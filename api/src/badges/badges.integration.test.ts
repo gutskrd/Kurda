@@ -872,7 +872,8 @@ describe.skipIf(!DATABASE_URL)('badges (integration)', () => {
       });
       expect(pushes.filter((x) => x.userId === p.id)).toHaveLength(1);
       const push = await badges.dayPush(p.id, new Date().toISOString().slice(0, 10));
-      expect(push).toMatchObject({ category: 'progress', title: 'New badges', body: 'You earned 2 badges today.' });
+      expect(push).toMatchObject({ category: 'progress', title: 'New badges', body: 'You earned 2 badges today.', data: { kind: 'badge', count: '2' } });
+      expect(push!.data!.key).toBeUndefined();
 
       // an unlock counted twice at once is told once
       const q = await counted();
