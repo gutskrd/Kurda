@@ -5,12 +5,13 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HUES, parseInline } from '@kurda/shared';
-import { chapterBlocks, chapterPictures, lessonBlocks, noteSpans } from './chapter.js';
+import { chapterBlocks, chapterPictures, lessonBlocks, noteSpans, speakerNamed } from './chapter.js';
 import { paginate, type FlowPage } from './flow.js';
 import type { Block } from './page.js';
 import { roadBookChapters, type BookChapter, type BookLesson } from './road-book.js';
 import { Press, TEXT } from './sheet.js';
 import { loadRoadBookSources } from './sources.js';
+import { ENGLISH, wordingFor } from './wording.js';
 
 const press = new Press('a test of the chapters');
 const places = new Map<string, number>([['passport', 4]]);
@@ -131,6 +132,18 @@ describe('a chapter of the book', () => {
       { text: '.', font: 'semi' },
       { text: ' I am well.' },
     ]);
+  });
+
+  it('names a tip’s speaker as Arabic and Soranî write the name, and leaves the rest of the note as its translation has it', () => {
+    const said = parseInline('**Hevalo:** *Baran* هو المطر، واسم حمو أيضًا: **Ez Hevalo me.** أنا Hevalo.');
+    const text = (lang: 'ar' | 'ckb'): string[] => speakerNamed(said, wordingFor(lang)).map((s) => s.text);
+    expect(text('ar')).toEqual(['هيفالو:', ...said.slice(1).map((s) => s.text)]);
+    expect(text('ckb')[0]).toBe('هەڤالۆ:');
+    expect(speakerNamed(said, ENGLISH)).toEqual(said);
+    expect(speakerNamed(said, wordingFor('tr'))).toEqual(said);
+    // a bold opening that is not a name, or a Kurdish example, stays as it is
+    expect(speakerNamed(parseInline('**Ez:** أنا'), wordingFor('ar'))[0]!.text).toBe('Ez:');
+    expect(speakerNamed(parseInline('**Ez Hevalo me.** أنا'), wordingFor('ar'))[0]!.text).toBe('Ez Hevalo me.');
   });
 
   it('shows none of the answers to “Name the pictures” among the chapter’s pictures at its end', () => {

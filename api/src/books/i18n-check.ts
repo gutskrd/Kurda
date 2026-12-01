@@ -10,8 +10,10 @@
  * A language is checked once its book catalogue has a translation in it: every book string translated (by the book's
  * catalogue, or by the course's where the course has the same English), its Kurdish and names kept letter for letter,
  * its `**` marks and `{names}` kept, a label within its room, nothing left that the book no longer prints; and every
- * story of the road's chapters translated with its words and questions.
+ * story of the road's chapters translated with its words and questions. Arabic and Soranî may write a name in their own
+ * script instead (`NAMES_IN_SCRIPT`), set apart with `**` where the English sets it apart.
  */
+import { nameForms, nameFromScript } from '@kurda/shared';
 import { BOOK_STRINGS, markedPieces, markedText, textKey, type BookStringName } from './wording.js';
 import { AUTHOR, FRIENDS, LETTER } from './prose.js';
 import { isCastEntry, roadBookChapters, type BookPlan, type BookStory } from './road-book.js';
@@ -123,15 +125,25 @@ const outermost = (pieces: Iterable<string>): string[] => {
 
 /**
  * Whether a translation keeps a piece: as it is written, and a single letter as a word of its own. Its first letter may
- * be a capital or not, as a language that capitalises its nouns writes them (Tenûr, Govend); the rest stays exact.
+ * be a capital or not, as a language that capitalises its nouns writes them (Tenûr, Govend); the rest stays exact. In
+ * Arabic and Soranî (`lang`) a name may be written in the language's script instead, and Soranî, being Kurdish, may
+ * write a Kurdish word the English keeps in its own letters.
  */
-export function keeps(translation: string, piece: string): boolean {
+export function keeps(translation: string, piece: string, lang?: string): boolean {
   const said = textKey(translation);
   const k = textKey(piece);
   const first = k.charAt(0);
   const ways = new Set([k, first.toLocaleUpperCase('ku') + k.slice(1), first.toLocaleLowerCase('ku') + k.slice(1)]);
-  return [...ways].some((way) => ([...way].length === 1 ? wordIn(said, way) : said.includes(way)));
+  if ([...ways].some((way) => ([...way].length === 1 ? wordIn(said, way) : said.includes(way)))) return true;
+  if (lang === 'ckb' && SORANI_SPELLINGS[k] !== undefined && said.includes(textKey(SORANI_SPELLINGS[k]))) return true;
+  return nameForms(k, lang).some((form) => form !== k && said.includes(textKey(form)));
 }
+
+/** Kurdish words the English keeps as they are, as Soranî spells them. */
+const SORANI_SPELLINGS: Readonly<Record<string, string>> = { tenûr: 'تەنوور', dengbêj: 'دەنگبێژ', Kurmancî: 'کورمانجی' };
+
+/** The pieces a text sets apart with `**`, a name written in the language's script read as the name it is. */
+export const markedNames = (text: string, lang?: string): string[] => markedPieces(text).map((piece) => nameFromScript(piece, lang) ?? piece);
 
 /** Every Kurdish word the course's lines and words have, as quotations are told by. */
 function kurdishWords(sources: RoadBookSources): Set<string> {
@@ -257,8 +269,8 @@ export function checkBookCatalogue(
       add(s, `no translation of “${short(s.en)}”`);
       continue;
     }
-    for (const k of s.keep) if (!keeps(t, k)) add(s, `the translation drops “${k}”, which stays as it is`);
-    if (markedPieces(s.en).sort().join('\u0000') !== markedPieces(t).sort().join('\u0000')) add(s, 'the translation does not set apart with ** what the English does');
+    for (const k of s.keep) if (!keeps(t, k, lang)) add(s, `the translation drops “${k}”, which stays as it is`);
+    if (markedPieces(s.en).sort().join('\u0000') !== markedNames(t, lang).sort().join('\u0000')) add(s, 'the translation does not set apart with ** what the English does');
     if (placeholders(s.en).join() !== placeholders(t).join()) add(s, `the translation must keep ${placeholders(s.en).join(', ') || 'no {name}'} as written`);
     if (s.max !== undefined && printedLength(t) > s.max) add(s, `“${short(t)}” is longer than the ${s.max} characters its place holds`);
   }
@@ -278,7 +290,7 @@ export function checkBookCatalogue(
         if (paragraphs.length !== english.length) add(at, `the story’s translation has ${paragraphs.length} paragraphs, and the Kurdish ${english.length}`, 'story');
         const whole = english.join('\n');
         for (const name of names) {
-          if (new RegExp(`(^|[^\\p{L}])${name}($|[^\\p{L}])`, 'u').test(whole) && !told.includes(name)) add(at, `the story’s translation drops the name “${name}”`, 'story');
+          if (new RegExp(`(^|[^\\p{L}])${name}($|[^\\p{L}])`, 'u').test(whole) && !nameForms(name, lang).some((form) => told.includes(form))) add(at, `the story’s translation drops the name “${name}”`, 'story');
         }
       }
     }

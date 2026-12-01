@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CHARACTER_NAMES, characterSvg, lessonLangDir, parseMarkdown, parseTip, type CharacterId, type LessonLang, type Span, type TipCard } from '@kurda/shared';
+import { characterName, characterSvg, lessonLangDir, parseMarkdown, parseTip, type CharacterId, type LessonLang, type Span, type TipCard } from '@kurda/shared';
 import type { TextMark } from './map';
 
 /** A note's text; its bold and italics are its Kurdish examples, marked as Kurdish when the note says which that is. */
@@ -119,7 +119,7 @@ function TipCards({ cards, lang, kurdish }: { cards: TipCard[]; lang?: LessonLan
           <div className="tip-say">
             <Face who={card.who} />
             <p className="tip-bubble">
-              <span className="tip-who">{CHARACTER_NAMES[card.who]}</span>
+              <span className="tip-who">{characterName(card.who, lang)}</span>
               <Inline spans={card.says} kurdish={kurdish} />
             </p>
           </div>

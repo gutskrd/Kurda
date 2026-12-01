@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { REACTION_CAPTION_AFTER_MS, REACTION_NAMES, reactionMeaning } from '@kurda/shared';
+import { REACTION_CAPTION_AFTER_MS, characterName, reactionMeaning } from '@kurda/shared';
 import { publicClient } from '../lib/api';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { soundPlayer } from '../lib/sound';
@@ -56,7 +56,7 @@ export function ReactionCaption(): React.JSX.Element | null {
 
   if (!shown) return null;
   const { clip, drawn } = shown;
-  const name = REACTION_NAMES[clip.character];
+  const name = characterName(clip.character, locale);
   const meaning = reactionMeaning(clip.line, locale);
   const own = meaning === clip.line.ku;
   const words = (

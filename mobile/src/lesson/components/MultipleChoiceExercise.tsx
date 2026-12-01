@@ -61,7 +61,7 @@ export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, f
     onSelect(i);
   };
   const ask = standalone ? exercise.ask : undefined;
-  const headline = standalone ? askHeadline(exercise) : null;
+  const headline = standalone ? askHeadline(exercise, { lang: locale }) : null;
   const reaction = feedback ? (feedback.accepted ? 'cheer' : 'hmm') : null;
   const gap: GapState = feedback ? (choice !== null && isRight(choice) ? 'right' : 'wrong') : choice !== null ? 'filled' : 'empty';
   const kurdish = optionsAreKurdish(ask);

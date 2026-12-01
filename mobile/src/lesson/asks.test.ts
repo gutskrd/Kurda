@@ -30,6 +30,13 @@ describe('the headline an ask gives an item', () => {
     for (const ask of EXERCISE_ASKS) expect(askHeadline(item(ask)), ask).not.toBeNull();
   });
 
+  it('names who to repeat after as the language of the headline writes the name', () => {
+    const repeat = item('repeat', { modelAudioUrl: 'https://media.test/a.wav', modelAudioVoice: { speaker: 'hamo' } });
+    expect(askHeadline(repeat, { lang: 'ar' })?.params).toEqual({ name: 'حمو' });
+    expect(askHeadline(repeat, { lang: 'ckb' })?.params).toEqual({ name: 'حەمۆ' });
+    expect(askHeadline(repeat, { lang: 'de' })?.params).toEqual({ name: 'Hamo' });
+  });
+
   it('says “Say it aloud” for a repeat with no recording, or nobody the app can draw saying it', () => {
     expect(askHeadline(item('repeat'))?.key).toBe('lesson.speak.prompt');
     expect(askHeadline(item('repeat', { modelAudioUrl: 'https://media.test/a.wav' }))?.key).toBe('lesson.speak.prompt');

@@ -19,6 +19,14 @@ describe('GrammarNote', () => {
     expect(screen.getByText('I am well.')).toBeTruthy();
   });
 
+  it('names each card’s character as the note’s language writes the name, its Kurdish as it is', () => {
+    const { container } = render(<GrammarNote source={'**Hevalo:** النهاية صغيرة.\n\n- **Ez Hevalo me.** أنا هيفالو.'} lang="ar" kurdish={{ lang: 'ku', dir: 'ltr' }} />);
+    expect(container.querySelector('.tip-who')?.textContent).toBe('هيفالو');
+    expect(container.querySelector('.tip-ku')?.textContent).toBe('Ez Hevalo me.');
+    const sorani = render(<GrammarNote source={'**Xezo:** کۆتاییەکە بچووکە.'} lang="ckb" />);
+    expect(sorani.container.querySelector('.tip-who')?.textContent).toBe('خەزۆ');
+  });
+
   it('draws any other note as its paragraphs and lists', () => {
     const { container } = render(<GrammarNote source={'**Ez baş im.** I am well.\n\n- one\n- two'} />);
     expect(container.querySelector('.tip-cards')).toBeNull();

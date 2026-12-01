@@ -728,7 +728,7 @@ export function chaptersIn(chapters: readonly BookChapter[], stories: readonly B
           dialogue: l.dialogue && {
             ...l.dialogue,
             // a question asked in Kurmancî has no English to translate, and is left as it is
-            lines: l.dialogue.lines.map((d) => ({ ...d, who: d.learner ? words.say('you') : d.who, en: d.en === null ? null : t(d.en) })),
+            lines: l.dialogue.lines.map((d) => ({ ...d, who: d.learner ? words.say('you') : words.name(d.who), en: d.en === null ? null : t(d.en) })),
             question: l.dialogue.question && { ...l.dialogue.question, prompt: t(l.dialogue.question.prompt), options: l.dialogue.question.options.map(t) },
           },
         })),

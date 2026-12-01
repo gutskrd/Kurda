@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { CHARACTER_NAMES } from '@kurda/shared';
+import { characterName } from '@kurda/shared';
 import { ClipSpeaker, useSpokenClip } from '../characters/ClipSpeaker';
 import { spokenClips } from '../characters/clips';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { clockText } from '../lib/clock';
 import { HeadphonesIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from '../components/icons';
 import { TEXT_SIZES } from './prefs';
@@ -57,10 +57,11 @@ export function rateText(rate: number): string {
 /** The narrator's chip on the bar: the current line's character and name; nothing when no line has one. */
 function Narrator({ audio }: { audio: StoryAudio }): React.JSX.Element | null {
   const t = useT();
+  const locale = useLocale();
   const clips = useMemo(() => spokenClips(audio.track.map((s) => ({ src: s.url, voice: s.voice, text: s.text }))), [audio.track]);
   const clip = useSpokenClip(clips);
   if (!clip) return null;
-  const name = CHARACTER_NAMES[clip.voice.speaker];
+  const name = characterName(clip.voice.speaker, locale);
   return (
     <span className="story-player-narrator" title={t('stories.player.narrator', { name })}>
       <ClipSpeaker clips={clips} decorative size={34} className="story-player-face" />

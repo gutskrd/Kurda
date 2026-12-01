@@ -3,11 +3,14 @@
  * the line in their prompt, and the headline ("What does this mean?") comes from here. Items without an ask are shown as
  * their type always was.
  */
-import { CHARACTER_NAMES, GAP, isSoraniDialect, type DeliveredExercise, type NewWord, type PromptToken } from '@kurda/shared';
+import { characterName, GAP, isSoraniDialect, type DeliveredExercise, type NewWord, type PromptToken } from '@kurda/shared';
 import type { Translate } from '../i18n/I18nProvider';
 
-/** The headline of an item that says what it asks, or null; `tiles` lets a listening headline say "Tap what you hear". */
-export function askHeadline(exercise: DeliveredExercise, t: Translate, how: { tiles: boolean; dialect: string | null | undefined }): string | null {
+/**
+ * The headline of an item that says what it asks, or null; `tiles` lets a listening headline say "Tap what you hear", and
+ * `lang`, the language `t` speaks, names who to repeat after as it writes the name.
+ */
+export function askHeadline(exercise: DeliveredExercise, t: Translate, how: { tiles: boolean; dialect: string | null | undefined; lang?: string }): string | null {
   switch (exercise.ask) {
     case undefined:
       return null;
@@ -30,7 +33,7 @@ export function askHeadline(exercise: DeliveredExercise, t: Translate, how: { ti
       return how.tiles ? t('lesson.listen.askTiles') : t('lesson.listen.ask');
     case 'repeat': {
       const speaker = exercise.modelAudioVoice?.speaker;
-      return speaker ? t('lesson.ask.repeat', { name: CHARACTER_NAMES[speaker] }) : t('lesson.speak.ask');
+      return speaker ? t('lesson.ask.repeat', { name: characterName(speaker, how.lang) }) : t('lesson.speak.ask');
     }
   }
 }

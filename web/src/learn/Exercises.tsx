@@ -19,7 +19,7 @@ import { haptic } from '../lib/haptics';
 import { onPlaying, play } from '../lib/sound';
 import { playLessonSound } from '../lib/sounds';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { kurdishText, meaningText } from './map';
 import { PlayButton } from './PlayButton';
 import { askHeadline, lineIsEnglish, lineTokens } from './asks';
@@ -193,9 +193,10 @@ function lookOf(exercise: DeliveredExercise): ChoiceLook {
  */
 export function MultipleChoice(props: ExerciseProps): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const { exercise, dialect, feedback } = props;
   const [chosen, setChosen] = useState<number | null>(null);
-  const headline = askHeadline(exercise, t, { tiles: false, dialect });
+  const headline = askHeadline(exercise, t, { tiles: false, dialect, lang: locale });
   if (headline === null)
     return (
       <div className="lesson-exercise">
@@ -395,12 +396,13 @@ export function Choices({
  */
 export function TypedExercise({ exercise, dialect, locked, busy, feedback, formId, onReady, onAnswer }: ExerciseProps): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const [mode, setMode] = useAnswerMode(exercise.bank);
   const [written, setWritten] = useState('');
   const writing = exercise.type === 'writing';
   // a to-English item is answered in the lesson language, whichever it is
   const inMeaning = exercise.ask === 'to-english';
-  const headline = askHeadline(exercise, t, { tiles: mode === 'tiles', dialect });
+  const headline = askHeadline(exercise, t, { tiles: mode === 'tiles', dialect, lang: locale });
   const missing = exercise.ask === 'missing';
   const word = written.trim();
   return (

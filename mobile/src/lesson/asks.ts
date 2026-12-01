@@ -4,7 +4,7 @@
  * with their meanings, new words first. An item without an ask gets null from `askHeadline` and keeps its
  * exercise's usual headline.
  */
-import { CHARACTER_NAMES, GAP, isSoraniDialect, type ExerciseAsk, type NewWord, type PromptToken } from '@kurda/shared';
+import { characterName, GAP, isSoraniDialect, type ExerciseAsk, type NewWord, type PromptToken } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { Exercise } from './types';
 import { knownVoice } from '../characters/voice';
@@ -26,9 +26,10 @@ const PLAIN: Partial<Record<ExerciseAsk, TranslationKey>> = {
 
 /**
  * The headline an item's ask gives it, or null to keep the exercise's own. `dialect` is the course's variety ("Write
- * this in Kurmancî"); `tiles` says a listening item is answered from word tiles ("Tap what you hear").
+ * this in Kurmancî"); `tiles` says a listening item is answered from word tiles ("Tap what you hear"); `lang` is the
+ * language the headline is shown in, which writes the name of whoever to repeat after.
  */
-export function askHeadline(exercise: Exercise, { dialect, tiles = false }: { dialect?: string | null; tiles?: boolean } = {}): Headline | null {
+export function askHeadline(exercise: Exercise, { dialect, tiles = false, lang }: { dialect?: string | null; tiles?: boolean; lang?: string } = {}): Headline | null {
   const ask = exercise.ask;
   if (!ask) return null;
   const plain = PLAIN[ask];
@@ -41,7 +42,7 @@ export function askHeadline(exercise: Exercise, { dialect, tiles = false }: { di
     case 'repeat': {
       // "After someone" only when there is someone to hear: a recording by a character the app can draw.
       const voice = exercise.modelAudioUrl ? knownVoice(exercise.modelAudioVoice) : null;
-      return voice ? { key: 'lesson.ask.repeatAfter', params: { name: CHARACTER_NAMES[voice.speaker] } } : { key: 'lesson.speak.prompt' };
+      return voice ? { key: 'lesson.ask.repeatAfter', params: { name: characterName(voice.speaker, lang) } } : { key: 'lesson.speak.prompt' };
     }
     default:
       return null;

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import {
-  CHARACTER_NAMES,
   MEMORY_ROUND_PASSAGES,
+  characterName,
   learnGame,
   meaningIn,
   memoryStudyLines,
@@ -373,7 +373,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
             return (
               <View key={li} style={[styles.line, { flexDirection: flow }]}>
                 {speaker ? (
-                  <Text style={[styles.speaker, { backgroundColor: colors.controlTrack, color: colors.textSecondary }]}>{CHARACTER_NAMES[speaker]}</Text>
+                  <Text style={[styles.speaker, { backgroundColor: colors.controlTrack, color: colors.textSecondary }]}>{characterName(speaker, locale)}</Text>
                 ) : null}
                 {memoryTokens(pieces).map((tok, ti) => {
                   const key = `${li}-${ti}`;

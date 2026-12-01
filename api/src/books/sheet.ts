@@ -16,7 +16,10 @@
  * An edition written right to left is printed as the mirror image of the book: every page is drawn through a mirror,
  * with each run of text and each drawing turned back the right way round where it lands, so bars, bullets, columns and
  * page furniture all stand on the other side. A paragraph with Arabic script in it is laid out by the Unicode
- * bidirectional algorithm, so a Kurmanji word inside it keeps its own order, and its Arabic is shaped by the font.
+ * bidirectional algorithm, so a Kurmanji word inside it keeps its own order, and its Arabic is shaped by the font. In
+ * such a book a line with right-to-left text is written into the file as one piece of text, left to right as it stands
+ * on paper, with a space between its words: the form PDF readers put back into reading order when a line is copied or
+ * searched.
  */
 import { createRequire } from 'node:module';
 import * as bidiJs from 'bidi-js';
@@ -247,6 +250,9 @@ interface Raw {
   addContent(data: string): void;
 }
 
+/** A narrow no-break space as a plain space: the Latin faces have no glyph for it, and a line set whole never breaks there. */
+const plainNarrow = (text: string): string => text.replace(/\u202f/g, ' ');
+
 /** Where a baseline sits in a line box of `lead` for type of `size`: the capitals stand in the middle of the box. */
 const baselineIn = (lead: number, size: number): number => lead / 2 + size * 0.35;
 
@@ -349,9 +355,9 @@ export class Press {
    * down rather than ending on one short word.
    *
    * A no-break space (U+00A0) keeps what it joins on one line (an option's letter and text, an answer's number and
-   * answer) and is written as a plain space after breaking, so no face needs its glyph. An en or em space (U+2002,
-   * U+2003) may break, but keeps its width within a line, which is how a run-in list holds its items apart; other runs
-   * of spaces collapse to one.
+   * answer), as does the narrow one (U+202F) French sets before ! ? : ; and inside « »; both are written as a plain
+   * space after breaking, so no face needs their glyphs. An en or em space (U+2002, U+2003) may break, but keeps its
+   * width within a line, which is how a run-in list holds its items apart; other runs of spaces collapse to one.
    *
    * `balance` evens the lines instead of filling each (for speech bubbles): the paragraph keeps its line count at the
    * narrowest width that still holds it.
@@ -395,15 +401,15 @@ export class Press {
     for (const [index, span] of spans.entries()) {
       const face = span.font ?? type.font;
       const color = span.color ?? type.color;
-      // JavaScript's \s takes in the no-break space, so the break is on any space but that one
-      for (const part of span.text.split(/([^\S\u00a0]+)/)) {
+      // JavaScript's \s takes in the no-break spaces, so the break is on any space but those
+      for (const part of span.text.split(/([^\S\u00a0\u202f]+)/)) {
         if (part === '') continue;
-        if (/^[^\S\u00a0]+$/.test(part)) {
+        if (/^[^\S\u00a0\u202f]+$/.test(part)) {
           open = false;
           if (/[\u2002\u2003]/.test(part)) wide = [...part].reduce((w, ch) => w + (ch === '\u2003' ? type.size : ch === '\u2002' ? type.size / 2 : space(face)), 0);
           continue;
         }
-        const set = part.replace(/\u00a0/g, ' ');
+        const set = part.replace(/[\u00a0\u202f]/g, ' ');
         const piece: Piece = { text: set, font: face, color, ...(span.back ? { back: span.back } : {}), w: this.measure(set, face, type.size, type.tracking), span: index };
         if (open && words.length > 0) {
           const last = words[words.length - 1]!;
@@ -614,19 +620,95 @@ export class Press {
     if (this.mirrored) doc.restore();
   }
 
+  /**
+   * A line's runs in the order they are drawn, each with its place among the line's runs (-1 for a space). In a book
+   * written right to left, a line with right-to-left text is drawn as it stands on paper, left to right, with a space at
+   * the start of each gap between words, which is how a reader copying it takes it in; any other line, and every line of
+   * a book written left to right, is drawn in its runs' order. A run further right on paper has a larger `x`, on a
+   * mirrored page too.
+   */
+  drawOrder(line: Line, type: Type): Array<{ run: Run; index: number }> {
+    const runs = line.runs.map((run, index) => ({ run, index }));
+    if (!this.onPaperOrder(line)) return runs;
+    const w = (run: Run): number => run.w ?? this.measure(run.text, run.font, type.size, type.tracking);
+    const space = this.measure(' ', type.font, type.size);
+    const out: Array<{ run: Run; index: number }> = [];
+    runs
+      .sort((a, b) => a.run.x - b.run.x)
+      .forEach((drawn, i, order) => {
+        const before = order[i - 1]?.run;
+        const from = before ? before.x + w(before) : 0;
+        // a gap of a word space or more, not the seam inside a word in two colours
+        if (before && drawn.run.x - from >= space / 2) out.push({ run: { text: ' ', font: type.font, color: type.color, x: from, w: space }, index: -1 });
+        out.push(drawn);
+      });
+    return out;
+  }
+
+  /** Whether a line is written as it stands on paper (`drawOrder`): a line with right-to-left text, in a book written right to left. */
+  private onPaperOrder(line: Line): boolean {
+    return this.rtl && line.runs.some((run) => RIGHT_TO_LEFT.test(run.text));
+  }
+
   /** Lines set from their top left; on a mirrored page each line's runs are placed in the mirror of where they are read. */
   private setLines(lines: readonly Line[], x: number, y: number, type: Type, align: 'left' | 'center' | 'right', width: number): void {
     lines.forEach((line, i) => {
       const dx = align === 'center' ? (width - line.width) / 2 : align === 'right' ? width - line.width : 0;
       const base = y + i * type.lead + baselineIn(type.lead, type.size);
-      const placed = line.runs.map((run) => {
+      const place = (run: Run): { run: Run; w: number; at: number } => {
         const w = run.w ?? this.measure(run.text, run.font, type.size, type.tracking);
         return { run, w, at: this.mirrored ? x + dx + line.width - run.x - w : x + dx + run.x };
-      });
+      };
       // a run's own colour behind it goes down first, so it never covers a neighbour's letters; it is a box, the same either way round
-      for (const { run, w, at } of placed) if (run.back) this.box(at - 1.6, base - type.size * 0.8, w + 3.2, type.size * 1.08, 2.2, run.back);
-      for (const { run, at } of placed) this.setRun(run, at, base, type);
+      for (const { run, w, at } of line.runs.map(place)) if (run.back) this.box(at - 1.6, base - type.size * 0.8, w + 3.2, type.size * 1.08, 2.2, run.back);
+      const drawn = this.drawOrder(line, type).map(({ run }) => place(run));
+      const draw = (): void => drawn.forEach(({ run, at }) => this.setRun(run, at, base, type));
+      if (this.onPaperOrder(line)) this.oneText(draw);
+      else draw();
     });
+  }
+
+  /**
+   * What `draw` sets, as one text object. The writer opens and closes one for every run, and a reader copying text takes
+   * each apart from the rest, so a line set word by word comes back a word to a line, and a line of right-to-left text
+   * is put in reading order only when it is one piece. On a mirrored page each run's own turn back is a shift along the
+   * line, which moves into where the text is set, since nothing may turn the page inside a text object.
+   */
+  private oneText(draw: () => void): void {
+    const doc = this.doc;
+    const add = doc.addContent.bind(doc);
+    if (this.mirrored) doc.save().transform(-1, 0, 0, 1, PAGE.w, 0);
+    let shift = 0;
+    let flip: string | null = null;
+    let begun = false;
+    doc.addContent = ((data: string) => {
+      if (data === 'q' || data === 'Q' || data === 'ET') return doc;
+      const turn = /^-1 0 0 1 (\S+) 0 cm$/.exec(data);
+      if (turn) shift = PAGE.w - Number(turn[1]);
+      else if (data.endsWith(' cm')) flip ??= data;
+      else if (data === 'BT') {
+        // the first run opens the text, and each after it starts with no spacing between its letters, as its own would
+        if (begun) return add('0 Tc');
+        begun = true;
+        add('q');
+        if (flip) add(flip);
+        return add('BT');
+      } else {
+        const at = /^1 0 0 1 (\S+) (\S+) Tm$/.exec(data);
+        return add(at ? `1 0 0 1 ${Math.round((Number(at[1]) + shift) * 1e6) / 1e6} ${at[2]} Tm` : data);
+      }
+      return doc;
+    }) as typeof doc.addContent;
+    try {
+      draw();
+    } finally {
+      doc.addContent = add;
+    }
+    if (begun) {
+      add('ET');
+      add('Q');
+    }
+    if (this.mirrored) doc.restore();
   }
 
   /** Lines set from their top left corner; `width` and `align` place each line in a column. */
@@ -635,7 +717,8 @@ export class Press {
   }
 
   /** One line of text that is never broken, set from its top left; returns its width. */
-  line(text: string, x: number, y: number, type: Type, align: 'left' | 'center' | 'right' = 'left', width = 0): number {
+  line(said: string, x: number, y: number, type: Type, align: 'left' | 'center' | 'right' = 'left', width = 0): number {
+    const text = plainNarrow(said);
     if (isComplex(text)) {
       const [line] = this.wrap(text, Infinity, type);
       if (!line) return 0;
@@ -654,7 +737,7 @@ export class Press {
    */
   fit(text: string, width: number, type: Type, least = 0.78): Type {
     let size = type.size;
-    while (size > type.size * least && this.measure(text, type.font, size, type.tracking) > width) size -= 0.1;
+    while (size > type.size * least && this.measure(plainNarrow(text), type.font, size, type.tracking) > width) size -= 0.1;
     return size === type.size ? type : { ...type, size };
   }
 

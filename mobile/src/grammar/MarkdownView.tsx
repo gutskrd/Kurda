@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { CHARACTER_NAMES, characterSvg, parseTip, type CharacterId, type LessonLang, type TipCard } from '@kurda/shared';
+import { characterName, characterSvg, parseTip, type CharacterId, type LessonLang, type TipCard } from '@kurda/shared';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { meaningText } from '../lesson/meaningText';
@@ -60,7 +60,7 @@ function TipCards({ cards, lang }: { cards: TipCard[]; lang?: LessonLang }) {
           <View style={[styles.say, row]}>
             <Face who={card.who} />
             <View style={[styles.bubble, set?.rtl ? styles.bubbleRtl : styles.bubbleLtr, { backgroundColor: colors.surfaceRaised }]}>
-              <Text style={[styles.who, way, { color: colors.textPrimary }]}>{CHARACTER_NAMES[card.who]}</Text>
+              <Text style={[styles.who, way, { color: colors.textPrimary }]}>{characterName(card.who, lang)}</Text>
               <Text style={[styles.paragraph, way, { color: colors.textPrimary }]} accessibilityLanguage={lang}>
                 <Inline spans={card.says} />
               </Text>
