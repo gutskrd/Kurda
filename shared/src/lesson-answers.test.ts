@@ -278,4 +278,44 @@ describe('answerDiff', () => {
     expect(d.given.map((s) => s.text).join('')).toBe('Hevalo  sêv dixwe!');
     expect(d.expected.map((s) => s.text).join('')).toBe('Hevalo sêvê dixwe.');
   });
+
+  it('compares a meaning’s words as its language is graded', () => {
+    expect(marked(answerDiff('Ich trinke Wasser', 'Ich trinke Tee.', 'de').expected)).toBe('Ich trinke [Tee].');
+    expect(marked(answerDiff('ICH TRINKE TEE', 'Ich trinke Tee.', 'de').given)).toBe('ICH TRINKE TEE');
+    expect(marked(answerDiff('BİR KIZ', 'bir kız', 'tr').given)).toBe('BİR KIZ');
+    expect(marked(answerDiff('bir kiz', 'bir kız', 'tr').expected)).toBe('bir k[ı]z');
+  });
+
+  it('marks an Arabic answer word by word in reading order, its short vowels never marked', () => {
+    // "I drink water" against "I drink tea": the third word, the leftmost on screen, is the one marked
+    const d = answerDiff('أنا أشرب ماء', 'أَنَا أَشْرَبُ شايًا.', 'ar');
+    expect(marked(d.given)).toBe('أنا أشرب [ماء]');
+    expect(marked(d.expected)).toBe('أَنَا أَشْرَبُ [شايًا].');
+    expect(d.expected.map((s) => s.text).join('')).toBe('أَنَا أَشْرَبُ شايًا.');
+  });
+
+  it('marks a near miss in Arabic letter by letter, keeping each letter with its marks', () => {
+    const d = answerDiff('كتب', 'كُتُب', 'ar');
+    expect(d.given.every((s) => !s.differs)).toBe(true);
+    const m = answerDiff('مدرسة كبيرو', 'مدرسة كبيرة', 'ar');
+    expect(marked(m.expected)).toBe('مدرسة كبير[ة]');
+  });
+
+  it('keeps a Soranî word with a non-joiner whole', () => {
+    const d = answerDiff('من دە\u200Cچم', 'من دەچم بۆ ماڵ', 'ckb');
+    expect(marked(d.given)).toBe('من دە\u200Cچم');
+    expect(marked(d.expected)).toBe('من دەچم [بۆ ماڵ]');
+  });
+});
+
+describe('typedHint for a meaning', () => {
+  it('says a slip of a language’s own marks, naming the letters as written', () => {
+    expect(typedHint('Apfel', 'Äpfel', null, 'de')).toEqual({ kind: 'marks', pairs: [['a', 'ä']] });
+    expect(typedHint('bir kiz', 'bir kız', null, 'tr')).toEqual({ kind: 'marks', pairs: [['i', 'ı']] });
+  });
+
+  it('says a word missing in Arabic, and nothing of what grading forgives', () => {
+    expect(typedHint('أنا أشرب', 'أنا أشرب الشاي', null, 'ar')).toEqual({ kind: 'missing', word: 'الشاي' });
+    expect(typedHint('انا اشرب الشاي', 'أَنا أَشرب الشاي', null, 'ar')).toBeNull();
+  });
 });

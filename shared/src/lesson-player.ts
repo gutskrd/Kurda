@@ -9,6 +9,7 @@
  */
 
 import type { ConversationLine, ConversationSpeaker } from './conversation.js';
+import type { LessonLang } from './lesson-langs.js';
 import type { RecordingVoice } from './lipsync/speakers.js';
 
 export type ExerciseType = 'multiple_choice' | 'translate' | 'match_pairs' | 'listening' | 'speaking' | 'writing' | 'conversation';
@@ -108,6 +109,11 @@ export interface DeliveredExercise {
   lineVoices?: Array<RecordingVoice | null>;
   /** The variety of the item's course: a review mixes courses so each item says its own, while a lesson's session says it once. */
   dialect?: string;
+  /**
+   * The language the item's meanings, English lines, cues and typed meanings are in, when not English: the learner's
+   * lesson language (shared lesson-langs.ts), so a client sets them in its script and direction.
+   */
+  meaningLang?: LessonLang;
 }
 
 /**
