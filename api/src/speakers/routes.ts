@@ -4,6 +4,7 @@
  *   PATCH /admin/audio/:kind?key=…        { speaker?: SpeakerId | null, lipsync?: { v, d, k } | null }
  *   GET   /admin/audio/:kind/file?key=…   the recording's sound, to make its timeline from
  *   GET   /admin/dictionary/audio         the dictionary's pronunciations (dictionary-audio.ts)
+ *   GET   /admin/audio/unvoiced           recordings with no character, each with a suggested one (unvoiced.ts)
  *
  *   lesson      a lesson or story sentence, by its lessonAudioKey (as DELETE /admin/lesson-audio names it)
  *   alphabet    an alphabet sound or word-set word, by its ALPHABET_CLIPS key
@@ -28,6 +29,7 @@ import { LESSON_AUDIO_ROLES } from '../lessonaudio/routes.js';
 import { fitLipsync, lipsyncSchema, lipsyncSummary, speakerSchema } from './voice.js';
 import { RecordingFiles, sendAudio, type RecordingFileOptions } from './recording-file.js';
 import { registerDictionaryAudioList } from './dictionary-audio.js';
+import { registerUnvoicedList } from './unvoiced.js';
 
 /** The longest a dictionary pronunciation can be: a word, said slowly, many times over. */
 export const DICTIONARY_AUDIO_MAX_MS = 30_000;
@@ -111,6 +113,7 @@ export function registerRecordingVoiceRoutes(
   const files = new RecordingFiles(app.db, app.storage, config, fileOptions);
 
   registerDictionaryAudioList(app, canRecord);
+  registerUnvoicedList(app, canRecord);
 
   app.get(
     '/admin/audio/:kind/file',

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { CHARACTER_NAMES, DEFAULT_CHARACTER, type DictionaryAudioAdminPage, type SpeakerId } from '@kurda/shared';
+import { CHARACTER_NAMES, DEFAULT_CHARACTER, type DictionaryAudioAdminPage, type SpeakerId, type UnvoicedRecording, type UnvoicedRecordings } from '@kurda/shared';
 import { api } from '../api';
 import { batchControl, chainSources, listSource, pagedSource, runBatch, type BatchControl, type BatchSource } from '../batch';
 import type { Listing } from '../lessonAudio';
 import { scriptOf } from '../lessonAudio';
-import { Button, Checkbox, ErrorState, Note, Section, Select, Table, errorLine, useCountdown, useLoad, type Column } from '../ui';
+import { Button, Checkbox, ErrorState, Note, Section, Select, Table, errorLine, useCountdown, useDialogs, useLoad, type Column } from '../ui';
 import { SpeakerPicker } from '../ui/SpeakerPicker';
+import { useToast } from '../ui/Toast';
 import { patchVoice, rememberedSpeaker } from '../voice';
+import { UnvoicedRow } from './UnvoicedList';
 import {
   KIND_NAMES,
   countByKind,
@@ -57,6 +59,8 @@ interface Loaded {
   listed: VoiceRecording[];
   /** The dictionary's, which are only counted here and read a page at a time by a job. */
   dictionary: DictionaryCounts;
+  /** The lesson and alphabet recordings with no character, each with who recorded it and a suggested one. */
+  unvoiced: UnvoicedRecording[];
 }
 
 const KIND_OPTIONS: ReadonlyArray<{ value: KindFilter; label: string }> = [
@@ -69,13 +73,29 @@ const KIND_OPTIONS: ReadonlyArray<{ value: KindFilter; label: string }> = [
 const idOf = (r: VoiceRecording): string => `${r.kind}:${r.key}`;
 
 async function loadRecordings(): Promise<Loaded> {
-  const [lessons, letters, dictionary] = await Promise.all([
+  const [lessons, letters, dictionary, unvoiced] = await Promise.all([
     api<Listing>('/admin/lesson-audio'),
     api<{ recordings: AlphabetRecording[] }>('/admin/alphabet/audio'),
     dictionaryPage({}, null, { limit: 1 }),
+    api<UnvoicedRecordings>('/admin/audio/unvoiced'),
   ]);
-  return { listed: [...fromLessons(lessons.items), ...fromAlphabet(letters.recordings)], dictionary: dictionary.counts };
+  return {
+    listed: [...fromLessons(lessons.items), ...fromAlphabet(letters.recordings)],
+    dictionary: dictionary.counts,
+    unvoiced: unvoiced.items,
+  };
 }
+
+/** A recording without a character as a job works through it. */
+const asRecording = (u: UnvoicedRecording): VoiceRecording => ({
+  kind: u.kind,
+  key: u.key,
+  text: u.text,
+  url: u.url,
+  durationMs: u.durationMs,
+  speaker: null,
+  hasLipsync: false,
+});
 
 /** The dictionary's pronunciations that match `filter`, read a page at a time as the job gets to them. */
 function dictionarySource(filter: DictionaryFilter, keep: (r: VoiceRecording) => boolean, signal: AbortSignal): BatchSource<VoiceRecording> {
@@ -94,15 +114,20 @@ const COLUMNS: ReadonlyArray<Column<KindCounts>> = [
 ];
 
 /**
- * The studio's Characters side: who is shown saying recordings and their mouth timelines. Two bulk jobs give a
- * character to recordings without one and make missing timelines, decoding each file in the browser as for a new take.
- * They run two at a time over the recordings the filter picks, can pause and cancel, set failures aside, and wait when
- * the server asks; an existing timeline is replaced only on request.
+ * The studio's Characters side: who is shown saying recordings and their mouth timelines. Each lesson and alphabet
+ * recording without a character is listed to be heard and settled, with who recorded it and the character it most
+ * likely is; the dictionary's, whose recorders were never kept, are given one together. Missing timelines are made in
+ * bulk, decoding each file in the browser as for a new take. Jobs run two at a time, can pause and cancel, set failures
+ * aside, and wait when the server asks; an existing timeline is replaced only on request.
  */
 export function Characters(): React.JSX.Element {
   const list = useLoad(loadRecordings, []);
   const loaded = list.data;
-  const [speakerKinds, setSpeakerKinds] = useState<KindFilter>('all');
+  const toast = useToast();
+  const dialogs = useDialogs();
+  // The editor's choice for each listed recording, where it differs from what is suggested.
+  const [choices, setChoices] = useState<Record<string, SpeakerId>>({});
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [who, setWho] = useState<SpeakerId>(() => rememberedSpeaker() ?? DEFAULT_CHARACTER);
   const [timelineKinds, setTimelineKinds] = useState<KindFilter>('all');
   const [remake, setRemake] = useState(false);
@@ -115,18 +140,25 @@ export function Characters(): React.JSX.Element {
 
   const busy = job !== null && (job.status === 'running' || job.status === 'paused' || job.status === 'stopping');
   const dict = loaded?.dictionary;
-  const toGive = loaded?.listed.filter((r) => needsSpeaker(r, speakerKinds)) ?? [];
-  const dictToGive = dict && ofKind('dictionary', speakerKinds) ? dict.noSpeaker : 0;
+  const unvoiced = loaded?.unvoiced ?? [];
+  const choiceOf = (u: UnvoicedRecording): SpeakerId | null => choices[idOf(asRecording(u))] ?? u.suggestion?.speaker ?? null;
+  const chosen = unvoiced.filter((u) => choiceOf(u) !== null);
+  const suggested = unvoiced.filter((u) => u.suggestion !== null).length;
+  const dictToGive = dict?.noSpeaker ?? 0;
   const toTime = loaded?.listed.filter((r) => needsTimeline(r, timelineKinds, remake)) ?? [];
   const dictToTime = dict && ofKind('dictionary', timelineKinds) ? (remake ? dict.total - dict.noSpeaker : dict.speakerNoTimeline) : 0;
-  const giveCount = toGive.length + dictToGive;
   const timeCount = toTime.length + dictToTime;
 
   /** After one is saved: the list, or the dictionary's counts, as they are now. */
   const update = (r: VoiceRecording, change: Partial<VoiceRecording>): void =>
     list.setData((all) => {
       if (!all) return all!;
-      if (r.kind !== 'dictionary') return { ...all, listed: all.listed.map((x) => (idOf(x) === idOf(r) ? { ...x, ...change } : x)) };
+      if (r.kind !== 'dictionary') {
+        const listed = all.listed.map((x) => (idOf(x) === idOf(r) ? { ...x, ...change } : x));
+        // one given a character leaves the list of those to settle
+        const settled = change.speaker !== undefined && change.speaker !== null;
+        return { ...all, listed, unvoiced: settled ? all.unvoiced.filter((u) => idOf(asRecording(u)) !== idOf(r)) : all.unvoiced };
+      }
       const c = { ...all.dictionary };
       if (change.speaker !== undefined && r.speaker === null && change.speaker !== null) {
         c.noSpeaker -= 1;
@@ -174,18 +206,56 @@ export function Characters(): React.JSX.Element {
     if (mine()) setJob((j) => j && { ...j, status: ctl.cancelled ? 'cancelled' : 'done', holdUntil: null });
   };
 
-  const giveSpeaker = (): void => {
-    const speaker = who;
-    const kinds = speakerKinds;
-    const listed = toGive;
-    const from = (signal: AbortSignal): BatchSource<VoiceRecording> =>
-      ofKind('dictionary', kinds)
-        ? chainSources(listSource(listed), dictionarySource({ speaker: 'none' }, (r) => needsSpeaker(r, kinds), signal))
-        : listSource(listed);
-    void run('speaker', from, giveCount, async (r) => {
+  /** Saves one listed recording's chosen character. */
+  const saveOne = async (u: UnvoicedRecording): Promise<void> => {
+    const speaker = choiceOf(u);
+    if (!speaker) return;
+    const r = asRecording(u);
+    setSaving((s) => new Set(s).add(idOf(r)));
+    try {
+      await patchVoice(r.kind, r.key, { speaker });
+      update(r, { speaker });
+    } catch (err) {
+      toast.error(`Who says “${u.text}” was not saved. ${errorLine(err)}`);
+    } finally {
+      setSaving((s) => {
+        const next = new Set(s);
+        next.delete(idOf(r));
+        return next;
+      });
+    }
+  };
+
+  /** Saves every listed recording that has a character chosen, each as chosen. */
+  const saveChosen = (): void => {
+    const picks = new Map(chosen.map((u) => [idOf(asRecording(u)), choiceOf(u)!]));
+    const items = chosen.map(asRecording);
+    void run('speaker', () => listSource(items), items.length, async (r) => {
+      const speaker = picks.get(idOf(r))!;
       await patchVoice(r.kind, r.key, { speaker });
       update(r, { speaker });
     });
+  };
+
+  /** The dictionary's pronunciations with no character, all given the one chosen: who recorded them was never kept. */
+  const giveDictionary = async (): Promise<void> => {
+    const speaker = who;
+    const many = `${dictToGive} ${dictToGive === 1 ? 'pronunciation' : 'pronunciations'}`;
+    const yes = await dialogs.confirm({
+      title: `Give ${many} to ${CHARACTER_NAMES[speaker]}?`,
+      body: `${CHARACTER_NAMES[speaker]} is shown saying every dictionary word that has no character yet. One can be changed later on Dictionary voices.`,
+      confirmLabel: `Give to ${CHARACTER_NAMES[speaker]}`,
+    });
+    if (!yes) return;
+    void run(
+      'speaker',
+      (signal) => dictionarySource({ speaker: 'none' }, (r) => needsSpeaker(r, 'dictionary'), signal),
+      dictToGive,
+      async (r) => {
+        await patchVoice(r.kind, r.key, { speaker });
+        update(r, { speaker });
+      },
+    );
   };
 
   const makeTimelines = (): void => {
@@ -250,28 +320,56 @@ export function Characters(): React.JSX.Element {
       </Section>
 
       <Section
-        title="Give recordings a character"
-        description="For recordings no one is shown saying, most of them made before there were characters. Recordings that already have a character keep it."
+        title="Recordings without a character"
+        description="Listen to each one and choose who says it. Where the person who recorded it is linked to a character on Record by person, or says nearly all their other recordings as one, that character is already chosen; check it, then save. Nothing changes until you save."
       >
-        <div className="vc-form">
-          <Select
-            label="Which recordings"
-            value={speakerKinds}
-            onChange={(e) => setSpeakerKinds(e.target.value as KindFilter)}
-            options={KIND_OPTIONS}
-            disabled={busy}
-          />
-          <SpeakerPicker label="Character" value={who} onChange={(s) => s && setWho(s)} none={false} disabled={busy} />
-          <div className="vc-go">
-            <Button variant="primary" onClick={giveSpeaker} disabled={busy || !loaded || giveCount === 0}>
-              {!loaded
-                ? 'Give them a character'
-                : giveCount === 0
-                  ? 'Every recording here has a character'
-                  : `Give ${giveCount} ${giveCount === 1 ? 'recording' : 'recordings'} to ${CHARACTER_NAMES[who]}`}
-            </Button>
+        {!loaded ? null : unvoiced.length === 0 ? (
+          <Note tone="ok">Every lesson and alphabet recording has a character.</Note>
+        ) : (
+          <>
+            <div className="vc-bar">
+              <p className="subtle">
+                {unvoiced.length} {unvoiced.length === 1 ? 'recording' : 'recordings'} · {suggested} with a suggested character
+                {unvoiced.length - suggested > 0 && ` · ${unvoiced.length - suggested} to choose by ear`}
+              </p>
+              <div className="vc-go">
+                <Button variant="primary" onClick={saveChosen} disabled={busy || chosen.length === 0}>
+                  {chosen.length === 0 ? 'Choose a character to save' : `Save ${chosen.length} chosen`}
+                </Button>
+              </div>
+            </div>
+            <ul className="vc-rows" aria-label="Recordings without a character">
+              {unvoiced.map((u) => {
+                const id = idOf(asRecording(u));
+                return (
+                  <UnvoicedRow
+                    key={id}
+                    recording={u}
+                    choice={choiceOf(u)}
+                    onChoose={(speaker) => setChoices((c) => ({ ...c, [id]: speaker }))}
+                    onSave={() => void saveOne(u)}
+                    saving={saving.has(id)}
+                    disabled={busy}
+                  />
+                );
+              })}
+            </ul>
+          </>
+        )}
+        {dictToGive > 0 && (
+          <div className="vc-form vc-dict">
+            <p>
+              {dictToGive} dictionary {dictToGive === 1 ? 'pronunciation has' : 'pronunciations have'} no character. Who recorded them was never kept,
+              so they are given one together; listen to a few on Dictionary voices first.
+            </p>
+            <SpeakerPicker label="Character" value={who} onChange={(s) => s && setWho(s)} none={false} disabled={busy} />
+            <div className="vc-go">
+              <Button onClick={() => void giveDictionary()} disabled={busy}>
+                {`Give ${dictToGive} ${dictToGive === 1 ? 'pronunciation' : 'pronunciations'} to ${CHARACTER_NAMES[who]}`}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
         {panel('speaker')}
       </Section>
 

@@ -69,3 +69,48 @@ export interface DictionaryAudioAdminPage {
   /** over every pronunciation, whatever the filters */
   counts: { total: number; noSpeaker: number; speakerNoTimeline: number };
 }
+
+/**
+ * Why a character is suggested for a recording with none: the person who recorded it is linked to that character's
+ * voice ("Record by person"), or nearly all of their other recordings are said as it.
+ */
+export type SpeakerSuggestion = { speaker: SpeakerId; why: 'linked' } | { speaker: SpeakerId; why: 'usual'; same: number; of: number };
+
+/** One lesson or alphabet recording no character is shown saying, as GET /admin/audio/unvoiced lists it. */
+export interface UnvoicedRecording {
+  kind: 'lesson' | 'alphabet';
+  /** its key for PATCH /admin/audio/:kind */
+  key: string;
+  /** the words said */
+  text: string;
+  url: string;
+  durationMs: number | null;
+  recordedAt: string;
+  /** who recorded it, by username; null where that was not kept or the account is gone */
+  recordedBy: string | null;
+  suggestion: SpeakerSuggestion | null;
+}
+
+/** GET /admin/audio/unvoiced */
+export interface UnvoicedRecordings {
+  items: UnvoicedRecording[];
+}
+
+/** The fewest of a person's other recordings that say who their voice is, and the share of them that must agree. */
+export const USUAL_VOICE = { min: 3, share: 0.9 } as const;
+
+/**
+ * The character a person's recording most likely is: the one character their account is linked to, or else the one
+ * nearly all their recordings with a character are said as (`USUAL_VOICE`). Null where neither is clear.
+ */
+export function suggestSpeaker(linked: readonly SpeakerId[], said: Readonly<Partial<Record<SpeakerId, number>>>): SpeakerSuggestion | null {
+  const characters = [...new Set(linked)];
+  if (characters.length === 1) return { speaker: characters[0]!, why: 'linked' };
+  const counts = SPEAKERS.map((speaker) => ({ speaker, n: said[speaker] ?? 0 }));
+  const of = counts.reduce((sum, c) => sum + c.n, 0);
+  const top = counts.reduce((best, c) => (c.n > best.n ? c : best));
+  // where the account voices several characters, its usual one must be among them
+  if (characters.length > 1 && !characters.includes(top.speaker)) return null;
+  if (of < USUAL_VOICE.min || top.n / of < USUAL_VOICE.share) return null;
+  return { speaker: top.speaker, why: 'usual', same: top.n, of };
+}
