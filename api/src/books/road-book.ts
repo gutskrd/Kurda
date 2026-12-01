@@ -451,15 +451,18 @@ function practiceOf(
   const hasOwnWord = (line: string): boolean => line.toLowerCase().split(/[^a-zçêîşû]+/u).some((w) => w !== '' && words.has(w));
   const first_ = <T>(list: readonly T[], test: (t: T) => boolean): T[] => [...list.filter(test), ...list.filter((t) => !test(t))];
   const opensOnAnswer = (t: string): boolean => /^(Na|Erê|Belê)[.!,]\s/u.test(t);
-  // a Kurdish line belongs to one task only, so no task's answer is printed in another
+  // a Kurdish line belongs to one task only, so no task's answer is printed in another; and where a task's items must
+  // differ in something more (`apart`), no two of them are the same in it
   const used = new Set<string>();
-  const take = <T>(list: readonly T[], max: number, lines: (t: T) => string[]): T[] => {
+  const take = <T>(list: readonly T[], max: number, lines: (t: T) => string[], apart?: (t: T) => string): T[] => {
     const out: T[] = [];
+    const kept = new Set<string>();
     for (const t of list) {
       if (out.length >= max) break;
       const ls = lines(t);
-      if (ls.some((l) => used.has(l))) continue;
+      if (ls.some((l) => used.has(l)) || (apart && kept.has(apart(t)))) continue;
       ls.forEach((l) => used.add(l));
+      if (apart) kept.add(apart(t));
       out.push(t);
     }
     return out;
@@ -469,7 +472,9 @@ function practiceOf(
   const fair = match.filter((m) => !givesAway(m));
   const short = fair.filter((m) => wordsIn(m.ku) <= 3 && m.ku.length <= 18 && m.en.length <= 26);
   const pairs = first_(short.length >= PRACTICE.match ? short : fair, (m) => ownWord(m.ku));
-  const chosenGaps = gaps.length < GAPS_AT_LEAST ? [] : take(spread(first_(gaps, (g) => hasOwnWord(g.text)), gaps.length), PRACTICE.gaps, (g) => [g.text.replace('___', g.answer)]);
+  // each word in the box goes in one line, so no two gaps take the same word
+  const answer = (g: (typeof gaps)[number]): string => g.answer.toLocaleLowerCase('ku');
+  const chosenGaps = gaps.length < GAPS_AT_LEAST ? [] : take(spread(first_(gaps, (g) => hasOwnWord(g.text)), gaps.length), PRACTICE.gaps, (g) => [g.text.replace('___', g.answer)], answer);
   // a reply with the lesson's own hint says what is going on
   const hinted = replies.filter((r) => r.cue !== null);
   const chosenReplies = take(first_(hinted.length >= PRACTICE.replies ? hinted : replies, (r) => hasOwnWord(r.say)), PRACTICE.replies, (r) => [r.say, r.answer]);

@@ -129,8 +129,9 @@ describe('the Hevalo book', () => {
       if (c.gag) expect(c.gag.ku).toContain('Hevalo');
     }
     expect(chapters.filter((c) => c.gag).length).toBeGreaterThanOrEqual(8);
-    // every chapter sets six gaps and four lines to put into Kurdish
+    // every chapter sets six gaps and four lines to put into Kurdish; each word in a gap task's box goes in one line only
     expect(chapters.map((c) => c.practice.gaps.length)).toEqual([6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]);
+    for (const c of chapters) expect(new Set(c.practice.gaps.map((g) => g.answer.toLocaleLowerCase('ku'))).size, `chapter ${c.number}`).toBe(6);
     expect(chapters.map((c) => c.practice.toKurdish.length)).toEqual([4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
     // "pick the picture": the pictures to name, in the chapters that have enough of them
     expect(chapters[0]!.practice.pictures.map((p) => [p.picture, p.ku])).toEqual([['apple', 'sêv'], ['tea', 'çay'], ['water', 'av'], ['bread', 'nan'], ['milk', 'şîr'], ['house', 'mal']]);
