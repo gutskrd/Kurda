@@ -316,12 +316,16 @@ export function postGiftsLine(gifts: Pick<PostGifts, 'count' | 'senders' | 'from
   return { name: giftSenderName(gifts.from), others: Math.max(0, gifts.senders - 1), many: gifts.count > 1 };
 }
 
-/** One gift onto a post, as its senders list shows it (GET /gifts/posts/:type/:id); who sent it as the reader may see them. */
+/**
+ * One gift onto a post, as its senders list shows it (GET /gifts/posts/:type/:id): who sent it as the reader may see
+ * them, and how many of it that one send gave.
+ */
 export interface PostGiftSender {
   from: GiftSender | null;
   sku: string;
   itemName: string;
   assetUrl: string | null;
+  quantity: number;
   at: string;
 }
 

@@ -677,8 +677,8 @@ export class GiftService {
         await realtime.notifyUser(toId, event).catch(warn('gift_received not pushed'));
       }),
     );
-    // English for the notification list; the apps write their own words from `data`
-    const what = settled.quantity > 1 ? `${settled.quantity} × ${settled.item.name}` : settled.item.name;
+    // English for the notification list, the amount said even for one; the apps write their own words from `data`
+    const what = `${settled.quantity} × ${settled.item.name}`;
     await inbox
       ?.recordAll(
         told.map(({ toId, giftId }) => ({
@@ -726,7 +726,7 @@ export class GiftService {
           notification: {
             category: 'friends' as const,
             title: 'A gift on your post',
-            body: `${sender.name || 'Someone'} gave your post ${settled.quantity > 1 ? `${settled.quantity} × ${settled.item.name}` : settled.item.name}.`,
+            body: `${sender.name || 'Someone'} gave your post ${settled.quantity} × ${settled.item.name}.`,
             data: {
               kind: 'post_gift',
               postType: post.type,
