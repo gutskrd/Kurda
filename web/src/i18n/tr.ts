@@ -2201,6 +2201,7 @@ export const tr: Catalogue = {
   'shop.isYoursOther': '{name} artık senin.',
   'shop.onItsWay': '{name}, {to} kişisine gönderiliyor.',
   'shop.subtitle': 'Zêr ile profil arka planları, simgeler, çerçeveler ve etiketler satın al — kendin için ya da bir arkadaşına hediye olarak.',
+  'shop.zerInApp': 'Zêr’i telefonundaki Hevalo uygulamasından da satın alabilirsin.',
   'shop.show': 'Göster',
   'shop.buy': 'Satın al',
   'shop.amountMore': '{amount} daha',

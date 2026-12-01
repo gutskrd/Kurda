@@ -17,6 +17,7 @@ import { VISIBILITY_LABEL } from '../social/format';
 import { PREFERENCE_LABEL } from '../theme/appearance';
 import { useTheme } from '../theme/ThemeProvider';
 import { useMyAccount } from './account';
+import { useCanBuy, useCheckout } from '../checkout/CheckoutProvider';
 import { useSettingsAttention } from './attention';
 import { SettingsRow, SettingsSection, useOnOff } from './list';
 import type { SettingsPageKey } from './SettingsPageScreen';
@@ -42,6 +43,8 @@ export function AccountPage(): React.JSX.Element {
   const page = usePage();
   const account = useMyAccount();
   const confirmDelete = useConfirmDelete();
+  const checkout = useCheckout();
+  const plusOpen = useCanBuy('plus');
   const username = account.username ? `@${account.username}` : undefined;
   const birth = account.birth
     ? account.birth.year && account.birth.month
@@ -80,6 +83,18 @@ export function AccountPage(): React.JSX.Element {
         <SettingsRow icon="lock" title={t('auth.password')} onPress={() => navigation.navigate('ChangePassword')} />
         <SettingsRow icon="devices" title={t('security.devices.title')} onPress={() => navigation.navigate('Devices')} />
       </SettingsSection>
+      {/* Hevalo+ and its subscription, where a member looks for "manage subscription"; only where buying is open. */}
+      {plusOpen ? (
+        <SettingsSection>
+          <SettingsRow
+            icon="crown"
+            title={t('profile.premium')}
+            subtitle={checkout.state.membership?.subscription ? t('plus.manage') : undefined}
+            onPress={() => navigation.navigate('Plus')}
+            testID="settings-plus"
+          />
+        </SettingsSection>
+      ) : null}
       <SettingsSection>
         <SettingsRow icon="sign-out" title={t('settings.sessions.signOutEverywhere')} opens={false} onPress={signOutEverywhere} />
       </SettingsSection>

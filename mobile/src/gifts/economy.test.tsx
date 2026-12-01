@@ -19,7 +19,7 @@ import { GiftUnwrap, PostGiftOpen } from './GiftUnwrap';
 import { GiftSendAnimation } from './GiftSendAnimation';
 import { BagNews } from './BagNews';
 import { GiftLimitPage } from './GiftLimitPage';
-import { isKnownAdult, plusPitchAllowed } from './nudges';
+import { isKnownAdult, plusOfferAllowed, plusPitchAllowed } from './nudges';
 import { DailyZer } from '../daily/DailyZer';
 
 patchReactNativeWeb();
@@ -213,7 +213,13 @@ describe('suggestions to buy or join', () => {
     expect(plusPitchAllowed(true, true)).toBe(true);
     expect(plusPitchAllowed(false, true)).toBe(false);
     expect(plusPitchAllowed(undefined, true)).toBe(false);
-    expect(plusPitchAllowed(true)).toBe(false);
+    expect(plusPitchAllowed(true, false)).toBe(false);
+    // Hevalo+ itself: to a known adult who is not a member already, while it is on sale
+    const ahead = new Date(Date.now() + 86_400_000).toISOString();
+    expect(plusOfferAllowed({ knownAdult: true })).toBe(true);
+    expect(plusOfferAllowed({ knownAdult: true, premiumUntil: ahead })).toBe(false);
+    expect(plusOfferAllowed({ knownAdult: false })).toBe(false);
+    expect(plusOfferAllowed({ knownAdult: true }, false)).toBe(false);
   });
 });
 

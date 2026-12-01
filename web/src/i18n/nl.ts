@@ -2206,6 +2206,7 @@ export const nl: Catalogue = {
   'shop.isYoursOther': '{name} is van jou.',
   'shop.onItsWay': '{name} is onderweg naar {to}.',
   'shop.subtitle': 'Koop profielachtergronden, iconen, randen en tags met Zêr — voor jezelf of als cadeau voor een vriend.',
+  'shop.zerInApp': 'Je kunt Zêr ook kopen in de Hevalo-app op je telefoon.',
   'shop.show': 'Toon',
   'shop.buy': 'Kopen',
   'shop.amountMore': 'nog {amount}',

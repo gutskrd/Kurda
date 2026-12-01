@@ -2206,6 +2206,7 @@ export const de: Catalogue = {
   'shop.isYoursOther': '{name} gehört dir.',
   'shop.onItsWay': '{name} ist unterwegs zu {to}.',
   'shop.subtitle': 'Kauf Profil-Hintergründe, Symbole, Rahmen und Tags mit Zêr – für dich selbst oder als Geschenk für einen Freund.',
+  'shop.zerInApp': 'Zêr kannst du auch in der Hevalo-App auf deinem Handy kaufen.',
   'shop.show': 'Zeigen',
   'shop.buy': 'Kaufen',
   'shop.amountMore': 'noch {amount}',

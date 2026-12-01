@@ -53,6 +53,8 @@ export interface SessionUser {
   kind?: 'person' | 'child';
   /** Known to be 18 or over (/me only): not a guest or a child's profile, with a birth month that says so. Absent means no. */
   knownAdult?: boolean;
+  /** When Hevalo+ ends for this account, by its own subscription, its family's plan or the team's gift (/me only). */
+  premiumUntil?: string | null;
 }
 
 export interface AuthPayload {

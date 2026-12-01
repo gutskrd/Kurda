@@ -2299,6 +2299,7 @@ export const en = {
   'shop.isYoursOther': '{name} is yours.',
   'shop.onItsWay': '{name} is on its way to {to}.',
   'shop.subtitle': 'Buy profile backgrounds, icons, frames and tags with Zêr — for yourself, or as a gift for a friend.',
+  'shop.zerInApp': 'Zêr can also be bought in the Hevalo app on your phone.',
   'shop.show': 'Show',
   'shop.buy': 'Buy',
   'shop.amountMore': '{amount} more',

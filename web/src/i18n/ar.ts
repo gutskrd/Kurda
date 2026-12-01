@@ -2199,6 +2199,7 @@ export const ar: Catalogue = {
   'shop.isYoursOther': '{name} أصبح لك.',
   'shop.onItsWay': '{name} في طريقه إلى {to}.',
   'shop.subtitle': 'اشترِ خلفيات ملف شخصي وأيقونات وإطارات ووسومًا بـ Zêr — لنفسك أو هدية لصديق.',
+  'shop.zerInApp': 'يمكنك أيضًا شراء Zêr من تطبيق Hevalo على هاتفك.',
   'shop.show': 'إظهار',
   'shop.buy': 'اشترِ',
   'shop.amountMore': 'ينقصك {amount}',

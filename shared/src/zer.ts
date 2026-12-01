@@ -1,6 +1,6 @@
 /**
  * What Zêr is worth in money, so every price can show its real value beside it ("300 Zêr · ≈ €3"), and the packs the
- * phone stores will sell. 100 Zêr is one unit of the store's currency, a euro or a dollar, so a price reads at a glance;
+ * phone app sells through the phone stores. 100 Zêr is one unit of the store's currency, a euro or a dollar, so a price reads at a glance;
  * a phone that has the store's own price for the smallest pack passes it as the rate, so the value is in the reader's
  * store currency, and everyone else sees euros.
  */
@@ -13,7 +13,7 @@ export interface ZerRate {
 }
 
 /**
- * A pack the phone stores will sell (nothing is sold yet). The bigger packs add `bonus` Zêr on top, shown apart from the
+ * A pack the phone app sells through the phone stores. The bigger packs add `bonus` Zêr on top, shown apart from the
  * pack's own, so a Zêr keeps one price everywhere. `priceCents` is the store price point, the same number of cents in
  * euros and in dollars.
  */
@@ -25,10 +25,10 @@ export interface ZerPack {
 }
 
 /**
- * Whether the apps may offer to buy Zêr. Off until the phone stores sell the packs, as with `PLUS_ON_SALE`: a "Get Zêr"
- * that leads nowhere would only mislead. Never shown to anyone under 18, whatever it says.
+ * Whether the apps may offer to buy Zêr: in the phone app only, where the server opens the checkout (GET /iap/checkout),
+ * and never to anyone under 18, whatever it says. Turning it off hides every "Get Zêr" again.
  */
-export const ZER_ON_SALE = false;
+export const ZER_ON_SALE = true;
 
 /** The packs, smallest first; a product id names the Zêr the pack lands, its bonus included. */
 export const ZER_PACKS: readonly ZerPack[] = [

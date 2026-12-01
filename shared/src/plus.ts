@@ -5,10 +5,10 @@
  */
 
 /**
- * Whether the apps may show Hevalo+ to people who are not members. Off until the phone stores can sell it, since a pitch
- * for something nobody can buy would only mislead; members still see what is theirs.
+ * Whether the apps may show Hevalo+ to people who are not members: the plans and their checkout in the phone app, and
+ * where members earn Zêr, to a known adult only. Turning it off hides every pitch again; members still see what is theirs.
  */
-export const PLUS_ON_SALE = false;
+export const PLUS_ON_SALE = true;
 
 /**
  * What an earning source pays: its amount to a member, nothing to anyone else. Only members earn Zêr; anyone else keeps

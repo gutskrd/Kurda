@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { BURST, PLUS_ON_SALE, STREAK_WIN_BACK_SESSIONS, fireLevel, fireSizeToFit, type StreakRepairOffer } from '@kurda/shared';
+import { BURST, STREAK_WIN_BACK_SESSIONS, fireLevel, fireSizeToFit, type StreakRepairOffer } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { plusOfferAllowed } from '../gifts/nudges';
 import { Button } from '../components/Button';
 import { Fire } from '../components/Fire';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -44,7 +45,7 @@ export function takeWonBack(streak: Pick<StreakSummary, 'restored'>, today: stri
 export function RepairOffer({ offer, onRestored }: { offer: StreakRepairOffer; onRestored: (streak: StreakSummary) => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -95,7 +96,7 @@ export function RepairOffer({ offer, onRestored }: { offer: StreakRepairOffer; o
         <Button size="sm" variant="secondary" onClick={() => void restore()} disabled={busy}>
           {busy ? t('streak.repair.restoring') : t('streak.repair.restoreFree')}
         </Button>
-      ) : PLUS_ON_SALE ? (
+      ) : plusOfferAllowed(user) ? (
         <p className="streak-repair-hint">{t('streak.repair.plusPitch')}</p>
       ) : null}
       {problem && (

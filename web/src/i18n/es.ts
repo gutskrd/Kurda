@@ -2204,6 +2204,7 @@ export const es: Catalogue = {
   'shop.isYoursOther': '{name} ya es tuyo.',
   'shop.onItsWay': '{name} va camino de {to}.',
   'shop.subtitle': 'Compra fondos de perfil, iconos, marcos y etiquetas con Zêr, para ti o como regalo para un amigo.',
+  'shop.zerInApp': 'También puedes comprar Zêr en la app de Hevalo de tu móvil.',
   'shop.show': 'Mostrar',
   'shop.buy': 'Comprar',
   'shop.amountMore': '{amount} más',

@@ -2208,6 +2208,7 @@ export const ku: Catalogue = {
   'shop.isYoursOther': '{name} ya te ye.',
   'shop.onItsWay': '{name} di rê de ye bo {to}.',
   'shop.subtitle': 'Bi Zêr paşxaneyên profîlê, îkon, çarçove û nîşanan bikire — ji bo xwe, an wek diyariyekê ji hevalekî re.',
+  'shop.zerInApp': 'Zêr di sepana Hevalo ya li ser telefona te de jî tê kirîn.',
   'shop.show': 'Nîşan bide',
   'shop.buy': 'Bikire',
   'shop.amountMore': '{amount} din',

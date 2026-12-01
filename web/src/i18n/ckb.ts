@@ -2211,6 +2211,7 @@ export const ckb: Catalogue = {
   'shop.isYoursOther': '{name} هی تۆیە.',
   'shop.onItsWay': '{name} لە ڕێگادایە بۆ {to}.',
   'shop.subtitle': 'بە Zêr پاشبنەمای پرۆفایل و ئایکۆن و چوارچێوە و تاگ بکڕە — بۆ خۆت، یان وەک دیارییەک بۆ هاوڕێیەک.',
+  'shop.zerInApp': 'دەتوانیت Zêr لە بەرنامەی Hevalo لەسەر مۆبایلەکەتیش بکڕیت.',
   'shop.show': 'پیشان بدە',
   'shop.buy': 'بکڕە',
   'shop.amountMore': '{amount} زیاتر',
