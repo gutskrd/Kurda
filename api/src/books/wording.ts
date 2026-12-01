@@ -131,7 +131,7 @@ export const BOOK_STRINGS = {
   // the answers, the word list and the author
   answers: { en: 'Answers', where: 'contents entry, the heading of the answer pages and their running head', max: 24 },
   answersFirst: { en: 'Try every task in a chapter before you check it here.', where: 'answers, a line under the heading', max: 80 },
-  answersKey: { en: 'The conversation questions are listed by part and lesson: 2.3 is part 2, lesson 3.', where: 'answers, a line under the one above; keep 2.3', max: 90 },
+  answersKey: { en: 'The conversation questions are listed by part and step: 2.3 is part 2, step 3.', where: 'answers, a line under the one above; keep 2.3', max: 90 },
   answersTalks: { en: 'Conversations', where: 'answers, small capitals naming a chapter’s row of conversation answers', max: 20 },
   answersJoin: { en: 'Join them up', where: 'answers, small capitals naming the row for the task “Join them up”', max: 20 },
   answersGaps: { en: 'Fill the gap', where: 'answers, small capitals naming the row for “Fill the gap”', max: 20 },

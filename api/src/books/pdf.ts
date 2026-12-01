@@ -543,7 +543,8 @@ function answerBlocks(press: Press, chapters: readonly BookChapter[]): Block[] {
   const rowLabel = label(INK.ink);
   const names = (['answersTalks', 'hamosStory', 'answersJoin', 'answersGaps', 'answersSay', 'answersInto', 'answersPictures'] as const).map((n) => words.caps(n));
   const widest = Math.max(...names.map((n) => press.measure(n, rowLabel.font, rowLabel.size, rowLabel.tracking)));
-  const column = widest + 1.5 <= 84 ? 84 : widest + 8;
+  // a clear space between the longest name and its answers, however long the edition's names run
+  const column = Math.max(84, widest + 10);
   for (const c of chapters) {
     const hue = hueOf(c);
     blocks.push({
