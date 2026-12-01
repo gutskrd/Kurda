@@ -1,0 +1,237 @@
+import { describe, expect, it } from 'vitest';
+import type pg from 'pg';
+import { APP_LOCALE_CODES, BADGES, badgeDef, type AppLocale } from '@kurda/shared';
+import { PUSH_COPY, PUSH_LINES, pushLocale, pushText } from './texts.js';
+import type { Notification } from './service.js';
+import { BadgeService } from '../badges/service.js';
+import * as group from '../groups/notices.js';
+import * as family from '../family/notices.js';
+import * as parental from '../parental/notices.js';
+
+const slots = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();
+
+const teen = { id: '00000000-0000-4000-8000-00000000000a', username: 'roj_14', display_name: 'Rojîn' };
+const parent = { id: '00000000-0000-4000-8000-00000000000b', username: 'dayik', display_name: 'Nesrîn' };
+const someone = '00000000-0000-4000-8000-00000000000c';
+const book = { id: '00000000-0000-4000-8000-00000000000d', name: 'Pirtûkxane' };
+
+/** The day's badge push, as the badge service writes it from what was earned that day. */
+async function badgeDayPush(keys: string[]): Promise<Notification> {
+  const pool = { query: async () => ({ rows: keys.map((badge_key) => ({ badge_key, tiers: 1 })) }) } as unknown as pg.Pool;
+  return (await new BadgeService(pool).dayPush(someone, '2026-11-05'))!;
+}
+
+/** Every notice that is pushed, each with whoever it goes to. */
+async function pushedNotices(): Promise<Array<{ name: string; to: string; notice: Notification }>> {
+  const day = new Date('2026-11-05T12:00:00Z');
+  const list: Array<[string, string, Notification]> = [
+    ['group removed', someone, group.removedNotice(book)],
+    ['group banned for a day', someone, group.bannedNotice(book, '1d', day, null)],
+    ['group banned for a week, with a reason', someone, group.bannedNotice(book, '7d', day, 'Spam')],
+    ['group banned for good', someone, group.bannedNotice(book, 'perm', null, null)],
+    ['one request', someone, group.requestNotice(book, 1)],
+    ['three requests', someone, group.requestNotice(book, 3)],
+    ['request accepted, back in', someone, group.approvedNotice(book, true)],
+    ['request accepted, to be added', someone, group.approvedNotice(book, false)],
+    ['request declined, until a day', someone, group.declinedNotice(book, day)],
+    ['request declined for good', someone, group.declinedNotice(book, null)],
+    ['joined a family', someone, family.joinedNotice({ id: teen.id, name: 'Rojîn' })],
+    ['added to a family', teen.id, family.teenAddedNotice({ id: parent.id, name: 'Nesrîn' })],
+    ['family ended', someone, family.removedNotice({ id: parent.id, name: 'Nesrîn' }, true)],
+    ['taken out of a family', someone, family.removedNotice({ id: parent.id, name: 'Nesrîn' }, false)],
+    ['left a family', parent.id, family.leftNotice({ id: someone, name: 'Azad' })],
+    ['a child asked', parent.id, family.askedNotice({ id: someone, name: 'Dilan' })],
+    ['a child turned 13', parent.id, family.thirteenNotice({ id: someone, name: 'Dilan' })],
+    ['PIN locked for an hour', parent.id, family.pinLockedNotice(60, day)],
+    ['PIN locked for a day', parent.id, family.pinLockedNotice(24 * 60, day)],
+    ['parental connected', parent.id, parental.connectedNotice(teen)],
+    ['another parent added', someone, parental.parentAddedNotice(teen, parent)],
+    ['disconnected by the teen', parent.id, parental.disconnectedNotice(teen)],
+    ['stopped by the parent', teen.id, parental.stoppedNotice(parent)],
+    ['ended by the parent’s account', teen.id, parental.barredNotice(parent)],
+    ['ended at 18, to the teen', teen.id, parental.grownUpTeenNotice(teen)],
+    ['ended at 18, to a parent', parent.id, parental.grownUpParentNotice(teen)],
+    ['ended as the teen asked', teen.id, parental.leftNotice(parent)],
+    ['asked to leave', parent.id, parental.leaveAskedNotice(teen, day)],
+    ['stayed after all', parent.id, parental.leaveKeptNotice(teen)],
+    ['birth month, to the teen', teen.id, parental.birthNotice(teen, parent, { year: 2011, month: 3 }, 'teen')],
+    ['birth month, to a parent', someone, parental.birthNotice(teen, parent, { year: 2011, month: 3 }, 'parent')],
+    ['controls changed, to the teen', teen.id, parental.changedNotice(teen, parent, 'teen')],
+    ['controls changed, to a parent', someone, parental.changedNotice(teen, parent, 'parent')],
+    ['time zone', parent.id, parental.zoneNotice(teen, 'Europe/Berlin')],
+    [
+      'moved up a league',
+      someone,
+      {
+        category: 'progress',
+        title: 'You moved up a league',
+        body: 'Last week took you up a league. Well done.',
+        data: { kind: 'league_promotion', weekKey: '2026-11-02', tier: 'kani' },
+      },
+    ],
+    [
+      'a Pêla week',
+      someone,
+      {
+        category: 'progress',
+        title: 'A Pêla week',
+        body: 'You finished in the top three of your Okyanûs group last week.',
+        data: { kind: 'league_trophy', weekKey: '2026-11-02', tier: 'okyanus' },
+      },
+    ],
+    ['one badge today', someone, await badgeDayPush(['agir'])],
+    ['a secret badge today', someone, await badgeDayPush(['tire-rast'])],
+    ['three badges today', someone, await badgeDayPush(['agir', 'roj', 'ders'])],
+  ];
+  return list.map(([name, to, notice]) => ({ name, to, notice }));
+}
+
+const notices = await pushedNotices();
+const OTHERS = APP_LOCALE_CODES.filter((l) => l !== 'en');
+const RTL: readonly AppLocale[] = ['ar', 'ckb'];
+
+describe('push copy', () => {
+  it('has every line in every app language, with the slots the English has', () => {
+    const en = PUSH_COPY.en;
+    for (const locale of APP_LOCALE_CODES) {
+      const lang = PUSH_COPY[locale];
+      expect(Object.keys(lang.lines).sort(), locale).toEqual([...PUSH_LINES].sort());
+      for (const key of PUSH_LINES) {
+        const line = lang.lines[key];
+        expect(line.title.trim(), `${locale} ${key}`).not.toBe('');
+        expect(line.body.trim(), `${locale} ${key}`).not.toBe('');
+        expect(slots(line.title), `${locale} ${key} title`).toEqual(slots(en.lines[key].title));
+        expect(slots(line.body), `${locale} ${key} body`).toEqual(slots(en.lines[key].body));
+      }
+      expect(slots(lang.banReason), locale).toEqual(['reason']);
+      expect(slots(lang.askBack), locale).toEqual([]);
+      if (lang.months) expect(lang.months, locale).toHaveLength(12);
+    }
+  });
+
+  it('names in Soranî every badge that can still be earned and shown, and no secret one', () => {
+    const names = PUSH_COPY.ckb.badges ?? {};
+    for (const badge of BADGES.filter((b) => !b.secret && !b.retired)) expect(names[badge.key], badge.key).toBeTruthy();
+    for (const key of Object.keys(names)) expect(badgeDef(key)?.secret, key).toBe(false);
+  });
+});
+
+describe('pushText', () => {
+  it('says to an English reader exactly what the notice says', () => {
+    for (const { name, to, notice } of notices) {
+      expect(pushText(notice, { userId: to, locale: 'en', timeZone: 'UTC' }), name).toEqual({ title: notice.title, body: notice.body });
+    }
+  });
+
+  it('words every pushed notice in every other app language, with nothing left unfilled', () => {
+    for (const locale of OTHERS) {
+      for (const { name, to, notice } of notices) {
+        const said = pushText(notice, { userId: to, locale, timeZone: 'UTC' });
+        expect(said, `${locale} ${name}`).not.toBeNull();
+        expect(`${said!.title} ${said!.body}`, `${locale} ${name}`).not.toMatch(/[{}]/);
+        expect(said!.title, `${locale} ${name}`).not.toBe(notice.title);
+      }
+    }
+  });
+
+  it('reads the reader’s app language, a browser tag’s language, and English for anything else', () => {
+    const notice = group.removedNotice(book);
+    const title = (locale: string | null) => pushText(notice, { userId: someone, locale })!.title;
+    expect(title('de')).toBe(PUSH_COPY.de.lines.groupRemoved.title);
+    expect(title('de-AT')).toBe(PUSH_COPY.de.lines.groupRemoved.title);
+    expect(title('ku')).toBe(PUSH_COPY.ku.lines.groupRemoved.title);
+    expect(title('pt-BR')).toBe('Removed from a group');
+    expect(title(null)).toBe('Removed from a group');
+    expect(pushLocale('xx')).toBe('en');
+  });
+
+  it('keeps the notice’s own words where it has no copy, or the data lacks what its words need', () => {
+    const reader = { userId: someone, locale: 'ku' };
+    // letters and streak reminders are written in the reader's language already; an admin's test push is the admin's
+    expect(pushText({ data: { kind: 'letter', how: 'window', fromUserId: someone } }, reader)).toBeNull();
+    expect(pushText({}, reader)).toBeNull();
+    expect(pushText({ data: { kind: 'something_new' } }, reader)).toBeNull();
+    // the list's notice of one badge is never pushed, and is not worded as the day's push
+    expect(pushText({ data: { kind: 'badge', key: 'agir', tier: '1' } }, reader)).toBeNull();
+    expect(pushText({ data: { kind: 'parental_connected', teenId: teen.id } }, reader)).toBeNull();
+    expect(pushText({ data: { kind: 'group_banned', groupName: book.name, duration: 'constructor' } }, reader)).toBeNull();
+  });
+
+  it('sets names apart in Arabic and Soranî, each line opening in their script, and leaves left-to-right text bare', () => {
+    for (const { name, to, notice } of notices) {
+      for (const locale of RTL) {
+        const said = pushText(notice, { userId: to, locale })!;
+        for (const text of [said.title, said.body]) expect(text, `${locale} ${name}`).toMatch(/^[؀-ۿ]/);
+      }
+      for (const locale of APP_LOCALE_CODES.filter((l) => !RTL.includes(l))) {
+        const said = pushText(notice, { userId: to, locale })!;
+        expect(`${said.title}${said.body}`, `${locale} ${name}`).not.toMatch(/[⁦-⁩]/);
+      }
+    }
+    expect(pushText(group.removedNotice(book), { userId: someone, locale: 'ar' })!.body).toContain('⁨Pirtûkxane⁩');
+    expect(pushText(parental.connectedNotice(teen), { userId: parent.id, locale: 'ckb' })!.body).toContain('⁨Rojîn⁩');
+  });
+
+  it('writes a day where the reader is, in their words', () => {
+    // late on the 5th in UTC is the 6th in Tokyo
+    const notice = group.declinedNotice(book, new Date('2026-11-05T23:30:00Z'));
+    const body = (locale: string) => pushText(notice, { userId: someone, locale, timeZone: 'Asia/Tokyo' })!.body;
+    expect(body('en')).toContain('on 6 November 2026.');
+    expect(body('de')).toContain('am 6. November 2026');
+    expect(body('ku')).toContain('di 6 Çiriya paşîn 2026 de');
+    expect(body('ckb')).toContain('⁨6 تشرینی دووەم 2026⁩');
+    // a zone the runtime does not know reads as UTC
+    expect(pushText(notice, { userId: someone, locale: 'en', timeZone: 'Mars/Olympus' })!.body).toContain('on 5 November 2026.');
+    const birth = parental.birthNotice(teen, parent, { year: 2011, month: 3 }, 'teen');
+    expect(pushText(birth, { userId: teen.id, locale: 'ku' })!.body).toContain('wek Adar 2011');
+    expect(pushText(birth, { userId: teen.id, locale: 'es' })!.body).toContain('a marzo de 2011');
+  });
+
+  it('words the end at 18 for whoever reads it', () => {
+    const toTeen = parental.grownUpTeenNotice(teen);
+    const toParent = parental.grownUpParentNotice(teen);
+    expect(pushText(toTeen, { userId: teen.id, locale: 'de' })!.body).toBe(PUSH_COPY.de.lines.parentalEndedAgeTeen.body);
+    expect(pushText(toParent, { userId: parent.id, locale: 'de' })!.body).toBe('Die Elternkontrolle ist beendet, weil Rojîn jetzt 18 ist.');
+  });
+
+  it('names a badge in Kurdish in every language, in Soranî letters for a Soranî reader', async () => {
+    const push = await badgeDayPush(['agir']);
+    expect(pushText(push, { userId: someone, locale: 'fr' })!.body).toBe('Tu as obtenu Agir aujourd’hui.');
+    expect(pushText(push, { userId: someone, locale: 'ckb' })!.body).toBe('ئەمڕۆ نیشانەی ⁨ئاگر⁩ بەدەستت هێنا.');
+  });
+});
+
+describe('pushText keeps back in every language what the notice keeps back', () => {
+  const bait = { fromName: 'BAIT-NAME', message: 'BAIT-MESSAGE', note: 'BAIT-NOTE', why: 'BAIT-WHY' };
+  const said = (notice: Notification, to: string, locale: AppLocale) => {
+    const out = pushText({ data: { ...notice.data!, ...bait } }, { userId: to, locale })!;
+    return `${out.title} ${out.body}`;
+  };
+
+  it('never names a secret badge, even one whose key comes along', async () => {
+    const secret = await badgeDayPush(['tire-rast']);
+    expect(secret.data?.key).toBeUndefined();
+    const withKey: Notification = { ...secret, data: { ...secret.data!, key: 'tire-rast' } };
+    for (const locale of APP_LOCALE_CODES) {
+      for (const notice of [secret, withKey]) {
+        const text = said(notice, someone, locale);
+        expect(text, locale).toBe(`${PUSH_COPY[locale].lines.badgeSecret.title} ${PUSH_COPY[locale].lines.badgeSecret.body}`);
+        expect(text, locale).not.toMatch(/Tîrê rast|tire-rast/);
+      }
+    }
+  });
+
+  it('says only what its words need, never anything else the data carries', () => {
+    for (const { name, to, notice } of notices) {
+      for (const locale of APP_LOCALE_CODES) expect(said(notice, to, locale), `${locale} ${name}`).not.toContain('BAIT');
+    }
+  });
+
+  it('names nobody who asked to rejoin, and gives no reason a parent’s account may no longer supervise', () => {
+    for (const locale of APP_LOCALE_CODES) {
+      const lines = PUSH_COPY[locale].lines;
+      expect(slots(lines.groupRequestOne.body + lines.groupRequestMany.body), locale).toEqual(['count', 'group', 'group']);
+      expect(slots(lines.parentalEndedAccount.title + lines.parentalEndedAccount.body), locale).toEqual(['parent']);
+    }
+  });
+});
