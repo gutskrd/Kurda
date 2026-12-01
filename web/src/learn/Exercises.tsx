@@ -87,11 +87,16 @@ export function Prompt({ text }: { text: string | undefined }): React.JSX.Elemen
  */
 const BUBBLE_STAGE = { phone: 196, short: 170, share: 0.36 } as const;
 
-/** Whoever says an exercise's recordings, on a stage with room beside them for what they say; with nobody, the words stand alone. */
-function Scene({ exercise, feedback, children }: { exercise: DeliveredExercise; feedback: Feedback | null; children: React.ReactNode }): React.JSX.Element {
+/** The height of a stage with an exercise's answer under it (`BUBBLE_STAGE`). */
+function useCardStage(): number {
   const phone = useMediaQuery('(max-width: 480px)');
   const short = useMediaQuery('(max-height: 700px)');
-  const height = short ? BUBBLE_STAGE.short : phone ? BUBBLE_STAGE.phone : STAGE.card;
+  return short ? BUBBLE_STAGE.short : phone ? BUBBLE_STAGE.phone : STAGE.card;
+}
+
+/** Whoever says an exercise's recordings, on a stage with room beside them for what they say; with nobody, the words stand alone. */
+function Scene({ exercise, feedback, children }: { exercise: DeliveredExercise; feedback: Feedback | null; children: React.ReactNode }): React.JSX.Element {
+  const height = useCardStage();
   return (
     <ExerciseVoice clips={exerciseClips(exercise)} verdict={verdictOf(feedback)} height={height} share={BUBBLE_STAGE.share}>
       {children}
@@ -547,6 +552,7 @@ function CardText({
  */
 function FreeMatch({ exercise, dialect, locked, busy, feedback, formId, onReady, onAnswer }: ExerciseProps): React.JSX.Element {
   const t = useT();
+  const stage = useCardStage();
   const lefts = exercise.lefts ?? [];
   const rights = exercise.rights ?? [];
   const [state, setState] = useState(emptyMatch);
@@ -595,7 +601,8 @@ function FreeMatch({ exercise, dialect, locked, busy, feedback, formId, onReady,
   return (
     <div className="lesson-exercise">
       <Ask focus>{t('lesson.match.ask')}</Ask>
-      <ExerciseVoice clips={exerciseClips(exercise)} verdict={verdictOf(feedback)}>
+      {/* a card tall, so every pair fits under it on a phone */}
+      <ExerciseVoice clips={exerciseClips(exercise)} verdict={verdictOf(feedback)} height={stage}>
         <p className="lesson-hint">{t('lesson.match.how')}</p>
       </ExerciseVoice>
       <form
