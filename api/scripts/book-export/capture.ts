@@ -94,9 +94,15 @@ export async function captureRoadBook(options: RoadBookOptions): Promise<Capture
     const call = calls++;
     let k = 0;
     lines.forEach((l, index) => {
-      for (const run of l.runs) {
-        const where = at[k++];
-        if (!where) continue;
+      // the writer is called in the order the press draws a line, spaces and all: each run is where its own call put it
+      const drawn = new Map<number, { x: number; y: number }>();
+      for (const { index: r } of this.drawOrder(l, type)) {
+        const p = at[k++];
+        if (p && r >= 0) drawn.set(r, p);
+      }
+      l.runs.forEach((run, r) => {
+        const where = drawn.get(r);
+        if (!where) return;
         runs.push({
           page: this.pages,
           seq: runs.length,
@@ -118,7 +124,7 @@ export async function captureRoadBook(options: RoadBookOptions): Promise<Capture
           line: index,
           ...(run.spaced === undefined ? {} : { spaced: run.spaced }),
         });
-      }
+      });
     });
     pages = Math.max(pages, this.pages);
   };
