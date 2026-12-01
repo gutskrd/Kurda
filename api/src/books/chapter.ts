@@ -9,7 +9,7 @@
  */
 import { BOOK_APPLE_BITES, BOOK_BACKDROP, WORD_PICTURES, bookBackdropSvg, parseMarkdown, parseTip, type BookPose, type BookSetting, type CharacterId, type HueSteps, type Span as MarkSpan } from '@kurda/shared';
 import { keepList, paginate } from './flow.js';
-import { T, castArt, display, displayItalic, drawPicture, drawStamp, footOf, heavy, hueOf, label, runSheets, STAMP, type Block, type Filler, type Places, type Sheet } from './page.js';
+import { LEAST, T, castArt, display, displayItalic, drawPicture, drawStamp, footOf, heavy, hueOf, label, runSheets, STAMP, type Block, type Filler, type Places, type Sheet } from './page.js';
 import { PANEL, chapterEmblem, chapterHue, lessonScene, pictureForWord, sceneFor, sceneLayout, tellBeat, type BookPicture } from './pictures.js';
 import { chapterWords, type BookChapter, type BookDialogue, type BookLesson, type BookPair, type BookPart, type BookWord } from './road-book.js';
 import { INK, MARGIN, PAGE, Press, TEXT, blend, type Line, type Span, type Type } from './sheet.js';
@@ -113,9 +113,9 @@ function openerSheet(press: Press, c: BookChapter, places: Places): Sheet {
 /** A part's opening band: its number and its name, with its English beside the name, or under it where one line will not hold both. */
 function partHead(press: Press, c: BookChapter, p: BookPart): Block {
   const hue = hueOf(c);
-  const tag = label(hue.deep, 5.8);
+  const tag = label(hue.deep);
   const part = press.words.caps('part', { n: p.position, count: c.parts.length });
-  const english = displayItalic(9.6, hue.deep);
+  const english = displayItalic(10.4, hue.deep);
   const room = TEXT.w - 40 - 11 - press.measure(part, tag.font, tag.size, tag.tracking) - 12;
   const enW = press.measure(p.titleEn, english.font, english.size);
   // the name as large as the line allows beside its English
@@ -139,7 +139,7 @@ function partHead(press: Press, c: BookChapter, p: BookPart): Block {
         press.line(p.titleEn, TEXT.x + 40 + w + 8, y + 18 - 5.4, english);
       } else {
         press.line(p.titleKu, TEXT.x + 40, y + 3.4, title);
-        press.line(p.titleEn, TEXT.x + 40, y + 20.6, press.fit(p.titleEn, room, { ...english, size: 8.8 }));
+        press.line(p.titleEn, TEXT.x + 40, y + 20.6, press.fit(p.titleEn, room, { ...english, size: 9.4 }));
       }
       press.line(part, TEXT.x, y + 13.5, tag, 'right', TEXT.w - 11);
     },
@@ -269,7 +269,7 @@ function drawScene(press: Press, c: BookChapter, lesson: BookLesson, x: number, 
 }
 
 /** How many lines of a beat a scene has room for beside its drawing. */
-const BEAT_LINES = 3;
+const BEAT_LINES = 4;
 
 /** What a lesson is for, as the small capitals by its title say it: the plan's word, in the edition's language. */
 function focusLabel(words: Wording, focus: string): string {
@@ -281,20 +281,20 @@ function lessonStrip(press: Press, c: BookChapter, lesson: BookLesson, follows: 
   const hue = hueOf(c);
   const side = lesson.position % 2 === 1 ? 'left' : 'right';
   const tw = TEXT.w - PANEL.w - 11;
-  const title = display(11.4);
-  const tag = label(hue.deep, 5.8);
+  const title = display(12.6);
+  const tag = label(hue.deep);
   const focus = focusLabel(press.words, lesson.focus);
   const tagW = press.measure(focus, tag.font, tag.size, tag.tracking);
   const kuW = press.measure(lesson.titleKu, title.font, title.size);
-  const enW = press.measure(lesson.titleEn, 'italic', 8.2);
+  const enW = press.measure(lesson.titleEn, T.english.font, T.english.size);
   // the English name beside the Kurdish when the line has room, and under it when not
   const beside = kuW + 7 + enW + 8 + tagW <= tw;
-  const head = beside ? 14.5 : 24.5;
+  const head = beside ? 16 : 28;
   // the beat as the book tells it, whole; only a beat written for the app alone, too long for the lines here, is told shorter by machine,
   // which knows English sentences only: a translation is printed whole, its strip a line taller where it needs one
   let beat = press.para(lesson.beat, tw, T.caption);
   if (press.words.lang === 'en') for (let max = 240; beat.lines.length > BEAT_LINES && max > 90; max -= 12) beat = press.para(tellBeat(lesson.beat, max), tw, T.caption);
-  const say: Type = { font: 'semi', size: 8.4, color: hue.deep, lead: 10.6 };
+  const say: Type = { font: 'semi', size: 10.2, color: hue.deep, lead: 12.6 };
   // the line to say in even lines, so a bubble never ends on one word under a long line
   const bubble = lesson.say ? press.para(lesson.say, tw - 18, say, 3, true) : null;
   const bubbleH = bubble ? bubble.height + 6.4 : 0;
@@ -322,8 +322,8 @@ function lessonStrip(press: Press, c: BookChapter, lesson: BookLesson, follows: 
       });
       const top = y + Math.max(0, (height - textH) / 2);
       press.line(lesson.titleKu, tx, top - 1.5, title);
-      if (beside) press.line(lesson.titleEn, tx + kuW + 7, top + 2, { ...T.english, size: 8.2 });
-      else press.line(lesson.titleEn, tx, top + 12.4, press.fit(lesson.titleEn, tw, { ...T.english, size: 8.2 }));
+      if (beside) press.line(lesson.titleEn, tx + kuW + 7, top + 2, T.english);
+      else press.line(lesson.titleEn, tx, top + 14.2, press.fit(lesson.titleEn, tw, T.english));
       press.line(focus, tx, top + 2.4, tag, 'right', tw);
       press.set(beat.lines, tx, top + head, T.caption);
       if (bubble) {
@@ -349,10 +349,10 @@ export function genderText(words: Wording, gender: NonNullable<BookWord['gender'
 function genderMark(press: Press, gender: BookWord['gender'], x: number, y: number, hue: HueSteps): void {
   if (!gender) return;
   const text = genderText(press.words, gender);
-  const type: Type = { font: 'bold', size: 5.8, color: hue.deep, lead: 8 };
-  const w = press.measure(text, type.font, type.size) + 6;
-  press.box(x, y, w, 8.6, 4.3, hue.wash);
-  press.line(text, x, y + 0.5, type, 'center', w);
+  const type: Type = { font: 'bold', size: LEAST, color: hue.deep, lead: 9.4 };
+  const w = press.measure(text, type.font, type.size) + 7;
+  press.box(x, y, w, 10, 5, hue.wash);
+  press.line(text, x, y + 0.3, type, 'center', w);
 }
 
 /**
@@ -437,7 +437,7 @@ function wordRows(press: Press, c: BookChapter, lesson: BookLesson, en: number):
 
 /** How far in a lesson's Kurdish lines start (`READ`), and its conversation's lines after the speaker's name (`SAID`); and the space before the English. */
 const READ = 9;
-const SAID = 36;
+const SAID = 40;
 const PAIR_GUTTER = 10;
 
 /** One line of Kurdish beside its English: the Kurdish from `left` up to the gutter before `en`, the English from `en` to the right edge. */
@@ -502,7 +502,7 @@ function dialogueRows(press: Press, c: BookChapter, dialogue: BookDialogue, en: 
       keep: true,
       draw: (y) => {
         const w = press.line(press.words.caps('conversation'), TEXT.x, y + 2.6, label(hue.deep));
-        const tw = dialogue.title ? press.line(dialogue.title, TEXT.x + w + 8, y - 0.8, display(10)) + 8 : 0;
+        const tw = dialogue.title ? press.line(dialogue.title, TEXT.x + w + 8, y - 1.4, display(11)) + 8 : 0;
         ruleAfter(press, TEXT.x + w + 8 + tw, y + 7.4, TEXT.w - w - 8 - tw, hue.wash);
       },
     },
@@ -517,7 +517,7 @@ function dialogueRows(press: Press, c: BookChapter, dialogue: BookDialogue, en: 
       draw: (y) => {
         // a name is Kurdish and takes Kurdish capitals; the learner is named in the edition's language
         const who = l.learner ? press.words.upper(l.who) : l.who.toUpperCase();
-        if (turn) press.line(who, TEXT.x, y + 2.8, press.fit(who, SAID - 3, label(l.learner ? INK.violet : hue.deep, 5.6)));
+        if (turn) press.line(who, TEXT.x, y + 2.8, press.fit(who, SAID - 3, label(l.learner ? INK.violet : hue.deep), 0.9));
         press.set(row.ku, TEXT.x + SAID, y, T.kurdish);
         press.set(row.en, TEXT.x + en, y + 1.6, T.english);
       },
@@ -665,7 +665,7 @@ function taleBlocks(press: Press, c: BookChapter): Block[] {
     const spans: Span[] = tale.glossary.flatMap((g, i): Span[] => [
       ...(i > 0 ? [{ text: '\u00a0·\u2003', font: 'italic' as const, color: INK.soft }] : []),
       { text: quoted(g.term), font: 'semi' },
-      { text: `\u00a0${g.en}`, font: 'italic', color: INK.soft },
+      { text: `\u00a0${g.en}`, font: 'italic', color: INK.meaning },
     ]);
     const name = press.words.caps('words');
     // the words start after their label, however long the label is in the edition's language
@@ -692,11 +692,11 @@ function taleBlocks(press: Press, c: BookChapter): Block[] {
     });
     const cols = 2;
     const cw = (TEXT.w - 14) / cols;
-    const prompt: Type = { font: 'semi', size: 8.4, color: INK.ink, lead: 10.6 };
-    const option: Type = { font: 'body', size: 8.1, color: INK.ink, lead: 10.3 };
+    const prompt: Type = { font: 'semi', size: 9.8, color: INK.ink, lead: 12.4 };
+    const option: Type = { font: 'body', size: 9.4, color: INK.ink, lead: 12 };
     const cells = tale.questions.map((q, i) => {
       // the question in Kurdish, and what it asks in English running on after it
-      const ku = press.para([{ text: quoted(q.prompt) }, ...(q.promptEn ? [{ text: `\u2002${said(q.promptEn)}`, font: 'italic' as const, color: INK.soft }] : [])], cw - 15, prompt);
+      const ku = press.para([{ text: quoted(q.prompt) }, ...(q.promptEn ? [{ text: `\u2002${said(q.promptEn)}`, font: 'italic' as const, color: INK.meaning }] : [])], cw - 15, prompt);
       const options = optionList(press, q.options.map(quoted), cw - 15, option, hue);
       return { i, ku, options, height: ku.height + options.height + 1.5 };
     });
@@ -709,7 +709,7 @@ function taleBlocks(press: Press, c: BookChapter): Block[] {
         draw: (y) => {
           row.forEach((cell, k) => {
             const x = TEXT.x + k * (cw + 14);
-            press.line(String(cell.i + 1), x, y - 0.4, display(9.2, hue.deep));
+            press.line(String(cell.i + 1), x, y - 0.4, display(10, hue.deep));
             press.set(cell.ku.lines, x + 15, y, prompt);
             cell.options.draw(x + 15, y + cell.ku.height + 0.8);
           });
@@ -725,19 +725,19 @@ function taleBlocks(press: Press, c: BookChapter): Block[] {
 
 /** The heading of one kind of task in a chapter's practice: its letter, its name, and a hint on what to do, under the name where the line has no room for both. */
 function taskHead(press: Press, hue: HueSteps, letter: string, title: string, hint: string): Block {
-  const w = press.measure(title, display(10.4).font, 10.4);
+  const w = press.measure(title, display(11.6).font, 11.6);
   const room = TEXT.w - 20 - w - 8;
   const beside = press.measure(hint, T.english.font, T.english.size) <= room;
   return {
-    height: beside ? 16 : 16 + T.english.lead,
+    height: beside ? 17 : 17 + T.english.lead,
     gap: 13,
     keep: true,
     draw: (y) => {
       press.disc(TEXT.x + 7, y + 7.5, 7, hue.deep);
       press.line(letter, TEXT.x, y + 2.6, { font: 'bold', size: 7.4, color: '#ffffff', lead: 9.8 }, 'center', 14);
-      press.line(title, TEXT.x + 20, y + 1, display(10.4));
-      if (beside) press.line(hint, TEXT.x + 20 + w + 8, y + 3.2, T.english);
-      else press.line(hint, TEXT.x + 20, y + 15, press.fit(hint, TEXT.w - 20, T.english));
+      press.line(title, TEXT.x + 20, y + 0.6, display(11.6));
+      if (beside) press.line(hint, TEXT.x + 20 + w + 8, y + 3.4, T.english);
+      else press.line(hint, TEXT.x + 20, y + 16, press.fit(hint, TEXT.w - 20, T.english));
     },
   };
 }
@@ -780,11 +780,11 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
   let letter = 0;
   const next = (): string => words.letter('taskLetters', letter++);
   const inset = 20;
-  const number: Type = { font: 'bold', size: 7.4, color: hue.deep, lead: 10 };
+  const number: Type = { font: 'bold', size: 8.2, color: hue.deep, lead: 11 };
 
   if (pr.match.length >= 4) {
     blocks.push(taskHead(press, hue, next(), words.say('joinUp'), words.say('joinUpHint')));
-    const english: Type = { ...T.english, size: 8.3 };
+    const english: Type = T.english;
     // two groups side by side, each with its meanings in another order; one under the other where a side would be too narrow for its words
     const half = Math.ceil(pr.match.length / 2);
     const widest = (group: readonly BookPair[]): number => Math.max(...group.map((m) => press.measure(m.ku, T.kurdish.font, T.kurdish.size))) + Math.max(...group.map((m) => press.measure(m.en, english.font, english.size))) + 18;
@@ -793,7 +793,7 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
     const groups = (across ? pairs : [pr.match]).map((group, g) => ({ group, right: shuffled(group, c.number + g) }));
     const gw = across ? (TEXT.w - inset - 14) / 2 : Math.min(TEXT.w - inset, widest(pr.match) + 90);
     const rows: Block[] = Array.from({ length: across ? half : pr.match.length }, (_, i) => ({
-      height: 12.4,
+      height: T.kurdish.lead,
       gap: i === 0 ? 6 : 1.6,
       draw: (y: number) => {
         groups.forEach(({ group, right }, g) => {
@@ -802,9 +802,9 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
           const kw = Math.max(...group.map((m) => press.measure(m.ku, T.kurdish.font, T.kurdish.size))) + 9;
           const ew = Math.max(...right.map((m) => press.measure(m.en, english.font, english.size))) + 9;
           press.line(group[i]!.ku, x, y, T.kurdish);
-          press.disc(x + kw, y + 6.2, 1.7, hue.base);
-          press.disc(x + gw - ew, y + 6.2, 1.7, hue.base);
-          press.line(right[i]!.en, x + gw - ew + 8, y + 0.8, english);
+          press.disc(x + kw, y + T.kurdish.lead / 2, 1.8, hue.base);
+          press.disc(x + gw - ew, y + T.kurdish.lead / 2, 1.8, hue.base);
+          press.line(right[i]!.en, x + gw - ew + 8, y + 1, english);
         });
       },
     }));
@@ -816,17 +816,17 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
   if (pr.gaps.length > 0) {
     blocks.push(taskHead(press, hue, next(), words.say('fillGap'), words.say('fillGapHint')));
     const bank = [...new Set(pr.gaps.map((g) => g.answer))].sort((a, b) => a.localeCompare(b, 'ku'));
-    const chip: Type = { font: 'semi', size: 8.3, color: hue.deep, lead: 10.8 };
+    const chip: Type = { font: 'semi', size: 9.8, color: hue.deep, lead: 12.4 };
     const widths = bank.map((b) => press.measure(b, chip.font, chip.size) + 14);
     blocks.push({
-      height: 16,
+      height: 18,
       gap: 6,
       keep: true,
       draw: (y) => {
         let x = TEXT.x + inset;
         bank.forEach((b, i) => {
-          press.box(x, y, widths[i]!, 16, 8, hue.wash);
-          press.line(b, x, y + 2.6, chip, 'center', widths[i]!);
+          press.box(x, y, widths[i]!, 18, 9, hue.wash);
+          press.line(b, x, y + 2.8, chip, 'center', widths[i]!);
           x += widths[i]! + 6;
         });
       },
@@ -843,7 +843,7 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
       // what the whole line means, whole however long it runs
       const cue = g.cue ? press.para(g.cue, room, T.gloss) : null;
       return {
-        height: (wrapped ? wrapped.height : 12.6) + (cue ? cue.height : 0),
+        height: (wrapped ? wrapped.height : T.kurdish.lead) + (cue ? cue.height : 0),
         gap: i === 0 ? 6 : 3.6,
         draw: (y: number) => {
           press.line(`${i + 1}`, TEXT.x + inset, y + 1, number);
@@ -854,12 +854,12 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
             const close = /^[,.;:!?…”)]/.test(after) ? 0.5 : 3;
             press.upright(tx, bw + gap + close + aw, () => {
               press.line(before, tx, y, T.kurdish);
-              press.dots(tx + bw + 1, y + 10.6, gap, INK.soft);
+              press.dots(tx + bw + 1, y + 11.2, gap, INK.soft);
               // punctuation after the gap closes up to the dots, as it would to the word written there
               press.line(after, tx + bw + gap + close, y, T.kurdish);
             });
           }
-          if (cue) press.set(cue.lines, tx, y + (wrapped ? wrapped.height : 12.6) - 0.6, T.gloss);
+          if (cue) press.set(cue.lines, tx, y + (wrapped ? wrapped.height : T.kurdish.lead) - 0.6, T.gloss);
         },
       };
     });
@@ -869,10 +869,10 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
   if (pr.replies.length > 0) {
     blocks.push(taskHead(press, hue, next(), words.say('whatSay'), words.say('whatSayHint')));
     const you = words.caps('you');
-    const youType = label(INK.violet, 5.6);
+    const youType = label(INK.violet);
     // the line to write on starts after the label, however long the edition's word for "you"
     const dotsAt = Math.max(24, press.measure(you, youType.font, youType.size, youType.tracking) + 8);
-    const say: Type = { font: 'semi', size: 8.5, color: hue.deep, lead: 10.8 };
+    const say: Type = { font: 'semi', size: 10, color: hue.deep, lead: 12.6 };
     const rows: Block[] = pr.replies.map((r, i) => {
       const text = press.para(r.say, TEXT.w * 0.5, say, 3);
       const bw = Math.max(...text.lines.map((l) => l.width)) + 16;
@@ -941,7 +941,7 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
         height: text.height,
         gap: i === 0 ? 6 : 3,
         draw: (y: number) => {
-          press.disc(TEXT.x + inset + 4, y + 6, 1.7, hue.base);
+          press.disc(TEXT.x + inset + 4, y + T.kurdish.lead / 2, 1.8, hue.base);
           press.set(text.lines, TEXT.x + inset + 14, y, T.kurdish);
         },
       };
@@ -966,7 +966,7 @@ function endBlock(press: Press, c: BookChapter, places: Places, small = false, d
   const tx = x + w + 30;
   const tw = TEXT.w - w - 44;
   const gag = c.gag;
-  const say: Type = { font: 'semi', size: small ? 8.6 : 9.2, color: hue.deep, lead: small ? 11 : 12 };
+  const say: Type = { font: 'semi', size: small ? 9.6 : 10.4, color: hue.deep, lead: small ? 12 : 13 };
   const line = gag ? press.para(gag.ku, tw - 44, say, 3) : null;
   const meaning = gag ? press.para(gag.en, tw - 26, T.english, 3) : null;
   const at = places.get('passport');
@@ -1047,7 +1047,7 @@ function chapterFiller(press: Press, c: BookChapter): Filler {
     const said = press.words.say('inPicturesHint');
     const hint = press.line(said, TEXT.x + w + 8, top - 1.6, press.fit(said, TEXT.w - w - 8, T.english));
     ruleAfter(press, TEXT.x + w + hint + 16, top + 5, TEXT.w - w - hint - 16, hue.wash);
-    const name: Type = { font: 'semi', size: 7.6, color: INK.ink, lead: 9.6 };
+    const name: Type = { font: 'semi', size: 8, color: INK.ink, lead: 10 };
     shown.forEach((p, i) => {
       const row = Math.floor(i / STRIP.per);
       // a last row that is not full stands in the middle under the full ones

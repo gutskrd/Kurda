@@ -22,7 +22,7 @@ const COURSE = [...readdirSync(ROAD).filter((name) => name === 'plan.json' || /^
   .join('\n');
 
 /** The lines beside a lesson's drawing, and the most a lesson strip tells of a beat before it starts cutting it shorter (chapter.ts). */
-const BEAT_LINES = 3;
+const BEAT_LINES = 4;
 const STRIP_TELLS = 240;
 
 /** Every Kurdish line an outline would have the book print, with where it is from. */
@@ -372,15 +372,15 @@ describe('the Hevalo book', () => {
     expect(pdf.toString('latin1')).toMatch(/\/Title \d+ 0 R/);
   }, 30_000);
 
-  it('prints the whole road far shorter than the 239 pages it used to take, small enough to send and quick to make', async () => {
+  it('prints the whole road in under 250 pages, small enough to send and quick to make', async () => {
     const { plan, docs, stories } = await loadRoadBookSources();
     const chapters = roadBookChapters(plan, docs, stories, ALL);
     const started = performance.now();
     const pdf = await renderRoadBook({ chapters, people: roadBookCast(plan, chapters) });
     const took = performance.now() - started;
     expect(pagesOf(pdf)).toBeGreaterThan(150);
-    // each scene told whole beside its drawing, each chapter's practice opening a page of its own and the tips' cards cost a few pages; well under the old 239 still
-    expect(pagesOf(pdf)).toBeLessThan(220);
+    // type large enough for a child to read at arm's length costs some thirty pages over the smaller type's 213
+    expect(pagesOf(pdf)).toBeLessThan(250);
     expect(pdf.length).toBeLessThan(8_000_000);
     // a few seconds on a server; the limit is loose because test machines are not
     expect(took).toBeLessThan(30_000);

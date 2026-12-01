@@ -33,7 +33,7 @@ import {
 } from '@kurda/shared';
 import { chapterSheets, genderText } from './chapter.js';
 import { keepList, paginate } from './flow.js';
-import { STAMP, T, VIOLET, castArt, display, displayItalic, drawPicture, drawStamp, furnish, heavy, hueOf, label, runSheets, squareArt, type Block, type Places, type Sheet } from './page.js';
+import { LEAST, STAMP, T, VIOLET, castArt, display, displayItalic, drawPicture, drawStamp, furnish, heavy, hueOf, label, runSheets, squareArt, type Block, type Places, type Sheet } from './page.js';
 import { chapterHue, pictureForName, pictureForWord, type BookPicture } from './pictures.js';
 import { AUTHOR, FRIENDS, LETTER } from './prose.js';
 import { NO_EXTRAS, chapterWords, roadBookAlphabet, roadBookWordList, type BookChapter, type BookExtras, type BookName, type BookWord } from './road-book.js';
@@ -156,7 +156,7 @@ function letterSheet(press: Press, chapters: readonly BookChapter[]): Sheet {
   const notes = HOW.map(([icon, name]) => [icon, words.say(name)] as const);
   // the letter and the notes share one page: in a language that runs longer, their type is a little smaller
   const sized = (k: number): { letter: Type; note: Type; height: number } => {
-    const letter: Type = { ...T.body, size: 9 * k, lead: 12.6 * k };
+    const letter: Type = { ...T.body, size: 10 * k, lead: 13.8 * k };
     const note: Type = { ...T.note, size: T.note.size * k, lead: T.note.lead * k };
     const height =
       97 +
@@ -250,7 +250,7 @@ function contentsSheet(press: Press, chapters: readonly BookChapter[], places: P
         press.disc(TEXT.x + 8, y + 8, 8, hue.wash);
         press.line(String(c.number), TEXT.x, y + 2.6, { font: 'bold', size: 8, color: hue.deep, lead: 10.8 }, 'center', 16);
         const w = press.line(c.titleKu, TEXT.x + 24, y + 1, display(11.2, INK.ink));
-        const ew = press.line(c.titleEn, TEXT.x + 24 + w + 7, y + 3.4, press.fit(c.titleEn, TEXT.w - 24 - w - 7 - 30, { ...T.english, size: 8.2 }));
+        const ew = press.line(c.titleEn, TEXT.x + 24 + w + 7, y + 3.4, press.fit(c.titleEn, TEXT.w - 24 - w - 7 - 30, T.english));
         entry('', TEXT.x + 24, y + 2, places.get(`${c.number}:opener`), w + 7 + ew);
         y += 16.5;
         const para = parts[i]!;
@@ -479,7 +479,7 @@ function peopleSheets(press: Press, people: readonly BookName[]): Sheet[] {
     const cols = 2;
     const cw = (TEXT.w - 14) / cols;
     const r = 25;
-    const about: Type = { ...T.gloss, size: 8.2, lead: 10 };
+    const about: Type = { ...T.gloss, size: 9, lead: 11 };
     const cells = others.map((p) => {
       const picture = pictureForName(p.name);
       const text = press.para(p.en, cw - r * 2 - 12, about, 3);
@@ -534,13 +534,13 @@ function answerBlocks(press: Press, chapters: readonly BookChapter[]): Block[] {
       },
     },
   ];
-  const type: Type = { ...T.note, size: 8.1, lead: 10.8 };
+  const type: Type = { ...T.note, size: 9.2, lead: 12.2 };
   // items an en space apart, and never broken from their number
   const apart = '\u2002';
   const option = (a: number): string => words.letter('optionLetters', a);
   const letters = (answers: readonly number[]): string => answers.map((a, i) => `${i + 1}${option(a)}`).join(apart);
   // the rows' names in the book's own column, or in one wide enough for the longest of them, with room after it
-  const rowLabel = label(INK.ink, 5.6);
+  const rowLabel = label(INK.ink);
   const names = (['answersTalks', 'hamosStory', 'answersJoin', 'answersGaps', 'answersSay', 'answersInto', 'answersPictures'] as const).map((n) => words.caps(n));
   const widest = Math.max(...names.map((n) => press.measure(n, rowLabel.font, rowLabel.size, rowLabel.tracking)));
   const column = widest + 1.5 <= 84 ? 84 : widest + 8;
@@ -565,7 +565,7 @@ function answerBlocks(press: Press, chapters: readonly BookChapter[]): Block[] {
     const kurdish = (list: readonly string[]): Span[] =>
       list.flatMap((text, i): Span[] => [...(i > 0 ? [{ text: apart }] : []), { text: `${i + 1}`, font: 'bold', color: hue.deep }, { text: `\u00a0${text}`, font: 'semi' }]);
     if (pr.match.length >= 4) {
-      rows.push([words.caps('answersJoin'), pr.match.flatMap((m, i): Span[] => [...(i > 0 ? [{ text: '\u00a0·\u2002', font: 'italic' as const, color: INK.soft }] : []), { text: m.ku, font: 'semi' }, { text: `\u00a0${m.en}`, font: 'italic', color: INK.soft }])]);
+      rows.push([words.caps('answersJoin'), pr.match.flatMap((m, i): Span[] => [...(i > 0 ? [{ text: '\u00a0·\u2002', font: 'italic' as const, color: INK.soft }] : []), { text: m.ku, font: 'semi' }, { text: `\u00a0${m.en}`, font: 'italic', color: INK.meaning }])]);
     }
     if (pr.gaps.length > 0) rows.push([words.caps('answersGaps'), kurdish(pr.gaps.map((g) => g.answer))]);
     if (pr.replies.length > 0) rows.push([words.caps('answersSay'), kurdish(pr.replies.map((r) => r.answer))]);
@@ -577,7 +577,7 @@ function answerBlocks(press: Press, chapters: readonly BookChapter[]): Block[] {
         height: para.height,
         gap: i === 0 ? 5 : 4,
         draw: (y: number) => {
-          press.line(name, TEXT.x, y + 2.2, label(hue.deep, 5.6));
+          press.line(name, TEXT.x, y + 2.2, label(hue.deep));
           press.set(para.lines, TEXT.x + column, y, type);
         },
       };
@@ -748,9 +748,9 @@ function wordListSheets(press: Press, chapters: readonly BookChapter[], start = 
   const gutter = 10;
   const cw = (TEXT.w - gutter * (cols - 1)) / cols;
   // the entry's own column, right of the chapter's mark: every line of an entry starts here, so a long one hangs under its word
-  const indent = 13;
-  const type: Type = { font: 'semi', size: 7.7, color: INK.ink, lead: 9.6 };
-  const meaning = { font: 'italic' as const, color: INK.soft };
+  const indent = 14;
+  const type: Type = { font: 'semi', size: 8.2, color: INK.ink, lead: 10.2 };
+  const meaning = { font: 'italic' as const, color: INK.meaning };
   const lines = (w: (typeof words)[number], en: string): Line[] =>
     press.wrap([{ text: w.ku }, { text: `\u2002${w.gender ? `${genderText(say, w.gender)}\u00a0·\u00a0` : ''}${en}`, ...meaning }], cw - indent, type);
   // what goes down the columns: a letter at the head of its words, then the words, each measured
@@ -832,8 +832,8 @@ function wordListSheets(press: Press, chapters: readonly BookChapter[], start = 
               press.rule(x + 14, y + 12.5, cw - 14, VIOLET.wash, 0.8);
             } else {
               const hue = HUES.light[chapterHue(e.word.chapter)];
-              press.disc(x + 5, y + 5, 5, hue.wash);
-              press.line(String(e.word.chapter), x, y + 0.9, { font: 'bold', size: 5.6, color: hue.deep, lead: 8 }, 'center', 10);
+              press.disc(x + 5.5, y + 5.1, 5.5, hue.wash);
+              press.line(String(e.word.chapter), x, y + 0.6, { font: 'bold', size: LEAST, color: hue.deep, lead: 9 }, 'center', 11);
               press.set(e.lines, x + indent, y, type);
             }
             y += heightOf(e);

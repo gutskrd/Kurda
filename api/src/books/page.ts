@@ -34,22 +34,31 @@ import { INK, PAGE, Press, TEXT, blend, type Stamp, type Type } from './sheet.js
 /** The book's own colour, where no chapter's hue applies: the app's violet. */
 export const VIOLET = HUES.light.violet;
 
-/** The ways text is set. Kurdish is always the darker and the larger of two; what is said about it in English is softer and smaller. */
+/**
+ * The ways text is set, large enough for a child or an older reader to read at arm's length. Kurdish is always the
+ * darker and the larger of two; what it means is a step smaller in italics, and what is said about it softer still.
+ */
 export const T = {
-  body: { font: 'body', size: 8.7, color: INK.ink, lead: 11.8 },
-  note: { font: 'body', size: 8.3, color: INK.ink, lead: 10.9 },
-  caption: { font: 'body', size: 8, color: INK.soft, lead: 10 },
-  english: { font: 'italic', size: 7.7, color: INK.soft, lead: 9.8 },
-  kurdish: { font: 'semi', size: 9, color: INK.ink, lead: 11.6 },
-  tale: { font: 'body', size: 9.7, color: INK.ink, lead: 13.2 },
-  taleEnglish: { font: 'italic', size: 7.7, color: INK.soft, lead: 10 },
-  word: { font: 'semi', size: 9.1, color: INK.ink, lead: 11 },
-  gloss: { font: 'italic', size: 7.5, color: INK.soft, lead: 9 },
-  tiny: { font: 'body', size: 7.2, color: INK.soft, lead: 9.4 },
+  body: { font: 'body', size: 10, color: INK.ink, lead: 13.4 },
+  note: { font: 'body', size: 9.6, color: INK.ink, lead: 12.6 },
+  caption: { font: 'body', size: 9.2, color: INK.soft, lead: 11.6 },
+  english: { font: 'italic', size: 9, color: INK.meaning, lead: 11.4 },
+  kurdish: { font: 'semi', size: 10.5, color: INK.ink, lead: 13.4 },
+  tale: { font: 'body', size: 10.8, color: INK.ink, lead: 14.6 },
+  taleEnglish: { font: 'italic', size: 9, color: INK.meaning, lead: 11.8 },
+  word: { font: 'semi', size: 10.5, color: INK.ink, lead: 12.6 },
+  gloss: { font: 'italic', size: 8.6, color: INK.meaning, lead: 10.4 },
+  tiny: { font: 'body', size: 7.4, color: INK.soft, lead: 9.6 },
 } as const satisfies Record<string, Type>;
 
-/** Small capitals for what names a part of the page. */
-export const label = (color: string, size = 6.2): Type => ({ font: 'bold', size, color, lead: size + 3.2, tracking: 0.9 });
+/** The smallest a label or a badge is set: smaller, and it is a speck rather than a word. */
+export const LEAST = 7;
+
+/** Small capitals for what names a part of the page, never under `LEAST`. */
+export const label = (color: string, size = LEAST): Type => {
+  const set = Math.max(LEAST, size);
+  return { font: 'bold', size: set, color, lead: set + 3.2, tracking: 0.9 };
+};
 export const display = (size: number, color: string = INK.ink): Type => ({ font: 'display', size, color, lead: size * 1.16 });
 export const displayItalic = (size: number, color: string = INK.soft): Type => ({ font: 'displayItalic', size, color, lead: size * 1.2 });
 export const heavy = (size: number, color: string): Type => ({ font: 'heavy', size, color, lead: size * 1.05 });

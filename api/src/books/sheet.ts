@@ -164,8 +164,12 @@ export const MARGIN = { side: 36, top: 48, bottom: 44 } as const;
 /** The measure: how wide the text runs, where it starts, and how much of a page's height it may take. */
 export const TEXT = { x: MARGIN.side, w: PAGE.w - MARGIN.side * 2, top: MARGIN.top, room: PAGE.h - MARGIN.top - MARGIN.bottom } as const;
 
-/** The paper and the inks: a warm cream that prints, the app's deep indigo to write in and its softer grey for what is said beside the Kurdish, and the app's own violet. */
-export const INK = { paper: '#fbf6ec', ink: '#14112e', soft: '#595870', violet: '#862be2', line: '#e6dcc8', card: '#fffdf8' } as const;
+/**
+ * The paper and the inks: a warm cream that prints, the app's deep indigo to write in, its softer grey for what is said
+ * about the Kurdish, a darker grey for what the Kurdish means (read as often as the Kurdish, so it must read as easily),
+ * and the app's own violet.
+ */
+export const INK = { paper: '#fbf6ec', ink: '#14112e', soft: '#595870', meaning: '#3f3d57', violet: '#862be2', line: '#e6dcc8', card: '#fffdf8' } as const;
 
 /** A colour part of the way from `a` to `b` (0 is `a`, 1 is `b`): the hill under a sky of the same hue, a shade for the night. */
 export function blend(a: string, b: string, t: number): string {
