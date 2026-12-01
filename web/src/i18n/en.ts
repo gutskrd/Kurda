@@ -2446,7 +2446,6 @@ export const en = {
   'common.sure': 'Sure?',
   'common.pressAgain': '{what} — press again to confirm',
   'auth.passwordHint': 'At least 8 characters, with a mix of letters and numbers.',
-  'feed.signInTo': 'Sign in to {verb}',
   'profile.premiumMember': 'Hevalo+ member',
   'profile.premiumIcon': 'Profile icon',
   'dimen.notFound': 'That picture could not be found.',

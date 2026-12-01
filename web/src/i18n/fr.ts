@@ -2339,7 +2339,6 @@ export const fr: Catalogue = {
   'common.sure': 'Tu es sûr ?',
   'common.pressAgain': '{what} — appuie encore une fois pour confirmer',
   'auth.passwordHint': 'Au moins 8 caractères, avec un mélange de lettres et de chiffres.',
-  'feed.signInTo': 'Connecte-toi pour {verb}',
   'profile.premiumMember': 'Membre Hevalo+',
   'profile.premiumIcon': 'Icône de profil',
   'dimen.notFound': 'Cette image est introuvable.',

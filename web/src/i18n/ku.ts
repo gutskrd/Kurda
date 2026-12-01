@@ -2348,7 +2348,6 @@ export const ku: Catalogue = {
   'common.sure': 'Bawer î?',
   'common.pressAgain': '{what} — ji bo piştrastkirinê dîsa bitikîne',
   'auth.passwordHint': 'Bi kêmî 8 tîp, bi tevlihevkirina tîp û hejmaran.',
-  'feed.signInTo': 'Ji bo {verb} têkeve',
   'profile.premiumMember': 'Endamê Hevalo+',
   'profile.premiumIcon': 'Îkona profîlê',
   'dimen.notFound': 'Ew wêne nehat dîtin.',

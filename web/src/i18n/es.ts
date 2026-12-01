@@ -2342,7 +2342,6 @@ export const es: Catalogue = {
   'common.sure': '¿Seguro?',
   'common.pressAgain': '{what}: pulsa otra vez para confirmar',
   'auth.passwordHint': 'Al menos 8 caracteres, con una mezcla de letras y números.',
-  'feed.signInTo': 'Inicia sesión para {verb}',
   'profile.premiumMember': 'Miembro de Hevalo+',
   'profile.premiumIcon': 'Icono de perfil',
   'dimen.notFound': 'No se ha encontrado esa imagen.',

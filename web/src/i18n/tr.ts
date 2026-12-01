@@ -2338,7 +2338,6 @@ export const tr: Catalogue = {
   'common.sure': 'Emin misin?',
   'common.pressAgain': '{what} — onaylamak için tekrar bas',
   'auth.passwordHint': 'En az 8 karakter, harf ve rakam karışımı.',
-  'feed.signInTo': '{verb} için giriş yap',
   'profile.premiumMember': 'Hevalo+ üyesi',
   'profile.premiumIcon': 'Profil simgesi',
   'dimen.notFound': 'Bu resim bulunamadı.',

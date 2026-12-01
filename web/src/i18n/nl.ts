@@ -2343,7 +2343,6 @@ export const nl: Catalogue = {
   'common.sure': 'Zeker weten?',
   'common.pressAgain': '{what} — druk nogmaals om te bevestigen',
   'auth.passwordHint': 'Minstens 8 tekens, met een mix van letters en cijfers.',
-  'feed.signInTo': 'Log in om te {verb}',
   'profile.premiumMember': 'Hevalo+-lid',
   'profile.premiumIcon': 'Profielicoon',
   'dimen.notFound': 'Die afbeelding is niet gevonden.',

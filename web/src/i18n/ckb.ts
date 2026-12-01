@@ -2352,7 +2352,6 @@ export const ckb: Catalogue = {
   'common.sure': 'دڵنیایت؟',
   'common.pressAgain': '{what} — بۆ دڵنیاکردنەوە دووبارە دابگرە',
   'auth.passwordHint': 'بەلایەنی کەمەوە 8 پیت، بە تێکەڵەیەک لە پیت و ژمارە.',
-  'feed.signInTo': 'بۆ {verb} بچۆ ژوورەوە',
   'profile.premiumMember': 'ئەندامی Hevalo+',
   'profile.premiumIcon': 'ئایکۆنی پرۆفایل',
   'dimen.notFound': 'ئەو وێنەیە نەدۆزرایەوە.',

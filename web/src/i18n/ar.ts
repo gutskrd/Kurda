@@ -2335,7 +2335,6 @@ export const ar: Catalogue = {
   'common.sure': 'متأكد؟',
   'common.pressAgain': '{what} — اضغط مرة أخرى للتأكيد',
   'auth.passwordHint': '8 أحرف على الأقل، بمزيج من الحروف والأرقام.',
-  'feed.signInTo': '{verb}: سجّل الدخول أولًا',
   'profile.premiumMember': 'عضو Hevalo+',
   'profile.premiumIcon': 'أيقونة الملف الشخصي',
   'dimen.notFound': 'تعذّر العثور على هذه الصورة.',

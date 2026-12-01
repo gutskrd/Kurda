@@ -2352,7 +2352,6 @@ export const de: Catalogue = {
   'common.sure': 'Sicher?',
   'common.pressAgain': '{what} – zum Bestätigen noch einmal drücken',
   'auth.passwordHint': 'Mindestens 8 Zeichen, gemischt aus Buchstaben und Zahlen.',
-  'feed.signInTo': 'Melde dich an für „{verb}“',
   'profile.premiumMember': 'Hevalo+-Mitglied',
   'profile.premiumIcon': 'Profilsymbol',
   'dimen.notFound': 'Dieses Bild wurde nicht gefunden.',

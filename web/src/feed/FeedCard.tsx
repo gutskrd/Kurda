@@ -273,9 +273,9 @@ export function PostActions({
   useRowFit(footer, [locale, status, e.likes, item.commentCount, e.reposts, unshared].join('|'));
 
   /** Labels a button by what it does and the whole count, since the pill may show it shortened ("3.4K"). */
-  const actionLabel = (verb: string, undo: string, n?: number): string => {
-    // A signed-out reader is invited to do the thing, never to undo it.
-    const does = signedIn ? undo : t('feed.signInTo', { verb: verb.toLowerCase() });
+  const actionLabel = (invite: string, undo: string, n?: number): string => {
+    // A signed-out reader is invited to do the thing, never to undo it, in a whole sentence: a verb slotted into one frame reads wrong in many languages.
+    const does = signedIn ? undo : invite;
     return n ? `${does} (${whole(n)})` : does;
   };
   const commentsLabel = t('feed.comments', { count: whole(item.commentCount) });
@@ -294,7 +294,7 @@ export function PostActions({
         className={`fcard-act fcard-like${e.liked ? ' is-on' : ''}${justOn?.kind === 'like' ? ' just-on' : ''}`}
         disabled={held}
         aria-pressed={e.liked}
-        aria-label={actionLabel(t('feed.like'), e.liked ? t('feed.unlike') : t('feed.like'), e.likes)}
+        aria-label={actionLabel(t('feed.signInToLike'), e.liked ? t('feed.unlike') : t('feed.like'), e.likes)}
         title={signedIn ? (e.liked ? t('feed.unlike') : t('feed.like')) : t('feed.signInToLike')}
         onClick={() => toggle('like')}
       >
@@ -321,7 +321,7 @@ export function PostActions({
           className={`fcard-act fcard-repost${e.reposted ? ' is-on' : ''}${justOn?.kind === 'repost' ? ' just-on' : ''}`}
           disabled={held}
           aria-pressed={e.reposted}
-          aria-label={actionLabel(t('repost.do'), e.reposted ? t('repost.undo') : t('repost.do'), e.reposts)}
+          aria-label={actionLabel(t('repost.signIn'), e.reposted ? t('repost.undo') : t('repost.do'), e.reposts)}
           title={signedIn ? (e.reposted ? t('repost.undo') : t('repost.do')) : t('repost.signIn')}
           onClick={() => toggle('repost')}
         >
@@ -341,7 +341,7 @@ export function PostActions({
           className={`fcard-act fcard-save${e.bookmarked ? ' is-on' : ''}${justOn?.kind === 'bookmark' ? ' just-on' : ''}`}
           disabled={held}
           aria-pressed={e.bookmarked}
-          aria-label={actionLabel(t('feed.save'), e.bookmarked ? t('feed.removeFromSaved') : t('feed.save'))}
+          aria-label={actionLabel(t('feed.signInToSave'), e.bookmarked ? t('feed.removeFromSaved') : t('feed.save'))}
           title={signedIn ? (e.bookmarked ? t('feed.removeFromSaved') : t('feed.save')) : t('feed.signInToSave')}
           onClick={() => toggle('bookmark')}
         >

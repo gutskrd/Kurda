@@ -6,6 +6,7 @@ import { jsonResponse, renderApp } from '../test/utils';
 import type { FeedItem } from '../lib/types';
 import { FeedCard } from './FeedCard';
 import { onNotice } from '../lib/notice';
+import { preloadCatalogue } from '../i18n/catalogues';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -125,6 +126,21 @@ describe('FeedCard', () => {
     // The comment pill links to the comments; there is no separate line for them.
     expect(screen.getByRole('link', { name: '4 comments' })).toHaveAttribute('href', '/app/library/s1');
     expect(screen.queryByText(/View/)).not.toBeInTheDocument();
+  });
+
+  it('invites a signed-out reader in each language’s own whole sentence, not a verb dropped into a frame', async () => {
+    localStorage.setItem('hevalo_locale', 'es');
+    await preloadCatalogue();
+    renderApp(<FeedCard item={item({ commentCount: 4, engagement: engagement({ likes: 18 }) })} />);
+    const row = document.querySelector('.fcard-actions')!;
+    const names = [...row.querySelectorAll('.fcard-act')].map((el) => el.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'Inicia sesión para dar me gusta (18)',
+      'Comentarios: 4',
+      'Inicia sesión para republicar',
+      'Compartir esta publicación',
+      'Inicia sesión para guardar',
+    ]);
   });
 
   it.each([
