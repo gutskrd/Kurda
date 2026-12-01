@@ -102,6 +102,87 @@
   font-size: var(--text);
 }
 
+/* A tip told by the characters (GrammarNote's TipCards): a card an idea, a face and a speech bubble, the examples under it. */
+.tip-cards {
+  display: grid;
+  gap: var(--space-3);
+}
+.tip-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+.tip-say {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: var(--space-3);
+  align-items: start;
+}
+.tip-face {
+  display: block;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.tip-face svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* the bubble's corner by the face is its tail */
+.tip-bubble {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 4px var(--r-md) var(--r-md) var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.tip-who {
+  display: block;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tip-bubble strong,
+.tip-bubble em {
+  color: var(--ink);
+  /* a Kurdish piece ("-ê") never breaks across lines */
+  white-space: nowrap;
+}
+.tip-examples {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 56px;
+  list-style: none;
+}
+.tip-examples li {
+  display: grid;
+  gap: 0;
+  line-height: 1.35;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--gold-soft);
+}
+.tip-ku {
+  font-weight: 600;
+  color: var(--ink);
+}
+.tip-meaning {
+  color: var(--ink-3);
+}
+.tip-cards mark {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
 /* ---- the lesson player -------------------------------------------------------- */
 /*
  * Lessons wear Hevalo's own colours: the slate page and its surfaces, the ink for what is chosen, the one accent on the

@@ -345,7 +345,7 @@ export {
   type TypedHint,
 } from './lesson-answers.js';
 /** Grammar notes ("Tips"), parsed once for the phone and the browser. */
-export { parseInline, parseMarkdown, type Block, type Span } from './grammar-markdown.js';
+export { parseInline, parseMarkdown, parseTip, type Block, type Span, type TipCard, type TipExample } from './grammar-markdown.js';
 /** Group role rules, which every app reads to decide what to show. */
 export {
   ROLES,

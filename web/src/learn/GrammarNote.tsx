@@ -1,4 +1,5 @@
-import { lessonLangDir, parseMarkdown, type LessonLang, type Span } from '@kurda/shared';
+import { useMemo } from 'react';
+import { CHARACTER_NAMES, characterSvg, lessonLangDir, parseMarkdown, parseTip, type CharacterId, type LessonLang, type Span, type TipCard } from '@kurda/shared';
 import type { TextMark } from './map';
 
 /** A note's text; its bold and italics are its Kurdish examples, marked as Kurdish when the note says which that is. */
@@ -8,7 +9,11 @@ function Inline({ spans, kurdish }: { spans: Span[]; kurdish?: TextMark }): Reac
   return (
     <>
       {spans.map((s, i) =>
-        s.bold ? (
+        s.mark ? (
+          <mark key={i} {...k}>
+            {s.text}
+          </mark>
+        ) : s.bold ? (
           <strong key={i} {...k}>
             {s.text}
           </strong>
@@ -48,6 +53,8 @@ export function GrammarNote({
   const Head = headingLevel === 3 ? 'h3' : 'h4';
   const Sub = headingLevel === 3 ? 'h4' : 'h5';
   const dir = lang ? lessonLangDir(lang) : 'auto';
+  const tip = useMemo(() => parseTip(source), [source]);
+  if (tip) return <TipCards cards={tip} lang={lang} kurdish={kurdish} />;
   return (
     <div className="grammar-note" lang={lang}>
       {parseMarkdown(source).map((block, i) => {
@@ -87,6 +94,53 @@ export function GrammarNote({
             );
         }
       })}
+    </div>
+  );
+}
+
+/** A character's face beside their line, drawn once per character. */
+function Face({ who }: { who: CharacterId }): React.JSX.Element {
+  const face = useMemo(() => ({ __html: characterSvg(who, { crop: 'head', width: 44, idPrefix: `tip-${who}`, title: '' }) }), [who]);
+  return <span className="tip-face" aria-hidden="true" dangerouslySetInnerHTML={face} />;
+}
+
+/**
+ * A note told as the characters' cards (`parseTip`): one idea a card, said by a character in a speech bubble, with its
+ * Kurdish examples under it, the part the tip is about marked in gold. The bubble and the meanings run the note's way;
+ * the Kurdish keeps its own.
+ */
+function TipCards({ cards, lang, kurdish }: { cards: TipCard[]; lang?: LessonLang; kurdish?: TextMark }): React.JSX.Element {
+  const dir = lang ? lessonLangDir(lang) : 'auto';
+  const k = kurdish ? { lang: kurdish.lang, dir: kurdish.dir } : { dir: 'ltr' as const };
+  return (
+    <div className="tip-cards" lang={lang} dir={dir}>
+      {cards.map((card, i) => (
+        <section key={i} className="tip-card">
+          <div className="tip-say">
+            <Face who={card.who} />
+            <p className="tip-bubble">
+              <span className="tip-who">{CHARACTER_NAMES[card.who]}</span>
+              <Inline spans={card.says} kurdish={kurdish} />
+            </p>
+          </div>
+          {card.examples.length > 0 && (
+            <ul className="tip-examples">
+              {card.examples.map((ex, j) => (
+                <li key={j}>
+                  <span className="tip-ku" {...k}>
+                    <Inline spans={ex.kurdish.map((s) => ({ ...s, bold: false }))} />
+                  </span>
+                  {ex.meaning.length > 0 && (
+                    <span className="tip-meaning">
+                      <Inline spans={ex.meaning} kurdish={kurdish} />
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
     </div>
   );
 }
