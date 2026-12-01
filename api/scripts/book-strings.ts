@@ -7,6 +7,7 @@
  *   tsx scripts/book-strings.ts out.json
  */
 import { writeFile } from 'node:fs/promises';
+import { NAMES_IN_SCRIPT } from '@kurda/shared';
 import { bookSourceStrings, courseEnglish } from '../src/books/i18n-check.js';
 import { readRoadBookSources } from '../src/books/sources.js';
 
@@ -39,6 +40,7 @@ async function main(): Promise<void> {
     shape: { locale: '<locale>', strings: { '<the English, exactly as listed>': '<its translation>' } },
     rules: [
       'Keep the Kurdish and the names listed under “keep” letter for letter; quotation marks may be the language’s own.',
+      'In Arabic and Soranî a name may be written in the language’s script instead, as “namesInScript” spells it, and set apart with ** where the English sets it apart; a name inside Kurdish stays as it is.',
       'Keep each {name} as written: it is filled in when the book is printed.',
       'Keep what stands between ** marks between ** marks: it is set in the semi-bold.',
       'Write a label as a sentence is written: the book prints it in the language’s capitals.',
@@ -46,6 +48,7 @@ async function main(): Promise<void> {
       '“max” is roughly how many characters fit where the text prints.',
       'A text not translated prints in English, so a catalogue can be filled a part at a time; once it has one translation, the road check holds it to the whole list.',
     ],
+    namesInScript: NAMES_IN_SCRIPT,
     count: strings.length,
     strings: strings.map((s) => ({
       id: s.id,

@@ -1,16 +1,22 @@
 import { VISEMES, type Viseme } from '../lipsync/visemes.js';
+import { nameIn } from '../names-in-script.js';
 
 /** The characters who can say a recording. */
 export const CHARACTER_IDS = ['hevalo', 'hamo', 'xezo'] as const;
 
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
-/** On-screen names, the same in every language. */
+/** The characters' names in Latin letters, as Kurmanji writes them and as stored content and the studio know them. */
 export const CHARACTER_NAMES: Readonly<Record<CharacterId, string>> = {
   hevalo: 'Hevalo',
   hamo: 'Hamo',
   xezo: 'Xezo',
 };
+
+/** A character's name as a label in `lang`: in Arabic and Soranî in their own script, in every other language as Kurmanji writes it. */
+export function characterName(id: CharacterId, lang?: string | null): string {
+  return nameIn(CHARACTER_NAMES[id], lang);
+}
 
 /** A rectangle in the character's own drawing units. */
 export interface CharacterBox {

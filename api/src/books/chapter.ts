@@ -159,6 +159,16 @@ export function noteSpans(spans: readonly MarkSpan[], hue: HueSteps): Span[] {
 }
 
 /**
+ * A note's paragraph with a tip's speaker ("**Hamo:**", which every translation keeps as written) named as the edition
+ * writes the name; the rest is the translation's own.
+ */
+export function speakerNamed(spans: readonly MarkSpan[], words: Wording): MarkSpan[] {
+  const [first, ...rest] = spans;
+  const speaker = first?.bold && !first.mark ? /^(\S+):(\s*)$/.exec(first.text) : null;
+  return speaker ? [{ ...first!, text: `${words.name(speaker[1]!)}:${speaker[2]}` }, ...rest] : [...spans];
+}
+
+/**
  * A part's grammar as a margin card with the hue's bar down its side. Set a paragraph at a time so a long note can
  * break across pages (never leaving a paragraph alone), each piece drawing its own stretch of the card. A tip told by
  * the characters is set a card at a time: a character's line with its examples under it.
@@ -173,7 +183,7 @@ function grammarNote(press: Press, c: BookChapter, p: BookPart): Block[] {
     const items = block.type === 'bullets' ? block.items : block.type === 'paragraph' || block.type === 'heading' ? [block.spans] : [[{ text: block.text }]];
     const bullet = block.type === 'bullets';
     const pieces = items.map((spans) => {
-      const para = press.para(noteSpans(spans, hue), inner - (bullet ? 10 : 0), T.note);
+      const para = press.para(noteSpans(speakerNamed(spans, press.words), hue), inner - (bullet ? 10 : 0), T.note);
       return { lines: para.lines, bullet, height: para.height + 3 };
     });
     const card = rows[rows.length - 1];
@@ -521,7 +531,7 @@ function dialogueRows(press: Press, c: BookChapter, dialogue: BookDialogue, en: 
       height: row.height,
       gap: i === 0 ? 4 : turn ? 3.2 : 2.2,
       draw: (y) => {
-        // a name is Kurdish and takes Kurdish capitals; the learner is named in the edition's language
+        // a name takes Kurdish capitals, or is written in the edition's script; the learner is named in the edition's language
         const who = l.learner ? press.words.upper(l.who) : l.who.toUpperCase();
         if (turn) press.line(who, TEXT.x, y + 2.8, press.fit(who, SAID - 3, label(l.learner ? INK.violet : hue.deep), 0.9));
         press.set(row.ku, TEXT.x + SAID, y, T.kurdish);

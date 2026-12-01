@@ -87,6 +87,16 @@ describe('the book’s own English', () => {
     expect(keeps('ç ist das tsch', 'c')).toBe(false);
     expect(keeps('c ist das dsch', 'c')).toBe(true);
   });
+
+  it('finds a name written in Arabic or Soranî script in those languages only, and a word of a longer name in it', () => {
+    expect(keeps('حكاية حمو', 'Hamo', 'ar')).toBe(true);
+    expect(keeps('چیرۆکی حەمۆ', 'Hamo', 'ckb')).toBe(true);
+    expect(keeps('حكاية حمو', 'Hamo', 'de')).toBe(false);
+    expect(keeps('حكاية حمو', 'Hamo')).toBe(false);
+    expect(keeps('لای داپیرە شەمسێ', 'Dapîr', 'ckb')).toBe(true);
+    // the Kurdish a text quotes is never written in script
+    expect(keeps('يقول: «Ez حمو me»', 'Ez Hamo me', 'ar')).toBe(false);
+  });
 });
 
 const strings: BookSourceString[] = [
@@ -118,8 +128,26 @@ const story: BookStory = {
   questions: [{ prompt: 'Hamo kî ye?', promptEn: 'Who is Hamo?', options: ['a', 'b'], correctIndex: 0, translations: { de: { prompt: 'Wer ist Hamo?' } } }],
 };
 
-const check = (catalogue: unknown, stories: BookStory[] = [story]): string[] =>
-  checkBookCatalogue(parseBookCatalogue(catalogue), course, strings, stories, [1], ['Hamo', 'Sêvan', 'Kobanî']).map(formatProblem);
+const check = (catalogue: unknown, stories: BookStory[] = [story], own: LessonCatalogue = course): string[] =>
+  checkBookCatalogue(parseBookCatalogue(catalogue), own, strings, stories, [1], ['Hamo', 'Sêvan', 'Kobanî']).map(formatProblem);
+
+/** The same in Arabic, every name written in Arabic script, the one inside the Kurdish quotation as it is. */
+const arabic = {
+  locale: 'ar',
+  strings: {
+    'Part {n} of {count}': 'الجزء {n} من {count}',
+    'I am **Hamo**, from Sêvan.': 'أنا **حمو**، من سيفان.',
+    '“Ez Hamo me,” says the man.': 'يقول الرجل: «Ez Hamo me».',
+    'Hamo, from Kobanî': 'حمو، من كوباني',
+  },
+};
+const arabicCourse: LessonCatalogue = { ...course, locale: 'ar', strings: new Map([['Grammar', 'القواعد']]) };
+const arabicStory: BookStory = {
+  ...story,
+  translations: { ...story.translations, ar: 'مرحبًا!\n\nأنا حمو.' },
+  glossary: [{ term: 'sêv', meanings: { en: 'apple', ar: 'تفاحة' } }],
+  questions: [{ ...story.questions![0]!, translations: { ar: { prompt: 'من هو حمو؟' } } }],
+};
 
 describe('checkBookCatalogue', () => {
   it('passes a catalogue with everything translated, the course’s translation counting', () => {
@@ -143,6 +171,29 @@ describe('checkBookCatalogue', () => {
     expect(check({ ...full, strings: { ...full.strings, 'Part {n} of {count}': 'Abschnitt {n} von {count}' } })).toEqual([
       'book part: de: “Abschnitt {n} von {count}” is longer than the 16 characters its place holds',
     ]);
+  });
+
+  it('lets Arabic and Soranî write a name in their script, set apart where the English sets it apart, but not inside the Kurdish', () => {
+    expect(check(arabic, [arabicStory], arabicCourse)).toEqual([]);
+    expect(check({ ...arabic, strings: { ...arabic.strings, 'I am **Hamo**, from Sêvan.': 'أنا **Hamo**، من **سيفان**.' } }, [arabicStory], arabicCourse)).toEqual([
+      'book letter 1: ar: the translation does not set apart with ** what the English does',
+    ]);
+    expect(check({ ...arabic, strings: { ...arabic.strings, '“Ez Hamo me,” says the man.': 'يقول الرجل: «Ez حمو me».' } }, [arabicStory], arabicCourse)).toEqual([
+      'book u01s1l2 scene: ar: the translation drops “Ez Hamo me”, which stays as it is',
+    ]);
+    expect(check(arabic, [{ ...arabicStory, translations: { ...arabicStory.translations, ar: 'مرحبًا!\n\nأنا كاوا.' } }], arabicCourse)).toEqual([
+      'story road-01-test: ar: the story’s translation drops the name “Hamo”',
+    ]);
+    // German keeps its names in Latin letters
+    expect(check({ ...full, strings: { ...full.strings, 'Hamo, from Kobanî': 'حمو, aus Kobanî' } })).toEqual(['book Hamo: de: the translation drops “Hamo”, which stays as it is']);
+    const sorani = { locale: 'ckb', strings: { ...arabic.strings, 'I am **Hamo**, from Sêvan.': 'من **حەمۆ**م، خەڵکی سێڤان.', 'Hamo, from Kobanî': 'حەمۆ، خەڵکی کۆبانێ' } };
+    const soraniStory: BookStory = {
+      ...story,
+      translations: { ...story.translations, ckb: 'سڵاو!\n\nمن حەمۆم.' },
+      glossary: [{ term: 'sêv', meanings: { en: 'apple', ckb: 'سێو' } }],
+      questions: [{ ...story.questions![0]!, translations: { ckb: { prompt: 'حەمۆ کێیە؟' } } }],
+    };
+    expect(check(sorani, [soraniStory], { ...arabicCourse, locale: 'ckb' })).toEqual([]);
   });
 
   it('names a text the book no longer prints', () => {

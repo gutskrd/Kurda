@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { REACTION_CAPTION_AFTER_MS, REACTION_NAMES, reactionMeaning } from '@kurda/shared';
+import { REACTION_CAPTION_AFTER_MS, characterName, reactionMeaning } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -104,7 +104,7 @@ export function ReactionCaption(): React.JSX.Element | null {
           onPress={own ? undefined : toggle}
           disabled={own}
           accessibilityRole={own ? 'text' : 'button'}
-          accessibilityLabel={t('reactions.says', { name: REACTION_NAMES[clip.character], line: clip.line.ku })}
+          accessibilityLabel={t('reactions.says', { name: characterName(clip.character, locale), line: clip.line.ku })}
           accessibilityHint={own ? undefined : meaning}
           accessibilityState={own ? undefined : { expanded: open }}
           style={[styles.row, { flexDirection: dir.row }, drawn && styles.bare]}

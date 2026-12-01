@@ -187,7 +187,7 @@ function letterSheet(press: Press, chapters: readonly BookChapter[]): Sheet {
         press.set(para.lines, TEXT.x, y, letter);
         y += para.height + 6.5;
       }
-      press.line('Hamo', TEXT.x, y, displayItalic(18, VIOLET.deep), 'right', TEXT.w - 6);
+      press.line(words.name('Hamo'), TEXT.x, y, displayItalic(18, VIOLET.deep), 'right', TEXT.w - 6);
       y += 36;
 
       press.line(words.caps('howTo'), TEXT.x, y, label(VIOLET.deep));
@@ -462,7 +462,7 @@ function peopleSheets(press: Press, people: readonly BookName[]): Sheet[] {
         const bw = PORTRAIT[id];
         press.within(x, y, 80, 80, 40, () => press.place(bust, x + (80 - bw) / 2, Math.min(y + 8, y + 82 - (bw * bust.h) / bust.w), bw));
         const tx = i % 2 === 0 ? TEXT.x + 94 : TEXT.x;
-        press.line(name, tx, y, display(15));
+        press.line(words.name(name), tx, y, display(15));
         press.set(text.lines, tx, y + 21, T.body);
       },
     });
@@ -500,10 +500,10 @@ function peopleSheets(press: Press, people: readonly BookName[]): Sheet[] {
             // a person's cut-paper bust fills the round; an animal sits inside it
             if (c.picture?.kind === 'silhouette') press.within(x, y, r * 2, r * 2, r, () => drawPicture(press, c.picture!, x, y, r * 2, VIOLET));
             else if (c.picture) drawPicture(press, c.picture, x + 4, y + 4, r * 2 - 8, VIOLET);
-            else press.line(c.p.name.slice(0, 1), x, y + r - 9, display(18, VIOLET.deep), 'center', r * 2);
+            else press.line([...words.name(c.p.name)][0] ?? '', x, y + r - 9, display(18, VIOLET.deep), 'center', r * 2);
             const tx = x + r * 2 + 12;
             const top = y + Math.max(0, (r * 2 - 15 - c.text.height) / 2);
-            press.line(c.p.name, tx, top, { ...T.word, size: 10.4 });
+            press.line(words.name(c.p.name), tx, top, { ...T.word, size: 10.4 });
             press.set(c.text.lines, tx, top + 15, about);
           });
         },
@@ -951,7 +951,7 @@ function authorSheet(press: Press): Sheet {
         y += para.height + 10;
       }
       press.rule(TEXT.x + TEXT.w - 150, y + 14, 150, VIOLET.wash, 0.9);
-      press.line(AUTHOR.name, TEXT.x, y + 22, displayItalic(14, VIOLET.deep), 'right', TEXT.w);
+      press.line(words.name(AUTHOR.name), TEXT.x, y + 22, displayItalic(14, VIOLET.deep), 'right', TEXT.w);
     },
   };
 }

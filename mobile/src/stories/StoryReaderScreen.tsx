@@ -4,11 +4,11 @@ import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type Native
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { heldRow, heldDim } from '../theme/MotionParts';
 import {
-  CHARACTER_NAMES,
   PAID_STORY_REPEATS_PER_DAY,
   isAppLocale,
   STORY_ASSESSMENT,
   STORY_DIALECTS,
+  characterName,
   glossFor,
   storyAudioSentences,
   type StoryCategory,
@@ -784,7 +784,7 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
                 items={track}
                 rate={prefs.rate}
                 onRate={(rate) => update({ rate })}
-                speaker={narration.scope === 'story' && line?.voice ? CHARACTER_NAMES[line.voice.speaker] : null}
+                speaker={narration.scope === 'story' && line?.voice ? characterName(line.voice.speaker, locale) : null}
                 recorded={story.narration && !story.narration.complete ? { recorded: story.narration.sentences.length, total: recordable } : null}
               />
             </View>

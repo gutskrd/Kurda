@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { recordingProblem, type SelfRating } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { MicIcon } from '../components/icons';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { askHeadline } from './asks';
 import { Ask, Cue, Prompt, type ExerciseProps } from './Exercises';
@@ -30,6 +30,7 @@ type Take =
  */
 export function Speaking({ exercise, dialect, locked, busy, formId, onReady, onAnswer }: ExerciseProps): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const recorder = useRecorder();
   const [taken, setTaken] = useState<Take>({ status: 'none' });
   const [rating, setRating] = useState<SelfRating | null>(null);
@@ -170,7 +171,7 @@ export function Speaking({ exercise, dialect, locked, busy, formId, onReady, onA
   return (
     <div className="lesson-exercise" ref={root}>
       {/* "Repeat after Hamo" when the item asks that and Hamo says the model. */}
-      <Ask focus>{askHeadline(exercise, t, { tiles: false, dialect }) ?? t('lesson.speak.ask')}</Ask>
+      <Ask focus>{askHeadline(exercise, t, { tiles: false, dialect, lang: locale }) ?? t('lesson.speak.ask')}</Ask>
       {/* The speaker stays during the comparison and speaks again when the model plays. */}
       <ExerciseVoice clips={exerciseClips(exercise)}>
         <Prompt text={exercise.prompt} />

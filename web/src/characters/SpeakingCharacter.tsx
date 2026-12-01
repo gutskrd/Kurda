@@ -4,7 +4,6 @@ import {
   BREATH,
   BROW_STATES,
   CHARACTER_HABITS,
-  CHARACTER_NAMES,
   HABITS,
   MOUTH_SHAPES,
   RESTING,
@@ -13,6 +12,7 @@ import {
   actFor,
   between,
   characterArt,
+  characterName,
   cropBody,
   cropBox,
   eyeShift,
@@ -47,7 +47,7 @@ import {
   type RecordingVoice,
   type SpeakingFrame,
 } from '@kurda/shared';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { prefersReducedMotion } from '../lib/motion';
 import './characters.css';
 
@@ -297,6 +297,7 @@ export function SpeakingCharacter({
   className,
 }: SpeakingCharacterProps): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const id = useId();
   const prefix = `sc${id.replace(/[^A-Za-z0-9]/g, '')}`;
   const art = useMemo(() => characterArt(speaker, TEMPLATE), [speaker]);
@@ -736,7 +737,7 @@ export function SpeakingCharacter({
     if (cueAct) play.current(cueAct);
   }, [cueAct, cueAt]);
 
-  const name = CHARACTER_NAMES[speaker];
+  const name = characterName(speaker, locale);
   const style = {
     aspectRatio: `${frame.w} / ${frame.h}`,
     // The breath and drift timings from the shared numbers, for the stylesheet's animations.

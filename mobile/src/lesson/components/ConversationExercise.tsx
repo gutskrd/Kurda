@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../../theme/Pressable';
-import { isSoraniDialect, nextConversationLine, type ConversationLine, type ConversationSpeaker, type RecordingVoice } from '@kurda/shared';
+import { isSoraniDialect, nextConversationLine, speakerName, writesNamesInScript, type ConversationLine, type ConversationSpeaker, type RecordingVoice } from '@kurda/shared';
 import { AAA_NORMAL } from '../../a11y/contrast';
 import { ensureContrast } from '../../a11y/ensureContrast';
 import { ConversationStage, conversationCast } from '../../characters/ConversationStage';
@@ -131,8 +131,8 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
       <View style={styles.lines}>
         {lines.map((line, i) => {
           const yours = speakers[line.speaker]?.learner === true;
-          // The learner's own part is named in their language, a character in Kurdish.
-          const name = yours ? t('lesson.conversation.you') : (speakers[line.speaker]?.name ?? '');
+          // The learner's own part is named in their language, a character as the language writes the name.
+          const name = yours ? t('lesson.conversation.you') : speakerName(speakers[line.speaker], locale);
           // At most four parts, each in its colour; anything out of range reads as the first, as on the website.
           const part = line.speaker > 0 && line.speaker < PART_COLOURS.length ? line.speaker : 0;
           // The learner's lines sit across from the first part, in the colour of a sent message.
@@ -164,7 +164,7 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
               >
                 {/* Speaker, words and meaning, read as one. */}
                 <View accessible style={styles.said}>
-                  <Text style={[styles.name, yours ? null : kurdish, { color: colors.textSecondary }]}>{name}</Text>
+                  <Text style={[styles.name, yours || writesNamesInScript(locale) ? null : kurdish, { color: colors.textSecondary }]}>{name}</Text>
                   {/* Each word a tap from what it means, as in the lesson's other Kurdish lines. */}
                   <PromptWords prompt={line.text} tokens={exercise.lineTokens?.[i]} meaningLang={exercise.meaningLang} style={[styles.text, kurdish, { color: colors.textPrimary }]} />
                   {translated && line.en ? (

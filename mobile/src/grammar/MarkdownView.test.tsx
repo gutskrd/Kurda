@@ -25,6 +25,13 @@ describe('MarkdownView', () => {
     expect(screen.queryByText('**Hamo:**')).toBeNull();
   });
 
+  it('names each card’s character as the note’s language writes the name, its Kurdish as it is', () => {
+    renderWithProviders(<MarkdownView source={'**Hamo:** بۆ «ناوی من».\n\n- **Nav==ê== min Hamo ye.** ناوی من حەمۆیە.'} lang="ckb" />);
+    expect(screen.getByText('حەمۆ')).toBeTruthy();
+    expect(screen.queryByText('Hamo')).toBeNull();
+    expect(screen.getByText('ê')).toBeTruthy();
+  });
+
   it('draws any other note as its paragraphs and lists', () => {
     renderWithProviders(<MarkdownView source={'**Ez baş im.** I am well.\n\n- one'} />);
     expect(screen.getByText('Ez baş im.')).toBeTruthy();

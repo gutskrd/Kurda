@@ -55,7 +55,7 @@ const FAILED: Record<'start' | 'save', TranslationKey> = {
  */
 export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, disabled }: Props) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const recorder = useRecorder();
   const [status, setStatus] = useState<'idle' | 'ready' | 'rejected'>('idle');
   const [message, setMessage] = useState<string | null>(null);
@@ -69,7 +69,7 @@ export function SpeakingExercise({ exercise, onSetRecorded, selfRating, onRate, 
   const dir = useDirection();
   // Who says the native model, when an editor chose someone.
   const voice = knownVoice(exercise.modelAudioVoice);
-  const headline = askHeadline(exercise);
+  const headline = askHeadline(exercise, { lang: locale });
 
   // A fresh recording is validated, then ready to rate.
   const { result, reset } = recorder;
