@@ -569,7 +569,10 @@ function answerBlocks(press: Press, chapters: readonly BookChapter[]): Block[] {
       rows.push([words.caps('answersJoin'), pr.match.flatMap((m, i): Span[] => [...(i > 0 ? [{ text: '\u00a0·\u2002', font: 'italic' as const, color: INK.soft }] : []), { text: m.ku, font: 'semi' }, { text: `\u00a0${m.en}`, font: 'italic', color: INK.meaning }])]);
     }
     if (pr.gaps.length > 0) rows.push([words.caps('answersGaps'), kurdish(pr.gaps.map((g) => g.answer))]);
-    if (pr.replies.length > 0) rows.push([words.caps('answersSay'), kurdish(pr.replies.map((r) => r.answer))]);
+    // what you might say is one answer of many: the reader's own country, name or age is as right
+    if (pr.replies.length > 0) {
+      rows.push([words.caps('answersSay'), [{ text: words.say('answersExample'), font: 'italic', color: INK.soft }, { text: apart }, ...kurdish(pr.replies.map((r) => r.answer))]]);
+    }
     if (pr.toKurdish.length > 0) rows.push([words.caps('answersInto'), kurdish(pr.toKurdish.map((t) => t.ku))]);
     if (pr.pictures.length >= 3) rows.push([words.caps('answersPictures'), kurdish(pr.pictures.map((p) => p.ku))]);
     // the lines read with no English beside them, with what each means

@@ -139,6 +139,11 @@ export const BOOK_STRINGS = {
   answersInto: { en: 'Into Kurdish', where: 'answers, small capitals naming the row for “Put it into Kurdish”', max: 20 },
   answersPictures: { en: 'The pictures', where: 'answers, small capitals naming the row for “Name the pictures”', max: 20 },
   answersAlone: { en: 'No English', where: 'answers, small capitals naming the row for “No English this time”: what each of its lines means', max: 20 },
+  answersExample: {
+    en: 'for example',
+    where: 'answers, small italics opening the row of “What you might say”: its answers are examples, and others are right too',
+    max: 20,
+  },
   reference: { en: 'Numbers, months and little words', where: 'contents entry, the large heading of the page before the word list, and its running head', max: 34 },
   numbers: { en: 'Numbers', where: 'the reference page before the word list, small capitals over the table of numbers', max: 24 },
   numbersAbout: {
