@@ -182,4 +182,24 @@ describe('itemWords', () => {
     expect(meaningOptions.texts.filter((t) => t.lang === 'meaning').map((t) => t.text)).toEqual(['girl', 'boy']);
     expect(itemWords('multiple_choice', { prompt: '"Sêv"?', options: ['Apple', 'Bread'], correctIndex: 0 }, 'kurmanji').pairs).toEqual([{ ku: 'Sêv', meaning: 'Apple' }]);
   });
+
+  it('reads a picture item’s options as English names only in an English lesson', () => {
+    const picture = { ask: 'picture', say: 'şîr', prompt: 'şîr', options: ['milk', 'bread', 'tenur'], correctIndex: 0 };
+    const english = itemWords('multiple_choice', picture, 'kurmanji');
+    expect(english.pairs).toEqual([{ ku: 'şîr', meaning: 'milk' }]);
+    expect(english.texts.filter((t) => t.lang === 'meaning').map((t) => t.text)).not.toContain('tenur');
+    for (const lang of ['de', 'tr', 'ar'] as const) {
+      const other = itemWords('multiple_choice', picture, 'kurmanji', lang);
+      expect(other.pairs).toEqual([]);
+      expect(other.texts).toEqual([{ text: 'şîr', lang: 'ku' }]);
+    }
+  });
+
+  it('never sets a picture’s English name as a tile in a lesson in another language', () => {
+    const picture = item('multiple_choice', { ask: 'picture', say: 'nan', prompt: 'nan', options: ['bread', 'milk', 'house'], correctIndex: 0 });
+    const translate = item('translate', { prompt: 'Ich trinke Tee', accepted: ['Ich trinke Tee'], say: 'Ez çay vedixwim' });
+    const [bank] = wordBanks([{ ...translate, meaningLang: 'de' }, { ...picture, meaningLang: 'de' }, { ...item('translate', { prompt: 'Brot', accepted: ['Brot'], say: 'nan' }), meaningLang: 'de' }]);
+    expect(bank).toBeDefined();
+    for (const tile of bank!) expect(['bread', 'milk', 'house']).not.toContain(tile);
+  });
 });

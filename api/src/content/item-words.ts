@@ -1,4 +1,4 @@
-import { foldDiacritics, isArabicScript, isSoraniDialect, lessonLangDir, type LessonLang } from '@kurda/shared';
+import { WORD_PICTURES, foldDiacritics, isArabicScript, isSoraniDialect, lessonLangDir, type LessonLang, type WordPictureId } from '@kurda/shared';
 import { PUNCTUATION, gradingKey } from './exercises.js';
 import type { ExerciseType } from './repository.js';
 
@@ -235,6 +235,14 @@ export function itemWords(type: ExerciseType, payload: unknown, dialect: string 
     case 'multiple_choice': {
       place(say, 'ku');
       const options = strs(p.options);
+      // a picture item's options name drawings, so only an English lesson has them as words: its meanings
+      if (p.ask === 'picture') {
+        if (meaningLang !== 'en') break;
+        const names = options.map((o) => (Object.hasOwn(WORD_PICTURES, o) ? WORD_PICTURES[o as WordPictureId].en : null));
+        for (const name of names) place(name, 'meaning');
+        if (typeof p.correctIndex === 'number') pair(oneWord(prompt), names[p.correctIndex] ?? null);
+        break;
+      }
       // the options are Kurdish when the Kurdish to hear is one of them, and meanings when the prompt asks about it
       const asks = say !== null && prompt !== null && ` ${wordsOf(prompt).map(gradingKey).join(' ')} `.includes(` ${wordsOf(say).map(gradingKey).join(' ')} `);
       const optionRole: Lang | null = say === null ? null : options.some((o) => same(o, say)) ? 'ku' : asks ? 'meaning' : null;
