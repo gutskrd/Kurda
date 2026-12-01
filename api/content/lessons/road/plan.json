@@ -500,7 +500,7 @@
                 {"ku": "neh", "en": "nine", "pos": "num", "forms": ["neh", "nehan"]},
                 {"ku": "deh", "en": "ten", "pos": "num", "forms": ["deh", "dehan"]},
                 {"ku": "mast", "en": "yoghurt", "pos": "noun", "gender": "m", "forms": ["mast", "mastên", "mastan", "mastek", "mastê", "mastekî", "mastî"]},
-                {"ku": "ne", "en": "not (with the copula: ez ne … im)", "pos": "particle", "forms": ["ne"]}
+                {"ku": "ne", "en": "not (with am, is and are: ez ne … im)", "pos": "particle", "forms": ["ne"]}
               ]
             },
             {
@@ -1101,7 +1101,7 @@
               "beat": "An apple basket at the market is empty. Who ate the apples? Nobody knows. Bozo looks away. Hevalo shakes his head very, very fast: “Ez nizanim! Ez hîç nizanim!” “Çima?” asks Mîrza. Nobody knows that either.",
               "voice": "hamo",
               "new": [
-                {"ku": "na-", "en": "not (the negative present: naçim, nakim)", "pos": "particle", "forms": ["naçim", "naçî", "naçe", "naçin", "nayêm", "nayî", "nayê", "nayên", "nakim", "nakî", "nake", "nakin", "nabînim", "nabînî", "nabîne", "nabînin", "nabêjim", "nabêjî", "nabêje", "nabêjin", "nanêrim", "nanêrî", "nanêre", "nanêrin", "naxivim", "naxivî", "naxive", "naxivin", "nakirim", "nakirî", "nakire", "nakirin", "nafiroşim", "nafiroşî", "nafiroşe", "nafiroşin", "nadim", "nadî", "nade", "nadin", "nagerim", "nagerî", "nagere", "nagerin", "naxebitim", "naxebitî", "naxebite", "naxebitin", "naxwazim", "naxwazî", "naxwaze", "naxwazin", "naxwim", "naxwî", "naxwe", "naxwin", "venaxwim", "venaxwî", "venaxwe", "venaxwin"]},
+                {"ku": "na-", "en": "not, don’t (on the front of a doing word: naçim, nakim)", "pos": "particle", "forms": ["naçim", "naçî", "naçe", "naçin", "nayêm", "nayî", "nayê", "nayên", "nakim", "nakî", "nake", "nakin", "nabînim", "nabînî", "nabîne", "nabînin", "nabêjim", "nabêjî", "nabêje", "nabêjin", "nanêrim", "nanêrî", "nanêre", "nanêrin", "naxivim", "naxivî", "naxive", "naxivin", "nakirim", "nakirî", "nakire", "nakirin", "nafiroşim", "nafiroşî", "nafiroşe", "nafiroşin", "nadim", "nadî", "nade", "nadin", "nagerim", "nagerî", "nagere", "nagerin", "naxebitim", "naxebitî", "naxebite", "naxebitin", "naxwazim", "naxwazî", "naxwaze", "naxwazin", "naxwim", "naxwî", "naxwe", "naxwin", "venaxwim", "venaxwî", "venaxwe", "venaxwin"]},
                 {"ku": "ni-", "en": "not (with zanîn and karîn: nizanim, nikarim)", "pos": "particle", "forms": ["nizanim", "nizanî", "nizane", "nizanin", "nikarim", "nikarî", "nikare", "nikarin"]},
                 {"ku": "hîç", "en": "(not) at all; (in a question) ever", "pos": "adv", "forms": ["hîç"]},
                 {"ku": "kes", "en": "person; anyone (with a negative verb: nobody)", "pos": "noun", "gender": "m", "forms": ["kes", "kesên", "kesan", "kesek", "kesê", "kesekî", "kesî"]},
@@ -2172,7 +2172,7 @@
               "beat": "Back on his feet, Hamo compares everyone in the house and the lane: who is taller, older, cleverer. Baran is older than Hêvî; the girl next door is sixteen and her brother seventeen, no, the other way round, and Hamo goes round to ask. He himself, he says, is the cleverest of all, and his moustache the longest, though his patience is a little short.",
               "voice": "hamo",
               "new": [
-                {"ku": "-tir", "en": "more, -er (the comparative: mezintir)", "pos": "particle", "forms": ["mezintir", "biçûktir", "baştir", "xweştir", "germtir", "sartir", "dirêjtir", "kintir", "zûtir", "bilindtir", "nêzîktir", "dûrtir", "erzantir", "bihatir", "girantir", "xweşiktir", "kevntir", "nûtir", "bihêztir", "lawaztir", "jîrtir"]},
+                {"ku": "-tir", "en": "more, -er (on the end of a word: mezintir, bigger)", "pos": "particle", "forms": ["mezintir", "biçûktir", "baştir", "xweştir", "germtir", "sartir", "dirêjtir", "kintir", "zûtir", "bilindtir", "nêzîktir", "dûrtir", "erzantir", "bihatir", "girantir", "xweşiktir", "kevntir", "nûtir", "bihêztir", "lawaztir", "jîrtir"]},
                 {"ku": "herî", "en": "most (herî mezin: the biggest)", "pos": "adv", "forms": ["herî"]},
                 {"ku": "jîr", "en": "clever, wise", "pos": "adj", "forms": ["jîr"]},
                 {"ku": "dirêj", "en": "long; tall", "pos": "adj", "forms": ["dirêj"]},
@@ -2754,7 +2754,7 @@
               "beat": "At the old stone house Dapîr stops at the door. This was her family’s summer home: in those days they used to come up from the plain every summer, it was the custom, and she used to swim in the lake every afternoon, dry curd on that very roof and look after the lambs, all day long, from morning to night.",
               "voice": "hamo",
               "new": [
-                {"ku": "di-", "en": "was …-ing, used to (the past continuous: diçûm, min dixwar)", "pos": "particle", "forms": ["dixwar", "dixwarin", "vedixwar", "dikir", "digot", "digotin", "didît", "dida", "dianî", "dixwest", "dixwend", "dinivîsî", "dikirî", "dipijand", "diçûm", "diçûyî", "diçû", "diçûn", "dihatim", "dihat", "dihatin", "dibûm", "dibû", "dibûn", "rûdinişt", "radibû", "radiza", "diket", "dima", "digihîşt", "dimeşiya", "dikenî", "digirî", "disekinî", "dijiya", "dixebitî", "dizanî", "dizanibû", "dilîst", "dipirsî", "dihizirî", "dibihîst", "digirt", "ditirsiya", "dilîstin", "nedizanî", "nediçûm", "nediçûn", "didot", "didotin", "çêdikir"]},
+                {"ku": "di-", "en": "was …-ing, used to (for what went on before: diçûm, min dixwar)", "pos": "particle", "forms": ["dixwar", "dixwarin", "vedixwar", "dikir", "digot", "digotin", "didît", "dida", "dianî", "dixwest", "dixwend", "dinivîsî", "dikirî", "dipijand", "diçûm", "diçûyî", "diçû", "diçûn", "dihatim", "dihat", "dihatin", "dibûm", "dibû", "dibûn", "rûdinişt", "radibû", "radiza", "diket", "dima", "digihîşt", "dimeşiya", "dikenî", "digirî", "disekinî", "dijiya", "dixebitî", "dizanî", "dizanibû", "dilîst", "dipirsî", "dihizirî", "dibihîst", "digirt", "ditirsiya", "dilîstin", "nedizanî", "nediçûm", "nediçûn", "didot", "didotin", "çêdikir"]},
                 {"ku": "nerît", "en": "custom, tradition", "pos": "noun", "gender": "f", "forms": ["nerît", "nerîtên", "nerîtan", "nerîtek", "nerîta", "nerîtê", "nerîteke"]},
                 {"ku": "kevirî", "en": "made of stone", "pos": "adj", "forms": ["kevirî"]},
                 {"ku": "berx", "en": "lamb", "pos": "noun", "gender": "m", "forms": ["berx", "berxên", "berxan", "berxek", "berxê", "berxekî", "berxî"]},
@@ -2976,7 +2976,7 @@
               "beat": "The harvest begins. Hamo has an idea: this year he will change everything, ladders on the left, baskets on the right, tea in the middle. He has slept on it twice, he says, and he is satisfied. The field below the orchard is done by noon, the trees will be by Friday, unless the work finishes the workers first. Dapîr, who has the most experience, says nothing and keeps picking.",
               "voice": "hamo",
               "new": [
-                {"ku": "-iye / -ye", "en": "has …ed (the present perfect: hatiye, min kiriye)", "pos": "particle", "forms": ["hatime", "hatiyî", "hatiye", "hatine", "çûme", "çûyî", "çûye", "çûne", "bûme", "bûyî", "bûye", "bûne", "mame", "mayî", "maye", "mane", "gihîştime", "gihîştiye", "gihîştine", "rabûme", "rabûye", "rûniştime", "rûniştiye", "vegeriyame", "vegeriyaye", "vegeriyane", "ketime", "ketiye", "derketiye", "razame", "razaye", "xebitîme", "xebitiye", "kiriye", "kirine", "xwariye", "xwarine", "dîtiye", "dîtine", "gotiye", "daye", "dane", "xwendiye", "nivîsiye", "aniye", "biriye", "girtiye", "xwestiye", "bihîstiye", "vexwariye", "nedîtiye", "nekiriye", "neçûme", "negotiye", "hizirîme", "hiziriye", "çandiye"]},
+                {"ku": "-iye / -ye", "en": "has …ed, have …ed (something done by now: hatiye, min kiriye)", "pos": "particle", "forms": ["hatime", "hatiyî", "hatiye", "hatine", "çûme", "çûyî", "çûye", "çûne", "bûme", "bûyî", "bûye", "bûne", "mame", "mayî", "maye", "mane", "gihîştime", "gihîştiye", "gihîştine", "rabûme", "rabûye", "rûniştime", "rûniştiye", "vegeriyame", "vegeriyaye", "vegeriyane", "ketime", "ketiye", "derketiye", "razame", "razaye", "xebitîme", "xebitiye", "kiriye", "kirine", "xwariye", "xwarine", "dîtiye", "dîtine", "gotiye", "daye", "dane", "xwendiye", "nivîsiye", "aniye", "biriye", "girtiye", "xwestiye", "bihîstiye", "vexwariye", "nedîtiye", "nekiriye", "neçûme", "negotiye", "hizirîme", "hiziriye", "çandiye"]},
                 {"ku": "ezmûn", "en": "experience", "pos": "noun", "gender": "f", "forms": ["ezmûn", "ezmûnên", "ezmûnan", "ezmûnek", "ezmûna", "ezmûnê", "ezmûneke"]},
                 {"ku": "guhertin", "en": "to change", "pos": "verb", "forms": ["guhertin", "diguherînim", "diguherînî", "diguherîne", "diguherînin", "biguherîne", "guhert", "naguherîne"]},
                 {"ku": "raman", "en": "thought, idea", "pos": "noun", "gender": "f", "forms": ["raman", "ramanên", "ramanan", "ramanek", "ramana", "ramanê", "ramaneke"]},
