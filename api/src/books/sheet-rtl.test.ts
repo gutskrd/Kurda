@@ -1,11 +1,12 @@
 /**
  * The press in a language written right to left (sheet.ts): Arabic and Soranî shaped into their joined forms in the
  * Arabic face, a paragraph laid out by the bidirectional algorithm with each Kurmanji stretch keeping its own order and
- * its full stop, brackets and quotation marks mirrored, a word coloured in part kept joined, and every page drawn as the
- * mirror image of the book with text and drawings the right way round.
+ * its full stop, brackets and quotation marks mirrored, a word coloured in part kept joined, every page drawn as the
+ * mirror image of the book with text and drawings the right way round, and a line of right-to-left text written into
+ * the file as one piece, left to right as it stands, with spaces between its words.
  */
 import { describe, expect, it } from 'vitest';
-import { Press, shapedRun, type Line, type Span, type Type } from './sheet.js';
+import { PAGE, Press, shapedRun, type Line, type Span, type Type } from './sheet.js';
 import { wordingFor } from './wording.js';
 
 const press = new Press('a test of the press, right to left');
@@ -132,5 +133,65 @@ describe('a book written right to left', () => {
     expect(ltr.rtl).toBe(false);
     expect(transforms(ltr, () => ltr.page())).toEqual([]);
     expect(transforms(ltr, () => ltr.line('Silav!', 36, 100, type))).toEqual([]);
+  });
+});
+
+describe('a line of right-to-left text in the file', () => {
+  /** What the press writes into the page while `draw` runs, an operator a line. */
+  const written = (p: Press, draw: () => void): string[] => {
+    const page = (p.doc as unknown as { page: { write(data: string): void } }).page;
+    const write = page.write.bind(page);
+    const out: string[] = [];
+    page.write = (data: string) => {
+      out.push(data);
+      write(data);
+    };
+    try {
+      draw();
+    } finally {
+      page.write = write;
+    }
+    return out;
+  };
+  const said = 'كلمة sêv تعني تفاحة';
+
+  it('is drawn left to right as it stands on paper, with a space at the start of each gap between its words', () => {
+    const rtl = new Press('mirrored', 'Hevalo', wordingFor('ar'));
+    const [line] = rtl.wrap(said, Infinity, type);
+    const order = rtl.drawOrder(line!, type);
+    expect(order.map((d) => d.run.text)).toEqual(['تفاحة', ' ', 'تعني', ' ', 'sêv', ' ', 'كلمة']);
+    expect(order.map((d) => d.index)).toEqual([3, -1, 2, -1, 1, -1, 0]);
+    // each space starts where the word on its left ends, and ends before the next begins
+    order.forEach((d, i) => {
+      if (d.index >= 0) return;
+      const left = order[i - 1]!.run;
+      expect(d.run.x).toBeCloseTo(left.x + left.w!, 6);
+      expect(d.run.x + d.run.w!).toBeLessThanOrEqual(order[i + 1]!.run.x + 1e-6);
+    });
+    // a line with no right-to-left text is drawn as it is, and so is every line of a book written left to right
+    const [plain] = rtl.wrap('Ez sêvê dixwim.', Infinity, type);
+    expect(rtl.drawOrder(plain!, type)).toEqual([{ run: plain!.runs[0], index: 0 }]);
+    expect(press.drawOrder(one(said), type).map((d) => d.index)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('is one text object, each run where the page’s mirror put it, with nothing turned inside it', () => {
+    const rtl = new Press('mirrored', 'Hevalo', wordingFor('ar'));
+    rtl.page();
+    const [line] = rtl.wrap(said, Infinity, type);
+    const ops = written(rtl, () => rtl.set([line!], 36, 100, type));
+    expect(ops.filter((op) => op === 'BT')).toHaveLength(1);
+    expect(ops.filter((op) => op === 'ET')).toHaveLength(1);
+    const inside = ops.slice(ops.indexOf('BT'), ops.indexOf('ET'));
+    expect(inside.filter((op) => op.endsWith(' cm'))).toEqual([]);
+    expect(ops.filter((op) => op === 'q')).toHaveLength(ops.filter((op) => op === 'Q').length);
+    // where each run starts on the page, left to right: as far from the page's left as its place in the line puts it
+    const starts = inside.map((op) => /^1 0 0 1 (\S+) \S+ Tm$/.exec(op)).filter((m) => m !== null).map((m) => Number(m[1]));
+    const order = rtl.drawOrder(line!, type);
+    expect(starts).toHaveLength(order.length);
+    order.forEach((d, i) => expect(starts[i], d.run.text).toBeCloseTo(PAGE.w - 36 - line!.width + d.run.x, 4));
+    // a line of Kurmanji alone is written as before, one run in one text object of its own
+    const kurmanji = written(rtl, () => rtl.line('Silav!', 36, 120, type));
+    expect(kurmanji.filter((op) => op === 'BT')).toHaveLength(1);
+    expect(kurmanji.some((op) => /^-1 0 0 1 \S+ 0 cm$/.test(op))).toBe(true);
   });
 });
