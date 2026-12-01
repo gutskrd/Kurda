@@ -6,19 +6,15 @@ import { requireBirthMonth } from '../users/age.js';
 import type { GroupChatService } from './chat-service.js';
 import { MAX_GROUP_MESSAGE_LEN } from './chat-service.js';
 import type { TrustService } from '../trust/service.js';
-import { AppError } from '../plugins/errors.js';
-import { secondsToUtcMidnight, takeDaily } from '../limits/counters.js';
+import { takeDailyOrRefuse } from '../limits/limits.js';
 import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
 
 const idParam = z.object({ id: lowerUuid() });
 
-/** Group messages one account may send a day (UTC), over every group: a very talkative day, never a flood. */
-export const GROUP_MESSAGES_PER_DAY = 2_000;
-
 /**
  * Group chat channel and its moderation. A message meets what a direct message does first (trust/service.ts): the
  * hourly cap for the sender's trust level, shared with direct messages, and the duplicate and burst spam check; then
- * `GROUP_MESSAGES_PER_DAY`. Without Redis those counts read empty, and only the route's rate limit applies.
+ * the day's MESSAGES_PER_DAY (@kurda/shared), counted apart from direct messages. Without Redis those counts read empty, and only the route's rate limit applies.
  */
 export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatService, trust?: TrustService): void {
   /** Send to the group channel (member-only, blocked if muted). */
@@ -38,11 +34,10 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       if (trust) {
         const gate = await trust.checkAction(userId, 'message');
         if (!gate.allowed) {
-          return reply.code(429).send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
+          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
         }
-        if (!(await takeDaily(app.redis, 'group-chat', userId, GROUP_MESSAGES_PER_DAY, app.log))) {
-          throw new AppError('RATE_LIMITED', 429, 'too many messages today; try again tomorrow', { retryAfterSec: secondsToUtcMidnight() });
-        }
+        const redis = app.hasDecorator('redis') ? app.redis : undefined;
+        await takeDailyOrRefuse(redis, 'messages_per_day', userId, 'too many messages today; try again tomorrow', { prefix: 'group-chat', log: app.log });
         // duplicate/burst spam → auto-mute/suspend before the message lands; a thanks has no words of the sender's to judge
         const spam = thanksFor ? null : await trust.assessContent(userId, body);
         if (spam?.enforced) {

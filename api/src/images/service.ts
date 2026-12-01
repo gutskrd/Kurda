@@ -5,6 +5,7 @@ import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { claimPostPictures, type PictureClaimFailure } from '../media/postMedia.js';
 import { attachPostContext } from '../moderation/pictures-service.js';
+import { assertPostsToday } from '../limits/posts.js';
 import { stripControlChars } from '@kurda/shared';
 
 export type AuthorRole = 'user' | 'admin' | 'founder';
@@ -86,6 +87,8 @@ export class ImagePostService {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      // counted with the member's written posts; staff are not counted
+      if (authorRole !== 'admin') await assertPostsToday(client, authorId);
       const claim = await claimPostPictures(client, authorId, [imageMediaId]);
       if (!claim.ok) {
         await client.query('ROLLBACK');

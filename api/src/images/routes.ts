@@ -12,7 +12,7 @@ import { MediaUsageService } from '../media/mediaUsage.js';
 import { storeImageMedia } from '../media/imageMedia.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { TrustService } from '../trust/service.js';
-import { PostGate } from '../trust/post-gate.js';
+import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { POST_PICTURE_KIND, checkPostPictures, type PictureClaimFailure } from '../media/postMedia.js';
 import { ImagePostService, type AuthorRole } from './service.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
@@ -75,7 +75,7 @@ export function registerImagePostRoutes(
     const gated = changed && current.authorId === req.user!.id;
     if (gated) {
       const refused = await gate.check(req.user!.id, words);
-      if (refused) return reply.code(refused.status).send({ code: refused.code, message: refused.message });
+      if (refused) return sendRefusal(reply, refused);
     }
     const res = await images.editCaption(id, req.user!.id, await actsAsStaff(req), caption);
     if (res.ok && gated) await gate.passed(req.user!.id, captionScreened(res.post));
@@ -149,7 +149,7 @@ export function registerImagePostRoutes(
       if (!picture.ok) return refusePicture(reply, picture.code);
       // Picture posts pass the same gate as written ones.
       const refused = await gate.check(req.user!.id, body.caption?.trim() ?? '');
-      if (refused) return reply.code(refused.status).send({ code: refused.code, message: refused.message });
+      if (refused) return sendRefusal(reply, refused);
       // The media must be this author's own unused upload that cleared the pipeline, never an arbitrary, unscreened or
       // oversized key, someone else's picture, or one already posted.
       const res = await images.create(req.user!.id, authorRole(req), body);

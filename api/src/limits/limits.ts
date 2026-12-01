@@ -1,6 +1,7 @@
 import type pg from 'pg';
-import { LIMIT_REACHED, limitDetails, type LimitKind } from '@kurda/shared';
+import { LIMITS, LIMIT_REACHED, limitDetails, type LimitKind } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
+import { secondsToUtcMidnight, takeDaily, type CounterRedis } from './counters.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
 
@@ -27,4 +28,26 @@ export async function lockPeopleFor(executor: Executor, kind: string, a: string,
  */
 export function limitReached(limit: LimitKind, message: string, opts: { theirs?: boolean } = {}): AppError {
   return new AppError(LIMIT_REACHED, 409, message, limitDetails(limit, opts));
+}
+
+/**
+ * The refusal for a daily ceiling: 429 LIMIT_REACHED with `{ limit, max }`, so the apps say which ceiling in words, and
+ * the real wait to the next UTC midnight, when the count starts again.
+ */
+export function dailyLimitReached(limit: LimitKind, message: string, now = new Date()): AppError {
+  return new AppError(LIMIT_REACHED, 429, message, { ...limitDetails(limit), retryAfterSec: secondsToUtcMidnight(now) });
+}
+
+/**
+ * Takes one from today's count of `limit` for this person, or throws its refusal once the day's number is reached.
+ * `prefix` names the count where one limit is counted apart for two things (direct and group messages).
+ */
+export async function takeDailyOrRefuse(
+  redis: CounterRedis | null | undefined,
+  limit: LimitKind,
+  userId: string,
+  message: string,
+  opts: { prefix?: string; log?: { warn: (obj: unknown, msg?: string) => void } } = {},
+): Promise<void> {
+  if (!(await takeDaily(redis, opts.prefix ?? limit, userId, LIMITS[limit], opts.log))) throw dailyLimitReached(limit, message);
 }

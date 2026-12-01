@@ -1,3 +1,4 @@
+import type { FastifyReply } from 'fastify';
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { Surface } from '../moderation/policy.js';
 import type { TrustService } from './service.js';
@@ -7,6 +8,14 @@ export interface GateRefusal {
   status: 429 | 403;
   code: 'TRUST_VELOCITY' | 'AUTO_MODERATED';
   message: string;
+  /** for a pace refusal, when its hour's count starts again */
+  retryAfterSec?: number;
+}
+
+/** Answers with a gate's refusal, saying when to come back where the wait is known. */
+export function sendRefusal(reply: FastifyReply, refused: GateRefusal): FastifyReply {
+  if (refused.retryAfterSec) void reply.header('retry-after', String(refused.retryAfterSec));
+  return reply.code(refused.status).send({ code: refused.code, message: refused.message });
 }
 
 /** What the screening is told about words that went up. */
@@ -45,7 +54,7 @@ export class PostGate {
     // Per-trust-level velocity cap: new accounts post less per hour.
     const gate = await this.trust.checkAction(userId, 'post');
     if (!gate.allowed) {
-      return { status: 429, code: 'TRUST_VELOCITY', message: 'you are posting too fast — slow down for new accounts' };
+      return { status: 429, code: 'TRUST_VELOCITY', message: 'you are posting too fast — slow down for new accounts', retryAfterSec: gate.retryAfterSec };
     }
     // duplicate/burst spam → auto-mute/suspend before the words land
     if (words) {

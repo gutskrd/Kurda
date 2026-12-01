@@ -135,7 +135,8 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
   /** Block / unblock (silent + absolute). */
   app.post(
     '/friends/:userId/block',
-    { schema: { params: targetParam }, config: { skipValidation: true }, preHandler: requireAccount },
+    // far above anyone blocking by hand; MAX_BLOCKS bounds the list itself
+    { schema: { params: targetParam }, config: { skipValidation: true, rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAccount },
     async (req) => {
       await friends.block(req.user!.id, (req.params as { userId: string }).userId);
       return { ok: true };

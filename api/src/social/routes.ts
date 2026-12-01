@@ -33,7 +33,7 @@ export function registerSocialRoutes(
 ): void {
   const activity = new ProfileActivityService(app.db);
   const feed = new FeedService(app.db);
-  const engagement = new EngagementService(app.db);
+  const engagement = new EngagementService(app.db, { redis: app.hasDecorator('redis') ? app.redis : undefined, log: app.log });
   const friends = new FriendService(app.db);
   const reports = new UserReportService(app.db, deps.reports);
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);

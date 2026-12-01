@@ -10,6 +10,7 @@ import type { AiModerationService } from '../moderation/ai-service.js';
 import type { TrustService } from '../trust/service.js';
 import { pageQuery, queryWord } from '../http/query.js';
 import { staffCleared } from '../admin/admin-gate.js';
+import { takeDailyOrRefuse } from '../limits/limits.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new comment records as its author's role. */
@@ -62,8 +63,11 @@ export function registerLibraryCommentRoutes(
         // Per-trust-level velocity cap: new accounts comment less per hour.
         const gate = await trust.checkAction(req.user!.id, 'comment');
         if (!gate.allowed) {
-          return reply.code(429).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast — slow down for new accounts' });
+          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast — slow down for new accounts' });
         }
+        // the day's comments, written and picture posts together
+        const redis = app.hasDecorator('redis') ? app.redis : undefined;
+        await takeDailyOrRefuse(redis, 'comments_per_day', req.user!.id, 'too many comments today; try again tomorrow', { log: app.log });
         // duplicate/burst spam on the text → auto-mute/suspend before it lands
         if (input.body) {
           const spam = await trust.assessContent(req.user!.id, input.body);

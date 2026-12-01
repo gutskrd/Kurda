@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
+import { KEPT_LIKES, LIKES_PER_DAY, MAX_SAVED_POSTS } from '@kurda/shared';
 import { EngagementService } from './engagement-service.js';
 import { activate } from '../test/activate.js';
 import { bornYearsAgo } from '../test/age.js';
@@ -327,5 +328,60 @@ describe.skipIf(!DATABASE_URL)('post engagement (integration)', () => {
     const setOff = await call('POST', `/posts/library/${later}/like`, tokens.me!, { on: false });
     expect(setOff.statusCode).toBe(200);
     expect(setOff.json().on).toBe(false);
+  });
+
+  describe('limits', () => {
+    /** `n` of one kind for `user`, on made-up posts, the oldest first and all before now. */
+    const fill = (user: string, kind: string, n: number) =>
+      pool.query(
+        `INSERT INTO post_engagements (user_id, target_type, target_id, kind, created_at)
+         SELECT $1, 'library', gen_random_uuid(), $2, now() - make_interval(mins => $3::int - n) FROM generate_series(1, $3::int) n`,
+        [user, kind, n],
+      );
+
+    it('keeps a person’s newest likes, letting the oldest go rather than refusing a new one', async () => {
+      await register('heavy', '10.91.0.6');
+      await fill(ids.heavy!, 'like', KEPT_LIKES);
+      const oldest = await pool.query<{ target_id: string }>(
+        `SELECT target_id FROM post_engagements WHERE user_id = $1 AND kind = 'like' ORDER BY created_at LIMIT 1`,
+        [ids.heavy],
+      );
+      const liked = await call('POST', `/posts/library/${storyId}/like`, tokens.heavy!, { on: true });
+      expect(liked.statusCode).toBe(200);
+      expect(liked.json()).toMatchObject({ on: true, engagement: { liked: true } });
+      const after = await pool.query<{ n: number; gone: boolean }>(
+        `SELECT count(*)::int AS n, bool_and(target_id <> $2) AS gone FROM post_engagements WHERE user_id = $1 AND kind = 'like'`,
+        [ids.heavy, oldest.rows[0]!.target_id],
+      );
+      expect(after.rows[0]).toEqual({ n: KEPT_LIKES, gone: true });
+    });
+
+    it('refuses a save once the saved list is full, and saves again once there is room', async () => {
+      await register('keeper', '10.91.0.7');
+      await fill(ids.keeper!, 'bookmark', MAX_SAVED_POSTS);
+      const full = await call('POST', `/posts/image/${pictureId}/bookmark`, tokens.keeper!, { on: true });
+      expect(full.statusCode).toBe(409);
+      expect(full.json()).toMatchObject({ code: 'LIMIT_REACHED', details: { limit: 'saved_posts', max: MAX_SAVED_POSTS } });
+      await pool.query(
+        `DELETE FROM post_engagements WHERE ctid = (SELECT ctid FROM post_engagements WHERE user_id = $1 AND kind = 'bookmark' LIMIT 1)`,
+        [ids.keeper],
+      );
+      expect((await call('POST', `/posts/image/${pictureId}/bookmark`, tokens.keeper!, { on: true })).json().on).toBe(true);
+    });
+
+    it('stops new likes at the day’s ceiling and says when the count starts again, while a repeat costs nothing', async () => {
+      // a counter that reads the day as spent
+      const spent = new EngagementService(pool, { redis: { eval: async () => -1 } as never });
+      await engagement.set(ids.me!, 'library', storyId, 'like', false);
+      await expect(spent.set(ids.me!, 'library', storyId, 'like', true)).rejects.toMatchObject({
+        code: 'LIMIT_REACHED',
+        statusCode: 429,
+        details: { limit: 'likes_per_day', max: LIKES_PER_DAY },
+      });
+      await engagement.set(ids.me!, 'library', storyId, 'like', true);
+      // already liked, so the day is not asked
+      await expect(spent.set(ids.me!, 'library', storyId, 'like', true)).resolves.toEqual({ on: true });
+      await engagement.set(ids.me!, 'library', storyId, 'like', false);
+    });
   });
 });

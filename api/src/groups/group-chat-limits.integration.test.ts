@@ -12,7 +12,7 @@ import { utcDay } from '../limits/counters.js';
 import { activate } from '../test/activate.js';
 import { addFriendsToGroup } from '../test/groups.js';
 import { GroupService } from './service.js';
-import { GROUP_MESSAGES_PER_DAY } from './chat-routes.js';
+import { MESSAGES_PER_DAY } from '@kurda/shared';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const REDIS_URL = process.env.REDIS_URL;
@@ -87,10 +87,10 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('group chat limits (integration)', 
   });
 
   it('stops an account at the day’s messages and says when to come back', async () => {
-    await app.redis.set(`group-chat:${utcDay()}:${people.busy!.id}`, String(GROUP_MESSAGES_PER_DAY));
+    await app.redis.set(`group-chat:${utcDay()}:${people.busy!.id}`, String(MESSAGES_PER_DAY));
     const over = await say(people.busy!, 'Yek din.');
     expect(over.statusCode).toBe(429);
-    expect(over.json().code).toBe('RATE_LIMITED');
+    expect(over.json()).toMatchObject({ code: 'LIMIT_REACHED', details: { limit: 'messages_per_day', max: MESSAGES_PER_DAY } });
     expect(Number(over.headers['retry-after'])).toBeGreaterThan(0);
   });
 
