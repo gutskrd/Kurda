@@ -49,7 +49,7 @@ describe('the Hevalo+ page', () => {
 
   it('keeps the terms under the button: renewal, restore, the terms and the privacy policy, and a way out', () => {
     open();
-    expect(screen.getByText('Renews automatically. Cancel at any time in your store settings.')).toBeTruthy();
+    expect(screen.getByText('Renews automatically. Cancel anytime in your phone’s app store.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Restore purchases' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms');
     expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy');

@@ -59,10 +59,33 @@ active first (`launch.md`, section 1).
 
 100 Zêr is one euro, or one dollar in the US store, at the same price points.
 
+The server checks every purchase with Apple before anything is granted, and the products must keep these ids. To let
+it do that (the owner sets these up; nothing here is in the repository):
+
+1. **The In-App Purchase key.** Users and Access → Integrations → In-App Purchase → generate a key. The issuer id
+   shown above the keys, the key's id and the downloaded `.p8` go into the API's `APPLE_IAP_ISSUER_ID`,
+   `APPLE_IAP_KEY_ID` and `APPLE_IAP_PRIVATE_KEY` on the hosting dashboard (the `.p8` on one line, `\n` for each
+   line break). The Sign in with Apple key is a different key and stays where it is.
+2. **Server notifications.** App Information → App Store Server Notifications → Version 2, for both the production
+   and the sandbox address: `https://<api host>/iap/notifications/apple?token=<IAP_NOTIFICATION_TOKEN>`, the token
+   being 24 or more random characters also set on the dashboard. Renewals, lapses and refunds then reach the server,
+   which asks Apple about each before acting.
+3. **Family Sharing** stays off for the subscriptions: Hevalo's own family plan covers a family, and a subscription
+   shared by the store would belong to nobody's Hevalo account.
+4. **Sandbox testers** for the team. Reviewers and testers buy with test money on the live app; the server accepts
+   that only for the Hevalo usernames listed in `IAP_SANDBOX_ACCOUNTS` (the review demo accounts and the team's own).
+5. On the dashboard, `IAP_PURCHASES_OFF` goes to `false` (in `render.yaml`) once the keys above are set; until then
+   the phone app shows no checkout at all.
+
 ### App Review Information
 
 - Keep the two demo accounts, and add to demo account 1 a child profile, with the family PIN written in the notes.
+  Demo account 1's username goes into `IAP_SANDBOX_ACCOUNTS`, so the reviewer's test purchases land.
 - Add to the notes:
+
+  > Zêr packs and Hevalo+ are sold in the app through the App Store, only to accounts of 18 or over: Profile → Shop
+  > shows the packs and Hevalo+, and the Hevalo+ page has Restore Purchases, Manage subscription, the renewal terms
+  > and the Terms and Privacy links. Nobody under 18, and no child profile, is shown anything to buy.
 
   > Children under 13 cannot make an account. A parent can make a child profile (ages 6 to 12) in Settings → Family;
   > the parent consents on that screen and gets a confirmation email. A child profile is learning only: no chat,
@@ -119,7 +142,20 @@ As in [`privacy.md`](privacy.md), with these lines added or confirmed:
 ### Monetisation
 
 Products created in the Play Console from the same list as on iOS; the payments profile with the business’s bank
-account must be set up first (`launch.md`, section 8).
+account must be set up first (`launch.md`, section 8). The packs are in-app products (the app consumes them once the
+server has granted them); each plan is a subscription with one auto-renewing base plan, the monthly one with its
+first-month offer. Then:
+
+1. **The service account.** Setup → API access: link a Google Cloud project, enable the Google Play Android Developer
+   API there, create a service account and a JSON key for it. In Users and permissions, invite the account's email
+   with “View financial data” and “Manage orders and subscriptions” for Hevalo. The JSON key (as is, or base64) goes
+   into `GOOGLE_PLAY_SERVICE_ACCOUNT` on the hosting dashboard.
+2. **Real-time developer notifications.** In that Cloud project, a Pub/Sub topic with the publisher role granted to
+   `google-play-developer-notifications@system.gserviceaccount.com`, and a push subscription to
+   `https://<api host>/iap/notifications/google?token=<IAP_NOTIFICATION_TOKEN>`. Monetisation setup → Real-time
+   developer notifications: that topic, then “Send test notification”.
+3. **License testers** (Setup → License testing) for the team and the reviewers, whose Hevalo usernames are listed in
+   `IAP_SANDBOX_ACCOUNTS` as on iOS.
 
 ## Before pressing Submit on either store
 

@@ -9,6 +9,7 @@ import { filterText } from '../moderation/filter.js';
 import { cleanDisplayName } from '../users/display-name.js';
 import { roleOf, type AccountRow } from '../parental/service.js';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
+import { familyPlanUntilSql } from '../iap/plan-sql.js';
 
 /** The same answer for a family, member or child that does not exist and one that is not the caller's. */
 export const notFound = (): AppError => new AppError('NOT_FOUND', 404, 'nothing to show here');
@@ -103,7 +104,11 @@ export function weekStart(at: Date): Date {
 
 /** Starts a family with `ownerId` as its owner and first member, for an adult in none; their family's id. */
 export async function createFamilyIfNone(db: Executor, ownerId: string, now: Date): Promise<string> {
-  const made = await db.query<{ id: string }>(`INSERT INTO families (owner_id, created_at) VALUES ($1, $2) RETURNING id`, [ownerId, now]);
+  // a family plan the owner already pays for covers the family from its first moment (iap/subscriptions.ts)
+  const made = await db.query<{ id: string }>(
+    `INSERT INTO families (owner_id, created_at, plus_until) VALUES ($1, $2, ${familyPlanUntilSql('$1::uuid')}) RETURNING id`,
+    [ownerId, now],
+  );
   const id = made.rows[0]!.id;
   await db.query(`INSERT INTO family_members (user_id, family_id, role, joined_at) VALUES ($1, $2, 'owner', $3)`, [ownerId, id, now]);
   return id;

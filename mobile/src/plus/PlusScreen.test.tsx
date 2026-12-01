@@ -8,17 +8,23 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
 import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { beforeEach } from 'vitest';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { testAuth } from '../reports/testing/auth';
 import { forgetReach } from '../testing/reach';
 import { PlusScreen } from './PlusScreen';
+import { TRANSLATIONS } from '../i18n/translations';
 
 patchReactNativeWeb({ reduceMotion: true });
+beforeEach(() => {
+  testAuth.user.knownAdult = true;
+});
 afterEach(() => {
   cleanup();
   forgetReach();
   testAuth.user.kind = undefined;
+  testAuth.user.knownAdult = undefined;
 });
 
 describe('the Hevalo+ page on the phone', () => {
@@ -51,17 +57,23 @@ describe('the Hevalo+ page on the phone', () => {
     expect(screen.getByTestId('plus-plan-family').textContent).toContain('Up to 6 people');
   });
 
-  it('keeps the renewal terms, restore and the legal links under the button, says nothing is sold yet, and closes', () => {
+  it('keeps the renewal terms and the legal links under the plans, offers nothing to buy without a checkout, and closes', () => {
     const onClose = vi.fn();
     renderWithProviders(<PlusScreen onClose={onClose} />);
-    expect(screen.getByText('Renews automatically. Cancel at any time in your store settings.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Restore purchases' })).toBeTruthy();
+    expect(screen.getByText(TRANSLATIONS.en['plus.renews'])).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Get Hevalo+' }));
-    expect(screen.getByText('Hevalo+ isn’t on sale yet. It will be soon, in the app.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Get Hevalo+' })).toBeNull();
     fireEvent.click(screen.getByTestId('plus-close'));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('never shows itself to anyone under 18 or of unknown age', () => {
+    testAuth.user.knownAdult = false;
+    const onClose = vi.fn();
+    renderWithProviders(<PlusScreen onClose={onClose} />);
+    expect(screen.queryByText('Get Hevalo+')).toBeNull();
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('never shows itself to a child’s profile', () => {

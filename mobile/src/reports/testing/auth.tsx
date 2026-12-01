@@ -78,6 +78,10 @@ export const testAuth: {
     avatarUrl?: string | null;
     /** Set for a test of the lesson language (lesson/LessonLanguage.tsx); null asks for one before a lesson. */
     lessonLang?: LessonLang | null;
+    /** Set for a test of what a known adult sees, such as buying (checkout/). */
+    knownAdult?: boolean;
+    /** Set for a test of what a Hevalo+ member sees. */
+    premiumUntil?: string | null;
   };
   baseUrl: string;
   /** Reading the account again after something changed; a test can ask whether it was. */

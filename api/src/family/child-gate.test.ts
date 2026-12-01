@@ -39,6 +39,7 @@ const NEVER_FOR_A_CHILD: Array<[RegExp, string]> = [
   [/^\/shop\b/, 'the shop'],
   [/^\/iap\b/, 'payments'],
   [/^\/me\/iap\b/, 'payments'],
+  [/^\/me\/plus\b/, 'Hevalo+ and its store subscription'],
   [/^\/me\/wallet\b/, 'currency'],
   [/^\/me\/members-box\b/, 'the members’ box'],
   [/^\/rewards\b/, 'the daily Zêr'],
@@ -86,8 +87,10 @@ const MONEY_ROUTES = [
   'POST /shop/purchase',
   'POST /shop/gift',
   'POST /me/tree/kinds/:species/buy',
+  'GET /iap/checkout',
   'POST /iap/redeem',
   'GET /me/iap/receipts',
+  'GET /me/plus',
   'GET /admin/earn-rules',
   'PUT /admin/earn-rules/:key',
 ];

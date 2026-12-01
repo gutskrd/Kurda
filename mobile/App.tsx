@@ -44,6 +44,7 @@ import {
 import { ForgotPasswordForm, ForgotPasswordScreen } from './src/screens/auth/ForgotPasswordScreen';
 import { WelcomeScreen } from './src/screens/auth/WelcomeScreen';
 import { PlusScreen } from './src/plus/PlusScreen';
+import { CheckoutProvider } from './src/checkout/CheckoutProvider';
 import { PLUS_PAGE_OPEN } from './src/plus/open';
 import { VerifyEmailScreen } from './src/screens/auth/VerifyEmailScreen';
 import { BirthDatePromptScreen } from './src/screens/auth/BirthDatePromptScreen';
@@ -407,6 +408,8 @@ function SignedInRoot() {
       <BadgeCelebrationHost>
       {/* One account offer for every screen that finds a guest at something only an account can do. */}
       <AccountGateProvider>
+      {/* The phone checkout, for a known adult: purchases from the app store, and any left unfinished, land here. */}
+      <CheckoutProvider>
       <RootStack.Navigator
         // The options every stack shares (navigation/stackOptions).
         screenOptions={stackOptions(reduceMotion, colors.background)}
@@ -439,7 +442,9 @@ function SignedInRoot() {
       </RootStack.Screen>
       {PLUS_PAGE_OPEN ? (
         <RootStack.Screen name="Plus" options={{ presentation: 'fullScreenModal' }}>
-          {({ navigation }) => <PlusScreen onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Learn' }))} />}
+          {({ route, navigation }) => (
+            <PlusScreen plan={route.params?.plan} onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Learn' }))} />
+          )}
         </RootStack.Screen>
       ) : null}
       <RootStack.Screen name="NextLesson" options={{ presentation: 'fullScreenModal' }}>
@@ -481,10 +486,11 @@ function SignedInRoot() {
         offer with a way back. Lessons, practice, the dictionary, solo games, badges, posts and profiles stay open.
       */}
       <RootStack.Screen name="Shop" options={{ presentation: 'fullScreenModal' }}>
-        {({ navigation }) => (
+        {({ route, navigation }) => (
           <GuestWall reason="shop" onBack={backFrom(navigation)}>
-            {/* Zêr is earned by learning, so "earn more" opens the lessons. */}
+            {/* A member earns Zêr by learning, so "earn more" opens the lessons; a known adult can also get Zêr there. */}
             <ShopScreen
+              getZer={route.params?.getZer}
               onExit={backFrom(navigation)}
               onEarnMore={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
             />
@@ -875,6 +881,7 @@ function SignedInRoot() {
       <InviteBanner />
       {/* Over every screen: an arriving gift, a warning to read once. */}
       <SocialOverlays />
+      </CheckoutProvider>
       </AccountGateProvider>
       </BadgeCelebrationHost>
       </UnreadProvider>

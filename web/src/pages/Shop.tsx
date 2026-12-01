@@ -10,6 +10,7 @@ import {
   itemCategory,
   itemRarity,
   shopItemDescription,
+  ZER_ON_SALE,
   type BundlePurchaseResult,
   type BundleView,
   type BundlesView,
@@ -59,6 +60,7 @@ import { DEFAULT_SHOP_VIEW, shopViewFiltered, useShopView } from '../shop/useSho
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { SendError } from '../reports/SendError';
+import { isKnownAdult } from '../gifts/nudges';
 
 /**
  * Why `POST /shop/gift` refused, in the chat gift picker's words; the generic copy would read the daily limit as "too
@@ -137,9 +139,10 @@ function boughtMessage(sku: string, category: string): MessageKey {
  * tried on your own profile first. The bundles lead the page (shop/Bundles.tsx); above the catalogue are your bird and
  * tree (shop/YourBird.tsx, shop/YourTree.tsx), bought or swapped here. Buying grants ownership; equipping is in Edit
  * Profile. The server owns prices, ownership and payment (POST /shop/purchase, /shop/bundles/purchase, /shop/gift).
+ * The website sells no Zêr: a known adult is told it can be bought in the phone app, and nobody else is.
  */
 export function Shop(): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
   // Stock, ownership and balance are fetched fresh: a remembered shelf would offer again what was just bought.
@@ -325,6 +328,7 @@ export function Shop(): React.JSX.Element {
         {t('shop.subtitle')}{' '}
         {zer !== null && <strong>{zer.toLocaleString(locale)} Zêr</strong>}
       </p>
+      {ZER_ON_SALE && isKnownAdult(user) ? <p className="page-sub">{t('shop.zerInApp')}</p> : null}
     </div>
   );
 

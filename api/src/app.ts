@@ -595,18 +595,23 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     const receiptVerifier = assertProductionVerifier(config, createReceiptVerifier(config));
     if (config.NODE_ENV === 'production' && purchasesOff(config)) {
       app.log.warn(
-        'IAP has no store credentials (IAP_PURCHASES_OFF=true): purchases are REFUSED ' +
-          'with 503 IAP_UNAVAILABLE. Configure the Apple/Google verifiers before selling anything.',
+        'IAP is switched off (IAP_PURCHASES_OFF=true): purchases are REFUSED with 503 IAP_UNAVAILABLE ' +
+          'and the apps hide buying. Set the store credentials, then turn the flag off.',
       );
       if (config.IAP_ALLOW_STUB === 'true') {
         app.log.warn('IAP_ALLOW_STUB is the old name for IAP_PURCHASES_OFF and is read as it: rename it in the dashboard.');
       }
     }
-    registerIapRoutes(
-      app,
-      new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService),
-      config,
-    );
+    const iap = new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService);
+    registerIapRoutes(app, iap, config, receiptVerifier);
+    // subscriptions at their end are asked about again, so a renewal or lapse whose store notice was lost still counts
+    if (receiptVerifier.refreshSubscription) {
+      const sweep = setInterval(
+        () => void iap.refreshDue().catch((err) => app.log.warn({ err }, 'subscription refresh failed')),
+        60 * 60 * 1000,
+      );
+      app.addHook('onClose', async () => clearInterval(sweep));
+    }
 
     // Economy monitoring: the ledger rolled into daily faucet and sink stats.
     const economy = new EconomyService(app.db);

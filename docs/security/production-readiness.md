@@ -385,8 +385,13 @@ shutdown (drain in-flight work, close pool/Redis, run `onClose`).
   `REDIS_URL`). The compose stack binds both to `127.0.0.1` locally, but a managed
   provider's network config is yours to lock down.
 - **`IAP_PURCHASES_OFF`** — `true` boots a deploy that has no App Store / Play
-  credentials with every receipt refused (503 `IAP_UNAVAILABLE`); the API logs a
-  loud warning while it is on. Remove it once real verifiers are wired.
+  credentials with every receipt refused (503 `IAP_UNAVAILABLE`) and the phone
+  checkout shut; the API logs a loud warning while it is on. Set it to `false`
+  once `APPLE_IAP_*` and/or `GOOGLE_PLAY_SERVICE_ACCOUNT` are set: production
+  then verifies with the stores it has credentials for and refuses the
+  other's receipts, and without either it refuses to boot. Store notifications
+  need `IAP_NOTIFICATION_TOKEN`; test purchases on the live server count only
+  for the usernames in `IAP_SANDBOX_ACCOUNTS`.
   **`IAP_ALLOW_STUB`** (its old name) is read the same way, with a warning to
   rename it: it switches purchases off and nothing more. The test receipt
   verifier, which believes whatever a receipt says, stops a production boot

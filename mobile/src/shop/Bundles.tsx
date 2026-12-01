@@ -15,6 +15,7 @@ import { TagMark, TagPill } from '../profile/TagPill';
 import { PictureFramed, framedAvatarSize } from '../ranks/art';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
+import { NotEnoughZer } from '../checkout/NotEnoughZer';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
@@ -222,6 +223,7 @@ export function BundleDetail({
   onBuy,
   onTryOn,
   onEarnMore,
+  onGetZer,
 }: {
   bundle: BundleView;
   nudges: boolean;
@@ -231,6 +233,7 @@ export function BundleDetail({
   onBuy: () => void;
   onTryOn: () => void;
   onEarnMore: () => void;
+  onGetZer: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -320,12 +323,7 @@ export function BundleDetail({
 
       <ClayButton label={t('shop.tryOn')} icon="eye" onPress={onTryOn} style={styles.stretch} />
       {short > 0 && !blocked ? (
-        <View style={styles.stretch}>
-          <Text style={[styles.note, styles.centred, { color: colors.textSecondary }]}>
-            {t('shop.notEnough', { currency: ZER })} {t('shop.earnMoreZer')}
-          </Text>
-          <ClayButton label={t('shop.earnZer')} tone="primary" onPress={onEarnMore} style={styles.stretch} />
-        </View>
+        <NotEnoughZer onEarnMore={onEarnMore} onGetZer={onGetZer} />
       ) : (
         <ClayButton
           label={t('bundle.buyFor', { zer: formatNumber(bundle.quote.price, locale) })}

@@ -15,8 +15,8 @@ import { ZerValue } from './value';
 /**
  * A Hevalo+ member's box for this month, in the shop: its Zêr with what they are worth, its free gifts, and the month's
  * members-only item, already theirs. Read on the shop's first look; the server gives the box on the month's first
- * visit, and a box not yet seen is marked seen once shown. Nothing for anyone who is not a member: nothing about
- * Hevalo+ is offered in the app until it can be bought there.
+ * visit, and a box not yet seen is marked seen once shown. Nothing for anyone who is not a member; what members get
+ * is offered beside it to a known adult who can buy it (checkout/PlusRow).
  */
 export function MembersBox(): React.JSX.Element | null {
   const { client } = useAuth();

@@ -187,7 +187,7 @@ describe.skipIf(!DATABASE_URL)('the economy under concurrent requests (integrati
     const receipt = JSON.stringify({ transactionId: `ecc_txn_${suffix}`, environment: 'production' });
     const { ok, refused } = await burst(() => iap.redeem(ha.id, 'apple', receipt, product));
     expect(refused).toEqual([]);
-    expect(ok.filter((r) => r.granted && !r.duplicate)).toHaveLength(1);
+    expect(ok.filter((r) => r.kind === 'zer' && r.granted && !r.duplicate)).toHaveLength(1);
     expect((await balances(ha)).zer).toBe(400);
   });
 
