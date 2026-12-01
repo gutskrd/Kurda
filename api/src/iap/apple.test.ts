@@ -40,7 +40,7 @@ type Routes = Record<string, { status: number; body?: unknown }>;
 
 /** Apple's API answering from `routes` by environment and path; anything else is not found. */
 function apple(routes: Routes) {
-  const fetch = vi.fn(async (input: string | URL | Request) => {
+  const fetch = vi.fn(async (input: string | URL | Request, _init?: RequestInit) => {
     const url = String(input);
     const env = url.startsWith(APPLE_API_HOSTS.sandbox) ? 'sandbox' : 'production';
     const path = url.replace(APPLE_API_HOSTS[env], '');
