@@ -831,10 +831,11 @@ function within([x, y]: Pt, ring: readonly Pt[]): boolean {
 /**
  * The palm in a pose: its near side along the thumb's middle, at the same places in every pose, short of the tip, which
  * curls back toward us, so the thumb hides it; and its far side out from the thumb's edge as far as it reaches, or on
- * into the fingers behind (`fingers`, their whole outline) where it stops just short of them. A place halfway between
- * each two sampled ones lets the far side follow the fingers' curve rather than cut across it.
+ * into the fingers behind (`fingers`, their whole outline) where it stops just short of them; or, where the index finger
+ * stands apart (`apartFrom`, its outline), `GAP` short of that finger. A place halfway between each two sampled ones lets
+ * the far side follow the fingers' curve rather than cut across it.
  */
-function palmIn(thumb: Posed, reach: readonly number[], fingers: readonly Pt[], apart: boolean): Pt[] {
+function palmIn(thumb: Posed, reach: readonly number[], fingers: readonly Pt[], apartFrom: readonly Pt[] | null): Pt[] {
   const us = evenlyAlong(thumb, PALM_SAMPLES, 0, 0);
   const outward = edgeNormals(thumb, us, 1);
   // Only a place that reaches out, or one nearer the thumb's root than any that does, closes on the finger: a place
@@ -845,8 +846,8 @@ function palmIn(thumb: Posed, reach: readonly number[], fingers: readonly Pt[], 
   const farAt = (k: number, u: number, out: Pt, r: number): Pt => {
     const from = sideAt(thumb, u, 1);
     const end = step(from, out, r);
-    if (apart) {
-      const hit = r > 0 ? rayHit(from, out, fingers, 0) : null;
+    if (apartFrom) {
+      const hit = r > 0 ? rayHit(from, out, apartFrom, 0) : null;
       return hit === null ? end : step(from, out, Math.min(r, Math.max(0, hit - GAP)));
     }
     // Settled only where it lies at least `PAST` inside the fingers: their outline is drawn as a curve that runs a hair
@@ -1134,7 +1135,8 @@ function shapesIn(p: Pose): Record<string, Pt[]> {
   return {
     back,
     curled,
-    palm: palmIn(ds.thumb, p.palm.map(firm), back, p.apart),
+    // apart, the palm keeps clear of the index finger alone, not of the hand behind it below the frame
+    palm: palmIn(ds.thumb, p.palm.map(firm), back, p.apart ? [...I.a, ...I.cap, ...I.b.slice().reverse()] : null),
     ...Object.fromEntries(DARK_NAMES.map((name) => [`dark-${name}`, p.darks[name]])),
     thumb,
     nail: ride(NAIL, ds),

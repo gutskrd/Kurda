@@ -306,6 +306,24 @@ describe('the turn of the stamp in the hand', () => {
     }
   });
 
+  it('runs the palm beside the thumb on down past the frame’s foot as the finger lifts, never cut off into a point', () => {
+    // the palm's edge toward the finger, at the foot and a little above it: kept clear of the finger, it still widens
+    // on down to the foot as the thumb does, rather than pinching in where it meets the frame's edge
+    const edge = (pts: Record<string, Pt[]>, y: number): number => {
+      let last = -1;
+      for (let x = 120; x < HAND_STAMP_VIEW.w; x += 0.25) {
+        if (inside([x, y], pts.palm!) || inside([x, y], pts.thumb!)) last = x;
+        else if (last > 0 && x - last > 3) break;
+      }
+      return last;
+    };
+    for (let i = 2; i <= 8; i++) {
+      const pts = handStampPointsAt((i + 1) * 80);
+      const h = HAND_STAMP_VIEW.h;
+      expect(edge(pts, h - 1), `at ${(i + 1) * 80} ms`).toBeGreaterThan(edge(pts, h - 8) - 1.5);
+    }
+  });
+
   // The reference's fastest move, the middle finger letting go of the stamp's edge and curling under it, covers about
   // a hundred frame units in one of its frames; nothing of ours goes faster than that or changes speed in a jolt.
   it('moves every point of every shape smoothly: nothing jumps from one moment to the next', () => {
