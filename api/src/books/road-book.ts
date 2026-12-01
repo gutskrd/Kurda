@@ -303,7 +303,8 @@ function lessonOf(
   context: { taken?: ReadonlySet<string>; grammar?: string; meanings?: ReadonlyMap<string, string> } = {},
 ): BookLesson {
   const taken = context.taken ?? new Set<string>();
-  const grammar = context.grammar ?? '';
+  // a tip marks the piece its example is about ("Ez baş ==im==."), which the example's own text never carries
+  const grammar = (context.grammar ?? '').replaceAll('==', '');
   const pictures = new Map<string, string>();
   for (const e of exercises) {
     if (e.type !== 'multiple_choice' || e.payload.ask !== 'picture') continue;
