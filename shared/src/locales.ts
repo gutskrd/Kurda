@@ -37,7 +37,7 @@ export function isAppLocale(value: unknown): value is AppLocale {
   return typeof value === 'string' && APP_LOCALES.some((l) => l.code === value);
 }
 
-/** Which way the text runs; only Arabic is right to left here. */
+/** Which way the text runs: Soranî and Arabic right to left, the rest left to right. */
 export function localeDir(code: AppLocale): 'ltr' | 'rtl' {
   return APP_LOCALES.find((l) => l.code === code)?.dir ?? 'ltr';
 }

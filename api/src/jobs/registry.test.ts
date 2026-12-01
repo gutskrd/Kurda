@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { APP_LOCALE_CODES } from '@kurda/shared';
 import { z } from 'zod';
 import { defineJob, JobRegistry } from './registry.js';
 import { sendEmailJob } from './email.js';
@@ -26,6 +27,14 @@ describe('sendEmailJob schema', () => {
       vars: { token: 'abc' },
     });
     expect(parsed.success).toBe(true);
+  });
+
+  // an email queued in a language the schema refused would never be sent
+  it('accepts every app language, and no other', () => {
+    for (const locale of APP_LOCALE_CODES) {
+      expect(sendEmailJob.schema.safeParse({ to: 'a@b.co', template: 'password-reset', locale }).success, locale).toBe(true);
+    }
+    expect(sendEmailJob.schema.safeParse({ to: 'a@b.co', template: 'password-reset', locale: 'it' }).success).toBe(false);
   });
 
   it('rejects bad emails and unknown templates', () => {

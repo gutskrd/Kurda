@@ -1,13 +1,20 @@
 /**
- * Transactional emails, each written in every language it is sent in (copy/) as a subject and a plain-text body with
- * `{var}` placeholders; an unknown locale gets English. The designed version is read from the same text (`designOf`),
- * so the two never differ and a new template needs only its text, its picture and, with a link, the button's label.
- * The look is layout.ts.
+ * Transactional emails, each written in all nine app languages (copy/) as a subject and a plain-text body with `{var}`
+ * placeholders; an unknown locale gets English. The designed version is read from the same text (`designOf`), so the
+ * two never differ and a new template needs only its text, its picture and, with a link, the button's label. The look
+ * is layout.ts.
  */
-import { PROVIDER, type EmailPicture } from '@kurda/shared';
+import { APP_LOCALE_CODES, PROVIDER, isAppLocale, localeDir, localeFromTag, type AppLocale, type EmailPicture } from '@kurda/shared';
 import { renderEmailHtml, type EmailBlock, type EmailDesign, type Inline } from './layout.js';
+import { ar } from './copy/ar.js';
+import { ckb } from './copy/ckb.js';
+import { de } from './copy/de.js';
 import { en } from './copy/en.js';
+import { es } from './copy/es.js';
+import { fr } from './copy/fr.js';
 import { ku } from './copy/ku.js';
+import { nl } from './copy/nl.js';
+import { tr } from './copy/tr.js';
 
 export const EMAIL_TEMPLATES = [
   'verify-email',
@@ -67,15 +74,13 @@ export const EMAIL_TEMPLATES = [
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
-export const EMAIL_LOCALES = ['en', 'ku'] as const;
-export type EmailLocale = (typeof EMAIL_LOCALES)[number];
+/** Every app language has its own copy of every email. */
+export const EMAIL_LOCALES = APP_LOCALE_CODES;
+export type EmailLocale = AppLocale;
 
-/**
- * Which copy a reader gets, from the app's nine locales. Soranî maps to English: there is no Soranî copy yet, and
- * Kurmancî in a script a Soranî reader may not read would serve them worse.
- */
+/** Which copy a reader gets: their app language, a browser tag's language (`de-AT` is German), or else English. */
 export function emailLocaleFor(locale: string | null | undefined): EmailLocale {
-  return locale === 'ku' ? 'ku' : 'en';
+  return isAppLocale(locale) ? locale : (localeFromTag(locale) ?? 'en');
 }
 
 export interface RenderedEmail {
@@ -102,13 +107,28 @@ export interface EmailLanguage {
   fallback: string;
 }
 
-const COPY: Record<EmailLocale, EmailLanguage> = { en, ku };
+const COPY: Record<EmailLocale, EmailLanguage> = { en, ku, ckb, de, nl, fr, es, tr, ar };
 
 /** `{name}` placeholders. */
 const TOKEN_RE = /\{(\w+)\}/g;
 
-function interpolate(template: string, vars: Record<string, string>): string {
-  return template.replace(TOKEN_RE, (whole, key: string) => (key in vars ? vars[key]! : whole));
+/*
+ * In right-to-left text a filled-in name, address, time or number is set apart with first-strong isolates, so it keeps
+ * its own direction and the punctuation around it stays where the sentence put it, in the plain text as in the design.
+ * A value alone on its line needs none: the line takes its direction from it.
+ */
+const FSI = '\u2068';
+const PDI = '\u2069';
+
+function aloneOnItsLine(text: string, at: number, length: number): boolean {
+  return (at === 0 || text[at - 1] === '\n') && (at + length === text.length || text[at + length] === '\n');
+}
+
+function interpolate(template: string, vars: Record<string, string>, rtl = false): string {
+  return template.replace(TOKEN_RE, (whole, key: string, at: number) => {
+    if (!(key in vars)) return whole;
+    return rtl && !aloneOnItsLine(template, at, whole.length) ? FSI + vars[key]! + PDI : vars[key]!;
+  });
 }
 
 // The designed email, read from the text.
@@ -152,7 +172,7 @@ const CENTRED_UP_TO = 220;
  * A paragraph as the layout takes it: plain words throughout (the layout escapes them), except the two things a
  * sentence may link, `{link}` and the `{contact}` address.
  */
-function sentence(template: string, vars: Record<string, string>): Inline[] {
+function sentence(template: string, vars: Record<string, string>, rtl: boolean): Inline[] {
   const out: Inline[] = [];
   let last = 0;
   for (const m of template.matchAll(TOKEN_RE)) {
@@ -160,7 +180,10 @@ function sentence(template: string, vars: Record<string, string>): Inline[] {
     if (!(key in vars)) continue;
     out.push(template.slice(last, m.index));
     const value = vars[key]!;
+    const isolated = rtl && !aloneOnItsLine(template, m.index, m[0].length);
+    if (isolated) out.push(FSI);
     out.push(key === 'link' ? { link: value } : key === 'contact' ? { mailto: value } : value);
+    if (isolated) out.push(PDI);
     last = m.index + m[0].length;
   }
   out.push(template.slice(last));
@@ -179,14 +202,15 @@ function keepsItsLines(chunk: string): boolean {
  * the button or code is the small print.
  */
 function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy, vars: Record<string, string>): EmailDesign {
+  const rtl = localeDir(locale) === 'rtl';
   const chunks = entry.text
     .split(/\n{2,}/)
     .map((c) => c.trim())
     .filter((c) => c !== '');
   const last = chunks.at(-1);
-  const signoff = chunks.length > 1 && last !== undefined && /^—\s*/.test(last) ? interpolate(chunks.pop()!.replace(/^—\s*/, ''), vars) : undefined;
+  const signoff = chunks.length > 1 && last !== undefined && /^—\s*/.test(last) ? interpolate(chunks.pop()!.replace(/^—\s*/, ''), vars, rtl) : undefined;
 
-  const label = entry.button ?? COPY.en.emails[template].button ?? interpolate(entry.subject, vars);
+  const label = entry.button ?? COPY.en.emails[template].button ?? interpolate(entry.subject, vars, rtl);
   const button = (): EmailBlock => ({ kind: 'button', label, href: vars.link ?? '{link}' });
   const blocks: EmailBlock[] = [];
   let acted = false;
@@ -204,7 +228,7 @@ function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy
       continue;
     }
     if (keepsItsLines(chunk)) {
-      blocks.push({ kind: 'details', lines: chunk.split('\n').map((line) => interpolate(line, vars)) });
+      blocks.push({ kind: 'details', lines: chunk.split('\n').map((line) => interpolate(line, vars, rtl)) });
       centred = false;
       continue;
     }
@@ -213,9 +237,10 @@ function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy
     const closing = /^(.*[:：])\s*\{link\}$/.exec(flowed);
     const words = closing ? closing[1]! : flowed;
     if (words.length > CENTRED_UP_TO) centred = false;
-    // the line an inbox shows beside the subject: the first that is not a greeting
-    if (preheader === undefined && !/^[^.!?]{1,40},$/.test(words)) preheader = interpolate(words, vars);
-    blocks.push({ kind: 'text', parts: sentence(words, vars), ...(acted ? { quiet: true } : {}) });
+    // the line an inbox shows beside the subject: the first that is not the greeting ("Hello {username}," or "Hola, {username}:")
+    const greeting = words.includes('{username}') && /^[^.!?¿¡؟]{1,40}[,،:]$/.test(words);
+    if (preheader === undefined && !greeting) preheader = interpolate(words, vars, rtl);
+    blocks.push({ kind: 'text', parts: sentence(words, vars, rtl), ...(acted ? { quiet: true } : {}) });
     if (closing) {
       blocks.push(button());
       acted = true;
@@ -224,11 +249,12 @@ function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy
   return {
     brand: 'hevalo',
     lang: locale,
-    title: interpolate(entry.subject, vars),
+    dir: rtl ? 'rtl' : 'ltr',
+    title: interpolate(entry.subject, vars, rtl),
     ...(preheader !== undefined ? { preheader } : {}),
     picture: PICTURE[template],
     // A bracketed reference belongs to the subject, where a reader searches for it, not the heading.
-    heading: interpolate(entry.subject.replace(/\s*\(\{\w+\}\)\s*$/, ''), vars),
+    heading: interpolate(entry.subject.replace(/\s*\(\{\w+\}\)\s*$/, ''), vars, rtl),
     blocks,
     align: centred ? 'center' : 'start',
     ...(signoff !== undefined ? { signoff } : {}),
@@ -245,9 +271,10 @@ export function renderEmail(
 ): RenderedEmail {
   const known = COPY[locale] ? locale : 'en';
   const entry = COPY[known].emails[template];
+  const rtl = localeDir(known) === 'rtl';
   return {
-    subject: interpolate(entry.subject, vars),
-    text: interpolate(entry.text, vars),
+    subject: interpolate(entry.subject, vars, rtl),
+    text: interpolate(entry.text, vars, rtl),
     html: renderEmailHtml(designOf(template, known, entry, vars)),
   };
 }

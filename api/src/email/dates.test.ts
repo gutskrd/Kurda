@@ -8,7 +8,8 @@ describe('dates in emails', () => {
     expect(emailDay(at, 'en')).toBe('1 December 2026');
     expect(emailDay(at, 'de')).toBe('1. Dezember 2026');
     expect(emailDay(at, 'nl')).toBe('1 december 2026');
-    expect(emailDay(at, 'fr')).toBe('1 décembre 2026');
+    expect(emailDay(at, 'fr')).toBe('1er décembre 2026');
+    expect(emailDay(new Date('2026-12-11T12:00:00Z'), 'fr')).toBe('11 décembre 2026');
     expect(emailDay(at, 'es')).toBe('1 de diciembre de 2026');
     expect(emailDay(at, 'tr')).toBe('1 Aralık 2026');
     for (const locale of ['ku', 'ckb', 'ar'] as const) expect(emailDay(at, locale), locale).toBe('01.12.2026');

@@ -12,7 +12,11 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 /** A day where the reader is: "1 December 2026", "1. Dezember 2026", "1 de diciembre de 2026", or "01.12.2026". */
 export function emailDay(at: Date, locale: AppLocale, timeZone = 'UTC'): string {
   const named = NAMED_MONTHS[locale];
-  if (named) return at.toLocaleDateString(named, { day: 'numeric', month: 'long', year: 'numeric', timeZone });
+  if (named) {
+    const day = at.toLocaleDateString(named, { day: 'numeric', month: 'long', year: 'numeric', timeZone });
+    // French writes the first of a month as an ordinal: 1er décembre
+    return locale === 'fr' ? day.replace(/^1 /, '1er ') : day;
+  }
   const parts = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone }).formatToParts(at);
   const part = (type: Intl.DateTimeFormatPartTypes): string => parts.find((p) => p.type === type)?.value ?? '';
   return `${part('day')}.${part('month')}.${part('year')}`;
