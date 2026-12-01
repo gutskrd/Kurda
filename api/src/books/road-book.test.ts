@@ -43,7 +43,7 @@ function kurdishOf(chapters: readonly BookChapter[]): Array<[string, string]> {
     }
     for (const text of c.tale ? [c.tale.title, ...c.tale.paragraphs, ...c.tale.questions.flatMap((q) => [q.prompt, ...q.options]), ...c.tale.glossary.map((g) => g.term)] : []) out.push([`${c.number} tale`, text]);
     const pr = c.practice;
-    for (const text of [...pr.match.map((m) => m.ku), ...pr.gaps.flatMap((g) => [g.text, g.answer]), ...pr.replies.flatMap((r) => [r.say, r.answer]), ...pr.toKurdish.map((t) => t.ku), ...pr.pictures.map((x) => x.ku), ...pr.alone]) {
+    for (const text of [...pr.match.map((m) => m.ku), ...pr.gaps.flatMap((g) => [g.text, g.answer]), ...pr.replies.flatMap((r) => [r.say, r.answer]), ...pr.toKurdish.map((t) => t.ku), ...pr.pictures.map((x) => x.ku), ...pr.alone.map((l) => l.ku)]) {
       out.push([`${c.number} practice`, text]);
     }
   }
@@ -146,14 +146,16 @@ describe('the Hevalo book', () => {
         ...c.practice.gaps.map((g) => g.text.replace('___', g.answer)),
         ...c.practice.replies.flatMap((r) => [r.say, r.answer]),
         ...c.practice.toKurdish.map((t) => t.ku),
-        ...c.practice.alone,
+        ...c.practice.alone.map((l) => l.ku),
       ];
       expect(new Set(lines).size, `chapter ${c.number}`).toBe(lines.length);
     }
     // a line read alone, without its English, is never one an earlier chapter printed with it
     const seen = new Set<string>();
     for (const c of chapters) {
-      expect(c.practice.alone.filter((l) => seen.has(l)), `chapter ${c.number}`).toEqual([]);
+      expect(c.practice.alone.filter((l) => seen.has(l.ku)), `chapter ${c.number}`).toEqual([]);
+      // and its meaning waits at the back
+      for (const l of c.practice.alone) expect(l.en, l.ku).not.toBe('');
       for (const l of c.parts.flatMap((p) => p.lessons.flatMap((x) => [...x.sentences.map((s) => s.ku), ...(x.dialogue?.lines.map((d) => d.text) ?? [])]))) seen.add(l);
     }
   });

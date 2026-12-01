@@ -116,7 +116,8 @@ export function lexiconOf(chapters: readonly BookChapter[], people: readonly Boo
     }
     for (const g of pr.gaps) add(ku, g.text, g.answer);
     for (const r of pr.replies) add(ku, r.say, r.answer);
-    add(ku, ...pr.pictures.map((p) => p.ku), ...pr.alone);
+    add(ku, ...pr.pictures.map((p) => p.ku), ...pr.alone.map((l) => l.ku));
+    add(en, ...pr.alone.map((l) => l.en));
   }
   for (const w of [...extras.months, ...extras.littleWords]) {
     add(ku, w.ku);

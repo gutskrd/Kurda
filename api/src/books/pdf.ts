@@ -541,7 +541,7 @@ function answerBlocks(press: Press, chapters: readonly BookChapter[]): Block[] {
   const letters = (answers: readonly number[]): string => answers.map((a, i) => `${i + 1}${option(a)}`).join(apart);
   // the rows' names in the book's own column, or in one wide enough for the longest of them, with room after it
   const rowLabel = label(INK.ink);
-  const names = (['answersTalks', 'hamosStory', 'answersJoin', 'answersGaps', 'answersSay', 'answersInto', 'answersPictures'] as const).map((n) => words.caps(n));
+  const names = (['answersTalks', 'hamosStory', 'answersJoin', 'answersGaps', 'answersSay', 'answersInto', 'answersPictures', 'answersAlone'] as const).map((n) => words.caps(n));
   const widest = Math.max(...names.map((n) => press.measure(n, rowLabel.font, rowLabel.size, rowLabel.tracking)));
   // a clear space between the longest name and its answers, however long the edition's names run
   const column = Math.max(84, widest + 10);
@@ -572,6 +572,13 @@ function answerBlocks(press: Press, chapters: readonly BookChapter[]): Block[] {
     if (pr.replies.length > 0) rows.push([words.caps('answersSay'), kurdish(pr.replies.map((r) => r.answer))]);
     if (pr.toKurdish.length > 0) rows.push([words.caps('answersInto'), kurdish(pr.toKurdish.map((t) => t.ku))]);
     if (pr.pictures.length >= 3) rows.push([words.caps('answersPictures'), kurdish(pr.pictures.map((p) => p.ku))]);
+    // the lines read with no English beside them, with what each means
+    if (pr.alone.length > 0) {
+      rows.push([
+        words.caps('answersAlone'),
+        pr.alone.flatMap((l, i): Span[] => [...(i > 0 ? [{ text: apart }] : []), { text: `${i + 1}`, font: 'bold', color: hue.deep }, { text: `\u00a0${l.en}`, font: 'italic', color: INK.meaning }]),
+      ]);
+    }
     const made: Block[] = rows.map(([name, spans], i) => {
       const para = press.para(spans, TEXT.w - column, type);
       return {

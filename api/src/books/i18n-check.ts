@@ -152,7 +152,7 @@ function kurdishWords(sources: RoadBookSources): Set<string> {
         for (const d of l.dialogue?.lines ?? []) add(d.text);
       }
     }
-    for (const line of c.practice.alone) add(line);
+    for (const line of c.practice.alone) add(line.ku);
   }
   for (const unit of sources.plan.units) for (const skill of unit.skills) for (const lesson of skill.lessons) for (const w of lesson.new) add(w.ku);
   return out;

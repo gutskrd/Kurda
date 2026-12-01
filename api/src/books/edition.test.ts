@@ -103,7 +103,7 @@ describe('the outline in another language', () => {
       title: x.titleKu,
       parts: x.parts.map((p) => [p.titleKu, p.lessons.map((l) => [l.key, l.titleKu, l.say, l.words.map((w) => w.ku), l.sentences.map((s) => s.ku), l.dialogue?.lines.map((d) => d.text)])]),
       tale: x.tale && [x.tale.title, x.tale.paragraphs, x.tale.questions.map((q) => [q.prompt, q.options, q.answer])],
-      practice: [x.practice.match.map((m) => m.ku), x.practice.gaps, x.practice.replies.map((r) => [r.say, r.answer]), x.practice.toKurdish.map((t) => t.ku), x.practice.pictures, x.practice.alone],
+      practice: [x.practice.match.map((m) => m.ku), x.practice.gaps, x.practice.replies.map((r) => [r.say, r.answer]), x.practice.toKurdish.map((t) => t.ku), x.practice.pictures, x.practice.alone.map((l) => l.ku)],
       gag: x.gag?.ku,
     });
     expect(kurdish(de!)).toEqual(kurdish(c));

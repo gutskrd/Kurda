@@ -165,8 +165,8 @@ export interface BookPractice {
   toKurdish: BookPair[];
   /** pictures to name (the lessons' "pick the picture"): a word picture's id, and its word */
   pictures: Array<{ picture: string; ku: string }>;
-  /** lines the lessons only say aloud, with no English beside them: to read alone */
-  alone: string[];
+  /** lines the lessons only say aloud, printed with no English beside them, to read alone; what each means waits at the back */
+  alone: BookPair[];
 }
 
 export interface BookChapter {
@@ -501,14 +501,15 @@ function practiceOf(
   const chosenInto = take(first_(first_(sentences.length >= into ? sentences : toKurdish, (t) => hasOwnWord(t.ku)), (t) => printed.has(t.ku)), into, (t) => [t.ku]);
   // a picture to name is a word of this chapter's; with fewer than three, the task is left out
   const ownPictures = pictures.filter((p) => !earlierWords.has(p.ku.toLowerCase()));
-  const readable = alone.filter((l) => wordsIn(l) > 2 && !opensOnAnswer(l));
+  // a line read alone has its meaning in the answers, so only a line the course gives a meaning for is read alone
+  const readable = alone.filter((l) => wordsIn(l) > 2 && !opensOnAnswer(l) && context.meanings?.has(l));
   return {
     match: take(pairs, PRACTICE.match, (m) => [m.ku]),
     gaps: chosenGaps,
     replies: chosenReplies,
     toKurdish: chosenInto,
     pictures: ownPictures.length >= 3 ? spread(ownPictures, PRACTICE.pictures) : [],
-    alone: take(first_(readable, hasOwnWord), PRACTICE.alone, (l) => [l]),
+    alone: take(first_(readable, hasOwnWord), PRACTICE.alone, (l) => [l]).map((ku) => ({ ku, en: context.meanings?.get(ku) ?? '' })),
   };
 }
 
@@ -687,7 +688,7 @@ export function roadBookChapters(
       gag: gagOf(lines, printed, learnerLines),
     });
     const made = out[out.length - 1]!;
-    for (const line of [...printed, ...made.practice.alone, ...made.practice.toKurdish.map((t) => t.ku)]) printedBefore.add(line);
+    for (const line of [...printed, ...made.practice.alone.map((l) => l.ku), ...made.practice.toKurdish.map((t) => t.ku)]) printedBefore.add(line);
     for (const ku of taught) wordsBefore.add(ku);
   }
   return words.lang === 'en' ? out : chaptersIn(out, stories, words);
@@ -744,6 +745,7 @@ export function chaptersIn(chapters: readonly BookChapter[], stories: readonly B
         gaps: c.practice.gaps.map((g) => ({ ...g, cue: g.cue === null ? null : t(g.cue) })),
         replies: c.practice.replies.map((r) => ({ ...r, cue: r.cue === null ? null : t(r.cue) })),
         toKurdish: c.practice.toKurdish.map(pair),
+        alone: c.practice.alone.map(pair),
       },
       gag: c.gag && pair(c.gag),
     };

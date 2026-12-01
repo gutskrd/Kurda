@@ -952,7 +952,7 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
   if (pr.alone.length > 0) {
     blocks.push(taskHead(press, hue, next(), words.say('noEnglish'), words.say('noEnglishHint')));
     const rows: Block[] = pr.alone.map((line, i) => {
-      const text = press.para(line, TEXT.w - inset - 14, T.kurdish);
+      const text = press.para(line.ku, TEXT.w - inset - 14, T.kurdish);
       return {
         height: text.height,
         gap: i === 0 ? 6 : 3,
