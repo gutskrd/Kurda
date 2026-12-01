@@ -165,7 +165,9 @@ describe('the Hevalo book', () => {
     const strangers = kurdishOf(roadBookChapters(plan, docs, stories, ALL)).filter(([, text]) => !COURSE.includes(text));
     expect(strangers).toEqual([]);
     // and the few Kurdish words the pages themselves are set with are the road's own: its name, its greeting, its two places, and the lines looked up for the first and last pages
-    for (const own of ['Rêya Kurmancî', 'Silav!', 'Sêvan', 'Kobanî', 'Bi xêr hatî!', 'Rêya te vekirî be!', 'Bi xêr biçî!', 'sêv']) expect(COURSE, own).toContain(own);
+    for (const own of ['Rêya Kurmancî', 'Silav!', 'Sêvan', 'Kobanî', 'Bi xêr hatî!', 'Rêya te vekirî be!', 'Bi xêr biçî!', 'sêv', 'Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!']) {
+      expect(COURSE, own).toContain(own);
+    }
   });
 
   it('tells every lesson’s scene in the book’s own words, whole, in the lines beside its drawing', async () => {

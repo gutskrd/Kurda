@@ -3,8 +3,9 @@
  * files (road-book.ts gathers them; this file sets the book in order).
  *
  * Order: cover; Hamo's letter and how to read the book; contents; the road passport with a stamp per chapter; the
- * alphabet in pictures; the people of the road; each chapter (chapter.ts); then the answers, the word list and the
- * author's note. The book's own prose is in prose.ts.
+ * alphabet in pictures; the people of the road; each chapter (chapter.ts); Hevalo's goodbye after the last; then the
+ * answers, the numbers, months and little words, the word list and the author's note. The book's own prose is in
+ * prose.ts.
  *
  * Each chapter wears one of the app's hues (pictures.ts), with a corner apple that loses a bite every few pages.
  *
@@ -22,6 +23,7 @@ import {
   compareLocaleOf,
   letterBirdSvg,
   likeFor,
+  parseTip,
   pathLandmarkSvg,
   stampBox,
   stampShapeFor,
@@ -33,11 +35,11 @@ import {
 } from '@kurda/shared';
 import { chapterSheets, genderText } from './chapter.js';
 import { keepList, paginate } from './flow.js';
-import { LEAST, STAMP, T, VIOLET, castArt, display, displayItalic, drawPicture, drawStamp, furnish, heavy, hueOf, label, runSheets, squareArt, type Block, type Places, type Sheet } from './page.js';
+import { LEAST, STAMP, T, VIOLET, appleArt, castArt, display, displayItalic, drawPicture, drawStamp, furnish, heavy, hueOf, label, runSheets, squareArt, type Block, type Places, type Sheet } from './page.js';
 import { chapterHue, pictureForName, pictureForWord, type BookPicture } from './pictures.js';
 import { AUTHOR, FRIENDS, LETTER } from './prose.js';
-import { NO_EXTRAS, chapterWords, roadBookAlphabet, roadBookWordList, type BookChapter, type BookExtras, type BookName, type BookWord } from './road-book.js';
-import { INK, PAGE, Press, TEXT, type Line, type Span, type Type } from './sheet.js';
+import { NO_EXTRAS, chapterWords, roadBookAlphabet, roadBookWordList, type BookChapter, type BookExtras, type BookName, type BookPair, type BookWord } from './road-book.js';
+import { INK, PAGE, Press, TEXT, blend, type Line, type Span, type Type } from './sheet.js';
 import { ENGLISH, markedSpans, markedText, type BookStringName, type Wording } from './wording.js';
 
 /** How many chapters the whole road has: a book of fewer is a book still growing, and says so on its last page. */
@@ -512,6 +514,68 @@ function peopleSheets(press: Press, people: readonly BookName[]): Sheet[] {
   return runSheets(press, blocks, (index) => ({ chapter: null, section: words.say('people'), bites: null, plain: index === 0 }));
 }
 
+// ───────────────────────────────────────────────────────────── the end of the road
+
+/** Hevalo's last words on the road, as the last chapter's tip has him say them: the whole road in one sentence. */
+const LAST_WORDS = 'Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!';
+
+/** Hevalo's last words and what they mean in the edition's language, from the last chapter's tip, when the book has that chapter. */
+export function lastWords(chapters: readonly BookChapter[]): BookPair | null {
+  for (const p of chapters.find((c) => c.number === ROAD_CHAPTERS)?.parts ?? []) {
+    for (const card of parseTip(p.grammarMd) ?? []) {
+      if (card.who !== 'hevalo') continue;
+      const example = card.examples.find((e) => e.kurdish.map((s) => s.text).join('').trim() === LAST_WORDS);
+      if (example) return { ku: LAST_WORDS, en: example.meaning.map((s) => s.text).join('').trim() };
+    }
+  }
+  return null;
+}
+
+/**
+ * The page after the last chapter: Hevalo at the blue gate the road began at, saying the whole road in one sentence,
+ * what it means, and the book's goodbye.
+ */
+function closingSheet(press: Press, last: BookPair): Sheet {
+  const words = press.words;
+  return {
+    furniture: null,
+    draw: (): void => {
+      const doc = press.doc;
+      // the hill everyone stood on at the start, in the app's own violet
+      doc.save().ellipse(PAGE.w / 2 - 40, PAGE.h + 170, 430, 330).fill(VIOLET.wash).restore();
+      doc.save().ellipse(PAGE.w / 2 + 90, PAGE.h + 214, 400, 320).fill(VIOLET.tint).restore();
+      const ground = PAGE.h - 56;
+      const shade = blend(VIOLET.wash, VIOLET.deep, 0.16);
+      press.place(squareArt(press, 'landmark|gate|orchard', () => pathLandmarkSvg({ landmark: 'gate', ground: 'orchard' })), TEXT.x - 16, ground - 268, 268);
+      const deer = castArt(press, 'hevalo', 'pleased', 'full');
+      const dh = 212;
+      const dw = (dh * deer.w) / deer.h;
+      const dx = TEXT.x + TEXT.w - dw + 2;
+      doc.save().ellipse(dx + dw * 0.56, ground + 2, dw * 0.44, 3.4).fill(shade).restore();
+      press.place(deer, dx, ground - dh + 4, dw);
+      press.place(appleArt(press, 0), dx - 22, ground - 20, 24);
+
+      // his words in a bubble that points down at him, what they mean, and the book's own goodbye under them
+      const say = display(18, INK.ink);
+      const line = press.para(last.ku, TEXT.w - 56, say, 3, true);
+      const bw = Math.max(...line.lines.map((l) => l.width)) + 36;
+      const bh = line.height + 22;
+      const bx = TEXT.x + (TEXT.w - bw) / 2;
+      let y = 92;
+      press.bubble(bx, y, bw, bh, VIOLET.wash, { side: 'down', at: Math.max(20, Math.min(bw - 20, dx + dw / 2 - bx)) }, 14);
+      press.set(line.lines, bx + 18, y + 11, say, 'center', bw - 36);
+      y += bh + 18;
+      const means = displayItalic(13, VIOLET.deep);
+      const meaning = press.para(last.en, TEXT.w - 40, means, 3);
+      press.set(meaning.lines, TEXT.x + 20, y, means, 'center', TEXT.w - 40);
+      y += meaning.height + 20;
+      const type: Type = { ...T.body, size: 11, lead: 15, color: INK.soft };
+      const goodbye = press.para(words.say('closing'), TEXT.w - 70, type);
+      press.set(goodbye.lines, TEXT.x + 35, y, type, 'center', TEXT.w - 70);
+    },
+  };
+}
+
 // ───────────────────────────────────────────────────────────── the answers
 
 /** The answers, chapter by chapter, as a run of blocks. */
@@ -963,6 +1027,9 @@ export function renderRoadBook(options: RoadBookOptions): Promise<Buffer> {
     const made = chapterSheets(press, c, places, pointers);
     add(made.sheets, made.anchors);
   }
+  // the end of the road, when the book has got that far
+  const last = lastWords(chapters);
+  if (last) add([closingSheet(press, last)]);
   // the reference page follows the answers, under them where their last page has room for its first list; the word list
   // begins under it where the page has room for it, and on a page of its own where not
   const answers: Array<[string, number]> = [];

@@ -68,7 +68,7 @@ export const BOOK_STRINGS = {
   contents: { en: 'What is in the book', where: 'contents page, its large heading', max: 28 },
   passport: { en: 'The passport of the road', where: 'contents entry and the large heading of the passport page', max: 28 },
   passportAbout: {
-    en: 'Letters in Sêvan travel by bird, and every chapter of the road has a stamp of its own. Finish a chapter, then come back here and cancel its stamp: draw the postmark in the ring and write the date under it. Colour it in, if you like. Twelve stamps, and the road is yours.',
+    en: 'Letters in Sêvan travel by bird, and every chapter of the road has a stamp of its own. Finish a chapter, then come back here and stamp it: draw the postmark in the ring and write the date under it. Colour it in, if you like. Twelve stamps, and the road is yours.',
     where: 'passport page, the paragraph under its heading',
     kurdish: ['Sêvan'],
   },
@@ -123,10 +123,17 @@ export const BOOK_STRINGS = {
   noEnglish: { en: 'No English this time', where: 'practice, a task’s heading: lines to read with no meaning beside them; name the edition’s language', max: 26 },
   noEnglishHint: { en: 'read each one aloud and work out what it means', where: 'practice, the hint after “No English this time”', max: 50 },
   chapterYours: { en: 'Chapter {n} is yours', where: 'small capitals over the cancelled stamp at a chapter’s end', max: 36 },
-  cancelStampOn: { en: 'Cancel its stamp in your passport on page {page}.', where: 'a chapter’s end, beside its stamp', max: 70 },
-  cancelStamp: { en: 'Cancel its stamp in your passport.', where: 'a chapter’s end, beside its stamp, when the passport has no page number', max: 60 },
+  stampItOn: { en: 'Stamp it in your passport on page {page}.', where: 'a chapter’s end, beside its stamp', max: 70 },
+  stampIt: { en: 'Stamp it in your passport.', where: 'a chapter’s end, beside its stamp, when the passport has no page number', max: 60 },
   inPictures: { en: 'Chapter {n} in pictures', where: 'small capitals over the row of the chapter’s pictures on its last page', max: 32 },
   inPicturesHint: { en: 'cover the words, then name them', where: 'after the label above, small italics on its line', max: 40 },
+
+  // the end of the road, after its last chapter
+  closing: {
+    en: 'You have walked the whole road, and the blue gate in Sêvan stays open for you.',
+    where: 'the closing page after the last chapter, under Hevalo’s last words and what they mean',
+    max: 110,
+  },
 
   // the answers, the word list and the author
   answers: { en: 'Answers', where: 'contents entry, the heading of the answer pages and their running head', max: 24 },

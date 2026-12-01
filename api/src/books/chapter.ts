@@ -986,7 +986,7 @@ function endBlock(press: Press, c: BookChapter, places: Places, small = false, d
   const line = gag ? press.para(gag.ku, tw - 44, say, 3) : null;
   const meaning = gag ? press.para(gag.en, tw - 26, T.english, 3) : null;
   const at = places.get('passport');
-  const note = press.para(at === undefined ? press.words.say('cancelStamp') : press.words.say('cancelStampOn', { page: at }), tw, T.caption);
+  const note = press.para(at === undefined ? press.words.say('stampIt') : press.words.say('stampItOn', { page: at }), tw, T.caption);
   // where the words go, from the top of the block: the note, then Hamo's bubble and what it means under it
   const ny = small ? 37 : 46;
   const by = ny + note.height + (small ? 6 : 9);

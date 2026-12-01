@@ -4,7 +4,7 @@
  * naming the author.
  */
 import { describe, expect, it } from 'vitest';
-import { glossFor, renderRoadBook } from './pdf.js';
+import { glossFor, lastWords, renderRoadBook } from './pdf.js';
 import { AUTHOR } from './prose.js';
 import { bookExtrasOf, roadBookCast, roadBookChapters, roadBookWordList } from './road-book.js';
 import { loadRoadBookSources } from './sources.js';
@@ -78,6 +78,15 @@ describe('the pages around the chapters', () => {
     expect(pages(withExtras) - pages(without)).toBeGreaterThanOrEqual(1);
     expect(pages(withExtras) - pages(without)).toBeLessThanOrEqual(3);
   }, 30_000);
+
+  it('ends the road with Hevalo’s last words from the last chapter’s tip, and only a book that has the last chapter', async () => {
+    const { plan, docs, stories } = await loadRoadBookSources();
+    expect(lastWords(roadBookChapters(plan, docs, stories, ALL))).toEqual({
+      ku: 'Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!',
+      en: 'You came, you learnt Kurdish, you will go back, and you will come again!',
+    });
+    expect(lastWords(roadBookChapters(plan, docs, stories, [1, 2, 3]))).toBeNull();
+  });
 
   it('names the book’s author in the file’s details', async () => {
     const { plan, docs, stories } = await loadRoadBookSources();
