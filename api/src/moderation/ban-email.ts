@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { reportCategoryInfo, type BanContentChoice, type ReportCategory, type SanctionKind, type SanctionOrigin } from '@kurda/shared';
+import { reportCategoryInfo, type AppLocale, type BanContentChoice, type ReportCategory, type SanctionKind, type SanctionOrigin } from '@kurda/shared';
 import { isPlaceholderAddress } from '../email/service.js';
 import { emailMoment } from '../email/dates.js';
 import { emailLocaleFor, type EmailLocale } from '../email/templates.js';
@@ -12,52 +12,205 @@ import type { BanMailer } from './sanctions-service.js';
  * review, in the reader's language. The sanctions outbox sends each once (sanctions-service.ts `sendNoticeEmails`).
  */
 
-/** The rules as the Kurmancî apps name them (web/src/i18n/ku.ts `report.category.*`). */
-const RULE_KU: Readonly<Record<string, string>> = {
-  'report.category.childSafety': 'Zarokek dikeve metirsiyê',
-  'report.category.selfHarm': 'Dibe ku yek xwe biêşîne',
-  'report.category.violence': 'Gefên tundiyê',
-  'report.category.sexual': 'Naveroka seksî an tazî',
-  'report.category.hate': 'Kîn',
-  'report.category.privateInfo': 'Parvekirina agahiyên taybet',
-  'report.category.harassment': 'Zordarî an tengavkirin',
-  'report.category.spam': 'Xapandin an spam',
-  'report.category.copyright': 'Karê kesekî din kopî dike',
-  'report.category.impersonation': 'Xwe wek yekî din nîşan dide',
-  'report.category.other': 'Tiştekî din',
+/** The rules as each language's apps name them (web/src/i18n `report.category.*`); English uses the fuller policy label. */
+const RULES: Record<Exclude<AppLocale, 'en'>, Readonly<Record<string, string>>> = {
+  ku: {
+    childSafety: 'Zarokek dikeve metirsiyê', selfHarm: 'Dibe ku yek xwe biêşîne', violence: 'Gefên tundiyê', sexual: 'Naveroka seksî an tazî', hate: 'Kîn',
+    privateInfo: 'Parvekirina agahiyên taybet', harassment: 'Zordarî an tengavkirin', spam: 'Xapandin an spam', copyright: 'Karê kesekî din kopî dike',
+    impersonation: 'Xwe wek yekî din nîşan dide', other: 'Tiştekî din',
+  },
+  ckb: {
+    childSafety: 'منداڵێک دەخرێتە مەترسییەوە', selfHarm: 'لەوانەیە کەسێک ئازاری خۆی بدات', violence: 'هەڕەشەی توندوتیژی', sexual: 'ناوەڕۆکی سێکسی یان ڕووت', hate: 'ڕق',
+    privateInfo: 'بڵاوکردنەوەی زانیاری تایبەت', harassment: 'زۆرداری یان هەراسانکردن', spam: 'فێڵ یان سپام', copyright: 'کاری کەسێکی تر کۆپی دەکات',
+    impersonation: 'خۆی وەک کەسێکی تر نیشان دەدات', other: 'شتێکی تر',
+  },
+  de: {
+    childSafety: 'Ein Kind wird in Gefahr gebracht', selfHarm: 'Jemand könnte sich etwas antun', violence: 'Drohung mit Gewalt', sexual: 'Sexuelle Inhalte oder Nacktheit', hate: 'Hass',
+    privateInfo: 'Teilt private Informationen', harassment: 'Mobbing oder Belästigung', spam: 'Betrug oder Spam', copyright: 'Kopiert das Werk von jemand anderem',
+    impersonation: 'Gibt sich als jemand anderes aus', other: 'Etwas anderes',
+  },
+  nl: {
+    childSafety: 'Een kind wordt in gevaar gebracht', selfHarm: 'Iemand kan zichzelf iets aandoen', violence: 'Dreiging met geweld', sexual: 'Seksuele inhoud of naakt', hate: 'Haat',
+    privateInfo: 'Privégegevens delen', harassment: 'Pesten of intimidatie', spam: 'Oplichting of spam', copyright: 'Kopieert het werk van iemand anders',
+    impersonation: 'Doet zich voor als iemand anders', other: 'Iets anders',
+  },
+  fr: {
+    childSafety: 'Un enfant est mis en danger', selfHarm: 'Quelqu’un pourrait se faire du mal', violence: 'Menaces de violence', sexual: 'Contenu sexuel ou nudité', hate: 'Haine',
+    privateInfo: 'Partage d’informations privées', harassment: 'Harcèlement', spam: 'Arnaque ou spam', copyright: 'Copie le travail de quelqu’un d’autre',
+    impersonation: 'Se fait passer pour quelqu’un', other: 'Autre chose',
+  },
+  es: {
+    childSafety: 'Se pone en riesgo a un niño', selfHarm: 'Alguien podría hacerse daño', violence: 'Amenazas de violencia', sexual: 'Contenido sexual o desnudos', hate: 'Odio',
+    privateInfo: 'Compartir información privada', harassment: 'Acoso', spam: 'Estafa o spam', copyright: 'Copia el trabajo de otra persona',
+    impersonation: 'Se hace pasar por otra persona', other: 'Otra cosa',
+  },
+  tr: {
+    childSafety: 'Bir çocuk tehlikeye atılıyor', selfHarm: 'Birisi kendine zarar verebilir', violence: 'Şiddet tehdidi', sexual: 'Cinsel veya çıplak içerik', hate: 'Nefret',
+    privateInfo: 'Özel bilgi paylaşımı', harassment: 'Zorbalık veya taciz', spam: 'Dolandırıcılık veya spam', copyright: 'Başkasının eserini kopyalamak',
+    impersonation: 'Başkası gibi davranmak', other: 'Başka bir şey',
+  },
+  ar: {
+    childSafety: 'طفل معرّض للخطر', selfHarm: 'قد يؤذي شخص نفسه', violence: 'تهديد بالعنف', sexual: 'محتوى جنسي أو عارٍ', hate: 'كراهية',
+    privateInfo: 'مشاركة معلومات خاصة', harassment: 'تنمّر أو مضايقة', spam: 'احتيال أو رسائل مزعجة', copyright: 'ينسخ عمل شخص آخر',
+    impersonation: 'انتحال شخصية', other: 'شيء آخر',
+  },
 };
 
-function ruleIn(policy: ReportCategory, locale: EmailLocale): string {
+function ruleIn(policy: ReportCategory, locale: AppLocale): string {
   const info = reportCategoryInfo(policy);
-  return locale === 'ku' ? (RULE_KU[info.labelKey] ?? info.label) : info.label;
+  return locale === 'en' ? info.label : (RULES[locale][info.labelKey.replace(/^report\.category\./, '')] ?? info.label);
 }
 
 /** Until when, in UTC, which every reader reads alike; in English as the in-app notice says it. */
-function untilIn(at: Date, locale: EmailLocale): string {
+function untilIn(at: Date, locale: AppLocale): string {
   return locale === 'en' ? formatUtc(at) : emailMoment(at, locale);
 }
 
-const CONTENT_KU: Record<BanContentChoice, (suspension: boolean) => string> = {
-  keep: () => 'Tiştên ku te parve kirine dimînin, wek yên hesabekî ku ne berdest e tên nîşandan.',
-  hide: (suspension) =>
-    suspension ? 'Şandî, şîrove, wêne û profîla te heta dawiya rawestandinê ji her kesî tên veşartin.' : 'Şandî, şîrove, wêne û profîla te ji her kesî tên veşartin.',
-  remove: () => 'Şandî, şîrove, wêne û profîla te hatin rakirin. Ew şeş mehan bi taybetî tên parastin, heke tu daxwaza nirxandinê bikî, paşê bi tevahî tên jêbirin.',
-};
-const MESSAGES_KU = ' Peyamên te yên taybet jî wek rakirî tên nîşandan.';
-
-function contentIn(kind: SanctionKind, content: { choice: BanContentChoice; includeMessages: boolean }, locale: EmailLocale): string {
-  if (locale === 'en') return contentSentence(kind, content) ?? '';
-  return CONTENT_KU[content.choice](kind === 'suspension') + (content.includeMessages && content.choice !== 'keep' ? MESSAGES_KU : '');
+/** What happens to what they shared, and to their private messages when those go too; English is the in-app notice's sentence. */
+interface ContentWords {
+  keep: string;
+  hide: { suspension: string; ban: string };
+  remove: string;
+  messages: string;
 }
 
-function reviewIn(origin: SanctionOrigin, reviewed: boolean, locale: EmailLocale): string {
-  if (locale === 'en') {
-    const source =
-      origin === 'report' ? 'This came from a report by another member' : origin === 'automatic' ? 'This came from our automatic checks' : 'This came from a Hevalo moderator';
-    return reviewed ? `${source}, and a person reviewed it.` : `${source}. No person has reviewed it yet.`;
-  }
-  const source = origin === 'report' ? 'Ev ji raporeke endamekî din hat' : origin === 'automatic' ? 'Ev ji kontrolên me yên otomatîk hat' : 'Ev ji moderatorekî Hevalo hat';
-  return reviewed ? `${source}, û kesekî lê nêrî.` : `${source}. Hê tu kesî lê nenêriye.`;
+const CONTENT: Record<Exclude<AppLocale, 'en'>, ContentWords> = {
+  ku: {
+    keep: 'Tiştên ku te parve kirine dimînin, wek yên hesabekî ku ne berdest e tên nîşandan.',
+    hide: {
+      suspension: 'Şandî, şîrove, wêne û profîla te heta dawiya rawestandinê ji her kesî tên veşartin.',
+      ban: 'Şandî, şîrove, wêne û profîla te ji her kesî tên veşartin.',
+    },
+    remove: 'Şandî, şîrove, wêne û profîla te hatin rakirin. Ew şeş mehan bi taybetî tên parastin, heke tu daxwaza nirxandinê bikî, paşê bi tevahî tên jêbirin.',
+    messages: ' Peyamên te yên taybet jî wek rakirî tên nîşandan.',
+  },
+  ckb: {
+    keep: 'ئەوەی بڵاوت کردووەتەوە دەمێنێتەوە، و وەک هی هەژمارێکی بەردەست نەبوو پیشان دەدرێت.',
+    hide: {
+      suspension: 'پۆست، لێدوان، وێنە و پرۆفایلەکەت تا کۆتایی ڕاگرتنەکە لە هەمووان شاردراونەتەوە.',
+      ban: 'پۆست، لێدوان، وێنە و پرۆفایلەکەت لە هەمووان شاردراونەتەوە.',
+    },
+    remove: 'پۆست، لێدوان، وێنە و پرۆفایلەکەت لابران. بۆ ماوەی شەش مانگ بە تایبەتی دەپارێزرێن، بۆ ئەوەی ئەگەر داوای پێداچوونەوەت کرد، پاشان بە یەکجاری دەسڕدرێنەوە.',
+    messages: ' نامە تایبەتەکانیشت وەک لابراو پیشان دەدرێن.',
+  },
+  de: {
+    keep: 'Was du geteilt hast, bleibt sichtbar und wird als Inhalt eines nicht verfügbaren Kontos angezeigt.',
+    hide: {
+      suspension: 'Deine Beiträge, Kommentare, Bilder und dein Profil sind bis zum Ende der Sperre für alle verborgen.',
+      ban: 'Deine Beiträge, Kommentare, Bilder und dein Profil sind für alle verborgen.',
+    },
+    remove:
+      'Deine Beiträge, Kommentare, Bilder und dein Profil wurden entfernt. Sie werden sechs Monate lang vertraulich aufbewahrt, falls du eine Überprüfung beantragst, und danach endgültig gelöscht.',
+    messages: ' Deine privaten Nachrichten werden ebenfalls als entfernt angezeigt.',
+  },
+  nl: {
+    keep: 'Wat je hebt gedeeld, blijft staan en wordt getoond als afkomstig van een account dat niet beschikbaar is.',
+    hide: {
+      suspension: 'Je berichten, reacties, afbeeldingen en profiel zijn voor iedereen verborgen tot de schorsing afloopt.',
+      ban: 'Je berichten, reacties, afbeeldingen en profiel zijn voor iedereen verborgen.',
+    },
+    remove:
+      'Je berichten, reacties, afbeeldingen en profiel zijn verwijderd. Ze worden zes maanden vertrouwelijk bewaard voor het geval je om een herbeoordeling vraagt, en daarna definitief gewist.',
+    messages: ' Je privéberichten worden ook als verwijderd getoond.',
+  },
+  fr: {
+    keep: 'Ce que tu as partagé reste en ligne, affiché comme venant d’un compte indisponible.',
+    hide: {
+      suspension: 'Tes publications, commentaires, images et ton profil sont masqués pour tout le monde jusqu’à la fin de la suspension.',
+      ban: 'Tes publications, commentaires, images et ton profil sont masqués pour tout le monde.',
+    },
+    remove:
+      'Tes publications, commentaires, images et ton profil ont été retirés. Ils sont conservés en privé pendant six mois au cas où tu demanderais un réexamen, puis supprimés définitivement.',
+    messages: ' Tes messages privés apparaissent aussi comme retirés.',
+  },
+  es: {
+    keep: 'Lo que has compartido sigue publicado y aparece como de una cuenta no disponible.',
+    hide: {
+      suspension: 'Tus publicaciones, comentarios, imágenes y tu perfil están ocultos para todo el mundo hasta que termine la suspensión.',
+      ban: 'Tus publicaciones, comentarios, imágenes y tu perfil están ocultos para todo el mundo.',
+    },
+    remove:
+      'Tus publicaciones, comentarios, imágenes y tu perfil se han retirado. Se guardan de forma privada durante seis meses por si pides una revisión, y después se eliminan definitivamente.',
+    messages: ' Tus mensajes privados también aparecen como retirados.',
+  },
+  tr: {
+    keep: 'Paylaştıkların yayında kalır ve kullanılamayan bir hesaba aitmiş gibi gösterilir.',
+    hide: {
+      suspension: 'Gönderilerin, yorumların, resimlerin ve profilin askı süresi bitene kadar herkesten gizlenir.',
+      ban: 'Gönderilerin, yorumların, resimlerin ve profilin herkesten gizlenir.',
+    },
+    remove: 'Gönderilerin, yorumların, resimlerin ve profilin kaldırıldı. İnceleme istersen diye altı ay boyunca gizli olarak saklanır, sonra kalıcı olarak silinir.',
+    messages: ' Özel mesajların da kaldırılmış olarak görünür.',
+  },
+  ar: {
+    keep: 'يبقى ما شاركته منشورًا، ويظهر كأنه من حساب غير متاح.',
+    hide: {
+      suspension: 'منشوراتك وتعليقاتك وصورك وملفك الشخصي مخفية عن الجميع حتى انتهاء التعليق.',
+      ban: 'منشوراتك وتعليقاتك وصورك وملفك الشخصي مخفية عن الجميع.',
+    },
+    remove: 'أُزيلت منشوراتك وتعليقاتك وصورك وملفك الشخصي. ونحتفظ بها بشكل خاص مدة ستة أشهر تحسّبًا لطلبك المراجعة، ثم تُحذف نهائيًا.',
+    messages: ' وتظهر رسائلك الخاصة أيضًا على أنها أُزيلت.',
+  },
+};
+
+function contentIn(kind: SanctionKind, content: { choice: BanContentChoice; includeMessages: boolean }, locale: AppLocale): string {
+  if (locale === 'en') return contentSentence(kind, content) ?? '';
+  const words = CONTENT[locale];
+  const shared = content.choice === 'keep' ? words.keep : content.choice === 'remove' ? words.remove : kind === 'suspension' ? words.hide.suspension : words.hide.ban;
+  return shared + (content.includeMessages && content.choice !== 'keep' ? words.messages : '');
+}
+
+/** How it came about, and whether a person has looked: [reviewed, not reviewed yet]. */
+const REVIEW: Record<AppLocale, Record<SanctionOrigin, readonly [string, string]>> = {
+  en: {
+    report: ['This came from a report by another member, and a person reviewed it.', 'This came from a report by another member. No person has reviewed it yet.'],
+    automatic: ['This came from our automatic checks, and a person reviewed it.', 'This came from our automatic checks. No person has reviewed it yet.'],
+    moderator: ['This came from a Hevalo moderator, and a person reviewed it.', 'This came from a Hevalo moderator. No person has reviewed it yet.'],
+  },
+  ku: {
+    report: ['Ev ji raporeke endamekî din hat, û kesekî lê nêrî.', 'Ev ji raporeke endamekî din hat. Hê tu kesî lê nenêriye.'],
+    automatic: ['Ev ji kontrolên me yên otomatîk hat, û kesekî lê nêrî.', 'Ev ji kontrolên me yên otomatîk hat. Hê tu kesî lê nenêriye.'],
+    moderator: ['Ev ji moderatorekî Hevalo hat, û kesekî lê nêrî.', 'Ev ji moderatorekî Hevalo hat. Hê tu kesî lê nenêriye.'],
+  },
+  ckb: {
+    report: ['ئەمە لە ڕاپۆرتی ئەندامێکی ترەوە هات، و کەسێک لە تیمەکەمان پێیدا چووەوە.', 'ئەمە لە ڕاپۆرتی ئەندامێکی ترەوە هات. هێشتا هیچ کەسێک پێیدا نەچووەتەوە.'],
+    automatic: ['ئەمە لە پشکنینە خۆکارەکانمانەوە هات، و کەسێک لە تیمەکەمان پێیدا چووەوە.', 'ئەمە لە پشکنینە خۆکارەکانمانەوە هات. هێشتا هیچ کەسێک پێیدا نەچووەتەوە.'],
+    moderator: ['چاودێرێکی ناوەڕۆک لە Hevalo ئەمەی دۆزییەوە، و کەسێک لە تیمەکەمان پێیدا چووەوە.', 'چاودێرێکی ناوەڕۆک لە Hevalo ئەمەی دۆزییەوە. هێشتا هیچ کەسێک پێیدا نەچووەتەوە.'],
+  },
+  de: {
+    report: ['Das geht auf die Meldung eines anderen Mitglieds zurück, und ein Mensch hat den Fall geprüft.', 'Das geht auf die Meldung eines anderen Mitglieds zurück. Noch hat kein Mensch den Fall geprüft.'],
+    automatic: ['Das haben unsere automatischen Prüfungen gefunden, und ein Mensch hat den Fall geprüft.', 'Das haben unsere automatischen Prüfungen gefunden. Noch hat kein Mensch den Fall geprüft.'],
+    moderator: ['Das kam von der Hevalo-Moderation, und ein Mensch hat den Fall geprüft.', 'Das kam von der Hevalo-Moderation. Noch hat kein Mensch den Fall geprüft.'],
+  },
+  nl: {
+    report: ['Dit kwam uit een melding van een ander lid, en een mens heeft het bekeken.', 'Dit kwam uit een melding van een ander lid. Nog geen mens heeft het bekeken.'],
+    automatic: ['Dit kwam uit onze automatische controles, en een mens heeft het bekeken.', 'Dit kwam uit onze automatische controles. Nog geen mens heeft het bekeken.'],
+    moderator: ['Dit kwam van de Hevalo-moderatie, en een mens heeft het bekeken.', 'Dit kwam van de Hevalo-moderatie. Nog geen mens heeft het bekeken.'],
+  },
+  fr: {
+    report: ['Cela fait suite au signalement d’un autre membre, et une personne a examiné le dossier.', 'Cela fait suite au signalement d’un autre membre. Personne n’a encore examiné le dossier.'],
+    automatic: ['Cela provient de nos vérifications automatiques, et une personne a examiné le dossier.', 'Cela provient de nos vérifications automatiques. Personne n’a encore examiné le dossier.'],
+    moderator: ['Cela provient de la modération de Hevalo, et une personne a examiné le dossier.', 'Cela provient de la modération de Hevalo. Personne n’a encore examiné le dossier.'],
+  },
+  es: {
+    report: ['Esto viene de una denuncia de otro miembro y una persona lo ha revisado.', 'Esto viene de una denuncia de otro miembro. Todavía no lo ha revisado ninguna persona.'],
+    automatic: ['Esto viene de nuestras comprobaciones automáticas y una persona lo ha revisado.', 'Esto viene de nuestras comprobaciones automáticas. Todavía no lo ha revisado ninguna persona.'],
+    moderator: ['Esto viene de la moderación de Hevalo y una persona lo ha revisado.', 'Esto viene de la moderación de Hevalo. Todavía no lo ha revisado ninguna persona.'],
+  },
+  tr: {
+    report: ['Bu karar başka bir üyenin şikâyetine dayanıyor ve bir kişi tarafından incelendi.', 'Bu karar başka bir üyenin şikâyetine dayanıyor. Henüz kimse incelemedi.'],
+    automatic: ['Bu karar otomatik kontrollerimize dayanıyor ve bir kişi tarafından incelendi.', 'Bu karar otomatik kontrollerimize dayanıyor. Henüz kimse incelemedi.'],
+    moderator: ['Bu karar Hevalo moderasyonundan geliyor ve bir kişi tarafından incelendi.', 'Bu karar Hevalo moderasyonundan geliyor. Henüz kimse incelemedi.'],
+  },
+  ar: {
+    report: ['جاء ذلك من بلاغ قدّمه عضو آخر، وراجعه شخص من فريقنا.', 'جاء ذلك من بلاغ قدّمه عضو آخر، ولم يراجعه أي شخص بعد.'],
+    automatic: ['جاء ذلك من فحوصاتنا التلقائية، وراجعه شخص من فريقنا.', 'جاء ذلك من فحوصاتنا التلقائية، ولم يراجعه أي شخص بعد.'],
+    moderator: ['جاء ذلك من فريق الإشراف على المحتوى في Hevalo، وراجعه شخص من فريقنا.', 'جاء ذلك من فريق الإشراف على المحتوى في Hevalo، ولم يراجعه أي شخص بعد.'],
+  },
+};
+
+function reviewIn(origin: SanctionOrigin, reviewed: boolean, locale: AppLocale): string {
+  return REVIEW[locale][origin][reviewed ? 0 : 1];
 }
 
 export interface BanEmailFacts {
@@ -72,7 +225,7 @@ export interface BanEmailFacts {
 }
 
 /** The template and its words for one ban, in one language. Pure. */
-export function banEmail(facts: BanEmailFacts, locale: EmailLocale, link: string): { template: 'account-suspended' | 'account-closed'; vars: Record<string, string> } {
+export function banEmail(facts: BanEmailFacts, locale: AppLocale, link: string): { template: 'account-suspended' | 'account-closed'; vars: Record<string, string> } {
   const suspended = facts.kind === 'suspension' && facts.endsAt !== null;
   return {
     template: suspended ? 'account-suspended' : 'account-closed',
