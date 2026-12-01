@@ -165,6 +165,34 @@ const envSchema = z.object({
    * store credentials sets this to boot; without it, and without real verifiers, production refuses to start.
    */
   IAP_PURCHASES_OFF: z.enum(['true', 'false']).default('false'),
+  /**
+   * The App Store Server API key (iap/apple.ts), which receipts and renewals are checked against: the issuer id and the
+   * In-App Purchase key's id from App Store Connect → Users and Access → Integrations, and the .p8 key as PEM with a
+   * literal "\n" standing for a line break. With all three set, App Store receipts are verified.
+   */
+  APPLE_IAP_ISSUER_ID: z.string().optional(),
+  APPLE_IAP_KEY_ID: z.string().optional(),
+  APPLE_IAP_PRIVATE_KEY: z.string().optional(),
+  /** The app whose purchases are accepted; a transaction for any other bundle is refused. */
+  APPLE_BUNDLE_ID: z.string().default('app.hevalo.mobile'),
+  /**
+   * The Google Play service account's JSON key (iap/google.ts), with the Play Console permission to view financial
+   * data and manage orders. Set, Play receipts are verified; it may be the JSON itself or the same text base64-encoded.
+   */
+  GOOGLE_PLAY_SERVICE_ACCOUNT: z.string().optional(),
+  /** The Android app whose purchases are accepted. */
+  GOOGLE_PLAY_PACKAGE_NAME: z.string().default('app.hevalo.mobile'),
+  /**
+   * The token in the store notification addresses (/iap/notifications/apple?token=…), since neither store can send a
+   * header of ours. Unset, those notifications are refused. Every notification is checked with the store again, so the
+   * token only keeps strangers from making the server ask.
+   */
+  IAP_NOTIFICATION_TOKEN: z.string().min(24).optional(),
+  /**
+   * Usernames, comma-separated, whose test purchases a production server accepts: the store reviewers' demo accounts
+   * and the team's own, since a reviewer buys with test money on the live app. Everyone else's are refused.
+   */
+  IAP_SANDBOX_ACCOUNTS: z.string().optional(),
   /** Shared secret guarding email bounce and complaint webhooks; they are refused when unset. */
   EMAIL_WEBHOOK_SECRET: z.string().optional(),
   /**

@@ -1,10 +1,27 @@
+import type { SubscriptionState } from '@kurda/shared';
 import type { AppConfig } from '../config/env.js';
 import { AppError } from '../plugins/errors.js';
+import { AppleStore, appleIapKey } from './apple.js';
+import { GooglePlay, playServiceAccount } from './google.js';
 
 export type IapPlatform = 'apple' | 'google';
 export type IapEnvironment = 'sandbox' | 'production';
 /** Apple `inApp[].in_app_ownership_type`; 'purchased' unless family-shared. */
 export type OwnershipType = 'purchased' | 'family_shared';
+
+/** A subscription as the store has it now. */
+export interface StoreSubscription {
+  /** its lasting id at the store: the original transaction id, or the Play purchase token */
+  key: string;
+  /** the product it renews as now, which an upgrade or downgrade changes */
+  productId: string;
+  state: SubscriptionState;
+  /** when access ends: the paid period's end, or a grace period's */
+  expiresAt: Date | null;
+  autoRenews: boolean;
+  /** the subscription this one took over from (a Play resubscription or plan change), which then ends */
+  replaces?: string | null;
+}
 
 export interface VerifiedReceipt {
   valid: boolean;
@@ -14,7 +31,22 @@ export interface VerifiedReceipt {
   environment: IapEnvironment;
   /** Family-shared receipts are exempt from receipt-reuse fraud flags. */
   ownershipType: OwnershipType;
+  /** the store has not been paid yet (a payment that waits), so nothing is granted */
+  pending?: boolean;
+  /** refunded or revoked by the store */
+  revoked?: boolean;
+  /** the account token the purchase was started with (GET /iap/checkout), when the store kept one */
+  accountToken?: string | null;
+  /** how many of the product were bought at once */
+  quantity?: number;
+  /** set for a subscription */
+  subscription?: StoreSubscription;
 }
+
+/** What a store notification asks of the server, once the store itself has confirmed it. */
+export type StoreEvent =
+  | { kind: 'refund'; platform: IapPlatform; transactionId: string }
+  | { kind: 'subscription'; platform: IapPlatform; receipt: VerifiedReceipt };
 
 /**
  * Server-to-server receipt validation. Real store verifiers plug in behind this interface; keeping it abstract lets
@@ -22,6 +54,8 @@ export interface VerifiedReceipt {
  */
 export interface ReceiptVerifier {
   verify(platform: IapPlatform, token: string, productId: string): Promise<VerifiedReceipt>;
+  /** A subscription as the store has it now, by its key; null when the store does not know it. */
+  refreshSubscription?(platform: IapPlatform, key: string): Promise<VerifiedReceipt | null>;
 }
 
 /**
@@ -36,6 +70,15 @@ export class StubReceiptVerifier implements ReceiptVerifier {
       environment?: IapEnvironment;
       valid?: boolean;
       ownershipType?: OwnershipType;
+      pending?: boolean;
+      revoked?: boolean;
+      accountToken?: string;
+      quantity?: number;
+      expiresAt?: string;
+      state?: SubscriptionState;
+      autoRenews?: boolean;
+      key?: string;
+      replaces?: string;
     };
     try {
       parsed = JSON.parse(token) as typeof parsed;
@@ -48,6 +91,23 @@ export class StubReceiptVerifier implements ReceiptVerifier {
       productId,
       environment: parsed.environment ?? 'sandbox',
       ownershipType: parsed.ownershipType ?? 'purchased',
+      ...(parsed.pending ? { pending: true } : {}),
+      ...(parsed.revoked ? { revoked: true } : {}),
+      ...(parsed.accountToken ? { accountToken: parsed.accountToken } : {}),
+      ...(parsed.quantity ? { quantity: parsed.quantity } : {}),
+      // a token with an end date describes a subscription, as a store's answer for a plan would
+      ...(parsed.expiresAt
+        ? {
+            subscription: {
+              key: parsed.key ?? parsed.transactionId ?? '',
+              productId,
+              state: parsed.state ?? 'active',
+              expiresAt: new Date(parsed.expiresAt),
+              autoRenews: parsed.autoRenews ?? true,
+              replaces: parsed.replaces ?? null,
+            },
+          }
+        : {}),
     };
   }
 }
@@ -59,11 +119,27 @@ export class StubReceiptVerifier implements ReceiptVerifier {
  */
 export class UnavailableReceiptVerifier implements ReceiptVerifier {
   async verify(): Promise<VerifiedReceipt> {
-    throw new AppError(
-      'IAP_UNAVAILABLE',
-      503,
-      'purchases are not available on this deployment yet',
-    );
+    throw unavailable();
+  }
+}
+
+function unavailable(): AppError {
+  return new AppError('IAP_UNAVAILABLE', 503, 'purchases are not available on this deployment yet');
+}
+
+/** Each store's verifier, where the deployment has its credentials; a store without them refuses its receipts. */
+export class StoreReceiptVerifier implements ReceiptVerifier {
+  constructor(readonly stores: { apple?: AppleStore | null; google?: GooglePlay | null }) {}
+
+  async verify(platform: IapPlatform, token: string, productId: string): Promise<VerifiedReceipt> {
+    const store = this.stores[platform];
+    if (!store) throw unavailable();
+    return store.verify(token, productId);
+  }
+
+  async refreshSubscription(platform: IapPlatform, key: string): Promise<VerifiedReceipt | null> {
+    const store = this.stores[platform];
+    return store ? store.refreshSubscription(key) : null;
   }
 }
 
@@ -72,23 +148,36 @@ export function purchasesOff(config: AppConfig): boolean {
   return config.IAP_PURCHASES_OFF === 'true' || config.IAP_ALLOW_STUB === 'true';
 }
 
+/** The store verifiers this deployment has credentials for, or null when it has none. */
+export function storeVerifier(config: AppConfig, deps: { fetch?: typeof fetch } = {}): StoreReceiptVerifier | null {
+  const appleKey = appleIapKey(config);
+  const account = playServiceAccount(config);
+  if (!appleKey && !account) return null;
+  return new StoreReceiptVerifier({
+    apple: appleKey ? new AppleStore(appleKey, deps) : null,
+    google: account ? new GooglePlay(account, config.GOOGLE_PLAY_PACKAGE_NAME, deps) : null,
+  });
+}
+
 /**
- * Selects the verifier for the environment: the stub outside production. Production without a real verifier is a
- * hard error, so unverified receipts are never accepted; IAP_PURCHASES_OFF=true avoids the crash by selecting the
- * verifier that refuses, never one that approves.
+ * Selects the verifier for the environment. Production verifies with the stores it has credentials for, and without
+ * any it is a hard error, so unverified receipts are never accepted; IAP_PURCHASES_OFF=true avoids the crash by
+ * selecting the verifier that refuses, never one that approves. Elsewhere, store credentials try the stores' test
+ * environments, and without them the stub runs.
  */
-export function createReceiptVerifier(config: AppConfig): ReceiptVerifier {
-  // Real store verifiers plug in here once store credentials exist.
+export function createReceiptVerifier(config: AppConfig, deps: { fetch?: typeof fetch } = {}): ReceiptVerifier {
   if (config.NODE_ENV === 'production') {
-    if (!purchasesOff(config)) {
+    if (purchasesOff(config)) return assertProductionVerifier(config, new UnavailableReceiptVerifier());
+    const stores = storeVerifier(config, deps);
+    if (!stores) {
       throw new Error(
         'IAP: no production receipt verifier configured (store credentials required). ' +
           'Set IAP_PURCHASES_OFF=true to boot with store purchases switched off.',
       );
     }
-    return assertProductionVerifier(config, new UnavailableReceiptVerifier());
+    return stores;
   }
-  return new StubReceiptVerifier();
+  return storeVerifier(config, deps) ?? new StubReceiptVerifier();
 }
 
 /**
