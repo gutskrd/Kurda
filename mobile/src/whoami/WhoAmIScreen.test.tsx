@@ -253,7 +253,7 @@ describe('the start', () => {
     const client = fakeClient(offered([], false, 'ckb'));
     testAuth.client = client;
     renderWithProviders(<WhoAmIScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Ez kî me? needs more reviewed words and questions before it can be played in this Kurdish.')).toBeTruthy();
+    expect(await screen.findByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Play on this phone' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Invite friends' })).toBeNull();
     expect(client.calls.map((c) => c.path)).toContain('/games/who-am-i/couch?dialect=ckb');
@@ -332,7 +332,7 @@ describe('the room, for the one asking', () => {
     // The others' cards are on their foreheads, word and meaning; the reader's own is the hidden mark.
     expect(within(table()).getByLabelText('Rojda, çûk, bird, Points: 0, Questions: 0')).toBeTruthy();
     expect(within(table()).getByLabelText('Baran, hesp, horse, Points: 0, Questions: 0')).toBeTruthy();
-    expect(within(table()).getByLabelText('You, The card on your forehead, An animal, Points: 0, Questions: 0, On turn')).toBeTruthy();
+    expect(within(table()).getByLabelText('You, The card on your forehead, An animal, Points: 0, Questions: 0, Turn now')).toBeTruthy();
     expect(within(table()).queryByText('pisîk')).toBeNull();
     // Nothing lists who the reader might be while questions are asked: no tiles, and their own word nowhere.
     expect(screen.queryByText('pisîk')).toBeNull();

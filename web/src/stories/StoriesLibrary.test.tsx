@@ -236,7 +236,7 @@ describe('the library', () => {
     return libraryFixture({ featured: [], recent: [bazar], total: 1, me: { finished: 0, total: 1, averageScore: null }, categories: [{ slug: 'everyday', name: { en: 'Everyday life' }, position: 6, count: 1 }] });
   };
   const pages = (calls: Call[]): string[] => calls.filter((c) => c.path.startsWith('/stories/library')).map((c) => c.path);
-  const sides = () => within(screen.getByRole('group', { name: 'Which Kurdish' })).getAllByRole('radio');
+  const sides = () => within(screen.getByRole('group', { name: 'Dialect' })).getAllByRole('radio');
   const chosen = () => sides().filter((r) => (r as HTMLInputElement).checked).map((r) => r.closest('label')?.textContent);
 
   it('shows one variety at a time: Kurmancî first, Soranî from the switch, and keeps the choice on this device', async () => {
@@ -248,7 +248,7 @@ describe('the library', () => {
     expect(localStorage.getItem('hevalo.stories.variety')).toBeNull();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 4 stories finished');
 
-    await userEvent.click(within(screen.getByRole('group', { name: 'Which Kurdish' })).getByRole('radio', { name: 'Soranî' }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Dialect' })).getByRole('radio', { name: 'Soranî' }));
     // The Soranî page: its own newest, its own counts and tally, and no Kurmancî story on its shelves.
     await waitFor(() => expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0 of 1 stories finished'));
     expect(chosen()).toEqual(['Soranî']);
@@ -261,7 +261,7 @@ describe('the library', () => {
     expect(pages(calls)).toEqual(['/stories/library?dialect=kurmanci', '/stories/library?dialect=sorani']);
 
     // Back again: the page shown before is there at once, and asked for again behind it.
-    await userEvent.click(within(screen.getByRole('group', { name: 'Which Kurdish' })).getByRole('radio', { name: 'Kurmancî' }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Dialect' })).getByRole('radio', { name: 'Kurmancî' }));
     expect(screen.getByRole('region', { name: 'Featured' })).toBeInTheDocument();
     await waitFor(() => expect(pages(calls)).toHaveLength(3));
     expect(localStorage.getItem('hevalo.stories.variety')).toBe('kurmanci');
@@ -325,9 +325,9 @@ describe('the library', () => {
     });
     library();
     await screen.findByRole('region', { name: 'Featured' });
-    await userEvent.click(within(screen.getByRole('group', { name: 'Which Kurdish' })).getByRole('radio', { name: 'Soranî' }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Dialect' })).getByRole('radio', { name: 'Soranî' }));
     expect(await screen.findByText(/Stories are on their way/)).toBeInTheDocument();
-    await userEvent.click(within(screen.getByRole('group', { name: 'Which Kurdish' })).getByRole('radio', { name: 'Kurmancî' }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Dialect' })).getByRole('radio', { name: 'Kurmancî' }));
     expect(await screen.findByRole('region', { name: 'Featured' })).toBeInTheDocument();
   });
 

@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Min nan xwar",
           "titleEn": "I ate bread",
-          "grammarMd": "**Min nan xwar.** I ate bread. With a verb that has an object, the past works differently: the doer is **min, te, wî, wê, me, we, wan**, not *ez, tu*, and the verb uses its past stem: *Te çi kir?* What did you do? · *Wî got …* He said …\n\n- *xwarin* → *xwar* · *vexwarin* → *vexwar* · *kirin* → *kir* · *gotin* → *got* · *dîtin* → *dît*\n- *Me çay vexwar.* We drank tea.",
+          "grammarMd": "**Hamo:** Big news: in the past, when you eat, say or see something, the doer changes. It’s *min*, not *ez*; *me*, not *em*.\n\n- **==Min== nan xwar.** I ate bread.\n- **==Me== çay vexwar, û Bişar selik hilgirt.** We drank tea, and Bişar picked up the basket.\n- **==Min== her tişt du caran ji Bişar re got!** I told Bişar everything twice!\n\n**Xezo:** The verb takes its short past form: *xwarin* → *xwar*, *kirin* → *kir*, *gotin* → *got*, *dîtin* → *dît*.\n\n- **Bozo li ser rê çi ==kir==? Wî sêvek ==xwar==!** What did Bozo do on the way? He ate an apple!\n\n**Hevalo:** For “you”, it’s *te*. Ask me what I saw, and I’ll say apples. It’s always apples.\n\n- **==Te== çi dît?** What did you see?",
           "lessons": [
             {
               "key": "u10s1l1",
@@ -773,6 +773,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu10s1l3a",
+                    "title": "Aska kûvî",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -796,7 +797,7 @@
                       {
                         "speaker": 0,
                         "text": "Erê, askeke kûvî ye. Ew xwê dixwe.",
-                        "en": "Yes, it’s a wild doe. She is licking the salt."
+                        "en": "Yes, it’s a wild doe. She is eating the salt."
                       },
                       {
                         "speaker": 1,
@@ -1176,7 +1177,7 @@
           "position": 2,
           "titleKu": "Jiyana zozanê",
           "titleEn": "Life on the zozan",
-          "grammarMd": "**Min sêv xwarin.** I ate apples. In this past, with *min, te, wî*…, the verb agrees with the **thing done**, not the doer: *min sêvek xwar* (one apple) but *min sêv xwarin* (apples). Here *xwarin* is “ate”, for more than one thing, not “to eat”.\n\n- With a pronoun as the object it shows the person: *Min tu dîtî.* I saw you. · *Te ez dîtim.* You saw me. · *Me hûn dîtin.* We saw you all.\n- So *Wî ez dîtim* is “he saw me”, and *Min ew dît* is “I saw him”.",
+          "grammarMd": "**Xezo:** In this past, the verb follows the thing done, not the doer. One thing: no ending. More than one: *-in*.\n\n- **Dapîrê hejdeh nan pijand==in==, û min yek şewitand!** Dapîr baked eighteen loaves, and I burned one!\n- **Hêviyê li mêrgê sed kulîlk dît==in==.** Hêvî saw a hundred flowers in the meadow.\n\n**Hamo:** So *xwarin* can mean “ate”, for more than one thing, as well as “to eat”. On his saddest day, Hevalo ate only two:\n\n- **Erê. Ew nagirî, lê wî îro tenê du sêv xwar==in==.** Yes. He isn’t crying, but he ate only two apples today.\n\n**Hevalo:** When the thing done is a person, the verb shows who: *min tu dîtî*, I saw you. Not that anyone sees me.\n\n- **Hevalo, min ==tu== dît==î==!** Hevalo, I saw you!\n- **Na, te ==ez== nedît==im==!** No, you didn’t see me!",
           "lessons": [
             {
               "key": "u10s2l1",
@@ -1941,6 +1942,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu10s2l3a",
+                    "title": "Gola winda",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -2339,7 +2341,7 @@
           "position": 3,
           "titleKu": "Min dixwar, ez diçûm",
           "titleEn": "I was eating, I was going",
-          "grammarMd": "**Em her havîn diçûn zozanan.** We used to go to the pastures every summer. **di-** + the past stem says what used to happen, or what was going on: *ez diçûm* I used to go, *ew dihat* she used to come.\n\n- With a verb that has an object it works like the simple past: *min dixwar* I used to eat, *wan digot* they used to say.\n- *Dema ku min çay vedixwar, …* While I was drinking tea, …",
+          "grammarMd": "**Hevalo:** Put *di-* in front of the past form, and you get “used to” or “was doing”.\n\n- **Dema ku Dapîr keçik bû, ew her havîn ==di==hat vir.** When Dapîr was a girl, she used to come here every summer.\n- **Her êvar ew ==di==çû golê, cem Zerê, û îro jî.** Every evening he used to go to the lake, to Zerê, and today too.\n\n**Xezo:** With eat, say, do and the like, the doer is still *min*, *wê*, *wan*, just as in the plain past.\n\n- **==Wê== her nîvro li golê avjenî ==di==kir.** She used to swim in the lake every afternoon.\n\n**Hamo:** It’s the voice of old stories: what kept happening, summer after summer.\n\n- **Nozdeh havînan dayika wê lorî jê re ==di==got.** For nineteen summers her mother sang her a lullaby.",
           "lessons": [
             {
               "key": "u10s3l1",
@@ -3092,6 +3094,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu10s3l3a",
+                    "title": "Roja xatirxwestinê",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -3487,7 +3490,7 @@
           "position": 4,
           "titleKu": "Me çi kir?",
           "titleEn": "What did we do?",
-          "grammarMd": "**Ez çûm golê û min ask dîtin.** I went to the lake and I saw deer. A story mixes both kinds of past: *ez çûm*, *ez hatim* with a verb that has no object, *min dît*, *min got* with one that has.\n\n- Questions keep the same order: *Te çi kir?* What did you do? · *Kê got?* Who said it? · *Çi qewimî?* What happened?\n- *ji … re gotin* to tell someone: *Min ji te re got!* I told you!",
+          "grammarMd": "**Xezo:** A day’s story mixes both kinds of past: *ez* with go, come and be; *min* with eat, see and say.\n\n- **Baran qîr kir, û ==ez== şaşmayî bûm.** Baran shouted, and I was astonished.\n- **==Ez== çûm golê û ==min== ask dîtin.** I went to the lake and I saw deer.\n\n**Hamo:** Questions keep the same order. Who did it? That’s *kê*, not *kî*. And the village’s favourite: *Çi qewimî?*\n\n- **==Kê== nan anî?** Who brought the bread?\n- **Me ==çi== kir?** What did we do?\n- **Çi qewimî?** What happened?\n\n**Hevalo:** To tell someone, use *ji … re gotin*. My favourite thing to say:\n\n- **Min ==ji== te ==re== got!** I told you!",
           "lessons": [
             {
               "key": "u10s4l1",
@@ -4218,6 +4221,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu10s4l3a",
+                    "title": "Deftera Hamo",
                     "speakers": [
                       {
                         "name": "Hamo",

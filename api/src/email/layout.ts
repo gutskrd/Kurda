@@ -12,6 +12,10 @@ import { PROVIDER, emailPictureTone, type EmailPicture } from '@kurda/shared';
  *
  * Filled-in text is always escaped. A button is drawn only for an http(s) address and an inline link only for one
  * on Hevalo itself; anything else stays text.
+ *
+ * Arabic and Soranî run right to left, said on the page and again on its outer table, since some programs drop the
+ * page's own attributes; sides are named left and right, which every program reads. Addresses, the code, the mark and
+ * the sender's details stay left to right inside them.
  */
 
 export type EmailBrand = 'hevalo' | 'zagrosian';
@@ -38,6 +42,8 @@ export interface EmailDesign {
   brand: EmailBrand;
   /** the language it is written in, for `lang` */
   lang: string;
+  /** which way that language runs; left to right when not said */
+  dir?: 'ltr' | 'rtl';
   /** the subject, for the page's title */
   title: string;
   /** the line an inbox shows after the subject */
@@ -118,18 +124,23 @@ function inline(parts: readonly Inline[]): string {
       if (typeof part === 'string') return lines(part);
       if ('link' in part) {
         const href = ownHref(part.link);
-        return href ? `<a href="${escapeHtml(href)}" class="ink" style="color:${INK};text-decoration:underline;word-break:break-all;">${escapeHtml(part.link)}</a>` : escapeHtml(part.link);
+        return href
+          ? `<a href="${escapeHtml(href)}" dir="ltr" class="ink" style="color:${INK};text-decoration:underline;word-break:break-all;">${escapeHtml(part.link)}</a>`
+          : escapeHtml(part.link);
       }
       return MAILBOX.test(part.mailto)
-        ? `<a href="mailto:${escapeHtml(part.mailto)}" class="ink" style="color:${INK};text-decoration:underline;">${escapeHtml(part.mailto)}</a>`
+        ? `<a href="mailto:${escapeHtml(part.mailto)}" dir="ltr" class="ink" style="color:${INK};text-decoration:underline;">${escapeHtml(part.mailto)}</a>`
         : escapeHtml(part.mailto);
     })
     .join('');
 }
 
+type Side = 'left' | 'right';
+
 const row = (inner: string, align: string, pad: string): string => `<tr><td align="${align}" style="padding:${pad};">${inner}</td></tr>`;
 
-function block(b: EmailBlock, align: 'center' | 'left'): string {
+/** `start` is the side a line begins on: left, or right in a right-to-left email. */
+function block(b: EmailBlock, align: 'center' | Side, start: Side): string {
   switch (b.kind) {
     case 'text':
       return row(
@@ -151,22 +162,22 @@ function block(b: EmailBlock, align: 'center' | 'left'): string {
     }
     case 'code':
       return row(
-        `<div class="panel ink" style="display:inline-block;background:${PANEL};color:${INK};font:700 34px/1 'SF Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:8px;padding:20px 22px 20px 30px;border-radius:18px;">${escapeHtml(b.code)}</div>`,
+        `<div class="panel ink" dir="ltr" style="display:inline-block;background:${PANEL};color:${INK};font:700 34px/1 'SF Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:8px;padding:20px 22px 20px 30px;border-radius:18px;">${escapeHtml(b.code)}</div>`,
         'center',
         '8px 0 22px',
       );
     case 'details':
       return row(
-        `<div class="panel ink2" style="background:${PANEL};color:${INK_2};font:400 15px/1.6 ${SANS};padding:16px 18px;border-radius:14px;text-align:start;">${b.lines.map(lines).join('<br>')}</div>`,
-        'left',
+        `<div class="panel ink2" style="background:${PANEL};color:${INK_2};font:400 15px/1.6 ${SANS};padding:16px 18px;border-radius:14px;text-align:${start};">${b.lines.map(lines).join('<br>')}</div>`,
+        start,
         '2px 0 16px',
       );
     case 'quote':
       return row(
-        `<div class="rule" style="border-inline-start:3px solid ${RULE};padding:2px 0 2px 14px;text-align:start;">` +
+        `<div class="rule" style="border-${start}:3px solid ${RULE};padding:2px 0;padding-${start}:14px;text-align:${start};">` +
           `<p class="ink3" style="margin:0 0 6px;font:400 13px/1.5 ${SANS};color:${INK_3};">${escapeHtml(b.caption)}</p>` +
           `<p class="ink3" style="margin:0;font:400 14px/1.55 ${SANS};color:${INK_3};">${lines(b.text)}</p></div>`,
-        'left',
+        start,
         '10px 0 16px',
       );
   }
@@ -175,15 +186,18 @@ function block(b: EmailBlock, align: 'center' | 'left'): string {
 /** The whole email as HTML. */
 export function renderEmailHtml(design: EmailDesign): string {
   const brand = BRANDS[design.brand];
-  const align = design.align === 'center' ? 'center' : 'left';
+  const dir = design.dir ?? 'ltr';
+  const start: Side = dir === 'rtl' ? 'right' : 'left';
+  const align = design.align === 'center' ? 'center' : start;
   const rows: string[] = [];
 
   // the sender's mark and name
   rows.push(
     row(
-      `<a href="${brand.home}" style="text-decoration:none;">` +
+      // the mark beside the name reads the same way in every language
+      `<a href="${brand.home}" dir="ltr" style="text-decoration:none;">` +
         `<img src="${brand.logo}" width="40" height="40" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:11px;">` +
-        `<span class="ink" style="display:inline-block;vertical-align:middle;padding-inline-start:10px;font:700 23px/1 ${brand.display};letter-spacing:${brand.tracking};color:${INK};">${brand.name}</span></a>`,
+        `<span class="ink" style="display:inline-block;vertical-align:middle;padding-left:10px;font:700 23px/1 ${brand.display};letter-spacing:${brand.tracking};color:${INK};">${brand.name}</span></a>`,
       'center',
       '0 0 30px',
     ),
@@ -203,7 +217,7 @@ export function renderEmailHtml(design: EmailDesign): string {
   if (design.heading) {
     rows.push(row(`<h1 class="h1 ink" style="margin:0;font:700 31px/1.18 ${brand.display};letter-spacing:${brand.tracking};color:${INK};">${escapeHtml(design.heading)}</h1>`, 'center', '0 0 16px'));
   }
-  for (const b of design.blocks) rows.push(block(b, align));
+  for (const b of design.blocks) rows.push(block(b, align, start));
 
   // under a line: who signs it, where to write, and who the sender is
   const foot: string[] = [];
@@ -213,7 +227,7 @@ export function renderEmailHtml(design: EmailDesign): string {
     const href = button ? safeHref(button.href) : null;
     if (href) {
       foot.push(
-        `<p class="ink3" style="margin:0 0 10px;font:400 13px/1.5 ${SANS};color:${INK_3};word-break:break-all;">${escapeHtml(design.fallback)} <a href="${escapeHtml(href)}" class="ink3" style="color:${INK_3};text-decoration:underline;">${escapeHtml(href)}</a></p>`,
+        `<p class="ink3" style="margin:0 0 10px;font:400 13px/1.5 ${SANS};color:${INK_3};word-break:break-all;">${escapeHtml(design.fallback)} <a href="${escapeHtml(href)}" dir="ltr" class="ink3" style="color:${INK_3};text-decoration:underline;">${escapeHtml(href)}</a></p>`,
       );
     }
   }
@@ -222,17 +236,18 @@ export function renderEmailHtml(design: EmailDesign): string {
     foot.push(`<p class="ink3" style="margin:0 0 10px;font:400 13px/1.5 ${SANS};color:${INK_3};">${inline([before ?? '', { mailto: design.help.email }, after])}</p>`);
   }
   foot.push(
-    `<p class="ink3" style="margin:0;font:400 12px/1.5 ${SANS};color:${INK_3};">${escapeHtml(
+    `<p class="ink3" dir="ltr" style="margin:0;font:400 12px/1.5 ${SANS};color:${INK_3};">${escapeHtml(
       design.brand === 'hevalo' ? `${PROVIDER.brand} · ${PROVIDER.legalName}, ${PROVIDER.address} · KvK ${PROVIDER.kvk}` : `${PROVIDER.legalName}, ${PROVIDER.address} · KvK ${PROVIDER.kvk}`,
     )}</p>`,
   );
   rows.push(`<tr><td align="center" class="rule" style="padding:22px 0 0;border-top:1px solid ${RULE};">${foot.join('')}</td></tr>`);
 
+  const lang = escapeHtml(design.lang);
   const preheader = design.preheader
     ? `<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;">${escapeHtml(design.preheader)}</div>`
     : '';
   return (
-    `<!doctype html><html lang="${escapeHtml(design.lang)}" dir="ltr"><head><meta charset="utf-8">` +
+    `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">` +
     `<title>${escapeHtml(design.title)}</title><style>` +
     `@media (prefers-color-scheme:dark){.bg{background:#0f1012!important}.ink{color:#ffffff!important}.ink2{color:#d9dadc!important}.ink3{color:#a0a2a8!important}` +
@@ -240,7 +255,7 @@ export function renderEmailHtml(design: EmailDesign): string {
     `@media (prefers-reduced-motion:reduce){.loop{display:none!important}.still{display:block!important}}` +
     `@media (max-width:480px){.h1{font-size:27px!important}.wrap{padding:28px 20px 32px!important}}` +
     `</style></head><body class="bg" style="margin:0;padding:0;background:${PAPER};-webkit-text-size-adjust:100%;">${preheader}` +
-    `<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${PAPER};"><tr><td class="wrap" align="center" style="padding:40px 24px 44px;">` +
+    `<table role="presentation" class="bg" lang="${lang}" dir="${dir}" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${PAPER};"><tr><td class="wrap" align="center" style="padding:40px 24px 44px;">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">${rows.join('')}</table>` +
     `</td></tr></table></body></html>`
   );

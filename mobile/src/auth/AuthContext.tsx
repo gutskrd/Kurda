@@ -14,7 +14,7 @@ import { createDeviceIdStore, createTokenStorage } from './storage';
 import { loadDeviceId } from './deviceId';
 import { deviceName } from './deviceName';
 import type { AgeStopKind } from './birthMonth';
-import type { AccountHold, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
+import type { AccountHold, LessonLang, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
 import { onMaintenanceOver, showMaintenance } from '../maintenance/maintenance';
 import { notifyGuestRefused } from './guestRefused';
@@ -58,6 +58,15 @@ export interface SessionUser {
   kind?: 'person' | 'child';
   /** Known to be 18 or over (/me only): not a guest or a child's profile, with a birth month that says so. Absent means no. */
   knownAdult?: boolean;
+  /** The lesson language chosen in Settings, null to follow the app's language (/me only). */
+  lessonLocale?: LessonLang | null;
+  /**
+   * The language lessons explain Kurmancî in (/me only): null for an account in Kurmancî with none chosen, which the app
+   * asks about before the first lesson (lesson/LessonLanguage.tsx); absent on an older server.
+   */
+  lessonLang?: LessonLang | null;
+  /** When Hevalo+ ends for this account, by its own subscription, its family's plan or the team's gift (/me only). */
+  premiumUntil?: string | null;
   /**
    * A child's parent, whether this phone is the parent's own (a profile switch, which the family PIN gives back), and
    * whether learning reminders are allowed (/me only, for a child).

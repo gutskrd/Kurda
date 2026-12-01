@@ -13,7 +13,7 @@ spent on looks and gifts.
   price their coins. Every price in Zêr is shown with its real-money value next to it ("300 Zêr · ≈ €3", "250 Zêr ·
   ≈ €2.50"), in the store's own currency when the phone has the store's price for the smallest pack and in euros
   otherwise. This follows the price-disclosure rule in the proposed EU Digital Fairness Act.
-- **Packs** (phone stores only, nothing sold yet; shared `ZER_PACKS`). The bigger packs carry bonus Zêr, shown apart
+- **Packs** (in the phone app only, through the phone stores, to known adults; shared `ZER_PACKS`). The bigger packs carry bonus Zêr, shown apart
   from the pack's own, so a Zêr keeps one price:
 
   | Pack | Bonus | Lands | Price | Store id |
@@ -134,7 +134,18 @@ Members get: Zêr from learning and playing (only members earn it), the daily Z�
 icons and backgrounds to wear; two streak freezes and a free restore a month; bigger quiz rooms (up to 50 players,
 others 8); lessons and audio downloaded for offline use; new culture-library collections first. Paying is through the
 phone stores (renewal terms, restore and manage links on the paywall). The server checks every store receipt and every
-renewal or refund notice; the apps never decide who is a member.
+renewal or refund notice with the store itself (`api/src/iap`); the apps never decide who is a member. A store
+subscription makes its buyer a member until its end; a family plan also covers the family its buyer owns, and starts
+one for a buyer in none.
+
+## Buying
+
+- Only a known adult may buy: the server opens the checkout (`GET /iap/checkout`) and redeems a purchase only for an
+  account of 18 or over that is not a guest or a child's profile, and not while a parent has switched purchases off.
+  The phone app shows no pack, plan or "Get Zêr" to anyone else, and the website sells nothing.
+- A purchase is finished with the store only once the server has it; one the server could not be asked about stays
+  with the store and lands at the next start. A refunded pack's Zêr is taken back as far as it is unspent.
+- What Zêr is worth beside every price follows the store's price for the smallest pack once the phone has it.
 
 ## Families and children
 

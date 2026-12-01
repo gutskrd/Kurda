@@ -3,6 +3,7 @@
  * pass, the server's payload limits (api/src/content/exercises.ts) in words so a draft is not sent only to be refused.
  */
 import {
+  APP_LOCALES,
   ASKS_BY_TYPE,
   CHARACTER_NAMES,
   CONVERSATION_LIMITS as CONV,
@@ -112,6 +113,21 @@ export interface LessonDetail {
   skillTitle?: string;
   unitTitle?: string;
   courseTitle?: string;
+  /** per lesson language with a catalogue, how many of the lesson's English texts it has no translation for */
+  untranslated?: Untranslated[];
+}
+
+/** A lesson language whose catalogue lacks some of a lesson's English, found by the exact English. */
+export interface Untranslated {
+  lang: string;
+  texts: number;
+}
+
+/** The note a lesson's untranslated English gets: each language by its English name, with how many texts it lacks. */
+export function untranslatedLine(untranslated: readonly Untranslated[]): string {
+  return untranslated
+    .map((u) => `${APP_LOCALES.find((l) => l.code === u.lang)?.englishName ?? u.lang} ${u.texts === 1 ? '1 text' : `${u.texts} texts`}`)
+    .join(', ');
 }
 
 export interface Issue {

@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Şengê û Pengê",
           "titleEn": "Şengê and Pengê",
-          "grammarMd": "**Heke tu derî vekî, gur tê.** If you open the door, the wolf will come in. After **heke** or **eger** (if) the verb takes the bi- form; what follows is in the present or the future.\n\n- The bi- form of “to be” is **bim, bî, be, bin**: *Heke tu birçî bî, bixwe!* If you’re hungry, eat!\n- *Eger baran bibare, em ê li malê bimînin.* If it rains, we’ll stay at home.",
+          "grammarMd": "**Xezo:** “If” is *heke* or *eger*, and the verb after it takes its *bi-* form.\n\n- **==Heke== kesek li derî ==bi==xe, derî venekin!** If anyone knocks at the door, don’t open it!\n- **==Eger== baran ==bi==bare, em ê li malê bimînin.** If it rains, we’ll stay at home.\n\n**Hevalo:** “To be” has its own: *bim*, *bî*, *be*, *bin*. And this one is my rule for life:\n\n- **Heke tu birçî ==bî==, bixwe!** If you’re hungry, eat!\n\n**Hamo:** What happens next comes in the plain present, or with *ê*. In this tale, what comes next is the wolf.\n\n- **Heke tu derî vekî, gur ==tê==.** If you open the door, the wolf will come in.",
           "lessons": [
             {
               "key": "u12s1l1",
@@ -1177,7 +1177,7 @@
           "position": 2,
           "titleKu": "Mêvan hatin",
           "titleEn": "Guests have come",
-          "grammarMd": "**Wî got ku ew birçî ye.** He said he was hungry. Kurdish reports speech with **ku** and keeps the speaker’s own tense: *Wî got ku ew ê bê.* He said he would come.\n\n- A question is reported with **ka**: *Wê pirsî ka tu kengî têyî.* She asked when you were coming.\n- **gelo** I wonder: *Gelo ew kî ne?* I wonder who they are.",
+          "grammarMd": "**Hamo:** To pass on someone’s words, add *ku*, that, and keep their verb just as they said it.\n\n- **Dapîr dibêje ==ku== mêvan mêvanê Xwedê ye.** Dapîr says that the guest is God’s guest.\n- **Baran gilî dike ==ku== îro şano tune.** Baran complains that there’s no play today.\n\n**Xezo:** A question is passed on with *ka*: whether.\n\n- **Wî pirsî ==ka== ew ê di Sibatê de biçin.** He asked whether they would leave in February.\n\n**Hevalo:** *Gelo* means “I wonder”. I wonder who’s at the door… someone with apples?\n\n- **==Gelo== kî li derî dixe, di vê berfê de?** I wonder who is knocking at the door in this snow?\n- **==Gelo== kî malika paşîn dizane?** I wonder who knows the last verse?",
           "lessons": [
             {
               "key": "u12s2l1",
@@ -2293,7 +2293,7 @@
           "position": 3,
           "titleKu": "Gotinên pêşiyan",
           "titleEn": "Proverbs",
-          "grammarMd": "**Av dilop dilop dibe gol.** Drop by drop, water becomes a lake. Proverbs speak in the plain present, because they are true every day: *dibe* becomes, *derdixe* brings out.\n\n- **çiqas … be** however … it may be (often with **jî**: *çiqas bilind be jî*): *Çiya çiqas bilind be, wê rê pê keve.* However high the mountain, a road will cross it. Here **wê** is another way to say **dê**, will.\n- *Mêvan mêvanê Xwedê ye.* The guest is God’s guest.",
+          "grammarMd": "**Hamo:** Proverbs use the plain present, because they’re true every day. I’m the joker; Dapîr is the wise one.\n\n- **Av dilop dilop ==dibe== gol.** Drop by drop, water becomes a lake.\n- **Zimanê şîrîn mar ji qulê ==derdixe==.** A sweet tongue brings the snake out of its hole.\n\n**Xezo:** *Çiqas … be* means “however … it may be”. Here *wê* is another way to say *dê*, will.\n\n- **Çiya ==çiqas== bilind ==be==, wê rê pê keve.** However high the mountain, a road will cross it.\n\n**Hevalo:** *… çi be* works the same way: whatever it is.\n\n- **Pirsgirêk ==çi be==, Dapîr çareseriyê dizane.** Whatever the problem, Dapîr knows the solution.",
           "lessons": [
             {
               "key": "u12s3l1",
@@ -3416,7 +3416,7 @@
           "position": 4,
           "titleKu": "Rêya te vekirî be!",
           "titleEn": "May your road be open!",
-          "grammarMd": "**Rêya te vekirî be!** May your road be open! A wish ends in *be*, and you can make one from anything you know: *Destê te sax be!* · *Cejna te pîroz be!* · *Rêya te vekirî be!*\n\n- One goodbye can hold the whole road: *Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!* You came, you learnt Kurdish, you will go back, and you will come again!",
+          "grammarMd": "**Xezo:** A wish ends in *be*, and you can make one from anything you know. These are mine for you.\n\n- **Rêya te vekirî ==be==!** May your road be open!\n- **Oxir ==be==, bi xêr biçî!** Good luck, and safe travels!\n\n**Hamo:** Goodbyes at the blue gate mix it all: a wish, a promise, and some advice about my tea.\n\n- **Bi xatirê we, bi silametî bimînin! Ez ê dîsa bêm!** Goodbye, stay well! I’ll come again!\n- **Hamo, çaya xwe bi kêm şekir vexwe!** Hamo, drink your tea with less sugar!\n- **Bi kêm şekir? Ew ne çay e!** With less sugar? That’s not tea!\n\n**Hevalo:** The whole road fits in one sentence, from past to future. And one last thing, from me:\n\n- **Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!** You came, you learnt Kurdish, you will go back, and you will come again!\n- **Sêva paşîn ji bo min e!** The last apple is for me!",
           "lessons": [
             {
               "key": "u12s4l1",

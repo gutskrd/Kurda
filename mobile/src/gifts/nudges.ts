@@ -12,6 +12,22 @@ export function isKnownAdult(user: Pick<SessionUser, 'knownAdult'> | null): bool
   return user?.knownAdult === true;
 }
 
+/** Whether an ISO date-time, such as the end of a membership or a family's plan, is still to come. */
+export function stillAhead(iso: string | null | undefined, now: number = Date.now()): boolean {
+  const at = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(at) && at > now;
+}
+
+/** A Hevalo+ member now, by the end of membership /me gives. */
+export function isPlusMember(user: Pick<SessionUser, 'premiumUntil'> | null, now: number = Date.now()): boolean {
+  return stillAhead(user?.premiumUntil, now);
+}
+
+/** Whether to suggest Hevalo+ to this account: while it is on sale, to a known adult who is not a member already. */
+export function plusOfferAllowed(user: Pick<SessionUser, 'knownAdult' | 'premiumUntil'> | null, onSale: boolean = PLUS_ON_SALE): boolean {
+  return onSale && isKnownAdult(user) && !isPlusMember(user);
+}
+
 /** Whether to say, where a free account earns a gift, that members also earn Zêr there: `nudges` is the server's word. */
 export function plusPitchAllowed(nudges: boolean | undefined, onSale: boolean = PLUS_ON_SALE): boolean {
   return onSale && nudges === true;

@@ -1,3 +1,4 @@
+import { isArabicScript } from '@kurda/shared';
 import { seededShuffle } from './exercises.js';
 import { foldedKey, itemWords, leaning, varietyOf, wordsOf, type SessionItem } from './item-words.js';
 
@@ -24,7 +25,7 @@ const LETTER = /\p{L}/u;
  * beside it.
  */
 export function wordBanks(items: readonly SessionItem[]): Array<string[] | undefined> {
-  const words = items.map((item) => itemWords(item.type, item.payload, item.dialect));
+  const words = items.map((item) => itemWords(item.type, item.payload, item.dialect, item.meaningLang));
   return items.map((item, i) => {
     const answer = words[i]!.answer;
     if (!answer || (item.type !== 'translate' && item.type !== 'listening')) return undefined;
@@ -32,6 +33,8 @@ export function wordBanks(items: readonly SessionItem[]): Array<string[] | undef
     if (tiles.length === 0 || tiles.length > BANK_MAX_WORDS) return undefined;
 
     const variety = varietyOf(item.dialect);
+    // a tile in another script than the answer's gives itself away: an English word left among Arabic meanings
+    const script = isArabicScript(answer.text);
     const seen = new Set(words[i]!.accepted.flatMap(wordsOf).map(foldedKey));
     const pool: string[] = [];
     items.forEach((other, j) => {
@@ -42,7 +45,7 @@ export function wordBanks(items: readonly SessionItem[]): Array<string[] | undef
           const key = foldedKey(word);
           // a word of a Latin-script text that looks like the other language stays out: a name, a Kurdish word in an English hint
           const leans = variety === 'kurmanji' ? leaning([word]) : null;
-          if (seen.has(key) || !LETTER.test(word) || (leans !== null && leans !== answer.lang)) continue;
+          if (seen.has(key) || !LETTER.test(word) || (leans !== null && leans !== answer.lang) || isArabicScript(word) !== script) continue;
           seen.add(key);
           pool.push(word);
         }

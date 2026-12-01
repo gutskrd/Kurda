@@ -33,6 +33,19 @@ export {
   localeFromTag,
   type AppLocale,
 } from './locales.js';
+/** The languages lessons explain themselves in, which one a learner gets, and how a typed meaning in each is compared. */
+export {
+  LESSON_LANGS,
+  isLessonLang,
+  lessonLangDir,
+  lessonLangFromTags,
+  lessonLangName,
+  meaningKey,
+  meaningLooseKey,
+  meaningWordKey,
+  resolveLessonLang,
+  type LessonLang,
+} from './lesson-langs.js';
 /** The lesson player: what follows an answer, missed items asked again, resumed lessons, answer drafts and the key bar. */
 export {
   ASKS_BY_TYPE,
@@ -100,6 +113,8 @@ export * from './streak-repair.js';
 export * from './plus.js';
 /** One currency: what Zêr is worth in money, and how it is earned. */
 export * from './zer.js';
+/** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
+export * from './checkout.js';
 export * from './earning.js';
 /** Today's three quests, and the chests they pay: learning only, never anything paid. */
 export {
@@ -332,7 +347,7 @@ export {
   type TypedHint,
 } from './lesson-answers.js';
 /** Grammar notes ("Tips"), parsed once for the phone and the browser. */
-export { parseInline, parseMarkdown, type Block, type Span } from './grammar-markdown.js';
+export { parseInline, parseMarkdown, parseTip, type Block, type Span, type TipCard, type TipExample } from './grammar-markdown.js';
 /** Group role rules, which every app reads to decide what to show. */
 export {
   ROLES,

@@ -45,6 +45,13 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
     },
     // The bundles they bought: what each cost, what its new parts were worth, and every part as it was settled.
     bundles: await q(`SELECT bundle_id, price, worth, parts, created_at FROM bundle_purchases WHERE user_id = $1 ORDER BY created_at`),
+    // What they bought through their phone's app store: each pack, and each Hevalo+ subscription as the store last said.
+    storePurchases: await q(
+      `SELECT platform, product_id, zer, status, environment, created_at, refunded_at FROM iap_receipts WHERE user_id = $1 ORDER BY created_at`,
+    ),
+    storeSubscriptions: await q(
+      `SELECT platform, product_id, plan, state, auto_renews, expires_at, created_at, updated_at FROM plus_subscriptions WHERE user_id = $1 ORDER BY created_at`,
+    ),
     // A Hevalo+ member's monthly boxes: what each held, and the free gifts left.
     membersBoxes: await q(
       `SELECT to_char(month, 'YYYY-MM') AS month, zer, free_gifts, free_gifts_left, item_sku, granted_at FROM members_boxes WHERE user_id = $1 ORDER BY month`,

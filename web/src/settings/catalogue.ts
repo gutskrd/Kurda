@@ -10,7 +10,22 @@ import type { MeProfile } from '../lib/types';
 export const CATEGORIES = ['account', 'parental', 'display', 'privacy', 'sounds', 'notifications', 'safety', 'storage', 'help', 'about'] as const;
 export type SettingsCategory = (typeof CATEGORIES)[number];
 
-export const LEAVES = ['username', 'birth-month', 'password', 'devices', 'delete', 'language', 'theme', 'keyboard', 'leagues', 'visibility', 'blocked', 'gift-limit', 'feedback'] as const;
+export const LEAVES = [
+  'username',
+  'birth-month',
+  'password',
+  'devices',
+  'delete',
+  'language',
+  'lesson-language',
+  'theme',
+  'keyboard',
+  'leagues',
+  'visibility',
+  'blocked',
+  'gift-limit',
+  'feedback',
+] as const;
 export type SettingsLeaf = (typeof LEAVES)[number];
 
 export type SettingsPage = SettingsCategory | SettingsLeaf;
@@ -23,6 +38,7 @@ export const LEAF_CATEGORY: Record<SettingsLeaf, SettingsCategory> = {
   devices: 'account',
   delete: 'account',
   language: 'display',
+  'lesson-language': 'display',
   theme: 'display',
   keyboard: 'display',
   leagues: 'privacy',
@@ -52,6 +68,7 @@ export const PAGE_TITLE: Record<SettingsPage, MessageKey> = {
   devices: 'settings.devices.title',
   delete: 'settings.delete.title',
   language: 'language.settingsTitle',
+  'lesson-language': 'lessonLang.title',
   theme: 'settings.appearance.title',
   keyboard: 'keyboard.settings.title',
   leagues: 'settings.leagues.title',

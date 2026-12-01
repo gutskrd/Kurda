@@ -202,7 +202,7 @@ describe('RhymeMatch', () => {
     expect(within(list).getByText('bread')).toBeInTheDocument();
     expect(within(list).getByText('ziman')).toBeInTheDocument();
     // After the table's own results, not in place of them.
-    expect(screen.getByText('The prompt was baran.').compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('The word to rhyme with was baran.').compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('turns away a word whose ending does all the rhyming, in general words', async () => {

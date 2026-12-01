@@ -97,15 +97,15 @@ describe('messagePreview for every kind of message', () => {
     // in words alone: the row draws the gift's icon beside them (chat/PreviewIcon.tsx)
     expect(messagePreview({ body: null, kind: 'gift' }, t)).toBe('Gift');
     expect(messagePreview({ body: null, kind: 'gift', gift }, t)).toBe('Gift');
-    expect(messagePreview({ body: null, kind: 'gift', gift: { ...gift, myOpened: true } }, t)).toBe('Newroz fire');
+    expect(messagePreview({ body: null, kind: 'gift', gift: { ...gift, myOpened: true } }, t)).toBe('1 × Newroz fire');
     expect(messagePreview({ body: '🎁 Gift', kind: 'gift' }, translator(ku))).toBe('Diyarî');
   });
 
-  it('says how many of one gift were given once it is unwrapped, and still nothing before', () => {
+  it('says how many of one gift were given once it is unwrapped, one included, and still nothing before', () => {
     const gift = { batchId: 'b', sku: 'gift-gul', name: 'Gul', category: 'gift', assetUrl: null, tier: 'common' as const, recipients: [], from: null, myGiftId: 'g1', myOpened: false, equippable: null, quantity: 3 };
     expect(messagePreview({ body: null, kind: 'gift', gift }, t)).toBe('Gift');
     expect(messagePreview({ body: null, kind: 'gift', gift: { ...gift, myOpened: true } }, t)).toBe('3 × Gul');
-    expect(messagePreview({ body: null, kind: 'gift', gift: { ...gift, myOpened: true, quantity: 1 } }, t)).toBe('Gul');
+    expect(messagePreview({ body: null, kind: 'gift', gift: { ...gift, myOpened: true, quantity: 1 } }, t)).toBe('1 × Gul');
   });
 
   it('names a game card by its game, or as an invite when it does not say', () => {

@@ -9,7 +9,7 @@ import { useSvgId } from './useSvgId';
 
 /**
  * The gift moments' pictures: the wrapped box (GiftBox.tsx, drawn in shared art/gift-box.ts), the night sky a grand
- * gift opens on, and the item itself, with its count when several were given and its name said with that count.
+ * gift opens on, and the item itself, with its count when several were given and its name always said with its count.
  * The pictures are decorative (aria-hidden); the surrounding words say what happens.
  */
 export { GiftBox, type GiftBoxMotion } from './GiftBox';
@@ -72,20 +72,20 @@ export function GiftItemArt({
   );
 }
 
-/** A gift's name with how many of it there are when there are several ("3 × Gul"), in the reader's language; one is just its name. */
+/**
+ * A given gift's name with how many of it there are ("3 × Gul", "1 × Çay"), in the reader's language: a gift always
+ * says its amount, so one is never mistaken for part of a bigger send.
+ */
 export function useGiftName(): (name: string, count: number) => string {
   const t = useT();
   const locale = useLocale();
-  return useCallback((name: string, count: number) => (count > 1 ? t('gift.quantity.item', { count: count.toLocaleString(locale), name }) : name), [t, locale]);
+  return useCallback((name: string, count: number) => t('gift.quantity.item', { count: Math.max(1, count).toLocaleString(locale), name }), [t, locale]);
 }
 
-/**
- * The same as an element, the Kurmancî name marked as Kurmancî and any count round it left in the reader's language;
- * one gift is the name alone in a Kurmancî element.
- */
+/** The same as an element, the Kurmancî name marked as Kurmancî and the count round it left in the reader's language. */
 export function GiftName({ name, count, as: Tag = 'span', className }: { name: string; count: number; as?: 'span' | 'b'; className?: string }): React.JSX.Element {
   const label = useGiftName()(name, count);
-  const at = count > 1 ? label.indexOf(name) : -1;
+  const at = label.indexOf(name);
   if (at < 0) {
     return (
       <Tag className={className} lang="ku">

@@ -129,9 +129,9 @@ describe('the week', () => {
     const medal = document.querySelector('.streak-card .streak-card-medal');
     expect(medal).toHaveAttribute('aria-hidden', 'true');
     expect(medal?.querySelector('svg')).toBeInTheDocument();
-    expect(screen.getByText('Another day learned. See you again tomorrow!')).toBeInTheDocument();
+    expect(screen.getByText('Another day of learning done. See you again tomorrow!')).toBeInTheDocument();
     // The heading takes the word along, for whoever lands on it.
-    expect(screen.getByRole('heading', { name: '4-day streak' })).toHaveAccessibleDescription('Another day learned. See you again tomorrow!');
+    expect(screen.getByRole('heading', { name: '4-day streak' })).toHaveAccessibleDescription('Another day of learning done. See you again tomorrow!');
     // Over the card, what it is a card of.
     expect(document.querySelector('.streak-panel-name')).toHaveTextContent('Streak');
   });

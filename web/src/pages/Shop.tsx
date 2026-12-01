@@ -4,11 +4,13 @@ import {
   applyItemFilter,
   categoriesIn,
   countByCategory,
+  giftQuantity,
   groupByCategory,
   isWordTag,
   itemCategory,
   itemRarity,
   shopItemDescription,
+  ZER_ON_SALE,
   type BundlePurchaseResult,
   type BundleView,
   type BundlesView,
@@ -29,6 +31,7 @@ import { BuyConfirm } from '../shop/BuyConfirm';
 import { YourBird, useLettersHome } from '../shop/YourBird';
 import { YourTree } from '../shop/YourTree';
 import { ZerValue } from '../shop/ZerValue';
+import { GiftName } from '../gifts/GiftArt';
 import { useTree } from '../tree/useTree';
 import {
   FilterToggle,
@@ -57,6 +60,7 @@ import { DEFAULT_SHOP_VIEW, shopViewFiltered, useShopView } from '../shop/useSho
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { SendError } from '../reports/SendError';
+import { isKnownAdult } from '../gifts/nudges';
 
 /**
  * Why `POST /shop/gift` refused, in the chat gift picker's words; the generic copy would read the daily limit as "too
@@ -106,6 +110,8 @@ interface ReceivedGift {
   name: string;
   category: string;
   assetUrl: string | null;
+  /** how many of it came in the one gift; absent from an API older than several at once, which means one */
+  quantity?: number;
   /** Null when the sender's account is gone or a block stands between you, so they are not named. */
   from: { id: string; username: string; displayName?: string | null } | null;
   createdAt: string;
@@ -133,9 +139,10 @@ function boughtMessage(sku: string, category: string): MessageKey {
  * tried on your own profile first. The bundles lead the page (shop/Bundles.tsx); above the catalogue are your bird and
  * tree (shop/YourBird.tsx, shop/YourTree.tsx), bought or swapped here. Buying grants ownership; equipping is in Edit
  * Profile. The server owns prices, ownership and payment (POST /shop/purchase, /shop/bundles/purchase, /shop/gift).
+ * The website sells no Zêr: a known adult is told it can be bought in the phone app, and nobody else is.
  */
 export function Shop(): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
   // Stock, ownership and balance are fetched fresh: a remembered shelf would offer again what was just bought.
@@ -321,6 +328,7 @@ export function Shop(): React.JSX.Element {
         {t('shop.subtitle')}{' '}
         {zer !== null && <strong>{zer.toLocaleString(locale)} Zêr</strong>}
       </p>
+      {ZER_ON_SALE && isKnownAdult(user) ? <p className="page-sub">{t('shop.zerInApp')}</p> : null}
     </div>
   );
 
@@ -553,7 +561,7 @@ function GiftsReceived({ onEquipHint }: { onEquipHint: () => void }): React.JSX.
               </div>
               <figcaption className="shop-caption">
                 <span className="shop-name" title={g.name}>
-                  {g.name}
+                  <GiftName name={g.name} count={giftQuantity(g)} />
                 </span>
               </figcaption>
               <span className="gift-from" onClick={onEquipHint}>
@@ -599,8 +607,6 @@ function GiftPicker({
       <p className="muted">
         {t('shop.giftPaidByYou', { price: tile.price.toLocaleString(), currency: 'Zêr' })} <ZerValue zer={tile.price} />
       </p>
-      {/* A gift is bought like anything else, and as final. */}
-      <p className="muted">{t('shop.giftFinal')}</p>
 
       {friends === null ? (
         <PickFriendSkeleton />

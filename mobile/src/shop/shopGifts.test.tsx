@@ -90,7 +90,7 @@ describe('GiftSheet (the Shop)', () => {
     expect(await screen.findByText('Şîlan already has it.')).toBeTruthy();
     await settle();
     fireEvent.click(screen.getByText('Şîlan'));
-    expect(await screen.findByText('A gift to Şîlan isn’t possible yet.')).toBeTruthy();
+    expect(await screen.findByText('You can’t send Şîlan a gift yet.')).toBeTruthy();
     await settle();
     fireEvent.click(screen.getByText('Şîlan'));
     expect(await screen.findByText('That’s today’s limit for Şîlan.')).toBeTruthy();
@@ -121,11 +121,11 @@ describe('GiftSheet (the Shop)', () => {
 });
 
 describe('GiftSentNote', () => {
-  it('says where the gift went, with the way there', () => {
+  it('says where the gift went, and how many, with the way there', () => {
     const onOpenChat = vi.fn();
     renderWithProviders(<GiftSentNote itemName="Mountain dawn" to="Şîlan" onOpenChat={onOpenChat} onDismiss={() => undefined} />);
     expect(screen.getByText('Gift sent to Şîlan')).toBeTruthy();
-    expect(screen.getByText('Mountain dawn · It’s waiting in your chat with Şîlan.')).toBeTruthy();
+    expect(screen.getByText('1 × Mountain dawn · It’s waiting in your chat with Şîlan.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open the chat' }));
     expect(onOpenChat).toHaveBeenCalledTimes(1);
   });
@@ -133,6 +133,28 @@ describe('GiftSentNote', () => {
   it('says how many went when several did', () => {
     renderWithProviders(<GiftSentNote itemName="Gul" quantity={3} to="Şîlan" onOpenChat={() => undefined} onDismiss={() => undefined} />);
     expect(screen.getByText('3 × Gul · It’s waiting in your chat with Şîlan.')).toBeTruthy();
+  });
+});
+
+describe('ReceivedGifts', () => {
+  const SEEN = '2026-11-30T10:00:00Z';
+  const HAMO = { id: 'u2', username: 'hamo' };
+
+  it('lists what came with how many of each, one included', async () => {
+    testAuth.client = fakeClient({
+      'GET /me/gifts': ok({
+        gifts: [
+          { id: 'g1', sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: null, quantity: 6, from: HAMO, seenAt: SEEN, createdAt: SEEN },
+          // from a server older than several at once, which means one
+          { id: 'g2', sku: 'gift-gul', name: 'Gul', category: 'gift', assetUrl: null, from: null, seenAt: SEEN, createdAt: SEEN },
+        ],
+        unseen: 0,
+      }),
+    } as never);
+    renderWithProviders(<ReceivedGifts />);
+    expect(await screen.findByText('6 × Çay')).toBeTruthy();
+    expect(screen.getByText('Gift from hamo')).toBeTruthy();
+    expect(screen.getByText('1 × Gul')).toBeTruthy();
   });
 });
 

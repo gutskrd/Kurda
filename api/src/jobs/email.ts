@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { APP_LOCALE_CODES } from '@kurda/shared';
 import { defineJob, type JobDefinition } from './registry.js';
 import type { EmailService } from '../email/service.js';
 import { maskEmail } from '../observability/redact.js';
@@ -42,8 +43,8 @@ const payloadSchema = z.object({
     'family-child-unused',
   ]),
   vars: z.record(z.string(), z.string()).default({}),
-  /** Recipient language; English when omitted. */
-  locale: z.enum(['en', 'ku']).optional(),
+  /** Recipient language, any of the app's; English when omitted. */
+  locale: z.enum(APP_LOCALE_CODES).optional(),
 });
 
 export type SendEmailPayload = z.infer<typeof payloadSchema>;

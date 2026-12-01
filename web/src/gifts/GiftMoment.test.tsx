@@ -123,9 +123,11 @@ describe('the gift’s moment', () => {
     expect(screen.getByRole('status')).toHaveTextContent('You got 3 × Heyv from Rojda.');
   });
 
-  it('shows one gift by its name alone, with no count', () => {
+  it('says one gift is one, its name marked as Kurmancî, with no count on its picture', () => {
     renderApp(<GiftMoment card={card} from="Rojda" revealed onSkip={() => undefined} onClose={() => undefined} />);
-    expect(screen.getByText('Heyv', { selector: 'b' })).toHaveAttribute('lang', 'ku');
+    const name = screen.getByText('Heyv', { selector: 'b > span' });
+    expect(name).toHaveAttribute('lang', 'ku');
+    expect(name.closest('b')).toHaveTextContent('1 × Heyv');
     expect(document.querySelector('.gift-count-chip')).toBeNull();
   });
 

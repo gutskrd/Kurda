@@ -47,7 +47,7 @@ describe('asking for a reset link', () => {
     expect(auth.requestPasswordReset).toHaveBeenCalledWith('r@example.com');
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeTruthy();
     // Never reveals whether an account exists.
-    expect(screen.getByText('If an account exists for this email, a reset link is on its way.')).toBeTruthy();
+    expect(screen.getByText('If this email has a Hevalo account, a link to reset your password is on its way.')).toBeTruthy();
     expect(screen.getByTestId('reset-sent-to').textContent).toContain('r@example.com');
     // The way on is back to sign-in, carrying the address.
     fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
@@ -64,7 +64,7 @@ describe('asking for a reset link', () => {
   it('stays on the question and says why when the request never got through', async () => {
     auth.requestPasswordReset.mockResolvedValue('Can’t reach Hevalo right now. Check your connection and try again.');
     await ask('r@example.com');
-    expect(screen.queryByText('If an account exists for this email, a reset link is on its way.')).toBeNull();
+    expect(screen.queryByText('If this email has a Hevalo account, a link to reset your password is on its way.')).toBeNull();
     expect(screen.getByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send reset link' })).toBeTruthy();
   });

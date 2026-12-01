@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
-import type { AccountHold, SupervisionState } from '@kurda/shared';
+import type { AccountHold, LessonLang, SupervisionState } from '@kurda/shared';
 import type { ApiClient } from '../../api/client';
 import type { ApiError, ApiResult } from '../../api/types';
 
@@ -76,6 +76,12 @@ export const testAuth: {
     kind?: 'person' | 'child';
     child?: { parentName: string; returnable: boolean; remindersAllowed: boolean } | null;
     avatarUrl?: string | null;
+    /** Set for a test of the lesson language (lesson/LessonLanguage.tsx); null asks for one before a lesson. */
+    lessonLang?: LessonLang | null;
+    /** Set for a test of what a known adult sees, such as buying (checkout/). */
+    knownAdult?: boolean;
+    /** Set for a test of what a Hevalo+ member sees. */
+    premiumUntil?: string | null;
   };
   baseUrl: string;
   /** Reading the account again after something changed; a test can ask whether it was. */

@@ -69,6 +69,9 @@ function stub({ items = SHELF, bag = [], balance = 30_000, limits = OPEN, hold =
 const rojda = { userId: 'u-rojda', name: 'rojda', avatarUrl: null };
 const dm = { kind: 'dm' as const, userId: 'u-rojda' };
 const sends = (calls: Call[]) => calls.filter((c) => c.url.endsWith('/gifts'));
+/** The footer's wide button, which names the gift and how many it sends ("Send 3 × Gul"). */
+const sendButton = () => screen.getByRole('button', { name: /^Send / });
+const footer = () => sendButton().closest<HTMLElement>('.gift-confirm')!;
 
 describe('the gift sheet', () => {
   it('opens on the bag with its counts, then the gifts by shelf, cheapest first, each named in Kurmancî with its meaning and its worth', async () => {
@@ -99,8 +102,8 @@ describe('the gift sheet', () => {
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     expect(await screen.findByText('You can give rojda 2 more today.')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Çay').closest('button')!);
-    expect(within(screen.getByRole('button', { name: 'Send gift' }).parentElement!).getByText('You have 334 Zêr')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send gift' })).toBeEnabled();
+    expect(within(footer()).getByText('You’ll have 333 Zêr left')).toBeInTheDocument();
+    expect(sendButton()).toBeEnabled();
   });
 
   it('holds the send once the day is full for a friend, and says from when they can give again', async () => {
@@ -113,7 +116,7 @@ describe('the gift sheet', () => {
     const line = `That’s all for rojda today. You can give again from ${time}.`;
     expect(await screen.findByText(line)).toBeInTheDocument();
     await userEvent.click(screen.getByText('Çay').closest('button')!);
-    expect(screen.getByRole('button', { name: 'Send gift' })).toBeDisabled();
+    expect(sendButton()).toBeDisabled();
     expect(screen.getAllByText(line)).toHaveLength(2);
     expect(screen.queryByRole('group', { name: 'How many' })).toBeNull();
     expect(sends(calls)).toHaveLength(0);
@@ -143,7 +146,7 @@ describe('the gift sheet', () => {
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={onSent} />);
     await userEvent.click(within(await screen.findByRole('list', { name: 'Your bag' })).getByRole('button', { name: /Çay/ }));
     expect(screen.getByText('From your bag, free')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     expect(sends(calls)[0]!.body).toMatchObject({ sku: CAY.sku, fromBag: true, toUserIds: ['u-rojda'], chat: dm });
     expect(onSent).toHaveBeenCalledWith(expect.objectContaining({ item: expect.objectContaining({ sku: CAY.sku }) }));
   });
@@ -152,9 +155,12 @@ describe('the gift sheet', () => {
     const calls = stub();
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    expect(screen.getByText('Gul for rojda')).toBeInTheDocument();
-    expect(screen.getByText('Gifts are final too: once it’s sent, it’s theirs to keep.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    expect(footer()).toHaveTextContent('Gul for rojda');
+    // one wide button that says what it sends, its amount included, and no word on gifts being final
+    expect(sendButton()).toHaveAccessibleName('Send 1 × Gul');
+    expect(sendButton()).toHaveClass('btn-block');
+    expect(screen.queryByText(/final/)).toBeNull();
+    await userEvent.click(sendButton());
     const sent = sends(calls)[0]!.body!;
     expect(sent).toMatchObject({ sku: GUL.sku, toUserIds: ['u-rojda'], chat: dm, expectedPrice: 25 });
     expect(sent.fromBag).toBeUndefined();
@@ -167,7 +173,7 @@ describe('the gift sheet', () => {
     const kitten = (await screen.findByText('Pisîk')).closest('button')!;
     expect(within(kitten).getByText('Not enough Zêr')).toBeInTheDocument();
     await userEvent.click(kitten);
-    expect(screen.getByRole('button', { name: 'Send gift' })).toBeDisabled();
+    expect(sendButton()).toBeDisabled();
     expect(screen.queryByRole('button', { name: /Get Zêr/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Get Zêr/ })).toBeNull();
   });
@@ -195,7 +201,7 @@ describe('the gift sheet', () => {
     const onSent = vi.fn();
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={onSent} />);
     await userEvent.click(await screen.findByRole('button', { name: /Heyv/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
 
     const check = await screen.findByRole('region', { name: 'One more look before it goes' });
     expect(within(check).getByText('≈ €200')).toBeInTheDocument();
@@ -216,7 +222,7 @@ describe('the gift sheet', () => {
     });
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Belem/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     const check = await screen.findByRole('region', { name: 'One more look before it goes' });
     // both choices weigh the same: neither is pre-chosen and "Go back" says only that
     expect(within(check).getByRole('button', { name: 'Go back' })).toBeEnabled();
@@ -229,8 +235,8 @@ describe('the gift sheet', () => {
     stub({ sends: [[409, { code: 'GIFT_SPEND_LIMIT', message: 'no', details: { left: 40, by: 'minor_month' } }]] });
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('That’s more than this month’s gift limit leaves: 40 Zêr.');
+    await userEvent.click(sendButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent('That’s more than is left of this month’s gift limit: 40 Zêr.');
   });
 
   it('says why nobody could be given it, and stays open', async () => {
@@ -238,7 +244,7 @@ describe('the gift sheet', () => {
     const onSent = vi.fn();
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={onSent} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     const why = await screen.findByRole('alert');
     expect(why).toHaveTextContent('You’ve reached today’s gift limit for rojda.');
     expect(why.closest('.gift-confirm')).not.toBeNull();
@@ -272,7 +278,7 @@ describe('the gift sheet', () => {
     renderApp(<GiftPicker open onClose={() => undefined} post={{ type: 'library', id: 'p1' }} people={[rojda]} onSent={() => undefined} />);
     expect(screen.getByRole('dialog', { name: 'A gift on rojda’s post' })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     expect(calls[0]!.url).toContain('/gifts/catalog?post=library%3Ap1');
     expect(sends(calls)[0]!.body).toMatchObject({ sku: GUL.sku, post: { type: 'library', id: 'p1' } });
     expect(sends(calls)[0]!.body!.chat).toBeUndefined();
@@ -290,8 +296,8 @@ describe('the gift sheet in a group', () => {
     await userEvent.click(screen.getByLabelText('Select all'));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    expect(screen.getByText('Gul for rojda, baran')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    expect(footer()).toHaveTextContent('Gul for rojda, baran');
+    await userEvent.click(sendButton());
     expect(calls.find((c) => c.url.includes('/gifts/catalog'))!.url).toContain('to=u-rojda,u-baran');
     expect(sends(calls)[0]!.body).toMatchObject({ toUserIds: ['u-rojda', 'u-baran'], chat: group });
   });
@@ -310,7 +316,7 @@ describe('the gift sheet in a group', () => {
     await userEvent.click(screen.getByLabelText('Select all'));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     expect(onSent).toHaveBeenCalledWith(expect.objectContaining({ partialNote: 'Sent to rojda. You can’t send baran a gift yet.' }));
   });
 
@@ -325,8 +331,7 @@ describe('several of one gift at once', () => {
   const stepper = () => screen.getByRole('group', { name: 'How many' });
   const more = () => within(stepper()).getByRole('button', { name: 'One more' });
   const fewer = () => within(stepper()).getByRole('button', { name: 'One fewer' });
-  const count = () => within(stepper()).getByRole('status');
-  const footer = () => screen.getByRole('button', { name: 'Send gift' }).parentElement!;
+  const count = () => within(stepper()).getByRole('textbox', { name: 'How many' });
   const press = async (button: () => HTMLElement, times: number) => {
     for (let i = 0; i < times; i++) await userEvent.click(button());
   };
@@ -335,26 +340,27 @@ describe('several of one gift at once', () => {
     const calls = stub({ balance: 230, dayLeft: [{ userId: 'u-rojda', left: 20, moreAt: null }] });
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    expect(count()).toHaveTextContent('1');
-    expect(count()).toHaveAttribute('aria-live', 'polite');
+    expect(count()).toHaveValue('1');
+    expect(count()).toHaveAttribute('inputmode', 'numeric');
     expect(fewer()).toHaveAttribute('aria-disabled', 'true');
     expect(more()).toHaveAttribute('aria-disabled', 'false');
 
     await press(more, 2);
-    expect(count()).toHaveTextContent('3');
-    expect(screen.getByText('3 × Gul for rojda')).toBeInTheDocument();
-    expect(within(footer()).getByText('75')).toBeInTheDocument();
+    expect(count()).toHaveValue('3');
+    expect(sendButton()).toHaveAccessibleName('Send 3 × Gul');
+    expect(within(footer()).getByText('75 Zêr')).toBeInTheDocument();
     expect(within(footer()).getByText('≈ €0.75')).toBeInTheDocument();
+    expect(within(footer()).getByText('You’ll have 155 Zêr left')).toBeInTheDocument();
     await press(fewer, 1);
-    expect(count()).toHaveTextContent('2');
+    expect(count()).toHaveValue('2');
 
     // 230 Zêr of 25-Zêr roses is nine; past that the button rests and keeps the keyboard where it is
     await press(more, 10);
-    expect(count()).toHaveTextContent('9');
+    expect(count()).toHaveValue('9');
     expect(more()).toHaveAttribute('aria-disabled', 'true');
     expect(more()).toHaveFocus();
-    expect(within(footer()).getByText('225')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    expect(within(footer()).getByText('225 Zêr')).toBeInTheDocument();
+    await userEvent.click(sendButton());
     expect(sends(calls)[0]!.body).toMatchObject({ sku: GUL.sku, quantity: 9, expectedPrice: 25, toUserIds: ['u-rojda'] });
   });
 
@@ -363,15 +369,15 @@ describe('several of one gift at once', () => {
     const first = renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Çay/ }));
     await press(more, 5);
-    expect(count()).toHaveTextContent('3');
+    expect(count()).toHaveValue('3');
     first.unmount();
 
     stub({ limits: { maxPrice: null, left: 350, confirmFrom: 2_000 } });
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Pisîk/ }));
     await press(more, 5);
-    expect(count()).toHaveTextContent('2');
-    expect(screen.getByRole('button', { name: 'Send gift' })).toBeEnabled();
+    expect(count()).toHaveValue('2');
+    expect(sendButton()).toBeEnabled();
   });
 
   it('gives each friend in a group that many, priced for them all', async () => {
@@ -383,10 +389,11 @@ describe('several of one gift at once', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
     // nine roses' worth of Zêr is four each for two
     await press(more, 6);
-    expect(count()).toHaveTextContent('4');
-    expect(screen.getByText('4 × Gul for rojda, baran')).toBeInTheDocument();
-    expect(within(footer()).getByText('200')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    expect(count()).toHaveValue('4');
+    expect(footer()).toHaveTextContent('Gul for rojda, baran');
+    expect(sendButton()).toHaveAccessibleName('Send 4 × Gul');
+    expect(within(footer()).getByText('200 Zêr')).toBeInTheDocument();
+    await userEvent.click(sendButton());
     expect(sends(calls)[0]!.body).toMatchObject({ quantity: 4, toUserIds: ['u-rojda', 'u-baran'] });
   });
 
@@ -395,10 +402,10 @@ describe('several of one gift at once', () => {
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(within(await screen.findByRole('list', { name: 'Your bag' })).getByRole('button', { name: /Çay/ }));
     await press(more, 3);
-    expect(count()).toHaveTextContent('2');
-    expect(screen.getByText('2 × Çay for rojda')).toBeInTheDocument();
+    expect(count()).toHaveValue('2');
+    expect(sendButton()).toHaveAccessibleName('Send 2 × Çay');
     expect(screen.getByText('From your bag, free')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     expect(sends(calls)[0]!.body).toMatchObject({ sku: CAY.sku, fromBag: true, quantity: 2 });
   });
 
@@ -407,11 +414,12 @@ describe('several of one gift at once', () => {
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
     await press(more, 2);
-    expect(screen.getByText('3 × Gul for rojda')).toBeInTheDocument();
+    expect(sendButton()).toHaveAccessibleName('Send 3 × Gul');
     await userEvent.click(screen.getByRole('button', { name: /Qehwe/ }));
-    expect(count()).toHaveTextContent('1');
-    expect(screen.getByText('Qehwe for rojda')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    expect(count()).toHaveValue('1');
+    expect(footer()).toHaveTextContent('Qehwe for rojda');
+    expect(sendButton()).toHaveAccessibleName('Send 1 × Qehwe');
+    await userEvent.click(sendButton());
     expect(sends(calls)[0]!.body!.quantity).toBeUndefined();
   });
 
@@ -419,7 +427,7 @@ describe('several of one gift at once', () => {
     stub({ balance: 30 });
     const first = renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    expect(screen.getByText('Gul for rojda')).toBeInTheDocument();
+    expect(footer()).toHaveTextContent('Gul for rojda');
     expect(screen.queryByRole('group', { name: 'How many' })).toBeNull();
     first.unmount();
 
@@ -430,7 +438,7 @@ describe('several of one gift at once', () => {
     await userEvent.click(screen.getByLabelText('Select all'));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    expect(screen.getByText('Gul for rojda')).toBeInTheDocument();
+    expect(footer()).toHaveTextContent('Gul for rojda');
     expect(screen.queryByRole('group', { name: 'How many' })).toBeNull();
   });
 
@@ -444,15 +452,15 @@ describe('several of one gift at once', () => {
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
     await press(more, 2);
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     await screen.findByRole('alert');
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     const [failed, retry] = sends(calls);
     expect(retry!.body).toMatchObject({ quantity: 3, idempotencyKey: failed!.body!.idempotencyKey });
     expect(failed!.body!.quantity).toBe(3);
 
     await press(more, 1);
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(sendButton());
     const other = sends(calls)[2]!.body!;
     expect(other.quantity).toBe(4);
     expect(other.idempotencyKey).not.toBe(failed!.body!.idempotencyKey);
@@ -468,13 +476,85 @@ describe('several of one gift at once', () => {
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Belem/ }));
     await press(more, 2);
-    expect(within(footer()).getByText('6,000')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    expect(within(footer()).getByText('6,000 Zêr')).toBeInTheDocument();
+    await userEvent.click(sendButton());
     const check = await screen.findByRole('region', { name: 'One more look before it goes' });
     expect(within(check).getByText('6,000 Zêr')).toBeInTheDocument();
     expect(within(check).getByText(/for rojda/)).toHaveTextContent('3 × Belem · for rojda');
     await userEvent.click(within(check).getByRole('button', { name: /Send it/ }));
     const [first, second] = sends(calls);
     expect(second!.body).toMatchObject({ quantity: 3, confirmToken: 'tok-3', idempotencyKey: first!.body!.idempotencyKey });
+  });
+  it('takes a typed number, selecting what was there so it is replaced, and sends that many', async () => {
+    const calls = stub({ balance: 230, dayLeft: [{ userId: 'u-rojda', left: 20, moreAt: null }] });
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Çay/ }));
+    await userEvent.click(count());
+    await userEvent.keyboard('6');
+    expect(count()).toHaveValue('6');
+    expect(sendButton()).toHaveAccessibleName('Send 6 × Çay');
+    expect(within(footer()).getByText('6 Zêr')).toBeInTheDocument();
+    expect(within(footer()).getByText('≈ €0.06')).toBeInTheDocument();
+    expect(within(footer()).getByText('You’ll have 224 Zêr left')).toBeInTheDocument();
+    // letters and signs are left out; the arrows step as the buttons do
+    await userEvent.clear(count());
+    await userEvent.type(count(), '1a2-');
+    expect(count()).toHaveValue('12');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(count()).toHaveValue('11');
+    await userEvent.click(sendButton());
+    expect(sends(calls)[0]!.body).toMatchObject({ sku: CAY.sku, quantity: 11, toUserIds: ['u-rojda'] });
+  });
+
+  it('turns a number over what this send allows into the most, and says so', async () => {
+    stub({ balance: 230, dayLeft: [{ userId: 'u-rojda', left: 20, moreAt: null }] });
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
+    await userEvent.click(count());
+    await userEvent.keyboard('50');
+    // 230 Zêr of 25-Zêr roses is nine
+    expect(count()).toHaveValue('9');
+    expect(screen.getByRole('status')).toHaveTextContent('You can send up to 9 now.');
+    expect(count()).toHaveAccessibleDescription('You can send up to 9 now.');
+    expect(more()).toHaveAttribute('aria-disabled', 'true');
+    expect(sendButton()).toHaveAccessibleName('Send 9 × Gul');
+    expect(sendButton()).toBeEnabled();
+  });
+
+  it('holds the send while the number is empty or nought, and settles on one when the field is left', async () => {
+    const calls = stub();
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
+    await press(more, 2);
+    await userEvent.clear(count());
+    expect(count()).toHaveValue('');
+    expect(count()).toBeInvalid();
+    expect(sendButton()).toBeDisabled();
+    expect(sendButton()).toHaveAccessibleName('Send gift');
+    expect(fewer()).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.type(count(), '0');
+    expect(count()).toHaveValue('0');
+    expect(sendButton()).toBeDisabled();
+    // a press on the held button takes the focus from the field, which settles on one, and still sends nothing
+    await userEvent.click(sendButton());
+    expect(sends(calls)).toHaveLength(0);
+    expect(count()).toHaveValue('1');
+    expect(count()).toBeValid();
+    expect(sendButton()).toBeEnabled();
+    expect(sendButton()).toHaveAccessibleName('Send 1 × Gul');
+    await userEvent.click(sendButton());
+    expect(sends(calls)).toHaveLength(1);
+  });
+
+  it('settles an emptied number on one when the keyboard leaves the field', async () => {
+    stub();
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
+    await userEvent.clear(count());
+    expect(sendButton()).toBeDisabled();
+    await userEvent.tab();
+    expect(count()).toHaveValue('1');
+    expect(more()).toHaveFocus();
+    expect(sendButton()).toBeEnabled();
   });
 });

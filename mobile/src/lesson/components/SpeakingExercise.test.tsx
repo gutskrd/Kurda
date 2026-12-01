@@ -179,7 +179,7 @@ describe('speaking on a phone', () => {
 
     await press('Stop recording');
     expect(await screen.findByRole('button', { name: 'Hear yourself' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Re-record' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Record again' })).toBeTruthy();
     expect(screen.getByText('How did it sound to you?')).toBeTruthy();
     expect(said.recorded.at(-1)).toBe(true);
     // The kept take gets one haptic.
@@ -250,7 +250,7 @@ describe('speaking on a phone', () => {
     await press('Stop recording');
     await screen.findByRole('button', { name: 'Hear yourself' });
 
-    await press('Re-record');
+    await press('Record again');
     expect(mic.deleted).toEqual(['file:///cache/Audio/take-1.m4a']);
     // The rating was of the take that has gone.
     expect(said.recorded.at(-1)).toBe(false);

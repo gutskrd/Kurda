@@ -194,6 +194,6 @@ describe('the round on the proverbs', () => {
     fakeApi({ 'GET /proverbs/rounds/open': { id: null }, 'POST /proverbs/rounds': new Response(JSON.stringify({ code: 'NOT_ENOUGH_CONTENT', message: 'x' }), { status: 409, headers: { 'content-type': 'application/json' } }) });
     pages('/app/learn/proverbs/play?dialect=ckb');
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
-    expect(await screen.findByText('There aren’t enough proverbs in this variety for a round yet.')).toBeInTheDocument();
+    expect(await screen.findByText('There aren’t enough proverbs in this dialect for a round yet.')).toBeInTheDocument();
   });
 });

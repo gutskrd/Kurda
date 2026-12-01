@@ -30,7 +30,7 @@ describe('Rhyme (solo training)', () => {
     vi.stubGlobal('fetch', fetched);
     renderApp(<Rhyme />, ['/app/games/rhyme']);
     expect(await screen.findByRole('button', { name: 'Start' })).toBeInTheDocument();
-    expect(screen.getByText('Find as many Kurdish words as you can that rhyme with the prompt.')).toBeInTheDocument();
+    expect(screen.getByText('Find as many Kurdish words as you can that rhyme with the word you’re given.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Your rhyme')).toBeNull();
     expect(fetched.mock.calls.some(([url]) => String(url).includes('/rhyme/training'))).toBe(false);
   });
@@ -86,7 +86,7 @@ describe('Rhyme (solo training)', () => {
     );
     renderApp(<Rhyme />, ['/app/games/rhyme']);
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
-    expect(await screen.findByText(/no words available/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no words to play with/i)).toBeInTheDocument();
   });
 
   describe('telling the rating box a round finished', () => {

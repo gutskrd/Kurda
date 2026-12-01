@@ -45,7 +45,7 @@ describe('names', () => {
   });
 
   it('finds a secret’s hint by its key', () => {
-    expect(badgeHint(t, 'badges.kewe-ciye.hint')).toBe('Aim high.');
+    expect(badgeHint(t, 'badges.kewe-ciye.hint')).toBe('The partridge climbs higher than you think.');
     expect(badgeHint(t, null)).toBeNull();
     expect(badgeHint(t, 'badges.nothing.hint')).toBeNull();
   });

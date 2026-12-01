@@ -24,6 +24,7 @@ import { PromptWords } from './PromptWords';
 import { pressedDim } from '../../theme/motion';
 import { autoplayOn } from '../../feedback/autoplayPref';
 import { AUTOPLAY_MS } from '../useAutoplay';
+import { meaningText } from '../meaningText';
 
 interface Props {
   exercise: Exercise;
@@ -79,6 +80,8 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
   const meanings = lines.some((line) => !!line.en);
   // Kurdish in its own direction, whatever the app's language.
   const sorani = isSoraniDialect(dialect ?? exercise.dialect);
+  // each line's meaning is in the lesson language, set its own way
+  const meaning = meaningText(exercise.meaningLang);
   const kurdish = sorani ? styles.rtl : styles.ltr;
   const wash = colors.scheme === 'dark' ? WASH.dark : WASH.light;
   // The characters playing the parts, when every part has one.
@@ -163,8 +166,12 @@ export function ConversationExercise({ exercise, choice, onSelect, disabled, fee
                 <View accessible style={styles.said}>
                   <Text style={[styles.name, yours ? null : kurdish, { color: colors.textSecondary }]}>{name}</Text>
                   {/* Each word a tap from what it means, as in the lesson's other Kurdish lines. */}
-                  <PromptWords prompt={line.text} tokens={exercise.lineTokens?.[i]} style={[styles.text, kurdish, { color: colors.textPrimary }]} />
-                  {translated && line.en ? <Text style={[styles.meaning, styles.ltr, { color: colors.textSecondary }]}>{line.en}</Text> : null}
+                  <PromptWords prompt={line.text} tokens={exercise.lineTokens?.[i]} meaningLang={exercise.meaningLang} style={[styles.text, kurdish, { color: colors.textPrimary }]} />
+                  {translated && line.en ? (
+                    <Text style={[styles.meaning, meaning.style, { color: colors.textSecondary }]} accessibilityLanguage={meaning.lang}>
+                      {line.en}
+                    </Text>
+                  ) : null}
                 </View>
                 {url ? (
                   <Pressable

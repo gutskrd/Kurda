@@ -77,7 +77,7 @@ describe('changing the username', () => {
     renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
     await screen.findByText('rojda');
     fireEvent.change(screen.getByLabelText('New username'), { target: { value: NAME } });
-    expect(await screen.findByText('This username is free.', undefined, { timeout: 2000 })).toBeTruthy();
+    expect(await screen.findByText('This username is available.', undefined, { timeout: 2000 })).toBeTruthy();
   });
 
   it('says a name somebody has, and will not send it', async () => {
@@ -159,7 +159,7 @@ describe('changing the username', () => {
     const field = screen.getByLabelText('New username') as HTMLInputElement;
     fireEvent.change(field, { target: { value: 'ROJDA_Amed' } });
     expect(field.value).toBe(NAME);
-    expect(await screen.findByText('This username is free.')).toBeTruthy();
+    expect(await screen.findByText('This username is available.')).toBeTruthy();
     // One's own name in capitals is one's own name.
     fireEvent.change(field, { target: { value: 'ROJDA' } });
     expect(screen.getByText('That’s already your username.')).toBeTruthy();

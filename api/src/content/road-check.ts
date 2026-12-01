@@ -8,6 +8,7 @@ import {
   conversationClips,
   lessonAudioKey,
   lessonAudioTargets,
+  parseTip,
   roadStoryChapter,
   shownInPrompt,
   storyParagraphs,
@@ -434,6 +435,21 @@ export function roadUnitNumbers(): number[] {
 const CEFR: Record<number, string> = { 1: 'A1', 2: 'A1', 3: 'A1', 4: 'A1', 5: 'A2', 6: 'A2', 7: 'A2', 8: 'A2', 9: 'A2', 10: 'B1', 11: 'B1', 12: 'B1' };
 export const GRAMMAR_MD_MAX = 1200;
 
+/** A tip's cards at most, and the examples under one card at most: short enough to take in at a glance. */
+export const TIP_LIMITS = { cards: 3, examples: 3 } as const;
+
+/** What keeps a skill's tip from being the characters' cards (`parseTip`), each short. */
+export function tipProblems(md: string): string[] {
+  const cards = parseTip(md);
+  if (!cards) return ['should be the characters’ cards: each paragraph opened by **Hevalo:**, **Xezo:** or **Hamo:**, with bold Kurdish examples under it'];
+  const problems: string[] = [];
+  if (cards.length > TIP_LIMITS.cards) problems.push(`has ${cards.length} cards (at most ${TIP_LIMITS.cards})`);
+  cards.forEach((card, i) => {
+    if (card.examples.length > TIP_LIMITS.examples) problems.push(`card ${i + 1} has ${card.examples.length} examples (at most ${TIP_LIMITS.examples})`);
+  });
+  return problems;
+}
+
 /**
  * The plan on its own: complete (12 units of 4 skills of 4 lessons, keys in order, a role and voice for each) with a
  * reliable lexicon (4 to 8 items per lesson, none introduced twice, every form a lower-case Hawar-letter word).
@@ -500,6 +516,7 @@ export function checkRoadPlan(plan: RoadPlan): RoadProblem[] {
       if (!skill.titleKu || !skill.titleEn || !skill.grammar) add(`skill ${si + 1}: titles and grammar are required`, at);
       for (const p of orthographyProblems(skill.titleKu ?? '', false)) add(`skill ${si + 1} titleKu: ${p}`, at);
       if (!skill.grammarMd || skill.grammarMd.length > GRAMMAR_MD_MAX) add(`skill ${si + 1}: grammarMd must be 1–${GRAMMAR_MD_MAX} characters (${skill.grammarMd?.length ?? 0})`, at);
+      for (const p of tipProblems(skill.grammarMd ?? '')) add(`skill ${si + 1} grammarMd: ${p}`, at);
       if (skill.lessons?.length !== 4) add(`skill ${si + 1} should have 4 lessons`, at);
       (skill.lessons ?? []).forEach((lesson, li) => {
         const key = `u${String(ui + 1).padStart(2, '0')}s${si + 1}l${li + 1}`;

@@ -269,7 +269,7 @@ describe('clearing a group chat', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Clear chat for me' }));
 
     const ask = screen.getByRole('alertdialog', { name: 'Clear this chat for you?' });
-    expect(within(ask).getByText('The messages so far disappear from your view only; everyone else still sees them.')).toBeInTheDocument();
+    expect(within(ask).getByText('The messages so far disappear for you only. Everyone else still sees them.')).toBeInTheDocument();
     await userEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
     expect(calls.some((c) => c.url.endsWith('/chat/clear'))).toBe(false);
     expect(screen.getByText('Silav hevalno')).toBeInTheDocument();

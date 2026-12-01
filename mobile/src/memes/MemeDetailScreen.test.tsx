@@ -95,7 +95,7 @@ describe('a picture’s comments', () => {
     // The picture's own time, beside what kind of post it is at its top, then the comment's.
     expect(screen.getByText(/ · 2h ago$/)).toBeTruthy();
     expect(screen.getAllByText('2h ago')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'View 1 reply' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 reply' }));
     expect(await screen.findByText('a reply')).toBeTruthy();
   });
 

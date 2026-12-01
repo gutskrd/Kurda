@@ -15,7 +15,7 @@ describe('the headline an ask gives an item', () => {
       return en[h.key].replace('{name}', h.params?.name ?? '{name}');
     };
     expect(said('meaning')).toBe('What does this mean?');
-    expect(said('choose-kurdish')).toBe('Select the correct translation');
+    expect(said('choose-kurdish')).toBe('Choose the right translation');
     expect(said('picture')).toBe('Which picture is it?');
     expect(said('reply')).toBe('What do you answer?');
     expect(said('missing')).toBe('Fill in the missing word');

@@ -1,15 +1,21 @@
 /**
  * A small dependency-free markdown parser for grammar notes ("Tips"), shared so both apps read a note the same way:
- * headings (# to ###), paragraphs, bullet lists (- or *), fenced code blocks and inline **bold**, *italic* and `code`. The
- * notes set every Kurdish example in italics, so an unknown italic would reach the learner as asterisks. It returns blocks
- * and spans rather than HTML, so each client draws them itself and nothing an editor writes becomes markup.
+ * headings (# to ###), paragraphs, bullet lists (- or *), fenced code blocks and inline **bold**, *italic*, `code` and
+ * ==marked== (the piece of a Kurdish example a tip is about). The notes set every Kurdish example in bold or italics, so
+ * an unknown italic would reach the learner as asterisks. It returns blocks and spans rather than HTML, so each client
+ * draws them itself and nothing an editor writes becomes markup. A note written as the characters' cards reads as those
+ * too (`parseTip`).
  */
+import { CHARACTER_IDS, CHARACTER_NAMES, type CharacterId } from './characters/types.js';
+
 
 export interface Span {
   text: string;
   bold?: boolean;
   italic?: boolean;
   code?: boolean;
+  /** the part of an example the tip is about, shown apart from the rest */
+  mark?: boolean;
 }
 
 export type Block =
@@ -18,8 +24,21 @@ export type Block =
   | { type: 'bullets'; items: Span[][] }
   | { type: 'code'; text: string };
 
-/** Parse inline **bold**, *italic* and `code` into styled spans. */
+/** Parse inline **bold**, *italic*, `code` and ==marked== text into styled spans. */
 export function parseInline(text: string): Span[] {
+  return styledSpans(text).flatMap(marked);
+}
+
+/** A span with its ==marked== parts split out, each keeping the span's style; code is left as written. */
+function marked(span: Span): Span[] {
+  if (span.code || !span.text.includes('==')) return [span];
+  return span.text
+    .split(/==([^=]+)==/)
+    .map((text, i) => (i % 2 === 1 ? { ...span, text, mark: true } : { ...span, text }))
+    .filter((s) => s.text !== '');
+}
+
+function styledSpans(text: string): Span[] {
   const spans: Span[] = [];
   let i = 0;
   let plain = '';
@@ -129,4 +148,61 @@ export function parseMarkdown(md: string): Block[] {
   flushPara();
   flushBullets();
   return blocks;
+}
+
+/** One card of a tip: a character's line, and the Kurdish examples under it with what each means. */
+export interface TipCard {
+  who: CharacterId;
+  says: Span[];
+  examples: TipExample[];
+}
+
+export interface TipExample {
+  /** the example's Kurdish, its marked part apart */
+  kurdish: Span[];
+  /** what it means, in the note's language */
+  meaning: Span[];
+}
+
+const SPEAKER = new Map<string, CharacterId>(CHARACTER_IDS.map((id) => [`${CHARACTER_NAMES[id]}:`, id]));
+
+/** Who a paragraph is said by, when it opens with a character's name in bold ("**Hevalo:** …"). */
+function speakerOf(spans: readonly Span[]): CharacterId | undefined {
+  const first = spans[0];
+  return first?.bold && !first.mark ? SPEAKER.get(first.text.trim()) : undefined;
+}
+
+/** Leading spaces off the first span of a run, and the span dropped if nothing is left. */
+function trimStart(spans: Span[]): Span[] {
+  const [first, ...rest] = spans;
+  if (!first) return [];
+  const text = first.text.replace(/^\s+/, '');
+  return text ? [{ ...first, text }, ...rest] : rest;
+}
+
+/**
+ * A note written as the characters' cards, or null when it is not one: each card opens with a paragraph said by a
+ * character ("**Hevalo:** …"), and a list under it gives examples, each its Kurdish in bold and then what it means.
+ * Anything else in the note makes it an ordinary note, drawn as written.
+ */
+export function parseTip(md: string): TipCard[] | null {
+  const cards: TipCard[] = [];
+  for (const block of parseMarkdown(md)) {
+    const card = cards[cards.length - 1];
+    if (block.type === 'paragraph') {
+      const who = speakerOf(block.spans);
+      if (!who) return null;
+      cards.push({ who, says: trimStart(block.spans.slice(1)), examples: [] });
+    } else if (block.type === 'bullets' && card && card.examples.length === 0) {
+      for (const item of block.items) {
+        const cut = item.findIndex((s) => !s.bold);
+        const kurdish = cut === -1 ? item : item.slice(0, cut);
+        if (kurdish.length === 0) return null;
+        card.examples.push({ kurdish, meaning: cut === -1 ? [] : trimStart(item.slice(cut)) });
+      }
+    } else {
+      return null;
+    }
+  }
+  return cards.length > 0 ? cards : null;
 }

@@ -19,7 +19,7 @@ import { GiftUnwrap, PostGiftOpen } from './GiftUnwrap';
 import { GiftSendAnimation } from './GiftSendAnimation';
 import { BagNews } from './BagNews';
 import { GiftLimitPage } from './GiftLimitPage';
-import { isKnownAdult, plusPitchAllowed } from './nudges';
+import { isKnownAdult, plusOfferAllowed, plusPitchAllowed } from './nudges';
 import { DailyZer } from '../daily/DailyZer';
 
 patchReactNativeWeb();
@@ -109,7 +109,7 @@ describe('a grand gift on the phone', () => {
       <GiftBubble card={moon({ myGiftId: null, recipients: [{ name: 'Rojda', avatarUrl: null, isMe: false, opened: true }] })} mine={false} senderName="azad" onOpen={() => undefined} />,
     );
     expect(screen.getByTestId('gift-showpiece')).toBeTruthy();
-    expect(screen.getByText('Heyv')).toBeTruthy();
+    expect(screen.getByText('1 × Heyv')).toBeTruthy();
     expect(screen.queryByTestId('gift-count')).toBeNull();
   });
 
@@ -159,7 +159,7 @@ describe('the gift spending limit page', () => {
     renderWithProviders(<GiftLimitPage />);
     expect(await screen.findByText('No limit')).toBeTruthy();
     expect(screen.getByTestId('gift-limit-save').getAttribute('aria-disabled')).toBe('true');
-    fireEvent.change(screen.getByLabelText('Most Zêr'), { target: { value: '2000' } });
+    fireEvent.change(screen.getByLabelText('How much Zêr'), { target: { value: '2000' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Per week (7 days)' }));
     expect(screen.getByText('≈ €20')).toBeTruthy();
     fireEvent.click(screen.getByTestId('gift-limit-save'));
@@ -175,7 +175,7 @@ describe('the gift spending limit page', () => {
       'PUT /me/gift-limit': ok({ ...set, pending: { limit: { period: 'day', zer: 5_000 }, from: '2030-01-02T10:00:00.000Z' }, delayed: true }),
     });
     renderWithProviders(<GiftLimitPage />);
-    fireEvent.change(await screen.findByLabelText('Most Zêr'), { target: { value: '5000' } });
+    fireEvent.change(await screen.findByLabelText('How much Zêr'), { target: { value: '5000' } });
     fireEvent.click(screen.getByTestId('gift-limit-save'));
     expect(await screen.findByText(/A higher limit, or none, takes 24 hours, so this applies from/)).toBeTruthy();
     expect(screen.getByTestId('gift-limit-pending').textContent).toMatch(/Your new limit, 5,000 Zêr a day, applies from/);
@@ -213,7 +213,13 @@ describe('suggestions to buy or join', () => {
     expect(plusPitchAllowed(true, true)).toBe(true);
     expect(plusPitchAllowed(false, true)).toBe(false);
     expect(plusPitchAllowed(undefined, true)).toBe(false);
-    expect(plusPitchAllowed(true)).toBe(false);
+    expect(plusPitchAllowed(true, false)).toBe(false);
+    // Hevalo+ itself: to a known adult who is not a member already, while it is on sale
+    const ahead = new Date(Date.now() + 86_400_000).toISOString();
+    expect(plusOfferAllowed({ knownAdult: true })).toBe(true);
+    expect(plusOfferAllowed({ knownAdult: true, premiumUntil: ahead })).toBe(false);
+    expect(plusOfferAllowed({ knownAdult: false })).toBe(false);
+    expect(plusOfferAllowed({ knownAdult: true }, false)).toBe(false);
   });
 });
 

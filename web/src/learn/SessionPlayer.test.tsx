@@ -1035,7 +1035,7 @@ describe('the results', () => {
     // The streak was kept today: Continue, never by itself, to its card.
     await userEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('heading', { name: '8-day streak' })).toBeInTheDocument();
-    expect(await screen.findByText('Another day learned. See you again tomorrow!')).toBeInTheDocument();
+    expect(await screen.findByText('Another day of learning done. See you again tomorrow!')).toBeInTheDocument();
     expect(screen.getByText('3 of 5 sessions to your next freeze')).toBeInTheDocument();
     expect(screen.getByTestId('where')).toHaveTextContent('/app/learn/lesson/l1');
     // And then: Done leads, the next lesson beside it.

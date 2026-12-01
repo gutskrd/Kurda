@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { liftTile, placeTile, tileAnswer } from '@kurda/shared';
 import { prefersReducedMotion } from '../lib/motion';
 import { useT } from '../i18n/I18nProvider';
-import { kurdishText } from './map';
+import { kurdishText, type TextMark } from './map';
 import { TextAnswer } from './TextAnswer';
 import { Tile } from './Tile';
 
@@ -82,6 +82,7 @@ function TileLine({
   formId,
   label,
   dialect,
+  answerIn,
   locked,
   busy,
   verdict,
@@ -95,6 +96,8 @@ function TileLine({
   formId: string;
   label: string;
   dialect: string | null | undefined;
+  /** The answer is a meaning in this language, not Kurdish. */
+  answerIn?: TextMark;
   locked: boolean;
   busy: boolean;
   verdict: 'right' | 'wrong' | null;
@@ -104,9 +107,9 @@ function TileLine({
 }): React.JSX.Element {
   const t = useT();
   const kurdish = kurdishText(dialect);
-  const dir = bank.some((word) => ARABIC_SCRIPT.test(word)) ? 'rtl' : 'ltr';
+  const dir = answerIn?.dir ?? (bank.some((word) => ARABIC_SCRIPT.test(word)) ? 'rtl' : 'ltr');
   // Marked Kurdish only when it reads in the course's direction: a Soranî course's English answer is not Soranî.
-  const lang = dir === kurdish.dir ? kurdish.lang : undefined;
+  const lang = answerIn ? answerIn.lang : dir === kurdish.dir ? kurdish.lang : undefined;
   const [said, setSaid] = useState('');
   const tiles = useRef(new Map<number, HTMLButtonElement>());
   // Every tile's place before a move, which moved, where it was on the line, and whether it had focus.
@@ -235,6 +238,7 @@ export function BuiltAnswer({
   formId,
   label,
   dialect,
+  answerIn,
   locked,
   busy,
   verdict,
@@ -248,6 +252,8 @@ export function BuiltAnswer({
   formId: string;
   label: string;
   dialect: string | null | undefined;
+  /** The answer is a meaning in this lesson language (a to-English item), set in its language and direction. */
+  answerIn?: TextMark;
   locked: boolean;
   busy: boolean;
   verdict: 'right' | 'wrong' | null;
@@ -276,6 +282,7 @@ export function BuiltAnswer({
         formId={formId}
         label={label}
         dialect={dialect}
+        answerIn={answerIn}
         locked={locked}
         busy={busy}
         verdict={verdict}
@@ -289,6 +296,7 @@ export function BuiltAnswer({
         label={label}
         initial={typed}
         dialect={dialect}
+        answerIn={answerIn}
         locked={locked}
         busy={busy}
         verdict={verdict}

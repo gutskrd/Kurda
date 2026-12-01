@@ -316,7 +316,7 @@ describe('StoriesView', () => {
     await screen.findByRole('heading', { name: 'Featured' });
     // No row of bare level letters over the shelves.
     expect(screen.queryByRole('button', { name: 'A2' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Narrated' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Read aloud' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
 
     expect(names(group('Sort by'))).toEqual(['Easiest first', 'Newest', 'A to Z']);
@@ -325,7 +325,7 @@ describe('StoriesView', () => {
     // The variety is the switch over the search and never also in the sheet.
     expect(within(sheet()).queryByRole('radiogroup', { name: 'Kurdish' })).toBeNull();
     expect(within(sheet()).queryByRole('radio', { name: /Soranî|Kurmancî/ })).toBeNull();
-    expect(names(group('Length'))).toEqual(['Any length', 'Short, 1–2 min', 'Medium, 3–5 min', 'Long, 5–8 min', 'Saga, 10–27 min']);
+    expect(names(group('Length'))).toEqual(['Any length', 'Short, 1–2 min', 'Medium, 3–5 min', 'Long, 5–8 min', 'In chapters, 10–27 min']);
     expect(within(sheet()).getByRole('switch', { name: 'Read aloud' })).toBeTruthy();
     expect(names(group('Category'))).toEqual(['Any category', 'Animal fables, 1', 'Village life, 1', 'Everyday life, 1']);
     expect(sheet().textContent).not.toMatch(/\b[ABC][12]\b/);
@@ -444,7 +444,7 @@ describe('StoriesView', () => {
     testAuth.client = c;
     renderWithProviders(<StoriesView />);
     await screen.findByRole('heading', { name: 'Featured' });
-    expect(within(screen.getByRole('radiogroup', { name: 'Variety' })).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Kurmancî', 'Soranî']);
+    expect(within(screen.getByRole('radiogroup', { name: 'Dialect' })).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Kurmancî', 'Soranî']);
     expect(chosen()).toEqual(['Kurmancî']);
     // Nothing chosen yet, so nothing kept.
     expect(kept()).toBeUndefined();
@@ -538,7 +538,7 @@ describe('StoriesView', () => {
     resetPrefsCache();
     localStorage.setItem('hevalo_stories_prefs_v1', JSON.stringify({ dialect: 'kurmanci' }));
     renderWithProviders(<StoriesView />);
-    await screen.findByRole('radiogroup', { name: 'شێوەزار' });
+    await screen.findByRole('radiogroup', { name: 'زاراوە' });
     expect(chosen()).toEqual(['کورمانجی']);
   });
 

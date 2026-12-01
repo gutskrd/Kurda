@@ -253,7 +253,7 @@ const EN: Copy = {
 
 export const COPY: Record<FerhengLocale, Copy> = { ku: KU, en: EN };
 
-/** Which published set a reader gets: Kurmancî for Kurmancî readers, English for the rest, as `emailLocaleFor` decides. */
+/** Which published set a reader gets: Kurmancî for Kurmancî readers, English for the rest. */
 export function ferhengLocaleFor(locale: string | null | undefined): FerhengLocale {
   return locale === 'ku' ? 'ku' : 'en';
 }

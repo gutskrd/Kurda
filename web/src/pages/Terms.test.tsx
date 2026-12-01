@@ -23,7 +23,7 @@ describe('Terms', () => {
     renderApp(<Terms />, ['/terms']);
     const summary = section('In short');
     expect(within(summary).getAllByRole('listitem')).toHaveLength(6);
-    expect(within(summary).getByText(/It isn’t real money/)).toBeInTheDocument();
+    expect(within(summary).getByText(/can’t be cashed out or moved outside Hevalo/)).toBeInTheDocument();
   });
 
   it('says who provides Hevalo, from the one config file', () => {
@@ -54,6 +54,10 @@ describe('Terms', () => {
     expect(within(section('Shop items')).getByText(/Items you own stay yours/)).toBeInTheDocument();
     // Nothing bought with Zêr can be handed back, and the Terms say so.
     expect(within(section('Purchases are final')).getByText(/can’t be returned or turned back into Zêr/)).toBeInTheDocument();
+    // Buying in the phone app: adults only, through the app store, under its rules and the law.
+    const buying = section('Buying Zêr and Hevalo+');
+    expect(within(buying).getByText(/only to people of 18 or over/)).toBeInTheDocument();
+    expect(within(buying).getByText(/Purchases and refunds follow your app store’s rules and the law/)).toBeInTheDocument();
     const contact = section('How to reach us');
     expect(within(contact).getByText('For members')).toBeInTheDocument();
     expect(within(contact).getByText(`Write in: ${PROVIDER.authorityContact.languages.join(', ')}`)).toBeInTheDocument();

@@ -3892,15 +3892,15 @@
           "kind": "statement",
           "line": {
             "conversation": "roadu10s1l3a",
-            "en": "Yes, it’s a wild doe. She is licking the salt.",
+            "en": "Yes, it’s a wild doe. She is eating the salt.",
             "meanings": {
-              "ckb": "بەڵێ، ئاسکێکی کێوییە. خوێکە دەلێسێتەوە.",
-              "de": "Ja, es ist eine wilde Hirschkuh. Sie leckt am Salz.",
-              "es": "Sí, es una cierva salvaje. Está lamiendo la sal.",
-              "tr": "Evet, yabani bir dişi geyik. Tuzu yalıyor.",
-              "ar": "نعم، إنها ظبية برّية. تلعق الملح.",
-              "fr": "Oui, c’est une biche sauvage. Elle lèche le sel.",
-              "nl": "Ja, het is een wilde hinde. Ze likt aan het zout."
+              "ckb": "بەڵێ، ئاسکێکی کێوییە. خوێکە دەخوات.",
+              "de": "Ja, das ist eine wilde Hirschkuh. Sie frisst das Salz.",
+              "es": "Sí, es una cierva salvaje. Se está comiendo la sal.",
+              "tr": "Evet, yabani bir dişi geyik. Tuzu yiyor.",
+              "ar": "نعم، إنها غزالة برّية. إنها تأكل الملح.",
+              "fr": "Oui, c’est une biche sauvage. Elle mange le sel.",
+              "nl": "Ja, het is een wilde hinde. Ze eet het zout."
             }
           }
         },

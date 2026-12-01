@@ -63,7 +63,7 @@ describe('ResetPassword', () => {
     await userEvent.type(screen.getByLabelText('Confirm new password'), 'a-strong-password1');
     await userEvent.click(screen.getByRole('button', { name: /update password/i }));
 
-    expect(await screen.findByText(/invalid or has expired/i)).toBeInTheDocument();
+    expect(await screen.findByText(/reset link doesn’t work any more/i)).toBeInTheDocument();
   });
 
   it('says a password found in a data leak is not safe, and keeps the link usable', async () => {
@@ -87,7 +87,7 @@ describe('ResetPassword', () => {
   it('handles a link with no token at all', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, {})));
     renderApp(<ResetPassword />, ['/reset-password']);
-    expect(await screen.findByText(/missing its reset code/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /request a new link/i })).toHaveAttribute('href', '/forgot-password');
+    expect(await screen.findByText(/link isn’t complete/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /ask for a new link/i })).toHaveAttribute('href', '/forgot-password');
   });
 });

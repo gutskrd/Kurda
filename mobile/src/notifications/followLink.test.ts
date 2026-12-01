@@ -71,13 +71,14 @@ describe('notificationText', () => {
     expect(notificationText({ title: 'Streak', body: 'Keep going', data: {} }, t as never, 'de')).toEqual({ title: 'Streak', body: 'Keep going' });
   });
 
-  it('says how many gifts were given onto a post without naming them, and no count for a giver the reader may not see', () => {
+  it('says how many gifts were given onto a post without naming them, or who gave them where the reader may not see', () => {
     const say = (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS.de[key], vars);
     const given = (data: Record<string, unknown>) =>
       notificationText({ title: 'A gift on your post', body: 'x', data: { kind: 'post_gift', sku: 'gift-gul', fromName: 'Rojda', ...data } }, say, 'de').title;
     expect(given({ quantity: '3' })).toBe('Rojda hat deinem Beitrag 3 Geschenke gemacht');
     expect(given({})).toBe('Rojda hat deinem Beitrag ein Geschenk gemacht');
-    expect(given({ quantity: '3', fromName: undefined })).toBe('Dein Beitrag hat ein Geschenk bekommen');
+    expect(given({ quantity: '3', fromName: undefined })).toBe('Dein Beitrag hat 3 Geschenke bekommen');
+    expect(given({ fromName: undefined })).toBe('Dein Beitrag hat ein Geschenk bekommen');
     // a shop item given several at once is counted the same way
     expect(given({ quantity: '3', sku: 'bg_newroz' })).toBe('Rojda hat deinem Beitrag 3 Geschenke gemacht');
   });
@@ -151,7 +152,7 @@ describe('a group’s news, in the reader’s language', () => {
     expect(news({ kind: 'group_removed' })).toEqual(removed);
     // A line written while groups could still be open reads the same now that none is.
     expect(news({ kind: 'group_removed', privacy: 'open' })).toEqual(removed);
-    expect(news({ kind: 'group_banned', duration: '7d', reason: 'Spam' }).body).toBe('Du wurdest für eine Woche aus Newroz gesperrt. Grund: Spam. Du kannst um Rückkehr bitten.');
+    expect(news({ kind: 'group_banned', duration: '7d', reason: 'Spam' }).body).toBe('Du wurdest für eine Woche in Newroz gesperrt. Grund: Spam. Du kannst um Rückkehr bitten.');
     expect(news({ kind: 'group_request', count: '3' }).body).toBe('3 Personen möchten zurück in Newroz.');
     expect(news({ kind: 'group_request_approved', rejoined: 'true' }).body).toBe('Du bist wieder in Newroz.');
     // Let back but not put back in: nobody comes into a group by themselves.

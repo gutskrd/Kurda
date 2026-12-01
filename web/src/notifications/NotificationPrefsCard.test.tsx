@@ -52,12 +52,12 @@ describe('NotificationPrefsCard', () => {
 
     expect(await screen.findByRole('checkbox', { name: 'Streak reminders' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Friend activity' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Game invites & results' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Game invites and results' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Events and quests' })).toBeChecked();
     // League and badge news has its own switch.
     expect(screen.getByRole('checkbox', { name: 'Leagues and badges' })).toBeChecked();
     // The opt-in category is off until chosen.
-    expect(screen.getByRole('checkbox', { name: 'News & offers' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'News and offers' })).not.toBeChecked();
   });
 
   it('gives letters a switch of their own, beside friends', async () => {
@@ -89,7 +89,7 @@ describe('NotificationPrefsCard', () => {
     vi.stubGlobal('fetch', s.fetch);
     renderApp(<NotificationPrefsCard />);
 
-    const news = await screen.findByRole('checkbox', { name: 'News & offers' });
+    const news = await screen.findByRole('checkbox', { name: 'News and offers' });
     await userEvent.click(news);
     await waitFor(() => expect(s.current().marketing).toBe(true));
     await userEvent.click(news);
@@ -101,7 +101,7 @@ describe('NotificationPrefsCard', () => {
       vi.stubGlobal('fetch', server(stored()).fetch);
       renderApp(<NotificationPrefsCard />);
 
-      await screen.findByRole('checkbox', { name: 'Enable quiet hours' });
+      await screen.findByRole('checkbox', { name: 'Turn on quiet hours' });
       expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
       expect(screen.queryByLabelText('To')).not.toBeInTheDocument();
     });
@@ -112,7 +112,7 @@ describe('NotificationPrefsCard', () => {
       vi.stubGlobal('fetch', s.fetch);
       renderApp(<NotificationPrefsCard />);
 
-      await userEvent.click(await screen.findByRole('checkbox', { name: 'Enable quiet hours' }));
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Turn on quiet hours' }));
       await waitFor(() => expect(s.puts).toHaveLength(1));
       expect(s.puts[0]).toEqual({ quietStartMin: 22 * 60, quietEndMin: 7 * 60 });
     });
@@ -130,7 +130,7 @@ describe('NotificationPrefsCard', () => {
       vi.stubGlobal('fetch', s.fetch);
       renderApp(<NotificationPrefsCard />);
 
-      await userEvent.click(await screen.findByRole('checkbox', { name: 'Enable quiet hours' }));
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Turn on quiet hours' }));
       await waitFor(() => expect(s.puts).toHaveLength(1));
       expect(s.puts[0]).toEqual({ quietStartMin: null, quietEndMin: null });
     });
@@ -161,17 +161,17 @@ describe('NotificationPrefsCard', () => {
     renderApp(<NotificationPrefsCard />);
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Streak reminders' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Game invites & results' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Game invites and results' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Streak reminders' }));
     // Both moved on screen; only the first change is out.
     expect(screen.getByRole('checkbox', { name: 'Streak reminders' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Game invites & results' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Game invites and results' })).not.toBeChecked();
     expect(puts.map((p) => p.patch)).toEqual([{ streak: false }]);
     puts[0]!.answer(jsonResponse(200, stored({ streak: false })));
     // Next, everything that now differs from what the server holds, and nothing it already has.
     await waitFor(() => expect(puts.map((p) => p.patch)).toEqual([{ streak: false }, { streak: true, games: false }]));
     puts[1]!.answer(jsonResponse(200, stored({ games: false })));
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Game invites & results' })).not.toBeChecked());
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Game invites and results' })).not.toBeChecked());
     expect(screen.getByRole('checkbox', { name: 'Streak reminders' })).toBeChecked();
   });
 

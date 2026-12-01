@@ -293,6 +293,24 @@ describe('the lesson editor', () => {
     expect(screen.getByText('Unsaved changes', { selector: '.badge' })).toBeInTheDocument();
   });
 
+  it('says which languages lack a translation of the lesson’s English, and again once a save changes it', async () => {
+    const user = userEvent.setup();
+    fakeApi(
+      on('GET', '/admin/content/lessons/l-1', json({ ...DETAIL, untranslated: [] })),
+      on('PUT', '/admin/content/lessons/l-1', json({ ok: true, lockVersion: 5, untranslated: [{ lang: 'de', texts: 1 }, { lang: 'ar', texts: 2 }] })),
+    );
+    location.hash = '#/lessons/l-1';
+    renderUi(<Lessons />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Greetings 1' })).toBeInTheDocument();
+    expect(screen.queryByText('Needs translating')).not.toBeInTheDocument();
+
+    const first = screen.getByRole('article', { name: /1\s*Translate/ });
+    await user.type(within(first).getByLabelText(/sentence to translate/i), '!');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Needs translating')).toBeInTheDocument();
+    expect(screen.getByText(/German 1 text, Arabic 2 texts/)).toBeInTheDocument();
+  });
+
   it('says which recordings a publish is waiting for, with a way to record them', async () => {
     const user = userEvent.setup();
     fakeApi(

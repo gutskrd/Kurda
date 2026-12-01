@@ -70,7 +70,7 @@ describe('Friends', () => {
   it('has the bar every page has, with Messages at its end and what the page is for under it', async () => {
     open();
     expect(await screen.findByRole('heading', { name: 'Friends' })).toBeTruthy();
-    expect(screen.getByText('Find other learners, send requests, and see who you’re learning alongside.')).toBeTruthy();
+    expect(screen.getByText('Find other learners, send friend requests and see who you’re learning with.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Messages' }));
     expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Messages' });
   });

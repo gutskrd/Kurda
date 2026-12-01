@@ -387,6 +387,15 @@ describe('the notification list’s filters and pictures', () => {
     renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
     expect(await screen.findByRole('button', { name: 'Unread. 3 gifts from Berfin. Open them in your chat. just now' })).toBeTruthy();
   });
+
+  it('says how many came from a member the server no longer names', async () => {
+    const data = { kind: 'gift', giftId: 'g1', chat: 'dm:u-berfin', sku: 'gift-cay', quantity: '3' };
+    serve([notice('n1', { category: 'friends', title: 'You have a gift', body: 'A Hevalo member sent you a gift.', data })], [], {
+      'GET /friends': ok({ total: 0, friends: [] }),
+    });
+    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    expect(await screen.findByRole('button', { name: 'Unread. 3 gifts from a Hevalo member. Open them in your chat. just now' })).toBeTruthy();
+  });
 });
 
 describe('a person’s decision on your picture', () => {

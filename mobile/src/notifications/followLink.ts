@@ -76,12 +76,16 @@ export function notificationText(item: Pick<InboxItem, 'title' | 'body' | 'data'
   if (item.data.kind === 'gift') return { title: t('play.notification.giftTitle'), body: t('play.notification.giftBody') };
   if (item.data.kind === 'post_gift') {
     const name = typeof item.data.fromName === 'string' && item.data.fromName ? item.data.fromName : null;
-    // Several gifts say how many, never what they are; a giver the reader may not see is left unnamed too.
-    const count = name ? noticeGiftCount(item.data, locale as Locale) : null;
-    return {
-      title: name ? (count ? t('post.gifts.noticeMany', { name, count }) : t('post.gifts.notice', { name })) : t('post.gifts.noticeSomeone'),
-      body: '',
-    };
+    // Several gifts say how many, never what they are; a giver the reader may not see is left unnamed.
+    const count = noticeGiftCount(item.data, locale as Locale);
+    const title = name
+      ? count
+        ? t('post.gifts.noticeMany', { name, count })
+        : t('post.gifts.notice', { name })
+      : count
+        ? t('post.gifts.noticeSomeoneMany', { count })
+        : t('post.gifts.noticeSomeone');
+    return { title, body: '' };
   }
   // Your own bird home with an answer is said as that, so the tap promises what the window then shows.
   const letter = letterNoticeOf(item.data);

@@ -44,7 +44,7 @@ import { ShareWin } from '../share/ShareWin';
 import { lessonShare, streakShare } from '../share/winText';
 import { ActionBar, BarRow } from './ActionBar';
 import { KURDISH_ANSWER } from './FeedbackPanel';
-import { kurdishText } from './map';
+import { kurdishText, meaningText } from './map';
 import { StreakFlame, StreakWeek } from './StreakMoment';
 import type { SessionResults } from './types';
 import './end.css';
@@ -410,8 +410,10 @@ export function Results({
                 <ul>
                   {mistakes.map((m) => {
                     const ex = byId.get(m.exerciseId);
-                    const kurdish = KURDISH_ANSWER.has(ex?.type);
-                    const { lang, dir } = kurdishText(ex?.dialect ?? dialect);
+                    // a to-English item's answer is a meaning in the lesson language, whatever its type says
+                    const meaning = ex?.ask === 'to-english' || ex?.ask === 'meaning' ? meaningText(ex.meaningLang) : null;
+                    const kurdish = !meaning && KURDISH_ANSWER.has(ex?.type);
+                    const { lang, dir } = meaning ?? kurdishText(ex?.dialect ?? dialect);
                     return (
                       <li key={m.exerciseId}>
                         {m.prompt && (
@@ -422,7 +424,7 @@ export function Results({
                         {m.correction && (
                           <span className="lesson-mistake-answer">
                             {t('lesson.fb.answer')}{' '}
-                            <strong lang={kurdish ? lang : undefined} dir={kurdish ? dir : 'auto'}>
+                            <strong lang={kurdish || meaning ? lang : undefined} dir={kurdish || meaning ? dir : 'auto'}>
                               {m.correction}
                             </strong>
                           </span>

@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Rojên hefteyê",
           "titleEn": "The days of the week",
-          "grammarMd": "**Îro Şemî ye.** Today is Saturday. The Kurdish week starts on Saturday: *Şemî* Saturday, *Yekşem* Sunday, *Duşem* Monday, and on to *Pêncşem* Thursday.\n\n- “On Saturday” is **roja Şemiyê**: *roj* with its link, then the day with -ê: *roja Yekşemê*, *roja Duşemê*.\n- *duh* yesterday · *îro* today · *sibe* tomorrow · *dusibe* the day after tomorrow",
+          "grammarMd": "**Xezo:** The Kurdish week starts on Saturday: *Şemî*, then *Yekşem*, *Duşem*, *Sêşem*, *Çarşem*, *Pêncşem*, and *În*, Friday.\n\n- **Îro Şemî ye, dusibe Duşem e.** Today is Saturday, the day after tomorrow is Monday.\n\n**Hamo:** “On Saturday” is *roja Şemiyê*, the day of Saturday, with *-ê* at the end. And here’s my plan for Friday:\n\n- **Roja Şemi==yê== em diçin Kobaniyê!** On Saturday we’re going to Kobanî!\n- **Roja În==ê== ez çay vedixwim û tiştekî nakim.** On Friday I drink tea and do nothing.\n\n**Hevalo:** *Duh* yesterday, *îro* today, *sibe* tomorrow, *dusibe* the day after. I’ve been hungry on every one of them.\n\n- **Hevalo ji ==duh== ve birçî ye!** Hevalo has been hungry since yesterday!",
           "lessons": [
             {
               "key": "u05s1l1",
@@ -1164,7 +1164,7 @@
           "position": 2,
           "titleKu": "Meh û sal",
           "titleEn": "Months and years",
-          "grammarMd": "**Newroz di Adarê de ye.** Newroz is in March. A month after *di … de* takes **-ê**: *di Nîsanê de* in April, *di Gulanê de* in May.\n\n- **yekem** first, **duyem** second: *roja yekem* the first day · *meha duyem* the second month\n- **Rojbûna te pîroz be!** Happy birthday!",
+          "grammarMd": "**Hevalo:** “In April” is *di Nîsanê de*: the month sits inside *di … de* and takes *-ê*. April is apple-blossom time!\n\n- **Binêre! Di Nîsan==ê== de darên sêvan spî ne.** Look! In April the apple trees are white.\n- **Rojbûna Baran di Gulan==ê== de ye.** Baran’s birthday is in May.\n\n**Xezo:** First and second are *yekem* and *duyem*. They come after the word, with its tie.\n\n- **Baran zarokê ==yekem== e, Hêvî zaroka ==duyem== e.** Baran is the first child, Hêvî is the second.\n\n**Hamo:** Birthdays and holidays end in *pîroz be!*, may it be blessed. My age? Fifty, or fifty-five. Who’s counting?\n\n- **Rojbûna te ==pîroz be==!** Happy birthday!\n- **Spas! Rojbûna te kengî ye?** Thanks! When is your birthday?",
           "lessons": [
             {
               "key": "u05s2l1",
@@ -2281,7 +2281,7 @@
           "position": 3,
           "titleKu": "Demjimêr çend e?",
           "titleEn": "What time is it?",
-          "grammarMd": "**Demjimêr çend e?** What time is it? — **Demjimêr sê ye.** It’s three o’clock. *Nîv* is half, and minutes past the hour follow **û**: *sê û nîv* half past three, *heft û deh xulek* ten past seven.\n\n- “At” a time is **di demjimêr … de**, with the number in **-an**: *di demjimêr heftan de* at seven, *di demjimêr diduyan de* at two; *yek* takes **-ê**: *di demjimêr yekê de* at one.\n- *sibeh* morning · *nîvro* noon · *êvar* evening · *şev* night",
+          "grammarMd": "**Hamo:** Ask *Demjimêr çend e?*, what time is it? Then say the hour. And if someone says you’re late, here’s your answer:\n\n- **Demjimêr ==çend== e?** What time is it?\n- **Demjimêr yek e! Tu dereng î!** It’s one o’clock! You’re late!\n- **Ez dereng im? Na! Hûn hemû zû ne.** Me, late? No! You’re all early.\n\n**Xezo:** Half is *nîv*, and minutes come after *û*, and.\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** Get up! It’s half past eight!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** It’s five past twelve.\n\n**Hevalo:** “At eight” is *di demjimêr heştan de*: wrap the time in *di … de*. The number takes *-an*, but one takes *-ê*: *yekê*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** On Saturday the bus leaves at eight.",
           "lessons": [
             {
               "key": "u05s3l1",
@@ -3412,7 +3412,7 @@
           "position": 4,
           "titleKu": "Her roj",
           "titleEn": "Every day",
-          "grammarMd": "**Ez her roj çay vedixwim.** I drink tea every day. The present also says what you do again and again:\n\n- **her roj** every day · **her gav** always · **carinan** sometimes · *gelek caran* often (*car* is a time, an occasion)\n- *Ez carinan dereng im.* I am sometimes late. — *Her gav!* says Nazê.",
+          "grammarMd": "**Xezo:** Saying what you always do? Use the same verbs as for now, and add how often: *her roj* every day, *her gav* always.\n\n- **Hevalo ==her gav== birçî ye!** Hevalo is always hungry!\n- **Dem tune? Ji bo çayê ==her gav== dem heye!** No time? There’s always time for tea!\n\n**Hamo:** *Carinan* is sometimes, and *gelek caran* is often: a *car* is one time. Here’s my week, honestly:\n\n- **==Carinan== ez dixebitim, ==gelek caran== ez radizim!** Sometimes I work, often I sleep!",
           "lessons": [
             {
               "key": "u05s4l1",

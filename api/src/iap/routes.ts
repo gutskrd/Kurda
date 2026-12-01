@@ -4,7 +4,10 @@ import { requireAccount, requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
 import type { IapService } from './service.js';
-import { SharedSecretWebhookVerifier } from './webhook-auth.js';
+import type { AppleStore } from './apple.js';
+import type { GooglePlay } from './google.js';
+import { StoreReceiptVerifier, type ReceiptVerifier, type StoreEvent } from './verifier.js';
+import { safeEqual, SharedSecretWebhookVerifier } from './webhook-auth.js';
 
 const platform = z.enum(['apple', 'google']);
 
@@ -22,8 +25,11 @@ const packBody = z.object({
   active: z.boolean().optional(),
 });
 
-/** In-app purchases: redeem, refund webhook, restore. */
-export function registerIapRoutes(app: FastifyInstance, iap: IapService, config: AppConfig): void {
+const appleNotice = z.object({ signedPayload: z.string().min(1).max(200_000) });
+const googleNotice = z.object({ message: z.looseObject({ data: z.string().max(200_000).optional() }), subscription: z.string().max(500).optional() });
+
+/** In-app purchases: who may buy, redeem, membership, the stores' notifications, refund webhook, restore. */
+export function registerIapRoutes(app: FastifyInstance, iap: IapService, config: AppConfig, verifier?: ReceiptVerifier): void {
   // Webhooks are authenticated with a constant-time shared secret; store signature verification would plug in here.
   const webhookVerifier = new SharedSecretWebhookVerifier(config.IAP_WEBHOOK_SECRET);
 
@@ -37,7 +43,19 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
     },
   );
 
-  /** Redeem a validated store receipt for Zêr (idempotent per transaction). */
+  /**
+   * Whether the caller may start a purchase now, and the token the store purchase carries to tie it to this account.
+   * The app opens no purchase sheet without it.
+   */
+  app.get('/iap/checkout', { preHandler: requireAccount }, async (req) => {
+    const reason = await iap.refusal(req.user!.id);
+    return reason ? { open: false, reason } : { open: true, accountToken: await iap.accountToken(req.user!.id) };
+  });
+
+  /** Where the caller's Hevalo+ stands: until when, by what, and their own store subscription. */
+  app.get('/me/plus', { preHandler: requireAccount }, async (req) => iap.membership(req.user!.id));
+
+  /** Redeem a validated store receipt: a pack's Zêr (idempotent per transaction) or a plan's membership. */
   app.post(
     '/iap/redeem',
     {
@@ -55,6 +73,40 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
   app.get('/me/iap/receipts', { preHandler: requireAccount }, async (req) => ({
     receipts: await iap.receipts(req.user!.id),
   }));
+
+  /**
+   * The stores' own notifications: App Store Server Notifications (version 2) and Play's real-time developer
+   * notifications pushed by Pub/Sub. Neither can send a header of ours, so the address carries IAP_NOTIFICATION_TOKEN;
+   * every notice is checked with its store again before anything moves. A store retries whatever is not answered 2xx.
+   */
+  app.post(
+    '/iap/notifications/:platform',
+    {
+      // each store's shape is read in the handler, so a notice of a kind not read here is still answered
+      schema: { params: z.object({ platform }), querystring: z.object({ token: z.string().max(200).optional() }), body: z.looseObject({}) },
+    },
+    async (req, reply) => {
+      const expected = config.IAP_NOTIFICATION_TOKEN;
+      if (!expected) throw new AppError('WEBHOOK_DISABLED', 503, 'store notifications are not configured');
+      const { token } = req.query as { token?: string };
+      if (!token || !safeEqual(token, expected)) throw new AppError('UNAUTHORIZED', 401, 'notification authentication failed');
+      const { platform: p } = req.params as { platform: 'apple' | 'google' };
+      const stores = verifier instanceof StoreReceiptVerifier ? verifier.stores : null;
+      let events: StoreEvent[] = [];
+      if (p === 'apple') {
+        const body = appleNotice.safeParse(req.body);
+        const store: AppleStore | null | undefined = stores?.apple;
+        if (body.success && store) events = await store.notification(body.data.signedPayload);
+      } else {
+        const body = googleNotice.safeParse(req.body);
+        const store: GooglePlay | null | undefined = stores?.google;
+        if (body.success && body.data.message.data && store) events = await store.notification(body.data.message.data);
+      }
+      await iap.apply(events);
+      reply.code(200);
+      return { ok: true, applied: events.length };
+    },
+  );
 
   /**
    * Store refund webhook, which claws back Zêr. Guarded by a shared secret and refused with 503 when none is

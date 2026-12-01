@@ -8,7 +8,8 @@ import {
   type TextInputSelectionChangeEventData,
   type TextStyle,
 } from 'react-native';
-import { isSoraniDialect, typingKeys } from '@kurda/shared';
+import { isSoraniDialect, typingKeys, type LessonLang } from '@kurda/shared';
+import { meaningText } from '../meaningText';
 import { KeyBar } from '../../keyboard/KeyBar';
 import { insertAtSelection, type Selection } from '../kurdishKeys';
 import { spacing, typography } from '../../theme/tokens';
@@ -37,6 +38,7 @@ export function KurdishAnswerInput({
   accessibilityLabel,
   multiline = false,
   verdict = null,
+  meaningLang,
   style,
 }: {
   text: string;
@@ -50,6 +52,11 @@ export function KurdishAnswerInput({
   multiline?: boolean;
   /** How the answer was graded, once it has been. */
   verdict?: 'right' | 'wrong' | null;
+  /**
+   * The answer is a meaning in this lesson language (a to-English item), typed its own way; the key bar stays for
+   * Kurdish names in it.
+   */
+  meaningLang?: LessonLang;
   style?: StyleProp<TextStyle>;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -94,11 +101,12 @@ export function KurdishAnswerInput({
           autoCorrect={false}
           spellCheck={false}
           accessibilityLabel={accessibilityLabel}
+          accessibilityLanguage={meaningLang}
           style={[
             styles.field,
             { color: colors.textPrimary, backgroundColor: valley.card, borderColor: valley.line },
             style,
-            sorani && styles.rtl,
+            meaningLang ? meaningText(meaningLang).style : sorani && styles.rtl,
             verdict &&
               (verdict === 'right'
                 ? { opacity: 1, backgroundColor: valley.greenWash, borderColor: valley.green }

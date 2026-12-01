@@ -13,6 +13,7 @@ import {
   typedHint,
   verdictMoment,
   verdictVoice,
+  type LessonLang,
   type NewWord,
   type ResumeMemory,
   type SpeakerId,
@@ -65,6 +66,7 @@ import { useValley } from './ValleyScope';
 import { Hills } from './components/Hills';
 import { lessonTitle } from './lessonTitle';
 import { CARD } from './valley';
+import { LessonLanguageSheet, asksForLessonLang } from './LessonLanguage';
 
 /** Endpoint paths for a playable session; lessons and practice differ only here. */
 export interface SessionPaths {
@@ -114,9 +116,23 @@ interface LessonWaysOn {
 
 /**
  * The lesson player: loads a session and plays it through SessionPlayer, which it shares with practice. `courseId`
- * is the course it was opened from, so the results can offer the course's next lesson.
+ * is the course it was opened from, so the results can offer the course's next lesson. An account in Kurmancî with no
+ * lesson language is asked for one first, once (lesson/LessonLanguage.tsx), and the lesson loads after.
  */
-export function LessonPlayerScreen({
+export function LessonPlayerScreen(props: { lessonId: string; courseId?: string; onExit: () => void } & LessonWaysOn) {
+  const { user } = useAuth();
+  if (asksForLessonLang(user)) {
+    return (
+      <>
+        <SessionLoading onExit={props.onExit} />
+        <LessonLanguageSheet onClose={props.onExit} />
+      </>
+    );
+  }
+  return <LessonSession {...props} />;
+}
+
+function LessonSession({
   lessonId,
   courseId,
   onExit,
@@ -668,7 +684,7 @@ function SessionPlayerBody({
   const typed = fb?.exerciseType === 'translate' || fb?.exerciseType === 'writing' || fb?.exerciseType === 'listening';
   const hint =
     fb && typed && fb.verdict !== 'correct' && fb.given !== undefined && fb.correction
-      ? hintWords(typedHint(fb.given, fb.correction, ex?.dialect ?? view.dialect), t)
+      ? hintWords(typedHint(fb.given, fb.correction, ex?.dialect ?? view.dialect, meaningAnswerOf(ex) ?? undefined), t)
       : null;
   // A run long enough to be named and to warm the bar.
   const running = inARow >= RUN_SHOWN_FROM;
@@ -720,7 +736,7 @@ function SessionPlayerBody({
         <Modal visible={showTips} animationType={tipsSlide} onRequestClose={() => setShowTips(false)}>
           {/* The tips are a screen of their own over the lesson, so nothing in it caps their reach. */}
           <ReachReset>
-            <GrammarTips source={view.grammarMd} onClose={() => setShowTips(false)} />
+            <GrammarTips source={view.grammarMd} lang={view.lessonLang} onClose={() => setShowTips(false)} />
           </ReachReset>
         </Modal>
       ) : null}
@@ -789,6 +805,7 @@ function SessionPlayerBody({
             standIn={standIn}
             answerInPlace={answerInPlace}
             dialect={ex?.dialect ?? view.dialect}
+            meaningAnswer={meaningAnswerOf(ex)}
             hint={hint}
             praise={praise}
             onWhy={view.grammarMd && ex?.type !== 'speaking' ? () => setShowTips(true) : undefined}
@@ -868,6 +885,11 @@ function feelAnswer(feedback: Pick<Feedback, 'exerciseType' | 'accepted'>, run: 
 }
 
 /** A typed miss's kind of slip in words: "Only the marks differ: e → ê". */
+/** The lesson language an item's right answer is a meaning in (a to-English item, a meaning chosen), or null for a Kurdish one. */
+function meaningAnswerOf(ex: Exercise | null | undefined): LessonLang | null {
+  return ex?.ask === 'to-english' || ex?.ask === 'meaning' ? (ex.meaningLang ?? 'en') : null;
+}
+
 function hintWords(hint: TypedHint | null, t: (key: TranslationKey, params?: Record<string, string | number>) => string): string | null {
   if (!hint) return null;
   switch (hint.kind) {

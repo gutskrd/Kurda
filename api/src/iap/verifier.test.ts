@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { assertProductionVerifier, createReceiptVerifier, StubReceiptVerifier, UnavailableReceiptVerifier } from './verifier.js';
+import { generateKeyPairSync } from 'node:crypto';
+import { assertProductionVerifier, createReceiptVerifier, StoreReceiptVerifier, StubReceiptVerifier, UnavailableReceiptVerifier } from './verifier.js';
 import { loadConfig } from '../config/env.js';
 
 const v = new StubReceiptVerifier();
@@ -32,6 +33,41 @@ describe('StubReceiptVerifier', () => {
 
   it('rejects malformed tokens', async () => {
     expect((await v.verify('apple', 'not-json', 'p')).valid).toBe(false);
+  });
+
+  it('describes a subscription when the token gives it an end', async () => {
+    const r = await v.verify('google', JSON.stringify({ transactionId: 't3', expiresAt: '2027-01-01T00:00:00Z', state: 'grace', key: 'sub-1' }), 'app.hevalo.plus.monthly');
+    expect(r.subscription).toEqual({
+      key: 'sub-1',
+      productId: 'app.hevalo.plus.monthly',
+      state: 'grace',
+      expiresAt: new Date('2027-01-01T00:00:00Z'),
+      autoRenews: true,
+      replaces: null,
+    });
+  });
+});
+
+const APPLE_KEY = {
+  APPLE_IAP_ISSUER_ID: 'issuer',
+  APPLE_IAP_KEY_ID: 'KEY123',
+  APPLE_IAP_PRIVATE_KEY: generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+};
+
+describe('the store verifiers', () => {
+  it('boot production with the stores it has credentials for, refusing receipts from any other', async () => {
+    const verifier = createReceiptVerifier(cfg({ ...PROD, ...APPLE_KEY }));
+    expect(verifier).toBeInstanceOf(StoreReceiptVerifier);
+    expect((verifier as StoreReceiptVerifier).stores.apple).toBeTruthy();
+    await expect(verifier.verify('google', 'token', 'app.hevalo.zer.100')).rejects.toMatchObject({ code: 'IAP_UNAVAILABLE', statusCode: 503 });
+  });
+
+  it('stay off while purchases are switched off, credentials or not', () => {
+    expect(createReceiptVerifier(cfg({ ...PROD, ...APPLE_KEY, IAP_PURCHASES_OFF: 'true' }))).toBeInstanceOf(UnavailableReceiptVerifier);
+  });
+
+  it('are used outside production when their credentials are set, to buy against the stores’ test environments', () => {
+    expect(createReceiptVerifier(cfg({ NODE_ENV: 'development', ...APPLE_KEY }))).toBeInstanceOf(StoreReceiptVerifier);
   });
 });
 

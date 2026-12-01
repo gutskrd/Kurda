@@ -46,6 +46,7 @@ describe('the book’s own words', () => {
   it('uses no Kurdish but the road’s own names', () => {
     const dir = new URL('../../content/lessons/road/', import.meta.url);
     const course = readdirSync(dir)
+      .filter((name) => name.endsWith('.json'))
       .map((name) => readFileSync(new URL(name, dir), 'utf8'))
       .join('\n');
     const words = [letter, ...Object.values(FRIENDS)].join(' ');

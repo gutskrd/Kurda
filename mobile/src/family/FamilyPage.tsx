@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
-import { FAMILY_CODE_LENGTH, MAX_CHILDREN_PER_PARENT, formatFamilyCode, normalizeFamilyCode, type FamilyRole } from '@kurda/shared';
+import { FAMILY_CODE_LENGTH, MAX_CHILDREN_PER_PARENT, MAX_FAMILY_SIZE, formatFamilyCode, normalizeFamilyCode, type FamilyRole } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { sayNotSaved } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatDay, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { lessonsLabel } from '../parental/format';
@@ -38,6 +38,8 @@ import {
   type TimedCode,
 } from './api';
 import { forgetFamily, keepFamily, useFamily } from './overview';
+import { useCanBuy, useCheckout } from '../checkout/CheckoutProvider';
+import { stillAhead } from '../gifts/nudges';
 import { CodeCard, FormError, asPerson } from './parts';
 import { PinSheet } from './PinSheet';
 
@@ -115,8 +117,35 @@ function NoFamilyYet({ overview, onChanged }: { overview: FamilyOverview; onChan
         <ClayButton label={t('family.join')} variant="outline" onPress={() => setJoining(true)} testID="family-join" />
       </Hero>
       {overview.children.length > 0 ? <ChildrenSection overview={overview} /> : null}
+      <FamilyPlan overview={overview} />
       <JoinSheet visible={joining} onClose={() => setJoining(false)} onJoined={onChanged} />
     </>
+  );
+}
+
+/**
+ * Hevalo+ for the family: until when the family's plan makes everyone a member, or, for an adult who owns a family or
+ * has none yet and could buy one, the way to the family plan. Nothing for anyone else.
+ */
+function FamilyPlan({ overview }: { overview: FamilyOverview }): React.JSX.Element | null {
+  const navigation = useNavigation<RootNavigation>();
+  const { t, locale } = useI18n();
+  const { state } = useCheckout();
+  const canBuy = useCanBuy('plus');
+  const until = overview.family?.plusUntil ?? null;
+  if (until && stillAhead(until)) {
+    return (
+      <SettingsSection title={t('family.plan.title')} footer={t('family.plan.until', { date: formatDay(new Date(until), locale) })}>
+        <SettingsRow icon="crown" title={t('profile.premium')} value={formatDay(new Date(until), locale)} testID="family-plan" />
+      </SettingsSection>
+    );
+  }
+  const mayBuy = canBuy && overview.adult && (overview.role === null || overview.role === 'owner') && state.membership?.member !== true;
+  if (!mayBuy) return null;
+  return (
+    <SettingsSection title={t('family.plan.title')} footer={t('family.plan.offer', { count: formatNumber(MAX_FAMILY_SIZE, locale) })}>
+      <SettingsRow icon="crown" title={t('family.plan.see')} onPress={() => navigation.navigate('Plus', { plan: 'family' })} testID="family-plan-see" />
+    </SettingsSection>
   );
 }
 
@@ -251,6 +280,8 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
         ) : null}
       </SettingsSection>
       {full ? <SettingsNote>{t('family.full', { max: family.max })}</SettingsNote> : null}
+
+      <FamilyPlan overview={overview} />
 
       {overview.adult ? (
         <SettingsSection title={t('family.pin.title')} footer={t('family.pin.footer')}>

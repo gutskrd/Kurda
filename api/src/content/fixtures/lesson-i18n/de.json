@@ -1,0 +1,36 @@
+{
+  "locale": "de",
+  "strings": {
+    "The Kurmanji Road": "Der Kurmancî-Weg",
+    "Hello": "Hallo",
+    "Hello!": "Hallo!",
+    "Eating and drinking": "Essen und Trinken",
+    "**Ez sêvê dixwim.** I’m eating the apple: the verb comes last.": "**Ez sêvê dixwim.** Ich esse den Apfel: Das Verb steht am Ende.",
+    "I’m eating the apple.": "Ich esse den Apfel.",
+    "I’m drinking tea.": "Ich trinke Tee.",
+    "I’m eating bread.": "Ich esse Brot.",
+    "apple": "Apfel",
+    "tea": "Tee",
+    "water": "Wasser",
+    "to two people": "zu zwei Personen",
+    "Hello, Hamo!": "Hallo, Hamo!",
+    "Hello! Tea?": "Hallo! Tee?",
+    "Yes, thanks!": "Ja, danke!",
+    "What does Hamo give you?": "Was gibt Hamo dir?",
+    "Tea": "Tee",
+    "Water": "Wasser"
+  },
+  "answers": {
+    "I’m eating the apple.": ["Ich esse den Apfel.", "Ich esse einen Apfel.", "Ich esse Äpfel."]
+  },
+  "glossary": {
+    "sêv": ["Apfel"],
+    "sêvê": ["Apfel"],
+    "ez": ["ich"],
+    "dixwim": ["ich esse"],
+    "çay": ["Tee"],
+    "çayê": ["Tee"],
+    "vedixwim": ["ich trinke"],
+    "av": ["Wasser"]
+  }
+}

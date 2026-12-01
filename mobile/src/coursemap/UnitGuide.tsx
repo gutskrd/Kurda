@@ -3,6 +3,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useModalSlide } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
+import type { LessonLang } from '@kurda/shared';
 import { MarkdownView } from '../grammar/MarkdownView';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -25,7 +26,7 @@ export function UnitGuide({ guide, onClose }: { guide: { title: string; skills: 
   const { t } = useI18n();
   const dir = useDirection();
   const slide = useModalSlide();
-  const [notes, setNotes] = useState<Record<string, { md: string } | { error: string }>>({});
+  const [notes, setNotes] = useState<Record<string, { md: string; lang?: LessonLang } | { error: string }>>({});
 
   useEffect(() => {
     if (!guide) return;
@@ -33,9 +34,9 @@ export function UnitGuide({ guide, onClose }: { guide: { title: string; skills: 
     for (const skill of guide.skills) {
       const have = notes[skill.skillId];
       if (have && 'md' in have) continue;
-      void client.get<{ grammarMd: string }>(`/skills/${encodeURIComponent(skill.skillId)}/grammar`).then((res) => {
+      void client.get<{ grammarMd: string; lessonLang?: LessonLang }>(`/skills/${encodeURIComponent(skill.skillId)}/grammar`).then((res) => {
         if (!live) return;
-        setNotes((n) => ({ ...n, [skill.skillId]: res.ok ? { md: res.data.grammarMd } : { error: describeError(res.error, t) } }));
+        setNotes((n) => ({ ...n, [skill.skillId]: res.ok ? { md: res.data.grammarMd, lang: res.data.lessonLang } : { error: describeError(res.error, t) } }));
       });
     }
     return () => {
@@ -66,7 +67,7 @@ export function UnitGuide({ guide, onClose }: { guide: { title: string; skills: 
                     ) : 'error' in note ? (
                       <Text style={[styles.error, dir.text, { color: colors.danger }]}>{note.error}</Text>
                     ) : (
-                      <MarkdownView source={note.md} />
+                      <MarkdownView source={note.md} lang={note.lang} />
                     )}
                   </View>
                 );

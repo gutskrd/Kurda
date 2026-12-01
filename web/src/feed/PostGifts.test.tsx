@@ -31,7 +31,7 @@ describe('the gifts on a post', () => {
     expect(older.container.querySelector('.fcard-gifts')).toBeNull();
   });
 
-  it('says how many and who gave them, and lists every giver on a press', async () => {
+  it('says how many and who gave them, and lists every giver on a press with how many each send gave', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) =>
@@ -39,8 +39,8 @@ describe('the gifts on a post', () => {
           ? jsonResponse(200, {
               gifts: gifts(),
               senders: [
-                { from: HAMO, sku: 'sticker-lale', itemName: 'Lale', assetUrl: null, at: '2026-11-20T10:00:00Z' },
-                { from: null, sku: 'sticker-lale', itemName: 'Lale', assetUrl: null, at: '2026-11-19T10:00:00Z' },
+                { from: HAMO, sku: 'sticker-lale', itemName: 'Lale', assetUrl: null, quantity: 4, at: '2026-11-20T10:00:00Z' },
+                { from: null, sku: 'sticker-lale', itemName: 'Lale', assetUrl: null, quantity: 1, at: '2026-11-19T10:00:00Z' },
               ],
             })
           : jsonResponse(200, {}),
@@ -50,8 +50,23 @@ describe('the gifts on a post', () => {
     expect(screen.getByText('Gifts from Hamo and 3 others')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Gifts from Hamo and 3 others, Gifts: 5' }));
     const sheet = await screen.findByRole('dialog', { name: 'Gifts on this post' });
-    expect(await within(sheet).findByText('Gift from Hamo')).toBeInTheDocument();
-    expect(within(sheet).getByText('Gift from a Hevalo member')).toBeInTheDocument();
+    const rows = await within(sheet).findAllByRole('listitem');
+    expect(rows.map((r) => r.textContent)).toEqual(['Gift from Hamo4 × Lale', 'Gift from a Hevalo member1 × Lale']);
+    // the gift's name stays marked as Kurmancî beside the reader's own words
+    expect(within(rows[0]!).getByText('Lale')).toHaveAttribute('lang', 'ku');
+  });
+
+  it('says one for each gift a server older than several at once lists', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(200, { gifts: gifts(), senders: [{ from: HAMO, sku: 'sticker-lale', itemName: 'Lale', assetUrl: null, at: '2026-11-20T10:00:00Z' }] }),
+      ),
+    );
+    renderApp(<PostGiftsRow item={post(gifts())} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Gifts from Hamo and 3 others, Gifts: 5' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Gifts on this post' });
+    expect(await within(sheet).findByRole('listitem')).toHaveTextContent('Gift from Hamo1 × Lale');
   });
 
   it.each([

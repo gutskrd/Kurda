@@ -3,10 +3,10 @@ import { PushService } from './service.js';
 import { StubPushProvider, type PushPlatform } from './provider.js';
 import type { DeviceToken, DeviceTokenService } from './tokens-service.js';
 
-function fakeTokens(devices: DeviceToken[]) {
+function fakeTokens(devices: DeviceToken[], locale: string | null = 'en', timeZone: string | null = 'UTC') {
   const prune = vi.fn(async (_tokens: readonly string[]) => _tokens.length);
   const svc = {
-    forUser: async () => devices,
+    recipient: async () => ({ devices, locale, timeZone }),
     prune,
   } as unknown as DeviceTokenService;
   return { svc, prune };
@@ -36,6 +36,26 @@ describe('PushService.deliver', () => {
     await new PushService(svc, provider).deliver('u1', { category: 'events', title: 't', body: 'b' });
     expect(provider.sent[0]!.data).toEqual({ kind: 'badge', day: '2026-10-21', category: 'progress' });
     expect(provider.sent[1]!.data).toEqual({ category: 'events' });
+  });
+
+  it('words the push in the reader’s language, English for one it does not speak, and keeps a kind it has no words for as written', async () => {
+    const notice = {
+      category: 'friends' as const,
+      title: 'Removed from a group',
+      body: 'You were removed from Pirtûkxane. An admin can add you again.',
+      data: { kind: 'group_removed', groupId: 'g1', groupName: 'Pirtûkxane' },
+    };
+    const deliver = async (locale: string | null, n: Parameters<PushService['deliver']>[1] = notice) => {
+      const provider = new StubPushProvider();
+      await new PushService(fakeTokens([dev('a1')], locale).svc, provider).deliver('u1', n);
+      return provider.sent[0]!;
+    };
+    expect(await deliver('de')).toMatchObject({ title: 'Aus einer Gruppe entfernt', body: 'Du wurdest aus Pirtûkxane entfernt. Ein Admin kann dich wieder hinzufügen.' });
+    expect((await deliver('de')).data).toEqual({ ...notice.data, category: 'friends' });
+    expect(await deliver('sv')).toMatchObject({ title: notice.title, body: notice.body });
+    expect(await deliver(null)).toMatchObject({ title: notice.title, body: notice.body });
+    expect(await deliver('de', { category: 'letters', title: 'Ein Vogel ist an deinem Fenster', body: 'Azad hat dir einen Brief geschrieben.', data: { kind: 'letter' } }))
+      .toMatchObject({ title: 'Ein Vogel ist an deinem Fenster', body: 'Azad hat dir einen Brief geschrieben.' });
   });
 
   it('lets a streak reminder lapse within hours, and leaves other news to the service default', async () => {

@@ -142,13 +142,13 @@ describe('StoryReaderScreen', () => {
     expect(screen.queryByText(/\bA1\b/)).toBeNull();
     expect(await screen.findByText('Everyday life')).toBeTruthy();
     expect(screen.getByText('40 words')).toBeTruthy();
-    expect(screen.getByText('Partly narrated')).toBeTruthy();
+    expect(screen.getByText('Partly read aloud')).toBeTruthy();
     expect(screen.getByText('Dayik nan dipêje.')).toBeTruthy();
     expect(screen.getByText('By Hevalo · Written for learners')).toBeTruthy();
     expect(screen.getByText('Source: Written for Hevalo')).toBeTruthy();
     // Told in one variety only: it is listed among the facts, and there is no switch.
     expect(screen.getByText('Kurmancî')).toBeTruthy();
-    expect(screen.queryByRole('radiogroup', { name: 'Variety' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Dialect' })).toBeNull();
     // The check waits for the story to be read.
     expect(screen.getByText('Finish the story first.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start the check' }).getAttribute('aria-disabled')).toBe('true');
@@ -350,7 +350,7 @@ describe('StoryReaderScreen', () => {
     };
     const both = (extra: Parameters<typeof fakeClient>[0] = {}) => routes({ 'GET /stories/nani-germ': ok(SORANI), ...extra }, KURMANCI);
     const chosen = () =>
-      within(screen.getByRole('radiogroup', { name: 'Variety' }))
+      within(screen.getByRole('radiogroup', { name: 'Dialect' }))
         .getAllByRole('radio')
         .filter((r) => r.getAttribute('aria-checked') === 'true')
         .map((r) => r.getAttribute('aria-label'));
@@ -362,7 +362,7 @@ describe('StoryReaderScreen', () => {
       testAuth.client = both();
       renderWithProviders(<StoryReaderScreen slug="nane-germ" onExit={() => undefined} />);
       await screen.findByRole('heading', { name: 'Nanê Germ' });
-      const sides = within(screen.getByRole('radiogroup', { name: 'Variety' })).getAllByRole('radio');
+      const sides = within(screen.getByRole('radiogroup', { name: 'Dialect' })).getAllByRole('radio');
       expect(sides.map((r) => r.getAttribute('aria-label'))).toEqual(['Kurmancî', 'Soranî']);
       expect(chosen()).toEqual(['Kurmancî']);
       // The switch says which Kurdish this is, so no pill repeats it and no link offers the other telling.

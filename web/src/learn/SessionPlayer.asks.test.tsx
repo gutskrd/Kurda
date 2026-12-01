@@ -216,10 +216,12 @@ describe('a reply, and the Kurdish for an English line', () => {
         options: ['Ez baş im.', 'Tu baş im.', 'Ez baş me.'],
       },
     ]);
-    expect(await headline()).toHaveTextContent('Select the correct translation');
+    expect(await headline()).toHaveTextContent('Choose the right translation');
     expect(line()).toHaveTextContent(/^I am well\.$/);
     expect(line()).toHaveClass('is-english');
-    expect(line()).not.toHaveAttribute('lang');
+    // marked as the lesson language, English when the server names none
+    expect(line()).toHaveAttribute('lang', 'en');
+    expect(line()).toHaveAttribute('dir', 'ltr');
     expect(within(bubble()).queryByRole('button', { name: 'Listen' })).toBeNull();
     expect(screen.getByText('Ez baş im.')).toHaveAttribute('lang', 'ku');
   });

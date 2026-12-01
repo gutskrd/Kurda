@@ -837,7 +837,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
       },
       {
         key: 'keyboardGuide.android.kurmanci',
-        en: 'Search for "Kurdish", choose {0}, pick a layout and tap {1}.',
+        en: 'Search for “Kurdish”, choose {0}, pick a layout and tap {1}.',
         ui: ['Kurdish (Latin)', 'Done'],
       },
       {
@@ -859,7 +859,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
       },
       {
         key: 'keyboardGuide.android.sorani',
-        en: 'Search for "Kurdish", choose the one that ends in {0}, pick a layout and tap {1}.',
+        en: 'Search for “Kurdish”, choose the one that ends in {0}, pick a layout and tap {1}.',
         ui: ['Arabic', 'Done'],
       },
       {
@@ -877,7 +877,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
       },
       {
         key: 'keyboardGuide.ios.addKurmanci',
-        en: 'Tap {0}, search for "Kurdish" and choose {1}.',
+        en: 'Tap {0}, search for “Kurdish” and choose {1}.',
         ui: ['Add New Keyboard', 'Kurdish (Latin)'],
       },
       {
@@ -916,7 +916,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
       },
       {
         key: 'keyboardGuide.windows.addKurmanci',
-        en: 'Choose {0}, search for "Kurdish" and add {1}. ({2} is Soranî, not Kurmancî.)',
+        en: 'Choose {0}, search for “Kurdish” and add {1}. ({2} is Soranî, not Kurmancî.)',
         ui: ['Add a language', 'Kurdish (Latin)', 'Central Kurdish'],
       },
       {
@@ -954,7 +954,7 @@ export const KEYBOARD_GUIDES: Record<KeyboardPlatform, KeyboardGuide> = {
       },
       {
         key: 'keyboardGuide.mac.kurmanci',
-        en: 'Click {0}, search for "Kurdish" and add {1}. Not there? Add {2} instead.',
+        en: 'Click {0}, search for “Kurdish” and add {1}. Not there? Add {2} instead.',
         ui: ['+', 'Kurdish (Latin)', 'ABC – Extended'],
       },
       {

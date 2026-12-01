@@ -121,7 +121,7 @@ describe('the test that jumps ahead', { timeout: 15_000 }, () => {
     const onPath = vi.fn();
     open({ onPath });
     expect(await screen.findByRole('heading', { name: 'No more tries today' })).toBeTruthy();
-    expect(screen.getByText('Each chapter’s test can be tried 3 times a day. Keep learning, or try again tomorrow.')).toBeTruthy();
+    expect(screen.getByText('You can try each chapter’s test 3 times a day. Keep learning, or try again tomorrow.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Keep learning' }));
     expect(onPath).toHaveBeenCalled();
   });

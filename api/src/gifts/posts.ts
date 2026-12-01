@@ -113,14 +113,14 @@ export async function postGiftsFor(db: Executor, posts: readonly PostRef[], view
 const SENDERS_LIMIT = 100;
 
 /**
- * Every gift on a post, newest first, for someone who can read the post, each with its sender as the reader may see
- * them (`giftSenderShownSql`): a sender who is blocked, closed or not someone the reader may see is "a Hevalo member",
- * so a minor who gave a friend a gift is never a name a stranger can collect.
+ * Every gift on a post, newest first, for someone who can read the post, each with how many of it that send gave and
+ * its sender as the reader may see them (`giftSenderShownSql`): a sender who is blocked, closed or not someone the
+ * reader may see is "a Hevalo member", so a minor who gave a friend a gift is never a name a stranger can collect.
  */
 export async function postGiftSenders(db: Executor, post: PostRef, viewer: string | null, publicUrl: PublicUrl): Promise<PostGiftSender[]> {
-  const res = await db.query<SenderRow & { sku: string; name: string; category: string; asset_key: string | null; created_at: Date }>(
+  const res = await db.query<SenderRow & { sku: string; name: string; category: string; asset_key: string | null; quantity: number; created_at: Date }>(
     `SELECT ${SENDER_COLUMNS}, COALESCE(${giftSenderShownSql('s', '$3::uuid')}, false) AS sender_shown,
-            g.sku, i.name, i.category, i.asset_key, g.created_at
+            g.sku, i.name, i.category, i.asset_key, g.quantity, g.created_at
        FROM gifts g
        LEFT JOIN users s ON s.id = g.from_user_id
        JOIN shop_items i ON i.sku = g.sku
@@ -134,6 +134,7 @@ export async function postGiftSenders(db: Executor, post: PostRef, viewer: strin
     sku: r.sku,
     itemName: r.name,
     assetUrl: cosmeticAssetUrl(r.category, r.asset_key, publicUrl, r.sku),
+    quantity: r.quantity,
     at: new Date(r.created_at).toISOString(),
   }));
 }

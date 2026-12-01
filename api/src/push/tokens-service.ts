@@ -7,6 +7,13 @@ export interface DeviceToken {
   platform: PushPlatform;
 }
 
+/** Whom a push goes to: their phones, and the language and time zone its words are written in. */
+export interface PushRecipient {
+  devices: DeviceToken[];
+  locale: string | null;
+  timeZone: string | null;
+}
+
 /**
  * The shape of an Expo push token: `ExponentPushToken[…]`, or `ExpoPushToken[…]` from newer SDKs, around a short run
  * of base64 characters. Anything else is refused at the door rather than stored for Expo to reject.
@@ -74,15 +81,22 @@ export class DeviceTokenService {
    * no session are never sent to.
    */
   async forUser(userId: string): Promise<DeviceToken[]> {
-    const res = await this.pool.query<{ token: string; platform: PushPlatform }>(
-      `SELECT d.token, d.platform FROM device_tokens d
-        WHERE d.user_id = $1
+    return (await this.recipient(userId)).devices;
+  }
+
+  /** `forUser` with the account's language and time zone, in the same query, so delivery reads nothing more per push. */
+  async recipient(userId: string): Promise<PushRecipient> {
+    const res = await this.pool.query<{ locale: string; timezone: string; token: string | null; platform: PushPlatform | null }>(
+      `SELECT u.locale, u.timezone, d.token, d.platform FROM users u
+         LEFT JOIN device_tokens d ON d.user_id = u.id
           AND EXISTS (SELECT 1 FROM refresh_tokens rt
                        WHERE rt.family_id = d.family_id AND rt.user_id = d.user_id AND rt.revoked_at IS NULL AND rt.expires_at > now())
+        WHERE u.id = $1
         ORDER BY d.last_seen_at DESC`,
       [userId],
     );
-    return res.rows;
+    const devices = res.rows.flatMap((r) => (r.token !== null && r.platform !== null ? [{ token: r.token, platform: r.platform }] : []));
+    return { devices, locale: res.rows[0]?.locale ?? null, timeZone: res.rows[0]?.timezone ?? null };
   }
 
   /** Delete rejected tokens (invalid-token pruning). Returns rows removed. */

@@ -103,6 +103,26 @@ describe('a gift arriving', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/app/messages?to=u-rojda&name=rojda&gift=g9');
     expect(screen.queryByText('rojda sent you a gift')).not.toBeInTheDocument();
   });
+
+  it('says how many came when it is several of one gift, and still not what', async () => {
+    const rt = mount(<GiftArrivals />, '/app/games', async (url) => (await me(url)) ?? jsonResponse(200, {}));
+    const arrival = {
+      room: 'user:me',
+      event: {
+        type: 'gift_received',
+        giftId: 'g10',
+        batchId: 'b2',
+        from: { name: 'rojda', avatarUrl: null },
+        card: card({ myGiftId: 'g10', quantity: 3 }),
+        chat: { kind: 'dm', userId: 'u-rojda' },
+      },
+    };
+    await waitFor(() => {
+      rt.emit(arrival);
+      expect(screen.getByText('rojda sent you 3 gifts')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Sunset over Amed/)).toBeNull();
+  });
 });
 
 describe('gifts in a direct thread', () => {
@@ -129,7 +149,7 @@ describe('gifts in a direct thread', () => {
       },
     );
 
-    expect(await screen.findByText('You sent Sunset over Amed')).toBeInTheDocument();
+    expect(await screen.findByText('You sent 1 × Sunset over Amed')).toBeInTheDocument();
     expect(screen.getByText('Not opened yet')).toBeInTheDocument();
     // The composer has a gift button.
     expect(screen.getByRole('button', { name: 'Send a gift' })).toBeInTheDocument();
@@ -241,7 +261,7 @@ describe('gifts in a group thread', () => {
     await userEvent.click(await screen.findByLabelText('Select all'));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Send gift' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send 1 × Gul' }));
 
     const note = 'Sent to rojda. You’ve reached today’s gift limit for dilan.';
     // Above the composer, and announced once by the thread's announcer.

@@ -152,7 +152,8 @@ already through it.
   > never lead to the App Store, and the store's rating prompt is the system's.
   >
   > Sign in with Apple is offered wherever Google is.
-  > Nothing is sold: Zêr cannot be bought, and only Hevalo+ members earn it by learning.
+  > Zêr packs and Hevalo+ are sold only to accounts of 18 or over, through the App Store (see the In-App Purchase
+  > notes in children-and-selling.md).
   > The app has no advertising and no third-party analytics.
 
   Do not say that pictures are scanned automatically unless a scanner has been
@@ -182,7 +183,9 @@ TestFlight build (section 6).
       build has `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and
       `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Without them the Google button is
       hidden, which is allowed, but it should be a choice.
-- [ ] `IAP_PURCHASES_OFF=true` for as long as nothing is sold.
+- [ ] Store purchases: `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_PRIVATE_KEY`, `GOOGLE_PLAY_SERVICE_ACCOUNT`,
+      `IAP_NOTIFICATION_TOKEN` and `IAP_SANDBOX_ACCOUNTS` set, then `IAP_PURCHASES_OFF=false`
+      ([`children-and-selling.md`](children-and-selling.md)). With it `true`, the app shows no checkout.
 - [x] The evidence bucket (`S3_EVIDENCE_BUCKET`) is writable, so data exports
       and report evidence are kept off the public bucket. Done: the server's
       start-up log says "private storage ready".
@@ -304,13 +307,13 @@ npx eas-cli build --platform android --profile production
 npx eas-cli submit --platform android --profile production
 ```
 
-## Selling (Hevalo+ and Zêr), when it is turned on
+## Selling (Hevalo+ and Zêr)
 
-Nothing is sold in 1.0.0, and the privacy page says so. The phone shows no
-avatar, crown or line that only Hevalo+ unlocks to anybody who is not a
-member, because nothing in the app sells it. When purchases are added they go
-through the store's own purchase sheet only (Guideline 3.1.1), and these are
-created in App Store Connect first:
+Nothing was sold in 1.0.0. The checkout came in a later build: purchases go
+through the store's own purchase sheet only (Guideline 3.1.1), only to known
+adults, and the server opens the checkout only once the store credentials are
+set and `IAP_PURCHASES_OFF` is off. These are created in App Store Connect
+first:
 
 | Product | Type | Reference id | Price |
 |---|---|---|---|
@@ -331,8 +334,8 @@ website already shows what it is worth, "≈ €3" for 300 Zêr and "≈ €2.50
 known on the phone it is said in the reader's store currency instead. Only
 Hevalo+ members earn Zêr; anyone can buy it.
 
-The paywall must show the price, the period, that it renews until cancelled,
-the introductory price and what follows it, and links to the Terms and the
-Privacy Policy; it needs a Restore Purchases button; and Settings needs a
-"Manage subscription" link to the store's own page. The privacy page's
-"Nothing in Hevalo is sold for real money" changes on the same day.
+The paywall (the Hevalo+ page) shows the price, the period, that it renews
+until cancelled, the introductory price and what follows it, and links to the
+Terms and the Privacy Policy, with Restore Purchases under them; a member finds
+"Manage subscription", to the store's own page, there and from Settings →
+Account → Hevalo+. The privacy page's payments section says how paying works.

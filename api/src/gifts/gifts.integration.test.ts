@@ -1353,8 +1353,10 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       expect(await zer(friend)).toBe(10_000 - sticker.price);
       expect(await owns(author, sticker.sku)).toMatchObject({ quantity: 1 });
       expect(pushedTo(author.id, 'post_gift')[0]).toMatchObject({ postType: 'library', postId, sku: sticker.sku });
-      const note = await pool.query(`SELECT data FROM notifications WHERE user_id = $1 AND data->>'kind' = 'post_gift'`, [author.id]);
+      const note = await pool.query(`SELECT body, data FROM notifications WHERE user_id = $1 AND data->>'kind' = 'post_gift'`, [author.id]);
       expect(note.rows[0]!.data).toMatchObject({ postId, sku: sticker.sku, fromUserId: friend.id });
+      // the English line says the amount, one included
+      expect(note.rows[0]!.body).toMatch(/ gave your post 1 × Gul\.$/);
       const { lo, hi } = canonicalPair(friend.id, author.id);
       expect((await pool.query(`SELECT 1 FROM dm_messages WHERE user_lo = $1 AND user_hi = $2`, [lo, hi])).rowCount).toBe(0);
       // the notice names the author's own gift, which opens on the post as any gift does
@@ -1387,6 +1389,8 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       const list = (await call('GET', `/gifts/posts/library/${postId}`, stranger)).json();
       expect(list.gifts.count).toBe(3);
       expect(list.senders).toHaveLength(3);
+      // each send says how many it gave, one included
+      expect(list.senders.map((s: { quantity: number }) => s.quantity)).toEqual([1, 1, 1]);
       // a minor who gave is not a name a stranger can read: "a Hevalo member"
       const teenGift = list.senders.find((s: { sku: string }) => s.sku === QEHWE);
       expect(teenGift.from).toBeNull();
@@ -1396,6 +1400,15 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       const blocked = (await call('GET', `/gifts/posts/library/${postId}`, author)).json();
       expect(blocked.senders.find((s: { sku: string }) => s.sku === GUL).from).toBeNull();
       await pool.query(`DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2`, [author.id, friend.id]);
+    });
+
+    it('lists how many of a gift each send onto the post gave', async () => {
+      const res = await giftPost(stranger, CAY, { quantity: 4 });
+      expect(res.statusCode, res.body).toBe(200);
+      const list = (await call('GET', `/gifts/posts/library/${postId}`, stranger)).json();
+      expect(list.gifts.count).toBe(7);
+      expect(list.senders[0]).toMatchObject({ sku: CAY, quantity: 4, from: { userId: stranger.id } });
+      expect(list.senders.slice(1).map((s: { quantity: number }) => s.quantity)).toEqual([1, 1, 1]);
     });
 
     it('says before anything is picked when a gift cannot go yet', async () => {
@@ -1489,6 +1502,8 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       const rows = await pool.query(`SELECT quantity, price FROM gifts WHERE from_user_id = $1`, [ava.id]);
       expect(rows.rows).toEqual([{ quantity: 5, price: PRICE[GUL] }]);
       expect((await owns(bo, GUL))?.quantity).toBe(5);
+      // the friend's list of gifts given to them says how many came
+      expect((await call('GET', '/me/gifts', bo)).json().gifts).toEqual([expect.objectContaining({ sku: GUL, quantity: 5 })]);
       // the card says how many, for both of them and live to the friend
       const card = (await call('GET', `/chat/${bo.id}/messages`, ava)).json().messages.find((m: { kind: string }) => m.kind === 'gift').gift;
       expect(card.quantity).toBe(5);

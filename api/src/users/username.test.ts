@@ -10,7 +10,7 @@ describe('validateUsername', () => {
     expect(validateUsername('  Hamo.Ali ')).toEqual({ ok: true, value: 'hamo.ali' });
     expect(validateUsername('ŞÊRÎN_99')).toEqual({ ok: true, value: 'şêrîn_99' });
     expect(validateUsername(`s${E_CIRC_DECOMPOSED}rzan`)).toEqual({ ok: true, value: 'sêrzan' });
-    expect(validateUsername('İbrahîm')).toEqual({ ok: true, value: 'ibrahîm' });
+    expect(validateUsername('İzmîr')).toEqual({ ok: true, value: 'izmîr' });
   });
 
   it('refuses what the shared rule refuses, for the same reason', () => {

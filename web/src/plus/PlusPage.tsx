@@ -14,6 +14,7 @@ import {
   type PlusPlanId,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { isKnownAdult } from '../gifts/nudges';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { useDarkPage } from '../theme/useDarkPage';
 import { CloseButton } from '../components/CloseButton';
@@ -29,7 +30,7 @@ const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
 /**
  * The Hevalo+ page: the deer under a warm sky, what members get today, the three plans with the price each one bills
  * standing largest, and the gold button with the renewal terms, restore and the legal links beneath it. The website
- * sells nothing, so the button says where Hevalo+ is bought. A child's profile never sees it.
+ * sells nothing, so the button says where Hevalo+ is bought. Nobody signed in who is not known to be an adult sees it.
  */
 export function PlusPage(): React.JSX.Element {
   const t = useT();
@@ -47,7 +48,8 @@ export function PlusPage(): React.JSX.Element {
     }),
     [dark],
   );
-  if (user?.kind === 'child') return <Navigate to="/app/learn" replace />;
+  // a signed-in account that is not known to be an adult is never shown Hevalo+, as in the phone app
+  if (user && (user.kind === 'child' || !isKnownAdult(user))) return <Navigate to="/app/learn" replace />;
 
   const price = (cents: number): string => formatEuros(cents, locale);
   const perks: { icon: React.JSX.Element; text: string }[] = [

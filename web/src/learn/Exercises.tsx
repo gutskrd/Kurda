@@ -20,7 +20,7 @@ import { onPlaying, play } from '../lib/sound';
 import { playLessonSound } from '../lib/sounds';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { useT } from '../i18n/I18nProvider';
-import { kurdishText } from './map';
+import { kurdishText, meaningText } from './map';
 import { PlayButton } from './PlayButton';
 import { askHeadline, lineIsEnglish, lineTokens } from './asks';
 import { Bubble, LinePlay, LineWords, PromptWords, SoundBubble, type GapFill } from './Bubble';
@@ -87,11 +87,16 @@ export function Prompt({ text }: { text: string | undefined }): React.JSX.Elemen
  */
 const BUBBLE_STAGE = { phone: 196, short: 170, share: 0.36 } as const;
 
-/** Whoever says an exercise's recordings, on a stage with room beside them for what they say; with nobody, the words stand alone. */
-function Scene({ exercise, feedback, children }: { exercise: DeliveredExercise; feedback: Feedback | null; children: React.ReactNode }): React.JSX.Element {
+/** The height of a stage with an exercise's answer under it (`BUBBLE_STAGE`). */
+function useCardStage(): number {
   const phone = useMediaQuery('(max-width: 480px)');
   const short = useMediaQuery('(max-height: 700px)');
-  const height = short ? BUBBLE_STAGE.short : phone ? BUBBLE_STAGE.phone : STAGE.card;
+  return short ? BUBBLE_STAGE.short : phone ? BUBBLE_STAGE.phone : STAGE.card;
+}
+
+/** Whoever says an exercise's recordings, on a stage with room beside them for what they say; with nobody, the words stand alone. */
+function Scene({ exercise, feedback, children }: { exercise: DeliveredExercise; feedback: Feedback | null; children: React.ReactNode }): React.JSX.Element {
+  const height = useCardStage();
   return (
     <ExerciseVoice clips={exerciseClips(exercise)} verdict={verdictOf(feedback)} height={height} share={BUBBLE_STAGE.share}>
       {children}
@@ -111,26 +116,30 @@ function Said({ exercise }: { exercise: DeliveredExercise }): React.JSX.Element 
   return (
     <Bubble>
       {exercise.modelAudioUrl && <PlayButton src={exercise.modelAudioUrl} label={t('lesson.hear')} round />}
-      <PromptWords text={exercise.prompt} tokens={exercise.promptTokens} />
+      <PromptWords text={exercise.prompt} tokens={exercise.promptTokens} meaning={meaningText(exercise.meaningLang)} />
     </Bubble>
   );
 }
 
 /**
- * A few words of context under the bubble, where the line alone could be read two ways ("to two people"); when they name
- * a thing Hevalo has a drawing of ("a bowl of milk"), the drawing stands there instead, named for screen readers.
+ * A few words of context under the bubble, where the line alone could be read two ways ("to two people"), in the lesson
+ * language (`lang`, the item's `meaningLang`); when they name a thing Hevalo has a drawing of ("a bowl of milk"), the
+ * drawing stands there instead, named for screen readers.
  */
-export function Cue({ text, picture }: { text: string | undefined; picture?: string }): React.JSX.Element | null {
+export function Cue({ text, picture, lang }: { text: string | undefined; picture?: string; lang?: DeliveredExercise['meaningLang'] }): React.JSX.Element | null {
+  const mark = meaningText(lang);
   if (picture && isWordPicture(picture))
     return (
       <figure className="lesson-cue-picture">
         <PictureArt id={picture} />
-        <figcaption className="sr-only">{text ?? pictureName(picture)}</figcaption>
+        <figcaption className="sr-only" lang={text ? mark.lang : undefined}>
+          {text ?? pictureName(picture)}
+        </figcaption>
       </figure>
     );
   if (!text) return null;
   return (
-    <p className="lesson-cue" dir="auto">
+    <p className="lesson-cue" lang={mark.lang} dir={mark.dir}>
       {text}
     </p>
   );
@@ -145,16 +154,16 @@ function AskedLine({ exercise, dialect, gap }: { exercise: DeliveredExercise; di
   const { lang, dir } = kurdishText(dialect);
   const line = exercise.prompt ?? '';
   const tokens = useMemo(() => lineTokens(line, exercise.promptTokens, exercise.newWords), [line, exercise.promptTokens, exercise.newWords]);
-  if (!line) return <Cue text={exercise.cue} picture={exercise.cuePicture} />;
+  if (!line) return <Cue text={exercise.cue} picture={exercise.cuePicture} lang={exercise.meaningLang} />;
   const english = lineIsEnglish(exercise);
   const model = english ? undefined : exercise.modelAudioUrl;
   return (
     <>
       <Bubble className={`is-line${exercise.ask === 'picture' ? ' is-word' : ''}`}>
         {model && <LinePlay src={model} auto />}
-        <LineWords tokens={tokens} english={english} lang={lang} dir={dir} big={exercise.ask === 'picture'} gap={gap} />
+        <LineWords tokens={tokens} english={english} lang={lang} dir={dir} meaning={meaningText(exercise.meaningLang)} big={exercise.ask === 'picture'} gap={gap} />
       </Bubble>
-      <Cue text={exercise.cue} picture={exercise.cuePicture} />
+      <Cue text={exercise.cue} picture={exercise.cuePicture} lang={exercise.meaningLang} />
     </>
   );
 }
@@ -232,6 +241,8 @@ export function Choices({
   const options = exercise.options ?? [];
   const [chosen, setChosen] = useState<number | null>(null);
   const kurdish = kurdishText(dialect);
+  // what a "what does this mean" item offers is in the lesson language; other options may be either, and read their own way
+  const meaning = exercise.ask === 'meaning' ? meaningText(exercise.meaningLang) : null;
 
   useEffect(() => onReady(chosen !== null), [chosen, onReady]);
   useEffect(() => onChosen?.(chosen), [chosen, onChosen]);
@@ -342,7 +353,7 @@ export function Choices({
                     {option}
                   </span>
                 ) : (
-                  <span className="lesson-option-text" dir="auto">
+                  <span className="lesson-option-text" lang={meaning?.lang} dir={meaning?.dir ?? 'auto'}>
                     {option}
                   </span>
                 )}
@@ -387,6 +398,8 @@ export function TypedExercise({ exercise, dialect, locked, busy, feedback, formI
   const [mode, setMode] = useAnswerMode(exercise.bank);
   const [written, setWritten] = useState('');
   const writing = exercise.type === 'writing';
+  // a to-English item is answered in the lesson language, whichever it is
+  const inMeaning = exercise.ask === 'to-english';
   const headline = askHeadline(exercise, t, { tiles: mode === 'tiles', dialect });
   const missing = exercise.ask === 'missing';
   const word = written.trim();
@@ -405,8 +418,9 @@ export function TypedExercise({ exercise, dialect, locked, busy, feedback, formI
         mode={mode}
         onMode={setMode}
         formId={formId}
-        label={writing ? t('lesson.write.label') : t('lesson.translate.label')}
+        label={writing ? t('lesson.write.label') : inMeaning ? t('lesson.translate.labelMeaning') : t('lesson.translate.label')}
         dialect={dialect}
+        answerIn={inMeaning ? meaningText(exercise.meaningLang) : undefined}
         locked={locked}
         busy={busy}
         verdict={verdictOf(feedback)}
@@ -455,7 +469,7 @@ export function Listening({ exercise, dialect, locked, busy, feedback, formId, o
       <Ask focus={false}>{mode === 'tiles' ? t('lesson.listen.askTiles') : t('lesson.listen.ask')}</Ask>
       <Scene exercise={exercise} feedback={feedback}>
         <SoundBubble src={src} label={played ? t('lesson.listen.again') : t('lesson.listen.play')} />
-        <Cue text={exercise.cue} />
+        <Cue text={exercise.cue} lang={exercise.meaningLang} />
       </Scene>
       {exercise.prompt && (
         <p className="lesson-hint" dir="auto">
@@ -512,15 +526,23 @@ function useCardKeys(off: boolean, lefts: readonly string[], rights: readonly st
   }, [off, lefts, rights]);
 }
 
-/** A card's words: a Kurdish card marked as Kurdish, a meaning in whatever it is written in. */
-function CardText({ side, text, dialect }: { side: 'left' | 'right'; text: string; dialect: string | null | undefined }): React.JSX.Element {
-  const { lang, dir } = kurdishText(dialect);
-  return side === 'left' ? (
+/** A card's words: a Kurdish card marked as Kurdish, a meaning as the lesson language (`meaningLang`). */
+function CardText({
+  side,
+  text,
+  dialect,
+  meaningLang,
+}: {
+  side: 'left' | 'right';
+  text: string;
+  dialect: string | null | undefined;
+  meaningLang: DeliveredExercise['meaningLang'];
+}): React.JSX.Element {
+  const { lang, dir } = side === 'left' ? kurdishText(dialect) : meaningText(meaningLang);
+  return (
     <span lang={lang} dir={dir}>
       {text}
     </span>
-  ) : (
-    <span dir="auto">{text}</span>
   );
 }
 
@@ -530,6 +552,7 @@ function CardText({ side, text, dialect }: { side: 'left' | 'right'; text: strin
  */
 function FreeMatch({ exercise, dialect, locked, busy, feedback, formId, onReady, onAnswer }: ExerciseProps): React.JSX.Element {
   const t = useT();
+  const stage = useCardStage();
   const lefts = exercise.lefts ?? [];
   const rights = exercise.rights ?? [];
   const [state, setState] = useState(emptyMatch);
@@ -564,7 +587,7 @@ function FreeMatch({ exercise, dialect, locked, busy, feedback, formId, onReady,
         disabled={locked || busy}
         onClick={() => tap(side, text)}
       >
-        <CardText side={side} text={text} dialect={dialect} />
+        <CardText side={side} text={text} dialect={dialect} meaningLang={exercise.meaningLang} />
         {n >= 0 && (
           <span className="lesson-card-pair" aria-hidden="true">
             {n + 1}
@@ -578,7 +601,8 @@ function FreeMatch({ exercise, dialect, locked, busy, feedback, formId, onReady,
   return (
     <div className="lesson-exercise">
       <Ask focus>{t('lesson.match.ask')}</Ask>
-      <ExerciseVoice clips={exerciseClips(exercise)} verdict={verdictOf(feedback)}>
+      {/* a card tall, so every pair fits under it on a phone */}
+      <ExerciseVoice clips={exerciseClips(exercise)} verdict={verdictOf(feedback)} height={stage}>
         <p className="lesson-hint">{t('lesson.match.how')}</p>
       </ExerciseVoice>
       <form
@@ -689,7 +713,7 @@ function LiveMatch({
         disabled={off || !!made}
         onClick={() => tap(side, text)}
       >
-        <CardText side={side} text={text} dialect={dialect} />
+        <CardText side={side} text={text} dialect={dialect} meaningLang={exercise.meaningLang} />
         {/* A mark as well as a colour: a sparkle for a pair found, a cross for one that is not. */}
         {lit && (
           <span className={`tile-mark is-${lit}`} aria-hidden="true">

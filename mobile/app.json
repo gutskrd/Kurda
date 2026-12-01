@@ -229,6 +229,7 @@
       "bundler": "metro"
     },
     "plugins": [
+      "expo-iap",
       [
         "expo-secure-store",
         {

@@ -6,7 +6,7 @@
  *
  * The chapter wears its hue throughout, and the corner apple loses a bite every few pages until only the core is left.
  */
-import { BOOK_APPLE_BITES, BOOK_BACKDROP, WORD_PICTURES, bookBackdropSvg, parseMarkdown, type BookPose, type BookSetting, type CharacterId, type HueSteps, type Span as MarkSpan } from '@kurda/shared';
+import { BOOK_APPLE_BITES, BOOK_BACKDROP, WORD_PICTURES, bookBackdropSvg, parseMarkdown, parseTip, type BookPose, type BookSetting, type CharacterId, type HueSteps, type Span as MarkSpan } from '@kurda/shared';
 import { keepList, paginate } from './flow.js';
 import { T, castArt, display, displayItalic, drawPicture, drawStamp, footOf, heavy, hueOf, label, runSheets, STAMP, type Block, type Filler, type Places, type Sheet } from './page.js';
 import { PANEL, chapterEmblem, chapterHue, lessonScene, pictureForWord, sceneFor, sceneLayout, tellBeat, type BookPicture } from './pictures.js';
@@ -154,19 +154,28 @@ function noteSpans(spans: readonly MarkSpan[]): Span[] {
 
 /**
  * A part's grammar as a margin card with the hue's bar down its side. Set a paragraph at a time so a long note can
- * break across pages (never leaving a paragraph alone), each piece drawing its own stretch of the card.
+ * break across pages (never leaving a paragraph alone), each piece drawing its own stretch of the card. A tip told by
+ * the characters is set a card at a time: a character's line with its examples under it.
  */
 function grammarNote(press: Press, c: BookChapter, p: BookPart): Block[] {
   if (p.grammarMd.trim() === '') return [];
   const hue = hueOf(c);
   const inner = TEXT.w - 26;
-  const rows: Array<{ lines: Line[]; bullet: boolean; height: number }> = [];
+  const tip = parseTip(p.grammarMd) !== null;
+  const rows: Array<{ pieces: Array<{ lines: Line[]; bullet: boolean; height: number }>; height: number }> = [];
   for (const block of parseMarkdown(p.grammarMd)) {
     const items = block.type === 'bullets' ? block.items : block.type === 'paragraph' || block.type === 'heading' ? [block.spans] : [[{ text: block.text }]];
-    for (const spans of items) {
-      const bullet = block.type === 'bullets';
+    const bullet = block.type === 'bullets';
+    const pieces = items.map((spans) => {
       const para = press.para(noteSpans(spans), inner - (bullet ? 10 : 0), T.note);
-      rows.push({ lines: para.lines, bullet, height: para.height + 3 });
+      return { lines: para.lines, bullet, height: para.height + 3 };
+    });
+    const card = rows[rows.length - 1];
+    if (tip && bullet && card) {
+      card.pieces.push(...pieces);
+      card.height += pieces.reduce((h, piece) => h + piece.height, 0);
+    } else {
+      for (const piece of pieces) rows.push({ pieces: [piece], height: piece.height });
     }
   }
   const blocks: Block[] = rows.map((row, i) => {
@@ -186,8 +195,12 @@ function grammarNote(press: Press, c: BookChapter, p: BookPart): Block[] {
           press.box(TEXT.x, y - top, 4, height + top + bottom, 2, hue.base);
         });
         if (first) press.line('GRAMMAR', TEXT.x + 14, y + 7, label(hue.deep));
-        if (row.bullet) press.disc(TEXT.x + 17, y + head + T.note.lead / 2, 1.5, hue.base);
-        press.set(row.lines, TEXT.x + 14 + (row.bullet ? 10 : 0), y + head, T.note);
+        let at = y + head;
+        for (const piece of row.pieces) {
+          if (piece.bullet) press.disc(TEXT.x + 17, at + T.note.lead / 2, 1.5, hue.base);
+          press.set(piece.lines, TEXT.x + 14 + (piece.bullet ? 10 : 0), at, T.note);
+          at += piece.height;
+        }
       },
     };
   });

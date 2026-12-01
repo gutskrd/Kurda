@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable } from '../theme/Pressable';
 import {
@@ -12,6 +12,7 @@ import {
   giftLockFor,
   giftMeaning,
   giftShelves,
+  typedGiftQuantity,
   type BagEntry,
   type GiftCatalogItem,
   type GiftChatRef,
@@ -42,6 +43,7 @@ import { giftCatalog, newGiftKey, sendGift, type GiftCatalog, type PostTarget, t
 import { countedName } from './quantity';
 import { Loading } from '../theme/Loading';
 import { pressedDim } from '../theme/motion';
+import { useCanBuy } from '../checkout/CheckoutProvider';
 import type { RootNavigation } from '../navigation/rootStack';
 import { display } from '../theme/fonts';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -61,9 +63,10 @@ export interface GiftFriend {
  * what it means in the reader's language, its price and what that is worth, and a lock with the reason where it cannot
  * go (not enough Zêr, or a safeguard for these recipients). "Get Zêr" shows only while Zêr is on sale and never to
  * anyone under 18. A member's free gifts can pay for a small one. A big send stops for one more look with its money
- * amount, sent with the server's token. When the rules do not let a gift go yet, one calm line says why instead. Where
- * more than one of a gift can go, a stepper says how many each recipient gets and the Send button says the total. Send
- * closes the sheet on the send animation.
+ * amount, sent with the server's token. When the rules do not let a gift go yet, one calm line says why instead. Once a
+ * gift is chosen, the foot of the sheet shows it and who it is for, how many each recipient gets (stepped or typed,
+ * where more than one can go), what the whole send costs and the Zêr left after it, over one wide button that says what
+ * it sends. Send closes the sheet on the send animation.
  */
 export function GiftPickerSheet({
   visible,
@@ -277,8 +280,11 @@ function WhatStep({
   // A rule that keeps this gift from going is one calm line; only a failure to reach the server offers a retry.
   const [loadError, setLoadError] = useState<{ text: string; rule: boolean } | null>(null);
   const [picked, setPicked] = useState<Choice | null>(null);
-  // How many of the chosen gift each recipient gets; back to one with each new choice.
-  const [quantity, setQuantity] = useState(1);
+  // How many of the chosen gift each recipient gets, null while the number typed is empty or nought; back to one with
+  // each new choice.
+  const [quantity, setQuantity] = useState<number | null>(1);
+  // A number typed over the most this send allows became the most, and the sheet says so.
+  const [capped, setCapped] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState<ApiError | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -354,19 +360,22 @@ function WhatStep({
         })
       : 1;
   // Fewer may go now than were chosen (a free gift paying, a reload): the count follows, rather than spring back later.
-  if (quantity > most) setQuantity(most);
-  const count = Math.min(quantity, most);
-  const total = picked ? picked.item.price * giving(picked.item) * count : 0;
+  if (quantity !== null && quantity > most) setQuantity(most);
+  const count = quantity === null ? null : Math.min(quantity, most);
+  const total = picked && count !== null ? picked.item.price * giving(picked.item) * count : 0;
   // One key per choice and count, so a retry of the same send replays it and never pays twice (a fresh key only if the
   // server says this one already named another request).
   const key = useMemo(() => newGiftKey(), [picked?.item.sku, picked?.fromBag, idKey, keyRound, count]);
   const choose = (choice: Choice): void => {
-    if (picked?.item.sku !== choice.item.sku || picked.fromBag !== choice.fromBag) setQuantity(1);
+    if (picked?.item.sku !== choice.item.sku || picked.fromBag !== choice.fromBag) {
+      setQuantity(1);
+      setCapped(false);
+    }
     setPicked(choice);
   };
 
   const send = (confirmToken?: string): void => {
-    if (!picked || busy) return;
+    if (!picked || busy || count === null) return;
     setBusy(true);
     setSendError(null);
     setNote(null);
@@ -445,7 +454,7 @@ function WhatStep({
     return (
       <BigGiftConfirm
         item={picked.item}
-        quantity={count}
+        quantity={count ?? 1}
         names={recipients.filter((r) => !owners(picked.item).includes(r.userId)).map((r) => r.name)}
         details={confirming}
         busy={busy}
@@ -485,7 +494,7 @@ function WhatStep({
         ) : null}
       </View>
 
-      <SheetScrollView contentContainerStyle={styles.scroll}>
+      <SheetScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {items.length === 0 ? (
           <Text style={[styles.note, styles.gutter, dir.text, { color: colors.textSecondary }]}>{t('gift.picker.empty')}</Text>
         ) : (
@@ -553,16 +562,60 @@ function WhatStep({
             {note}
           </Text>
         ) : null}
-        {picked && most > 1 ? (
-          <View style={[styles.quantityRow, { flexDirection: dir.row }]}>
-            <Text style={[styles.quantityTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
-              {t('gift.picker.sending', {
-                gift: countedName(picked.item.name, count, t, locale),
-                names: recipients.filter((r) => getting.includes(r.userId)).map((r) => r.name).join(', '),
-              })}
-            </Text>
-            <QuantityStepper value={count} max={most} onChange={setQuantity} />
-          </View>
+        {picked ? (
+          <>
+            {/* The chosen gift and who it is for, as it will go. */}
+            <View style={[styles.chosen, { flexDirection: dir.row }]} testID="gift-chosen">
+              <View style={[styles.chosenArt, { backgroundColor: colors.controlTrack }]}>
+                <ItemArt category={picked.item.category} path={picked.item.assetUrl} width={32} />
+              </View>
+              <ChosenFor name={picked.item.name} names={recipients.filter((r) => getting.includes(r.userId)).map((r) => r.name).join(', ')} />
+            </View>
+            <View style={[styles.amountRow, { flexDirection: dir.row }]}>
+              {most > 1 ? (
+                <QuantityField
+                  key={`${picked.item.sku}:${picked.fromBag}`}
+                  value={count}
+                  max={most}
+                  onChange={(next, over) => {
+                    setQuantity(next);
+                    setCapped(over);
+                  }}
+                />
+              ) : null}
+              {/* What the send costs, and what there is to pay with after it. */}
+              <View style={[styles.sum, { alignItems: (most > 1) !== (dir.row === 'row-reverse') ? 'flex-end' : 'flex-start' }]} testID="gift-sum">
+                {picked.fromBag ? (
+                  <Text style={[styles.sumCost, { color: colors.textPrimary }]}>{t('gift.bag.free')}</Text>
+                ) : free && count !== null ? (
+                  <Text style={[styles.sumCost, { color: colors.textPrimary }]}>
+                    {t('gift.picker.freeCost', { count: amount(count * giving(picked.item)) })}
+                  </Text>
+                ) : count !== null ? (
+                  <>
+                    <View style={[styles.priceRow, { flexDirection: dir.row }]}>
+                      <Icon name="coin" size={14} color={colors.gold} />
+                      <Text style={[styles.sumCost, { color: colors.textPrimary }]}>{t('gift.confirm.zer', { zer: amount(total) })}</Text>
+                      <ZerValue zer={total} />
+                    </View>
+                    <Text style={[styles.note, { color: colors.textSecondary }]}>
+                      {total <= catalog.balance.zer
+                        ? t('gift.picker.after', { zer: amount(catalog.balance.zer - total) })
+                        : t('gift.picker.balance', { zer: amount(catalog.balance.zer) })}
+                    </Text>
+                  </>
+                ) : null}
+              </View>
+            </View>
+            {capped && most > 1 ? (
+              <Text style={[styles.note, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite" testID="gift-quantity-most">
+                {t('gift.quantity.most', { count: amount(most) })}
+              </Text>
+            ) : null}
+            {!picked.fromBag && !free && lockOf(picked.item, count ?? 1) === 'funds' ? (
+              <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('gift.picker.cantAfford')}</Text>
+            ) : null}
+          </>
         ) : null}
         {canUseFree ? (
           <View style={[styles.freeRow, { flexDirection: dir.row }]}>
@@ -574,28 +627,41 @@ function WhatStep({
             {dayNote}
           </Text>
         ) : null}
-        <Text style={[styles.limits, styles.center, { color: colors.textSecondary }]}>{t('shop.giftFinal')}</Text>
         <ClayButton
           label={
-            picked
-              ? picked.fromBag
-                ? t('gift.picker.sendFromBag')
-                : free
-                  ? t('gift.picker.sendFree')
-                  : recipients.length > 1 || count > 1
-                    ? `${t('gift.picker.sendTotal', { total: amount(total), currency: ZER })} · ${value(total)}`
-                    : t('gift.picker.send')
-              : t('gift.picker.pick')
+            !picked
+              ? t('gift.picker.pick')
+              : count === null
+                ? t('gift.picker.send')
+                : t('gift.picker.sendItem', { item: countedName(picked.item.name, count, t, locale) })
           }
           icon="gift"
           tone="primary"
           size="large"
           busy={busy}
-          disabled={!picked || dayFull(picked.item) || (!picked.fromBag && !free && lockOf(picked.item, count) !== null)}
+          disabled={!picked || count === null || dayFull(picked.item) || (!picked.fromBag && !free && lockOf(picked.item, count) !== null)}
           onPress={() => send()}
         />
       </View>
     </>
+  );
+}
+
+/** "Çay for Rojda": the chosen gift and who it goes to, the Kurmancî name read as Kurmancî within the reader's words. */
+function ChosenFor({ name, names }: { name: string; names: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  // A stand-in finds where the name sits, wherever each language puts it and whatever the names round it hold.
+  const [before, after] = t('gift.picker.sending', { gift: '\u0000', names }).split('\u0000');
+  return (
+    <Text style={[styles.chosenText, dir.text, { color: colors.textSecondary }]} numberOfLines={2}>
+      {before}
+      <Text style={[styles.chosenName, { color: colors.textPrimary }]} accessibilityLanguage="ku">
+        {name}
+      </Text>
+      {after}
+    </Text>
   );
 }
 
@@ -729,32 +795,69 @@ function GiftTile({
 }
 
 /**
- * How many of the gift each recipient gets: one pill of a step down, the count and a step up, each step named for what
- * it does since "−" and "+" read aloud say nothing, held at one and at the most this send allows. The count is said as
- * it changes.
+ * How many of the gift each recipient gets: a step down, a number to type and a step up in one pill, each step named
+ * for what it does since "−" and "+" read aloud say nothing. The field takes digits alone from a number pad, selects
+ * what it holds when tapped so a new number replaces it, and turns anything over the most into the most (`over`);
+ * empty or nought is no number yet, which holds the send, and becomes one when the field is left. A step is said.
  */
-function QuantityStepper({ value, max, onChange }: { value: number; max: number; onChange: (n: number) => void }): React.JSX.Element {
+function QuantityField({
+  value,
+  max,
+  onChange,
+}: {
+  /** null while what is typed is empty or nought */
+  value: number | null;
+  max: number;
+  onChange: (next: number | null, over: boolean) => void;
+}): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
-  const said = t('gift.quantity.count', { count: formatNumber(value, locale) });
-  // A live region speaks on Android only; VoiceOver is told in words, after a step rather than as the pill appears.
-  const shown = useRef(said);
-  useEffect(() => {
-    if (shown.current === said) return;
-    shown.current = said;
-    if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.(said);
-  }, [said]);
+  // What the field holds while it is typed in, shown only while it still says the count.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const typed = draft === null ? undefined : typedGiftQuantity(draft, max).value;
+  const text = draft !== null && typed === value ? draft : value === null ? '' : formatNumber(value, locale);
   const step = (by: 1 | -1): void => {
+    const next = (value ?? 0) + by;
     haptic('select');
-    onChange(value + by);
+    setDraft(null);
+    onChange(next, false);
+    AccessibilityInfo.announceForAccessibility?.(t('gift.quantity.count', { count: formatNumber(next, locale) }));
   };
   return (
     <View style={[styles.stepper, { backgroundColor: colors.controlTrack }]} testID="gift-quantity">
-      <StepButton glyph="−" label={t('gift.quantity.fewer')} disabled={value <= 1} onPress={() => step(-1)} />
-      <Text style={[styles.stepCount, { color: colors.textPrimary }]} accessibilityLabel={said} accessibilityLiveRegion="polite">
-        {formatNumber(value, locale)}
-      </Text>
-      <StepButton glyph="+" label={t('gift.quantity.more')} disabled={value >= max} onPress={() => step(1)} />
+      <StepButton glyph="−" label={t('gift.quantity.fewer')} disabled={value === null || value <= 1} onPress={() => step(-1)} />
+      <TextInput
+        value={text}
+        onChangeText={(next) => {
+          const read = typedGiftQuantity(next, max);
+          setDraft(read.capped ? null : read.digits);
+          onChange(read.value, read.capped);
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          setDraft(null);
+          if (value === null) onChange(1, false);
+        }}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        returnKeyType="done"
+        selectTextOnFocus
+        accessibilityLabel={t('gift.quantity.label')}
+        aria-invalid={value === null}
+        style={[
+          styles.count,
+          {
+            color: colors.textPrimary,
+            backgroundColor: colors.background,
+            // the field's edge says where typing goes, and that an empty one still wants a number
+            borderColor: focused ? colors.primary : value === null ? colors.textSecondary : colors.clayBorder,
+          },
+        ]}
+        testID="gift-quantity-input"
+      />
+      <StepButton glyph="+" label={t('gift.quantity.more')} disabled={value !== null && value >= max} onPress={() => step(1)} />
     </View>
   );
 }
@@ -777,17 +880,18 @@ function StepButton({ glyph, label, disabled, onPress }: { glyph: string; label:
   );
 }
 
-/** "Get Zêr", to the shop where Zêr is sold, for a known adult while it is on sale (`ZER_ON_SALE`). */
-function GetZer({ onLeave }: { onLeave: () => void }): React.JSX.Element {
+/** "Get Zêr", to the shop's Zêr packs, for a known adult while it is on sale (`ZER_ON_SALE`) and their checkout is open. */
+function GetZer({ onLeave }: { onLeave: () => void }): React.JSX.Element | null {
   const { t } = useI18n();
   const navigation = useNavigation<RootNavigation>();
+  if (!useCanBuy('zer')) return null;
   return (
     <ClayButton
       label={t('gift.getZer')}
       variant="outline"
       onPress={() => {
         onLeave();
-        navigation.navigate('Shop');
+        navigation.navigate('Shop', { getZer: true });
       }}
     />
   );
@@ -945,13 +1049,30 @@ const styles = StyleSheet.create({
   itemArtSquare: { height: 72 },
   selected: { alignItems: 'center', gap: spacing.sm, minHeight: 28 },
   freeRow: { justifyContent: 'center' },
-  quantityRow: { alignItems: 'center', gap: spacing.sm },
-  quantityTitle: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.pill },
+  chosen: { alignItems: 'center', gap: spacing.sm },
+  chosenArt: { width: 40, height: 40, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center' },
+  chosenText: { flex: 1, fontSize: typography.sizes.text },
+  chosenName: { fontWeight: typography.weights.semibold },
+  // the count at the start and the sum at the end, the sum under the count where the two do not fit side by side
+  amountRow: { alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+  sum: { flexGrow: 1, gap: 2 },
+  sumCost: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
+  stepper: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2, borderRadius: radii.pill },
   stepButton: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   stepGlyph: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  // As wide as two figures, so the pill keeps its size from one to twenty.
-  stepCount: { minWidth: 24, textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
+  // Wide enough for two figures and a fingertip, so the pill keeps its size from one to twenty.
+  count: {
+    width: 52,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    borderWidth: 1,
+    borderRadius: radii.sm,
+    textAlign: 'center',
+    fontSize: typography.sizes.text,
+    fontWeight: typography.weights.semibold,
+    fontVariant: ['tabular-nums'],
+  },
   selectedText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   tier: { position: 'absolute', top: 0, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.pill },
   tierRight: { right: 0 },
@@ -961,5 +1082,4 @@ const styles = StyleSheet.create({
   priceRow: { alignItems: 'center', gap: 4 },
   price: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   owned: { fontSize: typography.sizes.text },
-  limits: { fontSize: typography.sizes.text },
 });

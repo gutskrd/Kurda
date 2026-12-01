@@ -357,6 +357,8 @@ describe('Settings: the pages', () => {
     renderApp(<Settings />, ['/app/settings/language']);
 
     expect(await screen.findByRole('radio', { name: 'English' })).toBeChecked();
+    // Emails follow the choice too, so nothing says they come in English.
+    expect(screen.getByText(en['language.settingsHelp'])).toHaveTextContent(/emails/);
     // In English, each says what it is in English too.
     expect(screen.getByText('German')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Deutsch' }));

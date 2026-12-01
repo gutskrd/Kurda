@@ -70,7 +70,7 @@ const meaning: Exercise = {
 describe('the headline of a question that says what it asks', () => {
   const cases: Array<[string, Exercise, string, Partial<SessionView>?]> = [
     ['meaning', meaning, 'What does this mean?'],
-    ['choose-kurdish', { id: 'c', type: 'multiple_choice', ask: 'choose-kurdish', prompt: 'I am well.', options: ['Ez baş im.', 'Tu baş î.'] }, 'Select the correct translation'],
+    ['choose-kurdish', { id: 'c', type: 'multiple_choice', ask: 'choose-kurdish', prompt: 'I am well.', options: ['Ez baş im.', 'Tu baş î.'] }, 'Choose the right translation'],
     ['picture', { id: 'p', type: 'multiple_choice', ask: 'picture', prompt: 'sêv', options: ['tea', 'apple'] }, 'Which picture is it?'],
     ['reply', { id: 'r', type: 'multiple_choice', ask: 'reply', prompt: 'Silav!', options: ['Silav, Hamo!', 'Na!'] }, 'What do you answer?'],
     ['missing, chosen', { id: 'g', type: 'multiple_choice', ask: 'missing', prompt: 'Ez ___ im.', options: ['baş', 'tu'] }, 'Fill in the missing word'],

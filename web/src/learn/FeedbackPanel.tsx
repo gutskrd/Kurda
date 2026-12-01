@@ -10,6 +10,7 @@ import {
   type ExerciseType,
   type Feedback,
   type FeedbackKind,
+  type LessonLang,
   type TypedHint,
 } from '@kurda/shared';
 import { ClipSpeaker } from '../characters/ClipSpeaker';
@@ -24,7 +25,7 @@ import { autoplayOn } from '../lib/sounds';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { BarRow } from './ActionBar';
-import { kurdishText } from './map';
+import { kurdishText, meaningText } from './map';
 import { PlayButton } from './PlayButton';
 
 /** What the verdict says; each must be true of the answer it is shown for (`feedbackKind`). */
@@ -102,6 +103,7 @@ export function FeedbackPanel({
   answerInPlace = false,
   kurdishAnswer = false,
   dialect,
+  meaningAnswer = null,
   speaker = null,
   hevalo = null,
   praise = null,
@@ -115,6 +117,11 @@ export function FeedbackPanel({
   /** The right answer is Kurdish whatever the item's type (a reply chosen in Kurdish, a missing word). */
   kurdishAnswer?: boolean;
   dialect: string | null | undefined;
+  /**
+   * The answer is a meaning in this lesson language rather than Kurdish (a to-English item, or a meaning chosen): it is
+   * compared and set out as that language reads, right to left for Arabic and Soranî.
+   */
+  meaningAnswer?: LessonLang | null;
   /** Who says the model, when nobody above does (`feedbackClip`). */
   speaker?: SpokenClip | null;
   /** Hevalo's reaction, when he stands in beside this verdict. */
@@ -132,10 +139,13 @@ export function FeedbackPanel({
   const kind = feedbackKind(feedback);
   const tone = !feedback.accepted ? 'notyet' : feedback.verdict === 'correct' ? 'right' : 'almost';
   const { lang, dir } = kurdishText(dialect);
+  // a meaning is marked as its language, so a Soranî or Arabic answer reads right to left even on a page in Kurmancî
+  const meaning = meaningAnswer ? meaningText(meaningAnswer) : null;
+  const answerMark = meaning ?? { lang, dir };
   const typed = TYPED.has(feedback.exerciseType) && feedback.given !== undefined && !!feedback.correction;
-  const diff = typed ? answerDiff(feedback.given!, feedback.correction!) : null;
-  const hint = typed ? hintLine(typedHint(feedback.given!, feedback.correction!, dialect), dir === 'rtl', t) : null;
-  const kurdish = kurdishAnswer || KURDISH_ANSWER.has(feedback.exerciseType);
+  const diff = typed ? answerDiff(feedback.given!, feedback.correction!, meaningAnswer ?? undefined) : null;
+  const hint = typed ? hintLine(typedHint(feedback.given!, feedback.correction!, dialect, meaningAnswer ?? undefined), answerMark.dir === 'rtl', t) : null;
+  const kurdish = !meaning && (kurdishAnswer || KURDISH_ANSWER.has(feedback.exerciseType));
   const shownRun = run && run.count >= RUN_SHOWN_FROM ? run : null;
   const model = feedback.modelAudioUrl;
 
@@ -204,13 +214,13 @@ export function FeedbackPanel({
 
           {diff ? (
             <dl className="lesson-compare">
-              {/* Read as written: a Soranî course's English answer runs left to right. */}
+              {/* Read as written: a Soranî course's English answer runs left to right, a meaning in Arabic right to left. */}
               <dt>{t('lesson.fb.yours')}</dt>
-              <dd lang={lang} dir="auto">
+              <dd lang={answerMark.lang} dir={meaning ? meaning.dir : 'auto'}>
                 <Marked segments={diff.given} />
               </dd>
               <dt>{t('lesson.fb.right')}</dt>
-              <dd lang={lang} dir="auto">
+              <dd lang={answerMark.lang} dir={meaning ? meaning.dir : 'auto'}>
                 <Marked segments={diff.expected} />
               </dd>
             </dl>
@@ -219,7 +229,7 @@ export function FeedbackPanel({
             !answerInPlace && (
               <p className="lesson-correction">
                 <span className="lesson-correction-label">{t('lesson.fb.answer')}</span>{' '}
-                <strong lang={kurdish ? lang : undefined} dir="auto">
+                <strong lang={kurdish ? lang : meaning?.lang} dir={meaning ? meaning.dir : 'auto'}>
                   {feedback.correction}
                 </strong>
               </p>

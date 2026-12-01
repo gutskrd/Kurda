@@ -98,7 +98,7 @@ describe('bundles in the phone’s shop', () => {
     const client = open({ bundles: [teaHouse()], nudges: true });
     fireEvent.click(await screen.findByTestId('bundle-cayxane'));
     expect(await screen.findByText('Kilim band')).toBeTruthy();
-    expect(screen.getByText('350 Zêr alone')).toBeTruthy();
+    expect(screen.getByText('350 Zêr on its own')).toBeTruthy();
     expect(screen.getByText('5 × Çay')).toBeTruthy();
     expect(screen.getAllByText('Fine')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Buy for 500 Zêr' }));

@@ -4,6 +4,7 @@
  * a typed miss was. Pure and shared by both apps, like `lesson-player.ts`.
  */
 import { answerKey, foldDiacritics, foldLetter } from './kurdish-text.js';
+import { meaningLooseKey, meaningWordKey, type LessonLang } from './lesson-langs.js';
 import type { ExerciseType, SelfRating } from './lesson-player.js';
 
 // ---------- drafts ----------
@@ -252,9 +253,17 @@ export interface DiffSegment {
   differs: boolean;
 }
 
-/** A letter as grading reads it: case and keyboard variants do not make it different. */
-function letterOf(ch: string): string {
-  return foldLetter(ch.toLowerCase());
+/**
+ * A letter as grading reads it: case and keyboard variants do not make it different, nor, in a meaning in another
+ * language, what that language’s comparing forgives (an Arabic short vowel, a Turkish capital I).
+ */
+function letterOf(ch: string, lang?: LessonLang): string {
+  return lang && lang !== 'en' ? meaningWordKey(lang, ch) : foldLetter(ch.toLowerCase());
+}
+
+/** A text’s letters, each with the marks written on it, so a mark is never marked apart from its letter. */
+function lettersOf(text: string): string[] {
+  return text.normalize('NFC').match(/\P{M}\p{M}*|\p{M}+/gu) ?? [];
 }
 
 /** Joins consecutive letters with the same flag into one segment. */
@@ -273,11 +282,11 @@ function segments(chars: string[], differs: boolean[]): DiffSegment[] {
  * against "sêv" marks the e and the ê. The shared letters are a longest common subsequence compared as grading compares
  * (case and keyboard variants ignored); answers are a sentence at most, so the quadratic table stays small.
  */
-export function letterDiff(given: string, expected: string): { given: DiffSegment[]; expected: DiffSegment[] } {
-  const a = Array.from(given.normalize('NFC'));
-  const b = Array.from(expected.normalize('NFC'));
-  const ka = a.map(letterOf);
-  const kb = b.map(letterOf);
+export function letterDiff(given: string, expected: string, lang?: LessonLang): { given: DiffSegment[]; expected: DiffSegment[] } {
+  const a = lettersOf(given);
+  const b = lettersOf(expected);
+  const ka = a.map((ch) => letterOf(ch, lang));
+  const kb = b.map((ch) => letterOf(ch, lang));
   // lcs[i][j] is the length of the longest common subsequence of a[i..] and b[j..].
   const lcs: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) {
@@ -302,8 +311,11 @@ export function letterDiff(given: string, expected: string): { given: DiffSegmen
   return { given: segments(a, aDiffers), expected: segments(b, bDiffers) };
 }
 
-/** Words as an answer is written: letters, marks and digits, with an apostrophe inside a word kept in it ("I’m"). */
-const WORD = /[\p{L}\p{M}\p{N}]+(?:['’ʼ][\p{L}\p{M}\p{N}]+)*/gu;
+/**
+ * Words as an answer is written: letters, marks, digits and the zero-width non-joiner inside a Soranî word, with an
+ * apostrophe inside a word kept in it ("I’m").
+ */
+const WORD = /[\p{L}\p{M}\p{N}\u200C]+(?:['’ʼ][\p{L}\p{M}\p{N}\u200C]+)*/gu;
 
 /** An answer cut into its words and what lies between them, keeping every character. */
 function tokensOf(text: string): Array<{ text: string; word: boolean }> {
@@ -318,8 +330,8 @@ function tokensOf(text: string): Array<{ text: string; word: boolean }> {
   return out;
 }
 
-/** A word as grading compares it, with every apostrophe alike. */
-const wordKey = (word: string): string => answerKey(word).replace(/[’ʼ]/g, "'");
+/** A word as grading compares it, with every apostrophe alike; a meaning in another language as that language is graded. */
+const wordKey = (word: string, lang?: LessonLang): string => (lang && lang !== 'en' ? meaningWordKey(lang, word) : answerKey(word).replace(/[’ʼ]/g, "'"));
 
 /** Length of the longest common subsequence of two sequences. */
 function commonLength<T>(a: readonly T[], b: readonly T[]): number {
@@ -336,9 +348,10 @@ function commonLength<T>(a: readonly T[], b: readonly T[]): number {
  * Whether two stretches are one attempt at the same words, worth marking letter by letter: most of their letters agree
  * once Kurdish marks are folded ("sev" and "sêv", "başim" and "baş im"). Different words ("tea", "the") are not.
  */
-function nearMiss(given: string, expected: string): boolean {
-  const a = Array.from(foldDiacritics(answerKey(given)).replace(/[^\p{L}\p{N}]/gu, ''));
-  const b = Array.from(foldDiacritics(answerKey(expected)).replace(/[^\p{L}\p{N}]/gu, ''));
+function nearMiss(given: string, expected: string, lang?: LessonLang): boolean {
+  const loose = (text: string): string => (lang && lang !== 'en' ? meaningLooseKey(lang, text) : foldDiacritics(answerKey(text)));
+  const a = Array.from(loose(given).replace(/[^\p{L}\p{N}]/gu, ''));
+  const b = Array.from(loose(expected).replace(/[^\p{L}\p{N}]/gu, ''));
   const longest = Math.max(a.length, b.length);
   return longest > 0 && commonLength(a, b) / longest >= 0.7;
 }
@@ -347,14 +360,17 @@ function nearMiss(given: string, expected: string): boolean {
  * Both answers marked where they differ, word by word: words the two share are left plain, a word left out or added is
  * marked whole, and only a near miss of the same word is marked letter by letter (`letterDiff`), so "I’m drinking tea"
  * against "I’m drinking the tea." marks "the" and nothing else. Punctuation, which grading ignores, is never marked.
+ *
+ * `lang` is the lesson language of a typed meaning, whose words are compared as it is graded (`meaningKey`). Segments
+ * are in reading order, so an Arabic or Soranî answer reads right to left once set in a right-to-left line.
  */
-export function answerDiff(given: string, expected: string): { given: DiffSegment[]; expected: DiffSegment[] } {
+export function answerDiff(given: string, expected: string, lang?: LessonLang): { given: DiffSegment[]; expected: DiffSegment[] } {
   const a = tokensOf(given.normalize('NFC'));
   const b = tokensOf(expected.normalize('NFC'));
   const aw = a.flatMap((t, i) => (t.word ? [i] : []));
   const bw = b.flatMap((t, i) => (t.word ? [i] : []));
-  const ak = aw.map((i) => wordKey(a[i]!.text));
-  const bk = bw.map((i) => wordKey(b[i]!.text));
+  const ak = aw.map((i) => wordKey(a[i]!.text, lang));
+  const bk = bw.map((i) => wordKey(b[i]!.text, lang));
   // Which tokens are marked, and the letter marks a near-missed stretch is drawn with instead.
   const aMarked = new Set<number>();
   const bMarked = new Set<number>();
@@ -370,8 +386,8 @@ export function answerDiff(given: string, expected: string): { given: DiffSegmen
       const bTo = bw[bj - 1]!;
       const aText = a.slice(aFrom, aTo + 1).map((t) => t.text).join('');
       const bText = b.slice(bFrom, bTo + 1).map((t) => t.text).join('');
-      if (nearMiss(aText, bText)) {
-        const d = letterDiff(aText, bText);
+      if (nearMiss(aText, bText, lang)) {
+        const d = letterDiff(aText, bText, lang);
         aLetters.set(aFrom, { to: aTo, segments: d.given });
         bLetters.set(bFrom, { to: bTo, segments: d.expected });
         return;
@@ -450,9 +466,9 @@ const SORANI_MARKED: Record<string, string> = { 'ڕ': 'ر', 'ڵ': 'ل', 'ێ': '�
 const PUNCTUATION = /[.,!?;:"'“”‘’()¡¿…—–\-؟،؛«»]/g;
 
 /** An answer's words as written, for saying one back, and as grading reads them, for comparing. */
-function wordsOf(text: string): { shown: string[]; keys: string[] } {
+function wordsOf(text: string, lang?: LessonLang): { shown: string[]; keys: string[] } {
   const shown = text.normalize('NFC').replace(PUNCTUATION, ' ').trim().split(/\s+/).filter(Boolean);
-  return { shown, keys: shown.map(answerKey) };
+  return { shown, keys: shown.map((word) => (lang && lang !== 'en' ? meaningWordKey(lang, word) : answerKey(word))) };
 }
 
 /** The letters that differ, place by place, between two texts of one length; each pair once. */
@@ -477,15 +493,24 @@ function oneOut(longer: string[], shorter: string[]): number {
  * The kind of slip a typed miss was (`TypedHint`), or null when it is more than one thing or nothing. Words are compared as
  * grading compares them, ignoring case, punctuation and keyboard variants, and the first kind that fits is said.
  */
-export function typedHint(given: string, expected: string, dialect?: string | null): TypedHint | null {
-  const a = wordsOf(given);
-  const b = wordsOf(expected);
+export function typedHint(given: string, expected: string, dialect?: string | null, lang?: LessonLang): TypedHint | null {
+  const meaning = !!lang && lang !== 'en';
+  const a = wordsOf(given, lang);
+  const b = wordsOf(expected, lang);
   const ak = a.keys.join(' ');
   const bk = b.keys.join(' ');
   if (ak.length === 0 || ak === bk) return null;
-  if (foldDiacritics(ak) === foldDiacritics(bk)) return { kind: 'marks', pairs: letterPairs(ak, bk) };
+  // a meaning in another language: only its own forgiven marks (an umlaut, ñ, ş) are a slip of marks
+  const looseSame = meaning ? meaningLooseKey(lang, given) === meaningLooseKey(lang, expected) : foldDiacritics(ak) === foldDiacritics(bk);
+  if (looseSame && !meaning) return { kind: 'marks', pairs: letterPairs(ak, bk) };
+  if (looseSame) {
+    // the letters as written, so "Apfel" against "Äpfel" names a and ä rather than the ae it is compared as
+    const as = a.shown.join(' ').toLocaleLowerCase(lang);
+    const bs = b.shown.join(' ').toLocaleLowerCase(lang);
+    return Array.from(as).length === Array.from(bs).length ? { kind: 'marks', pairs: letterPairs(as, bs) } : null;
+  }
   const unmarked = (s: string): string => s.replace(/./gu, (ch) => SORANI_MARKED[ch] ?? ch);
-  if ((isSoraniDialect(dialect) || isArabicScript(expected)) && unmarked(ak) === unmarked(bk)) return { kind: 'lookalike', pairs: letterPairs(ak, bk) };
+  if (!meaning && (isSoraniDialect(dialect) || isArabicScript(expected)) && unmarked(ak) === unmarked(bk)) return { kind: 'lookalike', pairs: letterPairs(ak, bk) };
   if (a.keys.length === b.keys.length && [...a.keys].sort().join(' ') === [...b.keys].sort().join(' ')) return { kind: 'order' };
   if (b.keys.length === a.keys.length + 1) {
     const at = oneOut(b.keys, a.keys);

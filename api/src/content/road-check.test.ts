@@ -23,6 +23,7 @@ import {
   speakerProblems,
   ROAD_VOICE_LINES_MAX,
   roadUnitNumbers,
+  tipProblems,
   type RoadPlan,
   type RoadProblem,
 } from './road-check.js';
@@ -149,7 +150,7 @@ const PLAN: RoadPlan = {
           titleKu: 'Silav!',
           titleEn: 'Hello!',
           grammar: 'ez and tu with the copula',
-          grammarMd: '**Ez baş im.** I am well.',
+          grammarMd: '**Hevalo:** “Am” is an ending.\n\n- **Ez baş ==im==.** I am well.',
           lessons: [
             {
               key: 'u01s1l1',
@@ -278,7 +279,7 @@ function exampleUnit(): { course: typeof ROAD_COURSE; units: unknown[] } {
             position: 1,
             titleKu: 'Silav!',
             titleEn: 'Hello!',
-            grammarMd: '**Ez baş im.** I am well.',
+            grammarMd: '**Hevalo:** “Am” is an ending.\n\n- **Ez baş ==im==.** I am well.',
             lessons: [
               { key: 'u01s1l1', position: 1, titleKu: 'Silav!', titleEn: 'Hello!', exercises: meet },
               { key: 'u01s1l2', position: 2, titleKu: 'Tu çawa yî?', titleEn: 'How are you?', exercises: talk },
@@ -673,5 +674,20 @@ describe('what an exercise records', () => {
 
   it('reads Kurdish words in lower case, with their letters and digits only', () => {
     expect(kurdishWords('Silav, Xezo! Saet 7 e.')).toEqual(['silav', 'xezo', 'saet', '7', 'e']);
+  });
+});
+
+describe('tipProblems', () => {
+  const card = (who: string, examples: number): string =>
+    [`**${who}:** A line.`, Array.from({ length: examples }, (_, i) => `- **Ez baş ==im==${'.'.repeat(i + 1)}** I am well.`).join('\n')].filter((b) => !b.endsWith('\n') && b !== '').join('\n\n');
+
+  it('passes a tip of up to three cards with up to three examples each', () => {
+    expect(tipProblems([card('Hevalo', 2), card('Xezo', 3), card('Hamo', 0)].join('\n\n'))).toEqual([]);
+  });
+
+  it('names a note that is not the characters’ cards, a fourth card and a fourth example', () => {
+    expect(tipProblems('**Ez baş im.** I am well.')[0]).toMatch(/^should be the characters’ cards/);
+    expect(tipProblems([card('Hevalo', 1), card('Xezo', 1), card('Hamo', 1), card('Hevalo', 1)].join('\n\n'))).toEqual(['has 4 cards (at most 3)']);
+    expect(tipProblems(card('Hamo', 4))).toEqual(['card 1 has 4 examples (at most 3)']);
   });
 });

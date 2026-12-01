@@ -205,9 +205,9 @@ describe('rankings by Zêr', () => {
     const retry = await screen.findByRole('button', { name: 'Try again' });
     up = true;
     fireEvent.click(retry);
-    expect(await screen.findByText('Once learners start collecting, the leaderboard will fill up here.')).toBeTruthy();
+    expect(await screen.findByText('Once learners start collecting Zêr, the rankings will fill up here.')).toBeTruthy();
     expect(screen.getByText('No rankings yet')).toBeTruthy();
-    expect(screen.queryByText('Once learners start earning points, the leaderboard will fill up here.')).toBeNull();
+    expect(screen.queryByText('Once learners start earning XP, the rankings will fill up here.')).toBeNull();
   });
 });
 

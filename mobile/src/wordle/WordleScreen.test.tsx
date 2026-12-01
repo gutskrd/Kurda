@@ -183,7 +183,7 @@ describe('Peyvok while it is played', () => {
     const answer = await open();
     await answer(ok({ ...playing, guesses: [row('mal', 'ygx'), row('dar', 'gxg')], remainingAttempts: 4 }));
     expect(screen.queryAllByTestId('peyvok-cell-turning')).toHaveLength(0);
-    expect(screen.getByLabelText('d, correct')).toBeTruthy();
+    expect(screen.getByLabelText('d, in the right place')).toBeTruthy();
   });
 
   it('turns a scored row a cell after a cell, on the numbers a join code’s boxes turn on', () => {
@@ -231,7 +231,7 @@ describe('Peyvok’s word, once the game is over', () => {
     });
     testAuth.client = client;
     renderWithProviders(<WordleScreen onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Täglich' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tageswort' }));
     expect(await screen.findByText('Baum')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Zum Wortschatz hinzufügen' }));

@@ -58,10 +58,11 @@ import {
   type SettingsPage,
 } from '../settings/catalogue';
 import { GiftSoundSetting } from '../gifts/GiftSoundSetting';
+import { LessonLanguageSetting } from '../learn/LessonLanguage';
 import { GiftLimitSetting } from '../gifts/GiftLimitSetting';
 import { VibrationSetting } from '../settings/VibrationSetting';
 import { NotificationPrefsCard } from '../notifications/NotificationPrefsCard';
-import { APP_LOCALES, isAppLocale, type AppLocale } from '@kurda/shared';
+import { APP_LOCALES, isAppLocale, lessonLangName, type AppLocale, type LessonLang } from '@kurda/shared';
 import { useI18n, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { KeyboardCard } from '../keyboard/KeyboardCard';
@@ -215,7 +216,7 @@ function SettingsPageView({
       body = <AccountRows me={me} />;
       break;
     case 'display':
-      body = <DisplayRows current={me.user?.locale} />;
+      body = <DisplayRows current={me.user?.locale} lessonLang={me.user?.lessonLang} />;
       break;
     case 'privacy':
       body = <PrivacyRows me={me} />;
@@ -257,6 +258,9 @@ function SettingsPageView({
       break;
     case 'language':
       body = <Language current={me.user?.locale} />;
+      break;
+    case 'lesson-language':
+      body = <LessonLanguageSetting current={me.user?.lessonLang} />;
       break;
     case 'theme':
       body = <Appearance />;
@@ -377,8 +381,8 @@ function SignOutEverywhere(): React.JSX.Element {
   );
 }
 
-/** Content and display: the interface's language, its look, and the keyboard for Kurdish letters. */
-function DisplayRows({ current }: { current?: string | null }): React.JSX.Element {
+/** Content and display: the interface's language, the language lessons explain Kurmancî in, its look, and the keyboard for Kurdish letters. */
+function DisplayRows({ current, lessonLang }: { current?: string | null; lessonLang?: LessonLang | null }): React.JSX.Element {
   const t = useT();
   const { locale } = useI18n();
   const [theme] = useThemePreference();
@@ -387,6 +391,7 @@ function DisplayRows({ current }: { current?: string | null }): React.JSX.Elemen
   return (
     <SettingsSection>
       <SettingsRow icon={<LanguageIcon />} title={t('language.settingsTitle')} value={language} to={settingsPath('language')} />
+      <SettingsRow icon={<BookIcon />} title={t('lessonLang.title')} value={lessonLang ? lessonLangName(lessonLang) : undefined} to={settingsPath('lesson-language')} />
       <SettingsRow icon={<ThemeIcon />} title={t('settings.appearance.title')} value={t(THEME_LABEL[theme])} to={settingsPath('theme')} />
       <SettingsRow icon={<KeyboardIcon />} title={t('keyboard.settings.title')} value={t(ACCENT_LABEL[keyboard.accentMode])} to={settingsPath('keyboard')} />
     </SettingsSection>
@@ -530,8 +535,6 @@ function Language({ current }: { current?: string | null }): React.JSX.Element {
       <p className="settings-page-note" role="status">
         {failed ? <span className="settings-page-error">{t('language.failed')}</span> : t('language.savedTo', { language: name })}
       </p>
-      {/* Emails still go out in English whatever the setting, so that is said plainly. */}
-      {locale !== 'en' && <p className="settings-page-note">{t('language.partial')}</p>}
     </>
   );
 }

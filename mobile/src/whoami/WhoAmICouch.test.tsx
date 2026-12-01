@@ -202,7 +202,7 @@ describe('the setup', () => {
     testAuth.client = fakeClient({ [DEAL]: fail({ kind: 'network', status: undefined }) });
     renderWithProviders(<WhoAmICouch offer={OFFER} onLeave={() => undefined} />);
     await start();
-    expect(await screen.findByText('The cards couldn’t be fetched. Check your connection and try again.')).toBeTruthy();
+    expect(await screen.findByText('The cards couldn’t load. Check your connection and try again.')).toBeTruthy();
     expect(screen.queryByText(/Hand them the phone/)).toBeNull();
   });
 
@@ -218,14 +218,14 @@ describe('the setup', () => {
     renderWithProviders(<WhoAmICouch offer={OFFER} onLeave={() => undefined} />);
     await start();
     expect(
-      await screen.findByText('There aren’t enough reviewed cards for this many players at this difficulty yet. Try another difficulty or fewer players.'),
+      await screen.findByText('There aren’t enough cards for this many players at this difficulty yet. Try another difficulty or fewer players.'),
     ).toBeTruthy();
     expect(screen.queryByText(/Hand them the phone/)).toBeNull();
     // One player fewer, and the cards are dealt: the sentence goes with the problem.
     press('Remove Ciwan');
     press('Deal the cards');
     expect(await screen.findByRole('heading', { name: 'Azad’s turn. Hand them the phone.' })).toBeTruthy();
-    expect(screen.queryByText(/^There aren’t enough reviewed cards/)).toBeNull();
+    expect(screen.queryByText(/^There aren’t enough cards/)).toBeNull();
   });
 });
 
@@ -257,7 +257,7 @@ describe('the first turn', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByText('You are one of these')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Guess' })).toBeNull();
-    expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 0, On turn')).toBeTruthy();
+    expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 0, Turn now')).toBeTruthy();
     expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 0, Questions: 0')).toBeTruthy();
 
     // The way to say who he is comes straight after the banner, before the questions.
@@ -338,7 +338,7 @@ describe('a question from the list', () => {
     press('Back to my questions');
     await screen.findByRole('heading', { name: 'Azad, who are you?' });
     expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
-    expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 0, On turn')).toBeTruthy();
+    expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 0, Turn now')).toBeTruthy();
 
     // Turned to the friends: his card on the forehead, word and meaning, with the question and the answers.
     await toFriends('Azad');
@@ -494,7 +494,7 @@ describe('a question from the list', () => {
     expect(screen.getByText('Your friends weren’t sure. The card says Erê.')).toBeTruthy();
     // Neither answer earned the room a point.
     expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 1')).toBeTruthy();
-    expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 0, Questions: 1, On turn')).toBeTruthy();
+    expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 0, Questions: 1, Turn now')).toBeTruthy();
   });
 
   it('shows an amber verdict that says what “could be” means where the card itself says it, and counts a yes right', async () => {
@@ -580,7 +580,7 @@ describe('a question of one’s own', () => {
     expect(screen.queryByText(/^Your friends (got it right|said)/)).toBeNull();
     expect(screen.getByText('Points if you guess now: 9 · Guesses left: 3')).toBeTruthy();
     expect(screen.getByText('Questions of your own: 1 (each takes 1 off your points)')).toBeTruthy();
-    expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 1, On turn')).toBeTruthy();
+    expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 1, Turn now')).toBeTruthy();
     // Nothing checked the answer, so nobody is paid for it.
     expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 0, Questions: 0')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Ask/ })).toBeNull();
@@ -742,7 +742,7 @@ describe('a game', () => {
     await take('Berfîn');
     expect(within(table()).getByLabelText('Azad, pisîk, cat, Points: 9, Questions: 1, Got it')).toBeTruthy();
     // A right answer about Azad's card was a point for each of his friends.
-    expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 1, Questions: 0, On turn')).toBeTruthy();
+    expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 1, Questions: 0, Turn now')).toBeTruthy();
     expect(screen.queryByText('çûk')).toBeNull();
     expect(screen.queryByText('hesp')).toBeNull();
     await sayWho('Berfîn', 'Not yet');

@@ -446,7 +446,7 @@ describe('the story page', () => {
         </Routes>,
         [`/app/learn/stories/${slug}`],
       );
-    const group = () => screen.getByRole('group', { name: 'Which Kurdish' });
+    const group = () => screen.getByRole('group', { name: 'Dialect' });
     const chosen = () => within(group()).getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked).map((r) => r.closest('label')?.textContent);
 
     it('has the library’s switch at the head of its overview, set to the telling on show, in place of a link', async () => {

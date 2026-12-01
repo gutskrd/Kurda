@@ -106,7 +106,7 @@ export function SettingsRow({
   );
 }
 
-interface SettingsChoice<T extends string> {
+export interface SettingsChoice<T extends string> {
   value: T;
   title: string;
   /** What choosing it means, shown before it is chosen. */
@@ -114,6 +114,8 @@ interface SettingsChoice<T extends string> {
   disabled?: boolean;
   /** The title's language, when it is not the page's. */
   lang?: string;
+  /** The title's direction, when its language runs the other way from the page's. */
+  dir?: 'ltr' | 'rtl';
 }
 
 /**
@@ -156,8 +158,11 @@ export function SettingsChoices<T extends string>({
               aria-describedby={o.subtitle ? `${id}-${o.value}-sub` : undefined}
             />
             <span className="settings-row-text">
-              <span className="settings-row-title" id={`${id}-${o.value}`} lang={o.lang}>
-                {o.title}
+              {/* the name runs its own way inside the row but sits where every other name starts */}
+              <span className="settings-row-title" id={`${id}-${o.value}`}>
+                <bdi lang={o.lang} dir={o.dir}>
+                  {o.title}
+                </bdi>
               </span>
               {o.subtitle && (
                 <span className="settings-row-sub" id={`${id}-${o.value}-sub`}>

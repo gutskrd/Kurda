@@ -18,6 +18,12 @@ describe.skipIf(!DATABASE_URL)('payment fraud (integration)', () => {
   let app: FastifyInstance;
   let pool: pg.Pool;
   let iap: IapService;
+  /** A pack's redemption, which every purchase here is. */
+  const redeem = async (...args: Parameters<IapService['redeem']>) => {
+    const r = await iap.redeem(...args);
+    if (r.kind !== 'zer') throw new Error('expected a pack');
+    return r;
+  };
   let fraud: FraudService;
   let wallet: WalletService;
   const suffix = Date.now().toString(36);
@@ -74,13 +80,13 @@ describe.skipIf(!DATABASE_URL)('payment fraud (integration)', () => {
     const user = ids[0]!;
     // the first N are under the cap and grant normally
     for (let i = 0; i < VELOCITY_MAX_PER_HOUR; i++) {
-      const r = await iap.redeem(user, 'apple', receipt(`v${i}`), product);
+      const r = await redeem(user, 'apple', receipt(`v${i}`), product);
       expect(r.granted).toBe(true);
     }
     expect((await wallet.balances(user)).zer).toBe(400 * VELOCITY_MAX_PER_HOUR);
 
     // the next one trips VELOCITY → held, not granted
-    const held = await iap.redeem(user, 'apple', receipt('vX'), product);
+    const held = await redeem(user, 'apple', receipt('vX'), product);
     expect(held).toMatchObject({ granted: false, held: true });
     expect((await wallet.balances(user)).zer).toBe(400 * VELOCITY_MAX_PER_HOUR);
 
@@ -103,19 +109,19 @@ describe.skipIf(!DATABASE_URL)('payment fraud (integration)', () => {
     const [a, b, fam] = [ids[1]!, ids[2]!, ids[3]!];
     const shared = receipt('shared');
 
-    const first = await iap.redeem(a, 'apple', shared, product);
+    const first = await redeem(a, 'apple', shared, product);
     expect(first.granted).toBe(true);
 
     // a different account replays the same transaction → reuse → held
-    const reuse = await iap.redeem(b, 'apple', shared, product);
+    const reuse = await redeem(b, 'apple', shared, product);
     expect(reuse).toMatchObject({ granted: false, held: true, duplicate: true });
     const queue = await fraud.pendingReviews();
     expect(queue.find((r) => r.userId === b)!.flags).toContain('RECEIPT_REUSE');
 
     // a family-shared replay is legitimate → not flagged, just no double grant
     const famShared = receipt('famshared', 'family_shared');
-    await iap.redeem(a, 'apple', famShared, product); // original owner
-    const famReplay = await iap.redeem(fam, 'apple', famShared, product);
+    await redeem(a, 'apple', famShared, product); // original owner
+    const famReplay = await redeem(fam, 'apple', famShared, product);
     expect(famReplay.held).toBe(false);
     expect(famReplay.duplicate).toBe(true);
     expect((await fraud.pendingReviews()).find((r) => r.userId === fam)).toBeUndefined();
@@ -127,7 +133,7 @@ describe.skipIf(!DATABASE_URL)('payment fraud (integration)', () => {
     const res = await fraud.resolve(review.id, 'confirm', ids[1]!);
     expect(res.status).toBe('confirmed');
     // b is still held → a fresh purchase is withheld
-    const held = await iap.redeem(b, 'apple', receipt('b-after-confirm'), product);
+    const held = await redeem(b, 'apple', receipt('b-after-confirm'), product);
     expect(held.held).toBe(true);
   });
 

@@ -113,8 +113,8 @@ describe('CosmeticCustomizer', () => {
     // owned background is equippable
     const ownedName = await screen.findByText('Owned BG');
     const ownedTile = ownedName.closest('figure')!;
-    await userEvent.click(within(ownedTile).getByRole('button', { name: 'Equip' }));
-    expect(await within(ownedTile).findByText('Equipped')).toBeInTheDocument();
+    await userEvent.click(within(ownedTile).getByRole('button', { name: 'Wear' }));
+    expect(await within(ownedTile).findByText('Wearing')).toBeInTheDocument();
     const equip = calls.find((c) => c.url.includes('/me/cosmetics/background'));
     expect(equip?.body).toEqual({ sku: 'bg-own' });
 
@@ -122,7 +122,7 @@ describe('CosmeticCustomizer', () => {
     await userEvent.click(screen.getByRole('tab', { name: /Icons/ }));
     const starTile = screen.getByText('Star').closest('figure')!;
     await userEvent.click(within(starTile).getByRole('button', { name: /Buy · 800 Zêr/ }));
-    expect(await screen.findByText('Purchased Star.')).toBeInTheDocument();
+    expect(await screen.findByText('You bought Star.')).toBeInTheDocument();
     const buy = calls.find((c) => c.url.includes('/shop/purchase'));
     expect(buy?.body).toMatchObject({ sku: 'ic-buy', expectedPrice: 800 });
     expect((buy?.body as { idempotencyKey: string }).idempotencyKey.length).toBeGreaterThanOrEqual(8);
@@ -214,11 +214,11 @@ describe('CosmeticCustomizer', () => {
     // owned first: the one worn, then the other owned, then what is on sale
     expect(names()).toEqual(['Gola Şîn', 'Hevalo', 'Kilîma Sor', 'Berbang', 'Mij']);
     const worn = screen.getByText('Gola Şîn').closest('figure')!;
-    expect(within(worn).getByText('Equipped')).toBeInTheDocument();
+    expect(within(worn).getByText('Wearing')).toBeInTheDocument();
     expect(within(worn).getByRole('button', { name: 'Take Gola Şîn off your profile' })).toHaveTextContent('Take off');
     const owned = screen.getByText('Hevalo').closest('figure')!;
     expect(within(owned).getByText('Owned')).toBeInTheDocument();
-    expect(within(owned).getByRole('button', { name: 'Equip' })).toBeInTheDocument();
+    expect(within(owned).getByRole('button', { name: 'Wear' })).toBeInTheDocument();
     // on sale: no badge, its price on the button, what it is under its name
     const kilim = screen.getByText('Kilîma Sor').closest('figure')!;
     expect(within(kilim).queryByText('Owned')).not.toBeInTheDocument();
@@ -235,7 +235,7 @@ describe('CosmeticCustomizer', () => {
     await userEvent.click(within(worn).getByRole('button', { name: /Take Gola Şîn off/ }));
     expect(await screen.findByText('Removed.')).toBeInTheDocument();
     expect(calls.find((c) => c.url.includes('/me/cosmetics/background'))).toMatchObject({ method: 'PUT', body: { sku: null } });
-    expect(within(worn).queryByText('Equipped')).not.toBeInTheDocument();
+    expect(within(worn).queryByText('Wearing')).not.toBeInTheDocument();
   });
 
   it('wears a background at once, and takes it off again with the reason when the server refuses', async () => {
@@ -250,10 +250,10 @@ describe('CosmeticCustomizer', () => {
     );
     renderApp(<CosmeticCustomizer me={me} frameSku={null} onChanged={() => {}} />, ['/app/profile/edit']);
     const tile = (await screen.findByText('Hevalo')).closest('figure')!;
-    await userEvent.click(within(tile).getByRole('button', { name: 'Equip' }));
-    expect(within(tile).getByText('Equipped')).toBeInTheDocument();
+    await userEvent.click(within(tile).getByRole('button', { name: 'Wear' }));
+    expect(within(tile).getByText('Wearing')).toBeInTheDocument();
     answer(jsonResponse(503, {}));
-    expect(await within(tile).findByRole('button', { name: 'Equip' })).toBeInTheDocument();
+    expect(await within(tile).findByRole('button', { name: 'Wear' })).toBeInTheDocument();
     expect(screen.getByText('Something went wrong on our end. Please try again shortly.')).toBeInTheDocument();
   });
 
@@ -269,8 +269,8 @@ describe('CosmeticCustomizer', () => {
     expect(within(frame).getByText('Owned')).toBeInTheDocument();
     expect(frame.querySelector('.art-frame')).not.toBeNull();
 
-    await userEvent.click(within(frame).getByRole('button', { name: 'Equip' }));
-    expect(await within(frame).findByText('Equipped')).toBeInTheDocument();
+    await userEvent.click(within(frame).getByRole('button', { name: 'Wear' }));
+    expect(await within(frame).findByText('Wearing')).toBeInTheDocument();
     expect(calls.find((c) => c.url.includes('/me/cosmetics/frame'))).toMatchObject({ method: 'PUT', body: { sku: 'frame_rank_gir' } });
 
     await userEvent.click(within(frame).getByRole('button', { name: /Take Gir season frame off/ }));
@@ -311,8 +311,8 @@ describe('CosmeticCustomizer', () => {
     expect(selling.querySelector('.art-frame.is-made img.art-frame-ring')).toHaveAttribute('src', '/cosmetics/frames/made-01-lale.png');
     expect(within(selling).getByRole('button', { name: /1,400/ })).toBeEnabled();
 
-    await userEvent.click(within(owned).getByRole('button', { name: 'Equip' }));
-    expect(await within(owned).findByText('Equipped')).toBeInTheDocument();
+    await userEvent.click(within(owned).getByRole('button', { name: 'Wear' }));
+    expect(await within(owned).findByText('Wearing')).toBeInTheDocument();
     expect(calls.find((c) => c.url.includes('/me/cosmetics/frame'))).toMatchObject({ method: 'PUT', body: { sku: 'frame-made-genim' } });
   });
 
@@ -323,7 +323,7 @@ describe('CosmeticCustomizer', () => {
     await screen.findByText('Gola Şîn');
     await userEvent.click(screen.getByRole('tab', { name: /Frames/ }));
     const frame = screen.getByText('Gir season frame', { selector: '.cosmetic-name' }).closest('figure')!;
-    expect(await within(frame).findByText('Equipped')).toBeInTheDocument();
+    expect(await within(frame).findByText('Wearing')).toBeInTheDocument();
     expect(calls.filter((c) => c.url.includes('/users/'))).toEqual([]);
   });
 
@@ -336,7 +336,7 @@ describe('CosmeticCustomizer', () => {
     const tag = screen.getByText('Kurdish Tag').closest('figure')!;
     expect(within(tag).getByText('Owned')).toBeInTheDocument();
     // not equipped here: Tags, further down the same page (TagsCard's #tags)
-    expect(within(tag).queryByRole('button', { name: 'Equip' })).not.toBeInTheDocument();
+    expect(within(tag).queryByRole('button', { name: 'Wear' })).not.toBeInTheDocument();
     expect(within(tag).getByRole('link', { name: 'Manage tags' })).toHaveAttribute('href', '#tags');
     expect(tag.querySelector('.item-glyph svg')).not.toBeNull();
   });
@@ -369,8 +369,8 @@ describe('CosmeticCustomizer', () => {
 
     const heval = screen.getByText('Heval', { selector: '.cosmetic-name' }).closest('figure')!;
     expect(heval.querySelector('.tag-pill')).not.toBeNull();
-    await userEvent.click(within(heval).getByRole('button', { name: 'Equip' }));
-    expect(await within(heval).findByText('Equipped')).toBeInTheDocument();
+    await userEvent.click(within(heval).getByRole('button', { name: 'Wear' }));
+    expect(await within(heval).findByText('Wearing')).toBeInTheDocument();
     expect(calls.find((c) => c.url.includes('/me/cosmetics/tag'))?.body).toEqual({ sku: 'tag-heval' });
     // one on sale is offered at its price, and the Kurdish tag still points to where it is managed
     const dengbej = screen.getByText('Dengbêj', { selector: '.cosmetic-name' }).closest('figure')!;
@@ -397,14 +397,14 @@ describe('CosmeticCustomizer', () => {
     expect(names()).toEqual(['Berbang', 'Kilîma Sor', 'Mij']);
 
     await userEvent.click(screen.getByRole('tab', { name: /Icons/ }));
-    await userEvent.type(screen.getByLabelText('Search your cosmetics'), 'istikan');
+    await userEvent.type(screen.getByLabelText('Search your items'), 'istikan');
     expect(names()).toEqual(['Îstîkan']);
 
     // clearing keeps you on the tab you chose
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(screen.getByRole('tab', { name: /Icons/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
-    expect(screen.getByLabelText('Search your cosmetics')).toHaveValue('');
+    expect(screen.getByLabelText('Search your items')).toHaveValue('');
     expect(names()).toEqual(['Îstîkan', 'Roj']);
   });
 
@@ -412,7 +412,7 @@ describe('CosmeticCustomizer', () => {
     vi.stubGlobal('fetch', inventoryFetch([]));
     renderApp(<CosmeticCustomizer me={me} frameSku={null} onChanged={() => {}} />, ['/app/profile/edit']);
     await screen.findByText('Gola Şîn');
-    await userEvent.type(screen.getByLabelText('Search your cosmetics'), 'zzzz');
+    await userEvent.type(screen.getByLabelText('Search your items'), 'zzzz');
     expect(screen.getByText(/Nothing matches that/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(names()).toHaveLength(5);

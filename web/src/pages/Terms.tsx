@@ -6,7 +6,8 @@ import type { MessageKey } from '../i18n/en';
 
 /*
  * The rules in plain words, describing what the product does: moderation that can warn, mute and ban (api/src/admin),
- * in-app-only currencies (api/src/wallet), deletion from Settings, and re-consent when rules change. They also say what
+ * in-app-only currencies (api/src/wallet) and what buying them in the phone app means (api/src/iap), deletion from
+ * Settings, and re-consent when rules change. They also say what
  * the law asks of a host of others' posts: the provider and how to reach them (Art. 3:15d BW; DSA Arts 11–12), the
  * poster's promise and licence, notices and counter-notices (DSA Arts 16–17, DMCA §512), the repeat-infringer policy
  * (§512(i)), how decisions are made (DSA Art. 14) and the governing law, with a short summary first since many readers
@@ -66,6 +67,8 @@ export function Terms(): React.JSX.Element {
     },
     { id: 'repeat-infringers', title: 'terms.repeat.title', body: 'terms.repeat.body' },
     { title: 'terms.currency.title', body: 'terms.currency.body' },
+    // Paying goes through the phone's app store (api/src/iap), to adults only, with refunds under its rules and the law.
+    { id: 'buying', title: 'terms.purchases.title', body: 'terms.purchases.body' },
     // What is bought stays bought; the shop and both apps say the same.
     { id: 'purchases-final', title: 'terms.final.title', body: 'terms.final.body' },
     { id: 'shop-items', title: 'terms.shopArt.title', body: 'terms.shopArt.body' },

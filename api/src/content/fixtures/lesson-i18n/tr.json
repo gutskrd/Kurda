@@ -1,0 +1,14 @@
+{
+  "locale": "tr",
+  "strings": {
+    "Hello": "Merhaba",
+    "I’m eating the apple.": "Elmayı yiyorum.",
+    "apple": "elma"
+  },
+  "answers": {
+    "The girl is here.": ["Kız burada.", "Kız burda."]
+  },
+  "glossary": {
+    "sêv": ["elma"]
+  }
+}

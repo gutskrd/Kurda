@@ -108,12 +108,38 @@ services:
       #   sync: false            # the .p8 file's text; on one line, write \n for each line break
       # - key: APPLE_CLIENT_ID
       #   sync: false            # optional: defaults to APPLE_CLIENT_IDS' first entry, app.hevalo.mobile
-      # No App Store / Play credentials yet. This lets the API boot without
-      # them; purchases are REFUSED with 503 IAP_UNAVAILABLE until a real
-      # verifier is wired, which is the only safe answer an unverified
-      # environment can give. Remove the flag once the store credentials land.
+      # Store purchases stay switched off (every receipt refused with 503
+      # IAP_UNAVAILABLE, and the phone app shows no checkout) until the store
+      # credentials below are set in the Render dashboard. Then change this to
+      # "false" and redeploy. See docs/app-store/children-and-selling.md →
+      # "In-App Purchases and Subscriptions" for what to create in each console.
       - key: IAP_PURCHASES_OFF
         value: "true"
+      # The App Store Server API key (App Store Connect → Users and Access →
+      # Integrations → In-App Purchase): receipts and renewals are checked
+      # with Apple. All three are needed.
+      # - key: APPLE_IAP_ISSUER_ID
+      #   sync: false            # the issuer id shown above the keys
+      # - key: APPLE_IAP_KEY_ID
+      #   sync: false            # the In-App Purchase key's 10-character id
+      # - key: APPLE_IAP_PRIVATE_KEY
+      #   sync: false            # the .p8 file's text; on one line, write \n for each line break
+      # - key: APPLE_BUNDLE_ID
+      #   value: app.hevalo.mobile   # the default; set only if the bundle id changes
+      # The Google Play service account's JSON key (as is, or base64), whose
+      # account the Play Console lets view financial data and manage orders.
+      # - key: GOOGLE_PLAY_SERVICE_ACCOUNT
+      #   sync: false
+      # - key: GOOGLE_PLAY_PACKAGE_NAME
+      #   value: app.hevalo.mobile   # the default
+      # The token in both stores' notification addresses:
+      # https://<api host>/iap/notifications/apple?token=… and …/google?token=…
+      # - key: IAP_NOTIFICATION_TOKEN
+      #   sync: false            # 24 or more random characters
+      # Usernames, comma-separated, whose test purchases the live server
+      # accepts: the review demo accounts and the team's own test accounts.
+      # - key: IAP_SANDBOX_ACCOUNTS
+      #   sync: false
       # The old name for the flag above. It is still read as "purchases off"
       # (never as the test receipt verifier, which production stops at boot),
       # and set to "false" here so the new name is the one that says so.

@@ -78,7 +78,7 @@ describe('GiftBubble, to its recipient', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     // Focus is back on the gift, not lost at the top of the page.
-    expect(screen.getByRole('button', { name: 'See Sunset over Amed again' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'See 1 × Sunset over Amed again' })).toHaveFocus();
   });
 
   it('gives a common gift a gentle light and a rare one brighter rays and sparkles', async () => {
@@ -117,7 +117,7 @@ describe('GiftBubble, to its recipient', () => {
     expect(await within(stage).findByText('Sunset over Amed')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'See Sunset over Amed again' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'See 1 × Sunset over Amed again' })).toHaveFocus();
   });
 
   it('goes straight to the gift in a still light when the device asks for less motion', async () => {
@@ -125,7 +125,7 @@ describe('GiftBubble, to its recipient', () => {
     renderApp(<GiftBubble card={card()} mine={false} senderName="rojda" actions={actions()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Open the gift from rojda' }));
     // No skip needed: the fade is a fifth of a second.
-    expect(await screen.findByText('Sunset over Amed', { selector: 'b' })).toBeInTheDocument();
+    expect((await screen.findByText('Sunset over Amed', { selector: 'b > span' })).closest('b')).toHaveTextContent('1 × Sunset over Amed');
     expect(document.querySelector('.gift-light')).toHaveClass('is-still');
     // the ring and the thrown flecks are left out, the glow and the rays stay
     expect(document.querySelector('.celebrate-ring')).toBeNull();
@@ -143,7 +143,7 @@ describe('GiftBubble, to its recipient', () => {
   it('offers no second thanks for a gift already thanked for', async () => {
     const thanked = card({ myOpened: true, myThanked: true });
     renderApp(<GiftBubble card={thanked} mine={false} senderName="rojda" actions={actions(thanked)} />);
-    await userEvent.click(screen.getByRole('button', { name: 'See Sunset over Amed again' }));
+    await userEvent.click(screen.getByRole('button', { name: 'See 1 × Sunset over Amed again' }));
     expect(await screen.findByText('Thanks sent')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Say thanks' })).toBeNull();
   });
@@ -184,7 +184,7 @@ describe('GiftBubble, to everyone else', () => {
         actions={actions()}
       />,
     );
-    expect(screen.getByText('You sent Sunset over Amed')).toBeInTheDocument();
+    expect(screen.getByText('You sent 1 × Sunset over Amed')).toBeInTheDocument();
     expect(screen.getByText('Not opened yet')).toBeInTheDocument();
     rerender(
       <GiftBubble
@@ -281,10 +281,10 @@ describe('GiftBubble, with several of one gift', () => {
     expect(chip()).toHaveTextContent('×3');
   });
 
-  it('names one gift by itself, with no count on its picture', () => {
+  it('says one gift is one in words, with no count on its picture', () => {
     renderApp(<GiftBubble card={roses({ quantity: 1, myOpened: true })} mine={false} senderName="rojda" actions={actions()} />);
-    expect(screen.getByRole('button', { name: 'See Gul again' })).toBeInTheDocument();
-    expect(screen.getByText('Gul', { selector: '.gift-bubble-title' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'See 1 × Gul again' })).toBeInTheDocument();
+    expect(screen.getByText('1 × Gul', { selector: '.gift-bubble-title' })).toBeInTheDocument();
     expect(chip()).toBeNull();
     expect(document.querySelector('.gift-count')).toBeNull();
   });

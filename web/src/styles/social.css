@@ -1477,59 +1477,79 @@ button.gift-bubble:active {
 .gift-confirm {
   position: sticky;
   bottom: -24px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  display: grid;
+  gap: 10px;
   margin: 4px -26px -24px;
   padding: 14px 26px calc(14px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: var(--panel-bg);
 }
-.gift-confirm-text {
-  flex: 1 1 180px;
+/* the chosen gift and who it is for, on one line */
+.gift-confirm-what {
   display: flex;
-  flex-direction: column;
-  font-size: var(--text);
-  overflow-wrap: anywhere;
-}
-.gift-confirm-cost {
-  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: var(--gold-ink);
-  font-variant-numeric: tabular-nums;
-}
-.gift-confirm-short {
-  font-size: var(--text);
-  color: var(--ink-3);
-}
-/* what there is to pay with, under the price */
-.gift-confirm-have {
-  font-size: var(--text);
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.gift-confirm .btn {
-  min-height: 44px;
-}
-.gift-confirm-note {
-  flex-basis: 100%;
+  gap: 10px;
+  min-width: 0;
   margin: 0;
+  font-size: var(--text);
+}
+.gift-confirm-for {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 /* the chosen gift, drawn by the button that sends it */
 .gift-confirm-art {
   flex: none;
   border-radius: var(--r-md);
 }
-/* chosen, though the filters above now hide it */
-.gift-confirm-hidden {
+/* how many, and what that costs: the count at the start, the sum at the end */
+.gift-confirm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.gift-confirm-sum {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.gift-qty + .gift-confirm-sum,
+.gift-qty-field + .gift-confirm-sum {
+  margin-inline-start: auto;
+  justify-items: end;
+  text-align: end;
+}
+.gift-confirm-cost {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-ink);
+  font-weight: 700;
+}
+/* what there is to pay with once it has gone */
+.gift-confirm-left {
+  color: var(--ink-2);
+}
+.gift-confirm-short {
+  margin: 0;
   font-size: var(--text);
   color: var(--ink-3);
 }
-/* how many of the chosen gift each friend is given: a quiet pill by the send button, its ends a full touch target */
+.gift-confirm-note {
+  margin: 0;
+}
+/* the pill and its note sit in the row itself, the note on a line of its own under the count and the sum */
+.gift-qty-field {
+  display: contents;
+}
+/* how many of the chosen gift each friend is given: a quiet pill, its ends a full touch target and a number to type between */
 .gift-qty {
-  flex: none;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--border);
@@ -1560,12 +1580,39 @@ button.gift-bubble:active {
   color: var(--ink-4);
   cursor: default;
 }
+/* wide enough for two figures and a finger, with a field's edge so it reads as somewhere to type */
 .gift-qty-count {
-  min-width: 2ch;
-  text-align: center;
+  width: 48px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
   font-size: var(--text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.gift-qty-count:hover,
+.gift-qty-count:focus {
+  border-color: var(--border-strong);
+}
+.gift-qty-count:focus-visible {
+  outline-offset: 0;
+}
+/* nothing typed yet: the send waits, and the field says it needs a number */
+.gift-qty-count[aria-invalid='true'] {
+  border-color: var(--ink-3);
+}
+.gift-qty-hint {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text);
+  color: var(--ink-2);
 }
 /* the shelf by kind (shop/ItemBrowser): one titled shelf per kind under All */
 .gift-shelf-section {

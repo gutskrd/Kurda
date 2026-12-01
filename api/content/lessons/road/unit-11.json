@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Karê te çi ye?",
           "titleEn": "What’s your job?",
-          "grammarMd": "**Karê te çi ye?** What’s your job? — **Ez cotkar im.** I’m a farmer. Many job names are a word plus an ending: *kar* work → **karker** worker, *dikan* shop → **dikandar** shopkeeper, *nan* bread → **nanpêj** baker.\n\n- To become is *bûn*: *Ez dixwazim bibim mamoste.* I want to become a teacher. · *Ew ê bibe nivîskar.* He will become a writer.",
+          "grammarMd": "**Xezo:** Many jobs are a word plus an ending: *kar*, work, gives *karker*; *dikan*, shop, *dikandar*; *nan*, bread, *nanpêj*.\n\n- **Dikan==dar==ê me dikanê dereng vedike. Ev çi pîşe ye?** Our shopkeeper opens his shop late. What kind of trade is that?\n- **Nan==pêj== li firneyê dixebite.** The baker works at the bakery.\n\n**Hevalo:** To become something is *bûn*: *bibim*, *bibe*. Hêvî will be a nurse. Me? Chief apple taster.\n\n- **Hêvî dê ==bibe== hemşîre, û kurê cîranê me wergêr.** Hêvî will become a nurse, and our neighbour’s son a translator.\n\n**Hamo:** Ask *Karê te çi ye?*, what’s your job? Answer with *im* or *me*, just like *Ez baş im*.\n\n- **Karê te çi ye?** What’s your job?\n- **Ez mamoste ==me==.** I’m a teacher.",
           "lessons": [
             {
               "key": "u11s1l1",
@@ -1154,7 +1154,7 @@
           "position": 2,
           "titleKu": "Me sêv berhev kirine",
           "titleEn": "We’ve picked the apples",
-          "grammarMd": "**Ez hatime.** I have come. The present perfect is the past stem + **-ime, -iyî, -iye, -ine** after a consonant, **-me, -yî, -ye, -ne** after a vowel: *ew hatiye* he has come, *em çûne* we have gone.\n\n- With a verb that has an object it works like the past, with *min, te, wî*… as the doer: *Min biryar daye.* I have decided. · *Me sêv berhev kirine.* We have picked the apples.\n- *Te hîç Amed dîtiye?* Have you ever seen Amed?",
+          "grammarMd": "**Hevalo:** “Have done” is the past form plus *-ime*, *-iyî*, *-iye*, *-ine*. After a vowel: *-me*, *-yî*, *-ye*, *-ne*. Best news of the year:\n\n- **Sêv gihîşt==ine==.** The apples are ripe.\n- **Karker çû==ne== zeviyê, û ez razî me.** The workers have gone to the field, and I’m satisfied.\n\n**Xezo:** With eat, do, give and the like, the doer is *min*, *me*, *wê*…, just as in the past.\n\n- **Cotmeh e, û ==me== dest pê kir==iye==!** It’s October, and we’ve begun!\n- **Paşê Xezo rabû û got ku ==wê== biryar da==ye==.** Then Xezo stood up and said that she had decided.\n\n**Hamo:** And the verb still counts the things done. A whole orchard of apples? That’s *-ine*.\n\n- **Me sêv berhev kir==ine==.** We’ve picked the apples.",
           "lessons": [
             {
               "key": "u11s2l1",
@@ -2311,7 +2311,7 @@
           "position": 3,
           "titleKu": "Ji ber ku…",
           "titleEn": "Because…",
-          "grammarMd": "**Ez dibezim, ji ber ku ez dereng im.** I’m running because I’m late. **ji ber ku** and **çimkî** say why; **loma** and **ji ber vê yekê** say what follows: *Baran ditirse, loma ew bêdeng e.* Baran is afraid, so he is quiet.\n\n- **lê** and **lêbelê** but, however · **hem … hem** both … and: *hem sêv hem tirî*\n- **bêyî ku** + the bi- form: *bêyî ku tiştekî bibêje* without saying anything",
+          "grammarMd": "**Xezo:** To say why, use *çimkî* or *ji ber ku*: because.\n\n- **Mijara Baran Sêvan e, ==çimkî== ew ji gundê xwe hez dike.** Baran’s subject is Sêvan, because he loves his village.\n\n**Hamo:** To say what follows, use *loma* or *ji ber vê yekê*: so. My favourite reason for tea:\n\n- **==Ji ber vê yekê== em ê îro biaxivin, û herwiha çayê vexwin.** That’s why we’ll talk today, and also drink tea.\n\n**Hevalo:** More little joiners: *lêbelê*, but; *hem … hem*, both … and; *bêyî ku*, without, with the *bi-* form.\n\n- **Sibe waneya Xezoyê heye, ==lêbelê== Baran ditirse.** Tomorrow there’s Xezo’s lesson, but Baran is afraid.\n- **Bi kurtî, tu yê ==hem== hêdî ==hem== jî baş biaxivî.** In short, you’ll speak both slowly and well.\n- **Biaxive, ==bêyî ku== tiştekî ji bîr bikî!** Speak without forgetting anything!",
           "lessons": [
             {
               "key": "u11s3l1",
@@ -3479,7 +3479,7 @@
           "position": 4,
           "titleKu": "Planên me",
           "titleEn": "Our plans",
-          "grammarMd": "**Hêvî dikim ku tu bêyî.** I hope you’ll come. After **hêvî dikim ku** (I hope that) and **armanca min ev e ku** (my aim is to) the verb takes the bi- form.\n\n- **dema ku** + the bi- form looks ahead: *Dema ku ez vegerim malê, ez ê bi kurdî biaxivim.* When I go back home, I’ll speak Kurdish.\n- With the past, **dema ku** looks back: *Dema ku ez hatim Sêvanê, …* When I came to Sêvan, …\n- *Armanca min ev e ku ez her roj hinek bixwînim.* My aim is to read a little every day.",
+          "grammarMd": "**Hevalo:** Plans and hopes: after *ev e ku* or *hêvî dikim ku*, the verb takes its *bi-* form. *Hêvî* is hope, like Hêvî’s name!\n\n- **Plana Hêviyê ev e ku pisîkekê bi dest ==bi==xe.** Hêvî’s plan is to get a cat.\n- **Hêvî dikim ku tu ==bê==yî.** I hope you’ll come.\n\n**Xezo:** *Dema ku* with the *bi-* form looks ahead. With the past, it looks back.\n\n- **Dema ku ez ==vegerim== malê, ez ê bi kurdî biaxivim.** When I go back home, I’ll speak Kurdish.\n- **Dema ku tarî ==bû==, zarok li dora agir rûniştin.** When it got dark, the children sat around the fire.\n\n**Hamo:** Trying works the same way: *hewl didim ku*, I’m trying to. I practise my tales on Hevalo.\n\n- **Erê, û niha ez jî hewl didim ku ==bi==bim çîrokbêjekî baş.** Yes, and now I’m trying to become a good storyteller too.",
           "lessons": [
             {
               "key": "u11s4l1",

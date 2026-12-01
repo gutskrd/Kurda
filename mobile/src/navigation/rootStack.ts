@@ -1,7 +1,7 @@
 import type { CompositeNavigationProp, NavigatorScreenParams } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AlphabetScript, GameDialect, PracticeMode, ProverbRoundMode } from '@kurda/shared';
+import type { AlphabetScript, GameDialect, PlusPlanId, PracticeMode, ProverbRoundMode } from '@kurda/shared';
 import type { LearnView } from './tabs';
 import type { SettingsPageKey } from '../settings/SettingsPageScreen';
 
@@ -32,8 +32,8 @@ export type RootStackParamList = {
   Lesson: { lessonId: string; courseId?: string };
   /** Finds the lesson Learn would start and opens it in its place (learn/NextLessonScreen): a new account's first. */
   NextLesson: undefined;
-  /** Hevalo+: what members get and the plans (plus/PlusScreen), only while it is on sale or in development. */
-  Plus: undefined;
+  /** Hevalo+: what members get, the plans and their checkout (plus/PlusScreen); `plan` is the one chosen as it opens. */
+  Plus: { plan?: PlusPlanId } | undefined;
   /**
    * A practice session, started at once. `exerciseIds`: practise these rather than what is due; `mode`: another kind of
    * practice from the hub, with `unitId` for a unit's review; `sessionId`: a review left part-way through, resumed.
@@ -43,7 +43,8 @@ export type RootStackParamList = {
   PracticeHub: undefined;
   /** The short test that jumps ahead on the path to `unitId` (coursemap/JumpTestScreen). */
   JumpTest: { courseId: string; unitId: string };
-  Shop: undefined;
+  /** `getZer`: open on the Zêr packs, from a "Get Zêr" elsewhere. */
+  Shop: { getZer?: boolean } | undefined;
   /** By XP (this week or all time) or Zêr; XP this week opens with your league (leagues/RankingsScreen). */
   Rankings: { board?: 'xp' | 'zer'; span?: 'week' | 'all' } | undefined;
   /** The whole league this week: the ladder, the goal ring and the group's table (leagues/LeagueScreen). */

@@ -81,7 +81,7 @@ describe('the members’ box', () => {
     expect(membersBoxMonth(new Date('2027-01-01T00:00:00Z'))).toBe('2027-01');
   });
 
-  it('is not offered to anyone who is not a member until it can be bought', () => {
-    expect(PLUS_ON_SALE).toBe(false);
+  it('is on sale, so the apps may offer it to a known adult', () => {
+    expect(PLUS_ON_SALE).toBe(true);
   });
 });

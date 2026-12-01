@@ -16,15 +16,16 @@ describe('renderEmail', () => {
   });
 
   /** The delete link a parent gets for a child's profile opens a page that asks first, and works for a week (family/notices.ts). */
-  it('says the child profile’s delete link asks before it deletes and lasts 7 days, in both languages', async () => {
+  it('says the child profile’s delete link asks before it deletes and lasts 7 days, in every language', async () => {
     const { CHILD_LINK_DAYS } = await import('../family/notices.js');
     expect(CHILD_LINK_DAYS.remove).toBe(7);
     for (const locale of EMAIL_LOCALES) {
       const r = renderEmail('family-child-added', locale, { username: 'dilan', child: 'Rojîn', link: 'https://k/family/child', time: 't', privacy: 'p' });
       expect(r.text, locale).toMatch(/\b7\b/);
       expect(r.text, locale).not.toMatch(/\b90\b/);
-      expect(r.text, locale).toMatch(locale === 'en' ? /only once you confirm/ : /piştrast bikî/);
     }
+    expect(renderEmail('family-child-added', 'en').text).toMatch(/only once you confirm/);
+    expect(renderEmail('family-child-added', 'ku').text).toMatch(/piştrast bikî/);
   });
 
   it('leaves unknown placeholders intact', () => {
@@ -121,12 +122,12 @@ describe('branded auth emails', () => {
     }
   });
 
-  it('gives Kurmancî readers Kurmancî and everyone else English', () => {
-    // Soranî gets English: there is no Soranî copy yet, and Kurmancî in a script its readers may not read is worse.
-    expect(emailLocaleFor('ku')).toBe('ku');
-    for (const other of ['en', 'ckb', 'de', 'fr', 'nl', 'ar', 'tr', 'es', '', null, undefined]) {
-      expect(emailLocaleFor(other), `${other} should get English`).toBe('en');
-    }
+  it('gives every reader the language their app is in, and English to anyone else', () => {
+    for (const locale of ['en', 'ku', 'ckb', 'de', 'nl', 'fr', 'es', 'tr', 'ar']) expect(emailLocaleFor(locale), locale).toBe(locale);
+    // a browser's tag, as a copyright notice may carry, is read by its language
+    expect(emailLocaleFor('de-AT')).toBe('de');
+    expect(emailLocaleFor('ar-IQ')).toBe('ar');
+    for (const other of ['it', 'fa', 'xx-YY', '', null, undefined]) expect(emailLocaleFor(other), `${other} should get English`).toBe('en');
   });
 
   it('escapes interpolated values in HTML but not in text', () => {
@@ -208,12 +209,12 @@ describe('every email, designed', () => {
       .replace(/&amp;/g, '&')
       .replace(/\s+/g, ' ');
 
-  it('has a designed version in both languages, with its picture, its heading and nothing left unfilled', () => {
+  it('has a designed version in every language, with its picture, its heading and nothing left unfilled', () => {
     for (const template of EMAIL_TEMPLATES) {
       for (const locale of EMAIL_LOCALES) {
         const r = renderEmail(template, locale, VARS);
         const where = `${template} ${locale}`;
-        expect(r.html, where).toMatch(/^<!doctype html><html lang="(en|ku)" dir="ltr">/);
+        expect(r.html, where).toMatch(new RegExp(`^<!doctype html><html lang="${locale}" dir="${locale === 'ar' || locale === 'ckb' ? 'rtl' : 'ltr'}">`));
         // its picture as a loop, and the moment it rests on for a reader who wants less motion
         expect(r.html, where).toMatch(/<img class="loop" src="https:\/\/hevalo\.app\/email\/([a-z]+)\.gif" width="168" height="168" alt=""[^>]*><img class="still" src="https:\/\/hevalo\.app\/email\/\1\.png" width="168" height="168" alt="" style="display:none;/);
         expect(r.html, where).toContain('<h1 ');
@@ -225,12 +226,14 @@ describe('every email, designed', () => {
   });
 
   it('says in the designed version everything the text says', () => {
+    // the marks that keep a filled-in value's direction are compared apart, below
+    const unmarked = (text: string): string => text.replace(/[\u2066-\u2069]/g, '');
     for (const template of EMAIL_TEMPLATES) {
       for (const locale of EMAIL_LOCALES) {
         const r = renderEmail(template, locale, VARS);
         // the link is the button and the line under it, or a link inside its sentence: compared without it
-        const shown = words(r.html).replaceAll(VARS.link, '').replace(/\s+/g, ' ');
-        for (const paragraph of r.text.split(/\n{2,}/)) {
+        const shown = unmarked(words(r.html)).replaceAll(VARS.link, '').replace(/\s+/g, ' ');
+        for (const paragraph of unmarked(r.text).split(/\n{2,}/)) {
           // the dash before the signature is the footer's rule
           const said = paragraph.replace(VARS.link, '').replace(/^—\s*/, '').replace(/\s+/g, ' ').trim();
           if (said) expect(shown, `${template} ${locale}: ${said.slice(0, 50)}`).toContain(said);
@@ -311,5 +314,112 @@ describe('every email, designed', () => {
     expect(shown('moderation-urgent')).toBe('flag');
     expect(shown('copyright-received')).toBe('document');
     expect(shown('copyright-kept')).toBe('scales');
+  });
+});
+
+/** Every language's copy is its own, says what English says with the same filled-in parts, and runs the way it is read. */
+describe('every email in every language', () => {
+  const VARS = {
+    username: 'rojda',
+    link: 'https://hevalo.app/reset-password?token=abc123',
+    code: '482915',
+    time: '2026-11-12 08:14 UTC',
+    reference: 'CR-2026-0042',
+    teen: '@dilan',
+  };
+  const placeholders = (text: string): string[] => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))].sort();
+  const count = (html: string, mark: string): number => html.split(mark).length - 1;
+
+  it('has every template in every language, written for it rather than left in English', () => {
+    for (const template of EMAIL_TEMPLATES) {
+      const en = renderEmail(template, 'en');
+      for (const locale of EMAIL_LOCALES.filter((l) => l !== 'en')) {
+        const r = renderEmail(template, locale);
+        expect(r.subject, `${template} ${locale}`).not.toBe(en.subject);
+        expect(r.text, `${template} ${locale}`).not.toBe(en.text);
+      }
+    }
+  });
+
+  it('fills the same placeholders in every language as in English', () => {
+    for (const template of EMAIL_TEMPLATES) {
+      const en = renderEmail(template, 'en');
+      for (const locale of EMAIL_LOCALES) {
+        const r = renderEmail(template, locale);
+        expect(placeholders(r.subject), `${template} ${locale} subject`).toEqual(placeholders(en.subject));
+        expect(placeholders(r.text), `${template} ${locale} text`).toEqual(placeholders(en.text));
+      }
+    }
+  });
+
+  it('draws the button, the code and the panels where English has them, in every language', () => {
+    for (const template of EMAIL_TEMPLATES) {
+      const en = renderEmail(template, 'en', VARS).html;
+      for (const locale of EMAIL_LOCALES) {
+        const html = renderEmail(template, locale, VARS).html;
+        for (const mark of ['class="btn"', 'letter-spacing:8px', 'class="panel ink2"']) {
+          expect(count(html, mark), `${template} ${locale}: ${mark}`).toBe(count(en, mark));
+        }
+      }
+    }
+  });
+
+  it('shows beside the subject the first line after the greeting, however each language greets', () => {
+    for (const locale of EMAIL_LOCALES) {
+      const html = renderEmail('password-reset', locale, VARS).html;
+      const preheader = /<div style="display:none;[^"]*">([^<]*)<\/div>/.exec(html)?.[1] ?? '';
+      expect(preheader, locale).not.toBe('');
+      expect(preheader, locale).not.toContain(VARS.username);
+    }
+  });
+
+  it('runs Arabic and Soranî from the right and every other language from the left', () => {
+    for (const template of EMAIL_TEMPLATES) {
+      for (const locale of EMAIL_LOCALES) {
+        const html = renderEmail(template, locale, VARS).html;
+        const rtl = locale === 'ar' || locale === 'ckb';
+        expect(html, `${template} ${locale}`).toContain(`<table role="presentation" class="bg" lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}"`);
+        if (rtl) expect(html, `${template} ${locale}`).not.toMatch(/align="left"|text-align:left/);
+      }
+    }
+  });
+
+  it('opens every line of an Arabic or Soranî text with a word of its own script, so plain text reads from the right', () => {
+    for (const template of EMAIL_TEMPLATES) {
+      for (const locale of ['ar', 'ckb'] as const) {
+        const r = renderEmail(template, locale);
+        for (const line of [r.subject, ...r.text.split('\n')]) {
+          // a value alone on its line takes its own direction; elsewhere the first letter decides
+          const letter = /\p{L}/u.exec(line.replace(/\{\w+\}/g, ''))?.[0];
+          if (letter !== undefined) expect(letter, `${template} ${locale}: ${line}`).toMatch(/\p{Script=Arabic}/u);
+        }
+      }
+    }
+  });
+
+  it('keeps a filled-in name, address or time in its own direction inside Arabic and Soranî', () => {
+    for (const locale of ['ar', 'ckb'] as const) {
+      const signIn = renderEmail('new-sign-in', locale, VARS);
+      expect(signIn.text, locale).toContain(`(⁨${VARS.time}⁩)`);
+      expect(signIn.text, locale).toContain(`⁨${VARS.username}⁩`);
+      expect(signIn.html, locale).toContain(`⁨${VARS.time}⁩`);
+      expect(renderEmail('parental-leave-requested', locale, VARS).subject, locale).toContain(`⁨${VARS.teen}⁩`);
+      // alone on its line, the address sets that line's direction and is left as it is
+      expect(renderEmail('password-reset', locale, VARS).text.split('\n'), locale).toContain(VARS.link);
+    }
+    // left-to-right languages are sent exactly as written
+    for (const locale of EMAIL_LOCALES.filter((l) => l !== 'ar' && l !== 'ckb')) {
+      expect(renderEmail('new-sign-in', locale, VARS).text, locale).not.toMatch(/[⁦-⁩]/);
+    }
+  });
+
+  it('counts the days Arabic emails name with the singular noun, which is right from 11 to 99', async () => {
+    const { USERNAME_HOLD_DAYS, USERNAME_CHANGE_COOLDOWN_DAYS } = await import('../users/username-change.js');
+    const { DELETION_GRACE_DAYS } = await import('../gdpr/service.js');
+    for (const days of [USERNAME_HOLD_DAYS, USERNAME_CHANGE_COOLDOWN_DAYS, DELETION_GRACE_DAYS]) {
+      expect(days).toBeGreaterThanOrEqual(11);
+      expect(days).toBeLessThanOrEqual(99);
+    }
+    expect(renderEmail('deletion-notice', 'ar').text).toContain('{graceDays} يومًا');
   });
 });

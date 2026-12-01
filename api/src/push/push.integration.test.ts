@@ -8,6 +8,8 @@ import { DeviceTokenService } from './tokens-service.js';
 import { PushService } from './service.js';
 import { StubPushProvider } from './provider.js';
 import { issueTokenPair } from '../auth/tokens.js';
+import { removedNotice } from '../groups/notices.js';
+import { queriesDuring } from '../test/query-count.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -178,5 +180,32 @@ describe.skipIf(!DATABASE_URL)('push infrastructure (integration)', () => {
     const provider = new StubPushProvider();
     const report = await new PushService(tokens, provider).deliver(userB, { category: 'events', title: 'Newroz', body: 'Bi xêr hatî!' });
     expect(report.sent).toBe(listed.length);
+  });
+
+  /* A push waits in the queue in English; it goes out in the language the reader has when it is sent. */
+  it('words a push in the reader’s language as it is at delivery, read with their phones in one query', async () => {
+    const phone = `tok-b-words-${suffix}`;
+    await tokens.register(userB, 'android', phone, familyB);
+    const notice = removedNotice({ id: userA, name: 'Pirtûkxane' });
+    const provider = new StubPushProvider();
+    const push = new PushService(tokens, provider);
+    const sentTo = () => provider.sent.filter((m) => m.token === phone).at(-1)!;
+
+    await pool.query(`UPDATE users SET locale = 'ku' WHERE id = $1`, [userB]);
+    const run = await queriesDuring(pool, () => push.deliver(userB, notice));
+    expect(run.count).toBe(1);
+    expect(sentTo()).toMatchObject({ title: 'Ji komekê hatî derxistin', body: 'Tu ji Pirtûkxane hatî derxistin. Rêvebirek dikare te dîsa lê zêde bike.' });
+    // the facts ride along unchanged, so the app opens the same thing in any language
+    expect(sentTo().data).toEqual({ ...notice.data, category: 'friends' });
+
+    await pool.query(`UPDATE users SET locale = 'ar' WHERE id = $1`, [userB]);
+    await push.deliver(userB, notice);
+    expect(sentTo().body).toBe('تمت إزالتك من ⁨Pirtûkxane⁩. يمكن لأحد المشرفين إضافتك مجددًا.');
+
+    // a language the app does not speak reads English
+    await pool.query(`UPDATE users SET locale = 'pt' WHERE id = $1`, [userB]);
+    await push.deliver(userB, notice);
+    expect(sentTo()).toMatchObject({ title: notice.title, body: notice.body });
+    await pool.query(`UPDATE users SET locale = 'en' WHERE id = $1`, [userB]);
   });
 });

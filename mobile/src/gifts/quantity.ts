@@ -1,14 +1,14 @@
 /**
- * Several of one gift at once, in words: "3 × Çay" from the one pattern each language words its own way, and how many a
- * gift's notice says came. One gift is its name alone, as before several could be sent.
+ * How many of a gift, in words: "3 × Çay" from the one pattern each language words its own way, said for one as well so
+ * a given gift always shows its amount, and how many a gift's notice says came.
  */
 import type { Translate } from '../api/errors';
 import { formatNumber } from '../i18n/format';
 import type { Locale } from '../i18n/translations';
 
-/** A gift's name with how many of it, "3 × Çay"; one is the name alone. */
+/** A gift's name with how many of it, "3 × Çay", "1 × Çay". */
 export function countedName(name: string, quantity: number, t: Translate, locale: Locale): string {
-  return quantity > 1 ? t('gift.count', { count: formatNumber(quantity, locale), name }) : name;
+  return t('gift.count', { count: formatNumber(Math.max(1, quantity), locale), name });
 }
 
 /** "3 × Çay" in the words round the name, so the name itself can keep its own language. */

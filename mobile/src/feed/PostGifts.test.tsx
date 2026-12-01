@@ -65,12 +65,13 @@ describe('the gifts on a post', () => {
     expect(screen.queryByTestId('post-gifts')).toBeNull();
   });
 
-  it('says how many and who gave them, and lists every giver on a tap', async () => {
+  it('says how many and who gave them, and lists every giver on a tap with how many each send gave', async () => {
     testAuth.client = fakeClient({
       'GET /gifts/posts/library/p1': ok({
         gifts: gifts(),
         senders: [
-          { from: HAMO, sku: 'sticker-lale', itemName: 'Lale', assetUrl: null, at: '2026-11-20T10:00:00Z' },
+          { from: HAMO, sku: 'sticker-lale', itemName: 'Lale', assetUrl: null, quantity: 4, at: '2026-11-20T10:00:00Z' },
+          // from a server older than several at once, which means one
           { from: null, sku: 'sticker-roj', itemName: 'Roj', assetUrl: null, at: '2026-11-19T10:00:00Z' },
         ],
       }),
@@ -80,8 +81,10 @@ describe('the gifts on a post', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Gifts from Hamo and 3 others, Gifts: 5' }));
     expect(await screen.findByText('Gifts on this post')).toBeTruthy();
     expect(await screen.findByText('Gift from Hamo')).toBeTruthy();
+    expect(screen.getByText('4 × Lale')).toBeTruthy();
     // A giver this reader may not see is never named.
     expect(screen.getByText('Gift from a Hevalo member')).toBeTruthy();
+    expect(screen.getByText('1 × Roj')).toBeTruthy();
   });
 
   it('names one giver of several gifts, and one other', () => {
