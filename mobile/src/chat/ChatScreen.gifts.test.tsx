@@ -95,7 +95,7 @@ describe('ChatScreen', () => {
     expect(screen.getByText('Gift from rojda')).toBeTruthy();
   });
 
-  it('says how many of a gift went when several did, and one gift by its name alone', async () => {
+  it('says how many of a gift went, one as well as several', async () => {
     const roses = { ...gift, sku: 'gift-gul', name: 'Gul', category: 'gift', equippable: null, myGiftId: null, recipients: [{ name: 'rojda', avatarUrl: null, isMe: false, opened: false }] };
     testAuth.client = fakeClient({
       'GET /chat/u2/messages': ok({
@@ -107,7 +107,7 @@ describe('ChatScreen', () => {
     });
     renderWithProviders(<ChatScreen userId="u2" username="rojda" onExit={() => undefined} />);
     expect(await screen.findByText('3 × Gul')).toBeTruthy();
-    expect(screen.getByText('Gul')).toBeTruthy();
+    expect(screen.getByText('1 × Gul')).toBeTruthy();
     expect(screen.getAllByTestId('gift-count').map((c) => c.textContent)).toEqual(['×3']);
   });
 

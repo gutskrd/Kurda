@@ -108,7 +108,7 @@ describe('ChatScreen brought forward with another gift', () => {
 
     rerender(<ChatScreen userId="u-azad" username="Azad" openGift="g2" onExit={() => undefined} />);
     expect(await screen.findByRole('button', { name: 'Say thanks' })).toBeTruthy();
-    expect(screen.getByText('Mountain dawn')).toBeTruthy();
+    expect(screen.getByText('1 × Mountain dawn')).toBeTruthy();
     expect((testAuth.client as ReturnType<typeof fakeClient>).calls.map((c) => c.path)).toContain('/gifts/g2/open');
   });
 });
