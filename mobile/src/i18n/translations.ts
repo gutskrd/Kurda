@@ -2680,6 +2680,7 @@ export type TranslationKey =
   | 'nav.home'
   | 'profile.premium'
   | 'profile.premiumIcon'
+  | 'profile.premiumMember'
   | 'profile.favoritePoem'
   | 'profile.favoriteStory'
   | 'profile.stat.icons'
@@ -6482,6 +6483,7 @@ const en: Catalog = {
   'nav.home': 'Home',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'Profile icon',
+  'profile.premiumMember': 'Hevalo+ member',
   'profile.favoritePoem': 'Favourite poem',
   'profile.favoriteStory': 'Favourite story',
   'profile.stat.icons': 'Icons',
@@ -10726,6 +10728,7 @@ const ku: Catalog = {
   'nav.home': 'Mal',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'Îkona profîlê',
+  'profile.premiumMember': 'Endamê Hevalo+',
   'profile.favoritePoem': 'Helbesta bijare',
   'profile.favoriteStory': 'Çîroka bijare',
   'profile.stat.icons': 'Îkon',
@@ -14970,6 +14973,7 @@ const de: Catalog = {
   'nav.home': 'Start',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'Profilsymbol',
+  'profile.premiumMember': 'Hevalo+-Mitglied',
   'profile.favoritePoem': 'Lieblingsgedicht',
   'profile.favoriteStory': 'Lieblingsgeschichte',
   'profile.stat.icons': 'Symbole',
@@ -19214,6 +19218,7 @@ const es: Catalog = {
   'nav.home': 'Inicio',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'Icono de perfil',
+  'profile.premiumMember': 'Miembro de Hevalo+',
   'profile.favoritePoem': 'Poema favorito',
   'profile.favoriteStory': 'Relato favorito',
   'profile.stat.icons': 'Iconos',
@@ -23458,6 +23463,7 @@ const tr: Catalog = {
   'nav.home': 'Ana sayfa',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'Profil simgesi',
+  'profile.premiumMember': 'Hevalo+ üyesi',
   'profile.favoritePoem': 'Favori şiir',
   'profile.favoriteStory': 'Favori hikâye',
   'profile.stat.icons': 'Simgeler',
@@ -27702,6 +27708,7 @@ const ar: Catalog = {
   'nav.home': 'الرئيسية',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'أيقونة الملف الشخصي',
+  'profile.premiumMember': 'عضو Hevalo+',
   'profile.favoritePoem': 'القصيدة المفضلة',
   'profile.favoriteStory': 'القصة المفضلة',
   'profile.stat.icons': 'الأيقونات',
@@ -31946,6 +31953,7 @@ const fr: Catalog = {
   'nav.home': 'Accueil',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'Icône de profil',
+  'profile.premiumMember': 'Membre Hevalo+',
   'profile.favoritePoem': 'Poème préféré',
   'profile.favoriteStory': 'Histoire préférée',
   'profile.stat.icons': 'Icônes',
@@ -36190,6 +36198,7 @@ const nl: Catalog = {
   'nav.home': 'Start',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'Profielicoon',
+  'profile.premiumMember': 'Hevalo+-lid',
   'profile.favoritePoem': 'Favoriet gedicht',
   'profile.favoriteStory': 'Favoriet verhaal',
   'profile.stat.icons': 'Iconen',
@@ -40435,6 +40444,7 @@ const ckb: Catalog = {
   'nav.home': 'سەرەتا',
   'profile.premium': 'Hevalo+',
   'profile.premiumIcon': 'ئایکۆنی پرۆفایل',
+  'profile.premiumMember': 'ئەندامی Hevalo+',
   'profile.favoritePoem': 'هۆنراوەی دڵخواز',
   'profile.favoriteStory': 'چیرۆکی دڵخواز',
   'profile.stat.icons': 'ئایکۆنەکان',

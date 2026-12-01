@@ -694,6 +694,7 @@ export {
   SMALL_LEAGUE,
   SMALL_FRAME,
   coinSvg,
+  plusSealSvg,
   CURRENCY_CANVAS,
   type CurrencyOptions,
   wordSetSvg,

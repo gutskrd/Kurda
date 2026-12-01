@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { plusSealSvg } from '@kurda/shared';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
 
@@ -45,12 +47,17 @@ export function LevelBar({ level }: { level: Pick<LevelInfo, 'level' | 'xp' | 'n
   );
 }
 
-/** A gold "Premium" pill. */
-export function PremiumPill(): React.JSX.Element {
+/**
+ * A Hevalo+ member's mark, right after the name as a verified mark sits: the gold seal with the crown (shared
+ * `plusSealSvg`), which says "Hevalo+ member" to a screen reader and on hover.
+ */
+export function PremiumSeal({ size = 24 }: { size?: number }): React.JSX.Element {
   const t = useT();
+  const label = t('profile.premiumMember');
+  const markup = useMemo(() => ({ __html: plusSealSvg({ size, title: label }) }), [size, label]);
   return (
-    <span className="pcard-premium" title={t('profile.premiumMember')}>
-      {t('profile.premium')}
+    <span className="premium-seal" role="img" aria-label={label} title={label} style={{ width: size, height: size }}>
+      <span aria-hidden="true" dangerouslySetInnerHTML={markup} />
     </span>
   );
 }

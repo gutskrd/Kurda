@@ -26,6 +26,7 @@ import {
   type BadgeTier,
 } from './index.js';
 import { coinSvg } from './currency.js';
+import { plusSealSvg } from './plus-seal.js';
 import { wordSetSvg } from './word-sets.js';
 import {
   CARD_RIM,
@@ -921,6 +922,19 @@ describe('weight', () => {
       ...[0, 5].map((done) => placementEmblemSvg({ done }).length),
     );
     expect(biggest).toBeLessThan(16 * 1024);
+  });
+});
+
+describe('the Hevalo+ seal', () => {
+  it('draws a valid, self-contained picture at every size the apps show it, the same every time', () => {
+    for (const size of [16, 20, 24, 32, 64]) checkSvg(plusSealSvg({ size }), size);
+    expect(plusSealSvg({ size: 24 })).toBe(plusSealSvg({ size: 24 }));
+  });
+
+  it('carries the label it is given, and keeps the fine ring and highlight for sizes with room for them', () => {
+    expect(plusSealSvg({ size: 24, title: 'Hevalo+ member' })).toContain('>Hevalo+ member</title>');
+    expect(plusSealSvg({ size: 24 })).not.toContain('<circle cx="60" cy="60" r="38"');
+    expect(plusSealSvg({ size: 64 })).toContain('<circle cx="60" cy="60" r="38"');
   });
 });
 

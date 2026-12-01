@@ -9,10 +9,10 @@ vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
-import { cleanup, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { CosmeticBackground, IconOverlay } from './cosmetic-parts';
+import { CosmeticBackground, IconOverlay, PremiumSeal } from './cosmetic-parts';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(cleanup);
@@ -50,5 +50,13 @@ describe('the equipped icon', () => {
     const icon = UPLOADED.replace('background', 'icon').replace('.webp', '.png');
     const uploaded = renderWithProviders(<IconOverlay icon={{ sku: 'icon-new', assetKey: 'cosmetic/icon/x.png', url: icon, giftedBy: null }} size={96} />);
     expect(await src(uploaded.container)).toBe(icon);
+  });
+});
+
+describe('a member’s seal', () => {
+  it('is one small mark that says it is Hevalo+ membership, rather than a word in capitals', () => {
+    renderWithProviders(<PremiumSeal />);
+    const seal = screen.getByRole('img', { name: 'Hevalo+ member' });
+    expect(seal.textContent).toBe('');
   });
 });
