@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Em diçin bazarê",
           "titleEn": "We’re off to market",
-          "grammarMd": "**Ez diçim bazarê.** I am going to the market. The present is **di-** + the verb’s present stem + an ending: **-im** (I), **-î** (you), **-e** (he, she, it), **-in** (we, you, they).\n\n- *çûn* to go: *diçim, diçî, diçe, diçin* · *dîtin* to see: *dibînim* · *gotin* to say: *dibêjim* · *kirin* to do: *dikim*\n- *hatin* to come has no di-: *ez têm, tu têyî, ew tê, em tên*.",
+          "grammarMd": "**Hevalo:** Doing it now? *Di-* goes in front, and an ending at the back: *-im* I, *-î* you, *-e* he or she, *-in* we or they.\n\n- **Em ==di==ç==in== bazarê.** We’re going to the market.\n- **Tu çi ==di==bêj==î==?** What are you saying?\n- **Mîrza sêvan ==di==firoş==e==, û gelek diaxive!** Mîrza sells apples, and he talks a lot!\n\n**Xezo:** The middle of a verb can change, so learn them in pairs: *dîtin*, to see, gives *dibînim*; *kirin*, to do, gives *dikim*.\n\n- **Ez simbêlê xwe di çem de di==bîn==im!** I can see my moustache in the river!\n\n**Hamo:** *Hatin*, to come, skips the *di-*: *ez têm*, *tu têyî*, *ew tê*. And yes, I’m coming. Five minutes.\n\n- **Tu jî ==tê==yî?** Are you coming too?\n- **Erê, ez jî ==têm==!** Yes, I’m coming too!",
           "lessons": [
             {
               "key": "u04s1l1",
@@ -1138,7 +1138,7 @@
           "position": 2,
           "titleKu": "Çi dixwazî?",
           "titleEn": "What would you like?",
-          "grammarMd": "**Tu çi dixwazî?** What would you like? Some verbs have a present stem quite unlike their name, so learn the two together:\n\n- *xwestin* to want: **dixwazim** · *xwarin* to eat: **dixwim, dixwî, dixwe** · *vexwarin* to drink: **vedixwim** (the *ve-* stays in front of *di-*)\n- *karîn* can: **dikarim**: *Ez dikarim!* I can! · *Tu dikarî?* Can you?",
+          "grammarMd": "**Hamo:** Some verbs look nothing like their names. *Xwestin*, to want, gives *dixwazim*. Learn them in pairs, like tea and sugar.\n\n- **Ez fêkî ==dixwazim==.** I’d like some fruit.\n- **Masî li min dinêre! Ez goşt ==dixwazim==.** The fish is looking at me! I’d like meat.\n\n**Hevalo:** Eat is *dixwim*, drink is *vedixwim*: the *ve-* stays in front of *di-*. I’m better at the first one.\n\n- **Ez sêvê ==dixwim==.** I’m eating the apple.\n- **Ez çayê ==ve==dixwim.** I’m drinking the tea.\n\n**Xezo:** *Karîn*, can, works the same way: *dikarim*, I can, *dikarî*, you can.\n\n- **Şeş kîlo hingiv? Ez ==dikarim==!** Six kilos of honey? I can do it!",
           "lessons": [
             {
               "key": "u04s2l1",
@@ -2258,7 +2258,7 @@
           "position": 3,
           "titleKu": "Bi çend e?",
           "titleEn": "How much is it?",
-          "grammarMd": "**Bi çend e?** How much is it? — **Bi pêncî ye.** It’s fifty. Tens and ones are joined with **û**: *bîst û yek* 21, *sî û pênc* 35, *sed û deh* 110.\n\n- *bîst* 20 · *sî* 30 · *çil* 40 · *pêncî* 50 · *sed* 100 · *hezar* 1000\n- *du sed* 200, *sê hezar* 3000: the number before *sed* or *hezar* says how many.",
+          "grammarMd": "**Hamo:** At the market, ask *bi çend e?*, how much is it? Then look shocked, whatever the answer.\n\n- **Hemû ==bi çend== e?** How much is it all?\n- **Ev bi hezar e? Gelek biha ye!** Is this a thousand? That’s very expensive!\n\n**Hevalo:** The tens to learn: *bîst* 20, *sî* 30, *çil* 40, *pêncî* 50. Then *sed* 100 and *hezar* 1000.\n\n- **Kîloyek tirî bi ==bîst== e!** A kilo of grapes is twenty!\n- **Biha ye! ==Çil==, ne ==pêncî==!** It’s expensive! Forty, not fifty!\n\n**Xezo:** Join tens and ones with *û*, and. A hundred and ten is *sed û deh*.\n\n- **Sed ==û== deh? Ne biha ye.** A hundred and ten? That’s not expensive.",
           "lessons": [
             {
               "key": "u04s3l1",
@@ -3451,7 +3451,7 @@
           "position": 4,
           "titleKu": "Na, naxwazim",
           "titleEn": "No, I don’t want any",
-          "grammarMd": "**Ez naxwazim.** I don’t want it. In the present, **na-** takes the place of *di-*: *diçim* → **naçim**, *dixwim* → **naxwim**, *têm* → **nayêm**.\n\n- *zanîn* and *karîn* take **ni-**: **nizanim** I don’t know, **nikarim** I can’t.\n- **Kes nizane!** Nobody knows! *Hîç* makes it stronger: *Ez hîç nizanim.* I have no idea at all.",
+          "grammarMd": "**Hevalo:** For “don’t”, swap *di-* for *na-*. Here’s a true story about me:\n\n- **Na! Hevalo hîç sêvan ==na==xwe. Ew ji sêvan hez ==na==ke!** No! Hevalo never eats apples. He doesn’t like apples!\n- **Mîrza jî bawer ==na==ke, cîran jî bawer ==na==kin.** Mîrza doesn’t believe it, and nor do the neighbours.\n\n**Xezo:** *Zanîn*, to know, and *karîn*, can, take *ni-* instead: *nizanim*, *nikarim*. And *têm* turns into *nayêm*.\n\n- **Ez ==ni==zanim! Ez hîç nizanim!** I don’t know! I have no idea at all!\n\n**Hamo:** “Nobody” is *kes*, and the verb still says no. Ask who ate the apples, and you’ll hear this:\n\n- **Kes ==ni==zane!** Nobody knows!\n- **Kes ji bo selikeke vala pere ==na==de!** Nobody pays for an empty basket!",
           "lessons": [
             {
               "key": "u04s4l1",

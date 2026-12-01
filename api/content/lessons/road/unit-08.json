@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Serê min diêşe",
           "titleEn": "My head hurts",
-          "grammarMd": "**Serê min diêşe.** My head hurts. The part of the body comes first, with its link and its owner, then **diêşe**: *pişta min diêşe*, *milê wî diêşe*.\n\n- For more than one, **diêşin**: *Lingên min diêşin.* My legs hurt.\n- *Ez nexweş im.* I’m ill. · *Ez westiyayî me.* I’m tired. · *Tu sax î?* Are you well?",
+          "grammarMd": "**Hevalo:** Say what hurts and whose it is, then *diêşe*: it hurts.\n\n- **Wey, pişta min ==diêşe==!** Ow, my back hurts!\n- **Hemû laşê min ==diêşe==, û ez nikarim rabim!** My whole body hurts, and I can’t get up!\n\n**Xezo:** For more than one, it’s *diêşin*, and two different things count too.\n\n- **Lingên min ==diêşin==, û milê min jî.** My legs hurt, and my shoulder too.\n- **Diranê min û singê min ==diêşin==.** My tooth and my chest hurt.\n\n**Hamo:** At the doctor’s, you’ll hear *Li ku diêşe?*, where does it hurt? Then the news I always get:\n\n- **Li ku diêşe?** Where does it hurt?\n- **Ew dibêje ku ez sax im, û ez tenê gelek diaxivim!** He says I’m healthy, and I just talk a lot!",
           "lessons": [
             {
               "key": "u08s1l1",
@@ -1149,7 +1149,7 @@
           "position": 2,
           "titleKu": "Ez te dibînim",
           "titleEn": "I see you",
-          "grammarMd": "**Doktor min dibîne.** The doctor sees me. A pronoun as the object goes before the verb, in its other form, the one you know from *navê min*: *min, te, wî, wê, me, we, wan*: *Ez te dibînim.* I see you. · *Tu wî nas dikî?* Do you know him?\n\n- **jê** is *ji* + him, her or it: *Ez jê hez dikim.* I like it. · *Jê bipirse!* Ask him!",
+          "grammarMd": "**Xezo:** When someone does something to you, *min*, *te*, *wî*, *wê* go right before the verb. You know them from *navê min*.\n\n- **Doktor ==min== kontrol dike: ez çêtir im!** The doctor examines me: I’m better!\n- **Hevalo li ==te== dinêre. Ew bawer nake.** Hevalo is looking at you. He doesn’t believe it.\n\n**Hevalo:** *Ji* plus him, her or it shrinks to *jê*. Poor Ferhad and his honey!\n\n- **Ferhad bi hingiv tê serdanê, û doktor hingiv ==jê== digire.** Ferhad comes to visit with honey, and the doctor takes the honey from him.\n\n**Hamo:** Honey on your moustache? These are the lines you need.\n\n- **Ez bêguneh im! Tu ji ==min== bawer dikî?** I’m innocent! Do you believe me?\n- **Belê, ez ji ==te== bawer dikim.** Yes, I believe you.",
           "lessons": [
             {
               "key": "u08s2l1",
@@ -2285,7 +2285,7 @@
           "position": 3,
           "titleKu": "Mezintir, herî mezin",
           "titleEn": "Bigger, the biggest",
-          "grammarMd": "**Baran ji Hêviyê mezintir e.** Baran is older than Hêvî. Add **-tir** to the adjective and put **ji** before what you compare with: *dirêjtir* longer, *kintir* shorter.\n\n- The most is **herî** before the adjective: *simbêlê herî dirêj* the longest moustache · *ya herî baş* the best one.\n- *baş* good has its own word for better: **çêtir**.",
+          "grammarMd": "**Hevalo:** To compare, add *-tir* to the word, and put *ji* before the other one.\n\n- **Baran ==ji== Hêviyê mezin==tir== e.** Baran is older than Hêvî.\n- **Binêre, simbêlê Ferhad ==ji== yê te dirêj==tir== e!** Look, Ferhad’s moustache is longer than yours!\n\n**Hamo:** The very most is *herî*, right before the word. My moustache, for example.\n\n- **Bi destûra te, ez ==herî== jîr im, û simbêlê min ==herî== dirêj e!** If you’ll allow me, I’m the cleverest, and my moustache is the longest!\n- **Kîjan fêkî ==herî== şîrîn e?** Which fruit is the sweetest?\n\n**Xezo:** *Baş*, good, has its own word for better: *çêtir*.\n\n- **Ev ne hingiv e! Ev… derman e. Ez ==çêtir== im!** That’s not honey! It’s… medicine. I’m better!",
           "lessons": [
             {
               "key": "u08s3l1",
@@ -3436,7 +3436,7 @@
           "position": 4,
           "titleKu": "Ez ditirsim",
           "titleEn": "I’m afraid",
-          "grammarMd": "**Ez ditirsim.** I’m afraid. Kurdish says this with a verb, *ditirsim* (word for word: I fear), where English uses an adjective. *Dihizirim* I think and *tê digihîjim* I understand are verbs too; *tê digihîjim* comes in two pieces.\n\n- **xwe** is oneself, whoever that is: *Ez li xwe dinêrim.* I look at myself. · *Ew li xwe dinêre.* He looks at himself.\n- **Guhdariya min bike!** Listen to me! (word for word: do my listening)",
+          "grammarMd": "**Hamo:** In Kurdish, fear is something you do: *ez ditirsim*, I fear. It works just like *dixwim*.\n\n- **Ez diçim nexweşxaneyê, û ez gelek ==ditirsim==!** I’m going to the hospital, and I’m very scared!\n\n**Xezo:** Thinking and understanding work the same way: *dihizirim*, I think. *Tê digihîjim*, I understand, comes in two pieces.\n\n- **Ez aram im. Ez ==dihizirim== ku ew westiyayî ye.** I’m calm. I think he’s tired.\n- **Belê. Baran rastgo ye, û ez li wî ==tê digihîjim==.** Yes. Baran is honest, and I understand him.\n\n**Hevalo:** *Xwe* means “self”, whoever that is: you, me, or a runaway ram.\n\n- **Beran bi ==xwe== tê malê, bi kelecan!** The ram comes home by itself, full of excitement!\n- **Bêhna ==xwe== vede, dermanê ==xwe== bixwe, û sax bibe!** Rest, take your medicine, and get well!",
           "lessons": [
             {
               "key": "u08s4l1",
