@@ -5,6 +5,7 @@ import { afterCommit, type Executor } from '../moderation/tx.js';
 import { sendEmailJob, type SendEmailPayload } from '../jobs/email.js';
 import type { JobQueue } from '../jobs/queue.js';
 import { emailLocaleFor, type EmailLocale, type EmailTemplate } from '../email/templates.js';
+import { emailDay } from '../email/dates.js';
 
 /**
  * The notifications parental controls send, in the people category, and the emails a parent gets beside some of them.
@@ -204,11 +205,7 @@ export function parentalEmail(to: MailRecipient, template: ParentalTemplate, var
 
 /** The day a teen's leave ends, as a parent's email says it where they are: "1 December 2026", or "01.12.2026" in Kurmancî. */
 export function leaveEndsOn(at: Date, locale: EmailLocale, timeZone: string): string {
-  const zone = safeTimeZone(timeZone);
-  if (locale === 'en') return at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone });
-  const parts = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: zone }).formatToParts(at);
-  const part = (type: Intl.DateTimeFormatPartTypes): string => parts.find((p) => p.type === type)?.value ?? '';
-  return `${part('day')}.${part('month')}.${part('year')}`;
+  return emailDay(at, locale, safeTimeZone(timeZone));
 }
 
 /** How a notice already in the inbox is pushed, and where an email is queued; set once by the app, absent in processes that send nothing. */

@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { reportCategoryInfo, type BanContentChoice, type ReportCategory, type SanctionKind, type SanctionOrigin } from '@kurda/shared';
 import { isPlaceholderAddress } from '../email/service.js';
+import { emailMoment } from '../email/dates.js';
 import { emailLocaleFor, type EmailLocale } from '../email/templates.js';
 import { contentSentence, formatUtc } from './notices.js';
 import type { BanMailer } from './sanctions-service.js';
@@ -31,11 +32,9 @@ function ruleIn(policy: ReportCategory, locale: EmailLocale): string {
   return locale === 'ku' ? (RULE_KU[info.labelKey] ?? info.label) : info.label;
 }
 
-/** "14.12.2026, 18:00 UTC": a time every reader reads alike. */
+/** Until when, in UTC, which every reader reads alike; in English as the in-app notice says it. */
 function untilIn(at: Date, locale: EmailLocale): string {
-  if (locale === 'en') return formatUtc(at);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(at.getUTCDate())}.${pad(at.getUTCMonth() + 1)}.${at.getUTCFullYear()}, ${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())} UTC`;
+  return locale === 'en' ? formatUtc(at) : emailMoment(at, locale);
 }
 
 const CONTENT_KU: Record<BanContentChoice, (suspension: boolean) => string> = {
