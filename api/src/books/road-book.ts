@@ -10,9 +10,13 @@
  * Every exercise kind contributes (`lessonOf`, `practiceOf`), and no Kurdish is written here: every word and line is
  * taken from the files.
  *
+ * The outline is chosen in English, the course's own language, so every edition holds the same lessons, lines and
+ * tasks; an edition in another language then has each English text replaced by its translation (`chaptersIn`).
+ *
  * Pure: the routes decide which chapters a learner may have (online ones only), and the caller reads the files.
  */
 import { LATIN_LETTERS, PATH_LANDS, type PathLand } from '@kurda/shared';
+import { ENGLISH, type Wording } from './wording.js';
 
 /** The parts of the course files the book reads, as loose as the files themselves. */
 export interface BookPlanUnit {
@@ -68,13 +72,14 @@ export interface BookUnitDoc {
   }>;
 }
 
+/** A chapter's story, with its translations by language as the story file keeps them. */
 export interface BookStory {
   slug: string;
   title: string;
   body: string;
-  translations?: { en?: string };
-  glossary?: Array<{ term: string; meanings: { en: string } }>;
-  questions?: Array<{ promptEn?: string | null; prompt: string; options: string[]; correctIndex: number }>;
+  translations?: Readonly<Record<string, string>>;
+  glossary?: Array<{ term: string; meanings: { en: string } & Readonly<Record<string, string>> }>;
+  questions?: Array<{ promptEn?: string | null; prompt: string; options: string[]; correctIndex: number; translations?: Readonly<Record<string, { prompt?: string }>> }>;
 }
 
 export interface BookWord {
@@ -86,6 +91,8 @@ export interface BookWord {
   pos: string | null;
   /** the picture the lessons themselves show for it (the right card of a "pick the picture" item), when they do */
   picture: string | null;
+  /** in an edition in another language, the English meaning, which the word's drawing and its place in the word list go by */
+  english?: string;
 }
 
 export interface BookLine {
@@ -122,6 +129,8 @@ export interface BookLesson {
    * plan's beat.
    */
   beat: string;
+  /** in an edition in another language, the beat in English, which the scene is composed from */
+  beatEn?: string;
   words: BookWord[];
   /** the line to say out loud, in the speech bubble beside the scene */
   say: string | null;
@@ -527,10 +536,16 @@ export function withBookBeats(plan: BookPlan, beats: BookBeats): BookPlan {
 }
 
 /**
- * The chapters asked for, in order, from the plan, unit files and stories. A chapter whose unit file is missing is left
- * out.
+ * The chapters asked for, in order, from the plan, unit files and stories, in the edition's language (`words`). A
+ * chapter whose unit file is missing is left out.
  */
-export function roadBookChapters(plan: BookPlan, docs: ReadonlyMap<number, BookUnitDoc>, stories: readonly BookStory[], chapters: readonly number[]): BookChapter[] {
+export function roadBookChapters(
+  plan: BookPlan,
+  docs: ReadonlyMap<number, BookUnitDoc>,
+  stories: readonly BookStory[],
+  chapters: readonly number[],
+  words: Wording = ENGLISH,
+): BookChapter[] {
   const out: BookChapter[] = [];
   const meanings = meaningsOf(docs);
   // what the chapters before have printed and taught, so a chapter's practice works on its own
@@ -562,7 +577,7 @@ export function roadBookChapters(plan: BookPlan, docs: ReadonlyMap<number, BookU
       return { position: skill.position, titleKu: skill.titleKu, titleEn: skill.titleEn, grammar: skill.grammar ?? '', grammarMd: skill.grammarMd ?? '', lessons };
     });
 
-    const story = stories.find((s) => s.slug.startsWith(`road-${String(n).padStart(2, '0')}-`));
+    const story = storyOf(stories, n);
     const tale = story
       ? {
           title: story.title,
@@ -595,7 +610,64 @@ export function roadBookChapters(plan: BookPlan, docs: ReadonlyMap<number, BookU
     for (const line of [...printed, ...made.practice.alone, ...made.practice.toKurdish.map((t) => t.ku)]) printedBefore.add(line);
     for (const ku of taught) wordsBefore.add(ku);
   }
-  return out;
+  return words.lang === 'en' ? out : chaptersIn(out, stories, words);
+}
+
+/** The story a chapter ends with, by its slug. */
+const storyOf = (stories: readonly BookStory[], chapter: number): BookStory | undefined => stories.find((s) => s.slug.startsWith(`road-${String(chapter).padStart(2, '0')}-`));
+
+/**
+ * The chapters in an edition's language: each English text replaced by its translation, the Kurdish as it was. A text
+ * with no translation stays English. A word keeps its English meaning, and a lesson its English beat, since the drawings
+ * are chosen by them; a story's translation is the story file's own, paragraph for paragraph.
+ */
+export function chaptersIn(chapters: readonly BookChapter[], stories: readonly BookStory[], words: Wording): BookChapter[] {
+  const t = (text: string): string => words.text(text);
+  const pair = <P extends BookPair>(p: P): P => ({ ...p, en: t(p.en) });
+  return chapters.map((c) => {
+    const story = storyOf(stories, c.number);
+    const told = story?.translations?.[words.lang];
+    const english = told ? told.split(PARAGRAPH).map((p) => p.trim()) : c.tale?.english;
+    return {
+      ...c,
+      titleEn: t(c.titleEn),
+      summary: t(c.summary),
+      parts: c.parts.map((p) => ({
+        ...p,
+        titleEn: t(p.titleEn),
+        grammarMd: t(p.grammarMd),
+        lessons: p.lessons.map((l) => ({
+          ...l,
+          titleEn: t(l.titleEn),
+          beat: t(l.beat),
+          beatEn: l.beat,
+          words: l.words.map((w) => ({ ...w, en: words.meaning(w.ku, w.en), english: w.en })),
+          sayEn: l.sayEn === null ? null : t(l.sayEn),
+          sentences: l.sentences.map(pair),
+          dialogue: l.dialogue && {
+            ...l.dialogue,
+            // a question asked in Kurmancî has no English to translate, and is left as it is
+            lines: l.dialogue.lines.map((d) => ({ ...d, who: d.learner ? words.say('you') : d.who, en: d.en === null ? null : t(d.en) })),
+            question: l.dialogue.question && { ...l.dialogue.question, prompt: t(l.dialogue.question.prompt), options: l.dialogue.question.options.map(t) },
+          },
+        })),
+      })),
+      tale: c.tale && {
+        ...c.tale,
+        english: english ?? [],
+        glossary: c.tale.glossary.map((g, i) => ({ ...g, en: story?.glossary?.[i]?.meanings[words.lang] ?? g.en })),
+        questions: c.tale.questions.map((q, i) => ({ ...q, promptEn: story?.questions?.[i]?.translations?.[words.lang]?.prompt ?? q.promptEn })),
+      },
+      practice: {
+        ...c.practice,
+        match: c.practice.match.map(pair),
+        gaps: c.practice.gaps.map((g) => ({ ...g, cue: g.cue === null ? null : t(g.cue) })),
+        replies: c.practice.replies.map((r) => ({ ...r, cue: r.cue === null ? null : t(r.cue) })),
+        toKurdish: c.practice.toKurdish.map(pair),
+      },
+      gag: c.gag && pair(c.gag),
+    };
+  });
 }
 
 /** Every word of a chapter, in the order it is taught. */
@@ -615,7 +687,7 @@ export function roadBookWordList(chapters: ReadonlyArray<Pick<BookChapter, 'part
       // a word is listed once, the first time it is met, however it is written: Were! and were / werin, both "come", are one
       // entry; but wî "his" and wî / wê / wan "that" are two, and so are na "no" and na- "not"
       const first = (text: string, letters: RegExp): string => text.split(/[/,;(]/)[0]!.toLowerCase().replace(letters, '').trim();
-      const key = `${first(w.ku, /[^a-zçêîşû -]/g)}|${first(w.en, /[^a-z ]/g).split(' ').find((x) => x !== '' && x !== 'to') ?? ''}`;
+      const key = `${first(w.ku, /[^a-zçêîşû -]/g)}|${first(w.english ?? w.en, /[^a-z ]/g).split(' ').find((x) => x !== '' && x !== 'to') ?? ''}`;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({ ...w, chapter: c.number });
@@ -697,21 +769,24 @@ export interface BookName {
   en: string;
 }
 
+/** Whether the plan's entry is someone of the road: a person or an animal, not a name that only says what someone is called by another. */
+export const isCastEntry = (who: { kind: string; en: string }): boolean => (who.kind === 'person' || who.kind === 'animal') && !/^what /.test(who.en);
+
 /**
  * The people and animals of these chapters, in the plan's order: everyone the plan names who appears in the chapters'
- * scenes, lines or stories. Places, and people of chapters not asked for, are left out.
+ * scenes, lines or stories, with the plan's few words on them in the edition's language (`words`). Places, and people of
+ * chapters not asked for, are left out.
  */
-export function roadBookCast(plan: BookPlan, chapters: readonly BookChapter[]): BookName[] {
+export function roadBookCast(plan: BookPlan, chapters: readonly BookChapter[], words: Wording = ENGLISH): BookName[] {
   const text = chapters
     .flatMap((c) => [
       c.summary,
       ...(c.tale ? [c.tale.title, ...c.tale.paragraphs] : []),
-      ...c.parts.flatMap((p) => p.lessons.flatMap((l) => [l.beat, l.say ?? '', ...l.sentences.map((s) => s.ku), ...(l.dialogue?.lines.map((d) => d.text) ?? [])])),
+      ...c.parts.flatMap((p) => p.lessons.flatMap((l) => [l.beatEn ?? l.beat, l.say ?? '', ...l.sentences.map((s) => s.ku), ...(l.dialogue?.lines.map((d) => d.text) ?? [])])),
     ])
     .join('\n');
   return (plan.names ?? [])
-    // an entry that only says what someone is called by another is not a person of its own
-    .filter((who) => (who.kind === 'person' || who.kind === 'animal') && !/^what /.test(who.en))
+    .filter(isCastEntry)
     .filter((who) => [who.name, ...(who.forms ?? [])].some((form) => new RegExp(`(^|[^\\p{L}])${form}($|[^\\p{L}])`, 'u').test(text)))
-    .map(({ name, kind, en }) => ({ name, kind, en }));
+    .map(({ name, kind, en }) => ({ name, kind, en: words.text(en) }));
 }

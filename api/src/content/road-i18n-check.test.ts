@@ -1,15 +1,21 @@
 /**
- * Guards the road's translation catalogues in CI: every catalogue there is passes the check, so a gap fails the build.
- * The check itself is proved on a small unit and catalogue that pass, then fail in the one way each change should.
+ * Guards the road's translation catalogues in CI: every catalogue there is passes the check, so a gap fails the build;
+ * so does every book catalogue begun (books/i18n-check.ts), whose check is proved in its own file. The course's check
+ * itself is proved on a small unit and catalogue that pass, then fail in the one way each change should.
  */
 import { describe, expect, it } from 'vitest';
 import { formatProblem } from './road-check.js';
 import { parseLessonCatalogue } from './lesson-i18n.js';
 import { checkRoadCatalogue, checkRoadCatalogues, grammarExamples, isKurdishExample } from './road-i18n-check.js';
+import { checkBookCatalogues } from '../books/i18n-check.js';
 
 describe('the road’s catalogues', () => {
   it('each translate every learner-facing text, answer and word form, with no choice doubled and no example lost', () => {
     expect(checkRoadCatalogues().map(formatProblem)).toEqual([]);
+  });
+
+  it('and each book catalogue begun translates every text of the book’s own and every chapter’s story, Kurdish and names kept', () => {
+    expect(checkBookCatalogues().map(formatProblem)).toEqual([]);
   });
 });
 

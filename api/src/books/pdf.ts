@@ -10,15 +10,35 @@
  *
  * Pages break by rule (flow.ts). The whole book is measured before anything is drawn, so the contents and each
  * chapter's opening page can give page numbers.
+ *
+ * Every edition is the same book: the Kurdish as the course writes it, and what is said about it in the edition's
+ * language (`RoadBookOptions.words`), its pages mirrored where that language is written right to left.
  */
-import { HUES, bookAppleSvg, bookPostmarkSvg, letterBirdSvg, likeFor, pathLandmarkSvg, stampBox, stampShapeFor, stampSvg, BOOK_APPLE_BITES, type BookPose, type CharacterId } from '@kurda/shared';
-import { chapterSheets } from './chapter.js';
+import {
+  HUES,
+  LATIN_LETTERS,
+  bookAppleSvg,
+  bookPostmarkSvg,
+  compareLocaleOf,
+  letterBirdSvg,
+  likeFor,
+  pathLandmarkSvg,
+  stampBox,
+  stampShapeFor,
+  stampSvg,
+  BOOK_APPLE_BITES,
+  type BookPose,
+  type CharacterId,
+  type SoundLikeness,
+} from '@kurda/shared';
+import { chapterSheets, genderText } from './chapter.js';
 import { keepList, paginate } from './flow.js';
 import { STAMP, T, VIOLET, castArt, display, displayItalic, drawPicture, drawStamp, furnish, heavy, hueOf, label, runSheets, squareArt, type Block, type Places, type Sheet } from './page.js';
 import { chapterHue, pictureForName, pictureForWord, type BookPicture } from './pictures.js';
 import { AUTHOR, FRIENDS, LETTER } from './prose.js';
 import { chapterWords, roadBookAlphabet, roadBookWordList, type BookChapter, type BookName, type BookWord } from './road-book.js';
 import { INK, PAGE, Press, TEXT, type Line, type Span, type Type } from './sheet.js';
+import { ENGLISH, markedSpans, markedText, type BookStringName, type Wording } from './wording.js';
 
 /** How many chapters the whole road has: a book of fewer is a book still growing, and says so on its last page. */
 const ROAD_CHAPTERS = 12;
@@ -29,6 +49,8 @@ export interface RoadBookOptions {
   people?: readonly BookName[];
   /** the address printed on the cover and the last page */
   site?: string;
+  /** the edition's language: English where not given */
+  words?: Wording;
 }
 
 /** A line of the plan's that this book teaches, with its meaning, or null when these chapters do not have it. */
@@ -40,92 +62,123 @@ function taught(chapters: readonly BookChapter[], ku: string): BookWord | null {
 // ───────────────────────────────────────────────────────────── the cover
 
 function coverSheet(press: Press, chapters: readonly BookChapter[], site: string): Sheet {
+  const words = press.words;
   return {
     furniture: null,
-    draw: (): void => {
-      const doc = press.doc;
-      // the hill the three of them stand on, in the app's own violet
-      doc.save().ellipse(PAGE.w / 2 + 30, PAGE.h + 150, 420, 340).fill(VIOLET.wash).restore();
-      doc.save().ellipse(PAGE.w / 2 - 60, PAGE.h + 196, 400, 330).fill(VIOLET.tint).restore();
-      press.line('HEVALO’S BOOK', TEXT.x, 46, label(VIOLET.deep, 7.4));
-      const title = heavy(41, INK.ink);
-      press.line('Rêya', TEXT.x, 62, title);
-      press.line('Kurmancî', TEXT.x, 62 + 43, title);
-      press.line('The Kurmanji Road', TEXT.x, 158, displayItalic(15.5, VIOLET.deep));
-      const about = press.para('Every lesson of the road with Hamo, Xezo and Hevalo, in words and pictures.', 168, { ...T.body, color: INK.soft });
-      press.set(about.lines, TEXT.x, 185, { ...T.body, color: INK.soft });
-
-      // the stamp a letter from Sêvan would carry, a little askew, its postmark, and the bird that brought it
-      const first = chapters[0]?.number ?? 1;
-      const k = 1.02;
-      const [sx, sy] = [274, 50];
-      doc.save();
-      doc.rotate(6, { origin: [sx + 50 * k, sy + 63 * k] });
-      // on paper a stamp's light is a faint halo: the shelf's glow, made for a screen, prints as a heavy coloured blur
-      const box = stampBox(STAMP.w, STAMP.h, 0.2);
-      const paper = press.art('stamp|cover', box.width, box.height, () => stampSvg({ width: STAMP.w, height: STAMP.h, paper: VIOLET.tint, glow: VIOLET.base, strength: 0.2, edge: VIOLET.base, ...stampShapeFor(STAMP.w) }));
-      press.place(paper, sx - box.inset * k, sy - box.inset * k, box.width * k);
-      // the deer in the stamp's picture window, which his chest runs out of at the foot, as a portrait on a stamp does, rather than ending in a cut
-      const deer = castArt(press, 'hevalo', 'caught');
-      const win = { x: sx + 9 * k, y: sy + 9 * k, w: 82 * k, h: 86 * k };
-      const dw = 80 * k;
-      press.box(win.x, win.y, win.w, win.h, 4 * k, VIOLET.wash);
-      press.within(win.x, win.y, win.w, win.h, 4 * k, () => press.place(deer, sx + 50 * k - dw / 2, win.y + win.h + 4 * k - (dw * deer.h) / deer.w, dw));
-      press.line('SÊVAN', sx, sy + 102 * k, label(VIOLET.deep, 8.4), 'center', STAMP.w * k);
-      doc.restore();
-      press.place(squareArt(press, `postmark|${chapterHue(first)}`, () => bookPostmarkSvg({ ink: HUES.light[chapterHue(first)].deep })), 226, 24, 88, { turn: -12 });
-      press.place(squareArt(press, 'bird|letter', () => letterBirdSvg({ bird: 2, pose: 'wings-up', letter: true })), 196, 196, 68);
-
-      // the three friends a few steps in front of the blue gate: the gate stands further up the hill and larger, so a door is a door beside them
-      const ground = 502;
-      press.place(squareArt(press, 'landmark|gate|orchard', () => pathLandmarkSvg({ landmark: 'gate', ground: 'orchard' })), 132, ground - 300, 300);
-      const stand = (who: CharacterId, pose: string, x: number, h: number, forward = 0): void => {
-        const art = castArt(press, who, pose, 'full');
-        press.place(art, x, ground + forward - h, (h * art.w) / art.h);
-      };
-      stand('xezo', 'smiling', 40, 160, 6);
-      stand('hamo', 'proud', 108, 190, 8);
-      // the deer a step nearer than the gate, so its tree is behind his antlers and not round his shoulders
-      stand('hevalo', 'caught', 346, 130, 22);
-
-      const span = chapters.length === 0 ? '' : chapters.length === 1 ? `Chapter ${chapters[0]!.number} · ${chapters[0]!.titleKu}` : `Chapters ${chapters[0]!.number} to ${chapters.at(-1)!.number}`;
-      const pill = display(10.5, VIOLET.deep);
-      const w = press.measure(span, pill.font, pill.size) + 28;
-      press.box((PAGE.w - w) / 2, 526, w, 22, 11, INK.card);
-      press.line(span, (PAGE.w - w) / 2, 526 + 11 - pill.lead / 2, pill, 'center', w);
-      press.line(site, TEXT.x, 557, { ...T.tiny, color: VIOLET.deep }, 'center', TEXT.w);
-    },
+    // the cover is one picture with its Kurdish title, and stands the same way round in every edition
+    draw: (): void => press.upright(0, PAGE.w, () => drawCover(press, chapters, site, words)),
   };
+}
+
+function drawCover(press: Press, chapters: readonly BookChapter[], site: string, words: Wording): void {
+  const doc = press.doc;
+  // the hill the three of them stand on, in the app's own violet
+  doc.save().ellipse(PAGE.w / 2 + 30, PAGE.h + 150, 420, 340).fill(VIOLET.wash).restore();
+  doc.save().ellipse(PAGE.w / 2 - 60, PAGE.h + 196, 400, 330).fill(VIOLET.tint).restore();
+  press.line(words.caps('bookLabel'), TEXT.x, 46, label(VIOLET.deep, 7.4));
+  const title = heavy(41, INK.ink);
+  press.line('Rêya', TEXT.x, 62, title);
+  press.line('Kurmancî', TEXT.x, 62 + 43, title);
+  const subtitle = words.say('subtitle');
+  press.line(subtitle, TEXT.x, 158, press.fit(subtitle, 226, displayItalic(15.5, VIOLET.deep), 0.7));
+  const about = press.para(words.say('coverAbout'), 168, { ...T.body, color: INK.soft }, 4);
+  press.set(about.lines, TEXT.x, 185, { ...T.body, color: INK.soft });
+
+  // the stamp a letter from Sêvan would carry, a little askew, its postmark, and the bird that brought it
+  const first = chapters[0]?.number ?? 1;
+  const k = 1.02;
+  const [sx, sy] = [274, 50];
+  doc.save();
+  doc.rotate(6, { origin: [sx + 50 * k, sy + 63 * k] });
+  // on paper a stamp's light is a faint halo: the shelf's glow, made for a screen, prints as a heavy coloured blur
+  const box = stampBox(STAMP.w, STAMP.h, 0.2);
+  const paper = press.art('stamp|cover', box.width, box.height, () => stampSvg({ width: STAMP.w, height: STAMP.h, paper: VIOLET.tint, glow: VIOLET.base, strength: 0.2, edge: VIOLET.base, ...stampShapeFor(STAMP.w) }));
+  press.place(paper, sx - box.inset * k, sy - box.inset * k, box.width * k);
+  // the deer in the stamp's picture window, which his chest runs out of at the foot, as a portrait on a stamp does, rather than ending in a cut
+  const deer = castArt(press, 'hevalo', 'caught');
+  const win = { x: sx + 9 * k, y: sy + 9 * k, w: 82 * k, h: 86 * k };
+  const dw = 80 * k;
+  press.box(win.x, win.y, win.w, win.h, 4 * k, VIOLET.wash);
+  press.within(win.x, win.y, win.w, win.h, 4 * k, () => press.place(deer, sx + 50 * k - dw / 2, win.y + win.h + 4 * k - (dw * deer.h) / deer.w, dw));
+  press.line('SÊVAN', sx, sy + 102 * k, label(VIOLET.deep, 8.4), 'center', STAMP.w * k);
+  doc.restore();
+  press.place(squareArt(press, `postmark|${chapterHue(first)}`, () => bookPostmarkSvg({ ink: HUES.light[chapterHue(first)].deep })), 226, 24, 88, { turn: -12 });
+  press.place(squareArt(press, 'bird|letter', () => letterBirdSvg({ bird: 2, pose: 'wings-up', letter: true })), 196, 196, 68);
+
+  // the three friends a few steps in front of the blue gate: the gate stands further up the hill and larger, so a door is a door beside them
+  const ground = 502;
+  press.place(squareArt(press, 'landmark|gate|orchard', () => pathLandmarkSvg({ landmark: 'gate', ground: 'orchard' })), 132, ground - 300, 300);
+  const stand = (who: CharacterId, pose: string, x: number, h: number, forward = 0): void => {
+    const art = castArt(press, who, pose, 'full');
+    press.place(art, x, ground + forward - h, (h * art.w) / art.h);
+  };
+  stand('xezo', 'smiling', 40, 160, 6);
+  stand('hamo', 'proud', 108, 190, 8);
+  // the deer a step nearer than the gate, so its tree is behind his antlers and not round his shoulders
+  stand('hevalo', 'caught', 346, 130, 22);
+
+  const span =
+    chapters.length === 0
+      ? ''
+      : chapters.length === 1
+        ? words.say('coverChapter', { n: chapters[0]!.number, title: chapters[0]!.titleKu })
+        : words.say('coverChapters', { from: chapters[0]!.number, to: chapters.at(-1)!.number });
+  const pill = display(10.5, VIOLET.deep);
+  const w = press.measure(span, pill.font, pill.size) + 28;
+  press.box((PAGE.w - w) / 2, 526, w, 22, 11, INK.card);
+  press.line(span, (PAGE.w - w) / 2, 526 + 11 - pill.lead / 2, pill, 'center', w);
+  press.line(site, TEXT.x, 557, { ...T.tiny, color: VIOLET.deep }, 'center', TEXT.w);
 }
 
 // ───────────────────────────────────────────────────────────── a letter from Hamo
 
-const HOW: ReadonlyArray<readonly [BookPicture | 'bubble' | 'words' | 'pairs', string]> = [
-  [{ kind: 'cast', who: 'hevalo', pose: 'curious' }, 'Every lesson opens with its little scene. Read it first: it tells you where you are and who is up to what.'],
-  ['bubble', 'The line in the speech bubble is the one to say out loud, with its meaning under it. In the app Hamo says it first; say it after him until it comes out by itself.'],
-  ['words', 'New words come with a picture where there is one. A small m or f marks a masculine or a feminine noun, and m/f one that can be either: it changes the endings.'],
-  ['pairs', 'Kurdish comes first, and its English beside it or under it. Cover the English with your hand and see how far you get.'],
-  [{ kind: 'spot', spot: 'notebook' }, 'Each chapter ends with a story, pencil practice, and a stamp for your passport. The answers wait at the back.'],
+const HOW: ReadonlyArray<readonly [BookPicture | 'bubble' | 'words' | 'pairs', BookStringName]> = [
+  [{ kind: 'cast', who: 'hevalo', pose: 'curious' }, 'howScene'],
+  ['bubble', 'howBubble'],
+  ['words', 'howWords'],
+  ['pairs', 'howPairs'],
+  [{ kind: 'spot', spot: 'notebook' }, 'howEnd'],
 ];
+
+/** How far the letter page's type may shrink, a step at a time, for a language that takes more room than English. */
+const LETTER_STEPS = [1, 0.96, 0.92, 0.88, 0.84] as const;
+
+/** How far down the letter page its notes may run: to just above the page's number, as the English does. */
+const LETTER_ROOM = PAGE.h - TEXT.top - 28;
 
 function letterSheet(press: Press, chapters: readonly BookChapter[]): Sheet {
   const hello = taught(chapters, 'silav');
   const welcome = taught(chapters, 'Bi xêr hatî!');
+  const words = press.words;
+  const paragraphs = LETTER.map((p) => markedSpans(words.text(markedText(p))));
+  const notes = HOW.map(([icon, name]) => [icon, words.say(name)] as const);
+  // the letter and the notes share one page: in a language that runs longer, their type is a little smaller
+  const sized = (k: number): { letter: Type; note: Type; height: number } => {
+    const letter: Type = { ...T.body, size: 9 * k, lead: 12.6 * k };
+    const note: Type = { ...T.note, size: T.note.size * k, lead: T.note.lead * k };
+    const height =
+      97 +
+      paragraphs.reduce((h, p) => h + press.para(p, TEXT.w, letter).height + 6.5, 0) +
+      56 +
+      notes.reduce((h, [, text]) => h + Math.max(28, press.para(text, TEXT.w - 44, note).height) + 5, 0);
+    return { letter, note, height };
+  };
+  const type = LETTER_STEPS.map(sized).find((t) => t.height <= LETTER_ROOM) ?? sized(LETTER_STEPS.at(-1)!);
   return {
-    furniture: { chapter: null, section: 'A letter from Hamo', bites: null, plain: true },
+    furniture: { chapter: null, section: words.say('letterSection'), bites: null, plain: true },
     draw: (): void => {
       let y = TEXT.top + 6;
       press.disc(TEXT.x + TEXT.w - 44, y + 44, 44, VIOLET.wash);
       press.within(TEXT.x + TEXT.w - 88, y, 88, 88, 44, () => press.place(castArt(press, 'hamo', 'proud'), TEXT.x + TEXT.w - 85, y + 8, 84));
-      press.line(hello ? 'Silav!' : 'Hello!', TEXT.x, y + 14, heavy(31, INK.ink));
+      press.line(hello ? 'Silav!' : words.say('hello'), TEXT.x, y + 14, heavy(31, INK.ink));
       if (welcome) {
         const w = press.line(welcome.ku, TEXT.x, y + 53, displayItalic(13.5, VIOLET.deep));
-        press.line('Welcome!', TEXT.x + w + 8, y + 57, T.english);
+        press.line(words.say('welcome'), TEXT.x + w + 8, y + 57, T.english);
       }
       // the letter and how to read the book share one page, so the letter runs close under its greeting
       y += 97;
-      const letter: Type = { ...T.body, size: 9, lead: 12.6 };
-      for (const p of LETTER) {
+      const letter = type.letter;
+      for (const p of paragraphs) {
         const para = press.para(p, TEXT.w, letter);
         press.set(para.lines, TEXT.x, y, letter);
         y += para.height + 6.5;
@@ -133,11 +186,11 @@ function letterSheet(press: Press, chapters: readonly BookChapter[]): Sheet {
       press.line('Hamo', TEXT.x, y, displayItalic(18, VIOLET.deep), 'right', TEXT.w - 6);
       y += 36;
 
-      press.line('HOW TO READ THIS BOOK', TEXT.x, y, label(VIOLET.deep));
+      press.line(words.caps('howTo'), TEXT.x, y, label(VIOLET.deep));
       press.rule(TEXT.x, y + 12.5, TEXT.w, VIOLET.wash, 0.9);
       y += 20;
-      for (const [icon, text] of HOW) {
-        const para = press.para(text, TEXT.w - 44, T.note);
+      for (const [icon, text] of notes) {
+        const para = press.para(text, TEXT.w - 44, type.note);
         const h = Math.max(28, para.height);
         const [ix, iy] = [TEXT.x + 2, y + (h - 28) / 2];
         if (icon === 'bubble') {
@@ -146,13 +199,13 @@ function letterSheet(press: Press, chapters: readonly BookChapter[]): Sheet {
           press.rule(ix + 8, iy + 15.5, 9, VIOLET.deep, 1.1);
         } else if (icon === 'words') {
           press.box(ix, iy + 3, 28, 22, 6, VIOLET.wash);
-          press.line('m', ix + 4.5, iy + 8.5, { font: 'bold', size: 8, color: VIOLET.deep, lead: 11 });
-          press.line('f', ix + 18, iy + 8.5, { font: 'bold', size: 8, color: VIOLET.deep, lead: 11 });
+          press.line(genderText(words, 'm'), ix + 4.5, iy + 8.5, { font: 'bold', size: 8, color: VIOLET.deep, lead: 11 });
+          press.line(genderText(words, 'f'), ix + 18, iy + 8.5, { font: 'bold', size: 8, color: VIOLET.deep, lead: 11 });
         } else if (icon === 'pairs') {
           press.box(ix, iy + 4, 13, 20, 3, INK.ink);
           press.box(ix + 15, iy + 4, 13, 20, 3, VIOLET.wash);
         } else drawPicture(press, icon, ix, iy, 28, VIOLET);
-        press.set(para.lines, TEXT.x + 42, y + (h - para.height) / 2, T.note);
+        press.set(para.lines, TEXT.x + 42, y + (h - para.height) / 2, type.note);
         y += h + 5;
       }
     },
@@ -162,11 +215,12 @@ function letterSheet(press: Press, chapters: readonly BookChapter[]): Sheet {
 // ───────────────────────────────────────────────────────────── the contents
 
 function contentsSheet(press: Press, chapters: readonly BookChapter[], places: Places): Sheet {
+  const words = press.words;
   return {
-    furniture: { chapter: null, section: 'Contents', bites: null, plain: true },
+    furniture: { chapter: null, section: words.say('contentsSection'), bites: null, plain: true },
     draw: (): void => {
       let y = TEXT.top + 2;
-      press.line('What is in the book', TEXT.x, y, display(22));
+      press.line(words.say('contents'), TEXT.x, y, display(22));
       y += 38;
       const number = display(9, INK.ink);
       const entry = (text: string, x: number, at: number, page: number | undefined, after = 0): void => {
@@ -175,8 +229,8 @@ function contentsSheet(press: Press, chapters: readonly BookChapter[], places: P
         if (page !== undefined) press.line(String(page), TEXT.x, at + 1, number, 'right', TEXT.w);
         press.dots(x + w + 6, at + 9.6, TEXT.x + TEXT.w - pw - 6 - (x + w + 6), INK.line);
       };
-      for (const [name, key] of [['The passport of the road', 'passport'], ['The alphabet', 'alphabet'], ['The people of the road', 'people']] as const) {
-        entry(name, TEXT.x, y, places.get(key));
+      for (const [name, key] of [['passport', 'passport'], ['alphabet', 'alphabet'], ['people', 'people']] as const) {
+        entry(words.say(name), TEXT.x, y, places.get(key));
         y += 15.5;
       }
       y += 8;
@@ -187,7 +241,7 @@ function contentsSheet(press: Press, chapters: readonly BookChapter[], places: P
         press.disc(TEXT.x + 8, y + 8, 8, hue.wash);
         press.line(String(c.number), TEXT.x, y + 2.6, { font: 'bold', size: 8, color: hue.deep, lead: 10.8 }, 'center', 16);
         const w = press.line(c.titleKu, TEXT.x + 24, y + 1, display(11.2, INK.ink));
-        const ew = press.line(c.titleEn, TEXT.x + 24 + w + 7, y + 3.4, { ...T.english, size: 8.2 });
+        const ew = press.line(c.titleEn, TEXT.x + 24 + w + 7, y + 3.4, press.fit(c.titleEn, TEXT.w - 24 - w - 7 - 30, { ...T.english, size: 8.2 }));
         entry('', TEXT.x + 24, y + 2, places.get(`${c.number}:opener`), w + 7 + ew);
         y += 16.5;
         const para = press.para(c.parts.map((p) => p.titleKu).join('\u00a0·\u2003'), TEXT.w - 24, T.tiny, roomy ? 2 : 1);
@@ -195,8 +249,8 @@ function contentsSheet(press: Press, chapters: readonly BookChapter[], places: P
         y += para.height + (roomy ? 10 : 4.6);
       }
       y += 6;
-      for (const [name, key] of [['Answers', 'answers'], ['The word list', 'words'], ['About the author', 'author']] as const) {
-        entry(name, TEXT.x, y, places.get(key));
+      for (const [name, key] of [['answers', 'answers'], ['wordList', 'words'], ['author', 'author']] as const) {
+        entry(words.say(name), TEXT.x, y, places.get(key));
         y += 15.5;
       }
     },
@@ -207,18 +261,15 @@ function contentsSheet(press: Press, chapters: readonly BookChapter[], places: P
 
 function passportSheet(press: Press, chapters: readonly BookChapter[], places: Places): Sheet {
   const have = new Map(chapters.map((c) => [c.number, c]));
+  const words = press.words;
   return {
-    furniture: { chapter: null, section: 'The passport of the road', bites: null, plain: true },
+    furniture: { chapter: null, section: words.say('passport'), bites: null, plain: true },
     draw: (): void => {
       let y = TEXT.top + 2;
       press.place(squareArt(press, 'bird|hello', () => letterBirdSvg({ bird: 2, pose: 'hello' })), TEXT.x + TEXT.w - 52, y - 10, 56);
-      press.line('The passport of the road', TEXT.x, y, display(22));
+      press.line(words.say('passport'), TEXT.x, y, press.fit(words.say('passport'), TEXT.w - 60, display(22)));
       y += 33;
-      const intro = press.para(
-        'Letters in Sêvan travel by bird, and every chapter of the road has a stamp of its own. Finish a chapter, then come back here and cancel its stamp: draw the postmark in the ring and write the date under it. Colour it in, if you like. Twelve stamps, and the road is yours.',
-        TEXT.w - 62,
-        T.body,
-      );
+      const intro = press.para(words.say('passportAbout'), TEXT.w - 62, T.body);
       press.set(intro.lines, TEXT.x, y, T.body);
       y += intro.height + 16;
       const cols = 4;
@@ -236,7 +287,8 @@ function passportSheet(press: Press, chapters: readonly BookChapter[], places: P
         // the ring the reader's own postmark goes in, over the stamp's corner; under the stamp where the chapter is, and a line for the date
         press.ring(x + w - 5, top + 7, 11.5, chapter ? hue.deep : '#b9ad96', 0.8, 1.6);
         const page = chapter ? places.get(`${n}:opener`) : undefined;
-        press.line(chapter ? (page === undefined ? '' : `page ${page}`) : 'further up the road', x - 10, top + h + 5, { ...T.tiny, color: chapter ? hue.deep : INK.soft }, 'center', w + 20);
+        const under = chapter ? (page === undefined ? '' : words.say('passportPage', { page })) : words.say('passportLater');
+        press.line(under, x - 10, top + h + 5, press.fit(under, cell - 4, { ...T.tiny, color: chapter ? hue.deep : INK.soft }), 'center', w + 20);
         press.dots(x + 4, top + h + 26, w - 8, chapter ? hue.base : INK.line);
       }
     },
@@ -256,11 +308,11 @@ export function glossFor(en: string, fits: (text: string) => boolean): string {
   return text;
 }
 
-/** A meaning one step shorter at a joint: without a closing note in brackets, or else without its last clause after a semicolon or a comma outside brackets; null where it has no joint left. */
+/** A meaning one step shorter at a joint: without a closing note in brackets, or else without its last clause after a semicolon or a comma outside brackets (Latin or Arabic); null where it has no joint left. */
 function shortened(text: string): string | null {
   const note = /^(.*[^\s(])\s*\([^()]*\)$/.exec(text);
   if (note) return note[1]!;
-  for (const mark of [';', ',']) {
+  for (const mark of [';', '؛', ',', '،']) {
     let depth = 0;
     for (let i = text.length - 1; i > 0; i--) {
       const ch = text[i];
@@ -274,28 +326,25 @@ function shortened(text: string): string | null {
 
 // ───────────────────────────────────────────────────────────── the alphabet
 
+/**
+ * What a letter's sound is like for the reader: a word of their own language with the sound in it, or a few words on how
+ * to make it; for a reader of Soranî, the letter Soranî writes the sound with.
+ */
+function likeness(words: Wording, letter: string): SoundLikeness | null {
+  if (words.lang === 'ckb') {
+    const sorani = LATIN_LETTERS.find((l) => l.id === letter)?.sorani;
+    return sorani ? { before: '', sound: sorani, after: '' } : null;
+  }
+  return compareLocaleOf(words.lang) ? likeFor(letter, words.lang) : null;
+}
+
 function alphabetSheets(press: Press, chapters: readonly BookChapter[]): Sheet[] {
   // a letter is best shown by a thing that can be drawn: a word with a picture of its own before a number or a colour
   const drawn = roadBookAlphabet(chapters, (w) => pictureForWord(w)?.kind === 'word');
   const any = roadBookAlphabet(chapters, (w) => pictureForWord(w) !== null);
   const letters = drawn.map((l, i) => (l.word && pictureForWord(l.word) ? l : any[i]!));
-  const intro = press.para(
-    [
-      { text: 'Kurmanji is written as it is said: one letter, one sound, nearly always. The letters with a hat are long, ' },
-      { text: 'ê î û', font: 'semi' },
-      { text: '; ' },
-      { text: 'ç', font: 'semi' },
-      { text: ' and ' },
-      { text: 'ş', font: 'semi' },
-      { text: ' are English ch and sh; ' },
-      { text: 'x', font: 'semi' },
-      { text: ' is the ch of Scottish loch, and ' },
-      { text: 'q', font: 'semi' },
-      { text: ' is a k made deep in the throat. Each letter is shown in a word of this book.' },
-    ],
-    TEXT.w,
-    T.body,
-  );
+  const words = press.words;
+  const intro = press.para(markedSpans(words.say('alphabetAbout')), TEXT.w, T.body);
   const cols = 3;
   const rows = [5, 6];
   const head = 35 + intro.height + 14;
@@ -307,23 +356,28 @@ function alphabetSheets(press: Press, chapters: readonly BookChapter[]): Sheet[]
     const inner = cell.w - 18;
     press.box(x + 2, y, cell.w - 4, cell.h - 6, 9, index % 2 === 0 ? VIOLET.tint : INK.card);
     press.line(`${l.upper}${l.id}`, x + 9, y + 5, heavy(25, VIOLET.deep));
-    const like = likeFor(l.id, 'en');
+    const like = likeness(words, l.id);
     if (like) {
-      // a sound English has no word for is described instead, and a description needs no "as in" before it
+      // a sound the reader's language has no word for is described instead, and a description needs no "as in" before it
       const plain = !like.sound || like.before.length > 8;
-      const said: Span[] = [{ text: plain ? like.before : `as in ${like.before}` }, ...(like.sound ? [{ text: like.sound, font: 'bold' as const, color: VIOLET.deep }, { text: like.after }] : [])];
+      const said: Span[] = [
+        { text: plain ? like.before : `${words.say('asIn')} ${like.before}` },
+        ...(like.sound ? [{ text: like.sound, font: 'bold' as const, color: VIOLET.deep }, { text: like.after }] : []),
+      ];
       const hint = press.para(said, inner, hintType, 3);
       press.set(hint.lines, x + 9, y + 49.5, hintType);
     }
     if (!l.word) return;
     const picture = pictureForWord(l.word);
     if (picture) drawPicture(press, picture, x + cell.w - 47, y + 3, 36, VIOLET);
-    // the word with its letter marked in the app's violet, and what it means after it
-    let wx = x + 9;
+    // the word with its letter marked in the app's violet, and what it means after it; the word reads left to right in every edition
     const at = l.at;
-    for (const [text, color] of [[l.word.ku.slice(0, at), INK.ink], [l.word.ku.slice(at, at + l.id.length), INK.violet], [l.word.ku.slice(at + l.id.length), INK.ink]] as const) {
-      if (text !== '') wx += press.line(text, wx, y + 36, { ...T.word, color });
-    }
+    const pieces = [[l.word.ku.slice(0, at), INK.ink], [l.word.ku.slice(at, at + l.id.length), INK.violet], [l.word.ku.slice(at + l.id.length), INK.ink]] as const;
+    const wordW = pieces.reduce((w, [text]) => w + (text === '' ? 0 : press.measure(text, T.word.font, T.word.size)), 0);
+    let wx = x + 9;
+    press.upright(x + 9, wordW, () => {
+      for (const [text, color] of pieces) if (text !== '') wx += press.line(text, wx, y + 36, { ...T.word, color });
+    });
     // its meaning shortened to what fits the line, at a clause, and never cut off in the middle
     const room = x + 9 + inner - wx - 5;
     const gloss = press.wrap(glossFor(l.word.en, (text) => press.measure(text, T.gloss.font, T.gloss.size) <= room), room, T.gloss, 1);
@@ -336,11 +390,11 @@ function alphabetSheets(press: Press, chapters: readonly BookChapter[]): Sheet[]
     const end = Math.min(letters.length, from + count * cols);
     from = end;
     sheets.push({
-      furniture: { chapter: null, section: 'The alphabet', bites: null, plain: pageIndex === 0 },
+      furniture: { chapter: null, section: words.say('alphabet'), bites: null, plain: pageIndex === 0 },
       draw: (): void => {
         let y = TEXT.top;
         if (pageIndex === 0) {
-          press.line('The alphabet', TEXT.x, y + 2, display(22));
+          press.line(words.say('alphabet'), TEXT.x, y + 2, display(22));
           press.set(intro.lines, TEXT.x, y + 35, T.body);
           y += head;
         }
@@ -355,7 +409,7 @@ function alphabetSheets(press: Press, chapters: readonly BookChapter[]): Sheet[]
           const [cx, cy] = [x + free - r - 8, top + (cell.h - 6) / 2];
           press.disc(cx, cy, r, VIOLET.wash);
           press.within(cx - r, cy - r, r * 2, r * 2, r, () => press.place(castArt(press, 'hevalo', 'curious'), cx - r + 3, cy - r + 7, r * 2 - 6));
-          const aside = press.para('Two letters to watch: c is the j of jam, and j is the s of measure.', free - r * 2 - 30, T.caption);
+          const aside = press.para(words.say('alphabetAside'), free - r * 2 - 30, T.caption);
           press.set(aside.lines, x + 10, top + (cell.h - 6 - aside.height) / 2, T.caption);
         }
       },
@@ -374,15 +428,16 @@ const PORTRAIT: Readonly<Record<CharacterId, number>> = { hamo: 76, hevalo: 76, 
 
 function peopleSheets(press: Press, people: readonly BookName[]): Sheet[] {
   const named = new Set(people.map((p) => p.name));
+  const words = press.words;
   const friends: Array<[CharacterId, string, string, BookPose]> = [
-    ['hamo', 'Hamo', FRIENDS.hamo, 'proud'],
-    ['hevalo', 'Hevalo', FRIENDS.hevalo, 'caught'],
-    ['xezo', 'Xezo', FRIENDS.xezo, 'smiling'],
+    ['hamo', 'Hamo', words.text(FRIENDS.hamo), 'proud'],
+    ['hevalo', 'Hevalo', words.text(FRIENDS.hevalo), 'caught'],
+    ['xezo', 'Xezo', words.text(FRIENDS.xezo), 'smiling'],
   ];
   // a book that has not met Xezo yet does not introduce her
   const shown = friends.filter(([id, name]) => id !== 'xezo' || named.has(name) || people.length === 0);
   const others = people.filter((p) => !friends.some(([, name]) => name === p.name));
-  const blocks: Block[] = [{ height: 30, gap: 0, keep: true, draw: (y) => void press.line('The people of the road', TEXT.x, y + 2, display(22)) }];
+  const blocks: Block[] = [{ height: 30, gap: 0, keep: true, draw: (y) => void press.line(words.say('people'), TEXT.x, y + 2, display(22)) }];
   shown.forEach(([id, name, about, pose], i) => {
     const text = press.para(about, TEXT.w - 94, T.body);
     const height = Math.max(80, text.height + 24);
@@ -407,8 +462,8 @@ function peopleSheets(press: Press, people: readonly BookName[]): Sheet[] {
       gap: 20,
       keep: true,
       draw: (y) => {
-        const w = press.line('AND ALONG THE WAY', TEXT.x, y, label(VIOLET.deep));
-        press.rule(TEXT.x + w + 8, y + 5, TEXT.w - w - 8, VIOLET.wash, 0.9);
+        const w = press.line(words.caps('alongTheWay'), TEXT.x, y, label(VIOLET.deep));
+        if (TEXT.w - w - 8 > 12) press.rule(TEXT.x + w + 8, y + 5, TEXT.w - w - 8, VIOLET.wash, 0.9);
       },
     });
     // two to a row, each by a round with what they are known by, large enough that the page they run on to is a page of people and not a list
@@ -445,13 +500,14 @@ function peopleSheets(press: Press, people: readonly BookName[]): Sheet[] {
     }
     blocks.push(...keepList(rows));
   }
-  return runSheets(press, blocks, (index) => ({ chapter: null, section: 'The people of the road', bites: null, plain: index === 0 }));
+  return runSheets(press, blocks, (index) => ({ chapter: null, section: words.say('people'), bites: null, plain: index === 0 }));
 }
 
 // ───────────────────────────────────────────────────────────── the answers
 
 /** The answers' pages, and how much of the last of them they fill. */
 function answerSheets(press: Press, chapters: readonly BookChapter[], noted: (anchor: string, index: number) => void): { sheets: Sheet[]; used: number } {
+  const words = press.words;
   const blocks: Block[] = [
     {
       height: 58,
@@ -459,17 +515,25 @@ function answerSheets(press: Press, chapters: readonly BookChapter[], noted: (an
       keep: true,
       anchor: 'answers',
       draw: (y) => {
-        press.line('Answers', TEXT.x, y + 2, display(22));
-        press.line('Try every task in a chapter before you check it here.', TEXT.x, y + 31, T.english);
+        press.line(words.say('answers'), TEXT.x, y + 2, display(22));
+        const first = words.say('answersFirst');
+        press.line(first, TEXT.x, y + 31, press.fit(first, TEXT.w, T.english));
         // the key to the conversations' answers, which are named by the lesson they close
-        press.line('The conversation questions are listed by part and lesson: 2.3 is part 2, lesson 3.', TEXT.x, y + 43, T.english);
+        const key = words.say('answersKey');
+        press.line(key, TEXT.x, y + 43, press.fit(key, TEXT.w, T.english));
       },
     },
   ];
   const type: Type = { ...T.note, size: 8.1, lead: 10.8 };
   // items an en space apart, and never broken from their number
   const apart = '\u2002';
-  const letters = (answers: readonly number[]): string => answers.map((a, i) => `${i + 1}${'abcdef'[a] ?? '?'}`).join(apart);
+  const option = (a: number): string => words.letter('optionLetters', a);
+  const letters = (answers: readonly number[]): string => answers.map((a, i) => `${i + 1}${option(a)}`).join(apart);
+  // the rows' names in the book's own column, or in one wide enough for the longest of them, with room after it
+  const rowLabel = label(INK.ink, 5.6);
+  const names = (['answersTalks', 'hamosStory', 'answersJoin', 'answersGaps', 'answersSay', 'answersInto', 'answersPictures'] as const).map((n) => words.caps(n));
+  const widest = Math.max(...names.map((n) => press.measure(n, rowLabel.font, rowLabel.size, rowLabel.tracking)));
+  const column = widest + 1.5 <= 84 ? 84 : widest + 8;
   for (const c of chapters) {
     const hue = hueOf(c);
     blocks.push({
@@ -483,34 +547,34 @@ function answerSheets(press: Press, chapters: readonly BookChapter[], noted: (an
       },
     });
     const rows: Array<[string, Span[]]> = [];
-    const talks = c.parts.flatMap((p) => p.lessons.filter((l) => l.dialogue?.question).map((l) => `${p.position}.${l.position}\u00a0${'abcdef'[l.dialogue!.question!.answer] ?? '?'}`));
-    if (talks.length > 0) rows.push(['Conversations', [{ text: talks.join(apart) }]]);
-    if (c.tale && c.tale.questions.length > 0) rows.push(['Hamo’s story', [{ text: letters(c.tale.questions.map((q) => q.answer)) }]]);
+    const talks = c.parts.flatMap((p) => p.lessons.filter((l) => l.dialogue?.question).map((l) => `${p.position}.${l.position}\u00a0${option(l.dialogue!.question!.answer)}`));
+    if (talks.length > 0) rows.push([words.caps('answersTalks'), [{ text: talks.join(apart) }]]);
+    if (c.tale && c.tale.questions.length > 0) rows.push([words.caps('hamosStory'), [{ text: letters(c.tale.questions.map((q) => q.answer)) }]]);
     const pr = c.practice;
     // each answer held to its number by a no-break space, so a number never ends a line without its answer
     const kurdish = (list: readonly string[]): Span[] =>
       list.flatMap((text, i): Span[] => [...(i > 0 ? [{ text: apart }] : []), { text: `${i + 1}`, font: 'bold', color: hue.deep }, { text: `\u00a0${text}`, font: 'semi' }]);
     if (pr.match.length >= 4) {
-      rows.push(['Join them up', pr.match.flatMap((m, i): Span[] => [...(i > 0 ? [{ text: '\u00a0·\u2002', font: 'italic' as const, color: INK.soft }] : []), { text: m.ku, font: 'semi' }, { text: `\u00a0${m.en}`, font: 'italic', color: INK.soft }])]);
+      rows.push([words.caps('answersJoin'), pr.match.flatMap((m, i): Span[] => [...(i > 0 ? [{ text: '\u00a0·\u2002', font: 'italic' as const, color: INK.soft }] : []), { text: m.ku, font: 'semi' }, { text: `\u00a0${m.en}`, font: 'italic', color: INK.soft }])]);
     }
-    if (pr.gaps.length > 0) rows.push(['Fill the gap', kurdish(pr.gaps.map((g) => g.answer))]);
-    if (pr.replies.length > 0) rows.push(['What you might say', kurdish(pr.replies.map((r) => r.answer))]);
-    if (pr.toKurdish.length > 0) rows.push(['Into Kurdish', kurdish(pr.toKurdish.map((t) => t.ku))]);
-    if (pr.pictures.length >= 3) rows.push(['The pictures', kurdish(pr.pictures.map((p) => p.ku))]);
+    if (pr.gaps.length > 0) rows.push([words.caps('answersGaps'), kurdish(pr.gaps.map((g) => g.answer))]);
+    if (pr.replies.length > 0) rows.push([words.caps('answersSay'), kurdish(pr.replies.map((r) => r.answer))]);
+    if (pr.toKurdish.length > 0) rows.push([words.caps('answersInto'), kurdish(pr.toKurdish.map((t) => t.ku))]);
+    if (pr.pictures.length >= 3) rows.push([words.caps('answersPictures'), kurdish(pr.pictures.map((p) => p.ku))]);
     const made: Block[] = rows.map(([name, spans], i) => {
-      const para = press.para(spans, TEXT.w - 84, type);
+      const para = press.para(spans, TEXT.w - column, type);
       return {
         height: para.height,
         gap: i === 0 ? 5 : 4,
         draw: (y: number) => {
-          press.line(name.toUpperCase(), TEXT.x, y + 2.2, label(hue.deep, 5.6));
-          press.set(para.lines, TEXT.x + 84, y, type);
+          press.line(name, TEXT.x, y + 2.2, label(hue.deep, 5.6));
+          press.set(para.lines, TEXT.x + column, y, type);
         },
       };
     });
     blocks.push(...keepList(made));
   }
-  const sheets = runSheets(press, blocks, (index) => ({ chapter: null, section: 'Answers', bites: null, plain: index === 0 }), noted);
+  const sheets = runSheets(press, blocks, (index) => ({ chapter: null, section: words.say('answers'), bites: null, plain: index === 0 }), noted);
   return { sheets, used: paginate(blocks, TEXT.room).at(-1)?.used ?? 0 };
 }
 
@@ -528,6 +592,10 @@ const WORDS_BEGIN = 200;
 function wordListSheets(press: Press, chapters: readonly BookChapter[], start = 0): Sheet[] {
   const words = roadBookWordList(chapters);
   if (words.length === 0) return [];
+  const say = press.words;
+  // the introduction under the heading, measured, so the columns start under it however long it runs
+  const intro = press.para(say.say('wordListAbout'), TEXT.w, T.english);
+  const below = Math.max(58, 31 + intro.height + 7.4);
   const cols = 3;
   const gutter = 10;
   const cw = (TEXT.w - gutter * (cols - 1)) / cols;
@@ -536,7 +604,7 @@ function wordListSheets(press: Press, chapters: readonly BookChapter[], start = 
   const type: Type = { font: 'semi', size: 7.7, color: INK.ink, lead: 9.6 };
   const meaning = { font: 'italic' as const, color: INK.soft };
   const lines = (w: (typeof words)[number], en: string): Line[] =>
-    press.wrap([{ text: w.ku }, { text: `\u2002${w.gender ? `${w.gender === 'mf' ? 'm/f' : w.gender}\u00a0·\u00a0` : ''}${en}`, ...meaning }], cw - indent, type);
+    press.wrap([{ text: w.ku }, { text: `\u2002${w.gender ? `${genderText(say, w.gender)}\u00a0·\u00a0` : ''}${en}`, ...meaning }], cw - indent, type);
   // what goes down the columns: a letter at the head of its words, then the words, each measured
   type Entry = { letter: string } | { word: (typeof words)[number]; lines: Line[] };
   const entries: Entry[] = [];
@@ -559,7 +627,7 @@ function wordListSheets(press: Press, chapters: readonly BookChapter[], start = 
   while (at < entries.length) {
     const first = pageIndex === 0;
     const head = first ? TEXT.top + start : TEXT.top;
-    const top = first ? head + 58 : head;
+    const top = first ? head + below : head;
     const room = TEXT.top + TEXT.room - top;
     // the columns filled from `from`, none taller than `limit` but the last, which may run to the foot
     const fill = (from: number, limit: number): { columns: Entry[][]; next: number; foot: number } => {
@@ -601,11 +669,10 @@ function wordListSheets(press: Press, chapters: readonly BookChapter[], start = 
     at = set.next;
     const ends = at >= entries.length;
     sheets.push({
-      furniture: { chapter: null, section: 'The word list', bites: null, plain: first },
+      furniture: { chapter: null, section: say.say('wordList'), bites: null, plain: first },
       draw: (): void => {
         if (first) {
-          press.line('Every word of the road', TEXT.x, head + 2, display(22));
-          const intro = press.para('In the order of the Kurdish alphabet, each with the chapter it is first met in. m and f mark masculine and feminine nouns.', TEXT.w, T.english);
+          press.line(say.say('wordListTitle'), TEXT.x, head + 2, display(22));
           press.set(intro.lines, TEXT.x, head + 31, T.english);
         }
         columns.forEach((column, col) => {
@@ -631,8 +698,8 @@ function wordListSheets(press: Press, chapters: readonly BookChapter[], start = 
           const r = 34;
           press.disc(PAGE.w / 2, mid - 12, r, VIOLET.wash);
           press.within(PAGE.w / 2 - r, mid - 12 - r, r * 2, r * 2, r, () => press.place(castArt(press, 'hevalo', 'asleep'), PAGE.w / 2 - r + 3, mid - 12 - r + 7, r * 2 - 6));
-          const count = `${words.length} words.`;
-          press.line(favourite ? `${count} His favourite is still ${favourite.ku}.` : count, TEXT.x, mid + r - 4, T.english, 'center', TEXT.w);
+          const count = say.say('wordCount', { count: words.length });
+          press.line(favourite ? `${count} ${say.say('favourite', { word: favourite.ku })}` : count, TEXT.x, mid + r - 4, T.english, 'center', TEXT.w);
         }
       },
     });
@@ -645,17 +712,18 @@ function wordListSheets(press: Press, chapters: readonly BookChapter[], start = 
 
 /** The author's own note, on a page of its own: in their words, with Hamo beside it, and signed with their name. */
 function authorSheet(press: Press): Sheet {
+  const words = press.words;
   return {
-    furniture: { chapter: null, section: 'About the author', bites: null, plain: true },
+    furniture: { chapter: null, section: words.say('author'), bites: null, plain: true },
     draw: (): void => {
       let y = TEXT.top + 6;
       press.disc(TEXT.x + TEXT.w - 44, y + 44, 44, VIOLET.wash);
       press.within(TEXT.x + TEXT.w - 88, y, 88, 88, 44, () => press.place(castArt(press, 'hamo', 'plain'), TEXT.x + TEXT.w - 85, y + 8, 84));
-      press.line('About the author', TEXT.x, y + 30, display(22));
+      press.line(words.say('author'), TEXT.x, y + 30, press.fit(words.say('author'), TEXT.w - 96, display(22)));
       y += 112;
       const type: Type = { ...T.body, size: 9.6, lead: 14.2 };
       for (const text of AUTHOR.paragraphs) {
-        const para = press.para(text, TEXT.w - 30, type);
+        const para = press.para(words.text(text), TEXT.w - 30, type);
         press.set(para.lines, TEXT.x, y, type);
         y += para.height + 10;
       }
@@ -670,6 +738,7 @@ function authorSheet(press: Press): Sheet {
 function lastSheet(press: Press, chapters: readonly BookChapter[], site: string): Sheet {
   // what the village says to someone setting off, when the book has got that far; before that, what the one who stays says
   const farewell = taught(chapters, 'Rêya te vekirî be!') ?? taught(chapters, 'Bi xêr biçî!');
+  const words = press.words;
   return {
     furniture: null,
     draw: (): void => {
@@ -686,7 +755,7 @@ function lastSheet(press: Press, chapters: readonly BookChapter[], site: string)
       }
       const type: Type = { ...T.body, color: INK.soft };
       const about = press.para(
-        `Rêya Kurmancî, the Kurmanji Road: every word, line and story as the lessons have them, with Hamo’s voice in the app at ${site}. The drawings were made for the Hevalo app and for this book. Set in Fraunces and Literata, both under the SIL Open Font Licence.${chapters.length < ROAD_CHAPTERS ? ' New chapters arrive in the book as they go online.' : ''}`,
+        [words.say('lastAbout', { site }), words.say(press.rtl ? 'lastFontsArabic' : 'lastFonts'), ...(chapters.length < ROAD_CHAPTERS ? [words.say('lastGrowing')] : [])].join(' '),
         TEXT.w - 76,
         type,
       );
@@ -694,7 +763,8 @@ function lastSheet(press: Press, chapters: readonly BookChapter[], site: string)
       y += about.height + 22;
       const core = squareArt(press, `apple|${BOOK_APPLE_BITES}`, () => bookAppleSvg({ bites: BOOK_APPLE_BITES }));
       [-1, 0, 1].forEach((k) => press.place(core, PAGE.w / 2 - 13 + k * 34, y, 26, { turn: k * 14 }));
-      press.line('No apples were left over in the making of this book.', TEXT.x, y + 34, T.english, 'center', TEXT.w);
+      const apples = words.say('lastApples');
+      press.line(apples, TEXT.x, y + 34, press.fit(apples, TEXT.w, T.english), 'center', TEXT.w);
       // Hevalo, who knows nothing about it, stands on the hill below, clear of the words
       const deer = castArt(press, 'hevalo', 'innocent', 'full');
       const dh = Math.min(158, PAGE.h - 34 - (y + 58));
@@ -710,7 +780,8 @@ function lastSheet(press: Press, chapters: readonly BookChapter[], site: string)
 export function renderRoadBook(options: RoadBookOptions): Promise<Buffer> {
   const site = options.site ?? 'hevalo.app';
   const chapters = options.chapters;
-  const press = new Press(chapters.length === 1 ? `Rêya Kurmancî · ${chapters[0]!.number} · ${chapters[0]!.titleKu}` : 'Rêya Kurmancî · Hevalo’s book', AUTHOR.name);
+  const words = options.words ?? ENGLISH;
+  const press = new Press(chapters.length === 1 ? `Rêya Kurmancî · ${chapters[0]!.number} · ${chapters[0]!.titleKu}` : `Rêya Kurmancî · ${words.say('bookLabel')}`, AUTHOR.name, words);
   const places: Places = new Map();
   const sheets: Sheet[] = [];
   /** Sheets added to the book, with the anchors among them noted at the pages they fall on (an anchor's place is counted from the first of the sheets). */

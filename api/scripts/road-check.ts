@@ -10,7 +10,9 @@
  *                                        unit 3 with the stories of a draft file in the same shape
  *
  * The translation catalogues (content/lessons/road/i18n) are checked against the same units: every English text, answer
- * and word form translated, no two choices made the same, and the grammar notes' Kurdish examples kept.
+ * and word form translated, no two choices made the same, and the grammar notes' Kurdish examples kept. So are the
+ * book's catalogues (i18n/book) of each language begun: every text of the book's own translated with its Kurdish and
+ * names kept, and the chapters' stories translated in their file.
  *
  * Prints every problem with its place, then the units' totals (lessons, exercises, minutes, who records how much),
  * and exits 1 on any problem, so a unit lands only when it is clean.
@@ -20,6 +22,8 @@ import { resolve } from 'node:path';
 import { ROAD_RECORDER, ROAD_STORIES_FILE, checkRoad, checkRoadPlan, checkRoadStories, formatProblem, loadRoadPlan, loadRoadStories } from '../src/content/road-check.js';
 import { parseStoryFile } from '../src/stories/import.js';
 import { checkRoadCatalogues } from '../src/content/road-i18n-check.js';
+import { begunBookCatalogues, checkBookCatalogues } from '../src/books/i18n-check.js';
+import { readBookCatalogues } from '../src/books/editions.js';
 
 function main(): void {
   const args = process.argv.slice(2);
@@ -53,7 +57,8 @@ function main(): void {
   const storyIssues = told.issues.filter(ofAsked).map((i) => ({ lesson: 'story', field: i.path, message: i.message }));
   // the catalogues' gaps in the units asked about, and those of the word list and the files themselves
   const translations = checkRoadCatalogues().filter((p) => p.unit === undefined || units.length === 0 || units.includes(p.unit));
-  const all = [...planProblems, ...problems, ...checkRoadStories(plan, stories), ...storyIssues, ...translations];
+  const book = checkBookCatalogues().filter((p) => p.unit === undefined || units.length === 0 || units.includes(p.unit));
+  const all = [...planProblems, ...problems, ...checkRoadStories(plan, stories), ...storyIssues, ...translations, ...book];
   for (const p of all) console.log(formatProblem(p));
   for (const w of told.warnings.filter(ofAsked)) console.log(`advice ${w.path}: ${w.message}`);
 
@@ -71,6 +76,14 @@ function main(): void {
     console.log(`lessons ${stats.lessons}, exercises ${stats.exercises}, about ${stats.minutes} minutes, new items ${stats.newItems}`);
     console.log(`lines to record, conversations included: ${per(stats.recordings)}`);
     console.log(`of them, said only in a conversation: ${per(stats.conversationLines)}`);
+  }
+  // a language whose book catalogue has nothing in it yet prints its book in English, and is said so rather than counted
+  try {
+    const begun = new Set(begunBookCatalogues().map((c) => c.locale));
+    const waiting = [...readBookCatalogues().keys()].filter((lang) => !begun.has(lang));
+    if (waiting.length > 0) console.log(`book catalogues not begun, printed in English: ${waiting.join(', ')}`);
+  } catch {
+    // a catalogue that does not read is among the problems above
   }
   console.log(all.length === 0 ? '✓ no problems' : `✗ ${all.length} problem(s)`);
   process.exit(all.length === 0 ? 0 : 1);

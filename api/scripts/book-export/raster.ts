@@ -98,6 +98,18 @@ export async function rasterize(pdfBytes: Buffer, out: string, from: number, to:
 }
 
 /**
+ * The ways a PDF reader may give back a word of Arabic script: as printed, or with a lam-alef ligature read in the
+ * order it stands on paper, "ال" for "لا" (and Soranî "اڵ" for "ڵا"), which readers do with a glyph that stands for two
+ * letters written right to left.
+ */
+export function readings(word: string): string[] {
+  const at = [...word.matchAll(/[اأإآ][لڵ]/gu)].map((m) => m.index);
+  if (at.length === 0 || at.length > 4) return [word];
+  const swapped = (w: string, i: number): string => `${w.slice(0, i)}${w[i + 1]}${w[i]}${w.slice(i + 2)}`;
+  return Array.from({ length: 2 ** at.length }, (_, mask) => at.reduce((w, i, k) => (mask & (1 << k) ? swapped(w, i) : w), word));
+}
+
+/**
  * Words a PDF reader finds on a page that the press did not set there ("page 12: sêv"). Spaced capitals come back in
  * pieces ("PA RT"), so each piece is looked for in the page's letters run together.
  */
@@ -119,7 +131,7 @@ export async function missingWords(pdfBytes: Buffer, runs: readonly TextRun[], p
         .normalize('NFKC')
         .toLocaleLowerCase('ku')
         .replace(/[^\p{L}\d]/gu, '');
-      for (const word of words(found[n - 1] ?? '')) if (!captured.includes(word)) missing.push(`page ${n}: ${word}`);
+      for (const word of words(found[n - 1] ?? '')) if (!readings(word).some((w) => captured.includes(w))) missing.push(`page ${n}: ${word}`);
     }
     return missing;
   } finally {
