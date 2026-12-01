@@ -6,8 +6,8 @@
  * introduced as the road shows them, without families (the chapters bring those in). The author's note is the owner's
  * text, edited only to read smoothly.
  *
- * No Kurdish here but the road's names (Hevalo, Sêvan, Kobanî, Amed) and the author's town as the author writes it, so
- * nothing here needs the course's language review.
+ * No Kurdish here but the road's names (Hevalo, Sêvan, Kobanî, Amed), which the author's note spells as the book does,
+ * so nothing here needs the course's language review.
  */
 import type { CharacterId } from '@kurda/shared';
 import type { Span } from './sheet.js';
@@ -48,7 +48,7 @@ export const FRIENDS: Readonly<Record<CharacterId, string>> = {
 export const AUTHOR = {
   name: 'Mohamad Saleh Abdulrahman',
   paragraphs: [
-    'My name is Mohamad Saleh Abdulrahman. I was born in Kobanê and grew up with Kurdish roots, and later built my life in the Netherlands.',
+    'My name is Mohamad Saleh Abdulrahman. I was born in Kobanî and grew up with Kurdish roots, and later built my life in the Netherlands.',
     'Like many Kurds growing up outside their homeland, I came to understand how important language is to preserving identity, culture and the connection between generations.',
     'This inspired me to create Hevalo, a platform built to make learning, practising and preserving the Kurdish language more accessible, engaging and enjoyable.',
     'I believe Kurdish is more than a language. It carries our history, our stories and expressions, and the experiences of the generations before us.',
