@@ -437,7 +437,7 @@ export class GdprService {
   /** Gathers everything stored about the user into one document, birth month and year included. */
   async buildExport(userId: string): Promise<Record<string, unknown>> {
     const user = await this.pool.query(
-      `SELECT id, kind, email, username, display_name, bio, locale, timezone, roles,
+      `SELECT id, kind, email, username, display_name, bio, locale, lesson_locale, timezone, roles,
               email_verified_at, phone_verified_at, phone_masked,
               selected_avatar_key, birth_year, birth_month,
               created_at, updated_at, deletion_requested_at

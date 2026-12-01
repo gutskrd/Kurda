@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { APP_LOCALE_CODES, normalizeKurdish } from '@kurda/shared';
+import { APP_LOCALE_CODES, LESSON_LANGS, normalizeKurdish, resolveLessonLang } from '@kurda/shared';
 import { CURRENT_POLICY_VERSION } from '../gdpr/consent.js';
 import { DELETION_GRACE_DAYS, GdprService, exportJobId } from '../gdpr/service.js';
 import { appleTokens } from '../auth/apple-tokens.js';
@@ -75,6 +75,8 @@ export const patchMeBodySchema = z
     bio: z.string().max(1_000).optional(),
     /* Every interface language, from one list, so the picker cannot offer something the server would refuse. */
     locale: z.enum(APP_LOCALE_CODES).optional(),
+    /** The language lessons explain themselves in (shared lesson-langs.ts); null follows the interface language again. */
+    lessonLocale: z.enum(LESSON_LANGS).nullable().optional(),
     timezone: timezoneSchema.optional(),
     /** Refused here: a username changes at POST /me/username, which asks for the password (users/username-change.ts). */
     username: z.string().max(60).optional(),
@@ -103,6 +105,8 @@ interface MeRow {
   display_name: string | null;
   bio: string | null;
   locale: string;
+  /** the learner's own choice of lesson language, null to follow `locale` */
+  lesson_locale: string | null;
   timezone: string;
   roles: string[];
   email_verified_at: Date | null;
@@ -144,6 +148,10 @@ function toMe(row: MeRow) {
     displayName: row.display_name,
     bio: row.bio,
     locale: row.locale,
+    /** The lesson language chosen in Settings, or null when lessons follow the interface language. */
+    lessonLocale: row.lesson_locale,
+    /** The language lessons explain themselves in; null for a Kurmancî interface with none chosen, which the apps ask about once. */
+    lessonLang: resolveLessonLang(row.lesson_locale, row.locale),
     timezone: row.timezone,
     roles: row.roles,
     emailVerified: row.email_verified_at !== null,
@@ -589,6 +597,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
       if (body.displayName !== undefined) add('display_name', cleanDisplayName(body.displayName));
       if (body.bio !== undefined) add('bio', sanitizeBio(body.bio));
       if (body.locale !== undefined) add('locale', body.locale);
+      if (body.lessonLocale !== undefined) add('lesson_locale', body.lessonLocale);
       if (body.skipSpeaking !== undefined) add('skip_speaking', body.skipSpeaking);
       if (body.country !== undefined) add('country', body.country === '' ? null : body.country.toUpperCase());
       if (body.leaguesEnabled !== undefined) add('leagues_enabled', body.leaguesEnabled);
