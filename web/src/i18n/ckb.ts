@@ -1258,7 +1258,7 @@ export const ckb: Catalogue = {
   'gift.actionFailed': 'ئەمە سەرکەوتوو نەبوو. دووبارە هەوڵ بدەرەوە.',
   'gift.arrivals': 'دیارییەکان',
   'gift.arrived': '{name} دیارییەکی بۆت نارد',
-  'gift.arrivedMany': '{name} {count} دیاری بۆت نارد',
+  'gift.arrivedMany': '{name} {count} دیاریی بۆ ناردیت',
   'gift.open': 'بیکەرەوە',
   'gift.dismiss': 'بانەری دیارییەکەی {name} دابخە',
   'gift.tier.grand': 'گەورە',
