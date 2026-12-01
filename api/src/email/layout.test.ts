@@ -86,6 +86,46 @@ describe('the email layout', () => {
     expect(write('support@hevalo.app?bcc=x@evil.example"')).not.toContain('<a href="mailto:support@hevalo.app?bcc');
   });
 
+  it('runs a right-to-left email from the right, with addresses, the code, the mark and the sender still left to right', () => {
+    const html = renderEmailHtml(
+      design({
+        lang: 'ar',
+        dir: 'rtl',
+        align: 'start',
+        fallback: 'إن لم يعمل الزر، انسخ هذا الرابط:',
+        help: { text: 'تحتاج إلى مساعدة؟ اكتب إلى {email}.', email: 'support@hevalo.app' },
+        blocks: [
+          { kind: 'text', parts: ['عن ', { link: 'https://hevalo.app/app/post/1' }] },
+          { kind: 'code', code: '482915' },
+          { kind: 'details', lines: ['الاسم: A. Example'] },
+          { kind: 'quote', caption: 'كتبت:', text: 'مرحبًا' },
+          { kind: 'button', label: 'افتح', href: 'https://hevalo.app/x' },
+        ],
+      }),
+    );
+    expect(html).toMatch(/^<!doctype html><html lang="ar" dir="rtl">/);
+    // said again on the outer table, for programs that drop the page's own attributes
+    expect(html).toContain('<table role="presentation" class="bg" lang="ar" dir="rtl"');
+    // a long email is read from the right edge, its panels and quotes too
+    expect(html).toContain('<td align="right" style="padding:0 0 14px;"><p class="ink2"');
+    expect(html).toMatch(/<td align="right" style="padding:2px 0 16px;"><div class="panel ink2" style="[^"]*text-align:right;/);
+    expect(html).toMatch(/<div class="rule" style="border-right:3px solid [^;]+;padding:2px 0;padding-right:14px;text-align:right;">/);
+    expect(html).not.toMatch(/align="left"|text-align:left|border-left|padding-left:14px/);
+    // what is not words in Arabic keeps its own direction
+    expect(html).toContain('<a href="https://hevalo.app/app/post/1" dir="ltr"');
+    expect(html).toContain('<a href="mailto:support@hevalo.app" dir="ltr"');
+    expect(html).toContain('<a href="https://hevalo.app/x" dir="ltr" class="ink3"');
+    expect(html).toMatch(/<div class="panel ink" dir="ltr"[^>]*>482915<\/div>/);
+    expect(html).toContain('<a href="https://hevalo.app" dir="ltr"');
+    expect(html).toMatch(/<p class="ink3" dir="ltr"[^>]*>Hevalo · Zagrosian, /);
+  });
+
+  it('runs left to right when no direction is given', () => {
+    const html = renderEmailHtml(design({ align: 'start' }));
+    expect(html).toContain('<table role="presentation" class="bg" lang="en" dir="ltr"');
+    expect(html).toContain('<td align="left" style="padding:0 0 14px;">');
+  });
+
   it('gives the button’s address again as words only when there is a button to fail', () => {
     const withButton = renderEmailHtml(design({ fallback: 'If the button doesn’t work, copy this link:', blocks: [{ kind: 'button', label: 'Go', href: 'https://hevalo.app/x?y=1' }] }));
     expect(withButton).toContain('If the button doesn’t work, copy this link:');
