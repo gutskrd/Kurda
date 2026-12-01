@@ -46,6 +46,6 @@ describe('describeError, for a limit', () => {
 
   it('says what makes room before any countdown', () => {
     const drafts = refused('DRAFT_LIMIT', { limit: 'library_drafts', max: 20 }, { kind: 'rate_limited', status: 429, retryAfterSec: 60 });
-    expect(describeError(drafts, t)).toBe('You have 20 unfinished drafts. Publish or delete one to save another.');
+    expect(describeError(drafts, t)).toBe('You have 20 unfinished drafts. Post or delete one to save another.');
   });
 });

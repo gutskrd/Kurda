@@ -250,7 +250,7 @@ describe('RaceScreen', () => {
     testAuth.client = fakeClient({ 'POST /race': fail({ status: 503, code: 'EMPTY_RACE_POOL', kind: 'server' }) });
     renderWithProviders(<RaceScreen onExit={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start race' }));
-    expect(await screen.findByText('There are no texts of this length in this variety yet. Try another length, or the other variety.')).toBeTruthy();
+    expect(await screen.findByText('There are no texts of this length here yet. Try another length, or switch between Kurmancî and Soranî.')).toBeTruthy();
   });
 
   it('opens the keyboard guide before the first Kurmancî race, and starts the race when it closes', async () => {

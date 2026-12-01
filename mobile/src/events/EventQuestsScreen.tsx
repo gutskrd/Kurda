@@ -285,9 +285,10 @@ const styles = StyleSheet.create({
   noticeText: { fontSize: typography.sizes.text, lineHeight: 20 },
   eventBlock: { gap: spacing.sm },
   members: { fontSize: typography.sizes.text },
-  eventHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  eventName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textTransform: 'uppercase' },
-  countdown: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  // A long name or a countdown spelled out in full (Soranî writes the units as words) drops the countdown under the name rather than off the screen.
+  eventHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: spacing.sm },
+  eventName: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textTransform: 'uppercase' },
+  countdown: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   card: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   questTitle: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

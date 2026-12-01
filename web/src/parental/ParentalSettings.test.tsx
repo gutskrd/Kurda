@@ -349,7 +349,7 @@ describe('Parental controls: a parent', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: /Birth month.*March 2011/ }));
       const sheet = await screen.findByRole('dialog', { name: en['parental.birth.title'] });
-      expect(within(sheet).getByText('You can correct this once. Roj will be told. Hevalo stays for ages 13 to 17 under supervision.')).toBeInTheDocument();
+      expect(within(sheet).getByText('You can correct this once, and Roj will be told. Supervision is for ages 13 to 17 only.')).toBeInTheDocument();
       const year = within(sheet).getByLabelText(en['age.year']);
       expect([...(year as HTMLSelectElement).options].map((o) => o.value)).toEqual(['2013', '2012', '2011', '2010', '2009', '2008']);
       // Nothing to save until it differs.

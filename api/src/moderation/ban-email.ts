@@ -15,7 +15,7 @@ import type { BanMailer } from './sanctions-service.js';
 /** The rules as each language's apps name them (web/src/i18n `report.category.*`); English uses the fuller policy label. */
 const RULES: Record<Exclude<AppLocale, 'en'>, Readonly<Record<string, string>>> = {
   ku: {
-    childSafety: 'Zarokek dikeve metirsiyê', selfHarm: 'Dibe ku yek xwe biêşîne', violence: 'Gefên tundiyê', sexual: 'Naveroka seksî an tazî', hate: 'Kîn',
+    childSafety: 'Zarokek dikeve metirsiyê', selfHarm: 'Dibe ku yek xwe biêşîne', violence: 'Gefên tundiyê', sexual: 'Naveroka zayendî an tazî', hate: 'Kîn',
     privateInfo: 'Parvekirina agahiyên taybet', harassment: 'Zordarî an tengavkirin', spam: 'Xapandin an spam', copyright: 'Karê kesekî din kopî dike',
     impersonation: 'Xwe wek yekî din nîşan dide', other: 'Tiştekî din',
   },
@@ -25,12 +25,12 @@ const RULES: Record<Exclude<AppLocale, 'en'>, Readonly<Record<string, string>>> 
     impersonation: 'خۆی وەک کەسێکی تر نیشان دەدات', other: 'شتێکی تر',
   },
   de: {
-    childSafety: 'Ein Kind wird in Gefahr gebracht', selfHarm: 'Jemand könnte sich etwas antun', violence: 'Drohung mit Gewalt', sexual: 'Sexuelle Inhalte oder Nacktheit', hate: 'Hass',
+    childSafety: 'Ein Kind wird in Gefahr gebracht', selfHarm: 'Jemand könnte sich etwas antun', violence: 'Gewaltdrohungen', sexual: 'Sexuelle Inhalte oder Nacktheit', hate: 'Hass',
     privateInfo: 'Teilt private Informationen', harassment: 'Mobbing oder Belästigung', spam: 'Betrug oder Spam', copyright: 'Kopiert das Werk von jemand anderem',
     impersonation: 'Gibt sich als jemand anderes aus', other: 'Etwas anderes',
   },
   nl: {
-    childSafety: 'Een kind wordt in gevaar gebracht', selfHarm: 'Iemand kan zichzelf iets aandoen', violence: 'Dreiging met geweld', sexual: 'Seksuele inhoud of naakt', hate: 'Haat',
+    childSafety: 'Een kind wordt in gevaar gebracht', selfHarm: 'Iemand doet zichzelf misschien iets aan', violence: 'Dreiging met geweld', sexual: 'Seksuele inhoud of naaktheid', hate: 'Haat',
     privateInfo: 'Privégegevens delen', harassment: 'Pesten of intimidatie', spam: 'Oplichting of spam', copyright: 'Kopieert het werk van iemand anders',
     impersonation: 'Doet zich voor als iemand anders', other: 'Iets anders',
   },
@@ -40,17 +40,17 @@ const RULES: Record<Exclude<AppLocale, 'en'>, Readonly<Record<string, string>>> 
     impersonation: 'Se fait passer pour quelqu’un', other: 'Autre chose',
   },
   es: {
-    childSafety: 'Se pone en riesgo a un niño', selfHarm: 'Alguien podría hacerse daño', violence: 'Amenazas de violencia', sexual: 'Contenido sexual o desnudos', hate: 'Odio',
-    privateInfo: 'Compartir información privada', harassment: 'Acoso', spam: 'Estafa o spam', copyright: 'Copia el trabajo de otra persona',
+    childSafety: 'Se pone en peligro a un menor', selfHarm: 'Alguien podría hacerse daño', violence: 'Amenazas de violencia', sexual: 'Contenido sexual o desnudos', hate: 'Odio',
+    privateInfo: 'Compartir información privada', harassment: 'Acoso o intimidación', spam: 'Estafa o spam', copyright: 'Copia el trabajo de otra persona',
     impersonation: 'Se hace pasar por otra persona', other: 'Otra cosa',
   },
   tr: {
     childSafety: 'Bir çocuk tehlikeye atılıyor', selfHarm: 'Birisi kendine zarar verebilir', violence: 'Şiddet tehdidi', sexual: 'Cinsel veya çıplak içerik', hate: 'Nefret',
     privateInfo: 'Özel bilgi paylaşımı', harassment: 'Zorbalık veya taciz', spam: 'Dolandırıcılık veya spam', copyright: 'Başkasının eserini kopyalamak',
-    impersonation: 'Başkası gibi davranmak', other: 'Başka bir şey',
+    impersonation: 'Kendini başkası gibi göstermek', other: 'Başka bir şey',
   },
   ar: {
-    childSafety: 'طفل معرّض للخطر', selfHarm: 'قد يؤذي شخص نفسه', violence: 'تهديد بالعنف', sexual: 'محتوى جنسي أو عارٍ', hate: 'كراهية',
+    childSafety: 'طفل معرّض للخطر', selfHarm: 'قد يؤذي شخص نفسه', violence: 'تهديد بالعنف', sexual: 'محتوى جنسي أو عُري', hate: 'كراهية',
     privateInfo: 'مشاركة معلومات خاصة', harassment: 'تنمّر أو مضايقة', spam: 'احتيال أو رسائل مزعجة', copyright: 'ينسخ عمل شخص آخر',
     impersonation: 'انتحال شخصية', other: 'شيء آخر',
   },

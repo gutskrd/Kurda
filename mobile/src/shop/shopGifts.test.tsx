@@ -90,7 +90,7 @@ describe('GiftSheet (the Shop)', () => {
     expect(await screen.findByText('Şîlan already has it.')).toBeTruthy();
     await settle();
     fireEvent.click(screen.getByText('Şîlan'));
-    expect(await screen.findByText('A gift to Şîlan isn’t possible yet.')).toBeTruthy();
+    expect(await screen.findByText('You can’t send Şîlan a gift yet.')).toBeTruthy();
     await settle();
     fireEvent.click(screen.getByText('Şîlan'));
     expect(await screen.findByText('That’s today’s limit for Şîlan.')).toBeTruthy();

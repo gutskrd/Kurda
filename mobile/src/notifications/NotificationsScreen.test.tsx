@@ -143,11 +143,11 @@ describe('notification settings', () => {
   it('puts quiet hours back too when turning them off did not save', async () => {
     testAuth.client = fakeClient({ 'GET /me/notification-prefs': ok(PREFS), 'PUT /me/notification-prefs': offline });
     renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
-    const quiet = await screen.findByRole('switch', { name: 'Enable quiet hours' });
+    const quiet = await screen.findByRole('switch', { name: 'Turn on quiet hours' });
     await act(async () => {
       fireEvent.click(quiet);
     });
-    expect(switchNamed('Enable quiet hours').getAttribute('aria-checked')).toBe('true');
+    expect(switchNamed('Turn on quiet hours').getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText(/^10:00\sPM$/)).toBeTruthy();
   });
 });

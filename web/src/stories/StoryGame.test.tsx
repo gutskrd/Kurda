@@ -530,7 +530,7 @@ describe('the results', () => {
     game();
     const heading = await screen.findByRole('heading', { name: 'You got 4 of 5 right' });
     await waitFor(() => expect(heading).toHaveFocus());
-    expect(screen.getByText('Together 7 of 10')).toBeInTheDocument();
+    expect(screen.getByText('Together: 7 of 10')).toBeInTheDocument();
     expect(screen.queryByText(/Your place/)).toBeNull();
     expect(screen.getByText('+15 XP')).toBeInTheDocument();
     expect(screen.getByText('This counted as a day of learning.')).toBeInTheDocument();

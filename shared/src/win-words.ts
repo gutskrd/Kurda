@@ -174,7 +174,7 @@ const WORDS: Record<AppLocale, CardWords> = {
 };
 
 /** The leagues as Soranî writes them, in its own script; every other language says the Kurmancî names. */
-const SORANI_LEAGUES: Record<WinLeague, string> = { dilop: 'دڵۆپ', kani: 'کانی', cem: 'چەم', gol: 'گۆل', derya: 'دەریا', okyanus: 'ئۆقیانووس' };
+const SORANI_LEAGUES: Record<WinLeague, string> = { dilop: 'دڵۆپ', kani: 'کانی', cem: 'چەم', gol: 'گۆم', derya: 'دەریا', okyanus: 'ئۆقیانووس' };
 
 /** A league's name as `locale` writes it. */
 export function winLeagueName(tier: WinLeague, locale: AppLocale): string {

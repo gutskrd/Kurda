@@ -304,7 +304,7 @@ describe('InviteSheet', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Pêşbaziya Serwayan' }));
     await waitFor(() => expect(client.calls.some((c) => c.path === '/rhyme/availability')).toBe(true));
     // Only one variety can make it, so there is nothing to choose.
-    await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Variety' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Dialect' })).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Post the game in the group' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(client.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'rhyme-match', settings: { dialect: 'kurmanci' } });
@@ -323,7 +323,7 @@ describe('InviteSheet', () => {
     renderWithProviders(<InviteSheet target={{ kind: 'group', groupId: 'grp-1' }} onClose={onClose} />);
     fireEvent.click(await screen.findByRole('radio', { name: 'Pêşbaziya Serwayan' }));
     await waitFor(() => expect(client.calls.some((c) => c.path === '/rhyme/availability')).toBe(true));
-    expect(screen.getByRole('radiogroup', { name: 'Variety' })).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Dialect' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Post the game in the group' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(client.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'rhyme-match', settings: { dialect: 'sorani' } });

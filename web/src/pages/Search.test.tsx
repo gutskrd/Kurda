@@ -70,7 +70,7 @@ describe('Search', () => {
     signIn();
     serve({ '/users/search': { results: [] } });
     show('/app/search?q=zzz');
-    expect(await screen.findByText('No users found.')).toBeInTheDocument();
+    expect(await screen.findByText('No one found.')).toBeInTheDocument();
     expect(screen.getByText(/try another part of their name or username/)).toBeInTheDocument();
   });
 

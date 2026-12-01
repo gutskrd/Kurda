@@ -54,7 +54,7 @@ describe('the Hevalo+ page on the phone', () => {
   it('keeps the renewal terms, restore and the legal links under the button, says nothing is sold yet, and closes', () => {
     const onClose = vi.fn();
     renderWithProviders(<PlusScreen onClose={onClose} />);
-    expect(screen.getByText('Renews automatically. Cancel anytime in your store settings.')).toBeTruthy();
+    expect(screen.getByText('Renews automatically. Cancel at any time in your store settings.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Restore purchases' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy();

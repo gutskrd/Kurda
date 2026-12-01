@@ -122,7 +122,7 @@ describe('writing a post', () => {
     expect(screen.getByText('A story or a poem needs a title.')).toBeTruthy();
     expect(disabled(postButton())).toBe(true);
 
-    fireEvent.change(screen.getByLabelText('Title (a story or a poem has one)'), { target: { value: 'Rovî û Gur' } });
+    fireEvent.change(screen.getByLabelText('Title (stories and poems need one)'), { target: { value: 'Rovî û Gur' } });
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
     await waitFor(() =>
@@ -237,11 +237,11 @@ describe('pictures', () => {
     await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
     p.done(0);
     fireEvent.click(await screen.findByRole('button', { name: 'Describe picture 1 of 1' }));
-    expect(screen.getByText('Hevalo puts a small signature with your name on it.')).toBeTruthy();
+    expect(screen.getByText('Hevalo adds a small mark with your name to it.')).toBeTruthy();
     fireEvent.click(screen.getByRole('switch', { name: 'I made this' }));
     await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(2));
     expect(p.pending[1]!.ownWork).toBe(false);
-    expect(screen.getByText('No signature. Add the source so people know whose it is.')).toBeTruthy();
+    expect(screen.getByText('No mark. Add the source so people know whose it is.')).toBeTruthy();
   });
 
   it('opens the photos at once from "Choose a picture" on Memes, and makes what is picked a meme', async () => {
@@ -325,7 +325,7 @@ describe('source and credit', () => {
     expect(await screen.findByText('Post what you made. Quoting someone? Add the source.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'Dar bi rehan e.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add a source' }));
-    fireEvent.change(screen.getByLabelText('Source / credit'), { target: { value: 'Gotina pêşiyan' } });
+    fireEvent.change(screen.getByLabelText('Source or credit'), { target: { value: 'Gotina pêşiyan' } });
     fireEvent.click(postButton());
     await waitFor(() =>
       expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan' }),
@@ -345,7 +345,7 @@ describe('drafts', () => {
       renderWithProviders(<ComposeScreen onExit={onExit} store={store} />);
     });
     expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Stêrk');
-    expect((screen.getByLabelText('Title (a story or a poem has one)') as HTMLInputElement).value).toBe('Şev');
+    expect((screen.getByLabelText('Title (stories and poems need one)') as HTMLInputElement).value).toBe('Şev');
     expect(screen.getByRole('radio', { name: 'Poem' }).getAttribute('aria-checked')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -407,7 +407,7 @@ describe('drafts', () => {
     fireEvent.click(screen.getByRole('button', { name: /Bajarê kevn/ }));
     expect(screen.getByText('Finish your draft')).toBeTruthy();
     expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Rojek ji rojan');
-    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
     await waitFor(() => expect(onExit).toHaveBeenCalled());
     // Nothing was changed, so nothing is patched: it only goes up.
     expect(client.calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`)).toEqual(['POST /library/posts/d1/publish']);
@@ -449,7 +449,7 @@ describe('editing', () => {
     renderWithProviders(<ComposeScreen postId="post-1" onExit={onExit} />);
     fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Niha' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Throw away changes' }));
     expect(onExit).toHaveBeenCalled();
   });
 });

@@ -259,7 +259,7 @@ describe('VerifyEmail', () => {
     );
 
     renderApp(<VerifyEmail />, ['/verify-email?token=gone']);
-    expect(await screen.findByRole('alert')).toHaveTextContent('That confirmation link is invalid or has expired — enter the code below instead.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That confirmation link doesn’t work any more. Enter the code below instead.');
     // It is said above the boxes it points to.
     const said = screen.getByRole('alert');
     expect(said.compareDocumentPosition(await field()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -355,6 +355,6 @@ describe('VerifyEmail', () => {
 
     renderApp(<VerifyEmail />, ['/verify-email']);
     await userEvent.click(await screen.findByRole('button', { name: /send a new code/i }));
-    expect(await screen.findByText(/Too many emails for today\. The last code still works/)).toBeInTheDocument();
+    expect(await screen.findByText(/That’s all the emails we can send you today\. Your last code works/)).toBeInTheDocument();
   });
 });

@@ -155,7 +155,7 @@ describe('DmThread, sending', () => {
     await userEvent.type(box, 'tiştekî nebaş');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(await screen.findByText('That message was blocked by moderation.')).toBeInTheDocument();
+    expect(await screen.findByText('That message wasn’t sent, because it looks like it breaks our rules.')).toBeInTheDocument();
     // not left in the thread as if it might still go, and nothing to try again
     expect(document.querySelector('.bubble')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();

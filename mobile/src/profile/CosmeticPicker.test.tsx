@@ -70,12 +70,12 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     expect(await screen.findByText('Gola Şîn')).toBeTruthy();
     expect(screen.getByText('Hevalo')).toBeTruthy();
     // What is worn is said in words, not only drawn.
-    expect(screen.getByRole('button', { name: 'Hevalo, equipped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hevalo, on your profile' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Gola Şîn' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Icons, 1 item' }));
     expect(screen.getByText('Îstîkan')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Îstîkan, equipped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Îstîkan, on your profile' })).toBeTruthy();
     // The switch that hides the icon without giving it up lives with the icons.
     expect(screen.getByRole('switch', { name: 'Show the icon on my profile' })).toBeTruthy();
   });
@@ -87,7 +87,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     expect(client.calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/me/cosmetics/background', body: { sku: 'bg-made-gola-sin' } });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Icons, 1 item' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Îstîkan, equipped' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Îstîkan, on your profile' }));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(2));
     expect(client.calls.filter((c) => c.method === 'PUT')[1]).toMatchObject({ path: '/me/cosmetics/icon', body: { sku: null } });
   });
@@ -101,14 +101,14 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     testAuth.client = client;
     renderWithProviders(<CosmeticPicker equippedBackground="bg-made-hevalo" equippedIcon={null} iconVisible onChanged={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Gola Şîn' }));
-    expect(screen.getByRole('button', { name: 'Gola Şîn, equipped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Gola Şîn, on your profile' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Hevalo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Gola Şîn' }));
-    expect(screen.getByRole('button', { name: 'Gola Şîn, equipped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Gola Şîn, on your profile' })).toBeTruthy();
     const puts = () => client.calls.filter((c) => c.method === 'PUT').map((c) => c.body);
     expect(puts()).toEqual([{ sku: 'bg-made-gola-sin' }]);
     await act(async () => answers[0]!({ ok: false, error: { kind: 'network', message: 'network request failed' } }));
-    expect(screen.getByRole('button', { name: 'Hevalo, equipped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hevalo, on your profile' })).toBeTruthy();
     expect(screen.getByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeTruthy();
   });
 
@@ -117,7 +117,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Frames, 2 items' }));
     // A frame is named for its tier, in the reader's language.
     expect(screen.getByText('Gir')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Zozan season frame, equipped' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Zozan season frame, on your profile' })).toBeTruthy();
 
     /*
      * Each tap is made inside act(), so its answer is back and the tile knows what it does before the next tap; the
@@ -127,12 +127,12 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Gir season frame' }));
     });
-    expect(screen.getByRole('button', { name: 'Gir season frame, equipped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Gir season frame, on your profile' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Zozan season frame' })).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/me/cosmetics/frame', body: { sku: 'frame_rank_gir' } });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Gir season frame, equipped' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Gir season frame, on your profile' }));
     });
     expect(client.calls.filter((c) => c.method === 'PUT')[1]).toMatchObject({ body: { sku: null } });
     expect(screen.getByRole('button', { name: 'Gir season frame' })).toBeTruthy();
@@ -157,7 +157,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     await act(async () => {
       fireEvent.click(tile);
     });
-    expect(screen.getByRole('button', { name: 'Xeleka Laleyan, equipped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Xeleka Laleyan, on your profile' })).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/me/cosmetics/frame', body: { sku: 'frame-made-lale' } });
   });
 
@@ -178,14 +178,14 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Tags, 2 items' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dengbêj' }));
     await waitFor(() => expect(client.calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/me/cosmetics/tag', body: { sku: 'tag-dengbej' } }));
-    expect(screen.getByRole('button', { name: 'Dengbêj, equipped' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Dengbêj, on your profile' })).toBeTruthy();
     expect(screen.getByText('Kurdish Tag')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open Tags' })).toBeTruthy();
   });
 
   it('opens on the first kind you own any of, and points to the Shop for a kind you have none of', async () => {
     open(ICONS);
-    expect(await screen.findByRole('button', { name: 'Îstîkan, equipped' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Îstîkan, on your profile' })).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Backgrounds, 0 items' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open the Shop' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Shop');

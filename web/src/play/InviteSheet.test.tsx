@@ -244,7 +244,7 @@ describe('InviteSheet', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Play with Rojda' });
     await userEvent.click(await within(sheet).findByRole('button', { name: 'Create and invite (1)' }));
     const alert = await within(sheet).findByRole('alert');
-    expect(alert).toHaveTextContent('Playing with friends isn’t on the server yet.');
+    expect(alert).toHaveTextContent('Playing with friends isn’t ready yet.');
     expect(alert).not.toHaveTextContent(/isn’t available/);
   });
 

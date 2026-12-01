@@ -152,7 +152,7 @@ describe('MemoryThiefScreen', () => {
     expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
     // Nothing earned is shown, not even a zero, and nothing explains XP that was never on offer.
     expect(screen.queryByText(/\+\d+ XP/)).toBeNull();
-    expect(screen.queryByText('Answered right lately, so no XP this time')).toBeNull();
+    expect(screen.queryByText('You answered these right recently, so no XP this time')).toBeNull();
   });
 
   it('says what it takes for the day to count when a round fell short, without a word about earning XP', async () => {

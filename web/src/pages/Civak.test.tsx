@@ -289,8 +289,8 @@ describe('Civak', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Rêz bike û parzûn bike' }));
       const panel = screen.getByRole('dialog', { name: 'Rêz bike û parzûn bike' });
       expect(within(panel).getByRole('radiogroup', { name: 'Nîşan bide' })).toBeInTheDocument();
-      expect(within(panel).getByRole('group', { name: 'Gotin' })).toBeInTheDocument();
-      expect(within(panel).getByRole('group', { name: 'Dîmen' })).toBeInTheDocument();
+      expect(within(panel).getByRole('group', { name: 'Nivîs' })).toBeInTheDocument();
+      expect(within(panel).getByRole('group', { name: 'Wêne' })).toBeInTheDocument();
     });
 
     it('translates the badge on a card', async () => {
@@ -325,7 +325,7 @@ describe('Civak', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Bir şey paylaş' }));
       const dialog = await screen.findByRole('dialog', { name: 'Yeni gönderi' });
       expect(within(dialog).getByPlaceholderText('Aklında ne var?')).toBeInTheDocument();
-      expect(within(dialog).getByRole('button', { name: 'Fotoğraf ekle (0/4)' })).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Resim ekle (0/4)' })).toBeInTheDocument();
       expect(within(dialog).queryByText('Ne paylaşıyorsun?')).not.toBeInTheDocument();
     });
   });

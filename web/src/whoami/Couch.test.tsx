@@ -187,7 +187,7 @@ describe('Ez kî me? on one phone, the setup', () => {
     const level = screen.getByRole('radiogroup', { name: 'Difficulty' });
     expect(within(level).getByRole('radio', { name: 'Beginner' })).toBeChecked();
     await userEvent.click(within(level).getByRole('radio', { name: 'Intermediate' }));
-    expect(screen.queryByRole('radiogroup', { name: 'Longest game' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Time limit' })).toBeNull();
     expect(screen.getByText('A game for the room: it earns no XP.')).toBeInTheDocument();
 
     // two players of one name could not be told apart
@@ -217,14 +217,14 @@ describe('Ez kî me? on one phone, the setup', () => {
     serve({ 'POST /games/who-am-i/couch/deal': { status: 409, body: { code: 'GAME_UNAVAILABLE', message: 'not enough identities' } } });
     open();
     await start(['Azad', 'Berfîn']);
-    expect(await screen.findByRole('alert')).toHaveTextContent('There aren’t enough reviewed cards for this room at this level yet. Try another level or fewer players.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('There aren’t enough cards for this many players at this difficulty yet. Try another difficulty or fewer players.');
     expect(screen.getAllByRole('textbox').map((b) => (b as HTMLInputElement).value)).toEqual(['Azad', 'Berfîn']);
   });
 
   it('says plainly when there are no cards to play with', async () => {
     serve(offer([]));
     open();
-    expect(await screen.findByText('Ez kî me? needs more reviewed words and questions before it can be played in this Kurdish.')).toBeInTheDocument();
+    expect(await screen.findByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

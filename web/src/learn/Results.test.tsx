@@ -175,7 +175,7 @@ describe('after the results', () => {
     // An ordinary day: no flame first, the card is the whole of the moment, with the way on from its first frame.
     expect(await screen.findByRole('heading', { name: '4-day streak' })).toBeInTheDocument();
     expect(document.querySelector('.end-flame')).toBeNull();
-    expect(screen.getByText('Another day learned. See you again tomorrow!')).toBeInTheDocument();
+    expect(screen.getByText('Another day of learning done. See you again tomorrow!')).toBeInTheDocument();
     expect(screen.getByText('3 of 5 sessions to your next freeze')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
 
@@ -210,7 +210,7 @@ describe('after the results', () => {
     expect(document.querySelector('.end-flame')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
-    expect(await screen.findByText('Another day learned. See you again tomorrow!')).toBeInTheDocument();
+    expect(await screen.findByText('Another day of learning done. See you again tomorrow!')).toBeInTheDocument();
     // The number rolled on the flame's screen: on the card it stands at today's from the start.
     expect(document.querySelector('.end-week .roll-column')).toBeNull();
   });
@@ -394,7 +394,7 @@ describe('sharing', () => {
     await screen.findByRole('heading', { name: '7-day streak' });
     expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
-    await screen.findByText('Another day learned. See you again tomorrow!');
+    await screen.findByText('Another day of learning done. See you again tomorrow!');
 
     const bar = document.querySelector('.lesson-bar') as HTMLElement;
     await userEvent.click(within(bar).getByRole('button', { name: 'Share' }));

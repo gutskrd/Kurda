@@ -519,7 +519,7 @@ describe('a second parent', () => {
     testAuth.client = fakeClient({ 'GET /me/parental/teens/t1': ok(SECOND) });
     page('parentalTeen', 't1');
     // An open part can be closed; a closed one only the first parent can open again.
-    expect((await screen.findByRole('switch', { name: 'Chat' })).getAttribute('aria-disabled')).not.toBe('true');
+    expect((await screen.findByRole('switch', { name: 'Messages' })).getAttribute('aria-disabled')).not.toBe('true');
     expect(screen.getByRole('switch', { name: 'Online games' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getAllByText('Only Rojîn can turn these back on or loosen them.')).toHaveLength(2);
     expect(screen.getByText('First parent')).toBeTruthy();
@@ -588,13 +588,13 @@ describe('a teen’s page, for their parent', () => {
     } as never);
     testAuth.client = client;
     page('parentalTeen', 't1');
-    const chat = await screen.findByRole('switch', { name: 'Chat' });
+    const chat = await screen.findByRole('switch', { name: 'Messages' });
     expect(chat.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(chat);
     expect(chat.getAttribute('aria-checked')).toBe('false');
     expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ chat: false });
     await act(async () => answer({ ok: false, error: { kind: 'server', status: 500, message: 'no' } }));
-    expect(screen.getByRole('switch', { name: 'Chat' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('switch', { name: 'Messages' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('chooses a daily limit from the allowed ones', async () => {

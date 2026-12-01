@@ -386,7 +386,7 @@ describe('GiftPickerSheet', () => {
     dmSheet();
     fireEvent.click(await screen.findByRole('radio', { name: /^Gul/ }));
     fireEvent.click(sendButton());
-    expect(await screen.findByText('That’s more than your gift spending limit leaves: 40 Zêr.')).toBeTruthy();
+    expect(await screen.findByText('That’s more than is left of your gift spending limit: 40 Zêr.')).toBeTruthy();
   });
 
   it('chooses friends in a group first, all at once if you like', async () => {
@@ -406,7 +406,7 @@ describe('GiftPickerSheet', () => {
     expect(chosen()).toBe('Gul for Rojda, Azad');
     expect(sum()).toContain('50 Zêr≈ €0.50');
     fireEvent.click(screen.getByRole('button', { name: 'Send 1 × Gul' }));
-    expect(await screen.findByText(/That’s today’s limit for Azad\.\s+A gift to Rojda isn’t possible yet\./)).toBeTruthy();
+    expect(await screen.findByText(/That’s today’s limit for Azad\.\s+You can’t send Rojda a gift yet\./)).toBeTruthy();
     expect(onSent).not.toHaveBeenCalled();
   });
 

@@ -256,7 +256,7 @@ describe('signing up', () => {
     renderRegister();
     await signUp('x@privaterelay.appleid.com');
     await waitFor(() => expect(auth.register).toHaveBeenCalledWith(expect.objectContaining({ email: 'x@privaterelay.appleid.com' })));
-    expect(screen.queryByText('Enter a valid email address')).toBeNull();
+    expect(screen.queryByText('That doesn’t look like an email address')).toBeNull();
   });
 
   // A keyboard that capitalises or corrects an address produces one the person did not mean.

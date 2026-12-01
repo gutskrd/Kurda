@@ -167,7 +167,7 @@ describe('Games hub', () => {
     // One large stamp, what the game is said in full under it, and its way in under that.
     expect(within(featured).getByRole('heading', { name: 'Pêşbaziya Nivîsandinê' })).toBeInTheDocument();
     expect(within(featured).getByText('Typing race')).toBeInTheDocument();
-    expect(within(featured).getByText('Type a Kurdish text as fast and as accurately as you can — speed is measured server-side.')).toBeInTheDocument();
+    expect(within(featured).getByText('Type a Kurdish text as fast and as accurately as you can.')).toBeInTheDocument();
     expect(await within(featured).findByRole('link', { name: 'Pêşbaziya Nivîsandinê, Play' })).toHaveAttribute('href', '/app/games/race');
     // Its stamp is pressed as any stamp is.
     expect(within(stampOf('Pêşbaziya Nivîsandinê')).getByRole('link', { name: SAID.race })).toHaveAttribute('href', '/app/games/race');
@@ -276,7 +276,7 @@ describe('Games hub', () => {
     for (const name of ['Peyvok', 'Peyvên Hevserwa', 'Pêşbaziya Nivîsandinê']) expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
     expect(within(stampOf('Peyvên Hevserwa')).getByText('Rhyming words')).toBeInTheDocument();
     expect(within(stampOf('Peyvên Hevserwa')).getByRole('link')).toHaveAccessibleName(expect.stringContaining('Find words that rhyme, against the clock.'));
-    expect(screen.getByText('Type a Kurdish text as fast and as accurately as you can — speed is measured server-side.')).toBeInTheDocument();
+    expect(screen.getByText('Type a Kurdish text as fast and as accurately as you can.')).toBeInTheDocument();
   });
 
   // The catalogue holds keys built once at load, so the whole page is checked in a non-default language.
@@ -292,7 +292,7 @@ describe('Games hub', () => {
     expect(screen.getByRole('heading', { name: 'Peyvok' })).toBeInTheDocument();
     // A game keeps its Kurmancî name in every language, and says what it means in the reader's under it.
     expect(within(stampOf('Peyvên Hevserwa')).getByText('Reimwörter')).toBeInTheDocument();
-    expect(within(stampOf('Pêşbaziya Nivîsandinê')).getByText('Schreibwettlauf')).toBeInTheDocument();
+    expect(within(stampOf('Pêşbaziya Nivîsandinê')).getByText('Tipprennen')).toBeInTheDocument();
     // The one put forward is called that, and said in full, in the reader's language.
     const featured = screen.getByRole('region', { name: 'Empfohlen' });
     const inFull = 'Tippe einen kurdischen Text so schnell und genau wie möglich – die Geschwindigkeit misst der Server.';

@@ -124,7 +124,7 @@ describe('ImpostorScreen', () => {
     testAuth.client = fakeClient({ ...quiet, ...offered(true) });
     renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
     expect(await screen.findByText('How to play')).toBeTruthy();
-    expect(screen.getByText('Vote for the impostor. Caught, they get one guess at the word.')).toBeTruthy();
+    expect(screen.getByText('Vote for the impostor. If they’re caught, they get one guess at the word.')).toBeTruthy();
   });
 
   it('shows the lobby with its settings, and Start waiting for a third player', async () => {

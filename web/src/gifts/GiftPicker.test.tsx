@@ -236,7 +236,7 @@ describe('the gift sheet', () => {
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
     await userEvent.click(sendButton());
-    expect(await screen.findByRole('alert')).toHaveTextContent('That’s more than this month’s gift limit leaves: 40 Zêr.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That’s more than is left of this month’s gift limit: 40 Zêr.');
   });
 
   it('says why nobody could be given it, and stays open', async () => {

@@ -107,7 +107,7 @@ describe('leaving Edit profile', () => {
     await act(async () => undefined);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     const sheet = await screen.findByTestId('edit-profile-leave');
-    expect(within(sheet).getByText('Discard your changes?')).toBeTruthy();
+    expect(within(sheet).getByText('Throw away your changes?')).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Keep editing' }));
     expect(nav.left).not.toHaveBeenCalled();
     expect(nav.navigation.dispatch).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ describe('leaving Edit profile', () => {
     await act(async () => undefined);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     const sheet = await screen.findByTestId('edit-profile-leave');
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Discard changes' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Throw away changes' }));
     expect(nav.navigation.dispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
   });
 });

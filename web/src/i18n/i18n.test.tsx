@@ -103,7 +103,7 @@ describe('the catalogues', () => {
     it('says nobody, not a person', () => {
       // "Kes" and "کەس" on their own are "a person" — in a list that also offers
       // "Her kes" (anyone), reading one as the other inverts what the setting does
-      expect(ku['settings.visibility.nobody']).toBe('Ne kes');
+      expect(ku['settings.visibility.nobody']).toBe('Tu kes');
       expect(ckb['settings.visibility.nobody']).toBe('هیچ کەس');
       expect(ku['settings.visibility.everyone']).toContain('Her kes');
     });
@@ -191,7 +191,7 @@ describe('choosing a language', () => {
     await userEvent.selectOptions(screen.getByRole('combobox'), 'ku');
 
     expect(screen.getByTestId('games')).toHaveTextContent('Lîstik');
-    expect(screen.getByTestId('vars')).toHaveTextContent('Hevalo niha bi Kurdî e.');
+    expect(screen.getByTestId('vars')).toHaveTextContent('Hevalo niha bi Kurdî dipeyive.');
     expect(localStorage.getItem('hevalo_locale')).toBe('ku');
   });
 

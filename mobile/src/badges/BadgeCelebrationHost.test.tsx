@@ -51,7 +51,7 @@ describe('BadgeCelebrationHost', () => {
     testAuth.client = client;
     renderWithProviders(<BadgeCelebrationHost>{null}</BadgeCelebrationHost>);
     expect(await screen.findByText('Agir', {}, { timeout: 3000 })).toBeTruthy();
-    expect(screen.getByText('Badge tier up')).toBeTruthy();
+    expect(screen.getByText('New badge tier')).toBeTruthy();
     expect(screen.getByText('30 days')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && JSON.stringify(c.body) === JSON.stringify({ keys: ['agir'] }))).toBe(true));

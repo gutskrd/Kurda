@@ -50,9 +50,9 @@ describe('WordleKeyboard', () => {
 
   it('tells a screen reader how each letter has scored', () => {
     renderWithProviders(<WordleKeyboard keyboard={{ ê: 'green', s: 'yellow', z: 'gray' }} onKey={() => undefined} />);
-    expect(screen.getByRole('button', { name: 'ê, correct' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 's, present' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'z, absent' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'ê, in the right place' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 's, in the word, in another place' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'z, not in the word' })).toBeTruthy();
   });
 
   it('types a letter, deletes and enters', () => {
