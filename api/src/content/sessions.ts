@@ -4,6 +4,7 @@ import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from './exercises.js';
 import { deliverExercises, type DeliveredFields } from './deliver.js';
 import { checkAnswerIn, learnerLang, lessonLangColumns, lessonTextOrNull, revealExerciseIn, sessionLang } from './lesson-i18n.js';
+import { varietyOf } from './item-words.js';
 import type { ExerciseType } from './repository.js';
 import { XpService } from '../xp/service.js';
 import { lessonXp } from '../xp/rules.js';
@@ -223,6 +224,8 @@ export class LessonSessionService {
       keep,
     ]);
     const exercises = rows.rows;
+    // a Soranî course is not translated, so its note and titles stay English (lesson-i18n.ts `exerciseIn`)
+    const noteLang: LessonLang = varietyOf(notes.dialect) === 'sorani' ? 'en' : lang;
     const answered: SessionView['answered'] = {};
     for (const a of exercises) if (a.verdict !== null) answered[a.id] = { verdict: a.verdict, accepted: a.accepted! };
     const delivered = await deliverExercises(
@@ -239,8 +242,8 @@ export class LessonSessionService {
       completed: session.completed_at !== null,
       exercises: exercises.map((ex, i) => ({ id: ex.id, position: ex.position, type: ex.type, ...delivered[i] })),
       answered,
-      grammarMd: lessonTextOrNull(lang, notes.grammar_md),
-      lessonLang: lang,
+      grammarMd: lessonTextOrNull(noteLang, notes.grammar_md),
+      lessonLang: noteLang,
       dialect: notes.dialect,
     };
   }

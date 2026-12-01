@@ -2,6 +2,7 @@ import type pg from 'pg';
 import { lessonKind, roadStoryChapter, topicRounds, type LessonKind, type LessonLang } from '@kurda/shared';
 import { ROAD_COURSE } from '../content/road-seed.js';
 import { learnerLang, lessonLangColumns, lessonText } from '../content/lesson-i18n.js';
+import { varietyOf } from '../content/item-words.js';
 import { skillStrength } from '../placement/skill-strength.js';
 import { PUBLISHED_SQL } from '../stories/service.js';
 import { isUnlocked, skillState, type SkillState } from './node-state.js';
@@ -108,13 +109,14 @@ export class CourseMapService {
 
   /** The map for a learner, its titles in their lesson language. */
   async forUser(userId: string, courseId: string): Promise<CourseMap | null> {
-    const course = await this.pool.query<{ title_en: string; slug: string; lesson_locale: string | null; app_locale: string | null }>(
-      `SELECT c.title_en, c.slug, ${lessonLangColumns('u')} FROM courses c LEFT JOIN users u ON u.id = $2 WHERE c.id = $1`,
+    const course = await this.pool.query<{ title_en: string; slug: string; dialect: string | null; lesson_locale: string | null; app_locale: string | null }>(
+      `SELECT c.title_en, c.slug, c.dialect, ${lessonLangColumns('u')} FROM courses c LEFT JOIN users u ON u.id = $2 WHERE c.id = $1`,
       [courseId, userId],
     );
     if (course.rowCount === 0) return null;
     const road = course.rows[0]!.slug === this.roadCourse;
-    const lang = learnerLang(course.rows[0]);
+    // a Soranî course is not translated (content/lesson-i18n.ts `exerciseIn`)
+    const lang: LessonLang = varietyOf(course.rows[0]!.dialect) === 'sorani' ? 'en' : learnerLang(course.rows[0]);
     const say = (text: string): string => lessonText(lang, text);
 
     const [skills, lessons, completed, reviews, progress, stories] = await Promise.all([
