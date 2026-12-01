@@ -14,33 +14,33 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { ChestScreen } from './ChestScreen';
 
 /*
- * The chest screen: shut and waiting, the lid swings open on a tap, the rays turn and the contents rise as a tile
- * with a count; under Reduce Motion it just stands open with still rays.
+ * The chest screen: shut and waiting, the lid swings open on a tap, a column of light breathes out of it and the
+ * contents rise as a tile with a count; under Reduce Motion it just stands open with the column still.
  */
 
-// Full motion here, so the lid is seen going and the rays turning.
+// Full motion here, so the lid is seen going and the column breathing.
 patchReactNativeWeb();
 afterEach(cleanup);
 
 const opening = ok({ questId: 'q:streak', tier: 'rare', currency: 'zer', amount: 40, balance: 1292, earnsZer: true });
 
 describe('the chest screen', () => {
-  it('waits shut with its lid on and its lock glinting, then swings open on a tap: the beams sway and the count rises out of it', async () => {
+  it('waits shut with its lid on and its lock glinting, then swings open on a tap: the light breathes out of it and the count rises', async () => {
     testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': opening });
     renderWithProviders(<ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />);
     expect(screen.getByRole('heading', { name: 'Rare chest' })).toBeTruthy();
     expect(screen.getByTestId('chest-art-lid')).toBeTruthy();
     expect(screen.queryByTestId('chest-art-lid-open')).toBeNull();
-    expect(screen.queryByTestId('chest-art-rays-swaying')).toBeNull();
+    expect(screen.queryByTestId('chest-art-rays-breathing')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
     expect(await screen.findByRole('heading', { name: '+40 Zêr' })).toBeTruthy();
     expect(screen.getByText('× 40')).toBeTruthy();
     expect(screen.getByLabelText('You have 1,292 Zêr')).toBeTruthy();
-    // The shut lid is still there on its way out, the open one has landed, and the beams are swaying.
+    // The shut lid is still there on its way out, the open one has landed, and the column is breathing.
     expect(screen.getByTestId('chest-art-lid')).toBeTruthy();
     expect(screen.getByTestId('chest-art-lid-open')).toBeTruthy();
-    expect(screen.getByTestId('chest-art-rays-swaying')).toBeTruthy();
+    expect(screen.getByTestId('chest-art-rays-breathing')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 
@@ -53,7 +53,7 @@ describe('the chest screen', () => {
     expect(screen.queryByLabelText('You have 40 Zêr')).toBeNull();
   });
 
-  it('simply stands open under Reduce Motion, the rays still, the gold fading in', async () => {
+  it('simply stands open under Reduce Motion, the column still, the gold fading in', async () => {
     patchReactNativeWeb({ reduceMotion: true });
     try {
       testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': opening });
@@ -63,7 +63,7 @@ describe('the chest screen', () => {
       await waitFor(() => expect(screen.queryByTestId('chest-art-lid')).toBeNull());
       expect(screen.getByTestId('chest-art-lid-open')).toBeTruthy();
       expect(screen.getByTestId('chest-art-rays')).toBeTruthy();
-      expect(screen.queryByTestId('chest-art-rays-swaying')).toBeNull();
+      expect(screen.queryByTestId('chest-art-rays-breathing')).toBeNull();
     } finally {
       patchReactNativeWeb();
     }

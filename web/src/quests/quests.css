@@ -6,7 +6,8 @@
 /* ---- A chest ---------------------------------------------------------------------- */
 /*
  * The drawing's layers (shared art/chest.ts) are groups named by part (Chest.tsx), moved in the drawing's units: the
- * lid turns about its hinge (67 53), and the shafts and the bloom grow and sway about the chest's mouth (59 57.5).
+ * lid turns about its hinge (67.8 59.4), and the column of light, the bloom and the thrown gold grow about the
+ * chest's mouth (57 65.4).
  */
 .chest {
   display: block;
@@ -14,49 +15,47 @@
 }
 .chest [data-part='lid'],
 .chest [data-part='lidOpen'] {
-  transform-origin: 67px 53px;
+  transform-origin: 67.8px 59.4px;
 }
 .chest [data-part='rays'],
 .chest [data-part='bloom'],
+.chest [data-part='sparkle'],
 .chest .chest-rays-grow {
-  transform-origin: 59px 57.5px;
-}
-.chest [data-part='rays'] {
-  transform: scale(var(--chest-reach, 1));
-}
-.chest [data-part='sparkle'] {
-  transform-origin: 60px 60px;
+  transform-origin: 57px 65.4px;
 }
 /* The open chest's parts, the glint and the light at the seam show only when called for. */
 .chest :is([data-part='bloom'], [data-part='lidOpen'], [data-part='light'], [data-part='rays'], [data-part='sparkle'], [data-part='glint'], [data-part='seam']),
 .chest :is(.chest-twinkle, .chest-mote) {
   opacity: 0;
 }
-/* Open: the lid thrown back and the light out. */
+/* Open: the lid thrown back and the gold lit inside. */
 .chest.is-open [data-part='lid'] {
   opacity: 0;
 }
-.chest.is-open :is([data-part='lidOpen'], [data-part='light'], [data-part='rays']) {
+.chest.is-open :is([data-part='lidOpen'], [data-part='light']) {
   opacity: 1;
 }
-/* On the chest screen an open chest also stands in its bloom. */
+/* On the chest screen the light also rises out of it as a column and spills over its rim. */
+.chest-screen .chest.is-open [data-part='rays'] {
+  opacity: 1;
+}
 .chest-screen .chest.is-open [data-part='bloom'] {
   opacity: 0.78;
 }
 /*
  * Opened just now, the chest hops. This is the shared CHEST_HOP choreography (art/chest.ts: one second, keyframes at
  * fractions of it), so the phone and the page play the same hop. The `chest-hop` group crouches, springs up about the
- * chest's foot (60 104), lands and settles while the shadow shrinks. The light at the seam builds through the crouch;
+ * chest's foot (57 95), lands and settles while the shadow shrinks. The light at the seam builds through the crouch;
  * as it springs the lid lifts ajar and light pours out of the gap, then it is thrown open at the top with a flash of
- * bloom while the shafts shoot up; the gold is thrown on landing, and then the shafts sway, the bloom breathes, stars
- * twinkle and motes rise through the light.
+ * light over the rim while the column shoots up out of the mouth; the gold is thrown on landing, and then the column
+ * breathes, glints flare on the metal and the gold, and motes rise through the light.
  */
 .chest.is-popping .chest-hop {
-  transform-origin: 60px 104px;
+  transform-origin: 57px 95px;
   animation: chest-hop 1000ms linear both;
 }
 .chest.is-popping [data-part='shadow'] {
-  transform-origin: 62px 109px;
+  transform-origin: 57px 95px;
   animation: chest-hop-shadow 1000ms linear both;
 }
 .chest.is-popping [data-part='lid'] {
@@ -76,12 +75,12 @@
 .chest.is-popping [data-part='rays'] {
   animation:
     chest-rays-in 1000ms linear both,
-    chest-rays-sway 5.2s ease-in-out 1000ms infinite alternate;
+    chest-rays-breathe 2.6s ease-in-out 1000ms infinite alternate;
 }
 .chest.is-popping .chest-rays-grow {
   animation: chest-rays-reach 1000ms linear both;
 }
-/* The stars flare and fade in turn, and the motes drift up the shafts, from the landing on (shared CHEST_TWINKLES and CHEST_MOTES). */
+/* The glints flare and fade in turn, and the motes drift up the column, from the landing on (shared CHEST_TWINKLES and CHEST_MOTES). */
 .chest.is-popping .chest-twinkle {
   animation: chest-twinkle 2400ms ease-out calc(600ms + var(--delay, 0ms)) infinite both;
 }
@@ -197,8 +196,9 @@
   }
 }
 /*
- * The lid as on the phone (shared CHEST_HOP_LID): the shut one lifts ajar on its hinge, swings on and is gone, and the
- * open one lands from the hinge as it is thrown open, rocking as the chest lands.
+ * The lid as on the phone (shared CHEST_HOP_LID): the shut one lifts ajar on its hinge, swings on and is gone
+ * (chestLidAway, flat moves fitted to the solid lid turning), and the open one stands up off the hinge as it is thrown
+ * open, leaning back and rocking as the chest lands (CHEST_LID_RISE).
  */
 @keyframes chest-lid-away {
   0% {
@@ -211,33 +211,33 @@
   }
   32% {
     opacity: 1;
-    transform: translateY(-4px) rotate(16deg);
+    transform: translate(1.62px, -9.558px) rotate(4.364deg) skewX(-1.654deg) scale(1.004, 0.774);
   }
   40% {
     opacity: 0.96;
-    transform: translateY(-5.2px) rotate(17.6deg);
+    transform: translate(1.83px, -11.083px) rotate(4.827deg) skewX(-1.846deg) scale(1.004, 0.748);
   }
   43.75% {
     opacity: 0;
-    transform: translateY(-10px) rotate(24deg);
+    transform: translate(2.747px, -17.088px) rotate(6.705deg) skewX(-2.792deg) scale(1.002, 0.636);
   }
   100% {
     opacity: 0;
-    transform: translateY(-10px) rotate(24deg);
+    transform: translate(2.747px, -17.088px) rotate(6.705deg) skewX(-2.792deg) scale(1.002, 0.636);
   }
 }
 @keyframes chest-lid-land {
   0% {
     opacity: 0;
-    transform: rotate(26deg) scale(0.55);
+    transform: scale(1, 0.3);
   }
   40.63% {
     opacity: 0;
-    transform: rotate(26deg) scale(0.55);
+    transform: scale(1, 0.3);
   }
   44.53% {
     opacity: 1;
-    transform: rotate(15.17deg) scale(0.738);
+    transform: scale(1, 0.592);
   }
   50% {
     opacity: 1;
@@ -245,15 +245,15 @@
   }
   62% {
     opacity: 1;
-    transform: rotate(-7.8deg) scale(1.135);
+    transform: rotate(5.4deg) scale(1, 0.91);
   }
   74% {
     opacity: 1;
-    transform: rotate(2.6deg) scale(0.955);
+    transform: scale(1, 0.93);
   }
   86% {
     opacity: 1;
-    transform: rotate(-0.87deg) scale(1.015);
+    transform: rotate(0.6deg) scale(1, 0.99);
   }
   100% {
     opacity: 1;
@@ -280,7 +280,7 @@
     opacity: 1;
   }
 }
-/* The shafts leaking out of the gap and shooting up as the lid opens (shared CHEST_HOP_RAYS and CHEST_HOP_RAYS_REACH). */
+/* The column leaking out of the gap and shooting up as the lid opens (shared CHEST_HOP_RAYS and CHEST_HOP_RAYS_REACH). */
 @keyframes chest-rays-in {
   0% {
     opacity: 0;
@@ -321,7 +321,7 @@
     transform: scale(1);
   }
 }
-/* The bloom: a glow at the gap, a flash as the lid opens, then a steady light (shared CHEST_HOP_BLOOM and its size). */
+/* The light over the rim: a glow at the gap, a flash as the lid opens, then steady (shared CHEST_HOP_BLOOM and its size). */
 @keyframes chest-bloom {
   0% {
     opacity: 0;
@@ -372,13 +372,15 @@
     opacity: 1;
   }
 }
-/* The shafts lean a little one way and back, as light does through moving air. */
-@keyframes chest-rays-sway {
+/* The column breathes: a little taller and brighter, then back, standing on the mouth. */
+@keyframes chest-rays-breathe {
   from {
-    transform: scale(var(--chest-reach, 1)) rotate(-2.5deg);
+    opacity: 1;
+    transform: none;
   }
   to {
-    transform: scale(var(--chest-reach, 1)) rotate(2.5deg);
+    opacity: 0.8;
+    transform: scale(1.02, 1.07);
   }
 }
 /* The seam's light through the hop (shared CHEST_HOP_SEAM): building through the crouch, gone once the lid is off. */
@@ -430,17 +432,17 @@
 }
 @keyframes chest-glint {
   from {
-    transform: translate(29px, 69px) rotate(24deg);
+    transform: translate(31px, 86px) rotate(24deg);
   }
   16%,
   to {
-    transform: translate(75px, 69px) rotate(24deg);
+    transform: translate(59px, 86px) rotate(24deg);
   }
 }
 /*
  * A chest waiting to be opened knocks now and then, as if something inside wanted out (shared CHEST_KNOCK, 3.6 seconds a
- * loop, keyframes at the same shares): the lid jumps on its hinge and drops back twice, the light at the seam flares
- * as it lifts, and the box squats on each landing, about its foot.
+ * loop, keyframes at the same shares): the lid jumps on its hinge and drops back twice (chestKnockPose), the light at
+ * the seam flares as it lifts, and the box squats on each landing, about its foot.
  */
 .chest.is-shining [data-part='seam'],
 .quest-row.is-claimable .chest [data-part='seam'] {
@@ -452,7 +454,7 @@
 }
 .chest.is-shining .chest-hop,
 .quest-row.is-claimable .chest .chest-hop {
-  transform-origin: 60px 104px;
+  transform-origin: 57px 95px;
   animation: chest-knock-body 3600ms linear var(--knock-delay, 0ms) infinite;
 }
 @keyframes chest-knock-lid {
@@ -460,40 +462,40 @@
     transform: none;
   }
   1.2% {
-    transform: translateY(-1.24px) rotate(3.72deg);
+    transform: translate(0.295px, -2.407px) rotate(0.964deg) skewX(-0.389deg) scale(1.002, 0.955);
   }
   2.4% {
-    transform: translateY(-1.86px) rotate(5.58deg);
+    transform: translate(0.461px, -3.607px) rotate(1.459deg) skewX(-0.576deg) scale(1.003, 0.93);
   }
   3.2% {
-    transform: translateY(-2px) rotate(6deg);
+    transform: translate(0.501px, -3.878px) rotate(1.572deg) skewX(-0.618deg) scale(1.003, 0.924);
   }
   4.4% {
-    transform: translateY(-1.56px) rotate(4.68deg);
+    transform: translate(0.379px, -3.027px) rotate(1.219deg) skewX(-0.486deg) scale(1.002, 0.942);
   }
   5.6% {
-    transform: translateY(-0.56px) rotate(1.68deg);
+    transform: translate(0.127px, -1.088px) rotate(0.431deg) skewX(-0.179deg) scale(1.001, 0.98);
   }
   6.2% {
     transform: none;
   }
   7.4% {
-    transform: translateY(-0.8px) rotate(2.4deg);
+    transform: translate(0.184px, -1.554px) rotate(0.618deg) skewX(-0.254deg) scale(1.001, 0.971);
   }
   8.4% {
-    transform: translateY(-1.12px) rotate(3.36deg);
+    transform: translate(0.264px, -2.174px) rotate(0.869deg) skewX(-0.353deg) scale(1.002, 0.959);
   }
   9.4% {
-    transform: translateY(-0.8px) rotate(2.4deg);
+    transform: translate(0.184px, -1.554px) rotate(0.618deg) skewX(-0.254deg) scale(1.001, 0.971);
   }
   10.6% {
-    transform: translateY(-0.1px) rotate(0.3deg);
+    transform: translate(0.022px, -0.194px) rotate(0.076deg) skewX(-0.032deg) scale(1, 0.997);
   }
   11% {
     transform: none;
   }
   12.2% {
-    transform: translateY(-0.2px) rotate(0.6deg);
+    transform: translate(0.044px, -0.389px) rotate(0.153deg) skewX(-0.065deg) scale(1, 0.993);
   }
   13.4% {
     transform: none;
@@ -1026,27 +1028,8 @@ button.quests-card:active {
   position: relative;
   line-height: 0;
 }
-/* The chest stands on the ground in a soft pool of its tier's light, which breathes with the knock's loop. */
-.chest-float::before {
-  content: '';
-  position: absolute;
-  inset: -18% -22% -6%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 244, 214, 0.42), rgba(255, 244, 214, 0) 100%);
-  animation: chest-aura 3600ms ease-in-out infinite;
-  pointer-events: none;
-}
 .chest-float > .chest {
   position: relative;
-}
-@keyframes chest-aura {
-  0%,
-  100% {
-    opacity: 0.75;
-  }
-  8% {
-    opacity: 1;
-  }
 }
 /* While the server is asked, the chest squats and shivers on its foot: the crouch its hop springs from. */
 .is-opening .chest-float > .chest {
@@ -1210,14 +1193,13 @@ button.quests-card:active {
     animation: none;
     opacity: 0.5;
   }
-  .chest-float::before,
   .is-opening .chest-float > .chest {
     animation: none;
   }
   .chest-opened :is(.celebrate-ring, .celebrate-burst) {
     display: none;
   }
-  /* Opened, it stands open and the gold fades in, with no lid swing, swaying rays, seam light or stars; the glint stays put. */
+  /* Opened, it stands open and the gold fades in, with no lid swing, breathing column, seam light or glints; the glint stays put. */
   .chest.is-popping :is([data-part='lid'], [data-part='lidOpen'], [data-part='rays'], [data-part='sparkle'], [data-part='seam']),
   .chest.is-shining [data-part='glint'] g[clip-path] > g,
   .quest-row.is-claimable .chest [data-part='glint'] g[clip-path] > g {

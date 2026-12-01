@@ -17,10 +17,10 @@ import {
   CHEST_HOP_SHADOW,
   CHEST_HOP_SPARKLE,
   CHEST_KNOCK,
-  CHEST_KNOCK_LIFT,
   CHEST_KNOCK_MS,
   CHEST_LID_AJAR,
   CHEST_LID_AWAY,
+  CHEST_LID_RISE,
   CHEST_MOTES,
   CHEST_MOTE_MS,
   CHEST_SMALL,
@@ -28,7 +28,10 @@ import {
   CHEST_TWINKLE_MS,
   chestDrawing,
   chestGlint,
+  chestKnockPose,
   chestLayerSvg,
+  chestLidAway,
+  chestLidRise,
   chestMote,
   chestTwinkle,
   type ChestBox,
@@ -36,22 +39,23 @@ import {
   type ChestHopCurve,
   type ChestKnockFrame,
   type ChestLayer,
+  type ChestPose,
   type ChestTier,
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 
 /**
- * A quest's chest, drawn as on the web (shared `art/chest.ts`): a sandûq of plain oak in iron, amber wood in brass
- * with a kilim strap, or pomegranate lacquer in gold with a garnet, in three-quarter view, at any size. `size` is
- * the shut chest's width; the height follows.
+ * A quest's chest, drawn as on the web (shared `art/chest.ts`): a chunky sandûq of weathered oak in iron, amber wood
+ * in brass with a kilim strap, or pomegranate lacquer in gold with a garnet, in three-quarter view, at any size.
+ * `size` is the shut chest's width; the height follows.
  *
  * Each layer is its own picture over the same frame, so parts move without redrawing. Opening is a hop
  * (`motion.hop`, 0 → 1 through the shared `CHEST_HOP`): everything but the shadow crouches with light building at
  * the seam and springs about the chest's foot; the shut lid lifts ajar on its hinge with light pouring out of the
- * gap, then gives way to the open lid at the top of the hop with a flash of bloom as the shafts shoot up, rocking as
- * the chest lands and the gold is thrown. `lid`, `light` and `sparkle` can also be driven separately. With
- * `rays: 'swaying'` the shafts then sway, the bloom breathes, and stars twinkle and motes rise round it; and `shine`
- * makes a chest waiting to be opened knock now and then (shared
+ * gap, then gives way to the open lid, which stands up off the hinge (shared `CHEST_LID_RISE`) as light floods over
+ * the rim and the column of it shoots up out of the mouth, rocking back as the chest lands and the gold is thrown.
+ * `lid`, `light` and `sparkle` can also be driven separately. With `rays: 'breathing'` the column then breathes, and
+ * glints flare and motes rise in the light; and `shine` makes a chest waiting to be opened knock now and then (shared
  * `CHEST_KNOCK`: the lid jumps on its hinge, the seam's light flares, the box squats as it lands) with a glint over
  * its lock; both are native-driver loops that run only while the screen is focused and motion is allowed, and
  * under Reduce Motion a waiting chest just glows softly at its seam. `open` draws it standing open. Decorative: its
@@ -72,6 +76,23 @@ export interface ChestMotion {
 
 type AnimatedNumber = Animated.Value | Animated.AnimatedInterpolation<number>;
 
+/** The lid's curve at the points the shut lid's pose is read at as it lifts ajar and swings away. */
+const AWAY_ATS = [0, CHEST_LID_AJAR.at / 2, CHEST_LID_AJAR.at, 0.35, (CHEST_LID_AJAR.at + CHEST_LID_AWAY.at) / 2, CHEST_LID_AWAY.at];
+
+/** A layer moved through shared poses as a value runs through `ats`: shifted, turned, sheared and stretched about its hinge. */
+function poseTransform(value: AnimatedNumber, ats: readonly number[], poses: readonly ChestPose[], unit: number): Animated.WithAnimatedObject<ViewStyle>['transform'] {
+  const read = <T extends number | string>(pick: (p: ChestPose) => T): Animated.AnimatedInterpolation<T> =>
+    value.interpolate({ inputRange: [...ats], outputRange: poses.map(pick) as number[] | string[], extrapolate: 'clamp' }) as Animated.AnimatedInterpolation<T>;
+  return [
+    { translateX: read((p) => p.x * unit) },
+    { translateY: read((p) => p.y * unit) },
+    { rotate: read((p) => `${p.rotate}deg`) },
+    { skewX: read((p) => `${p.skew}deg`) },
+    { scaleX: read((p) => p.scaleX) },
+    { scaleY: read((p) => p.scaleY) },
+  ];
+}
+
 /** Read a shared hop curve at a value: linear between its points, flat beyond them, as `chestHopAt` does. */
 const along = (value: AnimatedNumber, curve: ChestHopCurve): Animated.AnimatedInterpolation<number> =>
   value.interpolate({ inputRange: curve.map(([at]) => at), outputRange: curve.map(([v]) => v).map((_, i) => curve[i]?.[1] ?? 0), extrapolate: 'clamp' });
@@ -79,9 +100,9 @@ const along = (value: AnimatedNumber, curve: ChestHopCurve): Animated.AnimatedIn
 /** The chest's height against its width. */
 export const CHEST_RATIO = CHEST_BOX.h / CHEST_BOX.w;
 
-/** How long the shafts take to lean one way and back, and how far they lean; and how long the bloom takes to breathe out and in. */
-const RAYS_SWAY_MS = 10400;
-const RAYS_SWAY_DEG = 2.5;
+/** How long the column takes to breathe out and in, and how much taller, wider and dimmer it grows; and the light over the rim's breath. */
+const RAYS_BREATH_MS = 5200;
+const RAYS_BREATH = { tall: 1.07, wide: 1.02, dim: 0.8 } as const;
 const BLOOM_BREATH_MS = 5600;
 /** How bright the bloom stands once open, and how far it dims as it breathes. */
 const BLOOM_OPEN = 0.78;
@@ -98,7 +119,6 @@ export function ChestArt({
   open = false,
   motion,
   rays,
-  reach = 1,
   shine = false,
   style,
   testID,
@@ -110,10 +130,8 @@ export function ChestArt({
   open?: boolean;
   /** The parts moving, for a chest being opened. */
   motion?: ChestMotion;
-  /** The beams out of it: swaying, or standing still; left out, there are none. */
-  rays?: 'swaying' | 'still';
-  /** How far the rays reach, as a multiple of the drawing's own. */
-  reach?: number;
+  /** The column of light out of it: breathing, or standing still; left out, there is none. */
+  rays?: 'breathing' | 'still';
   /** A chest waiting to be opened: it knocks now and then, with light at its seam and a glint over its lock. */
   shine?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -132,17 +150,17 @@ export function ChestArt({
   const opening = lid !== undefined;
   const showOpen = open || opening;
   const light = motion?.light ?? (hop ? along(hop, CHEST_HOP_LIGHT) : open ? 1 : 0);
-  const swaying = rays === 'swaying' && alive;
+  const breathing = rays === 'breathing' && alive;
   const waiting = shine && !showOpen;
   const knocking = waiting && alive;
 
-  // The shafts lean a little one way and back, as light does through moving air, and the bloom breathes, only while
+  // The column breathes, a little taller and dimmer and back, and so does the light over the rim, only while
   // somebody is looking.
-  const sway = useRef(new Animated.Value(0)).current;
+  const rise = useRef(new Animated.Value(0)).current;
   const breath = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!swaying) {
-      sway.setValue(0);
+    if (!breathing) {
+      rise.setValue(0);
       breath.setValue(0);
       return;
     }
@@ -151,10 +169,10 @@ export function ChestArt({
         Animated.timing(value, { toValue: to, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false });
       return Animated.loop(Animated.sequence([go(1), go(0)]));
     };
-    const loops = [swing(sway, RAYS_SWAY_MS), swing(breath, BLOOM_BREATH_MS)];
+    const loops = [swing(rise, RAYS_BREATH_MS), swing(breath, BLOOM_BREATH_MS)];
     loops.forEach((l) => l.start());
     return () => loops.forEach((l) => l.stop());
-  }, [swaying, sway, breath]);
+  }, [breathing, rise, breath]);
 
   // The knock: one value through the shared loop, which the lid, the seam's light and the box all read.
   const knock = useRef(new Animated.Value(0)).current;
@@ -174,43 +192,26 @@ export function ChestArt({
   const knocked = <T extends number | string>(pick: (f: ChestKnockFrame) => T): Animated.AnimatedInterpolation<T> =>
     knock.interpolate({ inputRange: knockAts, outputRange: CHEST_KNOCK.map(pick) as number[] | string[], extrapolate: 'clamp' }) as Animated.AnimatedInterpolation<T>;
 
-  // The shut lid: lifted ajar about the hinge, then swung on and gone as the open one lands; or jumping as it knocks.
-  const knockLid: Animated.WithAnimatedObject<ViewStyle> | null = knocking
-    ? {
-        transform: [
-          { translateY: knocked((f) => -f.lid * CHEST_KNOCK_LIFT.rise * unit) },
-          { rotate: knocked((f) => `${f.lid * CHEST_KNOCK_LIFT.deg}deg`) },
-        ],
-      }
-    : null;
+  // The shut lid: lifted ajar on its hinge, then swung on and gone as the open one lands; or jumping as it knocks. Its
+  // poses are the shared flat moves that follow the solid lid turning (chestLidPose), as the web plays them.
+  const knockPoses = CHEST_KNOCK.map((f) => chestKnockPose(f.lid));
+  const knockLid: Animated.WithAnimatedObject<ViewStyle> | null = knocking ? { transform: poseTransform(knock, knockAts, knockPoses, unit) } : null;
   const lidStyle: Animated.WithAnimatedObject<ViewStyle> | null = lid
     ? {
-        opacity: lid.interpolate({ inputRange: [0, 0.35, CHEST_LID_AWAY.at, 1], outputRange: [1, 1, 0, 0], extrapolate: 'clamp' }),
-        transform: [
-          {
-            translateY: lid.interpolate({
-              inputRange: [0, CHEST_LID_AJAR.at, CHEST_LID_AWAY.at],
-              outputRange: [0, -CHEST_LID_AJAR.rise * unit, -CHEST_LID_AWAY.rise * unit],
-              extrapolate: 'clamp',
-            }),
-          },
-          {
-            rotate: lid.interpolate({
-              inputRange: [0, CHEST_LID_AJAR.at, CHEST_LID_AWAY.at],
-              outputRange: ['0deg', `${CHEST_LID_AJAR.deg}deg`, `${CHEST_LID_AWAY.deg}deg`],
-              extrapolate: 'clamp',
-            }),
-          },
-        ],
+        opacity: lid.interpolate({ inputRange: AWAY_ATS, outputRange: AWAY_ATS.map((v) => chestLidAway(v).opacity), extrapolate: 'clamp' }),
+        transform: poseTransform(lid, AWAY_ATS, AWAY_ATS.map((v) => chestLidAway(v).pose), unit),
       }
     : null;
-  // The open lid comes in from the hinge on the same value, which overshoots 1 and returns, so it rocks as it lands.
+  // The open lid stands up off the hinge on the same value, which overshoots 1 and returns, so it leans back and rocks
+  // as it lands (shared CHEST_LID_RISE).
+  const riseAts = [CHEST_LID_RISE.from, CHEST_LID_RISE.full, 1, 1.2];
+  const risen = riseAts.map(chestLidRise);
   const openStyle: Animated.WithAnimatedObject<ViewStyle> | null = lid
     ? {
-        opacity: lid.interpolate({ inputRange: [0, 0.4, 0.65, 1], outputRange: [0, 0, 1, 1], extrapolate: 'clamp' }),
+        opacity: lid.interpolate({ inputRange: riseAts, outputRange: risen.map((r) => r.opacity), extrapolate: 'clamp' }),
         transform: [
-          { rotate: lid.interpolate({ inputRange: [0.4, 1], outputRange: ['26deg', '0deg'] }) },
-          { scale: lid.interpolate({ inputRange: [0.4, 1], outputRange: [0.55, 1] }) },
+          { rotate: lid.interpolate({ inputRange: riseAts, outputRange: risen.map((r) => `${r.lean}deg`), extrapolateLeft: 'clamp' }) },
+          { scaleY: lid.interpolate({ inputRange: riseAts, outputRange: risen.map((r) => r.tall), extrapolateLeft: 'clamp' }) },
         ],
       }
     : null;
@@ -237,17 +238,19 @@ export function ChestArt({
       }
     : null;
   const shadowStyle: Animated.WithAnimatedObject<ViewStyle> | null = hop ? { transform: [{ scale: along(hop, CHEST_HOP_SHADOW) }] } : null;
-  // The shafts leak out of the gap and shoot up as the lid opens; the bloom flashes and settles, then breathes.
+  // The column leaks out of the gap and shoots up out of the mouth as the lid opens, then breathes; the light over
+  // the rim flashes and settles, then breathes too.
+  const reach = hop ? along(hop, CHEST_HOP_RAYS_REACH) : 1;
   const raysStyle: Animated.WithAnimatedObject<ViewStyle> = {
-    opacity: hop ? along(hop, CHEST_HOP_RAYS) : light,
+    opacity: Animated.multiply(hop ? along(hop, CHEST_HOP_RAYS) : light, rise.interpolate({ inputRange: [0, 1], outputRange: [1, RAYS_BREATH.dim] })),
     transform: [
-      { rotate: sway.interpolate({ inputRange: [0, 1], outputRange: [`${-RAYS_SWAY_DEG}deg`, `${RAYS_SWAY_DEG}deg`] }) },
-      { scale: hop ? along(hop, CHEST_HOP_RAYS_REACH.map(([at, v]) => [at, v * reach] as const)) : reach },
+      { scaleX: Animated.multiply(reach, rise.interpolate({ inputRange: [0, 1], outputRange: [1, RAYS_BREATH.wide] })) },
+      { scaleY: Animated.multiply(reach, rise.interpolate({ inputRange: [0, 1], outputRange: [1, RAYS_BREATH.tall] })) },
     ],
   };
-  const breathing = breath.interpolate({ inputRange: [0, 1], outputRange: [1, BLOOM_LOW / BLOOM_OPEN] });
+  const dimming = breath.interpolate({ inputRange: [0, 1], outputRange: [1, BLOOM_LOW / BLOOM_OPEN] });
   const bloomStyle: Animated.WithAnimatedObject<ViewStyle> = {
-    opacity: Animated.multiply(hop ? along(hop, CHEST_HOP_BLOOM) : Animated.multiply(light, BLOOM_OPEN), breathing),
+    opacity: Animated.multiply(hop ? along(hop, CHEST_HOP_BLOOM) : Animated.multiply(light, BLOOM_OPEN), dimming),
     transform: [{ scale: hop ? along(hop, CHEST_HOP_BLOOM_SIZE) : 1 }],
   };
   // The light at the seam: flaring with the knock, building through the hop's crouch, or a still glow under Reduce Motion.
@@ -266,7 +269,7 @@ export function ChestArt({
       <Animated.View style={[StyleSheet.absoluteFill, hopStyle]} pointerEvents="none" testID={testID && hop ? `${testID}-hop` : testID && knocking ? `${testID}-knocking` : undefined}>
         {rays && showOpen ? <Part drawing={drawing} layer={layers.bloom} unit={unit} style={bloomStyle} /> : null}
         {showOpen ? <Part drawing={drawing} layer={layers.lidOpen} unit={unit} style={[openStyle, { transformOrigin: hingeOf(layers.lidOpen) }]} testID={testID ? `${testID}-lid-open` : undefined} /> : null}
-        {rays && showOpen ? <Part drawing={drawing} layer={layers.rays} unit={unit} style={raysStyle} testID={testID ? `${testID}-rays${swaying ? '-swaying' : ''}` : undefined} /> : null}
+        {rays && showOpen ? <Part drawing={drawing} layer={layers.rays} unit={unit} style={raysStyle} testID={testID ? `${testID}-rays${breathing ? '-breathing' : ''}` : undefined} /> : null}
         <Part drawing={drawing} layer={layers.body} unit={unit} />
         {showOpen ? <Part drawing={drawing} layer={layers.light} unit={unit} style={{ opacity: light }} /> : null}
         <Part drawing={drawing} layer={layers.lock} unit={unit} />
@@ -275,14 +278,14 @@ export function ChestArt({
         {seam ? <Part drawing={drawing} layer={layers.seam} unit={unit} style={seam} /> : null}
         {sparkleStyle ? <Part drawing={drawing} layer={layers.sparkle} unit={unit} style={sparkleStyle} /> : null}
       </Animated.View>
-      {swaying && showOpen ? <Lights drawing={drawing} unit={unit} startMs={hop ? CHEST_HOP_MS * CHEST_HOP_LAND : 0} /> : null}
+      {breathing && showOpen ? <Lights drawing={drawing} unit={unit} startMs={hop ? CHEST_HOP_MS * CHEST_HOP_LAND : 0} /> : null}
     </View>
   );
 }
 
 /**
- * The stars and motes round an open chest (shared `CHEST_TWINKLES` and `CHEST_MOTES`), from `startMs` on: each star
- * flares and fades in turn and each mote drifts up the shafts, every one its own picture on a native-driver loop, as
+ * The glints and motes of an open chest (shared `CHEST_TWINKLES` and `CHEST_MOTES`), from `startMs` on: each glint
+ * flares and fades in turn and each mote drifts up the column, every one its own picture on a native-driver loop, as
  * the web plays them.
  */
 function Lights({ drawing, unit, startMs }: { drawing: ChestDrawing; unit: number; startMs: number }): React.JSX.Element {

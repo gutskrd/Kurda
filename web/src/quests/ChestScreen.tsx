@@ -29,8 +29,6 @@ const TIER: Record<ChestTier, MessageKey> = {
 
 /** The celebration's colours for each tier (ranks.css `tone-*`): gold, pale gold and copper. */
 const TONE: Record<ChestTier, string> = { common: 'zer', rare: 'sterk', epic: 'sifir' };
-/** How far the open chest's rays reach, as a multiple of the drawing's own, across most of the screen. */
-const RAYS_REACH = 2.4;
 /**
  * The celebration starts as the chest lands from its hop (shared CHEST_HOP, played by quests.css), not at its first
  * frame; the stylesheet delays the ring and the words by the same amount.
@@ -199,7 +197,7 @@ export function ChestScreen({
 }
 
 /**
- * The opened chest: it hops, rays and the tier's colours burst out as it lands, its count rises and "+N Zêr" lands. For
+ * The opened chest: it hops, light rises out of it as it lands, its count rises and "+N Zêr" lands. For
  * someone who does not earn Zêr it says, once, that Zêr is a members' perk instead of counting none.
  */
 function Opened({ tier, amount, earnsZer }: { tier: ChestTier; amount: number; earnsZer: boolean }): React.JSX.Element {
@@ -217,7 +215,7 @@ function Opened({ tier, amount, earnsZer }: { tier: ChestTier; amount: number; e
               <span dir="ltr">{`× ${number}`}</span>
             </span>
           )}
-          <Chest tier={tier} open popping reach={RAYS_REACH} size={208} />
+          <Chest tier={tier} open popping size={208} />
         </span>
       </CelebrationArt>
       {earnsZer ? (

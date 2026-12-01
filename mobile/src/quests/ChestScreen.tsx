@@ -14,7 +14,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { useCountUp } from '../theme/animate';
-import { SoftGlow, useCelebration } from '../theme/CelebrationParts';
+import { useCelebration } from '../theme/CelebrationParts';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -35,14 +35,12 @@ const STAGE_RATIO = 1.25;
 const BUTTON_HEIGHT = 50;
 /** When the opening chest lands from its hop (shared CHEST_HOP): the haptic, the ring and the thrown gold start here. */
 const LAND_MS = CHEST_HOP_MS * CHEST_HOP_LAND;
-/** How far the open chest's rays reach relative to the drawing's own: across most of the screen. */
-const RAYS_REACH = 2.4;
 
 /**
- * A quest's chest on its own screen, in the colour of what it holds: its name, the chest standing in a soft light
- * and knocking now and then with light at its seam (ChestArt's `shine`), and "Tap to open". A tap asks the server
- * to open it while the chest strains; then it hops open, the beams sway, gold is thrown, and the contents rise as a
- * tile with a count while the Zêr balance counts up, with one haptic and sound on landing.
+ * A quest's chest on its own screen, in the colour of what it holds: its name, the chest standing on the ground and
+ * knocking now and then with light at its seam (ChestArt's `shine`), and "Tap to open". A tap asks the server to
+ * open it while the chest strains; then it hops open, light rises out of it, gold is thrown, and the contents rise
+ * as a tile with a count while the Zêr balance counts up, with one haptic and sound on landing.
  *
  * Problems are said plainly with a way on: offline, the chest stays shut and waits on Learn; already opened,
  * nothing is lost. Nothing to buy or watch: one chest, its contents, and Continue.
@@ -106,7 +104,6 @@ export function ChestScreen({
               accessibilityState={{ busy, disabled: busy }}
               style={[styles.stage, { width: size * 1.6, height: size * STAGE_RATIO }]}
             >
-              <SoftGlow colour="#FFFFFF" size={size * 1.25} id="chest-glow" />
               <Straining straining={busy}>
                 <ChestArt tier={tier} size={size} shine={!busy} testID="chest-art" />
               </Straining>
@@ -142,10 +139,11 @@ export function ChestScreen({
 /**
  * The chest just opened: a one-second hop (shared CHEST_HOP), and on landing the celebration
  * (theme/celebration.ts): haptic and sound, the lid lifting ajar with light pouring out of the gap, then thrown open
- * with a flash of bloom and shafts of light rising, the gold thrown, and stars twinkling and motes rising after. Then the contents rise as a tile with a count ("× 40") and "+N Zêr" lands under it while the corner
- * balance counts up to the server's new total. Badges wait for it. Under Reduce Motion the chest stands open and
- * the gold fades in, rays still. For someone who does not earn Zêr it says, once, that Zêr is a members' perk instead
- * of counting none.
+ * as the light floods over the rim and rises out of the mouth as a column, the gold thrown, and glints flaring and
+ * motes rising after. Then the contents rise as a tile with a count ("× 40") and "+N Zêr" lands under it while the
+ * corner balance counts up to the server's new total. Badges wait for it. Under Reduce Motion the chest stands open
+ * and the gold fades in, the column still. For someone who does not earn Zêr it says, once, that Zêr is a members'
+ * perk instead of counting none.
  */
 function Opened({ opening, tier, size, ink }: { opening: ChestOpening; tier: ChestTier; size: number; ink: string }): React.JSX.Element {
   const { colors } = useTheme();
@@ -209,8 +207,8 @@ function Opened({ opening, tier, size, ink }: { opening: ChestOpening; tier: Che
           accessibilityLabel={moment.playing ? t('common.skip') : undefined}
           style={[styles.stage, { width: size * 1.6, height: stageHeight }]}
         >
-          {/* The chest's own bloom, shafts and stars are the celebration: no ring, confetti or second glow. */}
-          <ChestArt tier={tier} size={size} open={!plan.travel} motion={motion} rays={plan.travel ? 'swaying' : 'still'} reach={RAYS_REACH} testID="chest-art" />
+          {/* The chest's own light is the celebration: no ring, confetti or second glow. */}
+          <ChestArt tier={tier} size={size} open={!plan.travel} motion={motion} rays={plan.travel ? 'breathing' : 'still'} testID="chest-art" />
           {opening.earnsZer ? (
             <Animated.View
               style={[styles.tile, { bottom: (stageHeight + chestHeight) / 2 + spacing.sm, backgroundColor: colors.surface, opacity: moment.details, transform: [{ translateY: rise }] }]}
