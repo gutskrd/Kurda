@@ -308,7 +308,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     expect(await pushMutedByParent(pool, free.id, { category: 'letters', data: { kind: 'letter' } })).toBe(false);
     const sent: string[] = [];
     const push = new PushService(
-      { forUser: async () => [{ token: 'device', platform: 'ios' }], prune: async () => 0 } as never,
+      { recipient: async () => ({ devices: [{ token: 'device', platform: 'ios' }], locale: 'en', timeZone: 'UTC' }), prune: async () => 0 } as never,
       { send: async (batch: Array<{ token: string }>) => (sent.push(...batch.map((m) => m.token)), { sent: batch.length, invalidTokens: [] }) } as never,
       undefined,
       (userId, notification) => pushMutedByParent(pool, userId, notification),

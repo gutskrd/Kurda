@@ -1,5 +1,6 @@
 import { batchMessages } from './batching.js';
 import type { PushMessage, PushProvider } from './provider.js';
+import { pushText } from './texts.js';
 import type { DeviceTokenService } from './tokens-service.js';
 import type { NotificationCategory } from '../notifications/prefs.js';
 
@@ -67,17 +68,19 @@ export class PushService {
     // a teen whose parent switched letters, messages, games or friends off is not pushed about them; the inbox keeps it
     if (this.muted && (await this.muted(userId, notification))) return { sent: 0, pruned: 0, suppressed: true };
 
-    const devices = await this.tokens.forUser(userId);
+    const { devices, locale, timeZone } = await this.tokens.recipient(userId);
     if (devices.length === 0) return { sent: 0, pruned: 0 };
 
+    // Worded at sending in the reader's current language (texts.ts); the notice keeps its English for the list, which the apps word themselves.
+    const { title, body } = pushText(notification, { userId, locale, timeZone }) ?? notification;
     // The category rides along so the app can open something sensible for data naming no screen (a streak reminder opens lessons).
     const data = { ...notification.data, category: notification.category };
     const ttlSeconds = FRESH_FOR[notification.category];
     const messages: PushMessage[] = devices.map((d) => ({
       token: d.token,
       platform: d.platform,
-      title: notification.title,
-      body: notification.body,
+      title,
+      body,
       data,
       ...(ttlSeconds !== undefined ? { ttlSeconds } : {}),
     }));
