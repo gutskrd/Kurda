@@ -56,7 +56,7 @@ function TipCards({ cards, lang }: { cards: TipCard[]; lang?: LessonLang }) {
   return (
     <View style={styles.container}>
       {cards.map((card, i) => (
-        <View key={i} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
+        <View key={i} style={[styles.card, { backgroundColor: colors.surface }]}>
           <View style={[styles.say, row]}>
             <Face who={card.who} />
             <View style={[styles.bubble, set?.rtl ? styles.bubbleRtl : styles.bubbleLtr, { backgroundColor: colors.surfaceRaised }]}>
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   bulletText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 24 },
   codeBlock: { borderRadius: radii.sm, padding: spacing.md },
   codeText: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text },
-  card: { gap: spacing.sm + 4, padding: spacing.md, borderWidth: 1.5, borderRadius: radii.lg },
+  card: { gap: spacing.sm + 4, padding: spacing.md, borderRadius: radii.lg },
   say: { flexDirection: 'row', gap: spacing.sm + 4, alignItems: 'flex-start' },
   face: { width: FACE, height: FACE, borderRadius: FACE / 2, overflow: 'hidden' },
   // the bubble's corner by the face is its tail
