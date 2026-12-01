@@ -10,7 +10,7 @@ import { renderRoadBook } from './pdf.js';
 import { T } from './page.js';
 import { PANEL, tellBeat } from './pictures.js';
 import { Press, TEXT } from './sheet.js';
-import { BOOK_BEATS_FILE, loadRoadBookSources } from './sources.js';
+import { BOOK_BEATS_FILE, BOOK_LINES_FILE, loadRoadBookSources } from './sources.js';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const pagesOf = (pdf: Buffer): number => pdf.toString('latin1').match(/\/Type \/Page\b/g)?.length ?? 0;
@@ -116,8 +116,10 @@ describe('the Hevalo book', () => {
       // a lesson works on a few lines: at most two to read, and most new lessons have two
       expect(lessons.filter((l) => !l.dialogue).every((l) => l.sentences.length <= 2)).toBe(true);
       expect(lessons.filter((l) => !l.dialogue && l.focus !== 'review' && l.sentences.length < 2).length, `chapter ${c.number}`).toBeLessThanOrEqual(3);
-      // each line is printed once in its chapter: never read aloud twice, nor read aloud as well as said in a conversation
-      const read = lessons.flatMap((l) => l.sentences.map((x) => x.ku));
+      // each line the book chooses is printed once in its chapter: never read aloud twice, nor read aloud as well as said in a
+      // conversation; a review step's lines picked by hand go back over the part on purpose
+      const picks = JSON.parse(readFileSync(BOOK_LINES_FILE, 'utf8')) as Record<string, unknown>;
+      const read = lessons.filter((l) => !Object.hasOwn(picks, l.key)).flatMap((l) => l.sentences.map((x) => x.ku));
       expect(new Set(read).size, `chapter ${c.number}`).toBe(read.length);
       const said = new Set(lessons.flatMap((l) => l.dialogue?.lines.map((x) => x.text) ?? []));
       expect(read.filter((ku) => said.has(ku)), `chapter ${c.number}`).toEqual([]);
@@ -182,6 +184,35 @@ describe('the Hevalo book', () => {
       expect(press.para(l.beat, width, T.caption).lines.length, l.key).toBeLessThanOrEqual(BEAT_LINES);
       expect(tellBeat(l.beat, STRIP_TELLS), l.key).toBe(l.beat);
     }
+  });
+
+  it('prints a review step’s hand-picked lines as they are, each a sentence of its own lesson with its meaning', async () => {
+    const { plan, docs, stories } = await loadRoadBookSources();
+    const picks = JSON.parse(readFileSync(BOOK_LINES_FILE, 'utf8')) as Record<string, { say: string; read: string[] }>;
+    expect(Object.keys(picks).length).toBeGreaterThan(40);
+    const lessons = roadBookChapters(plan, docs, stories, ALL).flatMap((c) => c.parts.flatMap((p) => p.lessons));
+    /** Every text of a lesson's exercises, however deep in an item it is. */
+    const textsOf = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(textsOf) : v && typeof v === 'object' ? Object.values(v).flatMap(textsOf) : []);
+    const words = (t: string): number => t.trim().split(/\s+/).length;
+    for (const [key, pick] of Object.entries(picks)) {
+      const files = docs.get(Number(key.slice(1, 3)))!.units[0]!.skills.flatMap((s) => s.lessons);
+      const own = new Set(textsOf(files.find((l) => l.key === key)?.exercises));
+      const lesson = lessons.find((l) => l.key === key);
+      expect(lesson, key).toBeDefined();
+      expect(pick.read.length, key).toBeLessThanOrEqual(2);
+      for (const line of [pick.say, ...pick.read]) {
+        expect(own.has(line), `${key}: ${line}`).toBe(true);
+        expect(words(line), `${key}: ${line}`).toBeGreaterThan(1);
+      }
+      expect(pick.read, key).not.toContain(pick.say);
+      // printed as picked, with the course's meaning of each, and nothing put in their place
+      expect(lesson!.say, key).toBe(pick.say);
+      expect(lesson!.sayEn, key).toBeTruthy();
+      expect(lesson!.sentences.map((s) => s.ku), key).toEqual(pick.read);
+      for (const s of lesson!.sentences) expect(s.en, `${key}: ${s.ku}`).toBeTruthy();
+    }
+    // and where the book picks a lesson's lines itself, it never reads a word on its own as a sentence
+    for (const l of lessons) for (const s of l.sentences) expect(words(s.ku), `${l.key}: ${s.ku}`).toBeGreaterThan(1);
   });
 
   it('quotes no Kurdish in its tellings that the course does not have', () => {

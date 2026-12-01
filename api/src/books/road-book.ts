@@ -45,6 +45,8 @@ export interface BookPlanUnit {
        * content/lessons/road/book-beats.json (see `withBookBeats`), or the plan's own.
        */
       bookBeat?: string;
+      /** a review step's lines as the book picks them by hand, from content/lessons/road/book-lines.json (see `withBookLines`) */
+      bookLines?: BookPick;
       new: Array<{ ku: string; en: string; pos?: string; gender?: string }>;
     }>;
   }>;
@@ -300,6 +302,12 @@ const READ_ALOUD = 2;
 /** A line as it is compared with a word card: in lower case, without the stop, mark or dots it ends on. */
 const bareLine = (text: string): string => text.toLowerCase().trim().replace(/[\s.!?…]+$/u, '');
 
+/** A lesson's lines picked by hand: its speech bubble's line, and the lines to read aloud under its words (none to two). */
+export interface BookPick {
+  say: string;
+  read: string[];
+}
+
 /**
  * One lesson from the plan and its exercises. "Pick the picture" ties a word to its picture; the repeat line is Hamo's
  * line; "what does it mean" and translations into English are the read-aloud lines; the conversation is printed whole
@@ -330,8 +338,9 @@ function lessonOf(
   // a line of one word is on the page already, as a word; a line of the conversation is in the conversation; a line
   // that is one of the lesson's own new sayings is on its word card just above; and a line the chapter prints elsewhere
   // (`taken`) is printed once, so other lines are read instead
+  const own = pairsOf(exercises);
   const fresh = ranked(
-    pairsOf(exercises).filter((s) => !spoken.has(s.ku) && !taken.has(s.ku) && !carded.has(bareLine(s.ku))),
+    own.filter((s) => !spoken.has(s.ku) && !taken.has(s.ku) && !carded.has(bareLine(s.ku))),
     (s) => s.ku,
   );
   // the bubble: a line to say that is new to the chapter, not a grammar note's example, not a reply that opens on a bare
@@ -342,11 +351,15 @@ function lessonOf(
     (t) => t,
   );
   const fits = (t: string): boolean => !taken.has(t) && !grammar.includes(t) && !opensOnAnswer(t) && !carded.has(bareLine(t));
-  const own = sayings.find((t) => fits(t) && !spoken.has(t)) ?? null;
-  const borrowed = own === null && !dialogue ? (fresh.find((s) => wordsIn(s.ku) > 1 && fits(s.ku)) ?? null) : null;
-  const say = own ?? borrowed?.ku ?? null;
-  const rest = fresh.filter((s) => s.ku !== say);
-  const whole = rest.filter((s) => wordsIn(s.ku) > 1);
+  const said = sayings.find((t) => fits(t) && !spoken.has(t)) ?? null;
+  const borrowed = said === null && !dialogue ? (fresh.find((s) => wordsIn(s.ku) > 1 && fits(s.ku)) ?? null) : null;
+  // a line read aloud is a sentence: a word on its own is on a word card, not something to read
+  const whole = fresh.filter((s) => s.ku !== (said ?? borrowed?.ku) && wordsIn(s.ku) > 1);
+  // a review step whose lines the book picks by hand prints those, whatever the rules above would choose: each is one of
+  // the lesson's own lines, chosen to fit its scene, and its meaning is the course's
+  const picked = plan.bookLines;
+  const meaningOf = (ku: string): string | null => own.find((s) => s.ku === ku)?.en ?? context.meanings?.get(ku) ?? null;
+  const say = picked ? picked.say : (said ?? borrowed?.ku ?? null);
   return {
     key: plan.key,
     position: plan.position ?? index + 1,
@@ -357,8 +370,8 @@ function lessonOf(
     beat: str(plan.bookBeat) ?? plan.beat ?? '',
     words: plan.new.map((w) => ({ ku: w.ku, en: w.en, gender: genderOf(w.gender), pos: w.pos ?? null, picture: pictures.get(w.ku) ?? null })),
     say,
-    sayEn: say === null ? null : (borrowed?.en ?? context.meanings?.get(say) ?? null),
-    sentences: dialogue ? [] : (whole.length >= READ_ALOUD ? whole : rest).slice(0, READ_ALOUD),
+    sayEn: say === null ? null : picked ? meaningOf(say) : (borrowed?.en ?? context.meanings?.get(say) ?? null),
+    sentences: picked ? picked.read.map((ku) => ({ ku, en: meaningOf(ku) ?? '' })) : dialogue ? [] : whole.slice(0, READ_ALOUD),
     dialogue,
   };
 }
@@ -510,6 +523,36 @@ function gagOf(pairs: readonly BookPair[], printed: ReadonlySet<string> = new Se
   };
   const his = pairs.filter((s) => !learner.has(s.ku));
   return pick(his.filter((s) => !printed.has(s.ku))) ?? pick(his);
+}
+
+/** The book's hand-picked lines of review steps, by lesson key, as content/lessons/road/book-lines.json has them. */
+export type BookLines = Readonly<Record<string, unknown>>;
+
+/**
+ * The plan with the book's hand-picked lines set beside the review steps they are for. A review step mixes in lines from
+ * all over the road, and the rules that pick a lesson's lines cannot tell which fit its scene, so the book keeps a file
+ * of its own (leaving the plan to the course writers). The plan passed in is not changed; an entry without a line to say
+ * is no pick.
+ */
+export function withBookLines(plan: BookPlan, lines: BookLines): BookPlan {
+  const pick = (key: string): BookPick | null => {
+    const entry = Object.hasOwn(lines, key) ? lines[key] : null;
+    const say = isRecord(entry) ? str(entry.say) : null;
+    return isRecord(entry) && say ? { say, read: strings(entry.read).slice(0, READ_ALOUD) } : null;
+  };
+  return {
+    ...plan,
+    units: plan.units.map((unit) => ({
+      ...unit,
+      skills: unit.skills.map((skill) => ({
+        ...skill,
+        lessons: skill.lessons.map((lesson) => {
+          const picked = pick(lesson.key);
+          return picked ? { ...lesson, bookLines: picked } : lesson;
+        }),
+      })),
+    })),
+  };
 }
 
 /** The book's own telling of each lesson's beat, by lesson key, as content/lessons/road/book-beats.json has them. */
