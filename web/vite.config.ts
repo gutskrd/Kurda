@@ -8,8 +8,10 @@ import { trimIconWeights } from './src/lib/iconWeights';
 
 const require = createRequire(import.meta.url);
 
-// The router's package points every import at its build with development warnings; the build ships the other one.
-const ROUTER_BUILD = join(dirname(require.resolve('react-router/package.json')), 'dist', 'production');
+// The router's package points every import at its build with development warnings; the build ships the other one. It is
+// found through react-router-dom, as npm may keep the router inside it rather than beside it.
+const routerDom = createRequire(require.resolve('react-router-dom/package.json'));
+const ROUTER_BUILD = join(dirname(routerDom.resolve('react-router/package.json')), 'dist', 'production');
 
 // React, its renderer and the router change with a dependency update, not with a deploy, so they get a chunk of their
 // own that a returning browser still has after the app's code changes.
