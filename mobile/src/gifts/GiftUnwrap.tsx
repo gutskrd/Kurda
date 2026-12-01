@@ -62,8 +62,8 @@ const ART: Readonly<Record<GiftTier, number>> = { common: 140, rare: 156, legend
  * name and meaning and Say thanks, Send one back (a known adult's only, the parent decides) or Close; a gift on a post,
  * with no chat to thank in, has Close alone (`PostGiftOpen`). The tier sets the
  * strength: a gentle glow and short rays for a common gift, brighter rays and sparkles for a rare one, and a grand one
- * keeps its night sky. Several of one gift say how many under it ("3 × Gul") and on it ("×3"). Everything moves on the
- * native driver; under Reduce Motion the light is there and still.
+ * keeps its night sky. The gift says how many came under it ("3 × Gul", "1 × Çay"), and several say so on it ("×3").
+ * Everything moves on the native driver; under Reduce Motion the light is there and still.
  *
  * The gift is opened on the server as the moment starts (`POST /gifts/:id/open`); `onOpened` hands back the fresh
  * card for the bubble.

@@ -65,8 +65,12 @@ function sentences(parts: ReadonlyArray<string | null>): string {
  * under that), or that a member sent it when the server no longer names them to this reader. What came stays a surprise.
  */
 function giftRowText(item: InboxItem, actor: NoticeActor | null, t: Translate, locale: Locale): { title: string; body: string } {
-  if (!actor) return { title: t('gift.fromMember'), body: notificationText(item, t, locale).body };
   const count = noticeGiftCount(item.data, locale);
+  if (!actor) {
+    return count
+      ? { title: t('gift.notice.sentMember', { count }), body: t('gift.notice.openMany') }
+      : { title: t('gift.fromMember'), body: notificationText(item, t, locale).body };
+  }
   return count
     ? { title: t('gift.notice.sent', { name: actor.name, count }), body: t('gift.notice.openMany') }
     : { title: t('gift.banner.body', { name: actor.name }), body: notificationText(item, t, locale).body };

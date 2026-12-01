@@ -3,6 +3,7 @@ import {
   MAX_GIFT_QUANTITY,
   giftQuantity,
   giftQuantityMax,
+  typedGiftQuantity,
   GIFT_TIERS,
   GIFT_UNWRAP_MS,
   GIFT_DAY_CAPS,
@@ -136,6 +137,19 @@ describe('several of one gift at once', () => {
     expect(giftQuantityMax({ price: 100, recipients: 1, dayLeft: [20], units: null, limits: { left: 350 } })).toBe(3);
     // never under one: a gift that cannot go at all is held back by its own lines
     expect(giftQuantityMax({ price: 100, recipients: 1, dayLeft: [0], units: 0 })).toBe(1);
+  });
+
+  it('reads a typed count as its digits alone, capped at the most a send holds, and no count while empty or nought', () => {
+    expect(typedGiftQuantity('6', 20)).toEqual({ value: 6, digits: '6', capped: false });
+    expect(typedGiftQuantity(' 1a2-', 20)).toEqual({ value: 12, digits: '12', capped: false });
+    expect(typedGiftQuantity('007', 20)).toEqual({ value: 7, digits: '7', capped: false });
+    expect(typedGiftQuantity('50', 20)).toEqual({ value: 20, digits: '', capped: true });
+    expect(typedGiftQuantity('', 20)).toEqual({ value: null, digits: '', capped: false });
+    expect(typedGiftQuantity('00', 20)).toEqual({ value: null, digits: '0', capped: false });
+    expect(typedGiftQuantity('e+', 20).value).toBeNull();
+    // an Arabic or Soranî keyboard’s own digits
+    expect(typedGiftQuantity('\u0661\u0662', 20)).toMatchObject({ value: 12, digits: '\u0661\u0662' });
+    expect(typedGiftQuantity('\u06F6', 20).value).toBe(6);
   });
 
   it('reads one from a card that says nothing of how many', () => {

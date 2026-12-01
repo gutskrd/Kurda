@@ -17,8 +17,8 @@ type Phase = 'idle' | 'unwrapping' | 'revealed';
  * Motion, then the gift springs out with Say thanks, Wear it and Close. The sender sees whether it was opened, live. In a
  * group everyone sees who it was for and who opened theirs; the item stays a surprise to anyone who has not. Everyone
  * else sees who it is from ("Gift from Hamo"), or "a Hevalo member" when the server does not name the sender to them.
- * A grand gift, once opened, stays on show in the chat for everyone in it: its picture large, in its glow. Several of
- * one gift say how many wherever the item is named ("You sent 3 × Gul"), with "×3" on its picture.
+ * A grand gift, once opened, stays on show in the chat for everyone in it: its picture large, in its glow. The item is
+ * named with how many came wherever it is named ("You sent 3 × Gul", "1 × Çay"), with "×3" on the picture of several.
  */
 export function GiftBubble({
   card,

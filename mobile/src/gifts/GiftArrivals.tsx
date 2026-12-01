@@ -3,11 +3,12 @@ import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-nativ
 import { Pressable } from '../theme/Pressable';
 import { MenuIn, PressableScale, heldDim } from '../theme/MotionParts';
 import { useNavigation } from '@react-navigation/native';
-import type { GiftUserEvent } from '@kurda/shared';
+import { giftQuantity, type GiftUserEvent } from '@kurda/shared';
 import { useUserEvents, type UserEvent } from '../realtime/useUserEvents';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useScreenTopInset } from '../navigation/tabBarLayout';
 import { useI18n } from '../i18n/I18nContext';
+import { formatNumber } from '../i18n/format';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -26,9 +27,9 @@ function isGiftEvent(event: UserEvent): event is GiftUserEvent {
 /**
  * Gifts as they happen, anywhere in the app. Takes `gift_received` and `gift_opened` off your own channel, hands them
  * to the open chat (gifts/events.ts), recounts the badge and, when a gift arrives anywhere but the chat on screen,
- * shows a banner ("Rojda sent you a gift", Open or Later); Open goes to that chat and unwraps it there. It is a status,
- * not an alert: it takes no focus and stays until answered. It arrives growing a little and fading in (a fade alone
- * under Reduce Motion), each gift's banner its own, so a second gift is seen to arrive.
+ * shows a banner ("Rojda sent you a gift", or "3 gifts" for several, Open or Later); Open goes to that chat and unwraps
+ * it there. It is a status, not an alert: it takes no focus and stays until answered. It arrives growing a little and
+ * fading in (a fade alone under Reduce Motion), each gift's banner its own, so a second gift is seen to arrive.
  */
 export function GiftArrivals(): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
@@ -63,10 +64,12 @@ function GiftBanner({
   onLater: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const top = useScreenTopInset();
-  const text = t('gift.banner.body', { name: event.from.name });
+  const count = giftQuantity(event.card);
+  const text =
+    count > 1 ? t('gift.banner.bodyMany', { name: event.from.name, count: formatNumber(count, locale) }) : t('gift.banner.body', { name: event.from.name });
   // A live region speaks on Android only; VoiceOver is told in words, once.
   useEffect(() => {
     if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.(text);

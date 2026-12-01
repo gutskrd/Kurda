@@ -4,6 +4,7 @@ import {
   applyItemFilter,
   categoriesIn,
   countByCategory,
+  giftQuantity,
   groupByCategory,
   isWordTag,
   itemCategory,
@@ -29,6 +30,7 @@ import { BuyConfirm } from '../shop/BuyConfirm';
 import { YourBird, useLettersHome } from '../shop/YourBird';
 import { YourTree } from '../shop/YourTree';
 import { ZerValue } from '../shop/ZerValue';
+import { GiftName } from '../gifts/GiftArt';
 import { useTree } from '../tree/useTree';
 import {
   FilterToggle,
@@ -106,6 +108,8 @@ interface ReceivedGift {
   name: string;
   category: string;
   assetUrl: string | null;
+  /** how many of it came in the one gift; absent from an API older than several at once, which means one */
+  quantity?: number;
   /** Null when the sender's account is gone or a block stands between you, so they are not named. */
   from: { id: string; username: string; displayName?: string | null } | null;
   createdAt: string;
@@ -553,7 +557,7 @@ function GiftsReceived({ onEquipHint }: { onEquipHint: () => void }): React.JSX.
               </div>
               <figcaption className="shop-caption">
                 <span className="shop-name" title={g.name}>
-                  {g.name}
+                  <GiftName name={g.name} count={giftQuantity(g)} />
                 </span>
               </figcaption>
               <span className="gift-from" onClick={onEquipHint}>
@@ -599,8 +603,6 @@ function GiftPicker({
       <p className="muted">
         {t('shop.giftPaidByYou', { price: tile.price.toLocaleString(), currency: 'Zêr' })} <ZerValue zer={tile.price} />
       </p>
-      {/* A gift is bought like anything else, and as final. */}
-      <p className="muted">{t('shop.giftFinal')}</p>
 
       {friends === null ? (
         <PickFriendSkeleton />

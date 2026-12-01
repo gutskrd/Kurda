@@ -77,6 +77,25 @@ describe('Shop', () => {
     expect(within(sunset).getByText('Owned')).toBeInTheDocument();
   });
 
+  it('lists the gifts you were given with how many of each came, one included', async () => {
+    const shop = makeFetch([]);
+    const at = '2026-11-30T10:00:00Z';
+    const HAMO = { id: 'u2', username: 'hamo' };
+    const given = [
+      { id: 'g1', sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: null, quantity: 6, from: HAMO, createdAt: at, seenAt: null },
+      { id: 'g2', sku: 'gift-gul', name: 'Gul', category: 'gift', assetUrl: null, quantity: 1, from: null, createdAt: at, seenAt: at },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => (url.endsWith('/me/gifts') ? jsonResponse(200, { gifts: given, unseen: 0 }) : shop(url, init))),
+    );
+    renderApp(<Shop />, ['/app/shop']);
+    const tea = (await screen.findByText('Gift from hamo')).closest('figure')!;
+    expect(tea).toHaveTextContent('6 × Çay');
+    expect(within(tea).getByText('Çay')).toHaveAttribute('lang', 'ku');
+    expect(screen.getByText('Gift from a Hevalo member').closest('figure')).toHaveTextContent('1 × Gul');
+  });
+
   it('says kindly that a purchase is final, and buys nothing when you step back', async () => {
     const calls: Array<{ url: string; body: unknown }> = [];
     vi.stubGlobal('fetch', makeFetch(calls));

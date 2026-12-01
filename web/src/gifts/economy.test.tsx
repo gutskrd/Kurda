@@ -78,7 +78,7 @@ describe('a grand gift', () => {
       await act(async () => {
         vi.advanceTimersByTime(250);
       });
-      expect(await screen.findByText('Heyv', { selector: 'b' })).toBeInTheDocument();
+      expect((await screen.findByText('Heyv', { selector: 'b > span' })).closest('b')).toHaveTextContent('1 × Heyv');
       expect(document.querySelector('.gift-light')).toHaveClass('is-still');
       expect(document.querySelector('.night-sky')).toHaveClass('is-settled');
     } finally {

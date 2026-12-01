@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { giftSenderName, postGiftsLine, type GiftTier, type PostGifts, type PostGiftSender } from '@kurda/shared';
+import { giftQuantity, giftSenderName, postGiftsLine, type GiftTier, type PostGifts, type PostGiftSender } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -15,6 +15,7 @@ import { layout, spacing, typography } from '../theme/tokens';
 import { postGifts, type PostTarget } from '../gifts/api';
 import { GiftPickerSheet } from '../gifts/GiftPickerSheet';
 import { GiftSendAnimation } from '../gifts/GiftSendAnimation';
+import { countedName } from '../gifts/quantity';
 import type { FeedItem } from './types';
 
 /** No gifts yet: what a post from an older server, or a new one, holds. */
@@ -120,11 +121,14 @@ export function PostGiftsRow({ item, gifts }: { item: Pick<FeedItem, 'targetType
   );
 }
 
-/** Every gift on a post with who gave it, newest first; a giver the reader may not see is "a Hevalo member". */
+/**
+ * Every gift on a post with who gave it and how many of it that send held ("6 × Çay"), newest first; a giver the reader
+ * may not see is "a Hevalo member".
+ */
 function PostGiftsSheet({ post, onClose }: { post: PostTarget; onClose: () => void }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const [senders, setSenders] = useState<PostGiftSender[] | null>(null);
   const load = useCallback(() => {
@@ -143,8 +147,8 @@ function PostGiftsSheet({ post, onClose }: { post: PostTarget; onClose: () => vo
                 <Text style={[styles.senderName, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
                   {name ? t('gift.from', { name }) : t('gift.fromMember')}
                 </Text>
-                <Text style={[styles.words, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {s.itemName}
+                <Text style={[styles.words, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {countedName(s.itemName, giftQuantity(s), t, locale)}
                 </Text>
               </View>
               <ItemArt category="sticker" path={s.assetUrl} width={32} />

@@ -8,6 +8,8 @@ export interface ReceivedGift {
   name: string;
   category: string;
   assetUrl: string | null;
+  /** how many of it came in the one gift; absent from an API older than several at once, which means one */
+  quantity?: number;
   /** null for "a Hevalo member": a closed account, or one with a block either way */
   from: { id: string; username: string; displayName?: string | null } | null;
   seenAt: string | null;

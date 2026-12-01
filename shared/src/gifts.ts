@@ -280,6 +280,32 @@ export function giftQuantityMax(input: {
   return Math.max(1, most);
 }
 
+/** What a count typed into the gift sheet's number field comes to (`typedGiftQuantity`). */
+export interface TypedGiftQuantity {
+  /** how many to send, or null while the field is empty or nought, which no send may carry */
+  value: number | null;
+  /** the digits to leave in the field as typed, without leading noughts; empty when more than `most` was typed */
+  digits: string;
+  /** more than `most` was typed, so it became `most` */
+  capped: boolean;
+}
+
+/** Arabic-Indic and Eastern Arabic-Indic digits, which an Arabic or Soranî keyboard types, read as 0 to 9. */
+const INDIC_DIGIT = /[\u0660-\u0669\u06F0-\u06F9]/g;
+
+/**
+ * A typed count of one gift: only its digits are kept, in any script the apps' languages write them, and a number over
+ * `most` becomes `most`. Empty or nought is no count yet: the field settles on one when it is left.
+ */
+export function typedGiftQuantity(typed: string, most: number): TypedGiftQuantity {
+  const digits = typed.replace(/[^0-9\u0660-\u0669\u06F0-\u06F9]/g, '').replace(/^[0\u0660\u06F0]+(?=.)/, '');
+  if (digits === '') return { value: null, digits: '', capped: false };
+  const value = Number(digits.replace(INDIC_DIGIT, (d) => String(d.charCodeAt(0) & 0xf)));
+  if (value === 0) return { value: null, digits, capped: false };
+  if (value > most) return { value: Math.max(1, most), digits: '', capped: true };
+  return { value, digits, capped: false };
+}
+
 /** Whether a send of `total` Zêr asks a second time, with the money amount, before it goes. */
 export function needsBigGiftConfirm(total: number, limits: Pick<GiftSendLimits, 'confirmFrom'> | null | undefined): boolean {
   return limits != null && total >= limits.confirmFrom;

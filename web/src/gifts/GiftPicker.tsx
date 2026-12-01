@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   MAX_GIFT_RECIPIENTS,
   giftDayFull,
@@ -8,6 +8,7 @@ import {
   giftQuantityMax,
   giftShelves,
   isGiftOnly,
+  typedGiftQuantity,
   type BagEntry,
   type GiftCatalog,
   type GiftDayLeft,
@@ -129,11 +130,11 @@ interface Choice {
  * author; in a group the sender first picks among the members who are friends (with "Select all"). It opens with the
  * gift bag, the small gifts everyone earns, with how many of each; then the gifts by shelf, cheapest first, each with
  * its Kurmancî name and what it means in the reader's language, its price in Zêr with what that is worth in money, and a
- * lock with the reason where it cannot go: not enough Zêr, or the safeguards (gift-safety.ts). Once a gift is chosen, a
- * stepper by the send button gives each recipient several of it, as many as the day's caps, the Zêr or bag and the
- * spending limit allow (shared `giftQuantityMax`), and the footer says the whole send and its price. The website sells
- * nothing, so it never offers to buy Zêr. A big send is confirmed once more with its money amount, by the server's own
- * token. Nothing is preselected.
+ * lock with the reason where it cannot go: not enough Zêr, or the safeguards (gift-safety.ts). Once a gift is chosen,
+ * the footer shows it and who it is for, how many each recipient is given (stepped or typed, up to what the day's caps,
+ * the Zêr or bag and the spending limit allow: shared `giftQuantityMax`), what the whole send costs and the Zêr left
+ * after it, over one wide button that says what it sends. The website sells nothing, so it never offers to buy Zêr. A
+ * big send is confirmed once more with its money amount, by the server's own token. Nothing is preselected.
  */
 export function GiftPicker({
   open,
@@ -185,8 +186,8 @@ function PickerFlow({
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [shelfError, setShelfError] = useState<ApiError | null>(null);
   const [picked, setPicked] = useState<Choice | null>(null);
-  /** How many of the chosen gift each recipient is given; a new choice starts again at one. */
-  const [quantity, setQuantity] = useState(1);
+  /** How many of the chosen gift each recipient is given, null while the number typed is empty or nought; a new choice starts again at one. */
+  const [quantity, setQuantity] = useState<number | null>(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | string | null>(null);
   const [skippedNote, setSkippedNote] = useState<string | null>(null);
@@ -194,6 +195,20 @@ function PickerFlow({
   const [confirming, setConfirming] = useState<GiftConfirmDetails | null>(null);
   // One idempotency key per choice, so a retry of the same send never pays twice.
   const [key, setKey] = useState(() => requestId());
+  // Pressing the held send button takes the focus from an emptied count, which settles on one and frees the button
+  // before the press ends; that press sends nothing. The next press or key is the person's own again.
+  const justSettled = useRef(false);
+  useEffect(() => {
+    const clear = (): void => {
+      justSettled.current = false;
+    };
+    document.addEventListener('pointerdown', clear, true);
+    document.addEventListener('keydown', clear, true);
+    return () => {
+      document.removeEventListener('pointerdown', clear, true);
+      document.removeEventListener('keydown', clear, true);
+    };
+  }, []);
 
   // In a DM or on a post the person is the recipient as soon as known; the list arrives just after the sheet opens.
   const only = !group ? people?.[0]?.userId : undefined;
@@ -246,10 +261,10 @@ function PickerFlow({
     return giftQuantityMax({ price: item.price, recipients: to.length, dayLeft, units, limits: shelf?.limits });
   };
   const most = picked ? mostOf(picked) : 1;
-  // A reload or a change of recipients can lower the most; the count follows it down.
-  const count = Math.min(quantity, most);
+  // A reload or a change of recipients can lower the most; the count follows it down. Nothing typed is no count.
+  const count = quantity === null ? null : Math.min(quantity, most);
   /** What the whole send costs: the price of each, by how many each recipient is given, by the recipients. */
-  const total = picked ? cost(picked.item) * count : 0;
+  const total = picked && count !== null ? cost(picked.item) * count : 0;
   /** Why the chosen send cannot go for its price: the safeguards, then the Zêr, each on the whole send. */
   const sendLock: GiftLock | 'funds' | null = !picked
     ? null
@@ -260,7 +275,7 @@ function PickerFlow({
   useEffect(() => setKey(requestId()), [picked?.item.sku, picked?.fromBag, chosen, count]);
 
   async function send(confirmToken?: string): Promise<void> {
-    if (!picked || busy) return;
+    if (!picked || busy || count === null) return;
     const to = getting(picked.item);
     if (to.length === 0) return;
     setBusy(true);
@@ -329,7 +344,7 @@ function PickerFlow({
       {step === 'what' && confirming && picked && (
         <BigGiftConfirm
           item={picked.item}
-          count={count}
+          count={count ?? 1}
           names={getting(picked.item).map((id) => nameOf.get(id) ?? '').filter(Boolean)}
           details={confirming}
           busy={busy}
@@ -431,30 +446,56 @@ function PickerFlow({
 
           {picked && (
             <div className="gift-confirm">
-              {/* The chosen gift beside the send button, as it will go. */}
-              <GiftItemArt assetUrl={picked.item.assetUrl} category={picked.item.category} size={44} className="gift-confirm-art" loop />
-              <span className="gift-confirm-text">
-                {t('gift.picker.confirm', { item: giftName(picked.item.name, count), names: getting(picked.item).map((id) => nameOf.get(id) ?? '').join(', ') })}
-                {picked.fromBag ? (
-                  <strong className="gift-confirm-cost">{t('gift.bag.free')}</strong>
-                ) : (
-                  <>
-                    <strong className="gift-confirm-cost">
-                      <CoinIcon size={14} /> {fmt(total)} <ZerValue zer={total} />
-                    </strong>
-                    {/* what there is to pay with, by what it costs, so nobody has to scroll back up to the purse */}
-                    {shelf && <span className="gift-confirm-have">{t('gift.picker.balance', { zer: fmt(shelf.balance.zer) })}</span>}
-                  </>
+              {/* The chosen gift and who it is for, as it will go. */}
+              <p className="gift-confirm-what">
+                <GiftItemArt assetUrl={picked.item.assetUrl} category={picked.item.category} size={40} className="gift-confirm-art" loop />
+                <GiftFor name={picked.item.name} names={getting(picked.item).map((id) => nameOf.get(id) ?? '').join(', ')} />
+              </p>
+              <div className="gift-confirm-row">
+                {most > 1 && (
+                  <QuantityField
+                    key={`${picked.item.sku}:${picked.fromBag}`}
+                    value={count}
+                    most={most}
+                    disabled={busy}
+                    onChange={setQuantity}
+                    onSettled={() => {
+                      justSettled.current = true;
+                    }}
+                  />
                 )}
-                {/* Beside the button that spends: a gift, like any purchase, is final. */}
-                <span className="gift-confirm-hidden">{t('shop.giftFinal')}</span>
-              </span>
-              {!picked.fromBag && sendLock === 'funds' && <span className="gift-confirm-short">{t('gift.error.funds')}</span>}
-              {!picked.fromBag && sendLock === 'spend_limit' && <span className="gift-confirm-short">{t('gift.lock.spendLimit')}</span>}
-              {dayFull(picked.item) && dayNote && <span className="gift-confirm-short">{dayNote}</span>}
-              {most > 1 && <QuantityStepper value={count} most={most} disabled={busy} onChange={setQuantity} />}
-              <Button onClick={() => void send()} disabled={busy || dayFull(picked.item) || (!picked.fromBag && sendLock !== null)}>
-                {busy ? t('gift.sending') : t('gift.send')}
+                {/* What the send costs, and what there is to pay with after it, so nobody has to scroll back up to the purse. */}
+                <p className="gift-confirm-sum">
+                  {picked.fromBag ? (
+                    <span className="gift-confirm-cost">{t('gift.bag.free')}</span>
+                  ) : count === null ? null : (
+                    <>
+                      <span className="gift-confirm-cost">
+                        <CoinIcon size={14} /> {t('gift.confirm.zer', { zer: fmt(total) })} <ZerValue zer={total} />
+                      </span>
+                      {shelf && (
+                        <span className="gift-confirm-left">
+                          {total <= shelf.balance.zer
+                            ? t('gift.picker.after', { zer: fmt(shelf.balance.zer - total) })
+                            : t('gift.picker.balance', { zer: fmt(shelf.balance.zer) })}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </p>
+              </div>
+              {!picked.fromBag && sendLock === 'funds' && <p className="gift-confirm-short">{t('gift.error.funds')}</p>}
+              {!picked.fromBag && sendLock === 'spend_limit' && <p className="gift-confirm-short">{t('gift.lock.spendLimit')}</p>}
+              {dayFull(picked.item) && dayNote && <p className="gift-confirm-short">{dayNote}</p>}
+              <Button
+                block
+                size="lg"
+                onClick={() => {
+                  if (!justSettled.current) void send();
+                }}
+                disabled={busy || count === null || dayFull(picked.item) || (!picked.fromBag && sendLock !== null)}
+              >
+                {busy ? t('gift.sending') : count === null ? t('gift.send') : t('gift.sendItem', { item: giftName(picked.item.name, count) })}
               </Button>
               {/* The result sits by the send button, not under a shelf that may be scrolled away. */}
               <SendError error={error ?? skippedNote} className="gift-confirm-note" />
@@ -598,49 +639,130 @@ function GiftTile({
   );
 }
 
+/** "Çay for rojda": the chosen gift and who it goes to, the Kurmancî name marked as Kurmancî within the reader's words. */
+function GiftFor({ name, names }: { name: string; names: string }): React.JSX.Element {
+  const t = useT();
+  // A stand-in finds where the name sits, wherever each language puts it and whatever the names round it hold.
+  const [before, after] = t('gift.picker.confirm', { item: '\u0000', names }).split('\u0000');
+  return (
+    <span className="gift-confirm-for">
+      {before}
+      <b lang="ku">{name}</b>
+      {after}
+    </span>
+  );
+}
+
 /**
- * How many of the chosen gift each recipient is given: minus, the count and plus in one pill by the send button, from
- * one to `most`. Each end stays focusable but does nothing, so a keyboard is not thrown out of the pill at a limit, and
- * the new count is said as it changes.
+ * How many of the chosen gift each recipient is given: minus, a number field and plus in one pill, from one to `most`.
+ * The field takes digits alone, selects what it holds on focus so a new number replaces it, and turns anything over the
+ * most into the most, saying so; empty or nought is no number yet, which holds the send, and becomes one when the field
+ * is left. Each end stays focusable at a limit, so a keyboard is not thrown out of the pill, and a step is said.
  */
-function QuantityStepper({
+function QuantityField({
   value,
   most,
   disabled,
   onChange,
+  onSettled,
 }: {
-  value: number;
+  /** null while what is typed is empty or nought */
+  value: number | null;
   most: number;
   disabled: boolean;
-  onChange: (next: number) => void;
+  onChange: (next: number | null) => void;
+  /** an empty or nought field was left and became one */
+  onSettled: () => void;
 }): React.JSX.Element {
   const t = useT();
   const { locale } = useI18n();
-  const fewer = disabled || value <= 1;
-  const more = disabled || value >= most;
+  const hint = useId();
+  const fmt = (n: number): string => n.toLocaleString(locale, { useGrouping: false });
+  // What the field holds while it is typed in, shown only while it still says the count.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [capped, setCapped] = useState(false);
+  const [said, setSaid] = useState('');
+  // A click into the field would put the caret down over the selection made on focus.
+  const keepSelection = useRef(false);
+  const fewer = disabled || value === null || value <= 1;
+  const more = disabled || (value !== null && value >= most);
+  const step = (next: number): void => {
+    setDraft(null);
+    setCapped(false);
+    setSaid(fmt(next));
+    onChange(next);
+  };
+  const type = (text: string): void => {
+    const typed = typedGiftQuantity(text, most);
+    setDraft(typed.capped ? null : typed.digits);
+    setCapped(typed.capped);
+    onChange(typed.value);
+  };
   return (
-    <div className="gift-qty" role="group" aria-label={t('gift.quantity.label')}>
-      <button
-        type="button"
-        className="gift-qty-step"
-        aria-label={t('gift.quantity.fewer')}
-        aria-disabled={fewer}
-        onClick={() => !fewer && onChange(value - 1)}
-      >
-        <MinusIcon size={18} />
-      </button>
-      <output className="gift-qty-count" aria-live="polite">
-        {value.toLocaleString(locale)}
-      </output>
-      <button
-        type="button"
-        className="gift-qty-step"
-        aria-label={t('gift.quantity.more')}
-        aria-disabled={more}
-        onClick={() => !more && onChange(value + 1)}
-      >
-        <PlusIcon size={18} />
-      </button>
+    <div className="gift-qty-field">
+      <div className="gift-qty" role="group" aria-label={t('gift.quantity.label')}>
+        <button
+          type="button"
+          className="gift-qty-step"
+          aria-label={t('gift.quantity.fewer')}
+          aria-disabled={fewer}
+          onClick={() => !fewer && step(value - 1)}
+        >
+          <MinusIcon size={18} />
+        </button>
+        <input
+          className="gift-qty-count"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete="off"
+          enterKeyHint="done"
+          aria-label={t('gift.quantity.label')}
+          aria-describedby={capped ? hint : undefined}
+          aria-invalid={value === null}
+          readOnly={disabled}
+          value={draft !== null && typedGiftQuantity(draft, most).value === value ? draft : value === null ? '' : fmt(value)}
+          onFocus={(e) => {
+            keepSelection.current = true;
+            e.currentTarget.select();
+          }}
+          onMouseUp={(e) => {
+            if (keepSelection.current) e.preventDefault();
+            keepSelection.current = false;
+          }}
+          onChange={(e) => type(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp' && !more) step((value ?? 0) + 1);
+            else if (e.key === 'ArrowDown' && !fewer) step(value - 1);
+            else if (e.key === 'Enter') e.currentTarget.blur();
+            else return;
+            e.preventDefault();
+          }}
+          onBlur={() => {
+            setDraft(null);
+            if (value !== null) return;
+            onChange(1);
+            onSettled();
+          }}
+        />
+        <button
+          type="button"
+          className="gift-qty-step"
+          aria-label={t('gift.quantity.more')}
+          aria-disabled={more}
+          onClick={() => !more && step((value ?? 0) + 1)}
+        >
+          <PlusIcon size={18} />
+        </button>
+        <span className="sr-only" aria-live="polite">
+          {said}
+        </span>
+      </div>
+      {capped && (
+        <p className="gift-qty-hint" id={hint} role="status">
+          {t('gift.quantity.most', { count: fmt(most) })}
+        </p>
+      )}
     </div>
   );
 }

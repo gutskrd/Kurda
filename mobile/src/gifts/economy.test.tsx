@@ -109,7 +109,7 @@ describe('a grand gift on the phone', () => {
       <GiftBubble card={moon({ myGiftId: null, recipients: [{ name: 'Rojda', avatarUrl: null, isMe: false, opened: true }] })} mine={false} senderName="azad" onOpen={() => undefined} />,
     );
     expect(screen.getByTestId('gift-showpiece')).toBeTruthy();
-    expect(screen.getByText('Heyv')).toBeTruthy();
+    expect(screen.getByText('1 × Heyv')).toBeTruthy();
     expect(screen.queryByTestId('gift-count')).toBeNull();
   });
 

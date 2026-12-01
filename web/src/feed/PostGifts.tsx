@@ -4,11 +4,11 @@
  * A press lists every gift with its giver. The post's gift button opens the gift sheet for its author.
  */
 import { useEffect, useState } from 'react';
-import { giftSenderName, postGiftsLine, type PostGiftSender } from '@kurda/shared';
+import { giftQuantity, giftSenderName, postGiftsLine, type PostGiftSender } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { Sheet } from '../components/Sheet';
-import { GiftItemArt } from '../gifts/GiftArt';
+import { GiftItemArt, GiftName } from '../gifts/GiftArt';
 import { GiftSentMoment } from '../gifts/GiftMoment';
 import { GiftPicker, type GiftSent } from '../gifts/GiftPicker';
 import { canGiveGifts } from '../gifts/access';
@@ -64,7 +64,10 @@ export function PostGiftsRow({ item }: { item: Pick<FeedItem, 'targetType' | 'id
   );
 }
 
-/** Every gift on the post with who gave it, newest first; a giver this reader may not see is "a Hevalo member". */
+/**
+ * Every gift on the post with who gave it and how many of it that send held ("6 × Çay"), newest first; a giver this
+ * reader may not see is "a Hevalo member".
+ */
 function GiftSenders({ post, onClose }: { post: Pick<FeedItem, 'targetType' | 'id'>; onClose: () => void }): React.JSX.Element {
   const t = useT();
   const { client } = useAuth();
@@ -89,7 +92,7 @@ function GiftSenders({ post, onClose }: { post: Pick<FeedItem, 'targetType' | 'i
               <Avatar url={s.from?.avatarUrl ?? null} />
               <span className="post-gifts-words">
                 <strong>{name ? t('gift.from', { name }) : t('gift.fromMember')}</strong>
-                <span>{s.itemName}</span>
+                <GiftName name={s.itemName} count={giftQuantity(s)} />
               </span>
               <GiftItemArt assetUrl={s.assetUrl} category="sticker" size={32} />
             </li>
