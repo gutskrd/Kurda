@@ -12,10 +12,12 @@ import {
   parseExercisesJson,
   recordHref,
   sameDraft,
+  untranslatedLine,
   type Exercise,
   type ExerciseType,
   type Issue,
   type LessonDetail,
+  type Untranslated,
 } from '../lessons';
 import {
   Badge,
@@ -191,11 +193,18 @@ export function LessonEditor({ id }: { id: string }): React.JSX.Element {
     }
     setBusy('save');
     try {
-      const res = await api<{ ok: true; lockVersion: number }>(`/admin/content/lessons/${lesson!.id}`, {
+      const res = await api<{ ok: true; lockVersion: number; untranslated?: Untranslated[] }>(`/admin/content/lessons/${lesson!.id}`, {
         method: 'PUT',
         body: { titleKu: draft!.titleKu.trim(), titleEn: draft!.titleEn.trim(), lockVersion: lesson!.lockVersion, exercises: forSave(exercises) },
       });
-      const saved = { ...lesson!, titleKu: draft!.titleKu.trim(), titleEn: draft!.titleEn.trim(), lockVersion: res.lockVersion, exercises: forSave(exercises) };
+      const saved = {
+        ...lesson!,
+        titleKu: draft!.titleKu.trim(),
+        titleEn: draft!.titleEn.trim(),
+        lockVersion: res.lockVersion,
+        exercises: forSave(exercises),
+        untranslated: res.untranslated ?? lesson!.untranslated,
+      };
       setLesson(saved);
       setDraft(draftOf(saved));
       setServerIssues([]);
@@ -346,6 +355,13 @@ export function LessonEditor({ id }: { id: string }): React.JSX.Element {
         </Banner>
       )}
       {status === 'archived' && <Banner title="Archived">An older version, kept for the record. It cannot be changed or published.</Banner>}
+      {/* Translations are found by the exact English, so English changed here needs translating again. */}
+      {status !== 'archived' && (lesson.untranslated?.length ?? 0) > 0 && (
+        <Banner tone="warn" title="Needs translating">
+          Some English in this lesson has no translation yet: {untranslatedLine(lesson.untranslated!)}. Learners in those languages see it in English until the
+          translators add it.
+        </Banner>
+      )}
 
       {missing.length > 0 && (
         <Banner

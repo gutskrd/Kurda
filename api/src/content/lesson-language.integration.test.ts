@@ -7,6 +7,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { ContentRepository } from './repository.js';
 import { GdprService } from '../gdpr/service.js';
+import { ContentAdminService } from './admin-service.js';
 import { activate } from '../test/activate.js';
 import { removeCourses } from '../test/courses.js';
 import { useLessonCatalogues } from './lesson-i18n.js';
@@ -180,6 +181,12 @@ describe.skipIf(!DATABASE_URL)('lessons in the learner’s language (integration
     expect(map.units[0].skills[0].lessons[0].title).toBe('Essen und Trinken');
     const tips = (await authed('GET', `/skills/${skillId}/grammar`)).json();
     expect(tips).toMatchObject({ lessonLang: 'de', grammarMd: '**Ez sêvê dixwim.** Ich esse den Apfel: Das Verb steht am Ende.', words: [{ ku: 'sêv', en: 'Apfel' }] });
+  });
+
+  it('tells the lesson editor which languages lack a translation of its texts', async () => {
+    const detail = await new ContentAdminService(pool).getLesson(lessonId);
+    // the German fixture has every text of this lesson; the Arabic and Turkish ones only a few
+    expect(detail!.untranslated.map((u) => u.lang)).toEqual(['ar', 'tr']);
   });
 
   it('practises a missed item in German too', async () => {

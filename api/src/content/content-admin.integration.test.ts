@@ -55,7 +55,7 @@ describe.skipIf(!DATABASE_URL)('content admin CMS (integration)', () => {
 
     // edit with the current lock → bumps to 1
     const upd = await content.updateDraft(lessonId, { titleKu: 'Ders 1', titleEn: 'Lesson 1', exercises: [mc('Hello?')] }, 0);
-    expect(upd).toEqual({ ok: true, lockVersion: 1 });
+    expect(upd).toEqual({ ok: true, lockVersion: 1, untranslated: [] });
     expect((await content.getLesson(lessonId))!.exercises).toHaveLength(1);
 
     // draft → in_review → published

@@ -351,3 +351,24 @@ export async function learnerLangOf(db: Pick<pg.Pool, 'query'>, userId: string):
 export function sessionLang(stored: string | null | undefined): LessonLang {
   return isLessonLang(stored) ? stored : 'en';
 }
+
+/**
+ * For each catalogue there is, how many of a lesson's English texts it has no translation for: its title and each
+ * exercise's (`englishTexts`). An editor who changes the English changes the key, so the admin's lesson editor says so.
+ */
+export function untranslatedTexts(titleEn: string, exercises: ReadonlyArray<{ type: ExerciseType; payload: unknown }>): Array<{ lang: LessonLang; texts: number }> {
+  const out: Array<{ lang: LessonLang; texts: number }> = [];
+  for (const catalogue of catalogues().values()) {
+    const has = (en: string): boolean => (catalogue.strings.get(keyOf(en)) ?? '').trim() !== '';
+    const texts = new Set<string>();
+    if (titleEn.trim() !== '' && !has(titleEn)) texts.add(`s:${titleEn}`);
+    for (const ex of exercises) {
+      for (const t of englishTexts(ex.type, ex.payload)) {
+        if (t.maybe) continue;
+        if (t.kind === 'answers' ? (catalogue.answers.get(keyOf(t.text)) ?? []).length === 0 : !has(t.text)) texts.add(`${t.kind}:${t.text}`);
+      }
+    }
+    if (texts.size > 0) out.push({ lang: catalogue.locale, texts: texts.size });
+  }
+  return out;
+}

@@ -1,5 +1,8 @@
 import type pg from 'pg';
+import type { LessonLang } from '@kurda/shared';
 import { validateExercisePayload, InvalidExercisePayloadError } from './exercises.js';
+import { untranslatedTexts } from './lesson-i18n.js';
+import { varietyOf } from './item-words.js';
 import { ContentRepository, type ExerciseType } from './repository.js';
 import type { ContentStatus } from './workflow.js';
 import { silentListening, type SilentListening } from '../lessonaudio/publish-guard.js';
@@ -24,10 +27,13 @@ export interface LessonDetail {
   skillTitle: string;
   unitTitle: string;
   courseTitle: string;
+  /** per lesson language with a catalogue, how many of its English texts have no translation (lesson-i18n.ts `untranslatedTexts`) */
+  untranslated: Array<{ lang: LessonLang; texts: number }>;
 }
 
 type UpdateResult =
-  | { ok: true; lockVersion: number }
+  /** with what the saved English now lacks in each catalogue, as `LessonDetail.untranslated` */
+  | { ok: true; lockVersion: number; untranslated: LessonDetail['untranslated'] }
   | { ok: false; code: 'NOT_FOUND' | 'NOT_EDITABLE' | 'CONFLICT' }
   | { ok: false; code: 'INVALID'; issues: Array<{ path: string; message: string }> };
 
@@ -101,6 +107,7 @@ interface LessonRow {
   skill_title: string;
   unit_title: string;
   course_title: string;
+  dialect: string | null;
 }
 
 /**
@@ -238,7 +245,7 @@ export class ContentAdminService {
   async getLesson(lessonId: string): Promise<LessonDetail | null> {
     const res = await this.pool.query<LessonRow>(
       `SELECT l.id, l.skill_id, l.position, l.version, l.status, l.title_ku, l.title_en, l.lock_version,
-              s.title_en AS skill_title, u.title_en AS unit_title, c.title_en AS course_title
+              s.title_en AS skill_title, u.title_en AS unit_title, c.title_en AS course_title, c.dialect
          FROM lessons l
          JOIN skills s ON s.id = l.skill_id
          JOIN units u ON u.id = s.unit_id
@@ -265,6 +272,8 @@ export class ContentAdminService {
       skillTitle: row.skill_title,
       unitTitle: row.unit_title,
       courseTitle: row.course_title,
+      // a Soranî course's lessons are not translated, so they never need translating
+      untranslated: varietyOf(row.dialect) === 'kurmanji' ? untranslatedTexts(row.title_en, ex.rows) : [],
     };
   }
 
@@ -295,10 +304,11 @@ export class ContentAdminService {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
-      const updated = await client.query<{ lock_version: number }>(
+      const updated = await client.query<{ lock_version: number; dialect: string | null }>(
         `UPDATE lessons SET title_ku = $2, title_en = $3, lock_version = lock_version + 1
          WHERE id = $1 AND status = 'draft' AND lock_version = $4
-         RETURNING lock_version`,
+         RETURNING lock_version,
+                   (SELECT c.dialect FROM skills s JOIN units u ON u.id = s.unit_id JOIN courses c ON c.id = u.course_id WHERE s.id = lessons.skill_id) AS dialect`,
         [lessonId, input.titleKu, input.titleEn, expectedLock],
       );
       if (updated.rowCount === 0) {
@@ -321,7 +331,8 @@ export class ContentAdminService {
         );
       }
       await client.query('COMMIT');
-      return { ok: true, lockVersion: updated.rows[0]!.lock_version };
+      const { lock_version: lockVersion, dialect } = updated.rows[0]!;
+      return { ok: true, lockVersion, untranslated: varietyOf(dialect) === 'kurmanji' ? untranslatedTexts(input.titleEn, input.exercises) : [] };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw err;

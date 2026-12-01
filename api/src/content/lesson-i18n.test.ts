@@ -11,6 +11,7 @@ import {
   parseLessonCatalogue,
   readLessonCatalogues,
   revealExerciseIn,
+  untranslatedTexts,
   useLessonCatalogues,
   type MissingLessonText,
 } from './lesson-i18n.js';
@@ -175,6 +176,22 @@ describe('titles, notes and words', () => {
     expect(lessonGlossary('de')).toBe(de);
     const english = lessonGlossary('en').words.get(glossaryKey('nan'));
     if (english) expect(de.words.get(glossaryKey('nan'))?.en).toEqual(english.en);
+  });
+});
+
+describe('untranslatedTexts', () => {
+  it('counts, per catalogue, a lesson’s English texts it has no translation for', () => {
+    const exercises = [
+      { type: 'multiple_choice' as const, payload: { ...meaning, options: ['I’m eating the apple.', 'I’m eating cheese.'] } },
+      { type: 'translate' as const, payload: toEnglish },
+    ];
+    expect(untranslatedTexts('Hello', exercises)).toEqual([
+      { lang: 'ar', texts: 1 },
+      { lang: 'de', texts: 1 },
+      // the Turkish one has neither the cheese nor the to-English item's answers
+      { lang: 'tr', texts: 2 },
+    ]);
+    expect(untranslatedTexts('Hello', [{ type: 'translate', payload: toEnglish }]).find((u) => u.lang === 'de')).toBeUndefined();
   });
 });
 
