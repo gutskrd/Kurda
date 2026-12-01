@@ -268,6 +268,9 @@ function drawScene(press: Press, c: BookChapter, lesson: BookLesson, x: number, 
   });
 }
 
+/** How empty a page inside a chapter may be left at most, where the layout has a choice: about half. */
+const HALF_EMPTY = 0.5;
+
 /** How many lines of a beat a scene has room for beside its drawing. */
 const BEAT_LINES = 4;
 
@@ -306,7 +309,9 @@ function lessonStrip(press: Press, c: BookChapter, lesson: BookLesson, follows: 
   return {
     height,
     gap: 12,
-    keep: follows,
+    // a scene goes over with its words, unless that would leave its page more than half empty: then it closes the page
+    hold: follows,
+    holdShare: HALF_EMPTY,
     draw: (y) => {
       const px = side === 'left' ? TEXT.x : TEXT.x + TEXT.w - PANEL.w;
       const tx = side === 'left' ? TEXT.x + PANEL.w + 11 : TEXT.x;
@@ -762,7 +767,8 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
     height: 40,
     gap: 24,
     keep: true,
-    // practice always opens a page, so "the pages before this one" are pages and not half of this one
+    // practice opens a page of its own, so the story ends before it; unless the story leaves its last page more than half
+    // empty (`chapterBlocks`)
     fresh: true,
     section: press.words.say('pencil'),
     anchor: `${c.number}:practice`,
@@ -1067,14 +1073,17 @@ function chapterFiller(press: Press, c: BookChapter): Filler {
 
 /**
  * A lesson's blocks: its scene with its name, its word rows, and its lines (read-aloud and conversation). The scene
- * never ends a page without its first word row, and the last word row holds to the first lines.
+ * never ends a page without its first word row; the words and the lines read with them are one piece that a page turn
+ * never splits, and a conversation's heading and first line go with them.
  */
 export function lessonBlocks(press: Press, c: BookChapter, lesson: BookLesson): { strip: Block; words: Block[]; lines: Block[] } {
   const en = englishColumn(press, lesson);
   const words = wordRows(press, c, lesson, en);
-  const lines = [...pairRows(press, c, lesson.sentences, en), ...(lesson.dialogue ? dialogueRows(press, c, lesson.dialogue, en) : [])];
-  if (words.length > 0 && lines.length > 0) words[words.length - 1]!.hold = true;
-  return { strip: lessonStrip(press, c, lesson, words.length + lines.length > 0), words, lines };
+  const read = pairRows(press, c, lesson.sentences, en);
+  const talk = lesson.dialogue ? dialogueRows(press, c, lesson.dialogue, en) : [];
+  const piece = [...words, ...read];
+  for (const b of talk.length > 0 ? piece : piece.slice(0, -1)) b.keep = true;
+  return { strip: lessonStrip(press, c, lesson, piece.length + talk.length > 0), words, lines: [...read, ...talk] };
 }
 
 /** Where a chapter sends the reader to another page: `months` is the lesson after which a line points to all twelve months. */
@@ -1118,7 +1127,14 @@ export function chapterBlocks(press: Press, c: BookChapter, places: Places, poin
       if (i === Math.min(GRAMMAR_AFTER, p.lessons.length) - 1) blocks.push(...grammarNote(press, c, p));
     });
   }
-  blocks.push(...taleBlocks(press, c), ...practiceBlocks(press, c, places));
+  blocks.push(...taleBlocks(press, c));
+  const practice = practiceBlocks(press, c, places);
+  if (practice.length > 0) {
+    // practice follows the story on its last page when the story leaves that page more than half empty
+    const tail = paginate(blocks, TEXT.room).at(-1);
+    if (tail && tail.used < TEXT.room * (1 - HALF_EMPTY)) practice[0]!.fresh = false;
+    blocks.push(...practice);
+  }
   if (blocks.length > 0) blocks[0]!.gap = 0;
   // the stamp at its full size, unless that would send it to a page of its own when a smaller one would end the chapter here
   const full = endBlock(press, c, places);

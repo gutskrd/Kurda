@@ -5,7 +5,7 @@
  * strands anything:
  * - a `keep` block is never last on a page (a heading stays with what it heads, a picture with its caption);
  * - a list never leaves one line behind: its first two and last two items stay together (`keepList` marks them `hold`).
- *   A hold gives way when keeping it would leave the page more than `HOLD_SHARE` empty;
+ *   A hold gives way when keeping it would leave the page more than `HOLD_SHARE` empty, or its own `holdShare`;
  * - space above a block is dropped at the top of a page;
  * - a `fresh` block always opens a page (a section the reader is sent to by page number).
  *
@@ -22,6 +22,8 @@ export interface FlowItem {
   keep?: boolean;
   /** stays with what follows it as `keep` does, unless that would leave its page more than `HOLD_SHARE` empty */
   hold?: boolean;
+  /** how empty a held block may leave its page before it gives way, where it is not `HOLD_SHARE` */
+  holdShare?: number;
   /** always the first thing on a page: the page before it ends where it is */
   fresh?: boolean;
 }
@@ -67,7 +69,7 @@ export function paginate(items: readonly FlowItem[], room: number, firstRoom = r
         // a held block goes over too, with the kept ones before it, while the page it leaves is still full enough
         let next = cut - 1;
         while (next - 1 > start && items[next - 1]!.keep) next -= 1;
-        if (used(start, next) < cap * (1 - HOLD_SHARE)) break;
+        if (used(start, next) < cap * (1 - (items[cut - 1]!.holdShare ?? HOLD_SHARE))) break;
         cut = next;
       }
       // a page that would be left holding only kept blocks keeps them all, and breaks where it must

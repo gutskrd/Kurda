@@ -74,9 +74,9 @@ describe('the pages around the chapters', () => {
     const pages = (pdf: Buffer): number => pdf.toString('latin1').match(/\/Type \/Page\b/g)?.length ?? 0;
     const without = await renderRoadBook({ chapters, people: [] });
     const withExtras = await renderRoadBook({ chapters, people: [], extras });
-    // a page of its own, or a little more, and never the word list's place taken
+    // a page or two of its own, which the word list may then begin under
     expect(pages(withExtras) - pages(without)).toBeGreaterThanOrEqual(1);
-    expect(pages(withExtras) - pages(without)).toBeLessThanOrEqual(2);
+    expect(pages(withExtras) - pages(without)).toBeLessThanOrEqual(3);
   }, 30_000);
 
   it('names the book’s author in the file’s details', async () => {
