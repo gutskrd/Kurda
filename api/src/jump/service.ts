@@ -2,6 +2,7 @@ import type pg from 'pg';
 import { PATH_JUMP, jumpMistakesAllowed, jumpPlan } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { CourseMapService } from '../coursemap/service.js';
+import { learnerLang, lessonLangColumns } from '../content/lesson-i18n.js';
 import { PracticeService, type PracticeSessionView } from '../practice/service.js';
 import { localDate, safeTimeZone } from '../streaks/streak-logic.js';
 import { pickJumpItems } from './pick.js';
@@ -22,6 +23,8 @@ export interface JumpTest extends PracticeSessionView {
 
 interface TodayRow {
   timezone: string;
+  lesson_locale: string | null;
+  app_locale: string | null;
   session_id: string | null;
   created_at: Date | null;
   completed_at: Date | null;
@@ -66,7 +69,7 @@ export class PathJumpService {
 
     // this learner's tests at this unit lately, with their time zone to say which were today
     const lately = await this.pool.query<TodayRow>(
-      `SELECT u.timezone, j.session_id, j.created_at, s.completed_at
+      `SELECT u.timezone, ${lessonLangColumns('u')}, j.session_id, j.created_at, s.completed_at
        FROM users u
        LEFT JOIN path_jumps j ON j.user_id = u.id AND j.unit_id = $2 AND j.created_at > now() - interval '2 days'
        LEFT JOIN practice_sessions s ON s.id = j.session_id
@@ -102,7 +105,8 @@ export class PathJumpService {
     const bySkill: string[][] = plan.skipped.map(() => []);
     for (const row of exercises.rows) bySkill[skillOf.get(row.lesson_id)!]!.push(row.id);
     const ids = pickJumpItems(bySkill, PATH_JUMP.questions);
-    const session = ids.length > 0 ? await this.practice.begin(userId, ids, { courseId, unitId, position: plan.position }) : null;
+    const lang = learnerLang(lately.rows[0]);
+    const session = ids.length > 0 ? await this.practice.begin(userId, ids, { courseId, unitId, position: plan.position }, lang) : null;
     if (!session) throw new AppError('JUMP_EMPTY', 409, 'there is nothing to test in the units this skips');
     return {
       ...session,

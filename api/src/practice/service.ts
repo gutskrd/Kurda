@@ -209,8 +209,9 @@ export class PracticeService {
   }
 
   /** A session over these exercises in this order, or null when none exists any more; a jump-ahead test is marked in the same statement. */
-  async begin(userId: string, ids: string[], jump?: JumpTarget): Promise<PracticeSession | null> {
-    const [exercises, lang] = await Promise.all([this.loadExercises(ids), learnerLangOf(this.pool, userId)]);
+  async begin(userId: string, ids: string[], jump?: JumpTarget, known?: LessonLang): Promise<PracticeSession | null> {
+    // a caller that has read the learner already passes their lesson language, saving a statement
+    const [exercises, lang] = await Promise.all([this.loadExercises(ids), known ?? learnerLangOf(this.pool, userId)]);
     if (exercises.length === 0) return null;
     const items = [userId, exercises.map((e) => e.id), exercises.length, lang];
     const created = jump
@@ -393,7 +394,6 @@ export class PracticeService {
    */
   async hub(userId: string): Promise<PracticeHub> {
     const now = new Date();
-    const lang = await learnerLangOf(this.pool, userId);
     const res = await this.pool.query<{
       due: number;
       available: number;
@@ -402,6 +402,8 @@ export class PracticeService {
       speak: boolean;
       words: boolean;
       skip_speaking: boolean | null;
+      lesson_locale: string | null;
+      app_locale: string | null;
       units: Array<{ unitId: string; title: string; number: number; dialect: string | null }>;
     }>(
       `WITH ${FINISHED_LESSONS}, ${MISSED},
@@ -440,6 +442,8 @@ export class PracticeService {
               EXISTS (SELECT 1 FROM met WHERE type = ANY($5::text[])) AS speak,
               EXISTS (SELECT 1 FROM met WHERE type = ANY($6::text[])) AS words,
               (SELECT skip_speaking FROM users WHERE id = $1) AS skip_speaking,
+              (SELECT lesson_locale FROM users WHERE id = $1) AS lesson_locale,
+              (SELECT locale FROM users WHERE id = $1) AS app_locale,
               COALESCE((
                 SELECT json_agg(json_build_object('unitId', c.id, 'title', c.title_en, 'number', n.number,
                                                   'dialect', (SELECT dialect FROM courses WHERE id = c.course_id)) ORDER BY c.at DESC)
@@ -449,6 +453,7 @@ export class PracticeService {
       [userId, mistakesSince(now), now, PRACTICE_MODE_TYPES.listen, PRACTICE_MODE_TYPES.speak, PRACTICE_MODE_TYPES.words],
     );
     const row = res.rows[0]!;
+    const lang = learnerLang(row);
     return {
       due: row.due,
       available: row.available,
