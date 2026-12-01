@@ -43,7 +43,7 @@ describe('a person’s avatar', () => {
     expect(src()).toBe(DEER);
     fireEvent.error(img()!);
     expect(img()).toBeNull();
-    expect(screen.getByRole('img', { name: 'Rojda avatar' }).querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Rojda’s avatar' }).querySelector('svg')).not.toBeNull();
   });
 
   it('is your own as others see it once the account is read, your photo until then', () => {

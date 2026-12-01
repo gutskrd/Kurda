@@ -357,7 +357,7 @@ describe('Pêşbaziya Nivîsandinê', () => {
 
     expect(await screen.findByText('Perfect run!')).toBeInTheDocument();
     const figures = document.querySelector('.race-figures')!;
-    expect([...figures.querySelectorAll('.race-figure-label')].map((l) => l.textContent)).toEqual(['WPM', 'Accuracy', 'Time']);
+    expect([...figures.querySelectorAll('.race-figure-label')].map((l) => l.textContent)).toEqual(['Words a minute', 'Accuracy', 'Time']);
     expect(figures).not.toHaveTextContent('XP');
     expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeInTheDocument();
     expect(screen.queryByText(/\+\s*\d+/)).toBeNull();
@@ -440,7 +440,7 @@ describe('Pêşbaziya Nivîsandinê', () => {
 
     await user.click(screen.getByRole('button', { name: /start race/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no texts of this length in this variety yet/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no texts of this length here yet/i);
   });
 
   it('keeps “Give up” busy until the answer comes, so it cannot finish twice', async () => {

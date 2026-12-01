@@ -43,7 +43,7 @@ describe('Friends', () => {
     expect(screen.getByRole('link', { name: 'Trouver des gens' })).toHaveAttribute('href', '/app/search');
     expect(screen.getByRole('heading', { name: 'Tes amis' })).toBeInTheDocument();
     // What ends a friendship is behind the row’s ⋯, named for the person too.
-    await userEvent.click(screen.getByRole('button', { name: 'En savoir plus sur zana' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plus d’options pour zana' }));
     expect(screen.getByTitle('Retirer zana de tes amis')).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Bloquer' })).toBeInTheDocument();
   });

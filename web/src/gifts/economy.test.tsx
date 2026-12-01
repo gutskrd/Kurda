@@ -133,8 +133,8 @@ describe('the gift spending limit in settings', () => {
     expect(await screen.findByText('No limit')).toBeInTheDocument();
     expect(screen.getByText('Spent on gifts in the last 30 days: 300 Zêr.')).toBeInTheDocument();
     // nothing is chosen for them
-    expect(screen.getByLabelText('Most Zêr')).toHaveValue(null);
-    await userEvent.type(screen.getByLabelText('Most Zêr'), '2000');
+    expect(screen.getByLabelText('How much Zêr')).toHaveValue(null);
+    await userEvent.type(screen.getByLabelText('How much Zêr'), '2000');
     await userEvent.selectOptions(screen.getByLabelText('Period'), 'week');
     expect(screen.getByText('≈ €20')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save limit' }));
@@ -148,7 +148,7 @@ describe('the gift spending limit in settings', () => {
     const set = { limit: { period: 'day', zer: 500 }, pending: null, spent: 0, left: 500, minor: false };
     stubLimit(set, { ...set, pending: { limit: { period: 'day', zer: 5_000 }, from }, delayed: true });
     renderApp(<GiftLimitSetting />);
-    const amount = await screen.findByLabelText('Most Zêr');
+    const amount = await screen.findByLabelText('How much Zêr');
     await userEvent.clear(amount);
     await userEvent.type(amount, '5000');
     await userEvent.click(screen.getByRole('button', { name: 'Save limit' }));
@@ -159,7 +159,7 @@ describe('the gift spending limit in settings', () => {
   it('refuses an amount outside what can be set, before asking the server', async () => {
     const calls = stubLimit(none);
     renderApp(<GiftLimitSetting />);
-    await userEvent.type(await screen.findByLabelText('Most Zêr'), '50');
+    await userEvent.type(await screen.findByLabelText('How much Zêr'), '50');
     await userEvent.click(screen.getByRole('button', { name: 'Save limit' }));
     expect(await screen.findByText('Choose between 100 and 1,000,000 Zêr.')).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0);

@@ -448,7 +448,7 @@ describe('requests to come back, and who is banned', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Unban delal' }));
     const ask = within(screen.getByRole('alertdialog', { name: 'Unban delal?' }));
-    expect(ask.getByText('delal won’t be added back, but an admin can add them again.')).toBeInTheDocument();
+    expect(ask.getByText('delal won’t be added back straight away, but an admin can add them again.')).toBeInTheDocument();
     await userEvent.click(ask.getByRole('button', { name: 'Cancel' }));
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
 

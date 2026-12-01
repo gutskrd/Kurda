@@ -92,7 +92,7 @@ describe('clearing a group chat', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Chat options' }));
     await press(shown[0]!.buttons, 'Clear chat for me');
     expect(shown[1]!.title).toBe('Clear this chat for you?');
-    expect(shown[1]!.message).toBe('The messages so far disappear from your view only; everyone else still sees them.');
+    expect(shown[1]!.message).toBe('The messages so far disappear for you only. Everyone else still sees them.');
     // The irreversible one is in red, and Cancel is there.
     expect(shown[1]!.buttons.map((b) => [b.text, b.style])).toEqual([
       ['Cancel', 'cancel'],

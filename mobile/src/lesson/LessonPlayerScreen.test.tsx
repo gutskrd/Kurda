@@ -83,7 +83,7 @@ describe('a lesson that cannot reach the server', () => {
     renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={() => undefined} />);
     await answerFirst();
     const stalled = await screen.findByRole('button', { name: 'That didn’t go through — tap to try again' });
-    expect(screen.queryByText('You’re offline — tap to retry')).toBeNull();
+    expect(screen.queryByText('You’re offline — tap to try again')).toBeNull();
 
     fireEvent.click(stalled);
     // The verdict and its way on, not the stalled bar again.
@@ -102,7 +102,7 @@ describe('a lesson that cannot reach the server', () => {
     await answerFirst();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
 
-    // A way on and a way out, rather than "Tallying results…" forever.
+    // A way on and a way out, rather than "Adding it up…" forever.
     expect(await screen.findByText('Your answers are saved, but the results didn’t come through.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

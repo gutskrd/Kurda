@@ -188,7 +188,7 @@ describe('the ceremony', () => {
     expect(ceremonyLine(t, trophy, ceremonyFor(trophy)!)).toBe('You finished #1 last week: top three in Okyanûs, a Pêla week.');
     // In Kurdish too, with the Kurdish name of the league.
     expect(ceremonyLine(tKu, base, ceremonyFor(base)!)).toBe('Hefteya borî tu bûyî #15 û derketî Çem.');
-    expect(ceremonyLine(tCkb, base, ceremonyFor(base)!)).toBe('هەفتەی ڕابردوو #15 بوویت و سەرکەوتیت بۆ چەم.');
+    expect(ceremonyLine(tCkb, base, ceremonyFor(base)!)).toBe('هەفتەی ڕابردوو #15 بوویت و بەرزبوویتەوە بۆ چەم.');
   });
 
   it('falls back to last week’s plain line when the place is not known', () => {

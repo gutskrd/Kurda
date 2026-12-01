@@ -220,8 +220,8 @@ describe('the Shop, by kind', () => {
   it('keeps what the Zêr covers', async () => {
     open(CATALOGUE, { zer: 550 });
     await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Within my Zêr' }));
-    expect(screen.getByRole('checkbox', { name: 'Within my Zêr' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'What I can afford' }));
+    expect(screen.getByRole('checkbox', { name: 'What I can afford' }).getAttribute('aria-checked')).toBe('true');
     // Roj at 600 and Îstîkan at 900 are beyond 550.
     expect(rowNames()).toEqual(['Hevalo', 'Şeva Zozanan', 'Gola Şîn', 'Berbang', 'Mohra Rojê', 'Kurdish Tag', 'Streak freeze']);
   });
@@ -274,7 +274,7 @@ describe('the Shop, by kind', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: /^Gola Şîn,/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Buy' }));
-    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Purchase failed', expect.any(String)));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('The purchase didn’t go through', expect.any(String)));
     expect(screen.queryByTestId('shop-bought')).toBeNull();
     expect(screen.getByRole('button', { name: 'Buy' })).toBeTruthy();
   });

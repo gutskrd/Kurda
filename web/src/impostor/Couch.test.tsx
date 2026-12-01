@@ -187,7 +187,7 @@ describe('the setup', () => {
     serve(offered({ status: 409, body: { code: 'GAME_UNAVAILABLE', message: 'no cards' } }));
     renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });
     await start();
-    expect(await screen.findByRole('alert')).toHaveTextContent('The cards couldn’t be fetched.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The cards couldn’t load.');
     expect(screen.getAllByRole('textbox')[0]).toHaveValue('Azad');
   });
 
@@ -473,7 +473,7 @@ async function twoImpostors(chips: Chip[]): Promise<string[]> {
   await userEvent.click(screen.getByRole('button', { name: 'Add a player' }));
   const boxes = screen.getAllByRole('textbox');
   for (const [i, name] of SIX.entries()) await userEvent.type(boxes[i]!, name);
-  for (const chip of [['Impostors', '2'], ['Times round for clues', '1'], NO_CLUE_CLOCK, ...chips] as Chip[]) {
+  for (const chip of [['Impostors', '2'], ['Rounds of clues', '1'], NO_CLUE_CLOCK, ...chips] as Chip[]) {
     const within_ = Array.isArray(chip) ? within(screen.getByRole('radiogroup', { name: chip[0] })) : screen;
     await userEvent.click(within_.getByRole('radio', { name: Array.isArray(chip) ? chip[1] : chip }));
   }

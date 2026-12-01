@@ -189,7 +189,7 @@ describe('a streak that can be won back', () => {
     api({ streak: ended(offer({ free: true })) });
     await open();
     expect(document.documentElement.dir).toBe('rtl');
-    expect(await screen.findByRole('button', { name: 'بیگەڕێنەوە، لەگەڵ Hevalo+ بەخۆڕاییە' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'بیگەڕێنەرەوە، لەگەڵ Hevalo+ بەخۆڕاییە' })).toBeInTheDocument();
     expect(screen.getByText(/^زنجیرەی .+ ڕۆژەکەت کۆتایی هات\./)).toBeInTheDocument();
   });
 });

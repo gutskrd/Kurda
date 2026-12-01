@@ -31,7 +31,7 @@ describe('ExtraTimeSwitch', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(1);
     const row = screen.getByRole('switch', { name: 'Extra time' });
     expect(row.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(screen.getByText('Twice as long on timed questions. Only you know.'));
+    fireEvent.click(screen.getByText('Twice as long on timed questions. Nobody else is told.'));
     await waitFor(() => expect(apply).toHaveBeenCalled());
     expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ on: true });
   });

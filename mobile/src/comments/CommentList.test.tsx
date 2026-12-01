@@ -158,7 +158,7 @@ describe('a comment’s replies', () => {
     [5_600_000, '5.6M', '5,600,000'],
   ])('offers %i replies as %s, and says how many in full', (n, shown, whole) => {
     show({ top: [comment({ replyCount: n })], replies: {} });
-    expect(screen.getByText(`View ${shown} replies`)).toBeTruthy();
-    expect(screen.getByRole('button', { name: `View ${whole} replies` })).toBeTruthy();
+    expect(screen.getByText(`Show ${shown} replies`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: `Show ${whole} replies` })).toBeTruthy();
   });
 });

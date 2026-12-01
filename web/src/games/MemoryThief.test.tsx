@@ -140,7 +140,7 @@ describe('Dizê Bîrê', () => {
     // never a figure of it, not even a zero, and no word on answers that paid nothing for being repeated
     expect(screen.queryByText(/\+\s*\d+ XP/)).toBeNull();
     expect(screen.queryByText(/\d+ XP/)).toBeNull();
-    expect(screen.queryByText('Answered right lately, so no XP this time')).toBeNull();
+    expect(screen.queryByText('You answered these right recently, so no XP this time')).toBeNull();
   });
 
   it('says what would make the day count when a round fell short, without a word on earning XP', async () => {

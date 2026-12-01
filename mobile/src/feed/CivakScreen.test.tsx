@@ -125,7 +125,7 @@ describe('Home', () => {
   it('greets a new reader with two next steps: find people, or write something', async () => {
     open({ items: [] });
     expect(await screen.findByText('Welcome to Hevalo')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Find people to follow' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Find people to learn with' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
     fireEvent.click(screen.getByRole('button', { name: 'Write your first post' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Compose');

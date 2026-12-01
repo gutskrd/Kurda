@@ -258,7 +258,7 @@ describe('RhymeMatchScreen', () => {
       });
       renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
       fireEvent.change(await screen.findByLabelText('Your rhyme'), { target: { value: 'malan' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
       expect(await screen.findByText('Not accepted — try another.')).toBeTruthy();
       cleanup();
 

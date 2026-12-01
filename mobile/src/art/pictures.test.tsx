@@ -260,7 +260,7 @@ describe('an event banner', () => {
     expect(container.querySelectorAll('svg')).toHaveLength(1);
     expect(container.querySelector('svg path')?.getAttribute('fill')).toBe('#FFFFFF');
     expect(screen.getByText('Newroz').getAttribute('style')).toContain('color: rgb(255, 255, 255)');
-    expect(screen.getByText('Quests & rewards — tap to play')).toBeTruthy();
+    expect(screen.getByText('Quests and rewards — tap to play')).toBeTruthy();
   });
 
   it('shows a picture for an event whose theme has no pack of its own', async () => {

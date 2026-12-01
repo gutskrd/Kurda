@@ -265,7 +265,7 @@ describe('the setup', () => {
     testAuth.client = fakeClient(offered(fail({ status: 409, code: 'GAME_UNAVAILABLE' })));
     renderWithProviders(<CouchGame onLeave={() => undefined} />);
     await start();
-    expect(await screen.findByText('The cards couldn’t be fetched. Check your connection and try again.')).toBeTruthy();
+    expect(await screen.findByText('The cards couldn’t load. Check your connection and try again.')).toBeTruthy();
     expect(screen.queryByText(/Pass the phone/)).toBeNull();
   });
 });
@@ -575,7 +575,7 @@ async function twoImpostors(chips: Array<[group: string, chip: string | RegExp]>
   for (const [i, name] of SIX.entries()) fireEvent.change(screen.getByLabelText(`Player ${i + 1}`), { target: { value: name } });
   choose('Impostors', '2');
   openRules();
-  for (const [group, chip] of [['Times round for clues', '1'], ...NO_CLOCKS, ...chips] as Array<[string, string | RegExp]>) choose(group, chip);
+  for (const [group, chip] of [['Rounds of clues', '1'], ...NO_CLOCKS, ...chips] as Array<[string, string | RegExp]>) choose(group, chip);
   press('Deal the cards');
   const cards: string[] = [];
   for (const name of SIX) cards.push(await readCard(name));
@@ -665,7 +665,7 @@ describe('the evening', () => {
     renderWithProviders(<CouchGame onLeave={() => undefined} />);
     await screen.findByRole('button', { name: 'Deal the cards' });
     // Both varieties are offered, and the categories shown are the Soranî ones.
-    expect(within(screen.getByRole('radiogroup', { name: 'Variety' })).getAllByRole('radio')).toHaveLength(2);
+    expect(within(screen.getByRole('radiogroup', { name: 'Dialect' })).getAllByRole('radio')).toHaveLength(2);
     const categories = within(screen.getByRole('radiogroup', { name: 'Category' }));
     expect(categories.getByRole('radio', { name: /ئاژەڵ/ })).toBeTruthy();
     expect(categories.queryByRole('radio', { name: /heywan/ })).toBeNull();

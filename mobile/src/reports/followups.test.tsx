@@ -155,7 +155,7 @@ describe('an account that isn’t available', () => {
   it('is said the same way when messaging, inviting or adding to a group meets it', () => {
     expect(describeError(refusal('ACCOUNT_UNAVAILABLE', 403), t)).toBe('This account isn’t available.');
     expect(describeError(refusal('CANNOT_JOIN_YET', 409), t)).toBe('This person can’t join groups right now.');
-    expect(describeError({ kind: 'server', status: 503, code: 'EXPORT_NOT_AVAILABLE', message: 'x' }, t)).toBe('Copies can’t be made right now. Please try again later.');
+    expect(describeError({ kind: 'server', status: 503, code: 'EXPORT_NOT_AVAILABLE', message: 'x' }, t)).toBe('We can’t make a copy of your data right now. Please try again later.');
   });
 
   it('shows its profile calmly', async () => {

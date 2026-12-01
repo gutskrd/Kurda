@@ -283,7 +283,7 @@ describe('the composer', () => {
     expect(screen.getByText('Post what you made. Quoting someone? Add the source.')).toBeInTheDocument();
     await userEvent.type(box(), '“Ez im, ez im, ez im Kurd.”');
     await userEvent.click(screen.getByRole('button', { name: 'Add a source or credit' }));
-    await userEvent.type(screen.getByLabelText('Source / credit'), 'Cegerxwîn');
+    await userEvent.type(screen.getByLabelText('Source or credit'), 'Cegerxwîn');
     await userEvent.click(postButton());
     await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
     expect(sent('POST', '/library/posts')[0]!.body).toMatchObject({ sourceCredit: 'Cegerxwîn' });

@@ -159,7 +159,7 @@ describe('the gift spending limit page', () => {
     renderWithProviders(<GiftLimitPage />);
     expect(await screen.findByText('No limit')).toBeTruthy();
     expect(screen.getByTestId('gift-limit-save').getAttribute('aria-disabled')).toBe('true');
-    fireEvent.change(screen.getByLabelText('Most Zêr'), { target: { value: '2000' } });
+    fireEvent.change(screen.getByLabelText('How much Zêr'), { target: { value: '2000' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Per week (7 days)' }));
     expect(screen.getByText('≈ €20')).toBeTruthy();
     fireEvent.click(screen.getByTestId('gift-limit-save'));
@@ -175,7 +175,7 @@ describe('the gift spending limit page', () => {
       'PUT /me/gift-limit': ok({ ...set, pending: { limit: { period: 'day', zer: 5_000 }, from: '2030-01-02T10:00:00.000Z' }, delayed: true }),
     });
     renderWithProviders(<GiftLimitPage />);
-    fireEvent.change(await screen.findByLabelText('Most Zêr'), { target: { value: '5000' } });
+    fireEvent.change(await screen.findByLabelText('How much Zêr'), { target: { value: '5000' } });
     fireEvent.click(screen.getByTestId('gift-limit-save'));
     expect(await screen.findByText(/A higher limit, or none, takes 24 hours, so this applies from/)).toBeTruthy();
     expect(screen.getByTestId('gift-limit-pending').textContent).toMatch(/Your new limit, 5,000 Zêr a day, applies from/);

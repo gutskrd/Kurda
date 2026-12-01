@@ -77,7 +77,7 @@ describe('Ez kî me?, the start', () => {
     expect(phone).toHaveClass('is-main');
     expect(friends).toHaveClass('is-quiet');
     // the invite form for this game: its difficulty, and the longest it may run
-    const longest = await within(friends).findByRole('radiogroup', { name: 'Longest game' });
+    const longest = await within(friends).findByRole('radiogroup', { name: 'Time limit' });
     expect(within(longest).getAllByRole('radio').map((r) => r.parentElement?.textContent)).toEqual(['5 min', '10 min', '15 min']);
     expect(within(longest).getByRole('radio', { name: '10 min' })).toBeChecked();
     expect(within(friends).getByRole('button', { name: 'Create game' })).toBeInTheDocument();
@@ -133,7 +133,7 @@ describe('Ez kî me?, the start', () => {
   it('is not offered without enough reviewed words and questions, and makes no promise', async () => {
     serve({ ...onePhone(false), ...online(false) });
     renderPlay(<WhoAmI />, { route: '/app/games/who-am-i' });
-    expect(await screen.findByText('Ez kî me? needs more reviewed words and questions before it can be played in this Kurdish.')).toBeInTheDocument();
+    expect(await screen.findByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeInTheDocument();
     expect(screen.queryByText(/soon/i)).toBeNull();
     expect(screen.queryByRole('region', { name: 'On this phone' })).toBeNull();
   });
@@ -314,7 +314,7 @@ describe('Ez kî me?, the table online, on my turn', () => {
     // the table: my friends' cards to read, my own a question mark
     expect(within(screen.getByRole('list', { name: 'The table' })).getAllByRole('listitem')).toHaveLength(3);
     expect(seatOf('You')).toHaveAttribute('aria-current', 'true');
-    expect(seatOf('You')).toHaveTextContent('On turn');
+    expect(seatOf('You')).toHaveTextContent('Turn now');
     expect(within(seatOf('Rojda')).getByText('çûk')).toHaveAttribute('lang', 'ku');
     expect(seatOf('Rojda')).toHaveTextContent('bird');
     expect(seatOf('Rojda')).toHaveTextContent('Points: 0');

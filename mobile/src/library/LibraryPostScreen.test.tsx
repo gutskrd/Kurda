@@ -227,7 +227,7 @@ describe('a comment’s author', () => {
     expect(name.textContent).toBe('azad');
     // Their own picture beside the name, not a monogram. The picture is hidden from screen readers, which get the
     // name; react-native-web draws it as a box and then the browser's image inside, both under that name.
-    const photos = screen.getAllByRole('img', { name: 'azad avatar', hidden: true });
+    const photos = screen.getAllByRole('img', { name: 'azad’s avatar', hidden: true });
     expect(photos.map((p) => p.textContent)).toEqual(photos.map(() => ''));
     expect(photos.some((p) => p.getAttribute('src') === azad.avatarUrl)).toBe(true);
     expect(screen.queryByText('U-')).toBeNull();
@@ -273,7 +273,7 @@ describe('posting a comment', () => {
     type('Ev dê neçe');
     send();
     await waitFor(() => expect(alert).toHaveBeenCalled());
-    expect(shownAlert().title).toBe('Couldn’t comment');
+    expect(shownAlert().title).toBe('Couldn’t post your comment');
     expect(screen.queryByText('Ev dê neçe', { ignore: 'textarea' })).toBeNull();
     expect(screen.getByText('3 comments')).toBeTruthy();
     expect((screen.getByPlaceholderText('Add a comment…') as HTMLTextAreaElement).value).toBe('Ev dê neçe');
@@ -306,10 +306,10 @@ describe('replies', () => {
     const { client } = open({ [REPLIES]: ok({ comments: [comment('r1', { parentCommentId: 'c1', depth: 1, body: 'first reply' }), comment('r2', { parentCommentId: 'c1', depth: 1, body: 'second reply' })] }) }, [
       comment('c1', { replyCount: 2 }),
     ]);
-    fireEvent.click(await screen.findByRole('button', { name: 'View 2 replies' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Show 2 replies' }));
     expect(await screen.findByText('first reply')).toBeTruthy();
     expect(screen.getByText('second reply')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'View 2 replies' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show 2 replies' })).toBeNull();
     expect(client.calls.filter((c) => c.path === '/library/comments/c1/replies?limit=50')).toHaveLength(1);
   });
 

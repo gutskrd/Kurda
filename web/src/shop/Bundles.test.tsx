@@ -130,7 +130,7 @@ describe('bundles in the shop', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'See what’s inside Çayxane' }));
     const sheet = await screen.findByRole('dialog', { name: 'Çayxane' });
     expect(within(sheet).getByText('Kilim band')).toBeInTheDocument();
-    expect(within(sheet).getByText('350 Zêr alone')).toBeInTheDocument();
+    expect(within(sheet).getByText('350 Zêr on its own')).toBeInTheDocument();
     expect(within(sheet).getByText('5 × Çay')).toBeInTheDocument();
     expect(within(sheet).getByText(/Every purchase is final/)).toBeInTheDocument();
     // rarity from the ladder: the 350 frame and the 150 tag are fine, the 200 background and the 250 icon rare

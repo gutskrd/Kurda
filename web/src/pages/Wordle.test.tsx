@@ -170,7 +170,7 @@ describe('Wordle', () => {
       }),
     );
     renderApp(<Wordle />, ['/app/games/peyvok']);
-    expect(await screen.findByText(/no puzzles available/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no puzzles at this difficulty/i)).toBeInTheDocument();
   });
 });
 

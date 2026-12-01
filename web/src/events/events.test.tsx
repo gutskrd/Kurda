@@ -65,7 +65,7 @@ describe('the events page', () => {
     const day = new Date(newroz.endsAt).toLocaleDateString('en', { day: 'numeric', month: 'long' });
     expect(within(event).getByText(`Ends ${day}`)).toBeInTheDocument();
     const rows = within(event).getAllByRole('listitem');
-    expect(rows.map((r) => r.querySelector('.event-quest-title')?.textContent)).toEqual(['Light the fire', 'Finish story games', 'Complete lessons']);
+    expect(rows.map((r) => r.querySelector('.event-quest-title')?.textContent)).toEqual(['Light the fire', 'Finish story games', 'Finish lessons']);
     expect(within(rows[0]!).getByRole('button', { name: 'Claim' })).toBeInTheDocument();
     // The amount is read with the currency's name; the coin is a picture only.
     expect(rows[0]).toHaveTextContent(/Reward:.*350.*Zêr/);

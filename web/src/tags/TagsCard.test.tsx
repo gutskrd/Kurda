@@ -174,7 +174,7 @@ describe('TagsCard', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: 'Ethnicity' }));
       await userEvent.type(screen.getByLabelText(/Your Ethnicity/i), '  Kurd  ');
-      await userEvent.click(screen.getByRole('checkbox', { name: /I consent/i }));
+      await userEvent.click(screen.getByRole('checkbox', { name: /I agree to show/i }));
       await userEvent.click(screen.getByRole('button', { name: 'Add' }));
 
       await waitFor(() => expect(s.posts).toHaveLength(1));

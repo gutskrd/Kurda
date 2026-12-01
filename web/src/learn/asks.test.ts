@@ -13,7 +13,7 @@ describe('the headline', () => {
   it('names each ask, and nothing for an item without one', () => {
     const how = { tiles: true, dialect: 'kurmanji' };
     expect(askHeadline(item({ ask: 'meaning' }), t, how)).toBe('What does this mean?');
-    expect(askHeadline(item({ ask: 'choose-kurdish' }), t, how)).toBe('Select the correct translation');
+    expect(askHeadline(item({ ask: 'choose-kurdish' }), t, how)).toBe('Choose the right translation');
     expect(askHeadline(item({ ask: 'picture' }), t, how)).toBe('Which picture is it?');
     expect(askHeadline(item({ ask: 'reply' }), t, how)).toBe('What do you answer?');
     expect(askHeadline(item({ ask: 'missing' }), t, how)).toBe('Fill in the missing word');

@@ -56,7 +56,7 @@ describe('Results', () => {
       }),
     );
     expect(screen.getByText('You 4/5 · Rojda 5/5')).toBeTruthy();
-    expect(screen.getByText('Together 9 of 10')).toBeTruthy();
+    expect(screen.getByText('Together: 9 of 10')).toBeTruthy();
     expect(screen.queryByText(/place/)).toBeNull();
   });
 

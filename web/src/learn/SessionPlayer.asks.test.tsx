@@ -216,7 +216,7 @@ describe('a reply, and the Kurdish for an English line', () => {
         options: ['Ez baş im.', 'Tu baş im.', 'Ez baş me.'],
       },
     ]);
-    expect(await headline()).toHaveTextContent('Select the correct translation');
+    expect(await headline()).toHaveTextContent('Choose the right translation');
     expect(line()).toHaveTextContent(/^I am well\.$/);
     expect(line()).toHaveClass('is-english');
     // marked as the lesson language, English when the server names none

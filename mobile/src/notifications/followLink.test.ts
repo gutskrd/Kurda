@@ -152,7 +152,7 @@ describe('a group’s news, in the reader’s language', () => {
     expect(news({ kind: 'group_removed' })).toEqual(removed);
     // A line written while groups could still be open reads the same now that none is.
     expect(news({ kind: 'group_removed', privacy: 'open' })).toEqual(removed);
-    expect(news({ kind: 'group_banned', duration: '7d', reason: 'Spam' }).body).toBe('Du wurdest für eine Woche aus Newroz gesperrt. Grund: Spam. Du kannst um Rückkehr bitten.');
+    expect(news({ kind: 'group_banned', duration: '7d', reason: 'Spam' }).body).toBe('Du wurdest für eine Woche in Newroz gesperrt. Grund: Spam. Du kannst um Rückkehr bitten.');
     expect(news({ kind: 'group_request', count: '3' }).body).toBe('3 Personen möchten zurück in Newroz.');
     expect(news({ kind: 'group_request_approved', rejoined: 'true' }).body).toBe('Du bist wieder in Newroz.');
     // Let back but not put back in: nobody comes into a group by themselves.

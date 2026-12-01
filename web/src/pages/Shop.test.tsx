@@ -296,7 +296,7 @@ describe('Shop', () => {
     expect(screen.getByRole('tab', { name: /Icons/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByLabelText('Search the shop')).toHaveValue('tea');
     expect(screen.getByLabelText('Sort')).toHaveValue('price-desc');
-    expect(screen.getByRole('checkbox', { name: 'Within my balance' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'What I can afford' })).toBeChecked();
 
     // And what is chosen goes back into it.
     await userEvent.click(screen.getByRole('tab', { name: /Tags/ }));
@@ -326,7 +326,7 @@ describe('Shop', () => {
     renderApp(<Shop />, ['/app/shop']);
     await screen.findByText('Sunset');
 
-    await userEvent.click(screen.getByLabelText('Within my balance'));
+    await userEvent.click(screen.getByLabelText('What I can afford'));
 
     expect(screen.getByText('Sunset')).toBeInTheDocument(); // 500, held 1000.
     expect(screen.queryByText('Pricey')).not.toBeInTheDocument(); // 5000
@@ -349,7 +349,7 @@ describe('Shop', () => {
     renderApp(<Shop />, ['/app/shop']);
     await screen.findByText('Sunset');
 
-    await userEvent.click(screen.getByLabelText('Within my balance'));
+    await userEvent.click(screen.getByLabelText('What I can afford'));
 
     const pricey = screen.getByText('Pricey').closest('figure')!;
     expect(within(pricey).getByText('Owned')).toBeInTheDocument();

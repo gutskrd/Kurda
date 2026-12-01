@@ -97,7 +97,7 @@ describe('MyReportsScreen', () => {
     expect(screen.getByText('Waiting for review')).toBeTruthy();
     // A player is never named in your reports.
     expect(screen.getByText('A player in a game')).toBeTruthy();
-    expect(screen.queryByText('Ask for a second look')).toBeNull();
+    expect(screen.queryByText('Ask for another look')).toBeNull();
   });
 
   it('asks for a second look at a “doesn’t break our rules” answer, by its case, once', async () => {
@@ -107,7 +107,7 @@ describe('MyReportsScreen', () => {
     });
     testAuth.client = client;
     renderWithProviders(<MyReportsScreen onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ask for a second look' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask for another look' }));
     fireEvent.change(screen.getByLabelText('Tell us why you think we got it wrong'), { target: { value: 'It keeps happening.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(screen.getByText('Sent. We’ll look at it again and let you know what we decide.')).toBeTruthy());
@@ -260,7 +260,7 @@ describe('SendErrorNotice', () => {
 
   it('has no link for the automatic pause, whose reasons are not on that page', () => {
     renderWithProviders(<SendErrorNotice error={{ kind: 'client', status: 403, code: 'CHAT_MUTED', message: 'x' }} />);
-    expect(screen.getByText('Your messages are paused for a while, because our filter flagged some of your recent ones.')).toBeTruthy();
+    expect(screen.getByText('Your messages are paused for a while, because our automatic check stopped some of your recent ones.')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
   });
 
@@ -410,7 +410,7 @@ describe('SuspensionScreen: a copy of the data and deleting the account', () => 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }));
     expect(alert).toHaveBeenCalledWith(
       'Delete account?',
-      expect.stringMatching(/permanently deleted after 14 days; until then you can keep your account from this screen\. Records of moderation decisions are kept/),
+      expect.stringMatching(/deleted for good after 14 days\. Until then, you can keep your account from this screen\. We keep records of moderation decisions/),
       expect.any(Array),
     );
     // Asking is not deleting.
@@ -470,7 +470,7 @@ describe('SuspensionScreen: a copy of the data and deleting the account', () => 
     });
     renderWithProviders(<SuspensionScreen details={details} baseUrl="http://api.test" onBack={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Download a copy of my data' }));
-    expect(await screen.findByText('Copies can’t be made right now. Please try again later.')).toBeTruthy();
+    expect(await screen.findByText('We can’t make a copy of your data right now. Please try again later.')).toBeTruthy();
     expect(screen.queryByText('data export is not available right now')).toBeNull();
   });
 
@@ -484,7 +484,7 @@ describe('SuspensionScreen: a copy of the data and deleting the account', () => 
     });
     renderWithProviders(<SuspensionScreen details={details} baseUrl="http://api.test" onBack={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not delete account', 'This page has been open too long. Sign in again to continue.'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Couldn’t delete your account', 'This page has been open too long. Sign in again to continue.'));
   });
 });
 

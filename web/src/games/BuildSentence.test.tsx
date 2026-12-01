@@ -191,7 +191,7 @@ describe('Build a Sentence', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'See how it went' }));
     expect(await screen.findByText('+2 XP')).toBeInTheDocument();
     expect(screen.getByText('Today counts for your streak.')).toBeInTheDocument();
-    expect(screen.getByText('Answered right lately, so no XP this time')).toBeInTheDocument();
+    expect(screen.getByText('You answered these right recently, so no XP this time')).toBeInTheDocument();
     expect(screen.queryByText(/Played alone, a game earns no XP/)).toBeNull();
   });
 

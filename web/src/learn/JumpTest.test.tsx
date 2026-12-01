@@ -107,7 +107,7 @@ describe('a jump-ahead test', () => {
     serve({ 'POST /courses/c1/jump': jsonResponse(429, { code: 'JUMP_LIMIT', message: 'no more tests at this unit today' }) });
     show();
     expect(await screen.findByRole('heading', { name: 'No more tries today' })).toBeInTheDocument();
-    expect(screen.getByText('Each chapter’s test can be tried 3 times a day. Keep learning, or try again tomorrow.')).toBeInTheDocument();
+    expect(screen.getByText('You can try each chapter’s test 3 times a day. Keep learning, or try again tomorrow.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Keep learning' })).toHaveAttribute('href', '/app/learn/course/c1');
   });

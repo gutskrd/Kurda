@@ -198,7 +198,7 @@ describe('a streak that can be won back', () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
     testAuth.client = routes(ended(offer({ free: true })));
     await open();
-    expect(await screen.findByRole('button', { name: 'بیگەڕێنەوە، لەگەڵ Hevalo+ بەخۆڕاییە' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'بیگەڕێنەرەوە، لەگەڵ Hevalo+ بەخۆڕاییە' })).toBeTruthy();
     const sentence = screen.getByText(/^زنجیرەی .+ ڕۆژەکەت کۆتایی هات\./);
     expect(getComputedStyle(sentence).textAlign).toBe('right');
   });

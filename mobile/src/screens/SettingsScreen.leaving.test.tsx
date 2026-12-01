@@ -84,6 +84,6 @@ describe('Settings → Account: deleting the account', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
     });
-    expect(alert).toHaveBeenLastCalledWith('Could not delete account', 'Can’t reach Hevalo right now. Check your connection and try again.');
+    expect(alert).toHaveBeenLastCalledWith('Couldn’t delete your account', 'Can’t reach Hevalo right now. Check your connection and try again.');
   });
 });

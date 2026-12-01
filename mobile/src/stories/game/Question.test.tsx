@@ -280,7 +280,7 @@ describe('Question', () => {
     testAuth.client = client;
     const apply = vi.fn(() => null);
     renderQuestion(gameView({ isHost: true }), { apply });
-    fireEvent.click(screen.getByRole('button', { name: 'Reveal the answer now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show the answer now' }));
     await waitFor(() => expect(apply).toHaveBeenCalled());
     expect(client.calls[0]?.body).toEqual({ from: { status: 'question', index: 0 } });
   });

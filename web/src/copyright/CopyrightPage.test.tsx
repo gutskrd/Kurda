@@ -203,7 +203,7 @@ describe('counter-notices', () => {
   it('tells somebody signed in that nothing of theirs was removed', async () => {
     serve({ signedIn: true });
     show();
-    expect(await screen.findByText('No copyright notice has led to a removal of anything you posted.')).toBeInTheDocument();
+    expect(await screen.findByText('None of your posts has been removed because of a copyright notice.')).toBeInTheDocument();
   });
 
   it('lists a removal and sends a counter-notice, saying first who will see it', async () => {

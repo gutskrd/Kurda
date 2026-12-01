@@ -135,7 +135,7 @@ describe('changing the password', () => {
     await serve(() => answer);
     open();
     await fill('old-pass-1', 'berbang2026');
-    expect(await within(fieldOf('new-password')).findByText('Password must be at least 8 characters')).toBeTruthy();
+    expect(await within(fieldOf('new-password')).findByText('Use at least 8 characters for your password')).toBeTruthy();
 
     answer = json(400, { code: 'PASSWORD_BREACHED', message: 'this password has appeared in a data breach', details: { reason: 'breached' } });
     // The button was just busy: let it accept presses again before pressing.

@@ -324,7 +324,7 @@ describe('the suspension screen', () => {
     renderApp(<SuspensionScreen details={details} onClose={() => undefined} />);
     const data = within(await screen.findByRole('region', { name: 'Your data' }));
     await userEvent.click(data.getByRole('button', { name: 'Delete my account' }));
-    expect(data.getByText(/permanently deleted after 14 days; until then you can keep your account from this screen\. Records of moderation decisions are kept/)).toBeInTheDocument();
+    expect(data.getByText(/deleted for good after 14 days\. Until then, you can keep your account from this screen\. We keep records of moderation decisions/)).toBeInTheDocument();
     // Cancel takes it back without asking the server anything.
     await userEvent.click(data.getByRole('button', { name: 'Cancel' }));
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
@@ -349,7 +349,7 @@ describe('the suspension screen', () => {
     renderApp(<SuspensionScreen details={details} onClose={() => undefined} />);
     const data = within(await screen.findByRole('region', { name: 'Your data' }));
     await userEvent.click(data.getByRole('button', { name: 'Delete my account' }));
-    expect(data.getByText(/until then you can keep your account from this screen/)).toBeInTheDocument();
+    expect(data.getByText(/Until then, you can keep your account from this screen/)).toBeInTheDocument();
     await userEvent.click(data.getByRole('button', { name: 'Yes, delete my account' }));
     await userEvent.click(await data.findByRole('button', { name: 'Keep my account' }));
     expect(await data.findByText('Your account will stay. Nothing has been deleted.')).toBeInTheDocument();
@@ -386,7 +386,7 @@ describe('the suspension screen', () => {
     renderApp(<SuspensionScreen details={details} onClose={() => undefined} />);
     const data = within(await screen.findByRole('region', { name: 'Your data' }));
     await userEvent.click(await data.findByRole('button', { name: 'Download a copy of my data' }));
-    expect(await data.findByText('Copies can’t be made right now. Please try again later.')).toBeInTheDocument();
+    expect(await data.findByText('We can’t make a copy of your data right now. Please try again later.')).toBeInTheDocument();
     expect(screen.queryByText('data export is not available right now')).not.toBeInTheDocument();
   });
 

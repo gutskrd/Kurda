@@ -19,7 +19,7 @@ describe('the front page', () => {
     expect(within(hero).getByRole('link', { name: 'Start learning, it’s free' })).toHaveAttribute('href', '/register');
     expect(within(hero).getByRole('button', { name: 'Download for iOS' })).toBeInTheDocument();
     expect(within(hero).getByRole('button', { name: 'Download for Android' })).toBeInTheDocument();
-    expect(within(hero).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(within(hero).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
   });
 
   it('says only what is new and real, each pointing at the part of the page that shows it', () => {
@@ -225,7 +225,7 @@ describe('the front page', () => {
     const end = document.getElementById('join')!;
     expect(within(end).getByRole('heading', { level: 2, name: 'Your first Kurdish words are waiting.' })).toBeInTheDocument();
     expect(within(end).getByRole('link', { name: 'Start learning, it’s free' })).toHaveAttribute('href', '/register');
-    expect(within(end).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(within(end).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(within(end).queryByRole('button')).toBeNull();
   });
 });
