@@ -794,6 +794,14 @@ const UNDER_SHORT = 0.75;
 const CLOSE = 30;
 const PAST = 7;
 
+/**
+ * The frames where the index finger stands off the palm: lifting off the stamp, coming back onto it and pinching it to
+ * turn. The reference shows the background between them right down to the frame's foot, so there the palm stops `GAP`
+ * short of the finger, on the grid, rather than reaching onto it, and the hand never reads as one piece tearing open.
+ */
+const APART: ReadonlySet<number> = new Set([2, 3, 4, 5, 6, 7, 8]);
+const GAP = 14;
+
 /** How far along `dir` from `from` the ray first crosses the outline `ring` beyond `after`, or null where it never does. */
 function rayHit(from: Pt, dir: Pt, ring: readonly Pt[], after: number): number | null {
   let best: number | null = null;
@@ -823,10 +831,11 @@ function within([x, y]: Pt, ring: readonly Pt[]): boolean {
 /**
  * The palm in a pose: its near side along the thumb's middle, at the same places in every pose, short of the tip, which
  * curls back toward us, so the thumb hides it; and its far side out from the thumb's edge as far as it reaches, or on
- * into the fingers behind (`fingers`, their whole outline) where it stops just short of them. A place halfway between
- * each two sampled ones lets the far side follow the fingers' curve rather than cut across it.
+ * into the fingers behind (`fingers`, their whole outline) where it stops just short of them; or, where the index finger
+ * stands apart (`apartFrom`, its outline), `GAP` short of that finger. A place halfway between each two sampled ones lets
+ * the far side follow the fingers' curve rather than cut across it.
  */
-function palmIn(thumb: Posed, reach: readonly number[], fingers: readonly Pt[]): Pt[] {
+function palmIn(thumb: Posed, reach: readonly number[], fingers: readonly Pt[], apartFrom: readonly Pt[] | null): Pt[] {
   const us = evenlyAlong(thumb, PALM_SAMPLES, 0, 0);
   const outward = edgeNormals(thumb, us, 1);
   // Only a place that reaches out, or one nearer the thumb's root than any that does, closes on the finger: a place
@@ -837,6 +846,10 @@ function palmIn(thumb: Posed, reach: readonly number[], fingers: readonly Pt[]):
   const farAt = (k: number, u: number, out: Pt, r: number): Pt => {
     const from = sideAt(thumb, u, 1);
     const end = step(from, out, r);
+    if (apartFrom) {
+      const hit = r > 0 ? rayHit(from, out, apartFrom, 0) : null;
+      return hit === null ? end : step(from, out, Math.min(r, Math.max(0, hit - GAP)));
+    }
     // Settled only where it lies at least `PAST` inside the fingers: their outline is drawn as a curve that runs a hair
     // outside its points, so an end just inside the points can still stop short of the edge that is drawn. A place that
     // does not reach is tried just outside the thumb's edge, since under the thumb the hand behind always lies.
@@ -870,12 +883,14 @@ interface Pose {
   darks: Record<DarkName, Pt[]>;
   /** How far the palm beside the thumb reaches (`PALM_TRACK`). */
   palm: readonly number[];
+  /** Whether the index finger stands off the palm (`APART`). */
+  apart: boolean;
 }
 const POSES: readonly Pose[] = ORDER.map((i) => {
   const f = TRACK[i]!;
   const digits = { thumb: thumbIn(f, WIDTHS.thumb[i]!), index: indexIn(f, WIDTHS.index[i]!), reaching: middleIn(f, WIDTHS.reaching[i]!), curled: ringIn(f) };
   const darks = Object.fromEntries(DARK_NAMES.map((name) => [name, pairs(DARKS[name][i]!)])) as Record<DarkName, Pt[]>;
-  return { digits, web: f.web, darks, palm: stroke(PALM_TRACK[i]!) };
+  return { digits, web: f.web, darks, palm: stroke(PALM_TRACK[i]!), apart: APART.has(i) };
 });
 /** The stamp through a turn: its lean from rest, its turn, its middle; it ends where it began but turned over. */
 const CARD_TRACK: readonly (readonly [number, number, number, number])[] = ORDER.map((i, k) => {
@@ -1002,11 +1017,12 @@ function webIn(p: Pose, ds: Record<DigitName, Posed>): { index: number; thumb: n
 
 /**
  * The palm's points the outline of the fingers behind runs through below the frame, and those it passes above the
- * middle finger, where the dark left of the thumb lies. Between the web and there the outline passes under the thumb
- * through the middle finger's root, low enough to stay clear of the index finger's tip.
+ * middle finger, where the dark left of the thumb lies: no higher than the dark's top, so no knob of skin shows between
+ * it and the stamp's foot. Between the web and there the outline passes under the thumb through the middle finger's
+ * root, low enough to stay clear of the index finger's tip.
  */
 const BELOW: readonly Pt[] = [[690, 900], [1060, 940]];
-const LEFT_TOP = held('reaching', [[668, 470], [608, 488]]);
+const LEFT_TOP = held('reaching', [[668, 470], [608, 512]]);
 const CROTCH = held('reaching', [[690, 540]]);
 
 /**
@@ -1120,7 +1136,8 @@ function shapesIn(p: Pose): Record<string, Pt[]> {
   return {
     back,
     curled,
-    palm: palmIn(ds.thumb, p.palm.map(firm), back),
+    // apart, the palm keeps clear of the index finger alone, not of the hand behind it below the frame
+    palm: palmIn(ds.thumb, p.palm.map(firm), back, p.apart ? [...I.a, ...I.cap, ...I.b.slice().reverse()] : null),
     ...Object.fromEntries(DARK_NAMES.map((name) => [`dark-${name}`, p.darks[name]])),
     thumb,
     nail: ride(NAIL, ds),
