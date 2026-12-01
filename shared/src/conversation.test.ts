@@ -8,6 +8,7 @@ import {
   isConversationLineKey,
   learnerPart,
   nextConversationLine,
+  speakerName,
   stageCast,
   stageLines,
 } from './conversation.js';
@@ -85,6 +86,15 @@ describe('who says a conversation', () => {
       ['Azad', null],
       ['Xezo', 'xezo'],
     ]);
+  });
+
+  it('labels a part with its character’s name as the reader’s language writes it, else the name it was stored with', () => {
+    expect(speakerName(conversationSpeaker('hamo'), 'en')).toBe('Hamo');
+    expect(speakerName(conversationSpeaker('hamo'), 'ar')).toBe('حمو');
+    expect(speakerName({ name: 'Rojda', character: 'xezo' }, 'ckb')).toBe('خەزۆ');
+    expect(speakerName({ name: 'Azad', character: null }, 'ar')).toBe('آزاد');
+    expect(speakerName({ name: 'Rojda', character: null }, 'ar')).toBe('Rojda');
+    expect(speakerName(undefined, 'ar')).toBe('');
   });
 
   it('shows each line said by its own part’s character, whoever the recording was saved for', () => {

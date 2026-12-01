@@ -33,6 +33,10 @@ describe('the headline', () => {
     const repeat = item({ type: 'speaking', ask: 'repeat', modelAudioUrl: 'm.mp3', modelAudioVoice: { speaker: 'xezo' } });
     expect(askHeadline(repeat, t, how)).toBe('Repeat after Xezo');
     expect(askHeadline(item({ type: 'speaking', ask: 'repeat', modelAudioUrl: 'm.mp3' }), t, how)).toBe('Say it aloud');
+    // the name as the language the headline is in writes it
+    expect(askHeadline(repeat, t, { ...how, lang: 'ar' })).toBe('Repeat after خيزو');
+    expect(askHeadline(repeat, t, { ...how, lang: 'ckb' })).toBe('Repeat after خەزۆ');
+    expect(askHeadline(repeat, t, { ...how, lang: 'nl' })).toBe('Repeat after Xezo');
   });
 
   it('knows the two asks whose line is English', () => {

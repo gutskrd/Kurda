@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CHARACTER_NAMES,
   MEMORY_ROUND_PASSAGES,
+  characterName,
   dialectDirection,
   insertAtSelection,
   learnGame,
@@ -9,6 +9,7 @@ import {
   memoryStudyLines,
   memoryTextLines,
   typingKeys,
+  writesNamesInScript,
   type GameDialect,
   type MemoryThiefCorrection,
   type MemoryThiefHint,
@@ -268,8 +269,9 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
             return (
               <p key={li} className={`mt-line${speaker ? ' is-spoken' : ''}`}>
                 {speaker && (
-                  <span className="mt-speaker" lang="ku" dir="ltr">
-                    {CHARACTER_NAMES[speaker]}
+                  // the name in Kurmanji's letters, or in the reader's own where Arabic and Soranî write it so
+                  <span className="mt-speaker" lang={writesNamesInScript(locale) ? locale : 'ku'} dir={writesNamesInScript(locale) ? 'rtl' : 'ltr'}>
+                    {characterName(speaker, locale)}
                   </span>
                 )}
                 {pieces.map((p, pi) => ('gap' in p ? gap(p.gap, p.word, `${li}-${pi}`) : <span key={`${li}-${pi}`}>{p.text}</span>))}

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { CONVERSATION_LIMITS, nextConversationLine, type ConversationLine, type ConversationSpeaker } from '@kurda/shared';
+import { CONVERSATION_LIMITS, nextConversationLine, speakerName, writesNamesInScript, type ConversationLine, type ConversationSpeaker } from '@kurda/shared';
 import { ConversationStage } from '../characters/ConversationStage';
 import { Button } from '../components/Button';
 import { PlayIcon } from '../components/icons';
 import { onPlaying, play, position, sounding, stop } from '../lib/sound';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { Ask, Choices, Prompt, verdictOf, type ExerciseProps } from './Exercises';
 import { kurdishText, meaningText } from './map';
 import { SaidWords } from './Bubble';
@@ -110,6 +110,7 @@ const STEP_LABEL = {
 export function Conversation(props: ExerciseProps): React.JSX.Element {
   const { exercise, dialect, feedback } = props;
   const t = useT();
+  const locale = useLocale();
   const speakers = exercise.speakers ?? [];
   const lines = exercise.lines ?? [];
   const audio = exercise.lineAudio ?? NO_AUDIO;
@@ -168,7 +169,9 @@ export function Conversation(props: ExerciseProps): React.JSX.Element {
           const yours = who?.learner === true;
           // At most three speakers with their own tints; anything out of range reads as the first.
           const tint = line.speaker > 0 && line.speaker < CONVERSATION_LIMITS.speakersMax ? line.speaker : 0;
-          const name = yours ? t('lesson.conversation.you') : who?.name;
+          const name = yours ? t('lesson.conversation.you') : speakerName(who, locale);
+          // a character's name is Kurmanji, but Arabic and Soranî write it in their own script
+          const own = yours || writesNamesInScript(locale);
           return (
             <li
               key={i}
@@ -179,8 +182,8 @@ export function Conversation(props: ExerciseProps): React.JSX.Element {
               <div className="lesson-line-bubble">
                 {name && (
                   <span className="lesson-line-name">
-                    {/* The learner's own part is named in their language, a character in Kurdish. */}
-                    <span lang={yours ? undefined : lang} dir={yours ? undefined : dir}>
+                    {/* The learner's own part is named in their language, a character in Kurdish unless the language writes the name itself. */}
+                    <span lang={own ? undefined : lang} dir={own ? undefined : dir}>
                       {name}
                     </span>
                     <span className="sr-only">: </span>

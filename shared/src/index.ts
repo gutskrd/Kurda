@@ -1131,6 +1131,8 @@ export {
 export * from './lipsync/index.js';
 /** Hevalo, Hamo and Xezo: the characters who say a recording, drawn once for web and phone. */
 export * from './characters/index.js';
+/** The road's names as Arabic and Soranî write them, for labels in the reader's language. */
+export * from './names-in-script.js';
 /** "Chrome on Windows": the name a signed-in browser is listed under. */
 export { DEVICE_NAME_MAX, deviceNameFrom } from './device-name.js';
 /** How the wall can be ordered — newest, oldest, most popular, most discussed — and how far back a ranked wall looks. */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  CHARACTER_NAMES,
   HEAR_STAGES,
+  characterName,
   dialectDirection,
   hearItClipPath,
   learnGame,
@@ -58,6 +58,7 @@ const BARS = 11;
 
 function Radio({ item, src, done }: { item: HearItItemView; src: string; done: boolean }): React.JSX.Element {
   const t = useT();
+  const { locale } = useI18n();
   const [plays, setPlays] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -98,7 +99,7 @@ function Radio({ item, src, done }: { item: HearItItemView; src: string; done: b
       <div className="hi-top">
         <span className="hi-grille" aria-hidden />
         <div className="hi-tags">
-          {item.speaker && <span className="hi-tag">{t('games.hear.speaker', { name: CHARACTER_NAMES[item.speaker] })}</span>}
+          {item.speaker && <span className="hi-tag">{t('games.hear.speaker', { name: characterName(item.speaker, locale) })}</span>}
           {item.newVoice && <span className="hi-tag is-new">{t('games.hear.newVoice')}</span>}
         </div>
       </div>

@@ -13,7 +13,6 @@ import {
   BLINK_STEPS,
   BREATH,
   CHARACTER_HABITS,
-  CHARACTER_NAMES,
   HABITS,
   RESTING,
   SWAY,
@@ -21,6 +20,7 @@ import {
   actFor,
   between,
   characterArt,
+  characterName,
   eyeShift,
   glanceTarget,
   keySteps,
@@ -182,7 +182,7 @@ export function SpeakingCharacter({
   style,
 }: SpeakingCharacterProps): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const finger = useGaze();
   const idPrefix = useDrawingIds('sc');
@@ -762,7 +762,7 @@ export function SpeakingCharacter({
     </View>
   );
 
-  const label = t(resting ? 'characters.resting' : 'characters.saidBy', { name: CHARACTER_NAMES[speaker] });
+  const label = t(resting ? 'characters.resting' : 'characters.saidBy', { name: characterName(speaker, locale) });
   // Where the "z"s start: above and beside the head, on the side it faces away from, measured on the head (the bust).
   const inner = 1 - room;
   const eyeX = boxWidth * (room / 2 + (flip ? 1 - layers.eyesAt.x : layers.eyesAt.x) * inner);

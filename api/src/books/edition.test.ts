@@ -71,6 +71,13 @@ describe('the words of an edition', () => {
     for (const spans of LETTER) expect(markedSpans(markedText(spans))).toEqual(spans.map((s) => (s.font ? { text: s.text, font: s.font } : { text: s.text })));
   });
 
+  it('names someone as Arabic and Soranî write the name, and leaves the names in a translation as its translator wrote them', () => {
+    expect([wordingFor('ar').name('Xezo'), wordingFor('ckb').name('Xezo'), wordingFor('tr').name('Xezo'), ENGLISH.name('Xezo')]).toEqual(['خيزو', 'خەزۆ', 'Xezo', 'Xezo']);
+    expect(wordingFor('ar').name('Rojda')).toBe('Rojda');
+    const ar = wordingFor('ar', { book: map({ 'Hamo’s story': 'حكاية حمو', 'Hevalo’s book': 'كتاب Hevalo' }) });
+    expect([ar.say('hamosStory'), ar.say('bookLabel'), ar.say('letterSection')]).toEqual(['حكاية حمو', 'كتاب Hevalo', 'A letter from Hamo']);
+  });
+
   it('is written right to left in Arabic and Soranî only', () => {
     expect(['en', 'de', 'tr', 'ar', 'ckb'].map((l) => wordingFor(l as 'en').dir)).toEqual(['ltr', 'ltr', 'ltr', 'rtl', 'rtl']);
   });
@@ -134,6 +141,17 @@ describe('the outline in another language', () => {
     expect(de!.tale!.paragraphs).toEqual(c.tale!.paragraphs);
     expect(de!.tale!.glossary.map((g) => g.en)).toEqual(c.tale!.glossary.map((g) => `${g.term} auf Deutsch`));
     expect(de!.tale!.questions.map((q) => q.promptEn)).toEqual(c.tale!.questions.map((_, i) => `Frage ${i + 1}?`));
+  });
+
+  it('names a conversation’s speakers as Arabic and Soranî write them, and leaves its Kurmanji as it is', () => {
+    const said = (lang: 'ar' | 'ckb' | 'de'): Array<[string, string]> =>
+      roadBookChapters(sources.plan, sources.docs, sources.stories, [1], wordingFor(lang))[0]!.parts.flatMap((p) => p.lessons.flatMap((l) => (l.dialogue?.lines ?? []).map((d): [string, string] => [d.who, d.text])));
+    const de = said('de');
+    expect(new Set(de.map(([who]) => who))).toEqual(new Set(['Hamo', 'You']));
+    expect(new Set(said('ar').map(([who]) => who))).toEqual(new Set(['حمو', 'You']));
+    expect(new Set(said('ckb').map(([who]) => who))).toEqual(new Set(['حەمۆ', 'You']));
+    for (const lang of ['ar', 'ckb'] as const) expect(said(lang).map(([, text]) => text)).toEqual(de.map(([, text]) => text));
+    expect(de.map(([, text]) => text)).toContain('Hevalo sêvê dixwe.');
   });
 
   it('names the same people in any language, with the plan’s words on them translated where the book has them', () => {

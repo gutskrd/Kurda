@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableScale } from '../theme/MotionParts';
 import { ReachGroup } from '../theme/Pressable';
-import { CHARACTER_NAMES, type DictionaryAudio, type RecordingVoice } from '@kurda/shared';
+import { characterName, type DictionaryAudio, type RecordingVoice } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useAudio } from '../lesson/useAudio';
 import { CHARACTER_SIZE, SpeakingCharacter, knownVoice } from '../characters/SpeakingCharacter';
@@ -142,7 +142,7 @@ export function EntryDetail({ entryId, onBack }: { entryId: string; onBack: () =
 /** One pronunciation: speaker and variety beside its play button; the character says the word as it plays. */
 function Pronunciation({ recording, word }: { recording: DictionaryAudio; word: string }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const audio = useAudio(recording.url);
   const voice = voiceOf(recording);
   if (!audio.supported) return null;
@@ -161,7 +161,7 @@ function Pronunciation({ recording, word }: { recording: DictionaryAudio; word: 
         />
       ) : null}
       <View style={styles.flex}>
-        {voice ? <Text style={[styles.speakerName, { color: colors.textPrimary }]}>{CHARACTER_NAMES[voice.speaker]}</Text> : null}
+        {voice ? <Text style={[styles.speakerName, { color: colors.textPrimary }]}>{characterName(voice.speaker, locale)}</Text> : null}
         <Text style={[styles.dialect, { color: colors.textSecondary }]}>{recording.dialect}</Text>
       </View>
       <PressableScale

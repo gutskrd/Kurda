@@ -29,10 +29,10 @@ interface Props {
  */
 export function WritingExercise({ exercise, text, onChangeText, disabled, dialect, verdict = null }: Props) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const model = useAudio(exercise.ask ? exercise.modelAudioUrl : undefined);
-  const headline = askHeadline(exercise, { dialect });
+  const headline = askHeadline(exercise, { dialect, lang: locale });
   const missing = exercise.ask === 'missing';
   const typed = text.trim();
   const gap: GapState = verdict ?? (typed ? 'filled' : 'empty');

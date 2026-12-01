@@ -8,7 +8,8 @@
  * scene. Shared by the API, the admin and both players.
  */
 import { LESSON_AUDIO_TEXT_MAX, lessonAudioKey } from './lesson-audio.js';
-import { CHARACTER_NAMES } from './characters/types.js';
+import { CHARACTER_NAMES, characterName } from './characters/types.js';
+import { nameIn } from './names-in-script.js';
 import { SPEAKERS, isSpeakerId, type RecordingVoice, type SpeakerId } from './lipsync/speakers.js';
 import { isReactionKey } from './reactions.js';
 import { isRecord } from './sanitize.js';
@@ -48,6 +49,15 @@ export interface ConversationSpeaker {
 /** The part a character plays, called by its name. */
 export function conversationSpeaker(character: SpeakerId): ConversationSpeaker {
   return { name: CHARACTER_NAMES[character], character };
+}
+
+/**
+ * A part's name as a label in `lang`: the character's own, in Arabic and Soranî script where those languages write it
+ * so, else the name it was stored with. The learner's part is named by each app.
+ */
+export function speakerName(speaker: { name?: unknown; character?: unknown } | null | undefined, lang?: string | null): string {
+  if (isSpeakerId(speaker?.character)) return characterName(speaker.character, lang);
+  return typeof speaker?.name === 'string' ? nameIn(speaker.name, lang) : '';
 }
 
 /** The learner's own part, named "you" in Kurmancî here; each app shows it in the learner's language. */

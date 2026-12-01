@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import {
-  CHARACTER_NAMES,
   HEAR_STAGES,
+  characterName,
   hearItClipPath,
   learnGame,
   meaningIn,
@@ -84,7 +84,7 @@ function Bar({ peak, i, playing, awake, color }: { peak: number; i: number; play
 
 function Radio({ item, url, done }: { item: HearItItemView; url: string; done: boolean }): React.JSX.Element {
   const { colors, scheme } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const tone = TONES[scheme][GAME.tone];
   const audio = useAudio(url);
@@ -122,7 +122,7 @@ function Radio({ item, url, done }: { item: HearItItemView; url: string; done: b
             <View key={i} style={[styles.hole, { backgroundColor: colors.textSecondary }]} />
           ))}
         </View>
-        {item.speaker ? <Text style={[styles.tag, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}>{t('games.hear.speaker', { name: CHARACTER_NAMES[item.speaker] })}</Text> : null}
+        {item.speaker ? <Text style={[styles.tag, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}>{t('games.hear.speaker', { name: characterName(item.speaker, locale) })}</Text> : null}
         {item.newVoice ? <Text style={[styles.tag, { backgroundColor: tone.fill, color: tone.ink }]}>{t('games.hear.newVoice')}</Text> : null}
       </View>
       <View style={[styles.dial, { flexDirection: dir.row }]}>

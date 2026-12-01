@@ -36,7 +36,7 @@ interface Props {
  */
 export function TranslateExercise({ exercise, text, onChangeText, disabled, dialect, verdict = null }: Props) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dir = useDirection();
   const bank = exercise.bank && exercise.bank.length > 0 ? exercise.bank : null;
   const [mode, setMode] = useAnswerMode();
@@ -44,7 +44,7 @@ export function TranslateExercise({ exercise, text, onChangeText, disabled, dial
   const [placed, setPlaced] = useState<number[]>([]);
   // Only an `ask` item plays its recording before the answer; others keep their old screen.
   const model = useAudio(exercise.ask ? exercise.modelAudioUrl : undefined);
-  const headline = askHeadline(exercise, { dialect });
+  const headline = askHeadline(exercise, { dialect, lang: locale });
   // a to-English item is answered in the lesson language, whichever it is
   const inMeaning = exercise.ask === 'to-english';
   const reaction = verdict === 'right' ? 'cheer' : verdict === 'wrong' ? 'hmm' : null;

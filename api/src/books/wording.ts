@@ -3,12 +3,13 @@
  * it comes from the edition's language. A course text (a title, a grammar note, a word's or a line's meaning) is the
  * course's own translation (content/lessons/road/i18n/<locale>.json); everything else the book says is its own and comes
  * from the book's catalogue (i18n/book/<locale>.json). Both are keyed by the exact English, and a text neither has is
- * printed in English, so a book whose translation is not finished still prints whole.
+ * printed in English, so a book whose translation is not finished still prints whole. A name the press sets as a label
+ * of its own (a speaker, a person on the people pages) is written as the language writes it: in Arabic and Soranî script.
  *
  * The book's own words are listed here by name (`BOOK_STRINGS`), each with where it prints and how much room it has, so
  * the translators' source list and the check read them from one place. Pure: the catalogues are read elsewhere.
  */
-import { lessonLangDir, type LessonLang } from '@kurda/shared';
+import { lessonLangDir, nameIn, type LessonLang } from '@kurda/shared';
 import type { FontKey, Span } from './sheet.js';
 
 /** One of the book's own texts: its English, where it prints, and for a label or a heading roughly how many characters fit. */
@@ -199,6 +200,8 @@ export interface Wording {
   readonly dir: 'ltr' | 'rtl';
   /** a text of the course's or of the book's own, by its English: its translation, else the English */
   text(en: string): string;
+  /** a name as a label in the language: in Arabic and Soranî in their script, elsewhere as Kurmanji writes it */
+  name(name: string): string;
   /** a word's meaning: as `text`, else the course's word list for its Kurdish form, else the English */
   meaning(ku: string, en: string): string;
   /** one of the book's own texts, its `{names}` filled in */
@@ -230,6 +233,7 @@ export function wordingFor(lang: LessonLang, texts: EditionTexts = {}): Wording 
     lang,
     dir: lessonLangDir(lang),
     text,
+    name: (name) => nameIn(name, lang),
     meaning: (ku, en) => {
       const own = text(en);
       if (own !== en || lang === 'en') return own;
