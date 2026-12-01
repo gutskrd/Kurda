@@ -290,6 +290,22 @@ describe('the turn of the stamp in the hand', () => {
     }
   });
 
+  it('lifts the index finger off the palm as the reference does, open between them right to the frame’s foot', () => {
+    // in the reference's frames 2 to 8 the finger stands off the palm, the background or the dark between them all the way
+    // down, so the hand never reads as one piece tearing open
+    for (let i = 2; i <= 8; i++) {
+      const ms = (i + 1) * 80;
+      const pts = handStampPointsAt(ms);
+      const y = HAND_STAMP_VIEW.h - 2;
+      const dark = (x: number): boolean => Object.keys(pts).some((name) => name.startsWith('dark-') && inside([x, y], pts[name]!));
+      const what = (x: number): 'front' | 'finger' | 'open' =>
+        dark(x) ? 'open' : inside([x, y], pts.palm!) || inside([x, y], pts.thumb!) ? 'front' : inside([x, y], pts.back!) ? 'finger' : 'open';
+      const row = Array.from({ length: 400 }, (_, k) => what(140 + k * 0.4));
+      const opening = row.findIndex((w, k) => w === 'open' && row.slice(0, k).includes('front') && row.slice(k).includes('finger'));
+      expect(opening, `at ${ms} ms`).toBeGreaterThan(-1);
+    }
+  });
+
   // The reference's fastest move, the middle finger letting go of the stamp's edge and curling under it, covers about
   // a hundred frame units in one of its frames; nothing of ours goes faster than that or changes speed in a jolt.
   it('moves every point of every shape smoothly: nothing jumps from one moment to the next', () => {
