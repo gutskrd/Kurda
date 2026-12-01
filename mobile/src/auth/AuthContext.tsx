@@ -58,6 +58,8 @@ export interface SessionUser {
   kind?: 'person' | 'child';
   /** Known to be 18 or over (/me only): not a guest or a child's profile, with a birth month that says so. Absent means no. */
   knownAdult?: boolean;
+  /** When Hevalo+ ends for this account, by its own subscription, its family's plan or the team's gift (/me only). */
+  premiumUntil?: string | null;
   /**
    * A child's parent, whether this phone is the parent's own (a profile switch, which the family PIN gives back), and
    * whether learning reminders are allowed (/me only, for a child).

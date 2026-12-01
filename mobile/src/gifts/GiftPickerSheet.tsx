@@ -43,6 +43,7 @@ import { giftCatalog, newGiftKey, sendGift, type GiftCatalog, type PostTarget, t
 import { countedName } from './quantity';
 import { Loading } from '../theme/Loading';
 import { pressedDim } from '../theme/motion';
+import { useCanBuy } from '../checkout/CheckoutProvider';
 import type { RootNavigation } from '../navigation/rootStack';
 import { display } from '../theme/fonts';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -879,17 +880,18 @@ function StepButton({ glyph, label, disabled, onPress }: { glyph: string; label:
   );
 }
 
-/** "Get Zêr", to the shop where Zêr is sold, for a known adult while it is on sale (`ZER_ON_SALE`). */
-function GetZer({ onLeave }: { onLeave: () => void }): React.JSX.Element {
+/** "Get Zêr", to the shop's Zêr packs, for a known adult while it is on sale (`ZER_ON_SALE`) and their checkout is open. */
+function GetZer({ onLeave }: { onLeave: () => void }): React.JSX.Element | null {
   const { t } = useI18n();
   const navigation = useNavigation<RootNavigation>();
+  if (!useCanBuy('zer')) return null;
   return (
     <ClayButton
       label={t('gift.getZer')}
       variant="outline"
       onPress={() => {
         onLeave();
-        navigation.navigate('Shop');
+        navigation.navigate('Shop', { getZer: true });
       }}
     />
   );

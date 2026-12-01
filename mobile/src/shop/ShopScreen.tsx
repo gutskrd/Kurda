@@ -70,6 +70,10 @@ import { ProfilePreview, canTryOn, lookOf, type PreviewLook } from './ProfilePre
 import { TagPill } from '../profile/TagPill';
 import type { TranslationKey } from '../i18n/translations';
 import { useNarrowPage } from '../theme/pageWidth';
+import { ZerPacks } from '../checkout/ZerPacks';
+import { PlusRow } from '../checkout/PlusRow';
+import { NotEnoughZer } from '../checkout/NotEnoughZer';
+import { useCheckout } from '../checkout/CheckoutProvider';
 
 /** Best-effort unique idempotency key for a purchase attempt. */
 function attemptKey(sku: string): string {
@@ -91,9 +95,10 @@ const GUTTER = layout.gutter;
  * any bundle, can be tried on your own profile from its sheet.
  *
  * Every purchase is final and the item's sheet says so beside Buy; dear items ask once more. Every price has its money
- * value beside it (`ZerValue`), and a Hevalo+ member finds the month's box above the catalogue.
+ * value beside it (`ZerValue`), and a Hevalo+ member finds the month's box above the catalogue. A known adult whose
+ * checkout is open also finds Hevalo+ and the Zêr packs there; `getZer` opens on the packs.
  */
-export function ShopScreen({ onExit, onEarnMore }: { onExit: () => void; onEarnMore: () => void }) {
+export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () => void; onEarnMore: () => void; getZer?: boolean }) {
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -132,6 +137,12 @@ export function ShopScreen({ onExit, onEarnMore }: { onExit: () => void; onEarnM
   const scroller = useRef<ScrollView>(null);
   const scrollY = useRef(0);
   const navigation = useNavigation<RootNavigation>();
+  // The Zêr packs in a sheet of their own, from "Get Zêr" here or elsewhere; a pack that lands sets the purse.
+  const [packsOpen, setPacksOpen] = useState(getZer);
+  const { state: checkout } = useCheckout();
+  useEffect(() => {
+    if (checkout.balance !== null) setBalances({ zer: checkout.balance });
+  }, [checkout.balance]);
 
   const load = useCallback(() => {
     return Promise.all([
@@ -362,6 +373,8 @@ export function ShopScreen({ onExit, onEarnMore }: { onExit: () => void; onEarnM
               }}
             />
             <MembersBox />
+            <PlusRow />
+            <ZerPacks />
             <View style={styles.ownRows}>
               <YourBird home={letters} zer={purse} onZer={learnZer} />
               <YourTree tree={tree} zer={purse} onZer={learnZer} />
@@ -446,6 +459,10 @@ export function ShopScreen({ onExit, onEarnMore }: { onExit: () => void; onEarnM
               onDone={closeItem}
               onBuy={confirmBuy}
               onEarnMore={onEarnMore}
+              onGetZer={() => {
+                closeItem();
+                setPacksOpen(true);
+              }}
               onGift={(it) => {
                 setSelected(null);
                 setGifting(it);
@@ -476,8 +493,16 @@ export function ShopScreen({ onExit, onEarnMore }: { onExit: () => void; onEarnM
               onBuy={() => void buyBundle(openBundle)}
               onTryOn={() => setTrying(Object.assign({}, ...openBundle.parts.map(lookOf)) as PreviewLook)}
               onEarnMore={onEarnMore}
+              onGetZer={() => {
+                setOpenBundle(null);
+                setPacksOpen(true);
+              }}
             />
           ) : null}
+        </BottomSheet>
+
+        <BottomSheet visible={packsOpen} onClose={() => setPacksOpen(false)} title={t('gift.getZer')} testID="zer-packs-sheet">
+          <ZerPacks heading={false} />
         </BottomSheet>
 
         {unwrapped ? <BundleMoment bundle={unwrapped} onWear={() => wearSet(unwrapped)} onClose={() => setUnwrapped(null)} /> : null}
@@ -638,8 +663,7 @@ function ShopCard({ item, balances, onPress }: { item: ShopItem; balances: Balan
         )}
       </View>
       {/* The names are Kurmancî and the meanings English whatever the app language, so they read in their own
-         direction (`free`). No Premium crown, since Premium cannot be had in the app. One line each, so every card is
-         built alike; the item's sheet says it in full. */}
+         direction (`free`). One line each, so every card is built alike; the item's sheet says it in full. */}
       <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
         {item.name}
       </Text>
@@ -675,6 +699,7 @@ function ItemDetail({
   onDone,
   onBuy,
   onEarnMore,
+  onGetZer,
   onGift,
   onTryOn,
 }: {
@@ -686,6 +711,7 @@ function ItemDetail({
   onDone: () => void;
   onBuy: (item: ShopItem) => void;
   onEarnMore: () => void;
+  onGetZer: () => void;
   onGift: (item: ShopItem) => void;
   /** Lays it over your own profile, where it is something worn. */
   onTryOn?: () => void;
@@ -763,12 +789,7 @@ function ItemDetail({
           ) : null}
         </>
       ) : (
-        <View style={styles.insufficient}>
-          <Text style={[styles.insufficientText, { color: colors.textSecondary }]}>
-            {t('shop.notEnough', { currency: ZER })} {t('shop.earnMoreZer')}
-          </Text>
-          <ClayButton label={t('shop.earnZer')} tone="primary" onPress={onEarnMore} />
-        </View>
+        <NotEnoughZer onEarnMore={onEarnMore} onGetZer={onGetZer} />
       )}
     </View>
   );
@@ -843,7 +864,5 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   giftText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  insufficient: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.sm },
-  insufficientText: { textAlign: 'center', fontSize: typography.sizes.text },
   finalNote: { textAlign: 'center', fontSize: typography.sizes.text, lineHeight: 20 },
 });

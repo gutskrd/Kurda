@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
-import { PLUS_ON_SALE, fireLevel, fireSizeToFit, type StreakRepairOffer } from '@kurda/shared';
+import { fireLevel, fireSizeToFit, type StreakRepairOffer } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
+import { plusOfferAllowed } from '../gifts/nudges';
 import { haptic } from '../feedback/haptics';
 import { formatDay, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -34,7 +35,7 @@ export function takeWonBack(streak: Pick<Streak, 'restored'>, today: string): bo
  * be won back.
  */
 export function RepairOffer({ offer, onRestored }: { offer: StreakRepairOffer; onRestored: (streak: Streak) => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -93,7 +94,7 @@ export function RepairOffer({ offer, onRestored }: { offer: StreakRepairOffer; o
         <View style={{ flexDirection: dir.row }}>
           <ClayButton label={t('streak.repair.restoreFree')} variant="outline" busy={busy} onPress={() => void restore()} />
         </View>
-      ) : PLUS_ON_SALE ? (
+      ) : plusOfferAllowed(user) ? (
         <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('streak.repair.plusPitch')}</Text>
       ) : null}
       {problem ? (
