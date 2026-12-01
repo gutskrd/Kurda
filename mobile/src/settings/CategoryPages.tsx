@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { Alert } from 'react-native';
-import { PROVIDER } from '@kurda/shared';
+import { PROVIDER, lessonLangName } from '@kurda/shared';
 import { describeError, isMaintenance } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { birthMonthLabel } from '../auth/birthMonth';
@@ -90,15 +90,17 @@ export function AccountPage(): React.JSX.Element {
   );
 }
 
-/** The language the app is in, how it looks, and the keyboard for Kurdish letters. */
+/** The language the app is in, the one lessons explain Kurmancî in, how it looks, and the keyboard for Kurdish letters. */
 export function DisplayPage(): React.JSX.Element {
   const { t, locale } = useI18n();
+  const { user } = useAuth();
   const { preference } = useTheme();
   const [keyboard] = useKeyboardPrefs();
   const page = usePage();
   return (
     <SettingsSection first>
       <SettingsRow icon="translate" title={t('settings.language')} value={LOCALE_LABEL[locale]} onPress={page('language')} />
+      <SettingsRow icon="book" title={t('lessonLang.title')} value={user?.lessonLang ? lessonLangName(user.lessonLang) : undefined} onPress={page('lessonLanguage')} />
       <SettingsRow icon="palette" title={t('appearance.theme')} value={t(PREFERENCE_LABEL[preference])} onPress={page('theme')} />
       <SettingsRow icon="keyboard" title={t('keyboard.settings.title')} value={t(ACCENT_LABEL[keyboard.accentMode])} onPress={page('keyboard')} />
     </SettingsSection>

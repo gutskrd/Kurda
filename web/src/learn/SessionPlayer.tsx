@@ -22,6 +22,7 @@ import {
   verdictVoice,
   type DeliveredExercise,
   type ExerciseAsk,
+  type LessonLang,
   type ExerciseType,
   type Feedback,
   type LeagueView,
@@ -165,6 +166,9 @@ function verdictShown(exercise: DeliveredExercise, feedback: Feedback): Feedback
 /** Items whose right answer is Kurdish whatever their type, so the verdict marks it so. */
 const KURDISH_ASKS: ReadonlySet<ExerciseAsk | undefined> = new Set<ExerciseAsk | undefined>(['reply', 'missing', 'choose-kurdish', 'to-kurdish']);
 
+/** Items whose right answer is a meaning in the lesson language, typed or chosen. */
+const MEANING_ASKS: ReadonlySet<ExerciseAsk | undefined> = new Set<ExerciseAsk | undefined>(['to-english', 'meaning']);
+
 /**
  * The lesson's bar: it slides to each value with a running light (styles/motion.css) and warms to gold during a run,
  * back to the lesson's red on a miss. The run is named over it (`RunLabel`).
@@ -256,6 +260,7 @@ export function SessionPlayer({
   title,
   dialect,
   grammarMd,
+  grammarLang,
   courseId = null,
   lessonId,
   exitTo,
@@ -277,6 +282,8 @@ export function SessionPlayer({
   dialect?: string | null;
   /** The skill's grammar note, opened from "Tips". */
   grammarMd?: string | null;
+  /** The language the note explains in, the lesson language; absent from an older server. */
+  grammarLang?: LessonLang;
   exitTo: string;
   exitLabel: string;
   onPractise: (exerciseIds: string[]) => void;
@@ -667,6 +674,7 @@ export function SessionPlayer({
             answerInPlace={answerMarkedInPlace(ex, shownFeedback)}
             kurdishAnswer={KURDISH_ASKS.has(ex.ask)}
             dialect={exDialect}
+            meaningAnswer={MEANING_ASKS.has(ex.ask) ? (ex.meaningLang ?? 'en') : null}
             speaker={feedbackClip(ex, shownFeedback)}
             hevalo={extras.hevalo}
             praise={extras.praise}
@@ -717,7 +725,7 @@ export function SessionPlayer({
           {/* The dialog is portalled outside the lesson; this tells it to use the lesson's paper. */}
           <div className="lesson-tips">
             <h2 className="grammar-title">{t('lesson.tips')}</h2>
-            <GrammarNote source={grammarMd} />
+            <GrammarNote source={grammarMd} lang={grammarLang} kurdish={grammarLang ? kurdishText(dialect) : undefined} />
           </div>
         </Modal>
       )}

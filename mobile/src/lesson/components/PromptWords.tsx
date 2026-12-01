@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Modal, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { Pressable, ReachReset } from '../../theme/Pressable';
 import Svg, { Line } from 'react-native-svg';
-import { scriptDialect, type NewWord, type PromptToken } from '@kurda/shared';
+import { scriptDialect, type LessonLang, type NewWord, type PromptToken } from '@kurda/shared';
 import { reachSlop, type HitSlop } from '../../a11y/a11y';
 import { useI18n } from '../../i18n/I18nContext';
 import { MenuIn, heldDim } from '../../theme/MotionParts';
@@ -11,6 +11,7 @@ import { layout, radii, spacing, typography } from '../../theme/tokens';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
 import { aroundGap, explained, glossTokens, isWord, type GlossToken } from '../asks';
+import { meaningText } from '../meaningText';
 
 /** The popover's edge and the rule between meanings: the lesson's hairline. */
 const EDGE = CARD.edge;
@@ -60,6 +61,7 @@ export function PromptWords({
   newWords,
   gap,
   everyWord = true,
+  meaningLang,
   style,
 }: {
   prompt: string;
@@ -69,6 +71,8 @@ export function PromptWords({
   gap?: ReactNode;
   /** Every word opens, as in a Kurdish line; off, only words with something to show do. */
   everyWord?: boolean;
+  /** The language a Kurdish word's meanings are in, the item's lesson language; absent for a line whose meanings are Kurdish. */
+  meaningLang?: LessonLang;
   style?: StyleProp<TextStyle>;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -174,7 +178,8 @@ export function PromptWords({
                     meanings.map((meaning, i) => (
                       <Text
                         key={meaning}
-                        style={[styles.meaning, i > 0 && { borderTopWidth: EDGE, borderTopColor: edge }, { color: colors.textPrimary }]}
+                        accessibilityLanguage={meaningLang}
+                        style={[styles.meaning, meaningLang && meaningText(meaningLang).style, i > 0 && { borderTopWidth: EDGE, borderTopColor: edge }, { color: colors.textPrimary }]}
                       >
                         {meaning}
                       </Text>

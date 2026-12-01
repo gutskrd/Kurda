@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
+import type { LessonLang } from '@kurda/shared';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
+import { meaningText } from '../lesson/meaningText';
 import { parseMarkdown, type Span } from './markdown';
 
 function Inline({ spans }: { spans: Span[] }) {
@@ -16,23 +18,28 @@ function Inline({ spans }: { spans: Span[] }) {
   );
 }
 
-/** Renders a grammar note's markdown with the system font (no tofu). */
-export function MarkdownView({ source }: { source: string }) {
+/**
+ * Renders a grammar note's markdown with the system font (no tofu). A note in a known lesson language (`lang`) runs
+ * that language's way, so an Arabic or Soranî note opening on a Kurmancî example still reads right to left.
+ */
+export function MarkdownView({ source, lang }: { source: string; lang?: LessonLang }) {
   const { colors } = useTheme();
   const blocks = parseMarkdown(source);
+  const set = lang ? meaningText(lang) : null;
+  const way = set?.style;
   return (
     <View style={styles.container}>
       {blocks.map((block, i) => {
         switch (block.type) {
           case 'heading':
             return (
-              <Text key={i} style={[styles.heading, headingSize(block.level), { color: colors.textPrimary }]}>
+              <Text key={i} style={[styles.heading, headingSize(block.level), way, { color: colors.textPrimary }]} accessibilityLanguage={lang}>
                 <Inline spans={block.spans} />
               </Text>
             );
           case 'paragraph':
             return (
-              <Text key={i} style={[styles.paragraph, { color: colors.textPrimary }]}>
+              <Text key={i} style={[styles.paragraph, way, { color: colors.textPrimary }]} accessibilityLanguage={lang}>
                 <Inline spans={block.spans} />
               </Text>
             );
@@ -40,9 +47,9 @@ export function MarkdownView({ source }: { source: string }) {
             return (
               <View key={i} style={styles.bullets}>
                 {block.items.map((item, j) => (
-                  <View key={j} style={styles.bulletRow}>
+                  <View key={j} style={[styles.bulletRow, set?.rtl && styles.rowRtl]}>
                     <Text style={[styles.bulletDot, { color: colors.primary }]}>•</Text>
-                    <Text style={[styles.bulletText, { color: colors.textPrimary }]}>
+                    <Text style={[styles.bulletText, way, { color: colors.textPrimary }]} accessibilityLanguage={lang}>
                       <Inline spans={item} />
                     </Text>
                   </View>
@@ -66,6 +73,7 @@ function headingSize(level: 1 | 2 | 3) {
 }
 
 const styles = StyleSheet.create({
+  rowRtl: { flexDirection: 'row-reverse' },
   container: { gap: spacing.md },
   heading: { fontFamily: typography.fontFamily, fontWeight: typography.weights.bold },
   paragraph: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, lineHeight: 24 },

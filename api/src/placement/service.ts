@@ -1,7 +1,9 @@
 import type pg from 'pg';
+import type { LessonLang } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
-import { checkAnswer, exerciseSeed } from '../content/exercises.js';
+import { exerciseSeed } from '../content/exercises.js';
 import { deliverExercises, type DeliveredFields } from '../content/deliver.js';
+import { checkAnswerIn, learnerLangOf, sessionLang } from '../content/lesson-i18n.js';
 import type { ExerciseType } from '../content/repository.js';
 import {
   PLACEMENT_START_LEVEL,
@@ -41,6 +43,8 @@ interface SessionRow {
   current_exercise_id: string | null;
   history: PlacementStep[];
   completed_at: Date | null;
+  /** the language its questions were last shown in, which they are graded in */
+  lesson_lang: string | null;
 }
 
 interface ExerciseRow {
@@ -100,8 +104,8 @@ export class PlacementService {
     return index >= 0 ? ids[index]! : null;
   }
 
-  /** The asked exercise as the client sees it: answer stripped, options shuffled. */
-  private async question(sessionId: string, exerciseId: string | null, level: number): Promise<PlacementQuestion | null> {
+  /** The asked exercise as the client sees it, in the learner's lesson language: answer stripped, options shuffled. */
+  private async question(sessionId: string, exerciseId: string | null, level: number, lang: LessonLang): Promise<PlacementQuestion | null> {
     if (!exerciseId) return null;
     const res = await this.pool.query<ExerciseRow>(
       `SELECT e.id, e.type, e.payload, c.dialect
@@ -115,13 +119,13 @@ export class PlacementService {
     );
     const row = res.rows[0];
     if (!row) return null;
-    const [delivered] = await deliverExercises(this.pool, sessionId, [row]);
+    const [delivered] = await deliverExercises(this.pool, sessionId, [row], lang);
     return { exerciseId: row.id, level, type: row.type, ...delivered! };
   }
 
   private async load(sessionId: string, userId: string): Promise<SessionRow> {
     const res = await this.pool.query<SessionRow>(
-      `SELECT id, course_id, current_level, current_exercise_id, history, completed_at
+      `SELECT id, course_id, current_level, current_exercise_id, history, completed_at, lesson_lang
        FROM placement_sessions WHERE id = $1 AND user_id = $2`,
       [sessionId, userId],
     );
@@ -143,20 +147,23 @@ export class PlacementService {
       );
     }
 
-    const active = await this.pool.query<SessionRow>(
-      `SELECT id, course_id, current_level, current_exercise_id, history, completed_at
-       FROM placement_sessions WHERE user_id = $1 AND course_id = $2 AND completed_at IS NULL`,
-      [userId, courseId],
-    );
+    const [active, lang] = await Promise.all([
+      this.pool.query<SessionRow>(
+        `SELECT id, course_id, current_level, current_exercise_id, history, completed_at, lesson_lang
+         FROM placement_sessions WHERE user_id = $1 AND course_id = $2 AND completed_at IS NULL`,
+        [userId, courseId],
+      ),
+      learnerLangOf(this.pool, userId),
+    ]);
     let session = active.rows[0];
 
     if (!session) {
       const level = Math.min(PLACEMENT_START_LEVEL, maxLevel);
       const created = await this.pool.query<SessionRow>(
-        `INSERT INTO placement_sessions (user_id, course_id, current_level)
-         VALUES ($1, $2, $3)
-         RETURNING id, course_id, current_level, current_exercise_id, history, completed_at`,
-        [userId, courseId, level],
+        `INSERT INTO placement_sessions (user_id, course_id, current_level, lesson_lang)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, course_id, current_level, current_exercise_id, history, completed_at, lesson_lang`,
+        [userId, courseId, level, lang],
       );
       session = created.rows[0]!;
       // the first question is drawn with the new session's own seed
@@ -168,8 +175,9 @@ export class PlacementService {
       session.current_exercise_id = first;
     }
 
-    // resume shows the stored question, never a fresh draw
-    const question = await this.question(session.id, session.current_exercise_id, session.current_level);
+    // resume shows the stored question, never a fresh draw, in the language the learner has now and is graded in
+    if (sessionLang(session.lesson_lang) !== lang) await this.pool.query(`UPDATE placement_sessions SET lesson_lang = $2 WHERE id = $1`, [session.id, lang]);
+    const question = await this.question(session.id, session.current_exercise_id, session.current_level, lang);
     return { sessionId: session.id, asked: session.history.length, maxLevel, question };
   }
 
@@ -190,14 +198,21 @@ export class PlacementService {
       throw new AppError('WRONG_QUESTION', 409, 'answer does not match the current question');
     }
 
-    const exRes = await this.pool.query<{ type: ExerciseType; payload: unknown }>(
-      `SELECT type, payload FROM exercises WHERE id = $1`,
+    const exRes = await this.pool.query<{ type: ExerciseType; payload: unknown; dialect: string | null }>(
+      `SELECT e.type, e.payload, c.dialect
+         FROM exercises e
+         LEFT JOIN lessons l ON l.id = e.lesson_id
+         LEFT JOIN skills s ON s.id = l.skill_id
+         LEFT JOIN units u ON u.id = s.unit_id
+         LEFT JOIN courses c ON c.id = u.course_id
+        WHERE e.id = $1`,
       [exerciseId],
     );
     const ex = exRes.rows[0];
     if (!ex) throw new AppError('WRONG_QUESTION', 404, 'question no longer exists');
 
-    const result = checkAnswer(ex.type, ex.payload, answer, exerciseSeed(session.id, exerciseId));
+    const lang = sessionLang(session.lesson_lang);
+    const result = checkAnswerIn(lang, ex.type, ex.payload, answer, exerciseSeed(session.id, exerciseId), ex.dialect);
     const history: PlacementStep[] = [
       ...session.history,
       { level: session.current_level, correct: result.accepted, exerciseId },
@@ -232,6 +247,6 @@ export class PlacementService {
       `UPDATE placement_sessions SET history = $2, current_level = $3, current_exercise_id = $4 WHERE id = $1`,
       [session.id, JSON.stringify(history), level, nextId],
     );
-    return { correct: result.accepted, done: false, question: await this.question(session.id, nextId, level) };
+    return { correct: result.accepted, done: false, question: await this.question(session.id, nextId, level, lang) };
   }
 }

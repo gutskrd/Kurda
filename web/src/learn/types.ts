@@ -2,7 +2,7 @@
  * What the learning endpoints send (api/src/coursemap/service.ts, content/sessions.ts, practice/service.ts); session
  * play shapes come from @kurda/shared, as on the phone.
  */
-import type { DeliveredExercise, GradeResult, LessonKind, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
+import type { DeliveredExercise, GradeResult, LessonKind, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
 
 /** GET /courses. */
 export interface CourseSummary {
@@ -63,6 +63,8 @@ export interface LessonSessionView {
   exercises: DeliveredExercise[];
   answered: Record<string, RecordedAnswer>;
   grammarMd: string | null;
+  /** The language the lesson explains itself in, and its grammar note is written in; absent from an older server. */
+  lessonLang?: LessonLang;
   dialect: string | null;
 }
 

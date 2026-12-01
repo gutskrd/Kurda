@@ -2071,8 +2071,30 @@ html:has(.lesson-bar) {
   background: var(--bg);
 }
 
-/* Soranî in an Arabic-script face, last so it beats display faces set above, including word tiles under a Soranî line. */
-.lesson [lang='ckb'],
-.lesson [lang='ckb'] :is(.tile, .tile-ghost) {
+/* The question before a first lesson in a Kurmancî app: which language should explain it (learn/LessonLanguage.tsx). */
+.lesson-lang-sheet {
+  display: grid;
+  gap: var(--space-3);
+}
+.lesson-lang-title {
+  margin: 0;
+  font-size: var(--text);
+  padding-inline-end: 40px;
+}
+.lesson-lang-body {
+  margin: 0;
+  color: var(--ink-3);
+}
+.lesson-lang-error {
+  margin: 0;
+  color: var(--danger);
+}
+
+/*
+ * Soranî and Arabic in an Arabic-script face, last so it beats display faces set above, including word tiles under a
+ * Soranî line and meanings in a learner's Arabic or Soranî.
+ */
+.lesson :is([lang='ckb'], [lang='ar']),
+.lesson :is([lang='ckb'], [lang='ar']) :is(.tile, .tile-ghost) {
   font-family: var(--font-sans);
 }

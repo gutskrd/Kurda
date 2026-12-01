@@ -13,6 +13,7 @@ import { Tile, type TileState } from '../../theme/Tile';
 import { useAudio } from '../useAudio';
 import { CARD } from '../valley';
 import { ExerciseHeadline } from './ExerciseHeadline';
+import { meaningText } from '../meaningText';
 
 interface Props {
   exercise: Exercise;
@@ -48,6 +49,8 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
   const say = useCardSound();
   const lefts = useMemo(() => exercise.lefts ?? [], [exercise.lefts]);
   const rights = useMemo(() => exercise.rights ?? [], [exercise.rights]);
+  // the meanings are in the lesson language, set its own way
+  const meaning = meaningText(exercise.meaningLang);
   const key = useMemo(() => pairKey(lefts, rights, exercise.pairOf), [lefts, rights, exercise.pairOf]);
   const [picked, setPicked] = useState<PickedCard | null>(null);
   const [flashes, setFlashes] = useState<Flash[]>([]);
@@ -122,7 +125,7 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
           sweep={!!key}
           onPress={() => tap(side, text)}
           faceStyle={styles.card}
-          textStyle={side === 'left' ? styles.kurdish : styles.meaning}
+          textStyle={side === 'left' ? styles.kurdish : [styles.meaning, meaning.style]}
         />
       </AnswerMotion>
     );

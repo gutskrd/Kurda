@@ -5,6 +5,7 @@ import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { ContentRepository } from './repository.js';
 import { LessonSessionService, type EarnGranter } from './sessions.js';
+import { learnerLangOf, lessonText, newWordsIn } from './lesson-i18n.js';
 import type { XpService } from '../xp/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 
@@ -24,15 +25,15 @@ export function registerLessonRoutes(
   const sessions = new LessonSessionService(app.db, { xp, earn, milestones });
   const content = new ContentRepository(app.db);
 
-  /** A skill's markdown grammar note for the "Tips" tab, and the words its lessons bring in, for its guide. */
+  /** A skill's markdown grammar note for the "Tips" tab, and the words its lessons bring in, for its guide, in the learner's lesson language. */
   app.get(
     '/skills/:id/grammar',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
     async (req) => {
       const { id } = req.params as { id: string };
-      const grammarMd = await content.grammarForSkill(id);
+      const [grammarMd, lang] = await Promise.all([content.grammarForSkill(id), learnerLangOf(app.db, req.user!.id)]);
       if (grammarMd === null) throw new AppError('GRAMMAR_NOT_FOUND', 404, 'no grammar note for this skill');
-      return { skillId: id, grammarMd, words: await content.newWordsForSkill(id) };
+      return { skillId: id, grammarMd: lessonText(lang, grammarMd), words: newWordsIn(lang, await content.newWordsForSkill(id)), lessonLang: lang };
     },
   );
 

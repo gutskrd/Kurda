@@ -179,7 +179,7 @@ export function Speaking({ exercise, dialect, locked, busy, formId, onReady, onA
             <PlayButton src={exercise.modelAudioUrl} label={t('lesson.speak.model')} round />
           </div>
         )}
-        <Cue text={exercise.cue} />
+        <Cue text={exercise.cue} lang={exercise.meaningLang} />
       </ExerciseVoice>
       <div className="lesson-speak" ref={controls}>
         {body}

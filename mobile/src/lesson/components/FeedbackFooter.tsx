@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
 import { Pressable } from '../../theme/Pressable';
-import { answerDiff, isSoraniDialect, type DiffSegment, type ExerciseType, type RecordingVoice } from '@kurda/shared';
+import { answerDiff, isSoraniDialect, type DiffSegment, type ExerciseType, type LessonLang, type RecordingVoice } from '@kurda/shared';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { PaletteScope, useTheme } from '../../theme/ThemeProvider';
 import { ClayButton } from '../../theme/glass';
@@ -23,6 +23,7 @@ import { CHARACTER_SIZE, SpeakingCharacter, knownVoice, type CharacterReaction }
 import { HevaloWindow } from '../../characters/HevaloWindow';
 import { useValley } from '../ValleyScope';
 import { CARD, PORTRAIT_PALETTES } from '../valley';
+import { meaningText } from '../meaningText';
 
 /** Hevalo's window height in the sheet when he comes in to react: a little smaller than a voice's character. */
 const STAND_IN = 96;
@@ -54,6 +55,11 @@ interface Props {
   answerInPlace?: boolean;
   /** The course's variety of Kurdish, so answers are set in its direction. */
   dialect?: string | null;
+  /**
+   * The answer is a meaning in this lesson language rather than Kurdish (a to-English item, a meaning chosen): it is
+   * compared as that language is graded and set its way, right to left for Arabic and Soranî.
+   */
+  meaningAnswer?: LessonLang | null;
   /** The kind of slip a typed miss was, in words: "Only the marks differ: e → ê". */
   hint?: string | null;
   /** A Kurdish word of praise for a right answer, with its meaning under it. */
@@ -91,6 +97,7 @@ export function FeedbackFooter({
   standIn = null,
   answerInPlace = false,
   dialect,
+  meaningAnswer = null,
   hint = null,
   praise = null,
   onWhy,
@@ -107,6 +114,9 @@ export function FeedbackFooter({
   const bottom = useScreenBottomInset(spacing.lg);
   const dir = useDirection();
   const kurdish: TextStyle = isSoraniDialect(dialect) ? { writingDirection: 'rtl' } : { writingDirection: 'ltr' };
+  // a meaning is set as its own language reads, whatever the course's Kurdish does
+  const meaning = meaningAnswer ? meaningText(meaningAnswer) : null;
+  const answerStyle: TextStyle = meaning ? meaning.style : kurdish;
 
   // Springs up from below as the verdict arrives; fades in place under Reduce Motion.
   useEffect(() => {
@@ -177,7 +187,7 @@ export function FeedbackFooter({
   // From just below the screen: its own height once measured, and further than any sheet until then.
   const translateY = reduce ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [height || 600, 0] });
   const typed = TYPED.has(feedback.exerciseType) && feedback.given !== undefined && !!feedback.correction;
-  const diff = typed ? answerDiff(feedback.given!, feedback.correction!) : null;
+  const diff = typed ? answerDiff(feedback.given!, feedback.correction!, meaningAnswer ?? undefined) : null;
   const voice = staged ? null : knownVoice(feedback.modelAudioVoice);
 
   // Hevalo in his window when he comes in to react; otherwise quiet in his round portrait with the verdict's mark.
@@ -205,13 +215,15 @@ export function FeedbackFooter({
       </View>
       {diff ? (
         <View style={styles.compare}>
-          <Compared label={t('lesson.fb.yours')} segments={diff.given} kurdish={kurdish} row={dir.row} />
-          <Compared label={t('lesson.fb.right')} segments={diff.expected} kurdish={kurdish} row={dir.row} />
+          <Compared label={t('lesson.fb.yours')} segments={diff.given} kurdish={answerStyle} lang={meaning?.lang} row={dir.row} />
+          <Compared label={t('lesson.fb.right')} segments={diff.expected} kurdish={answerStyle} lang={meaning?.lang} row={dir.row} />
         </View>
       ) : feedback.correction && !answerInPlace ? (
         <View style={styles.answer}>
           <Text style={[styles.answerLabel, dir.text, { color: tint }]}>{t('lesson.answer')}</Text>
-          <Text style={[styles.answerValue, dir.free, { color: colors.textPrimary }]}>{feedback.correction}</Text>
+          <Text style={[styles.answerValue, meaning ? meaning.style : dir.free, { color: colors.textPrimary }]} accessibilityLanguage={meaning?.lang}>
+            {feedback.correction}
+          </Text>
         </View>
       ) : null}
       {hint ? <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{hint}</Text> : null}
@@ -325,12 +337,25 @@ function Badge({ good, size = 32, rim }: { good: boolean; size?: number; rim?: s
 }
 
 /** A typed answer, or the right one, with what differs underlined in gold, never colour alone. */
-function Compared({ label, segments, kurdish, row }: { label: string; segments: DiffSegment[]; kurdish: TextStyle; row: ViewStyle['flexDirection'] }) {
+/** One answer of the two, its differences marked, in reading order and set in its own direction (`kurdish`, or a meaning's). */
+function Compared({
+  label,
+  segments,
+  kurdish,
+  lang,
+  row,
+}: {
+  label: string;
+  segments: DiffSegment[];
+  kurdish: TextStyle;
+  lang?: string;
+  row: ViewStyle['flexDirection'];
+}) {
   const { colors } = useTheme();
   return (
     <View style={[styles.compareRow, { flexDirection: row }]}>
       <Text style={[styles.compareLabel, { color: colors.textSecondary }]}>{label}</Text>
-      <Text style={[styles.compareValue, kurdish, { color: colors.textPrimary }]}>
+      <Text style={[styles.compareValue, kurdish, { color: colors.textPrimary }]} accessibilityLanguage={lang} testID="lesson-compared">
         {segments.map((s, i) =>
           s.differs ? (
             <Text key={i} style={[styles.marked, { color: colors.goldText }]}>

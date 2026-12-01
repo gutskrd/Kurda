@@ -23,6 +23,7 @@ import { OptionChip } from './OptionChip';
 import { PromptScene, saidStyle } from './SpeechBubble';
 import { PromptWords } from './PromptWords';
 import { pressedDim } from '../../theme/motion';
+import { meaningText } from '../meaningText';
 
 interface Props {
   exercise: Exercise;
@@ -64,6 +65,8 @@ export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, f
   const reaction = feedback ? (feedback.accepted ? 'cheer' : 'hmm') : null;
   const gap: GapState = feedback ? (choice !== null && isRight(choice) ? 'right' : 'wrong') : choice !== null ? 'filled' : 'empty';
   const kurdish = optionsAreKurdish(ask);
+  // what a "what does this mean" item offers is in the lesson language, set its own way
+  const meaning = exercise.ask === 'meaning' ? meaningText(exercise.meaningLang) : null;
   const choices = { options, choice, onSelect, disabled, isRight, graded: !!feedback };
   return (
     <View style={styles.container}>
@@ -123,7 +126,9 @@ export function MultipleChoiceExercise({ exercise, choice, onSelect, disabled, f
                   {(ink) => (
                     <>
                       <OptionChip state={state} selected={selected} n={formatNumber(i + 1, locale)} />
-                      <Text style={[styles.optionText, kurdish && styles.kurdishText, dir.free, { color: ink }]}>{option}</Text>
+                      <Text style={[styles.optionText, kurdish && styles.kurdishText, meaning ? meaning.style : dir.free, { color: ink }]} accessibilityLanguage={meaning?.lang}>
+                        {option}
+                      </Text>
                     </>
                   )}
                 </Tile>

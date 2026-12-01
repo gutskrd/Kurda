@@ -1,6 +1,8 @@
 import type pg from 'pg';
-import { lessonKind, roadStoryChapter, topicRounds, type LessonKind } from '@kurda/shared';
+import { lessonKind, roadStoryChapter, topicRounds, type LessonKind, type LessonLang } from '@kurda/shared';
 import { ROAD_COURSE } from '../content/road-seed.js';
+import { learnerLang, lessonLangColumns, lessonText, titleIn } from '../content/lesson-i18n.js';
+import { varietyOf } from '../content/item-words.js';
 import { skillStrength } from '../placement/skill-strength.js';
 import { PUBLISHED_SQL } from '../stories/service.js';
 import { isUnlocked, skillState, type SkillState } from './node-state.js';
@@ -59,6 +61,8 @@ export interface UpcomingUnit {
 
 export interface CourseMap {
   course: { id: string; title: string };
+  /** the language the titles are in, the learner's lesson language (shared lesson-langs.ts) */
+  lessonLang: LessonLang;
   /**
    * Units up to the last one with a lesson out; an unfinished unit at the end is `upcoming` instead. `level` is the
    * unit's plan level ('A1'), which the path groups sections by; null where the course gives none.
@@ -90,8 +94,8 @@ export class CourseMapService {
     private readonly roadCourse: string = ROAD_COURSE,
   ) {}
 
-  /** Courses that have at least one published lesson. */
-  async listCourses(): Promise<CourseSummary[]> {
+  /** Courses that have at least one published lesson, named in the learner's lesson language. */
+  async listCourses(lang: LessonLang = 'en'): Promise<CourseSummary[]> {
     const res = await this.pool.query<{ id: string; slug: string; title_en: string; dialect: string }>(
       `SELECT DISTINCT c.id, c.slug, c.title_en, c.dialect
        FROM courses c
@@ -100,16 +104,20 @@ export class CourseMapService {
        JOIN lessons l ON l.skill_id = s.id AND l.status = 'published'
        ORDER BY c.slug ASC`,
     );
-    return res.rows.map((r) => ({ id: r.id, slug: r.slug, title: r.title_en, dialect: r.dialect }));
+    return res.rows.map((r) => ({ id: r.id, slug: r.slug, title: titleIn(lang, r.title_en, r.dialect), dialect: r.dialect }));
   }
 
+  /** The map for a learner, its titles in their lesson language. */
   async forUser(userId: string, courseId: string): Promise<CourseMap | null> {
-    const course = await this.pool.query<{ title_en: string; slug: string }>(
-      `SELECT title_en, slug FROM courses WHERE id = $1`,
-      [courseId],
+    const course = await this.pool.query<{ title_en: string; slug: string; dialect: string | null; lesson_locale: string | null; app_locale: string | null }>(
+      `SELECT c.title_en, c.slug, c.dialect, ${lessonLangColumns('u')} FROM courses c LEFT JOIN users u ON u.id = $2 WHERE c.id = $1`,
+      [courseId, userId],
     );
     if (course.rowCount === 0) return null;
     const road = course.rows[0]!.slug === this.roadCourse;
+    // a Soranî course is not translated (content/lesson-i18n.ts `exerciseIn`)
+    const lang: LessonLang = varietyOf(course.rows[0]!.dialect) === 'sorani' ? 'en' : learnerLang(course.rows[0]);
+    const say = (text: string): string => lessonText(lang, text);
 
     const [skills, lessons, completed, reviews, progress, stories] = await Promise.all([
       this.pool.query<SkillRow>(
@@ -172,7 +180,7 @@ export class CourseMapService {
     for (const l of lessons.rows) {
       const list = lessonsBySkill.get(l.skill_id) ?? [];
       const times = timesAt.get(`${l.skill_id}:${l.position}`) ?? 0;
-      list.push({ lessonId: l.id, position: l.position, title: l.title_en, completed: times > 0, times, kind: lessonKind({ talk: l.talk, fresh: l.fresh }) });
+      list.push({ lessonId: l.id, position: l.position, title: say(l.title_en), completed: times > 0, times, kind: lessonKind({ talk: l.talk, fresh: l.fresh }) });
       lessonsBySkill.set(l.skill_id, list);
     }
     const reviewsBySkill = new Map<string, Array<{ easiness: number; repetitions: number }>>();
@@ -196,7 +204,7 @@ export class CourseMapService {
       const node: SkillNode = {
         skillId: s.skill_id,
         level,
-        title: s.skill_title,
+        title: say(s.skill_title),
         state: skillState({ unlocked, completed: completedSkill, strength }),
         strength,
         hasGrammar: s.has_grammar,
@@ -209,7 +217,7 @@ export class CourseMapService {
       if (!unit) {
         unit = {
           unitId: s.unit_id,
-          title: s.unit_title,
+          title: say(s.unit_title),
           level: s.unit_level,
           skills: [],
           story: storyOf.get(s.unit_position) ?? null,
@@ -228,7 +236,8 @@ export class CourseMapService {
     const upcoming: UpcomingUnit | null = next ? { number: next.position, title: next.title, recordedBy: road ? 'hamo' : null } : null;
 
     return {
-      course: { id: courseId, title: course.rows[0]!.title_en },
+      course: { id: courseId, title: say(course.rows[0]!.title_en) },
+      lessonLang: lang,
       units: units.slice(0, shown).map(({ position: _position, ...unit }) => unit),
       upcoming,
       unlockedThrough,

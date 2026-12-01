@@ -4,14 +4,16 @@ import {
   jumpMistakesAllowed,
   jumpPassed,
   unitTone,
+  type LessonLang,
   type PracticeHub,
   type PracticeMode,
   type QuestStep,
   type RecordingVoice,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
-import { SKIPPABLE_TYPES, checkAnswer, exerciseSeed, revealExercise, type Verdict } from '../content/exercises.js';
+import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from '../content/exercises.js';
 import { deliverExercises, type DeliveredFields } from '../content/deliver.js';
+import { checkAnswerIn, learnerLang, learnerLangOf, lessonLangColumns, revealExerciseIn, sessionLang, titleIn } from '../content/lesson-i18n.js';
 import type { ExerciseType } from '../content/repository.js';
 import { XpService, lessonCompletionXp } from '../xp/service.js';
 import { StreakService, type SessionStreak, type StreakSummary } from '../streaks/service.js';
@@ -203,33 +205,36 @@ export class PracticeService {
   async start(userId: string, ask: PracticeAsk = {}): Promise<PracticeSession | EmptyPractice> {
     const chosen = ask.exerciseIds ? await this.ownItems(userId, ask.exerciseIds) : await this.choose(userId, ask.mode ?? 'review', ask.unitId);
     const session = chosen.length > 0 ? await this.begin(userId, chosen) : null;
-    return session ?? { empty: true, suggestion: await this.nextLesson(userId) };
+    return session ?? { empty: true, suggestion: await this.nextLesson(userId, await learnerLangOf(this.pool, userId)) };
   }
 
   /** A session over these exercises in this order, or null when none exists any more; a jump-ahead test is marked in the same statement. */
   async begin(userId: string, ids: string[], jump?: JumpTarget): Promise<PracticeSession | null> {
-    const exercises = await this.loadExercises(ids);
+    const [exercises, lang] = await Promise.all([this.loadExercises(ids), learnerLangOf(this.pool, userId)]);
     if (exercises.length === 0) return null;
-    const items = [userId, exercises.map((e) => e.id), exercises.length];
+    const items = [userId, exercises.map((e) => e.id), exercises.length, lang];
     const created = jump
       ? await this.pool.query<{ id: string }>(
-          `WITH s AS (INSERT INTO practice_sessions (user_id, item_ids, total_count) VALUES ($1, $2::uuid[], $3) RETURNING id),
-                j AS (INSERT INTO path_jumps (session_id, user_id, course_id, unit_id, position) SELECT id, $1, $4, $5, $6 FROM s)
+          `WITH s AS (INSERT INTO practice_sessions (user_id, item_ids, total_count, lesson_lang) VALUES ($1, $2::uuid[], $3, $4) RETURNING id),
+                j AS (INSERT INTO path_jumps (session_id, user_id, course_id, unit_id, position) SELECT id, $1, $5, $6, $7 FROM s)
            SELECT id FROM s`,
           [...items, jump.courseId, jump.unitId, jump.position],
         )
       : await this.pool.query<{ id: string }>(
-          `INSERT INTO practice_sessions (user_id, item_ids, total_count)
-           VALUES ($1, $2::uuid[], $3) RETURNING id`,
+          `INSERT INTO practice_sessions (user_id, item_ids, total_count, lesson_lang)
+           VALUES ($1, $2::uuid[], $3, $4) RETURNING id`,
           items,
         );
     const sessionId = created.rows[0]!.id;
-    return { sessionId, exercises: await this.deliver(sessionId, exercises) };
+    return { sessionId, exercises: await this.deliver(sessionId, exercises, lang) };
   }
 
-  /** Exercises as a client sees them: answers stripped, options shuffled per session, recordings, tiles and meanings attached. */
-  private async deliver(sessionId: string, exercises: ExerciseRow[]): Promise<PracticeExercise[]> {
-    const delivered = await deliverExercises(this.pool, sessionId, exercises);
+  /**
+   * Exercises as a client sees them, in the learner's lesson language: answers stripped, options shuffled per session,
+   * recordings, tiles and meanings attached.
+   */
+  private async deliver(sessionId: string, exercises: ExerciseRow[], lang: LessonLang): Promise<PracticeExercise[]> {
+    const delivered = await deliverExercises(this.pool, sessionId, exercises, lang);
     return exercises.map((ex, i) => ({
       id: ex.id,
       type: ex.type,
@@ -244,19 +249,22 @@ export class PracticeService {
    */
   async view(sessionId: string, userId: string): Promise<PracticeSessionView> {
     const session = await this.loadSession(sessionId, userId);
+    // shown, and from now graded, in the language the learner has now (lesson-i18n.ts `sessionLang`)
+    const lang = learnerLang(session);
     const [exercises, answers] = await Promise.all([
       this.loadExercises(session.item_ids),
       this.pool.query<{ exercise_id: string; verdict: Verdict; accepted: boolean }>(
         `SELECT exercise_id, verdict, accepted FROM practice_answers WHERE session_id = $1`,
         [session.id],
       ),
+      sessionLang(session.lesson_lang) === lang ? null : this.pool.query(`UPDATE practice_sessions SET lesson_lang = $2 WHERE id = $1`, [session.id, lang]),
     ]);
     const answered: PracticeSessionView['answered'] = {};
     for (const a of answers.rows) answered[a.exercise_id] = { verdict: a.verdict, accepted: a.accepted };
     return {
       sessionId: session.id,
       completed: session.completed_at !== null,
-      exercises: await this.deliver(session.id, exercises),
+      exercises: await this.deliver(session.id, exercises, lang),
       answered,
     };
   }
@@ -385,6 +393,7 @@ export class PracticeService {
    */
   async hub(userId: string): Promise<PracticeHub> {
     const now = new Date();
+    const lang = await learnerLangOf(this.pool, userId);
     const res = await this.pool.query<{
       due: number;
       available: number;
@@ -393,7 +402,7 @@ export class PracticeService {
       speak: boolean;
       words: boolean;
       skip_speaking: boolean | null;
-      units: Array<{ unitId: string; title: string; number: number }>;
+      units: Array<{ unitId: string; title: string; number: number; dialect: string | null }>;
     }>(
       `WITH ${FINISHED_LESSONS}, ${MISSED},
        review AS (
@@ -432,7 +441,8 @@ export class PracticeService {
               EXISTS (SELECT 1 FROM met WHERE type = ANY($6::text[])) AS words,
               (SELECT skip_speaking FROM users WHERE id = $1) AS skip_speaking,
               COALESCE((
-                SELECT json_agg(json_build_object('unitId', c.id, 'title', c.title_en, 'number', n.number) ORDER BY c.at DESC)
+                SELECT json_agg(json_build_object('unitId', c.id, 'title', c.title_en, 'number', n.number,
+                                                  'dialect', (SELECT dialect FROM courses WHERE id = c.course_id)) ORDER BY c.at DESC)
                 FROM closed c JOIN numbered n ON n.id = c.id
               ), '[]'::json) AS units
        FROM review r`,
@@ -447,8 +457,23 @@ export class PracticeService {
       speak: row.speak,
       words: row.words,
       skipSpeaking: row.skip_speaking ?? false,
-      units: row.units.map((u) => ({ ...u, tone: unitTone(u.number - 1) })),
+      units: row.units.map(({ dialect, ...u }) => ({ ...u, title: titleIn(lang, u.title, dialect), tone: unitTone(u.number - 1) })),
     };
+  }
+
+  /** One exercise as grading reads it, with the variety of its course (a Soranî course's items stay English). */
+  private async loadExercise(id: string): Promise<ExerciseRow | undefined> {
+    const rows = await this.pool.query<ExerciseRow>(
+      `SELECT e.id, e.type, e.payload, c.dialect
+       FROM exercises e
+       LEFT JOIN lessons l ON l.id = e.lesson_id
+       LEFT JOIN skills s ON s.id = l.skill_id
+       LEFT JOIN units u ON u.id = s.unit_id
+       LEFT JOIN courses c ON c.id = u.course_id
+       WHERE e.id = $1`,
+      [id],
+    );
+    return rows.rows[0];
   }
 
   private async loadExercises(ids: string[]): Promise<ExerciseRow[]> {
@@ -467,9 +492,11 @@ export class PracticeService {
     return ids.map((id) => byId.get(id)).filter((r): r is ExerciseRow => r !== undefined);
   }
 
-  private async nextLesson(userId: string): Promise<{ lessonId: string; title: string } | null> {
-    const res = await this.pool.query<{ id: string; title_en: string }>(
-      `SELECT l.id, l.title_en FROM lessons l
+  private async nextLesson(userId: string, lang: LessonLang): Promise<{ lessonId: string; title: string } | null> {
+    const res = await this.pool.query<{ id: string; title_en: string; dialect: string | null }>(
+      `SELECT l.id, l.title_en,
+              (SELECT c.dialect FROM skills s JOIN units u ON u.id = s.unit_id JOIN courses c ON c.id = u.course_id WHERE s.id = l.skill_id) AS dialect
+         FROM lessons l
        WHERE l.status = 'published'
          AND EXISTS (SELECT 1 FROM exercises e WHERE e.lesson_id = l.id)
          AND NOT EXISTS (
@@ -480,7 +507,7 @@ export class PracticeService {
       [userId],
     );
     const row = res.rows[0];
-    return row ? { lessonId: row.id, title: row.title_en } : null;
+    return row ? { lessonId: row.id, title: titleIn(lang, row.title_en, row.dialect) } : null;
   }
 
   /** The session, and what it opens when it is a test to jump ahead (`jump_*`, null otherwise). */
@@ -494,10 +521,13 @@ export class PracticeService {
       jump_course_id: string | null;
       jump_unit_id: string | null;
       jump_position: number | null;
+      lesson_lang: string | null;
+      lesson_locale: string | null;
+      app_locale: string | null;
     }>(
-      `SELECT s.id, s.item_ids, s.total_count, s.correct_count, s.completed_at,
-              j.course_id AS jump_course_id, j.unit_id AS jump_unit_id, j.position AS jump_position
-       FROM practice_sessions s LEFT JOIN path_jumps j ON j.session_id = s.id
+      `SELECT s.id, s.item_ids, s.total_count, s.correct_count, s.completed_at, s.lesson_lang,
+              j.course_id AS jump_course_id, j.unit_id AS jump_unit_id, j.position AS jump_position, ${lessonLangColumns('u')}
+       FROM practice_sessions s LEFT JOIN path_jumps j ON j.session_id = s.id JOIN users u ON u.id = s.user_id
        WHERE s.id = $1 AND s.user_id = $2`,
       [sessionId, userId],
     );
@@ -523,14 +553,10 @@ export class PracticeService {
       throw new AppError('EXERCISE_NOT_IN_SESSION', 404, 'exercise is not in this practice session');
     }
 
-    const exRes = await this.pool.query<ExerciseRow>(
-      `SELECT id, type, payload FROM exercises WHERE id = $1`,
-      [exerciseId],
-    );
-    const ex = exRes.rows[0];
+    const ex = await this.loadExercise(exerciseId);
     if (!ex) throw new AppError('EXERCISE_NOT_IN_SESSION', 404, 'exercise no longer exists');
 
-    const result = checkAnswer(ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id));
+    const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), ex.dialect);
     const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
 
     const client = await this.pool.connect();
@@ -588,11 +614,10 @@ export class PracticeService {
     if ((answered.rowCount ?? 0) === 0) {
       throw new AppError('EXERCISE_NOT_ANSWERED', 409, 'answer this exercise before trying it again');
     }
-    const exRes = await this.pool.query<ExerciseRow>(`SELECT id, type, payload FROM exercises WHERE id = $1`, [exerciseId]);
-    const ex = exRes.rows[0];
+    const ex = await this.loadExercise(exerciseId);
     if (!ex) throw new AppError('EXERCISE_NOT_IN_SESSION', 404, 'exercise no longer exists');
 
-    const result = checkAnswer(ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id));
+    const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), ex.dialect);
     const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
     return {
       verdict: result.verdict,
@@ -623,8 +648,10 @@ export class PracticeService {
     const total = Math.max(0, session.total_count - counts.rows[0]!.n);
     const accuracy = total > 0 ? correct / total : 0;
     // The misses with their right answers in asked order, so a review ends like a lesson: with what to fix.
-    const missed = await this.pool.query<{ exercise_id: string; verdict: Verdict; type: ExerciseType; payload: unknown }>(
-      `SELECT a.exercise_id, a.verdict, e.type, e.payload
+    const missed = await this.pool.query<{ exercise_id: string; verdict: Verdict; type: ExerciseType; payload: unknown; dialect: string | null }>(
+      `SELECT a.exercise_id, a.verdict, e.type, e.payload,
+              (SELECT c.dialect FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
+                 JOIN courses c ON c.id = u.course_id WHERE l.id = e.lesson_id) AS dialect
        FROM practice_answers a JOIN exercises e ON e.id = a.exercise_id
        WHERE a.session_id = $1 AND NOT a.accepted
        ORDER BY array_position($2::uuid[], a.exercise_id)`,
@@ -633,7 +660,7 @@ export class PracticeService {
     const mistakes = missed.rows.map((m) => ({
       exerciseId: m.exercise_id,
       verdict: m.verdict,
-      ...revealExercise(m.type, m.payload),
+      ...revealExerciseIn(sessionLang(session.lesson_lang), m.type, m.payload, m.dialect),
     }));
 
     const tzRes = await this.pool.query<{ timezone: string }>(`SELECT timezone FROM users WHERE id = $1`, [userId]);

@@ -11,6 +11,7 @@ import { LessonPlaceholder } from './LessonPlaceholder';
 import { PRACTICE_PATHS, SessionPlayer } from './SessionPlayer';
 import type { JumpTestStart } from './types';
 import './jump.css';
+import { LessonLanguageGate } from './LessonLanguage';
 
 /** Where the test was started from (the path on Learn or on a course's page), to go back to; Learn otherwise. */
 function fromState(state: unknown): string {
@@ -26,8 +27,13 @@ function fromState(state: unknown): string {
 export function JumpTest(): React.JSX.Element {
   const { courseId = '', unitId = '' } = useParams();
   const { key } = useLocation();
-  // Each visit is its own start, so "Try again" starts a new test.
-  return <JumpTestPage key={key} courseId={courseId} unitId={unitId} />;
+  // Each visit is its own start, so "Try again" starts a new test; a learner with the app in Kurmancî is asked first which
+  // language should explain it, as before a lesson.
+  return (
+    <LessonLanguageGate exitTo={`/app/learn/course/${encodeURIComponent(courseId)}`}>
+      <JumpTestPage key={key} courseId={courseId} unitId={unitId} />
+    </LessonLanguageGate>
+  );
 }
 
 function JumpTestPage({ courseId, unitId }: { courseId: string; unitId: string }): React.JSX.Element {

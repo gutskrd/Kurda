@@ -11,10 +11,13 @@ import {
   learnerPart,
   foldDiacritics,
   lessonAudioKey,
+  meaningKey,
+  meaningLooseKey,
   normalizeKurdish,
   splitGap,
   type ConversationPayload,
   type ExerciseAsk,
+  type LessonLang,
 } from '@kurda/shared';
 import type { ExerciseType } from './repository.js';
 import { englishKey } from './english-answer.js';
@@ -513,8 +516,13 @@ export function gradingKey(text: string): string {
  * An exact match with any accepted answer is correct, and so, for an English answer, is one that differs only in its
  * articles or contractions (`englishKey`). A match only after folding Kurdish diacritics (ê→e, ş→s, …) is a 'typo',
  * accepted with a nudge unless the item is strict. Otherwise wrong.
+ *
+ * `meaning` is the language of an answer that is a meaning rather than Kurdish. English is graded as above; any other
+ * lesson language by its own rules (`meaningKey`), with its forgiven marks a 'typo' (`meaningLooseKey`).
  */
-function gradeText(acceptedAnswers: string[], text: string, { strict = false, english = false }: { strict?: boolean; english?: boolean } = {}): CheckResult {
+function gradeText(acceptedAnswers: string[], text: string, { strict = false, meaning }: { strict?: boolean; meaning?: LessonLang } = {}): CheckResult {
+  if (meaning !== undefined && meaning !== 'en') return gradeMeaning(meaning, acceptedAnswers, text, strict);
+  const english = meaning === 'en';
   const answer = gradingKey(text);
   const accepted = acceptedAnswers.map(gradingKey);
   if (answer.length > 0 && accepted.includes(answer)) {
@@ -532,8 +540,19 @@ function gradeText(acceptedAnswers: string[], text: string, { strict = false, en
   return { verdict: 'wrong', accepted: false, correction: acceptedAnswers[0] };
 }
 
-function checkTranslate(payload: TranslatePayload, text: string): CheckResult {
-  return gradeText(payload.accepted, text, { strict: payload.strict, english: payload.ask === 'to-english' });
+/** A typed meaning in a lesson language other than English, compared as that language is (shared lesson-langs.ts). */
+function gradeMeaning(lang: LessonLang, acceptedAnswers: string[], text: string, strict: boolean): CheckResult {
+  const answer = meaningKey(lang, text);
+  if (answer.length > 0 && acceptedAnswers.some((a) => meaningKey(lang, a) === answer)) return { verdict: 'correct', accepted: true };
+  const loose = meaningLooseKey(lang, text);
+  if (loose.length > 0 && acceptedAnswers.some((a) => meaningLooseKey(lang, a) === loose)) {
+    return { verdict: 'typo', accepted: !strict, correction: acceptedAnswers[0] };
+  }
+  return { verdict: 'wrong', accepted: false, correction: acceptedAnswers[0] };
+}
+
+function checkTranslate(payload: TranslatePayload, text: string, meaningLang: LessonLang): CheckResult {
+  return gradeText(payload.accepted, text, { strict: payload.strict, meaning: payload.ask === 'to-english' ? meaningLang : undefined });
 }
 
 /** Listening is graded on the transcription, same rules as translate. */
@@ -623,9 +642,10 @@ type SpeakingAnswer = z.infer<(typeof answerSchemas)['speaking']>;
 /**
  * Grade one answer server-side. `payload` and `answer` are raw stored and submitted JSON, validated here so a malformed
  * answer is 'wrong', never a crash. `seed` is the one the exercise was delivered with (`${sessionId}:${exerciseId}`): a
- * multiple-choice answer is a position in that shuffled order.
+ * multiple-choice answer is a position in that shuffled order. `meaningLang` is the language a to-English item's
+ * meanings are typed in, its payload already in that language (content/lesson-i18n.ts `checkAnswerIn`).
  */
-export function checkAnswer(type: ExerciseType, payload: unknown, answer: unknown, seed: string): CheckResult {
+export function checkAnswer(type: ExerciseType, payload: unknown, answer: unknown, seed: string, meaningLang: LessonLang = 'en'): CheckResult {
   const validPayload = PAYLOAD_SCHEMAS[type].safeParse(payload);
   if (!validPayload.success) throw new Error(`stored payload for ${type} is invalid`);
 
@@ -644,6 +664,7 @@ export function checkAnswer(type: ExerciseType, payload: unknown, answer: unknow
       return checkTranslate(
         validPayload.data as TranslatePayload,
         (parsedAnswer.data as { text: string }).text,
+        meaningLang,
       );
     case 'listening':
       return checkListening(

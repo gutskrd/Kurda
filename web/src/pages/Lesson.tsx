@@ -4,6 +4,7 @@ import { useApiGet } from '../lib/useApi';
 import { ErrorState } from '../components/states';
 import { useT } from '../i18n/I18nProvider';
 import { LessonPlaceholder } from '../learn/LessonPlaceholder';
+import { LessonLanguageGate } from '../learn/LessonLanguage';
 import { LESSON_PATHS, SessionPlayer } from '../learn/SessionPlayer';
 import type { LessonSessionView } from '../learn/types';
 import { rememberCourseDialect } from '../stories/prefs';
@@ -15,8 +16,15 @@ import { rememberCourseDialect } from '../stories/prefs';
  */
 export function Lesson(): React.JSX.Element {
   const { lessonId = '' } = useParams();
+  const [params] = useSearchParams();
+  const course = params.get('course');
   // One lesson per page: moving to another lesson's address starts it afresh rather than showing the first meanwhile.
-  return <LessonPage key={lessonId} lessonId={lessonId} />;
+  // A learner with the app in Kurmancî is asked first which language should explain it, once.
+  return (
+    <LessonLanguageGate exitTo={course ? `/app/learn/course/${encodeURIComponent(course)}` : '/app/learn'}>
+      <LessonPage key={lessonId} lessonId={lessonId} />
+    </LessonLanguageGate>
+  );
 }
 
 function LessonPage({ lessonId }: { lessonId: string }): React.JSX.Element {
@@ -55,6 +63,7 @@ function LessonPage({ lessonId }: { lessonId: string }): React.JSX.Element {
       title={typeof title === 'string' ? title : undefined}
       dialect={data.dialect}
       grammarMd={data.grammarMd}
+      grammarLang={data.lessonLang}
       // The results offer the course's next lesson, read from its map once this one is done.
       courseId={course}
       lessonId={lessonId}

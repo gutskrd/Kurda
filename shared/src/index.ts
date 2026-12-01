@@ -33,6 +33,19 @@ export {
   localeFromTag,
   type AppLocale,
 } from './locales.js';
+/** The languages lessons explain themselves in, which one a learner gets, and how a typed meaning in each is compared. */
+export {
+  LESSON_LANGS,
+  isLessonLang,
+  lessonLangDir,
+  lessonLangFromTags,
+  lessonLangName,
+  meaningKey,
+  meaningLooseKey,
+  meaningWordKey,
+  resolveLessonLang,
+  type LessonLang,
+} from './lesson-langs.js';
 /** The lesson player: what follows an answer, missed items asked again, resumed lessons, answer drafts and the key bar. */
 export {
   ASKS_BY_TYPE,

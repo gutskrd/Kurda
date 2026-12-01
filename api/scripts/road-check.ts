@@ -9,6 +9,9 @@
  *   tsx scripts/road-check.ts --stories draft.json 3
  *                                        unit 3 with the stories of a draft file in the same shape
  *
+ * The translation catalogues (content/lessons/road/i18n) are checked against the same units: every English text, answer
+ * and word form translated, no two choices made the same, and the grammar notes' Kurdish examples kept.
+ *
  * Prints every problem with its place, then the units' totals (lessons, exercises, minutes, who records how much),
  * and exits 1 on any problem, so a unit lands only when it is clean.
  */
@@ -16,6 +19,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ROAD_RECORDER, ROAD_STORIES_FILE, checkRoad, checkRoadPlan, checkRoadStories, formatProblem, loadRoadPlan, loadRoadStories } from '../src/content/road-check.js';
 import { parseStoryFile } from '../src/stories/import.js';
+import { checkRoadCatalogues } from '../src/content/road-i18n-check.js';
 
 function main(): void {
   const args = process.argv.slice(2);
@@ -47,7 +51,9 @@ function main(): void {
   const told = stories.length > 0 ? parseStoryFile(JSON.parse(readFileSync(file, 'utf8')), 'publish') : { issues: [], warnings: [] };
   const ofAsked = (i: { path: string }): boolean => stories.some((st) => i.path.includes(`(${st.slug})`));
   const storyIssues = told.issues.filter(ofAsked).map((i) => ({ lesson: 'story', field: i.path, message: i.message }));
-  const all = [...planProblems, ...problems, ...checkRoadStories(plan, stories), ...storyIssues];
+  // the catalogues' gaps in the units asked about, and those of the word list and the files themselves
+  const translations = checkRoadCatalogues().filter((p) => p.unit === undefined || units.length === 0 || units.includes(p.unit));
+  const all = [...planProblems, ...problems, ...checkRoadStories(plan, stories), ...storyIssues, ...translations];
   for (const p of all) console.log(formatProblem(p));
   for (const w of told.warnings.filter(ofAsked)) console.log(`advice ${w.path}: ${w.message}`);
 
