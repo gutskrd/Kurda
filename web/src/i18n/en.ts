@@ -63,11 +63,10 @@ export const en = {
   'language.chooseHelp': 'You can change this at any time in Settings.',
   'language.settingsTitle': 'Language',
   'language.settingsHelp':
-    'What language Hevalo speaks to you in. It follows your account, so it is the same on every device you sign in on.',
+    'The language Hevalo uses with you, in the app and in its emails. It follows your account, so it is the same on every device you sign in on.',
   'language.saving': 'Saving…',
   'language.savedTo': 'Hevalo is now in {language}.',
   'language.failed': 'That language could not be saved. Please try again.',
-  'language.partial': 'Emails from Hevalo still come in English. The app itself is in your language.',
 
   // ---- settings ------------------------------------------------------------
   'settings.title': 'Settings',

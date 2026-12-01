@@ -48,11 +48,10 @@ export const es: Catalogue = {
   'language.chooseHelp': 'Puedes cambiarlo cuando quieras en Ajustes.',
   'language.settingsTitle': 'Idioma',
   'language.settingsHelp':
-    'El idioma en el que Hevalo te habla. Va con tu cuenta, así que es el mismo en todos tus dispositivos.',
+    'El idioma en el que Hevalo te habla, en la app y en sus correos. Va con tu cuenta, así que es el mismo en todos tus dispositivos.',
   'language.saving': 'Guardando…',
   'language.savedTo': 'Hevalo ahora está en {language}.',
   'language.failed': 'No se ha podido guardar ese idioma. Inténtalo de nuevo.',
-  'language.partial': 'Los correos de Hevalo todavía llegan en inglés. La aplicación en sí está en tu idioma.',
 
   'settings.title': 'Ajustes',
   'settings.search': 'Buscar en ajustes',

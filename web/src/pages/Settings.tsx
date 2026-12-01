@@ -530,8 +530,6 @@ function Language({ current }: { current?: string | null }): React.JSX.Element {
       <p className="settings-page-note" role="status">
         {failed ? <span className="settings-page-error">{t('language.failed')}</span> : t('language.savedTo', { language: name })}
       </p>
-      {/* Emails still go out in English whatever the setting, so that is said plainly. */}
-      {locale !== 'en' && <p className="settings-page-note">{t('language.partial')}</p>}
     </>
   );
 }

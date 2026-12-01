@@ -48,11 +48,10 @@ export const nl: Catalogue = {
   'language.chooseHelp': 'Je kunt dit altijd wijzigen bij Instellingen.',
   'language.settingsTitle': 'Taal',
   'language.settingsHelp':
-    'De taal waarin Hevalo met je praat. De keuze hoort bij je account, dus die is hetzelfde op elk apparaat waarop je inlogt.',
+    'De taal waarin Hevalo met je praat, in de app en in de e-mails. De keuze hoort bij je account, dus die is hetzelfde op elk apparaat waarop je inlogt.',
   'language.saving': 'Bezig met opslaan…',
   'language.savedTo': 'Hevalo is nu in het {language}.',
   'language.failed': 'Die taal kon niet worden opgeslagen. Probeer het opnieuw.',
-  'language.partial': 'E-mails van Hevalo komen nog in het Engels. De app zelf is in jouw taal.',
 
   'settings.title': 'Instellingen',
   'settings.search': 'Instellingen doorzoeken',

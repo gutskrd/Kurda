@@ -48,11 +48,10 @@ export const tr: Catalogue = {
   'language.chooseHelp': 'Bunu istediğin zaman Ayarlar’dan değiştirebilirsin.',
   'language.settingsTitle': 'Dil',
   'language.settingsHelp':
-    'Hevalo’nun seninle konuştuğu dil. Hesabına bağlıdır, bu yüzden giriş yaptığın her cihazda aynıdır.',
+    'Hevalo’nun seninle hem uygulamada hem de e-postalarında konuştuğu dil. Hesabına bağlıdır, bu yüzden giriş yaptığın her cihazda aynıdır.',
   'language.saving': 'Kaydediliyor…',
   'language.savedTo': 'Hevalo artık {language} dilinde.',
   'language.failed': 'Bu dil kaydedilemedi. Lütfen tekrar dene.',
-  'language.partial': 'Hevalo’dan gelen e-postalar hâlâ İngilizce. Uygulamanın kendisi senin dilinde.',
 
   'settings.title': 'Ayarlar',
   'settings.search': 'Ayarlarda ara',

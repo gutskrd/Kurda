@@ -53,11 +53,10 @@ export const ar: Catalogue = {
   'language.chooseHelp': 'يمكنك تغيير هذا في أي وقت من الإعدادات.',
   'language.settingsTitle': 'اللغة',
   'language.settingsHelp':
-    'اللغة التي يخاطبك بها Hevalo. وهي مرتبطة بحسابك، لذا تبقى نفسها على كل جهاز تسجّل الدخول منه.',
+    'اللغة التي يخاطبك بها Hevalo في التطبيق وفي رسائله الإلكترونية. وهي مرتبطة بحسابك، لذا تبقى نفسها على كل جهاز تسجّل الدخول منه.',
   'language.saving': 'جارٍ الحفظ…',
   'language.savedTo': 'أصبح Hevalo الآن بـ{language}.',
   'language.failed': 'تعذّر حفظ هذه اللغة. يرجى المحاولة مرة أخرى.',
-  'language.partial': 'ما زالت رسائل Hevalo تصلك بالإنجليزية. أما التطبيق نفسه فبلغتك.',
 
   'settings.title': 'الإعدادات',
   'settings.search': 'ابحث في الإعدادات',

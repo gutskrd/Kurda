@@ -54,11 +54,10 @@ export const ku: Catalogue = {
   'language.chooseHelp': 'Tu dikarî vê her dem di Mîhengan de biguherînî.',
   'language.settingsTitle': 'Ziman',
   'language.settingsHelp':
-    'Hevalo bi kîjan zimanî bi te re dipeyive. Ew bi hesabê te ve girêdayî ye, loma li ser her amûrê wek hev e.',
+    'Hevalo bi kîjan zimanî bi te re dipeyive, di sepanê de û di e-nameyên xwe de. Ew bi hesabê te ve girêdayî ye, loma li ser her amûrê wek hev e.',
   'language.saving': 'Tê tomarkirin…',
   'language.savedTo': 'Hevalo niha bi {language} e.',
   'language.failed': 'Ew ziman nehate tomarkirin. Ji kerema xwe dîsa biceribîne.',
-  'language.partial': 'E-nameyên ji Hevalo hîn bi îngilîzî tên. Sepan bi xwe bi zimanê te ye.',
 
   'settings.title': 'Mîheng',
   'settings.search': 'Li mîhengan bigere',
