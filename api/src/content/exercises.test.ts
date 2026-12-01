@@ -223,6 +223,13 @@ describe('checkAnswer — translate into English', () => {
     expect(grade('translate', tea, { text: 'the' }).accepted).toBe(false);
   });
 
+  it('sets a wrong answer beside the accepted way of writing it that it shares most words with', () => {
+    const milk = { ask: 'to-english', prompt: 'Hevalo şîr vedixwe.', accepted: ['Hevalo يشرب حليبا.', 'هيفالو يشرب حليبا.'] };
+    expect(checkAnswer('translate', milk, { text: 'هيفالو يأكل حليبا.' }, 'seed', 'ar')).toEqual({ verdict: 'wrong', accepted: false, correction: 'هيفالو يشرب حليبا.' });
+    expect(checkAnswer('translate', milk, { text: 'هيفالو يشرب حليب' }, 'seed', 'ar')).toEqual({ verdict: 'typo', accepted: true, correction: 'هيفالو يشرب حليبا.' });
+    expect(grade('translate', tea, { text: 'I drink teas' })).toEqual({ verdict: 'wrong', accepted: false, correction: 'I drink tea.' });
+  });
+
   it('leaves a Kurdish answer as strict as before', () => {
     const toKurdish = { ask: 'to-kurdish', prompt: 'I’m drinking the tea.', accepted: ['Ez çayê vedixwim.'] };
     expect(grade('translate', toKurdish, { text: 'Ez çay vedixwim' }).accepted).toBe(false);

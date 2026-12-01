@@ -123,6 +123,12 @@ describe('meaningKey', () => {
     expect(same('ar', '٣ تفاحات', '3 تفاحات')).toBe(true);
   });
 
+  it('forgives a longer Arabic word’s accusative alef as a slip, and only that', () => {
+    expect(slip('ar', 'هيفالو يشرب حليب', 'هيفالو يشرب حليبا')).toBe(true);
+    expect(slip('ar', 'أنا', 'أن')).toBe(false);
+    expect(same('ar', 'حليب', 'حليبا')).toBe(false);
+  });
+
   it('reads Soranî with other keyboards’ yeh and kaf as its own, without the non-joiner, and keeps ە apart from ه', () => {
     expect(same('ckb', 'كوردي', 'کوردی')).toBe(true);
     expect(same('ckb', 'چاى', 'چای')).toBe(true);

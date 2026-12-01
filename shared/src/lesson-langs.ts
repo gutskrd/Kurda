@@ -123,6 +123,8 @@ function wordKey(lang: LessonLang, word: string, loose: boolean): string {
       break;
     case 'ar':
       w = w.replace(TASHKEEL, '').replace(/./gu, (ch) => ARABIC_LETTERS[ch] ?? ch);
+      // A final alef of the accusative ("حليبا") is grammar rather than meaning, forgiven as a slip on longer words.
+      if (loose && w.length >= 4) w = w.replace(/ا$/u, '');
       break;
     case 'ckb':
       w = w.replace(TASHKEEL, '').replace(/./gu, (ch) => SORANI_LETTERS[ch] ?? ch);
@@ -163,8 +165,8 @@ export function meaningKey(lang: LessonLang, text: string): string {
 }
 
 /**
- * The same with every accent and mark forgiven (umlauts, ñ, Turkish ç ğ ı ö ş ü): an answer that matches only this way
- * is right with a slip, as a Kurdish answer missing its ê or ş is.
+ * The same with every accent and mark forgiven (umlauts, ñ, Turkish ç ğ ı ö ş ü), and an Arabic word's accusative alef:
+ * an answer that matches only this way is right with a slip, as a Kurdish answer missing its ê or ş is.
  */
 export function meaningLooseKey(lang: LessonLang, text: string): string {
   return withoutArticle(lang, wordsOf(lang, text, true)).join(' ');

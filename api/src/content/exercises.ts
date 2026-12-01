@@ -13,6 +13,7 @@ import {
   lessonAudioKey,
   meaningKey,
   meaningLooseKey,
+  meaningWordKey,
   normalizeKurdish,
   splitGap,
   type ConversationPayload,
@@ -534,10 +535,26 @@ function gradeText(acceptedAnswers: string[], text: string, { strict = false, me
   }
   const foldedAnswer = foldDiacritics(answer);
   const foldedAccepted = accepted.map((a) => foldDiacritics(a));
+  const correction = closestAnswer(acceptedAnswers, text, (t) => foldDiacritics(gradingKey(t)).split(' '));
   if (answer.length > 0 && foldedAccepted.includes(foldedAnswer)) {
-    return { verdict: 'typo', accepted: !strict, correction: acceptedAnswers[0] };
+    return { verdict: 'typo', accepted: !strict, correction };
   }
-  return { verdict: 'wrong', accepted: false, correction: acceptedAnswers[0] };
+  return { verdict: 'wrong', accepted: false, correction };
+}
+
+/**
+ * The accepted answer to show as the correction: the one sharing the most words with what was given, the first on a
+ * tie, so a learner who wrote a name or a word one accepted way is set beside that way rather than another.
+ */
+function closestAnswer(acceptedAnswers: string[], given: string, words: (text: string) => string[]): string | undefined {
+  const mine = new Set(words(given));
+  let best = acceptedAnswers[0];
+  let most = -1;
+  for (const answer of acceptedAnswers) {
+    const shared = new Set(words(answer).filter((w) => w !== '' && mine.has(w))).size;
+    if (shared > most) [best, most] = [answer, shared];
+  }
+  return best;
 }
 
 /** A typed meaning in a lesson language other than English, compared as that language is (shared lesson-langs.ts). */
@@ -545,10 +562,11 @@ function gradeMeaning(lang: LessonLang, acceptedAnswers: string[], text: string,
   const answer = meaningKey(lang, text);
   if (answer.length > 0 && acceptedAnswers.some((a) => meaningKey(lang, a) === answer)) return { verdict: 'correct', accepted: true };
   const loose = meaningLooseKey(lang, text);
+  const correction = closestAnswer(acceptedAnswers, text, (t) => meaningKey(lang, t).split(' ').map((w) => meaningWordKey(lang, w)));
   if (loose.length > 0 && acceptedAnswers.some((a) => meaningLooseKey(lang, a) === loose)) {
-    return { verdict: 'typo', accepted: !strict, correction: acceptedAnswers[0] };
+    return { verdict: 'typo', accepted: !strict, correction };
   }
-  return { verdict: 'wrong', accepted: false, correction: acceptedAnswers[0] };
+  return { verdict: 'wrong', accepted: false, correction };
 }
 
 function checkTranslate(payload: TranslatePayload, text: string, meaningLang: LessonLang): CheckResult {
