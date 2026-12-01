@@ -247,6 +247,9 @@ interface Raw {
   addContent(data: string): void;
 }
 
+/** A narrow no-break space as a plain space: the Latin faces have no glyph for it, and a line set whole never breaks there. */
+const plainNarrow = (text: string): string => text.replace(/\u202f/g, ' ');
+
 /** Where a baseline sits in a line box of `lead` for type of `size`: the capitals stand in the middle of the box. */
 const baselineIn = (lead: number, size: number): number => lead / 2 + size * 0.35;
 
@@ -349,9 +352,9 @@ export class Press {
    * down rather than ending on one short word.
    *
    * A no-break space (U+00A0) keeps what it joins on one line (an option's letter and text, an answer's number and
-   * answer) and is written as a plain space after breaking, so no face needs its glyph. An en or em space (U+2002,
-   * U+2003) may break, but keeps its width within a line, which is how a run-in list holds its items apart; other runs
-   * of spaces collapse to one.
+   * answer), as does the narrow one (U+202F) French sets before ! ? : ; and inside « »; both are written as a plain
+   * space after breaking, so no face needs their glyphs. An en or em space (U+2002, U+2003) may break, but keeps its
+   * width within a line, which is how a run-in list holds its items apart; other runs of spaces collapse to one.
    *
    * `balance` evens the lines instead of filling each (for speech bubbles): the paragraph keeps its line count at the
    * narrowest width that still holds it.
@@ -395,15 +398,15 @@ export class Press {
     for (const [index, span] of spans.entries()) {
       const face = span.font ?? type.font;
       const color = span.color ?? type.color;
-      // JavaScript's \s takes in the no-break space, so the break is on any space but that one
-      for (const part of span.text.split(/([^\S\u00a0]+)/)) {
+      // JavaScript's \s takes in the no-break spaces, so the break is on any space but those
+      for (const part of span.text.split(/([^\S\u00a0\u202f]+)/)) {
         if (part === '') continue;
-        if (/^[^\S\u00a0]+$/.test(part)) {
+        if (/^[^\S\u00a0\u202f]+$/.test(part)) {
           open = false;
           if (/[\u2002\u2003]/.test(part)) wide = [...part].reduce((w, ch) => w + (ch === '\u2003' ? type.size : ch === '\u2002' ? type.size / 2 : space(face)), 0);
           continue;
         }
-        const set = part.replace(/\u00a0/g, ' ');
+        const set = part.replace(/[\u00a0\u202f]/g, ' ');
         const piece: Piece = { text: set, font: face, color, ...(span.back ? { back: span.back } : {}), w: this.measure(set, face, type.size, type.tracking), span: index };
         if (open && words.length > 0) {
           const last = words[words.length - 1]!;
@@ -635,7 +638,8 @@ export class Press {
   }
 
   /** One line of text that is never broken, set from its top left; returns its width. */
-  line(text: string, x: number, y: number, type: Type, align: 'left' | 'center' | 'right' = 'left', width = 0): number {
+  line(said: string, x: number, y: number, type: Type, align: 'left' | 'center' | 'right' = 'left', width = 0): number {
+    const text = plainNarrow(said);
     if (isComplex(text)) {
       const [line] = this.wrap(text, Infinity, type);
       if (!line) return 0;
@@ -654,7 +658,7 @@ export class Press {
    */
   fit(text: string, width: number, type: Type, least = 0.78): Type {
     let size = type.size;
-    while (size > type.size * least && this.measure(text, type.font, size, type.tracking) > width) size -= 0.1;
+    while (size > type.size * least && this.measure(plainNarrow(text), type.font, size, type.tracking) > width) size -= 0.1;
     return size === type.size ? type : { ...type, size };
   }
 

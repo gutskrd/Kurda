@@ -28,6 +28,27 @@ describe('the press', () => {
     expect(tight.map(read)).toEqual(['one two three four', 'a five']);
   });
 
+  it('never breaks a French line at its narrow or plain no-break spaces, so no line opens on ! ? or »', () => {
+    for (const glue of ['\u202f', '\u00a0']) {
+      const said = `Hamo dit\u00a0: «${glue}Bonjour${glue}! Tu vas bien${glue}?${glue}» Et Hevalo répond${glue}: «${glue}Oui${glue}!${glue}»`;
+      for (let width = 20; width <= 260; width += 1) {
+        const lines = press.wrap(said, width, type).map(read);
+        for (const line of lines) {
+          expect(line, `${width}`).not.toMatch(/^[!?:»]/);
+          expect(line, `${width}`).not.toMatch(/«$/);
+          expect(line).not.toMatch(/[\u00a0\u202f]/);
+        }
+        expect(lines.join(' ')).toBe('Hamo dit : « Bonjour ! Tu vas bien ? » Et Hevalo répond : « Oui ! »');
+      }
+    }
+    // a line set whole writes the narrow space as a plain one, which every face has
+    const sheet = new Press('a page of French');
+    sheet.page();
+    const plain = sheet.line('Bonjour !', 36, 100, type);
+    expect(sheet.line('Bonjour\u202f!', 36, 100, type)).toBeCloseTo(plain, 6);
+    expect(sheet.fit('Bonjour\u202f!', plain + 1, type)).toBe(type);
+  });
+
   it('keeps an en or em space at its width within a line, and breaks there as at any space', () => {
     const [line] = press.wrap('one\u2003two', 200, type);
     expect(line!.runs.map((r) => r.text)).toEqual(['one', 'two']);
