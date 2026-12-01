@@ -10,11 +10,11 @@ export const en: EmailLanguage = {
     },
     'verify-email-code': {
       subject: 'Your Hevalo verification code',
-      text: 'Welcome to Hevalo!\n\nTo finish setting up your account, please use this code:\n\n{code}\n\nThis code is valid for 15 minutes.\n\nIf you didn\'t ask for this, you can ignore this message. Your account is safe.\n\nThank you for choosing Hevalo.\n\n— The Hevalo team',
+      text: 'Welcome to Hevalo!\n\nTo finish setting up your account, enter this code:\n\n{code}\n\nThis code is valid for 15 minutes.\n\nIf you didn’t ask for this code, you can ignore this email.\n\nThank you for choosing Hevalo.\n\n— The Hevalo team',
     },
     'password-reset': {
       subject: 'Reset your password',
-      text: 'Hello {username},\n\nWe received a request to update the password on your Hevalo account.\n\nTo update your password, use this link:\n\n{link}\n\nThis link is valid for one hour.\nFor the security of your account, it can only be used once.\n\nIf you didn\'t ask to reset your password, you can ignore this message.\nYour password will not change unless you use this link.\n\nIf several password-reset requests were sent without your knowledge,\nplease contact us about the security of your account.\n\n— The Hevalo team',
+      text: 'Hello {username},\n\nSomeone asked to reset the password for your Hevalo account. If it was you, choose a new password with this link:\n\n{link}\n\nThe link works for one hour, and only once.\n\nIf you didn’t ask for this, you can ignore this email: your password stays as it is.\n\nIf these emails keep coming without your asking, write to us and we’ll help keep your account safe.\n\n— The Hevalo team',
       button: 'Update password',
     },
     'password-changed': {
@@ -44,7 +44,7 @@ export const en: EmailLanguage = {
       text: 'Thank you. We received your copyright notice about {link}.\n\nYour reference is {reference}. A person at Hevalo will review it and email you what we decided.\n\nIf you need to add anything, write to {contact} and quote your reference.\n\n— Hevalo',
     },
     'copyright-removed': {
-      subject: 'Your copyright notice: we removed it ({reference})',
+      subject: 'Your copyright notice: we removed the content ({reference})',
       text: 'We reviewed your copyright notice {reference} and removed the content you reported, or disabled access to it.\n\nThe person who posted it was told why. If they send a counter-notice, we will forward you a copy.\n\n— Hevalo',
     },
     'copyright-upheld': {
@@ -61,11 +61,11 @@ export const en: EmailLanguage = {
     },
     'new-sign-in': {
       subject: 'New sign-in to your Hevalo account',
-      text: 'Hello {username},\n\nYour Hevalo account was just signed in to from a device it has not been used on before ({time}).\n\nIf this was you, there is nothing to do.\n\nIf it was not, reset your password now (choose “Forgotten your password?” on the sign-in screen): that signs every device out.\n\n— The Hevalo team',
+      text: 'Hello {username},\n\nWe noticed a new sign-in to your Hevalo account, on a device it hasn’t been used on before ({time}).\n\nIf this was you, there is nothing to do.\n\nIf it wasn’t, reset your password now (choose “Forgotten your password?” on the sign-in screen). That signs you out on every device.\n\n— The Hevalo team',
     },
     'sign-in-attempts': {
       subject: 'Many failed sign-ins to your Hevalo account',
-      text: 'Hello {username},\n\nSomeone has tried several wrong passwords for your Hevalo account, so we have paused sign-ins from new devices for a while ({time}). Devices you already use are not affected.\n\nIf this was you, wait a little or reset your password (choose “Forgotten your password?” on the sign-in screen).\n\nIf it was not, your password has not been changed, but choosing a new, unique one is a good idea.\n\n— The Hevalo team',
+      text: 'Hello {username},\n\nSomeone has tried several wrong passwords for your Hevalo account, so we have paused sign-ins from new devices for a while ({time}). Devices you already use are not affected.\n\nIf this was you, wait a little or reset your password (choose “Forgotten your password?” on the sign-in screen).\n\nIf it wasn’t you, your password hasn’t been changed, but it’s a good idea to choose a new one that you don’t use anywhere else.\n\n— The Hevalo team',
     },
     'security-alert': {
       subject: 'Hevalo security alert: {headline}',
@@ -101,7 +101,7 @@ export const en: EmailLanguage = {
     },
     'family-child-unused': {
       subject: '{child}’s profile will be deleted soon',
-      text: 'Hello {username},\n\nNobody has used {child}’s child profile on Hevalo for eleven months. An unused child profile is deleted after a year, with everything in it, so this one will be deleted in about a month.\n\nTo keep it, tap here: {link}\n\nThe link works for 45 days. If you would rather it went now, delete it in Settings, then Family.\n\n— The Hevalo team',
+      text: 'Hello {username},\n\nNobody has used {child}’s child profile on Hevalo for eleven months. An unused child profile is deleted after a year, with everything in it, so this one will be deleted in about a month.\n\nTo keep it, open this link: {link}\n\nThe link works for 45 days. If you would rather it went now, delete it in Settings, then Family.\n\n— The Hevalo team',
       button: 'Keep the profile',
     },
   },
