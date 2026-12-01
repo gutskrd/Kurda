@@ -841,7 +841,8 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
       const aw = press.measure(after, T.kurdish.font, T.kurdish.size);
       const fits = bw + gap + 4 + aw <= room;
       const wrapped = fits ? null : press.para(`${before}________${after}`, room, T.kurdish);
-      const cue = g.cue ? press.para(g.cue, room, T.gloss, 1) : null;
+      // what the whole line means, whole however long it runs
+      const cue = g.cue ? press.para(g.cue, room, T.gloss) : null;
       return {
         height: (wrapped ? wrapped.height : 12.6) + (cue ? cue.height : 0),
         gap: i === 0 ? 6 : 3.6,

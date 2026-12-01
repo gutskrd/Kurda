@@ -157,7 +157,7 @@ export interface BookPart {
 export interface BookPractice {
   /** words to join to their meanings with a line (the lessons' matching pairs) */
   match: BookPair[];
-  /** lines with a word left out, and the word (the lessons' "which word is missing"); `cue` is the lesson's own hint */
+  /** lines with a word left out, and the word (the lessons' "which word is missing"); `cue` is what the whole line means, or the lesson's own hint where the course has no meaning for it */
   gaps: Array<{ text: string; answer: string; cue: string | null }>;
   /** what Hamo says, and what to answer (the lessons' "what do you say back") */
   replies: Array<{ say: string; answer: string; cue: string | null }>;
@@ -417,7 +417,7 @@ const GAPS_AT_LEAST = 3;
 function practiceOf(
   exercises: readonly BookExercise[],
   printed: ReadonlySet<string>,
-  context: { words?: ReadonlySet<string>; before?: ReadonlySet<string>; earlierWords?: ReadonlySet<string> } = {},
+  context: { words?: ReadonlySet<string>; before?: ReadonlySet<string>; earlierWords?: ReadonlySet<string>; meanings?: ReadonlyMap<string, string> } = {},
 ): BookPractice {
   const words = context.words ?? new Set<string>();
   const before = context.before ?? new Set<string>();
@@ -439,7 +439,10 @@ function practiceOf(
     } else if (p.ask === 'missing') {
       const text = str(p.prompt);
       const answer = e.type === 'writing' ? str(strings(p.accepted)[0]) : rightOption(p);
-      if (text && answer && text.includes('___') && first(`gap|${text}`)) gaps.push({ text, answer, cue: str(p.cue) });
+      // the hint under a gap is what the whole line means, as the course gives it elsewhere; the lesson's own hint is often
+      // the missing word's meaning alone, which gives the answer away and says nothing of the line
+      const whole = text && answer ? (context.meanings?.get(text.replace('___', answer)) ?? null) : null;
+      if (text && answer && text.includes('___') && first(`gap|${text}`)) gaps.push({ text, answer, cue: whole ?? str(p.cue) });
     } else if (e.type === 'multiple_choice' && p.ask === 'reply') {
       const say = str(p.say) ?? str(p.prompt);
       const answer = rightOption(p);
@@ -680,7 +683,7 @@ export function roadBookChapters(
       land: PATH_LANDS[(n - 1) % PATH_LANDS.length]!,
       parts,
       tale,
-      practice: practiceOf(everything, printed, { words: ownWords, before: printedBefore, earlierWords: wordsBefore }),
+      practice: practiceOf(everything, printed, { words: ownWords, before: printedBefore, earlierWords: wordsBefore, meanings }),
       gag: gagOf(lines, printed, learnerLines),
     });
     const made = out[out.length - 1]!;

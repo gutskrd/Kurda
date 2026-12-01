@@ -134,6 +134,9 @@ describe('the Hevalo book', () => {
     // every chapter sets six gaps and four lines to put into Kurdish; each word in a gap task's box goes in one line only
     expect(chapters.map((c) => c.practice.gaps.length)).toEqual([6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]);
     for (const c of chapters) expect(new Set(c.practice.gaps.map((g) => g.answer.toLocaleLowerCase('ku'))).size, `chapter ${c.number}`).toBe(6);
+    // the hint under a gap is what the whole line means, not the missing word's meaning, which gives it away
+    expect(chapters[2]!.practice.gaps.find((g) => g.answer === 'maseyê')?.cue).toBe('The bread and tea are here, on the table.');
+    expect(chapters.flatMap((c) => c.practice.gaps).filter((g) => !/[.!?]$/u.test(g.cue ?? '')).map((g) => `${g.text} (${g.cue})`)).toEqual([]);
     expect(chapters.map((c) => c.practice.toKurdish.length)).toEqual([4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
     // "pick the picture": the pictures to name, in the chapters that have enough of them
     expect(chapters[0]!.practice.pictures.map((p) => [p.picture, p.ku])).toEqual([['apple', 'sêv'], ['tea', 'çay'], ['water', 'av'], ['bread', 'nan'], ['milk', 'şîr'], ['house', 'mal']]);
