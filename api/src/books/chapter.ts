@@ -284,10 +284,11 @@ function lessonStrip(press: Press, c: BookChapter, lesson: BookLesson, follows: 
   const hue = hueOf(c);
   const side = lesson.position % 2 === 1 ? 'left' : 'right';
   const tw = TEXT.w - PANEL.w - 11;
-  const title = display(12.6);
   const tag = label(hue.deep);
   const focus = focusLabel(press.words, lesson.focus);
   const tagW = press.measure(focus, tag.font, tag.size, tag.tracking);
+  // a long name gives way to the step's label on its line, a little smaller rather than running into it
+  const title = press.fit(lesson.titleKu, tw - tagW - 8, display(12.6));
   const kuW = press.measure(lesson.titleKu, title.font, title.size);
   const enW = press.measure(lesson.titleEn, T.english.font, T.english.size);
   // the English name beside the Kurdish when the line has room, and under it when not

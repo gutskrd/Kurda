@@ -12,7 +12,7 @@ import { loadRoadBookSources } from '../../src/books/sources.js';
 import { roadBookCast, roadBookChapters } from '../../src/books/road-book.js';
 import { PAGE } from '../../src/books/sheet.js';
 import { captureRoadBook, type Capture } from './capture.js';
-import { hasPdftocairo, missingWords, pageFile, rasterize, readings } from './raster.js';
+import { hasPdftocairo, missingWords, pageFile, rasterize, readings, setOnPage } from './raster.js';
 
 let book: Capture;
 let dir: string;
@@ -27,6 +27,15 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
+});
+
+describe('a word a reader gives back', () => {
+  it('counts as set when its pieces were, the first ending its line on a hyphen', () => {
+    expect(setOnPage('dikeşk', 'diwaspastkeşkgedroogd', new Set(['di']))).toBe(true);
+    expect(setOnPage('keşk', 'diwaspastkeşkgedroogd', new Set(['di']))).toBe(true);
+    expect(setOnPage('dikeşk', 'diwaspastkeşkgedroogd', new Set())).toBe(false);
+    expect(setOnPage('bikimconstruire', 'bikimconstruire', new Set())).toBe(true);
+  });
 });
 
 describe('a word of Arabic script as a reader gives it back', () => {
