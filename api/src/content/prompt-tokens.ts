@@ -1,4 +1,4 @@
-import { answerKey, letterKey, type PromptToken } from '@kurda/shared';
+import { answerKey, letterKey, meaningKey, type LessonLang, type PromptToken } from '@kurda/shared';
 import { englishKey } from './english-answer.js';
 import { gradingKey } from './exercises.js';
 import { itemWords, langOf, leaning, lexiconOf, oneWord, varietyOf, type Lang, type Lexicon, type SessionItem, type Variety } from './item-words.js';
@@ -96,19 +96,24 @@ function stem(word: string): string {
   return word;
 }
 
-/** An English text as the words a meaning is matched by: contractions spelled out, articles left out (`englishKey`). */
-const englishWords = (text: string): string[] => englishKey(gradingKey(text)).split(' ').filter(Boolean);
+/**
+ * A meaning as the words it is matched by: in English with contractions spelled out and articles left out
+ * (`englishKey`), in another language as it is graded (`meaningKey`).
+ */
+const meaningWords = (lang: LessonLang, text: string): string[] => (lang === 'en' ? englishKey(gradingKey(text)) : meaningKey(lang, text)).split(' ').filter(Boolean);
 
 /**
- * The Kurdish words an English word of a prompt is said with in the item's answer, in their dictionary form: the answer's
- * words whose meanings are exactly that word, or else, for a word that is not one of the commonest, contain it.
- * "eating" in "I’m eating the apple" points at "dixwim" and so gives "xwarin"; "the" points at nothing.
+ * The Kurdish words a word of a line to put into Kurdish is said with in the item's answer, in their dictionary form:
+ * the answer's words whose meanings are exactly that word, or else, for an English word that is not one of the
+ * commonest, contain it. "eating" in "I’m eating the apple" points at "dixwim" and so gives "xwarin"; "the" points at
+ * nothing. Only English is matched loosely, since only its endings are known here.
  */
-function hintsFor(word: string, answer: ReadonlyArray<{ form: string; entry: GlossaryEntry }>): string[] {
+function hintsFor(word: string, answer: ReadonlyArray<{ form: string; entry: GlossaryEntry }>, lang: LessonLang): string[] {
   const out: string[] = [];
-  for (const w of englishWords(word)) {
-    const exact = answer.filter(({ entry }) => entry.en.some((m) => englishWords(m).join(' ') === w));
-    const near = exact.length > 0 || ENGLISH_COMMON.has(w) ? [] : answer.filter(({ entry }) => entry.en.some((m) => englishWords(m).map(stem).includes(stem(w))));
+  for (const w of meaningWords(lang, word)) {
+    const exact = answer.filter(({ entry }) => entry.en.some((m) => meaningWords(lang, m).join(' ') === w));
+    const near =
+      exact.length > 0 || lang !== 'en' || ENGLISH_COMMON.has(w) ? [] : answer.filter(({ entry }) => entry.en.some((m) => meaningWords(lang, m).map(stem).includes(stem(w))));
     for (const { form, entry } of exact.length > 0 ? exact : near) out.push(entry.base ?? form.toLowerCase());
   }
   return out;
@@ -148,7 +153,7 @@ export function promptTokens(
   lookups: DictionaryLookup[];
   finish: (glosses: ReadonlyArray<readonly string[]>) => ItemTokens[];
 } {
-  const words = items.map((item) => itemWords(item.type, item.payload, item.dialect));
+  const words = items.map((item) => itemWords(item.type, item.payload, item.dialect, item.meaningLang));
   const lexicon = lexiconOf(words);
   const listed = (variety: Variety, word: string): GlossaryEntry | undefined => (glossary.dialect === variety ? glossary.words.get(glossaryKey(word)) : undefined);
 
@@ -244,7 +249,7 @@ export function promptTokens(
               base = k.base;
               return k.found;
             }
-            return [...(own.get(`${variety}|meaning|${key}`) ?? []), ...hintsFor(token.text, answer)];
+            return [...(own.get(`${variety}|meaning|${key}`) ?? []), ...hintsFor(token.text, answer, item.meaningLang ?? 'en')];
           });
           if (found.some(reveals)) return { text: token.text, withheld: true };
           const meanings = distinct(token.text, found);

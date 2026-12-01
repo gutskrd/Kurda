@@ -1,4 +1,4 @@
-import { foldDiacritics, isArabicScript, isSoraniDialect } from '@kurda/shared';
+import { foldDiacritics, isArabicScript, isSoraniDialect, lessonLangDir, type LessonLang } from '@kurda/shared';
 import { PUNCTUATION, gradingKey } from './exercises.js';
 import type { ExerciseType } from './repository.js';
 
@@ -21,9 +21,11 @@ export interface SessionItem {
   dialect: string | null | undefined;
   /** what this session shuffles the item with (`${sessionId}:${exerciseId}`) */
   seed: string;
+  /** the language the item's meanings are in, English when not said (content/lesson-i18n.ts) */
+  meaningLang?: LessonLang;
 }
 
-/** Kurdish, or what it means (English). */
+/** Kurdish, or what it means (in the learner's lesson language). */
 export type Lang = 'ku' | 'meaning';
 
 export interface LangText {
@@ -58,11 +60,12 @@ const LATIN_LETTER = /[A-Za-zÀ-ÖØ-öø-ɏ]/;
 /**
  * The language of a text given what its payload position says (`role`, null when it says nothing). In an Arabic-script
  * course the script decides and must agree with `role`; mixed-script or letterless text is in neither. In a
- * Latin-script course `role` decides, and Arabic-script text is in neither.
+ * Latin-script course `role` decides, and Arabic-script text is in neither, unless the meanings are Arabic or Soranî
+ * (`rtlMeanings`): then it can only be a meaning.
  */
-export function langOf(text: string, role: Lang | null, dialect: string | null | undefined): Lang | null {
+export function langOf(text: string, role: Lang | null, dialect: string | null | undefined, rtlMeanings = false): Lang | null {
   const arabic = isArabicScript(text);
-  if (varietyOf(dialect) === 'kurmanji') return arabic ? null : role;
+  if (varietyOf(dialect) === 'kurmanji') return arabic ? (rtlMeanings && role !== 'ku' ? 'meaning' : null) : role;
   if (arabic === LATIN_LETTER.test(text)) return null;
   const lang: Lang = arabic ? 'ku' : 'meaning';
   return role === null || role === lang ? lang : null;
@@ -173,17 +176,18 @@ function kurdishOf(a: string, b: string): string | null {
  * Read an exercise payload for its words. Payloads are validated on write, but this reads defensively: delivery must
  * never fail over an extra.
  */
-export function itemWords(type: ExerciseType, payload: unknown, dialect: string | null | undefined): ItemWords {
+export function itemWords(type: ExerciseType, payload: unknown, dialect: string | null | undefined, meaningLang: LessonLang = 'en'): ItemWords {
   const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
   const latin = varietyOf(dialect) === 'kurmanji';
+  const rtl = lessonLangDir(meaningLang) === 'rtl';
   const out: ItemWords = { answer: null, accepted: [], texts: [], pairs: [], promptLang: null };
   const place = (text: string | null, role: Lang | null): Lang | null => {
-    const lang = text === null ? null : langOf(text, role, dialect);
+    const lang = text === null ? null : langOf(text, role, dialect, rtl);
     if (lang) out.texts.push({ text: text!, lang });
     return lang;
   };
   const pair = (ku: string | null, meaning: string | null): void => {
-    if (ku !== null && meaning !== null && langOf(ku, 'ku', dialect) && langOf(meaning, 'meaning', dialect)) out.pairs.push({ ku, meaning });
+    if (ku !== null && meaning !== null && langOf(ku, 'ku', dialect, rtl) && langOf(meaning, 'meaning', dialect, rtl)) out.pairs.push({ ku, meaning });
   };
   const say = str(p.say);
   const prompt = str(p.prompt);

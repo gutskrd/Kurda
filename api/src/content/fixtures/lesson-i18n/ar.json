@@ -1,0 +1,20 @@
+{
+  "locale": "ar",
+  "strings": {
+    "Hello": "مرحبا",
+    "I’m eating the apple.": "أنا آكل التفاحة.",
+    "I’m drinking tea.": "أنا أشرب الشاي.",
+    "I’m eating bread.": "أنا آكل الخبز.",
+    "apple": "تفاحة",
+    "tea": "شاي",
+    "water": "ماء"
+  },
+  "answers": {
+    "I’m eating the apple.": ["أنا آكل التفاحة.", "آكل التفاحة."]
+  },
+  "glossary": {
+    "sêv": ["تفاحة"],
+    "sêvê": ["تفاحة"],
+    "çay": ["شاي"]
+  }
+}

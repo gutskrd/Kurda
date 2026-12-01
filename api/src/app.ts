@@ -4,6 +4,7 @@ import type pg from 'pg';
 import type { Redis } from 'ioredis';
 import { registerAuthRoutes, signupCeiling } from './auth/routes.js';
 import { setShuffleKey } from './content/exercises.js';
+import { useLessonCatalogues } from './content/lesson-i18n.js';
 import { Cache } from './cache/cache.js';
 import { JobQueue } from './jobs/queue.js';
 import { createStorage, preparePrivateStorage, type MediaStorage } from './media/storage.js';
@@ -283,6 +284,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     trustProxy: trustProxyOption(config.TRUST_PROXY),
   });
   if (options.onRoute) app.addHook('onRoute', options.onRoute);
+  // a lesson text its translators have not reached is shown in English and said once, not on every request
+  useLessonCatalogues({ log: (missing) => app.log.warn({ lessonLang: missing.lang, kind: missing.kind, text: missing.text }, 'lesson text not translated; shown in English') });
 
   // who the client is, read past the proxies once, before any hook asks
   setupClientIp(app, config);

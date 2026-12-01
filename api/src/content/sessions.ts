@@ -1,8 +1,9 @@
 import type pg from 'pg';
-import type { QuestStep, RecordingVoice } from '@kurda/shared';
+import type { LessonLang, QuestStep, RecordingVoice } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
-import { SKIPPABLE_TYPES, checkAnswer, exerciseSeed, revealExercise, type Verdict } from './exercises.js';
+import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from './exercises.js';
 import { deliverExercises, type DeliveredFields } from './deliver.js';
+import { checkAnswerIn, learnerLang, lessonLangColumns, lessonTextOrNull, revealExerciseIn, sessionLang } from './lesson-i18n.js';
 import type { ExerciseType } from './repository.js';
 import { XpService } from '../xp/service.js';
 import { lessonXp } from '../xp/rules.js';
@@ -28,6 +29,8 @@ interface SessionRow {
   correct_count: number;
   expires_at: Date;
   completed_at: Date | null;
+  /** the language it was last shown in, which its answers are graded in; null for English (lesson-i18n.ts `sessionLang`) */
+  lesson_lang: string | null;
 }
 
 /** A session's columns read beside something else, all null when there is no session. */
@@ -44,6 +47,7 @@ function sessionOf(row: SessionColumns): SessionRow | null {
     correct_count: row.correct_count!,
     expires_at: row.expires_at!,
     completed_at: row.completed_at,
+    lesson_lang: row.lesson_lang,
   };
 }
 
@@ -71,8 +75,10 @@ export interface SessionView {
   exercises: Array<{ id: string; position: number; type: ExerciseType } & DeliveredFields>;
   /** exercises already answered in this session (resume) */
   answered: Record<string, { verdict: Verdict; accepted: boolean }>;
-  /** markdown grammar note for this lesson's skill, if any */
+  /** markdown grammar note for this lesson's skill, if any, in `lessonLang` */
   grammarMd: string | null;
+  /** the language the lesson explains itself in (shared lesson-langs.ts); each item says its own in `meaningLang` */
+  lessonLang: LessonLang;
   /**
    * The course's variety of Kurdish ('kurmanji', 'sorani', …), so the client offers the right extra letters (ê î û ç ş
    * for Kurmancî, the Soranî letters for Soranî).
@@ -199,10 +205,13 @@ export class LessonSessionService {
   }
 
   /**
-   * The session as the learner sees it. Exercises come with this session's answer to each in one read; answers are only
-   * recorded for exercises of the session's own lesson (`openSessionWith`).
+   * The session as the learner sees it, in their lesson language (`lang`), which the session keeps so its answers are
+   * graded in it. Exercises come with this session's answer to each in one read; answers are only recorded for exercises
+   * of the session's own lesson (`openSessionWith`).
    */
-  private async buildView(session: SessionRow, known?: LessonNotes): Promise<SessionView> {
+  private async buildView(session: SessionRow, lang: LessonLang, known?: LessonNotes): Promise<SessionView> {
+    // a learner who changed language since is shown, and from now graded, in the new one
+    const keep = sessionLang(session.lesson_lang) === lang ? null : this.pool.query(`UPDATE lesson_sessions SET lesson_lang = $2 WHERE id = $1`, [session.id, lang]);
     const [rows, notes] = await Promise.all([
       this.pool.query<ExerciseRow & { verdict: Verdict | null; accepted: boolean | null }>(
         `SELECT e.id, e.position, e.type, e.payload, a.verdict, a.accepted
@@ -211,6 +220,7 @@ export class LessonSessionService {
         [session.lesson_id, session.id],
       ),
       known ?? this.notesOf(session.lesson_id),
+      keep,
     ]);
     const exercises = rows.rows;
     const answered: SessionView['answered'] = {};
@@ -219,6 +229,7 @@ export class LessonSessionService {
       this.pool,
       session.id,
       exercises.map((ex) => ({ ...ex, dialect: notes.dialect })),
+      lang,
     );
 
     return {
@@ -228,7 +239,8 @@ export class LessonSessionService {
       completed: session.completed_at !== null,
       exercises: exercises.map((ex, i) => ({ id: ex.id, position: ex.position, type: ex.type, ...delivered[i] })),
       answered,
-      grammarMd: notes.grammar_md,
+      grammarMd: lessonTextOrNull(lang, notes.grammar_md),
+      lessonLang: lang,
       dialect: notes.dialect,
     };
   }
@@ -236,10 +248,13 @@ export class LessonSessionService {
   /** Start a new session or resume the learner's active one for a lesson. */
   async startOrResume(userId: string, lessonId: string): Promise<SessionView> {
     // the lesson, its notes, how many exercises it has, and the learner's open session on it, in one read
-    const found = await this.pool.query<SessionColumns & { status: string; exercise_count: number; notes: boolean } & LessonNotes>(
+    const found = await this.pool.query<
+      SessionColumns & { status: string; exercise_count: number; notes: boolean; lesson_locale: string | null; app_locale: string | null } & LessonNotes
+    >(
       `SELECT l.status, c.id IS NOT NULL AS notes, s.grammar_md, c.dialect,
               (SELECT count(*)::int FROM exercises WHERE lesson_id = l.id) AS exercise_count,
-              a.id, a.user_id, a.lesson_id, a.total_count, a.correct_count, a.started_at, a.expires_at, a.completed_at
+              a.id, a.user_id, a.lesson_id, a.total_count, a.correct_count, a.started_at, a.expires_at, a.completed_at, a.lesson_lang,
+              ${lessonLangColumns('me')}
          FROM lessons l
          LEFT JOIN skills s ON s.id = l.skill_id
          LEFT JOIN units u ON u.id = s.unit_id
@@ -249,6 +264,7 @@ export class LessonSessionService {
             WHERE user_id = $1 AND lesson_id = l.id AND completed_at IS NULL AND expires_at > now()
             ORDER BY started_at DESC LIMIT 1
          ) a ON true
+         LEFT JOIN users me ON me.id = $1
         WHERE l.id = $2`,
       [userId, lessonId],
     );
@@ -259,34 +275,37 @@ export class LessonSessionService {
     }
     // a skill, unit or course missing reads as no notes at all, as the inner joins of `notesOf` do
     const notes: LessonNotes = lesson.notes ? { grammar_md: lesson.grammar_md, dialect: lesson.dialect } : NO_NOTES;
+    const lang = learnerLang(lesson);
 
     const active = sessionOf(lesson);
-    if (active) return this.buildView(active, notes);
+    if (active) return this.buildView(active, lang, notes);
 
     const totalCount = lesson.exercise_count;
     if (totalCount === 0) throw new AppError('LESSON_EMPTY', 409, 'lesson has no exercises');
 
     const created = await this.pool.query<SessionRow>(
-      `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at)
-       VALUES ($1, $2, $3, now() + ($4 || ' hours')::interval)
+      `INSERT INTO lesson_sessions (user_id, lesson_id, total_count, expires_at, lesson_lang)
+       VALUES ($1, $2, $3, now() + ($4 || ' hours')::interval, $5)
        RETURNING *`,
-      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS)],
+      [userId, lessonId, totalCount, String(SESSION_TTL_HOURS), lang],
     );
-    return this.buildView(created.rows[0]!, notes);
+    return this.buildView(created.rows[0]!, lang, notes);
   }
 
-  private async loadOwnedSession(sessionId: string, userId: string): Promise<SessionRow> {
-    const result = await this.pool.query<SessionRow>(
-      `SELECT * FROM lesson_sessions WHERE id = $1 AND user_id = $2`,
+  /** The learner's session, and the language their lessons are shown in now. */
+  private async loadOwnedSession(sessionId: string, userId: string): Promise<{ session: SessionRow; lang: LessonLang }> {
+    const result = await this.pool.query<SessionRow & { lesson_locale: string | null; app_locale: string | null }>(
+      `SELECT ls.*, ${lessonLangColumns('u')} FROM lesson_sessions ls JOIN users u ON u.id = ls.user_id WHERE ls.id = $1 AND ls.user_id = $2`,
       [sessionId, userId],
     );
     const session = result.rows[0];
     if (!session) throw new AppError('SESSION_NOT_FOUND', 404, 'session not found');
-    return session;
+    return { session, lang: learnerLang(session) };
   }
 
   async view(sessionId: string, userId: string): Promise<SessionView> {
-    return this.buildView(await this.loadOwnedSession(sessionId, userId));
+    const { session, lang } = await this.loadOwnedSession(sessionId, userId);
+    return this.buildView(session, lang);
   }
 
   /**
@@ -297,12 +316,14 @@ export class LessonSessionService {
     sessionId: string,
     userId: string,
     exerciseId: string,
-  ): Promise<{ session: SessionRow; ex: ExerciseRow; answered: boolean }> {
+  ): Promise<{ session: SessionRow; ex: ExerciseRow; answered: boolean; dialect: string | null }> {
     const result = await this.pool.query<
-      SessionRow & { ex_id: string | null; ex_position: number; ex_type: ExerciseType; ex_payload: unknown; answered: boolean }
+      SessionRow & { ex_id: string | null; ex_position: number; ex_type: ExerciseType; ex_payload: unknown; answered: boolean; dialect: string | null }
     >(
       `SELECT ls.*, e.id AS ex_id, e.position AS ex_position, e.type AS ex_type, e.payload AS ex_payload,
-              EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id AND a.exercise_id = e.id) AS answered
+              EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id AND a.exercise_id = e.id) AS answered,
+              (SELECT c.dialect FROM lessons l JOIN skills s ON s.id = l.skill_id JOIN units u ON u.id = s.unit_id
+                 JOIN courses c ON c.id = u.course_id WHERE l.id = ls.lesson_id) AS dialect
          FROM lesson_sessions ls LEFT JOIN exercises e ON e.id = $3 AND e.lesson_id = ls.lesson_id
         WHERE ls.id = $1 AND ls.user_id = $2`,
       [sessionId, userId, exerciseId],
@@ -318,6 +339,7 @@ export class LessonSessionService {
       session: sessionOf(row)!,
       ex: { id: row.ex_id, position: row.ex_position, type: row.ex_type, payload: row.ex_payload },
       answered: row.answered,
+      dialect: row.dialect,
     };
   }
 
@@ -327,9 +349,9 @@ export class LessonSessionService {
     exerciseId: string,
     answer: unknown,
   ): Promise<AnswerResult> {
-    const { session, ex } = await this.openSessionWith(sessionId, userId, exerciseId);
+    const { session, ex, dialect } = await this.openSessionWith(sessionId, userId, exerciseId);
 
-    const result = checkAnswer(ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id));
+    const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), dialect);
     const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
 
     // Idempotent per (session, exercise): first answer wins. The answer, the session's right-answer count, and for a
@@ -405,12 +427,12 @@ export class LessonSessionService {
    * retrying first would reveal every answer and make the counting first answer unloseable.
    */
   async retry(sessionId: string, userId: string, exerciseId: string, answer: unknown): Promise<RetryResult> {
-    const { session, ex, answered } = await this.openSessionWith(sessionId, userId, exerciseId);
+    const { session, ex, answered, dialect } = await this.openSessionWith(sessionId, userId, exerciseId);
     if (!answered) {
       throw new AppError('EXERCISE_NOT_ANSWERED', 409, 'answer this exercise before trying it again');
     }
 
-    const result = checkAnswer(ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id));
+    const result = checkAnswerIn(sessionLang(session.lesson_lang), ex.type, ex.payload, answer, exerciseSeed(session.id, ex.id), dialect);
     const heard = await modelAudioAfterAnswer(this.pool, ex.type, ex.payload);
     return {
       verdict: result.verdict,
@@ -436,8 +458,11 @@ export class LessonSessionService {
   async complete(sessionId: string, userId: string): Promise<SessionResults> {
     // the session, where its lesson sits, the learner's time zone, and how
     // many listening or speaking items were put off and never answered, in one read
-    const found = await this.pool.query<SessionRow & { skill_id: string | null; position: number | null; timezone: string | null; put_off: number }>(
+    const found = await this.pool.query<
+      SessionRow & { skill_id: string | null; position: number | null; timezone: string | null; put_off: number; dialect: string | null }
+    >(
       `SELECT ls.*, l.skill_id, l.position, u.timezone,
+              (SELECT c.dialect FROM skills s JOIN units un ON un.id = s.unit_id JOIN courses c ON c.id = un.course_id WHERE s.id = l.skill_id) AS dialect,
               (SELECT count(*)::int FROM exercises e
                 WHERE e.lesson_id = ls.lesson_id AND e.type = ANY($3::text[])
                   AND NOT EXISTS (SELECT 1 FROM session_answers a WHERE a.session_id = ls.id AND a.exercise_id = e.id)) AS put_off
@@ -468,7 +493,7 @@ export class LessonSessionService {
     const correct = answers.rows.filter((a) => a.accepted).length;
     const mistakes = answers.rows
       .filter((a) => !a.accepted)
-      .map((a) => ({ exerciseId: a.exercise_id, verdict: a.verdict, ...revealExercise(a.type, a.payload) }));
+      .map((a) => ({ exerciseId: a.exercise_id, verdict: a.verdict, ...revealExerciseIn(sessionLang(row.lesson_lang), a.type, a.payload, row.dialect) }));
     const skipped = row.put_off;
     const scored = Math.max(0, session.total_count - skipped);
     const accuracy = scored > 0 ? correct / scored : 0;

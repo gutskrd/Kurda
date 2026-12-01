@@ -1,11 +1,12 @@
 import type pg from 'pg';
-import type { DeliveredExercise } from '@kurda/shared';
+import type { DeliveredExercise, LessonLang } from '@kurda/shared';
 import { exerciseSeed, sanitizeExercise } from './exercises.js';
 import type { ExerciseType } from './repository.js';
 import { promptTokens } from './prompt-tokens.js';
 import { wordBanks } from './word-bank.js';
 import { lessonAudioFor } from '../lessonaudio/delivery.js';
 import { englishGlosses } from '../dictionary/glosses.js';
+import { exerciseIn, lessonGlossary } from './lesson-i18n.js';
 
 /** What a delivered exercise carries besides who it is: everything a client is shown and played. */
 export type DeliveredFields = Omit<DeliveredExercise, 'id' | 'position' | 'type' | 'dialect'>;
@@ -19,16 +20,25 @@ export interface Deliverable {
 }
 
 /**
- * Exercises as a session's client sees them, for any session kind (lesson, practice, jump-ahead test, placement):
- * answers stripped and options shuffled with the session's seed (`sanitizeExercise`), studio recordings
- * (`lessonAudioFor`), word tiles for translations and listening items (`wordBanks`), and the words of prompts and
- * conversation lines with their meanings (`promptTokens`). All exercises are passed at once: tiles come from the
- * session's other items, meanings from its pairs and the course's word list, and recordings and dictionary lookups are
- * one statement each.
+ * Exercises as a session's client sees them, for any session kind (lesson, practice, jump-ahead test, placement), in
+ * the learner's lesson language (`exerciseIn`): answers stripped and options shuffled with the session's seed
+ * (`sanitizeExercise`), studio recordings (`lessonAudioFor`), word tiles for translations and listening items
+ * (`wordBanks`), and the words of prompts and conversation lines with their meanings (`promptTokens`). All exercises are
+ * passed at once: tiles come from the session's other items, meanings from its pairs and the course's word list in the
+ * lesson language, and recordings and dictionary lookups are one statement each. The dictionary's English glosses are a
+ * last resort, for words the course's list does not have.
  */
-export async function deliverExercises(db: Pick<pg.Pool, 'query'>, sessionId: string, exercises: readonly Deliverable[]): Promise<DeliveredFields[]> {
-  const items = exercises.map((ex) => ({ type: ex.type, payload: ex.payload, dialect: ex.dialect, seed: exerciseSeed(sessionId, ex.id) }));
-  const tokens = promptTokens(items);
+export async function deliverExercises(
+  db: Pick<pg.Pool, 'query'>,
+  sessionId: string,
+  exercises: readonly Deliverable[],
+  lang: LessonLang = 'en',
+): Promise<DeliveredFields[]> {
+  const items = exercises.map((ex) => {
+    const shown = exerciseIn(lang, ex.type, ex.payload, ex.dialect);
+    return { type: ex.type, payload: shown.payload, dialect: ex.dialect, seed: exerciseSeed(sessionId, ex.id), meaningLang: shown.meaningLang };
+  });
+  const tokens = promptTokens(items, lessonGlossary(lang));
   const [audio, glosses] = await Promise.all([lessonAudioFor(db, exercises), englishGlosses(db, tokens.lookups)]);
   const banks = wordBanks(items);
   const words = tokens.finish(glosses);
@@ -41,6 +51,7 @@ export async function deliverExercises(db: Pick<pg.Pool, 'query'>, sessionId: st
       ...(bank ? { bank } : {}),
       ...(prompt ? { promptTokens: prompt } : {}),
       ...(lines ? { lineTokens: lines } : {}),
+      ...(item.meaningLang !== 'en' ? { meaningLang: item.meaningLang } : {}),
     };
   });
 }
