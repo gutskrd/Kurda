@@ -67,6 +67,14 @@ export const en = {
   'language.saving': 'Saving…',
   'language.savedTo': 'Hevalo is now in {language}.',
   'language.failed': 'That language could not be saved. Please try again.',
+  // the language lessons explain Kurmancî in (shared lesson-langs.ts), apart from the interface's
+  'lessonLang.title': 'Lessons explained in',
+  'lessonLang.help':
+    'Your Kurmancî lessons give meanings, tips and translations in this language, and you write your translations in it. The app itself stays in the language you chose for it.',
+  'lessonLang.saved': 'Your lessons are now explained in {language}.',
+  'lessonLang.ask.title': 'Which language should explain Kurmancî to you?',
+  'lessonLang.ask.body': 'Meanings, tips and translations come in this language. You can change it at any time in Settings.',
+  'lessonLang.ask.start': 'Start the lesson',
   'language.partial': 'Emails from Hevalo still come in English. The app itself is in your language.',
 
   // ---- settings ------------------------------------------------------------
@@ -2067,6 +2075,7 @@ export const en = {
   'lesson.translate.ask': 'Write this in Kurdish',
   'lesson.translate.askTiles': 'Translate this',
   'lesson.translate.label': 'Your answer in Kurdish',
+  'lesson.translate.labelMeaning': 'Your translation',
   'lesson.write.ask': 'Write it in Kurdish',
   'lesson.write.label': 'Your answer',
   'lesson.keys.label': 'Kurdish letters',

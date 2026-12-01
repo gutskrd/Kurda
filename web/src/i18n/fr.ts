@@ -52,6 +52,13 @@ export const fr: Catalogue = {
   'language.saving': 'Enregistrement…',
   'language.savedTo': 'Hevalo est maintenant en {language}.',
   'language.failed': 'Cette langue n’a pas pu être enregistrée. Réessaie.',
+  'lessonLang.title': 'Langue des explications',
+  'lessonLang.help':
+    'Tes leçons de kurmancî donnent le sens des mots, les astuces et les traductions dans cette langue, et tu y écris tes traductions. L’application, elle, reste dans la langue que tu as choisie pour elle.',
+  'lessonLang.saved': 'Tes leçons sont maintenant expliquées en {language}.',
+  'lessonLang.ask.title': 'Dans quelle langue veux-tu qu’on t’explique le kurmancî ?',
+  'lessonLang.ask.body': 'Le sens des mots, les astuces et les traductions seront dans cette langue. Tu peux la changer à tout moment dans les Réglages.',
+  'lessonLang.ask.start': 'Commencer la leçon',
   'language.partial': 'Les e-mails de Hevalo arrivent encore en anglais. L’application, elle, est dans ta langue.',
 
   'settings.title': 'Réglages',
@@ -1978,6 +1985,7 @@ export const fr: Catalogue = {
   'lesson.translate.ask': 'Écris ceci en kurde',
   'lesson.translate.askTiles': 'Traduis ceci',
   'lesson.translate.label': 'Ta réponse en kurde',
+  'lesson.translate.labelMeaning': 'Ta traduction',
   'lesson.write.ask': 'Écris-le en kurde',
   'lesson.write.label': 'Ta réponse',
   'lesson.keys.label': 'Lettres kurdes',

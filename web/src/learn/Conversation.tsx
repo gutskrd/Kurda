@@ -7,7 +7,7 @@ import { onPlaying, play, position, sounding, stop } from '../lib/sound';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { useT } from '../i18n/I18nProvider';
 import { Ask, Choices, Prompt, verdictOf, type ExerciseProps } from './Exercises';
-import { kurdishText } from './map';
+import { kurdishText, meaningText } from './map';
 import { SaidWords } from './Bubble';
 import { PlayButton } from './PlayButton';
 import { useAutoplay } from './useAutoplay';
@@ -104,8 +104,8 @@ const STEP_LABEL = {
  * bubbles in order: the first speaker on the start side, others across, each tinted and named so who speaks never rests
  * on colour. The learner's own lines sit on the end side under "You", to read and say, never recorded. Recorded lines
  * have their own button. The main button takes the conversation a turn at a time (`useLineByLine`), marking the line
- * reached last (`aria-current`) or the learner's line waiting to be said, and keeping it in view. Each line's English is
- * there on request.
+ * reached last (`aria-current`) or the learner's line waiting to be said, and keeping it in view. Each line's meaning,
+ * in the lesson language, is there on request.
  */
 export function Conversation(props: ExerciseProps): React.JSX.Element {
   const { exercise, dialect, feedback } = props;
@@ -114,6 +114,7 @@ export function Conversation(props: ExerciseProps): React.JSX.Element {
   const lines = exercise.lines ?? [];
   const audio = exercise.lineAudio ?? NO_AUDIO;
   const { lang, dir } = kurdishText(dialect);
+  const meaning = meaningText(exercise.meaningLang);
   const { at, turn, step, advance } = useLineByLine(speakers, lines, audio);
   const [translated, setTranslated] = useState(false);
   const recorded = audio.some(Boolean);
@@ -185,9 +186,9 @@ export function Conversation(props: ExerciseProps): React.JSX.Element {
                     <span className="sr-only">: </span>
                   </span>
                 )}
-                <SaidWords text={line.text} tokens={exercise.lineTokens?.[i]} lang={lang} dir={dir} />
+                <SaidWords text={line.text} tokens={exercise.lineTokens?.[i]} lang={lang} dir={dir} meaning={meaning} />
                 {translated && line.en && (
-                  <span className="lesson-line-meaning" lang="en" dir="ltr">
+                  <span className="lesson-line-meaning" lang={meaning.lang} dir={meaning.dir}>
                     {line.en}
                   </span>
                 )}

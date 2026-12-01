@@ -1,5 +1,5 @@
 /** Reading a course map: done, next and locked lessons and course progress, shared by Learn, the map and the first lesson after sign-up. */
-import { isSoraniDialect, lessonStates as pathLessonStates, type LessonState as PathLessonState } from '@kurda/shared';
+import { isSoraniDialect, lessonLangDir, lessonStates as pathLessonStates, type LessonLang, type LessonState as PathLessonState } from '@kurda/shared';
 import type { CourseMap, SkillNode } from './types';
 
 /**
@@ -63,4 +63,20 @@ export function dialectName(dialect: string): string {
  */
 export function kurdishText(dialect: string | null | undefined): { lang: 'ku' | 'ckb'; dir: 'ltr' | 'rtl' } {
   return isSoraniDialect(dialect) ? { lang: 'ckb', dir: 'rtl' } : { lang: 'ku', dir: 'ltr' };
+}
+
+/** How a text is marked: its language, and the way it runs. */
+export interface TextMark {
+  lang: string;
+  dir: 'ltr' | 'rtl';
+}
+
+/**
+ * The attributes a lesson's meanings, English lines, cues and typed meanings need: the learner's lesson language as the
+ * server sent it (`meaningLang`, English when absent), so an Arabic or Soranî meaning runs right to left on a page in
+ * Kurmancî and a German one is read out as German.
+ */
+export function meaningText(lang: LessonLang | null | undefined): TextMark {
+  const l = lang ?? 'en';
+  return { lang: l, dir: lessonLangDir(l) };
 }

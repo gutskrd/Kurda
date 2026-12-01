@@ -52,6 +52,13 @@ export const nl: Catalogue = {
   'language.saving': 'Bezig met opslaan…',
   'language.savedTo': 'Hevalo is nu in het {language}.',
   'language.failed': 'Die taal kon niet worden opgeslagen. Probeer het opnieuw.',
+  'lessonLang.title': 'Taal van de uitleg',
+  'lessonLang.help':
+    'Je Kurmancî-lessen geven betekenissen, tips en vertalingen in deze taal, en je schrijft je vertalingen erin. De app zelf blijft in de taal die je ervoor hebt gekozen.',
+  'lessonLang.saved': 'Je lessen worden nu uitgelegd in het {language}.',
+  'lessonLang.ask.title': 'In welke taal wil je Kurmancî uitgelegd krijgen?',
+  'lessonLang.ask.body': 'Betekenissen, tips en vertalingen krijg je in deze taal. Je kunt dit altijd wijzigen bij Instellingen.',
+  'lessonLang.ask.start': 'Les beginnen',
   'language.partial': 'E-mails van Hevalo komen nog in het Engels. De app zelf is in jouw taal.',
 
   'settings.title': 'Instellingen',
@@ -1979,6 +1986,7 @@ export const nl: Catalogue = {
   'lesson.translate.ask': 'Schrijf dit in het Koerdisch',
   'lesson.translate.askTiles': 'Vertaal dit',
   'lesson.translate.label': 'Je antwoord in het Koerdisch',
+  'lesson.translate.labelMeaning': 'Je vertaling',
   'lesson.write.ask': 'Schrijf het in het Koerdisch',
   'lesson.write.label': 'Je antwoord',
   'lesson.keys.label': 'Koerdische letters',

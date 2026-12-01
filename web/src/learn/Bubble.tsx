@@ -5,6 +5,7 @@ import { onPlaying, play } from '../lib/sound';
 import { useAutoplay } from './useAutoplay';
 import { useT } from '../i18n/I18nProvider';
 import { lineTokens, type LineToken } from './asks';
+import type { TextMark } from './map';
 
 /**
  * A speech bubble for what an exercise asks, its tail pointing to the start side where the character chosen for its
@@ -19,7 +20,7 @@ export function Bubble({ className, children }: { className?: string; children: 
  * Kurdish, so only the words something is known of open on a tap, click or Enter, and close on Escape, an outside tap
  * or a second tap; one is open at a time. With none, it is plain text.
  */
-export function PromptWords({ text, tokens }: { text: string | undefined; tokens?: PromptToken[] }): React.JSX.Element | null {
+export function PromptWords({ text, tokens, meaning }: { text: string | undefined; tokens?: PromptToken[]; meaning?: TextMark }): React.JSX.Element | null {
   const [open, setOpen] = useState<number | null>(null);
   const base = useId();
   const toggle = useCallback((i: number, on: boolean) => setOpen((now) => (on ? i : now === i ? null : now)), []);
@@ -34,7 +35,7 @@ export function PromptWords({ text, tokens }: { text: string | undefined; tokens
   return (
     <div className="lesson-prompt" dir="auto">
       {words.map((token, i) =>
-        explained(token) ? <Word key={i} index={i} id={`${base}-w${i}`} token={token} open={open === i} onToggle={toggle} /> : <span key={i}>{token.text}</span>,
+        explained(token) ? <Word key={i} index={i} id={`${base}-w${i}`} token={token} meaning={meaning} open={open === i} onToggle={toggle} /> : <span key={i}>{token.text}</span>,
       )}
     </div>
   );
@@ -44,9 +45,22 @@ export function PromptWords({ text, tokens }: { text: string | undefined; tokens
 const explained = (token: LineToken): boolean => !!token.word && (!!token.meanings?.length || !!token.withheld);
 
 /**
- * A conversation's line as words a tap explains, as the prompt's are (`PromptWords`), in the course's Kurdish.
+ * A conversation's line as words a tap explains, as the prompt's are (`PromptWords`), in the course's Kurdish; their
+ * meanings are in the lesson language (`meaning`).
  */
-export function SaidWords({ text, tokens, lang, dir }: { text: string; tokens?: PromptToken[] | null; lang?: string; dir: 'ltr' | 'rtl' }): React.JSX.Element {
+export function SaidWords({
+  text,
+  tokens,
+  lang,
+  dir,
+  meaning,
+}: {
+  text: string;
+  tokens?: PromptToken[] | null;
+  lang?: string;
+  dir: 'ltr' | 'rtl';
+  meaning?: TextMark;
+}): React.JSX.Element {
   const [open, setOpen] = useState<number | null>(null);
   const base = useId();
   const toggle = useCallback((i: number, on: boolean) => setOpen((now) => (on ? i : now === i ? null : now)), []);
@@ -54,7 +68,7 @@ export function SaidWords({ text, tokens, lang, dir }: { text: string; tokens?: 
   return (
     <span className="lesson-line-text" lang={lang} dir={dir}>
       {words.map((token, i) =>
-        token.word ? <Word key={i} index={i} id={`${base}-w${i}`} token={token} open={open === i} onToggle={toggle} /> : <span key={i}>{token.text}</span>,
+        token.word ? <Word key={i} index={i} id={`${base}-w${i}`} token={token} meaning={meaning} open={open === i} onToggle={toggle} /> : <span key={i}>{token.text}</span>,
       )}
     </span>
   );
@@ -68,22 +82,27 @@ export interface GapFill {
 
 /**
  * An item's line alone in its bubble (`lineTokens`): a Kurdish line in the display face with glossed words, new ones
- * underlined more strongly; an English line in the plain face. A missing word's gap is a word-wide slot holding the
- * answer as it is given (`gap`), so the sentence reads whole before Check.
+ * underlined more strongly; a line in the lesson language (English, or the learner's own) in the plain face, marked as
+ * that language. A missing word's gap is a word-wide slot holding the answer as it is given (`gap`), so the sentence
+ * reads whole before Check.
  */
 export function LineWords({
   tokens,
   english,
   lang,
   dir,
+  meaning,
   big = false,
   gap,
 }: {
   tokens: readonly LineToken[];
+  /** The line is in the lesson language, to be put into Kurdish; the name stays from when that was always English. */
   english: boolean;
-  /** The course's Kurdish, for a Kurdish line. */
+  /** The course's Kurdish. */
   lang?: string;
   dir: 'ltr' | 'rtl';
+  /** The lesson language: a line to put into Kurdish is in it, and so are a Kurdish word's meanings. */
+  meaning?: TextMark;
   /** A single word to name (a picture item's), larger still. */
   big?: boolean;
   gap?: GapFill;
@@ -95,8 +114,8 @@ export function LineWords({
   return (
     <div
       className={`lesson-prompt lesson-line-text${english ? ' is-english' : ''}${big ? ' is-big' : ''}`}
-      lang={english ? undefined : lang}
-      dir={english ? 'auto' : dir}
+      lang={english ? meaning?.lang : lang}
+      dir={english ? (meaning?.dir ?? 'auto') : dir}
     >
       {tokens.map((token, i) =>
         token.gap ? (
@@ -105,7 +124,7 @@ export function LineWords({
           </span>
         ) : token.word && (!english || explained(token)) ? (
           // Every Kurdish word opens; an English line's open where there is Kurdish for them, which takes the course's face.
-          <Word key={i} index={i} id={`${base}-w${i}`} token={token} meaningLang={english ? lang : undefined} open={open === i} onToggle={toggle} />
+          <Word key={i} index={i} id={`${base}-w${i}`} token={token} meaning={english ? (lang ? { lang, dir } : undefined) : meaning} open={open === i} onToggle={toggle} />
         ) : (
           <span key={i}>{token.text}</span>
         ),
@@ -153,15 +172,15 @@ function Word({
   index,
   id,
   token,
-  meaningLang,
+  meaning,
   open,
   onToggle,
 }: {
   index: number;
   id: string;
   token: LineToken;
-  /** The language the meanings are in, when it is not the interface's (Kurdish, for an English line). */
-  meaningLang?: string;
+  /** The language the meanings are in: the lesson language for a Kurdish word, Kurdish for a word of a line to put into it. */
+  meaning?: TextMark;
   open: boolean;
   onToggle: (index: number, on: boolean) => void;
 }): React.JSX.Element {
@@ -220,9 +239,9 @@ function Word({
       {open && (
         <span id={id} ref={pop} className="lesson-meanings" role="list" aria-label={label}>
           {known ? (
-            meanings.map((meaning, i) => (
-              <span key={i} role="listitem" className="lesson-meaning" lang={meaningLang} dir="auto">
-                {meaning}
+            meanings.map((text, i) => (
+              <span key={i} role="listitem" className="lesson-meaning" lang={meaning?.lang} dir={meaning?.dir ?? 'auto'}>
+                {text}
               </span>
             ))
           ) : (

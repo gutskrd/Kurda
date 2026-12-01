@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { insertAtSelection, typingKeys } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
-import { kurdishText } from './map';
+import { kurdishText, type TextMark } from './map';
 
 /**
  * Buttons for letters a keyboard lacks: ê î û ç ş for Kurmancî, and for Soranî the letters an Arabic or Persian keyboard
@@ -49,6 +49,7 @@ export function TextAnswer({
   label,
   initial = '',
   dialect,
+  answerIn,
   locked,
   busy,
   verdict = null,
@@ -62,6 +63,8 @@ export function TextAnswer({
   /** The field's starting text: what the word tiles had built, when switching to typing. */
   initial?: string;
   dialect: string | null | undefined;
+  /** The answer is a meaning in this lesson language (a to-English item), not Kurdish; the key bar stays for Kurdish names. */
+  answerIn?: TextMark;
   /** Graded: the answer stands as typed. */
   locked: boolean;
   busy: boolean;
@@ -77,7 +80,7 @@ export function TextAnswer({
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(initial);
   const caret = useRef<number | null>(null);
-  const { lang, dir } = kurdishText(dialect);
+  const { lang, dir } = answerIn ?? kurdishText(dialect);
   const written = text.trim().length > 0;
 
   useEffect(() => onReady(written), [written, onReady]);

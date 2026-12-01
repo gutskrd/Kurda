@@ -1,5 +1,5 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
-import type { AccountHold, FeedImage, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
+import type { AccountHold, FeedImage, LessonLang, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
 
 import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupStanding, PostGifts } from '@kurda/shared';
 
@@ -39,6 +39,13 @@ export interface SessionUser {
   avatarUrl?: string | null;
   /** The interface language this account chose; absent on older responses. */
   locale?: string | null;
+  /** The lesson language chosen in Settings, null to follow the interface (/me only). */
+  lessonLocale?: LessonLang | null;
+  /**
+   * The language lessons explain Kurmancî in (/me only): null for a Kurmancî interface with none chosen, which the app
+   * asks about before the first lesson (learn/LessonLanguage.tsx).
+   */
+  lessonLang?: LessonLang | null;
   /** No birth month on record (a Google or Apple sign-up, or an older account), so the app asks once first. Absent means no. */
   birthDateRequired?: boolean;
   /** Aged 13–17 today, as the server works it out (/me only). */

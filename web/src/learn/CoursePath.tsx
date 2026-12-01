@@ -19,6 +19,7 @@ import {
   pathLand,
   pathScene,
   pathSnapshot,
+  type LessonLang,
   type LessonPath as Path,
   type PathChanges,
   type PathSnapshot,
@@ -389,7 +390,7 @@ function useStopLabel(): (stop: Stop, unit: Unit) => string {
 function GuideSheet({ guide, onClose }: { guide: { skills: SkillNode[]; label: string } | null; onClose: () => void }): React.JSX.Element {
   const t = useT();
   const { client } = useAuth();
-  const [notes, setNotes] = useState<Record<string, { md: string } | { error: string }>>({});
+  const [notes, setNotes] = useState<Record<string, { md: string; lang?: LessonLang } | { error: string }>>({});
 
   useEffect(() => {
     if (!guide) return;
@@ -397,9 +398,9 @@ function GuideSheet({ guide, onClose }: { guide: { skills: SkillNode[]; label: s
     for (const skill of guide.skills) {
       const have = notes[skill.skillId];
       if (have && 'md' in have) continue;
-      void client.get<{ grammarMd: string }>(`/skills/${encodeURIComponent(skill.skillId)}/grammar`).then((res) => {
+      void client.get<{ grammarMd: string; lessonLang?: LessonLang }>(`/skills/${encodeURIComponent(skill.skillId)}/grammar`).then((res) => {
         if (!live) return;
-        setNotes((n) => ({ ...n, [skill.skillId]: res.ok ? { md: res.data.grammarMd } : { error: describeError(res.error, t) } }));
+        setNotes((n) => ({ ...n, [skill.skillId]: res.ok ? { md: res.data.grammarMd, lang: res.data.lessonLang } : { error: describeError(res.error, t) } }));
       });
     }
     return () => {
@@ -423,7 +424,7 @@ function GuideSheet({ guide, onClose }: { guide: { skills: SkillNode[]; label: s
             ) : 'error' in note ? (
               <p className="msg msg-error">{note.error}</p>
             ) : (
-              <GrammarNote source={note.md} headingLevel={guide.skills.length > 1 ? 4 : 3} />
+              <GrammarNote source={note.md} lang={note.lang} kurdish={note.lang ? { lang: 'ku', dir: 'ltr' } : undefined} headingLevel={guide.skills.length > 1 ? 4 : 3} />
             )}
           </section>
         );

@@ -58,6 +58,13 @@ export const ku: Catalogue = {
   'language.saving': 'Tê tomarkirin…',
   'language.savedTo': 'Hevalo niha bi {language} e.',
   'language.failed': 'Ew ziman nehate tomarkirin. Ji kerema xwe dîsa biceribîne.',
+  'lessonLang.title': 'Zimanê ravekirina wanan',
+  'lessonLang.help':
+    'Wanên te yên kurmancî wate, şîret û wergeran bi vî zimanî didin, û tu jî wergerên xwe bi vî zimanî dinivîsî. Sepan bi xwe bi wî zimanî dimîne ku te jê re hilbijartiye.',
+  'lessonLang.saved': 'Wanên te niha bi {language} tên ravekirin.',
+  'lessonLang.ask.title': 'Bila kurmancî bi kîjan zimanî ji te re bê ravekirin?',
+  'lessonLang.ask.body': 'Wate, şîret û werger bi vî zimanî tên. Tu dikarî vê her dem di Mîhengan de biguherînî.',
+  'lessonLang.ask.start': 'Dest bi wanê bike',
   'language.partial': 'E-nameyên ji Hevalo hîn bi îngilîzî tên. Sepan bi xwe bi zimanê te ye.',
 
   'settings.title': 'Mîheng',
@@ -1981,6 +1988,7 @@ export const ku: Catalogue = {
   'lesson.translate.ask': 'Vê bi kurdî binivîse',
   'lesson.translate.askTiles': 'Vê wergerîne',
   'lesson.translate.label': 'Bersiva te bi kurdî',
+  'lesson.translate.labelMeaning': 'Wergera te',
   'lesson.write.ask': 'Bi kurdî binivîse',
   'lesson.write.label': 'Bersiva te',
   'lesson.keys.label': 'Tîpên kurdî',
