@@ -26,6 +26,15 @@ export function grammarExamples(md: string): string[] {
   return [...md.matchAll(/\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/g)].map((m) => (m[1] ?? m[2])!.trim()).filter(Boolean);
 }
 
+/**
+ * Whether a bold or italic stretch of a grammar note is Kurdish rather than English stress ("the **thing done**"): it
+ * has a Kurdish letter, or a word of the road's list, or is only an ending ("-ê").
+ */
+export function isKurdishExample(span: string, forms: ReadonlySet<string>): boolean {
+  const words = span.normalize('NFC').toLowerCase().match(/[\p{L}’']+/gu) ?? [];
+  return words.length === 0 || /^[-–]/.test(span.trim()) || words.some((w) => /[êîûçş]/.test(w) || forms.has(w));
+}
+
 /** The road's unit documents by number, as written. */
 export function roadUnitDocs(dir: URL = ROAD_DIR): Map<number, unknown> {
   const out = new Map<number, unknown>();
@@ -44,6 +53,7 @@ export function roadGlossaryForms(file: URL = ROAD_GLOSSARY_FILE): string[] {
 
 /** Every problem with one language's catalogue against the unit files and the word list. */
 export function checkRoadCatalogue(catalogue: LessonCatalogue, docs: ReadonlyMap<number, unknown>, glossaryForms: readonly string[]): RoadProblem[] {
+  const kurdishForms = new Set(glossaryForms.map((f) => f.normalize('NFC').toLowerCase()));
   const lang = catalogue.locale;
   const problems: RoadProblem[] = [];
   const reported = new Set<string>();
@@ -82,7 +92,7 @@ export function checkRoadCatalogue(catalogue: LessonCatalogue, docs: ReadonlyMap
           const note = need({ unit, field: `${sf}.grammarMd` }, md);
           if (note !== null) {
             const kept = note.normalize('NFC');
-            for (const example of grammarExamples(md)) {
+            for (const example of grammarExamples(md).filter((e) => isKurdishExample(e, kurdishForms))) {
               if (!kept.includes(example.normalize('NFC'))) add({ unit, field: `${sf}.grammarMd` }, `the grammar note’s translation drops the Kurdish example “${example}”`);
             }
           }

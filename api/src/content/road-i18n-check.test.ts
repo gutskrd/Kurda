@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatProblem } from './road-check.js';
 import { parseLessonCatalogue } from './lesson-i18n.js';
-import { checkRoadCatalogue, checkRoadCatalogues, grammarExamples } from './road-i18n-check.js';
+import { checkRoadCatalogue, checkRoadCatalogues, grammarExamples, isKurdishExample } from './road-i18n-check.js';
 
 describe('the road’s catalogues', () => {
   it('each translate every learner-facing text, answer and word form, with no choice doubled and no example lost', () => {
@@ -95,5 +95,13 @@ describe('checkRoadCatalogue', () => {
 
   it('reads a note’s examples from its bold and italics', () => {
     expect(grammarExamples('**Ez baş im.** I am well. *Sêv* → **Ez sêvê dixwim.** 2 * 3')).toEqual(['Ez baş im.', 'Sêv', 'Ez sêvê dixwim.']);
+  });
+
+  it('tells a Kurdish example from English stress in a note', () => {
+    const forms = new Set(['min', 'te', 'xwar']);
+    expect(isKurdishExample('min, te, wî', forms)).toBe(true);
+    expect(isKurdishExample('-ê', forms)).toBe(true);
+    expect(isKurdishExample('min sêvek xwar', forms)).toBe(true);
+    expect(isKurdishExample('thing done', forms)).toBe(false);
   });
 });
