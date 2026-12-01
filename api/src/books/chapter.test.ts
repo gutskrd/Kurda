@@ -104,6 +104,25 @@ describe('a chapter of the book', () => {
     }
   });
 
+  it('draws a gap whose line wraps as the dotted line to write on, never as underscores', () => {
+    const c = chapters.find((x) => x.practice.gaps.some((g) => g.text.length > 60))!;
+    expect(c).toBeDefined();
+    const drawn = new Press('a gap that wraps');
+    drawn.page();
+    const texts: string[] = [];
+    const dots: number[] = [];
+    const set = drawn.set.bind(drawn);
+    drawn.set = (lines, ...rest) => (lines.forEach((l) => l.runs.forEach((r) => texts.push(r.text))), set(lines, ...rest));
+    const dotted = drawn.dots.bind(drawn);
+    drawn.dots = (x, y, w, color) => (dots.push(w), dotted(x, y, w, color));
+    const blocks = chapterBlocks(drawn, c, places);
+    const from = blocks.findIndex((b) => b.anchor === `${c.number}:practice`);
+    for (const b of blocks.slice(from)) b.draw(100);
+    expect(texts.filter((t) => t.includes('__'))).toEqual([]);
+    // every gap has its dotted line, wrapped or not, about as wide as the others
+    expect(dots.filter((w) => w >= 38 && w <= 44).length).toBeGreaterThanOrEqual(c.practice.gaps.length);
+  });
+
   it('sets the piece a grammar note marks in the chapter’s colour on a tint of it, apart from the bold around it', () => {
     const hue = HUES.light.blue;
     expect(noteSpans(parseInline('**Ez baş ==im==.** I am well.'), hue)).toEqual([

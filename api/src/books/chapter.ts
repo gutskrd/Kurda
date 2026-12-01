@@ -845,7 +845,9 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
       const bw = press.measure(before, T.kurdish.font, T.kurdish.size);
       const aw = press.measure(after, T.kurdish.font, T.kurdish.size);
       const fits = bw + gap + 4 + aw <= room;
-      const wrapped = fits ? null : press.para(`${before}________${after}`, room, T.kurdish);
+      // wrapped, the gap is a stretch of blank as wide as the dotted line drawn in it, in a colour of its own so it is a run of its own
+      const blank = '\u00a0'.repeat(Math.ceil(gap / press.measure(' ', T.kurdish.font, T.kurdish.size)));
+      const wrapped = fits ? null : press.para([{ text: before }, { text: blank, color: INK.soft }, { text: after }], room, T.kurdish);
       // what the whole line means, whole however long it runs
       const cue = g.cue ? press.para(g.cue, room, T.gloss) : null;
       return {
@@ -854,8 +856,16 @@ function practiceBlocks(press: Press, c: BookChapter, places: Places): Block[] {
         draw: (y: number) => {
           press.line(`${i + 1}`, TEXT.x + inset, y + 1, number);
           const tx = TEXT.x + inset + 14;
-          if (wrapped) press.set(wrapped.lines, tx, y, T.kurdish);
-          else {
+          if (wrapped) {
+            wrapped.lines.forEach((line, k) => {
+              const hole = line.runs.find((r) => r.text.trim() === '');
+              if (!hole) return;
+              const w = hole.w ?? press.measure(hole.text, hole.font, T.kurdish.size);
+              // where the line's runs land, as the press sets them: on a mirrored page the line stands at the right, its runs in their own order
+              press.dots(press.rtl ? tx + line.width - hole.x - w : tx + hole.x, y + k * T.kurdish.lead + 11.2, w, INK.soft);
+            });
+            press.set(wrapped.lines.map((line) => ({ ...line, runs: line.runs.filter((r) => r.text.trim() !== '') })), tx, y, T.kurdish);
+          } else {
             // the Kurdish line is read left to right in every edition, its gap where it falls
             const close = /^[,.;:!?…”)]/.test(after) ? 0.5 : 3;
             press.upright(tx, bw + gap + close + aw, () => {
