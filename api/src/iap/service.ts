@@ -1,9 +1,13 @@
 import type pg from 'pg';
+import { plusPlanForProduct, type CheckoutRefusal, type PlusMembershipView, type RedeemAnswer } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { WalletService } from '../wallet/service.js';
 import type { AppConfig } from '../config/env.js';
 import type { FraudService } from '../fraud/service.js';
-import type { IapPlatform, ReceiptVerifier } from './verifier.js';
+import { parentalAllows } from '../parental/supervision.js';
+import { isKnownAdultAccount } from '../users/age.js';
+import { SubscriptionService } from './subscriptions.js';
+import { purchasesOff, type IapPlatform, type ReceiptVerifier, type StoreEvent, type VerifiedReceipt } from './verifier.js';
 
 export interface RedeemResult {
   granted: boolean;
@@ -31,19 +35,68 @@ interface ReceiptRow {
 }
 
 /**
- * In-app purchase redemption, for the Zêr packs the phone stores will sell (the checkout itself is still to come). A
- * receipt is validated server to server and stored (unique per store transaction), with the Zêr granted in the same
- * transaction. Duplicates are answered idempotently, so restores and dropped responses reconcile; refund webhooks claw
- * back the Zêr still available.
+ * In-app purchase redemption, for the Zêr packs and Hevalo+ plans the phone app sells through the stores. Only a known
+ * adult whose parent has not switched buying off may start a purchase or redeem one. A receipt is validated server to
+ * server; a pack's is stored (unique per store transaction) with its Zêr granted in the same transaction, and a plan's
+ * subscription is kept as the store last confirmed it (subscriptions.ts). Duplicates are answered idempotently, so
+ * restores and dropped responses reconcile; refunds claw back the Zêr still available.
  */
 export class IapService {
+  readonly subscriptions: SubscriptionService;
+
   constructor(
     private readonly pool: pg.Pool,
     private readonly wallet: WalletService,
     private readonly verifier: ReceiptVerifier,
     private readonly config: AppConfig,
     private readonly fraud: FraudService,
-  ) {}
+  ) {
+    this.subscriptions = new SubscriptionService(pool);
+  }
+
+  /**
+   * Why this account may not buy now, or null when it may: purchases off on this server, a parent's purchases switch
+   * turned off (said first, since it is what the teen's parent chose), or an account not known to be an adult (under
+   * 18, of unknown age, a guest or a child's profile).
+   */
+  async refusal(userId: string): Promise<CheckoutRefusal | null> {
+    if (purchasesOff(this.config)) return 'off';
+    if (!(await parentalAllows(this.pool, userId, 'purchases'))) return 'parent';
+    if (!(await isKnownAdultAccount(this.pool, userId))) return 'age';
+    return null;
+  }
+
+  /** The token this account's store purchases carry (Apple's app account token, Play's obfuscated account id). */
+  async accountToken(userId: string): Promise<string> {
+    const r = await this.pool.query<{ token: string }>(
+      `INSERT INTO iap_account_tokens (user_id) VALUES ($1)
+       ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING token`,
+      [userId],
+    );
+    return r.rows[0]!.token;
+  }
+
+  /** A purchase carrying another account's token was started from that account, which alone may redeem it. */
+  private async assertOwnPurchase(userId: string, token: string | null | undefined): Promise<void> {
+    if (!token || !/^[0-9a-f-]{36}$/i.test(token)) return;
+    const r = await this.pool.query<{ user_id: string }>(`SELECT user_id FROM iap_account_tokens WHERE token = $1`, [token]);
+    const owner = r.rows[0]?.user_id;
+    if (owner && owner !== userId) throw new AppError('OTHER_ACCOUNT', 409, 'this purchase was made from another Hevalo account');
+  }
+
+  /**
+   * A test purchase on the live server is accepted only for the accounts named in IAP_SANDBOX_ACCOUNTS: a store's
+   * reviewers buy with test money on the live app, and nobody else may.
+   */
+  private async assertEnvironment(userId: string, verified: VerifiedReceipt): Promise<void> {
+    if (this.config.NODE_ENV !== 'production' || verified.environment === 'production') return;
+    const allowed = (this.config.IAP_SANDBOX_ACCOUNTS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (allowed.length > 0) {
+      const r = await this.pool.query<{ username: string }>(`SELECT username FROM users WHERE id = $1`, [userId]);
+      if (allowed.includes((r.rows[0]?.username ?? '').toLowerCase())) return;
+    }
+    throw new AppError('WRONG_ENVIRONMENT', 400, 'sandbox receipt rejected in production');
+  }
 
   /** Admin: upsert a Zêr pack (store product → Zêr amount). */
   async createPack(input: ZerPackInput): Promise<void> {
@@ -57,27 +110,43 @@ export class IapService {
     );
   }
 
-  async redeem(
-    userId: string,
-    platform: IapPlatform,
-    token: string,
-    productId: string,
-  ): Promise<RedeemResult> {
+  /**
+   * Redeems a store purchase for the account: a pack's Zêr, or a plan's membership. Refused before the store is asked
+   * for anyone who may not buy, so a purchase can only land on an account that could have started it.
+   */
+  async redeem(userId: string, platform: IapPlatform, token: string, productId: string): Promise<RedeemAnswer> {
+    const refusal = await this.refusal(userId);
+    if (refusal === 'off') throw new AppError('IAP_UNAVAILABLE', 503, 'purchases are not available on this deployment yet');
+    if (refusal) throw new AppError('PURCHASE_NOT_ALLOWED', 403, 'this account cannot buy in Hevalo', { reason: refusal });
     const verified = await this.verifier.verify(platform, token, productId);
-    if (!verified.valid || !verified.transactionId) {
+    if (!verified.valid || !verified.transactionId || verified.revoked) {
       throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
     }
-    // never accept sandbox receipts on the live store
-    if (this.config.NODE_ENV === 'production' && verified.environment !== 'production') {
-      throw new AppError('WRONG_ENVIRONMENT', 400, 'sandbox receipt rejected in production');
-    }
+    // the store has not been paid yet: the app keeps the purchase and tries again once it has
+    if (verified.pending) throw new AppError('PURCHASE_PENDING', 409, 'the store is still waiting for this payment');
+    await this.assertEnvironment(userId, verified);
+    await this.assertOwnPurchase(userId, verified.accountToken);
+    if (plusPlanForProduct(verified.productId) || verified.subscription) return this.redeemPlan(userId, platform, verified);
+    return { kind: 'zer', ...(await this.redeemPack(userId, platform, verified)) };
+  }
 
+  /** A plan's subscription, kept for the account, and where its membership stands now. */
+  private async redeemPlan(userId: string, platform: IapPlatform, verified: VerifiedReceipt): Promise<RedeemAnswer> {
+    if (!verified.subscription) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
+    const kept = await this.subscriptions.keep(platform, verified, userId);
+    return { kind: 'plus', plan: kept!.plan, duplicate: kept!.duplicate, membership: await this.subscriptions.membership(userId) };
+  }
+
+  /** A pack's Zêr, granted once per store transaction. */
+  private async redeemPack(userId: string, platform: IapPlatform, verified: VerifiedReceipt): Promise<RedeemResult> {
     const pack = await this.pool.query<{ zer: number }>(
       `SELECT zer FROM zer_packs WHERE platform = $1 AND product_id = $2 AND active = true`,
       [platform, verified.productId],
     );
-    const zer = pack.rows[0]?.zer;
-    if (!zer) throw new AppError('UNKNOWN_PRODUCT', 400, 'no active pack for that product');
+    const each = pack.rows[0]?.zer;
+    if (!each) throw new AppError('UNKNOWN_PRODUCT', 400, 'no active pack for that product');
+    // a store that sold several at once was paid for each
+    const zer = each * Math.min(10, Math.max(1, Math.floor(verified.quantity ?? 1)));
 
     const familyShared = verified.ownershipType === 'family_shared';
     const client = await this.pool.connect();
@@ -226,6 +295,36 @@ export class IapService {
     } finally {
       client.release();
     }
+  }
+
+  /** Where the account's Hevalo+ stands (GET /me/plus). */
+  membership(userId: string): Promise<PlusMembershipView> {
+    return this.subscriptions.membership(userId);
+  }
+
+  /** Carries out what store notifications asked, each already confirmed with its store. */
+  async apply(events: StoreEvent[]): Promise<void> {
+    for (const event of events) {
+      if (event.kind === 'refund') await this.refund(event.platform, event.transactionId);
+      else await this.subscriptions.keep(event.platform, event.receipt, null);
+    }
+  }
+
+  /**
+   * Asks the stores again about subscriptions at their end, so a renewal or lapse whose notice was lost still counts.
+   * One that fails to answer is tried on a later sweep; the count of subscriptions moved is returned.
+   */
+  async refreshDue(now: Date = new Date()): Promise<number> {
+    if (!this.verifier.refreshSubscription) return 0;
+    let moved = 0;
+    for (const { platform, key } of await this.subscriptions.due(now)) {
+      const receipt = await this.verifier.refreshSubscription(platform, key).catch(() => undefined);
+      if (receipt === undefined) continue;
+      if (receipt?.subscription) await this.subscriptions.keep(platform, receipt, null, now);
+      else await this.subscriptions.lapse(platform, key, now);
+      moved++;
+    }
+    return moved;
   }
 
   /** The caller's receipts — the client reconciles restore-purchases against this. */

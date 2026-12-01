@@ -161,12 +161,12 @@ export function isPremiumActive(premiumUntil: Date | null, now: Date = new Date(
 }
 
 /**
- * SQL: when the user behind `alias` stops being a Hevalo+ member, their own membership or their family's plan
- * (family/), whichever lasts longer; read in place of `premium_until`, so `isPremiumActive` decides for both. NULL when
- * neither was ever had. `alias` is always a literal from this codebase.
+ * SQL: when the user behind `alias` stops being a Hevalo+ member, by the latest of a membership the team gave, their own
+ * store subscription (iap/subscriptions.ts) and their family's plan (family/); read in place of `premium_until`, so
+ * `isPremiumActive` decides for all three. NULL when none was ever had. `alias` is always a literal from this codebase.
  */
 export function premiumUntilSql(alias: string): string {
-  return `GREATEST(${alias}.premium_until, (
+  return `GREATEST(${alias}.premium_until, ${alias}.plus_store_until, (
     SELECT f.plus_until FROM family_members fm JOIN families f ON f.id = fm.family_id WHERE fm.user_id = ${alias}.id))`;
 }
 
