@@ -18,6 +18,7 @@ import { isCastEntry, roadBookChapters, type BookPlan, type BookStory } from './
 import { readRoadBookSources, type RoadBookSources } from './sources.js';
 import { BOOK_I18N_DIR, readBookCatalogues, type BookCatalogue } from './editions.js';
 import { englishTexts, readLessonCatalogues, type LessonCatalogue } from '../content/lesson-i18n.js';
+import { ENGLISH_WORDS } from '../content/item-words.js';
 import type { RoadProblem } from '../content/road-check.js';
 import type { ExerciseType } from '../content/repository.js';
 
@@ -95,17 +96,41 @@ export function keptIn(en: string, names: readonly string[], kurdish: ReadonlySe
 /** Whether `piece` stands in `text` as words of its own, not inside a longer word. */
 const wordIn = (text: string, piece: string): boolean => new RegExp(`(^|[^\\p{L}])${piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u').test(text);
 
+/**
+ * Whether a Kurdish word that is also an everyday English word (be, an, me) stands in an English text as Kurdish: in a
+ * quotation of Kurdish or in italics, or beside another Kurdish word (“Rojbûna te pîroz be! Happy birthday!”). In an
+ * English clause (“may your road be open”) it is English, and a translation need not keep it.
+ */
+export function standsAsKurdish(en: string, word: string, kurdish: ReadonlySet<string>): boolean {
+  const key = (w: string): string => w.toLocaleLowerCase('ku');
+  const isKurdish = (w: string | undefined): boolean => w !== undefined && (/[çêîşû]/u.test(key(w)) || (kurdish.has(key(w)) && !ENGLISH_WORDS.has(key(w))));
+  const stretches = [...en.matchAll(/“([^”]+)”|\*([^*]+)\*/g)].map((m) => ({ from: m.index, to: m.index + m[0].length, words: (m[1] ?? m[2])!.match(/\p{L}+/gu) ?? [] }));
+  const words = [...en.matchAll(/\p{L}+/gu)];
+  return words.some((m, i) => {
+    if (key(m[0]) !== key(word)) return false;
+    const inside = stretches.find((s) => m.index >= s.from && m.index < s.to);
+    // a quotation is Kurdish when all its words are; italics set Kurdish apart whatever they hold
+    if (inside && (en[inside.from] === '*' || inside.words.every((w) => kurdish.has(key(w))))) return true;
+    return isKurdish(words[i - 1]?.[0]) || isKurdish(words[i + 1]?.[0]);
+  });
+}
+
 /** The pieces not inside another of them: a word kept inside a quotation kept is kept with it. */
 const outermost = (pieces: Iterable<string>): string[] => {
   const all = [...new Set(pieces)];
   return all.filter((k) => !all.some((other) => other !== k && wordIn(other, k)));
 };
 
-/** Whether a translation keeps a piece: as it is written, and a single letter as a word of its own. */
+/**
+ * Whether a translation keeps a piece: as it is written, and a single letter as a word of its own. Its first letter may
+ * be a capital or not, as a language that capitalises its nouns writes them (Tenûr, Govend); the rest stays exact.
+ */
 export function keeps(translation: string, piece: string): boolean {
   const said = textKey(translation);
   const k = textKey(piece);
-  return [...k].length === 1 ? wordIn(said, k) : said.includes(k);
+  const first = k.charAt(0);
+  const ways = new Set([k, first.toLocaleUpperCase('ku') + k.slice(1), first.toLocaleLowerCase('ku') + k.slice(1)]);
+  return [...ways].some((way) => ([...way].length === 1 ? wordIn(said, way) : said.includes(way)));
 }
 
 /** Every Kurdish word the course's lines and words have, as quotations are told by. */
@@ -185,8 +210,11 @@ export function bookSourceStrings(sources: RoadBookSources, course: ReadonlySet<
           max: 260,
         });
         for (const w of l.words) {
-          // a meaning that names the word's own forms (“am (im after a consonant, me after a vowel)”) keeps them
-          const forms = w.ku.split(/[\s/,;()…!?.]+/u).filter((f) => f.length > 1 && wordIn(w.en, f));
+          // a meaning that names the word's own forms (“are (with tu: î after a consonant, yî after a vowel)”) keeps them,
+          // but not an everyday English word the meaning uses as English (“may your road be open”)
+          const forms = w.ku
+            .split(/[\s/,;()…!?.]+/u)
+            .filter((f) => f.length > 1 && wordIn(w.en, f) && (!ENGLISH_WORDS.has(f.toLocaleLowerCase('ku')) || standsAsKurdish(w.en, f, kurdish)));
           add({ id: `${l.key} ${w.ku}`, en: w.en, where: `chapter ${c.number}, lesson ${l.key}: the meaning of the new word ${w.ku} on its card and in the word list`, kind: 'meaning', chapter: c.number, keep: forms });
         }
       }

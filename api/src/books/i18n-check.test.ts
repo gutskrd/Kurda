@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { formatProblem } from '../content/road-check.js';
 import type { LessonCatalogue } from '../content/lesson-i18n.js';
 import { parseBookCatalogue } from './editions.js';
-import { bookSourceStrings, checkBookCatalogue, courseEnglish, keptIn, keeps, printedLength, type BookSourceString } from './i18n-check.js';
+import { bookSourceStrings, checkBookCatalogue, courseEnglish, keptIn, keeps, printedLength, standsAsKurdish, type BookSourceString } from './i18n-check.js';
 import { roadBookChapters, type BookStory } from './road-book.js';
 import { readRoadBookSources } from './sources.js';
 import { BOOK_STRINGS, textKey } from './wording.js';
@@ -48,6 +48,30 @@ describe('the book’s own English', () => {
     expect(scene.keep).toEqual(expect.arrayContaining(['Ez Hamo me', 'Na, spas']));
     expect(list.find((s) => s.id === 'alphabetAbout')!.keep).toEqual(['ê î û', 'ç', 'ş', 'x', 'q']);
     for (const s of list) for (const k of s.keep) expect(s.en, `${s.id}: ${k}`).toContain(k);
+  });
+
+  it('keeps a Kurdish word that is an English word too only where it stands in the English as Kurdish', () => {
+    const keep = (id: string): string[] => list.find((s) => s.id === id)!.keep;
+    // “may your road be open” is English, and a French or Spanish meaning has no “be” to keep
+    expect(keep('u12s4l3 Rêya te vekirî be!')).not.toContain('be');
+    expect(keep('u02s3l3 Destê te sax be!')).not.toContain('be');
+    // beside the rest of its Kurdish, it is Kurdish
+    expect(keep('u05s2l3 Pîroz be!')).toEqual(expect.arrayContaining(['Rojbûna', 'pîroz', 'be']));
+    expect(keep('u02s1l2 in / ne')).toEqual(expect.arrayContaining(['in', 'ne']));
+    const kurdish = new Set(['rojbûna', 'te', 'pîroz', 'be', 'to']);
+    expect(standsAsKurdish('Safe journey! (may your road be open)', 'be', kurdish)).toBe(false);
+    expect(standsAsKurdish('Congratulations! (Rojbûna te pîroz be! Happy birthday!)', 'be', kurdish)).toBe(true);
+    expect(standsAsKurdish('the bi- form of “to be”', 'be', new Set(['be']))).toBe(false);
+    expect(standsAsKurdish('say “pîroz be” to them', 'be', kurdish)).toBe(true);
+    expect(standsAsKurdish('the ending *be*', 'be', kurdish)).toBe(true);
+  });
+
+  it('finds a kept word written with a capital, as German writes its nouns, and the rest of it exact', () => {
+    expect(keeps('Das Brot aus dem Tenûr ist warm.', 'tenûr')).toBe(true);
+    expect(keeps('Sie tanzen den Govend.', 'govend')).toBe(true);
+    expect(keeps('Hamo geht auf die Zozan.', 'Zozan')).toBe(true);
+    expect(keeps('Das Brot aus dem Tenür ist warm.', 'tenûr')).toBe(false);
+    expect(keeps('Das Brot aus dem TENÛR ist warm.', 'tenûr')).toBe(false);
   });
 
   it('gives each label and heading room for its English', () => {

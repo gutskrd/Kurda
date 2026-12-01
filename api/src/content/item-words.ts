@@ -77,7 +77,7 @@ const KURMANCI_LETTER = /[êîûçşÊÎÛÇŞ]/;
 const KURMANCI_WORDS = new Set(['ez', 'tu', 'ew', 'em', 'min', 'te', 'wan', 'ev', 'ji', 'bi', 'li', 'di', 've', 'ser', 'ye', 'im', 'ne', 'na', 'ku', 'spas', 'silav']);
 
 /** Common English words: what marks English. A few are Kurmancî words too (me, in, do, her), and those count for both. */
-const ENGLISH_WORDS = new Set([
+export const ENGLISH_WORDS: ReadonlySet<string> = new Set([
   'the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'for', 'from', 'with', 'by', 'and', 'or', 'but', 'not', 'no', 'yes',
   'is', 'am', 'are', 'was', 'were', 'be', 'do', 'does', 'did', 'have', 'has', 'what', 'which', 'who', 'where', 'when',
   'why', 'how', 'this', 'that', 'it', 'i', 'you', 'he', 'she', 'we', 'they', 'me', 'my', 'your', 'his', 'her', 'our',
