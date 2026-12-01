@@ -62,6 +62,8 @@ describe('the words of a prompt', () => {
     const meanings = await screen.findByTestId('prompt-meanings');
     expect(meanings.textContent).toContain('tea');
     expect(meanings.textContent).toContain('from çay');
+    // the Kurdish word is set apart from the reader's language round it
+    expect(screen.getByText('çay')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'vedixwim' }));

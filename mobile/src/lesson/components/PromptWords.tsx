@@ -189,7 +189,12 @@ export function PromptWords({
                   ) : null}
                   {meanings.length > 0 && shown?.base ? (
                     <Text style={[styles.meaning, styles.base, { borderTopWidth: EDGE, borderTopColor: edge, color: colors.textSecondary }]}>
-                      {t('lesson.words.from', { word: shown.base })}
+                      {/* The Kurdish word keeps the gold of the word that was tapped, apart from the reader's language round it. */}
+                      {t('lesson.words.from', { word: KU_SLOT }).split(KU_SLOT)[0]}
+                      <Text style={[styles.kurdish, { color: colors.goldText }]} accessibilityLanguage="ku">
+                        {shown.base}
+                      </Text>
+                      {t('lesson.words.from', { word: KU_SLOT }).split(KU_SLOT)[1] ?? ''}
                     </Text>
                   ) : null}
                 </View>
@@ -226,4 +231,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   base: { paddingVertical: spacing.sm },
+  kurdish: { fontWeight: typography.weights.semibold },
 });
+
+/** Stands in for the Kurdish word while the line around it is put into the reader's language. */
+const KU_SLOT = '\u0000';

@@ -251,12 +251,32 @@ function Word({
           )}
           {known && base && (
             <span role="listitem" className="lesson-meaning is-base">
-              {t('lesson.words.from', { word: base })}
+              <KurdishIn line={t('lesson.words.from', { word: KU_SLOT })} word={base} />
             </span>
           )}
         </span>
       )}
     </span>
+  );
+}
+
+/** Stands in for the Kurdish word while the line around it is put into the reader's language. */
+const KU_SLOT = '\u0000';
+
+/**
+ * A line in the reader's language with a Kurdish word set inside it ("from sêv"): the word keeps the gold of the word
+ * that was tapped, so the two languages never run together.
+ */
+function KurdishIn({ line, word }: { line: string; word: string }): React.JSX.Element {
+  const [before = '', after = ''] = line.split(KU_SLOT);
+  return (
+    <>
+      {before}
+      <span className="lesson-ku" lang="ku" dir="ltr">
+        {word}
+      </span>
+      {after}
+    </>
   );
 }
 
