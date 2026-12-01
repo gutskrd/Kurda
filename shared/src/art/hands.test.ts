@@ -306,6 +306,24 @@ describe('the turn of the stamp in the hand', () => {
     }
   });
 
+  it('shows no knob of the middle finger between the dark left of the thumb and the stamp’s foot at rest', () => {
+    // just under the stamp's foot, over the dark beside the thumb, is the dark or the background, never skin poking up
+    for (const ms of [0, 80, 1600, HAND_STAMP_FLIP.ms]) {
+      const pts = handStampPointsAt(ms);
+      const card = handStampCardAt(ms);
+      const lean = (card.lean * Math.PI) / 180;
+      const foot = (x: number): number => card.cy + HAND_STAMP_CARD.h / 2 / Math.cos(lean) + (x - card.cx) * Math.tan(lean);
+      const xs = pts['dark-left']!.map(([x]) => x);
+      for (let x = Math.min(...xs); x <= Math.max(...xs) + 6; x += 0.5) {
+        for (const at of [[x, foot(x) + 0.5], [x, foot(x) + 1.5]] as Pt[]) {
+          const dark = Object.keys(pts).some((name) => name.startsWith('dark-') && inside(at, pts[name]!));
+          const skin = !dark && inside(at, pts.back!) && !inside(at, pts.thumb!) && !inside(at, pts.palm!);
+          expect(skin, `${at.map((v) => v.toFixed(1)).join(',')} at ${ms} ms`).toBe(false);
+        }
+      }
+    }
+  });
+
   it('runs the palm beside the thumb on down past the frame’s foot as the finger lifts, never cut off into a point', () => {
     // the palm's edge toward the finger, at the foot and a little above it: kept clear of the finger, it still widens
     // on down to the foot as the thumb does, rather than pinching in where it meets the frame's edge

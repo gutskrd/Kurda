@@ -1017,11 +1017,12 @@ function webIn(p: Pose, ds: Record<DigitName, Posed>): { index: number; thumb: n
 
 /**
  * The palm's points the outline of the fingers behind runs through below the frame, and those it passes above the
- * middle finger, where the dark left of the thumb lies. Between the web and there the outline passes under the thumb
- * through the middle finger's root, low enough to stay clear of the index finger's tip.
+ * middle finger, where the dark left of the thumb lies: no higher than the dark's top, so no knob of skin shows between
+ * it and the stamp's foot. Between the web and there the outline passes under the thumb through the middle finger's
+ * root, low enough to stay clear of the index finger's tip.
  */
 const BELOW: readonly Pt[] = [[690, 900], [1060, 940]];
-const LEFT_TOP = held('reaching', [[668, 470], [608, 488]]);
+const LEFT_TOP = held('reaching', [[668, 470], [608, 512]]);
 const CROTCH = held('reaching', [[690, 540]]);
 
 /**
