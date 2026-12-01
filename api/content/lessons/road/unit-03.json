@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Ev mala me ye",
           "titleEn": "This is our house",
-          "grammarMd": "**Li vê odeyê.** In this room. **Li** means in or at, and **ji** from. After them and the other little words of place, *ev* becomes **vê** with a feminine noun, which takes **-ê**, and **vî** with a masculine noun, which takes **-î**: *li vê malê*, *ji vî deriyî*.\n\n- *Ew* becomes **wê** and **wî** in the same way: *li wê odeyê* in that room.\n- With more than one: **van** and **wan**, and the noun takes **-an**. · *li vir* here, *li wir* there.",
+          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, *ev* turns into *vî*, and the word takes *-î*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
           "lessons": [
             {
               "key": "u03s1l1",
@@ -1127,7 +1127,7 @@
           "position": 2,
           "titleKu": "Rengên Sêvanê",
           "titleEn": "The colours of Sêvan",
-          "grammarMd": "**Sêva sor.** The red apple. An adjective comes after its noun, joined with the same link as *navê min*: **-a** for a feminine noun, **-ê** for a masculine one: *sêva sor*, *mala spî*; *nanê germ*, *deriyê şîn* (after a vowel the link is **-ya** / **-yê**).\n\n- *Sêv sor e.* The apple is red: with *e* at the end, it says what the apple is like.\n- *Rengê sêvê çi ye?* What colour is the apple?",
+          "grammarMd": "**Xezo:** A colour comes after its word, with the same tie as *navê min*: *-a* after a “she”, *-ê* after a “he”.\n\n- **Bizin==a== spî nan dixwe, ne kulîlkan.** The white goat eats bread, not the flowers.\n- **Kûçik==ê== reş? An bizin==a== spî?** The black dog? Or the white goat?\n\n**Hevalo:** Drop the tie and put *e* at the end, and you say what something is like. Green or red, I’ll eat it anyway!\n\n- **Sêv kesk ==e==, ne sor ==e==.** The apple is green, not red.\n- **Ev derî kevn ==e==.** This door is old.\n\n**Hamo:** To ask about a colour, use *reng*, colour: “the apple’s colour is what?”\n\n- **Rengê sêvê ==çi== ye?** What colour is the apple?",
           "lessons": [
             {
               "key": "u03s2l1",
@@ -2315,7 +2315,7 @@
           "position": 3,
           "titleKu": "Li ku ye?",
           "titleEn": "Where is it?",
-          "grammarMd": "**Sêv li ser maseyê ye.** The apple is on the table. The words of place come before the noun, and a feminine noun after them takes **-ê**: *li ser maseyê*, *li bin dara gûzê* under the walnut tree.\n\n- **li ser** on · **li bin** under · **li ber** in front of · **li pişt** behind · **di … de** in: *Nan di tenûrê de ye.*\n- **Li ku ye?** Where is it? — *Li vir e.* It’s here.",
+          "grammarMd": "**Hamo:** Place words come first, and a “she” word after them takes *-ê*: *li ser* on, *li bin* under, *li ber* in front, *li pişt* behind.\n\n- **Kûçik li bin mase==yê== ye.** The dog is under the table.\n- **Binêre! Pozê Hevalo li pişt dar==ê== ye.** Look! Hevalo’s nose is behind the tree.\n\n**Hevalo:** Looking for something? Ask *li ku ye?*, where is it? Just don’t ask me about the other half.\n\n- **Nîvê din ==li ku== ye?** Where is the other half?\n\n**Xezo:** “In” wraps around the word: *di* before it, *de* after it.\n\n- **Nan ==di== tenûrê ==de== ye.** The bread is in the tenûr.\n- **Nîvê din ==di== devê Hevalo ==de== ye!** The other half is in Hevalo’s mouth!",
           "lessons": [
             {
               "key": "u03s3l1",
@@ -3510,7 +3510,7 @@
           "position": 4,
           "titleKu": "Gundê me",
           "titleEn": "Our village",
-          "grammarMd": "**Malên spî.** White houses. A plural noun on its own has no ending (*du mal*, *gelek dar*); before another word it takes **-ên**, and after a word of place **-an**.\n\n- *zarokên gund* the village children · *sêvên sor* red apples\n- *li gundan* in villages · *ji zarokan re* for the children\n- A few words change their last vowel after a word of place: *bajar* → *li bajêr* in town, *çiya* → *li çiyê* on the mountain.",
+          "grammarMd": "**Hevalo:** More than one? On its own, the word doesn’t change: lots of apples is still *gelek sêv*. Lucky me!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** There are lots of apples at Grandma Şemsê’s.\n\n**Xezo:** Before another word, more than one takes *-ên*. As the thing you eat, or after a place word, it takes *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** Şêro’s eyes are black, and so are his ears.\n- **Wey! Bizin kulîlk==an== dixwe!** Oh no! The goat is eating the flowers!\n\n**Hamo:** After a place word, a few words change their sound: *bajar*, town, becomes *bajêr*, and *çiya*, mountain, becomes *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** Tomorrow we’ll be in town! You, me, Hevalo and Bozo.\n- **Pezê Bişar li çi==yê== ye.** Bişar’s sheep are on the mountain.",
           "lessons": [
             {
               "key": "u03s4l1",

@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Duh çi bû?",
           "titleEn": "What happened yesterday?",
-          "grammarMd": "**Ez duh çûm çem.** Yesterday I went to the river. Verbs like *çûn* go, *hatin* come and *ketin* fall use their past stem with the endings **-im, -î, —, -in**: *ez çûm, tu çûyî, ew çû, em çûn*.\n\n- *ez hatim, ew hat* · *ez ketim, ew ket* · *ez mam, ew ma* (stayed)\n- “Didn’t” is **ne-** in front: *ez neçûm*, *ew nehat*.",
+          "grammarMd": "**Hevalo:** Yesterday’s news! Go, come, fall and sleep use their past form, with *-im* for I, *-î* for you, *-in* for more than one.\n\n- **Duh ez çû==m== çem.** Yesterday I went to the river.\n- **Par, roja sersalê, ez ket==im== çem û hefteyekê nexweş bû==m==.** Last year, on New Year’s Day, I fell into the river and was ill for a week.\n\n**Xezo:** For “he” or “she”, there’s no ending at all: *ew çû*, *ew hat*.\n\n- **Berê jî Bozo bi tenê ==hat== malê.** Bozo has come home alone before, too.\n- **Na. Ew rûnişt ku bihizire, lê ew ==raza==!** No. He sat down to think, but he fell asleep!\n\n**Hamo:** “Didn’t” is *ne-* on the front. Very handy for any story about Bozo.\n\n- **Baran li ser keviran çû, lê ==ne==gihîşt Bozo.** Baran went over the stones, but didn’t reach Bozo.",
           "lessons": [
             {
               "key": "u09s1l1",
@@ -1112,7 +1112,7 @@
           "position": 2,
           "titleKu": "Berê",
           "titleEn": "In the old days",
-          "grammarMd": "**Dema ku ez zarok bûm, …** When I was a child, … *Dema ku* (when) sets the time something happens, and what happened then follows; *ku* is often left out: *Dema ku ez vegeriyam, ew li malê bû.* When I came back, he was at home.\n\n- *duh* yesterday · *pêr* the day before yesterday · *par* last year · *berê* before, in the old days · *hefteya borî* last week",
+          "grammarMd": "**Xezo:** Words for back then: *duh* yesterday, *pêr* the day before, *par* last year, *berê* long ago, *hefteya borî* last week.\n\n- **==Pêr== jî Bozo reviya!** Bozo ran away the day before yesterday too!\n- **Hefteya ==borî== Dapîr nexweş bû; niha ew çêtir e.** Last week Dapîr was ill; now she is better.\n\n**Hamo:** *Dema ku*, when, sets the time, and the story follows. People often drop the *ku*: *dema ez zarok bûm*.\n\n- **==Dema ku== ew rabû, şev bû.** When he got up, it was night.\n\n**Hevalo:** “I was” is *ez … bûm*, and “it was” is just *bû*. Ask Hamo about his younger days:\n\n- **Ez xortekî ciwan ==bûm==, bi şal û şapik û simbêlekî reş.** I was a handsome young man, in the traditional suit, with a black moustache.",
           "lessons": [
             {
               "key": "u09s2l1",
@@ -2265,7 +2265,7 @@
           "position": 3,
           "titleKu": "Pêşî, paşê",
           "titleEn": "First, then",
-          "grammarMd": "**Pêşî em rabûn, paşê em çûn.** First we got up, then we went. *Pêşî*, *paşê*, *piştre* and **di dawiyê de** (in the end) put a story in order.\n\n- **piştî ku** + the past: *Piştî ku em gihîştin, em rûniştin.* After we arrived, we sat down.\n- **berî ku** + the bi- form: *Berî ku em biçin, divê em çay vexwin.* Before we go, we must drink tea.",
+          "grammarMd": "**Hamo:** Tell it in order: *pêşî* first, *paşê* or *piştre* then, *di dawiyê de* in the end.\n\n- **==Pêşî== em çûn bazarê, ==paşê== em çûn çem, û ==di dawiyê de== em vegeriyan malê.** First we went to the market, then we went to the river, and in the end we came back home.\n- **Bêhnfireh be! ==Pêşî== çay, ==paşê== çîrok.** Be patient! First tea, then the story.\n\n**Xezo:** *Piştî ku*, after, takes the past. *Berî ku*, before, takes the *bi-* form.\n\n- **==Piştî ku== em gihîştin, em rûniştin.** After we arrived, we sat down.\n- **Divê em zû vegerin, ==berî ku== rê girtî ==be==.** We must go back early, before the road is closed.\n\n**Hevalo:** For a gripping story, add *ji nişka ve*, suddenly. With Bozo, something sudden always happens.\n\n- **Paşê, ==ji nişka ve==, Bozo li ser rê rûnişt!** Then, suddenly, Bozo sat down in the road!",
           "lessons": [
             {
               "key": "u09s3l1",
@@ -3398,7 +3398,7 @@
           "position": 4,
           "titleKu": "Wê rojê",
           "titleEn": "That day",
-          "grammarMd": "**Hespekî me hebû.** We had a horse. *Heye* in the past is **hebû**, and *tune* is **tunebû**: *Li wir dibistan tunebû.* There was no school there.\n\n- The past with **ne-**: *Ez neçûm dibistanê.* I didn’t go to school. · *Ew nehat.* He didn’t come.\n- For more than one, “there were” is *hebûn*.",
+          "grammarMd": "**Hevalo:** *Heye* in the past is *hebû*: there was, or someone had. Every good story starts with one!\n\n- **Hespekî me ==hebû==.** We had a horse.\n- **Hespekî malbata Dapîrê ==hebû==.** Dapîr’s family had a horse.\n\n**Xezo:** For more than one, “there were” is *hebûn*. And “there wasn’t” is *tunebû*.\n\n- **Li wir dibistan ==tunebû==.** There was no school there.\n\n**Hamo:** *Bû* is “it was”, and *nebû* “it wasn’t”. Late again? This sentence explains everything, I find.\n\n- **Şev ==bû==. Li wir qelebalix ==nebû==, tenê Baran û stêrk.** It was night. There was no crowd there, just Baran and the stars.\n- **Ew bi tevahî bi şaşî ==bû==, çewtiyeke biçûk!** It was completely by mistake, a small mistake!",
           "lessons": [
             {
               "key": "u09s4l1",

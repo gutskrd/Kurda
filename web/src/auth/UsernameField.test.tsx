@@ -52,8 +52,8 @@ describe('the username field', () => {
 
   it('reads the capital dotted I as a plain i', async () => {
     renderApp(<Form />);
-    await userEvent.type(field(), 'İbrahîm');
-    expect(field()).toHaveValue('ibrahîm');
+    await userEvent.type(field(), 'İzmîr');
+    expect(field()).toHaveValue('izmîr');
   });
 
   it('keeps a character it cannot take, and names it under the field at once', async () => {

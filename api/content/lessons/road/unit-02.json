@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Malbat û cîran",
           "titleEn": "Family and neighbours",
-          "grammarMd": "**Bavê min, diya min.** My father, my mother. A noun is joined to the word after it by a link: **-ê** for a masculine noun, **-a** for a feminine one: *bavê min*, *birayê min*, *navê wê* (her name); *diya min*, *xwişka min* (*dê* becomes *diya*; after a vowel a *y* slips in: *birayê*).\n\n- With **em** (we), **hûn** (you, more than one) and **ew** (they), “are” is **in**, or **ne** after a vowel: *Em malbat in.* · *Hûn cîran in.*\n- *Ew li Kobaniyê ne.* They are in Kobanî.",
+          "grammarMd": "**Xezo:** In Kurdish, people and things are “he” or “she”. After a “he” the tie is *-ê*; after a “she” it’s *-a*, as in *mala min*.\n\n- **Ev bav==ê== min e.** This is my father.\n- **Ev xwişk==a== min e.** This is my sister.\n\n**Hevalo:** After a vowel, a little *y* slips in. And *dê*, mother, turns into *diya*.\n\n- **Ev bira==yê== min e.** This is my brother.\n- **Ev di==ya== min e.** This is my mother.\n\n**Hamo:** With *em*, *hûn* and *ew*, “are” is *in*, or *ne* after a vowel. Perfect for asking after a whole family, which takes a while!\n\n- **Em malbatek ==in==.** We’re a family!\n- **Hûn çawa ==ne==?** How are you all?",
           "lessons": [
             {
               "key": "u02s1l1",
@@ -1128,7 +1128,7 @@
           "position": 2,
           "titleKu": "Yek, du, sê",
           "titleEn": "One, two, three",
-          "grammarMd": "**Sê sêv.** Three apples. A number comes before the noun, and the noun stays as it is: *yek sêv*, *du mirîşk*, *çar zarok*.\n\n- **Çend?** How many? *Mirîşk çend in?* — *Sê mirîşk in.* Counting out loud, two and three are *didu* and *sisê*.\n- **Tu çend salî yî?** How old are you? — *Ez şeş salî me.*\n- As the object of a verb, or after **bi**, a counted noun still takes **-an**: *Hevalo pênc sêvan dixwe*, *bi pênc şekiran*.",
+          "grammarMd": "**Hevalo:** The number comes first, and the word after it stays just as it is. Counting out loud, two is *didu*.\n\n- **Yek, didu… ==du== mirîşk!** One, two… two hens!\n- **==Sê== mirîşk in? Na, çar in!** Three hens? No, four!\n\n**Xezo:** Ask *çend?*, how many. For someone’s age, add *salî*, years old.\n\n- **Mirîşk ==çend== in?** How many hens are there?\n- **Hêvî, tu çend ==salî== yî?** Hêvî, how old are you?\n\n**Hamo:** Things you eat, or things after *bi*, with, take *-an* when there’s more than one. Five sugars is perfectly normal, by the way.\n\n- **Pênc salî? Û ew pênc sêv==an== dixwe!** Five? And he eats five apples!\n- **Ez çayê bi pênc şekir==an== vedixwim.** I take my tea with five sugars.",
           "lessons": [
             {
               "key": "u02s2l1",
@@ -2235,7 +2235,7 @@
           "position": 3,
           "titleKu": "Taştê",
           "titleEn": "Breakfast",
-          "grammarMd": "**Ez ne tî me.** I am not thirsty. *Ne* goes before the word it says no to, and the ending stays: *Ez birçî me* → *Ez ne birçî me*. · *Ev ne çay e.* This isn’t tea.\n\n- Do not mix it up with **ne** meaning “are” after a vowel: *Em çar xwişk û bira ne.* We are four brothers and sisters.\n\n- **Noşî can be!** Enjoy! Said to someone who is eating or drinking.\n- **Destê te sax be!** Thank you! To the one who cooked or served (word for word: may your hand be healthy).",
+          "grammarMd": "**Hevalo:** To say “not”, put *ne* right before the word. The ending stays where it was. Not that I’m ever not hungry!\n\n- **Ez ==ne== birçî me… sêv heye?** I’m not hungry… is there an apple?\n- **Baran ==ne== zarok e!** Baran isn’t a child!\n\n**Xezo:** Don’t mix it up with *ne* meaning “are” after a vowel. That one comes at the very end.\n\n- **Em çar xwişk û bira ==ne==.** We are four brothers and sisters.\n\n**Hamo:** At the table, say *Noşî can be!* to whoever is eating, and *Destê te sax be!*, “may your hand be healthy”, to the cook.\n\n- **Fermo! Noşî can be!** Here you are! Enjoy!\n- **Destê te sax be, Nazê!** Bless your hands, Nazê!",
           "lessons": [
             {
               "key": "u02s3l1",
@@ -3333,7 +3333,7 @@
           "position": 4,
           "titleKu": "Heye û tune",
           "titleEn": "There is, there isn’t",
-          "grammarMd": "**Kerekî min heye.** I have a donkey (word for word: a donkey of mine is). The thing comes first, then its owner, then **heye**; **-ek** means “a”, and grows to **-ekî** (masculine) or **-eke** (feminine) before *min*.\n\n- **hene** for more than one: *Du xwişkên min hene.* I have two sisters.\n- **tune** for none: *Pisîkeke min tune.* I don’t have a cat.",
+          "grammarMd": "**Hamo:** For “I have”, Kurdish says “a donkey of mine is”: first the thing, then its owner, then *heye*.\n\n- **Kerekî min ==heye==, navê wî Bozo ye.** I have a donkey, his name is Bozo.\n\n**Xezo:** *-ek* means “a”. Before the owner it grows: *-ekî* on a “he” word, *-eke* on a “she” word.\n\n- **Bira==yekî== min heye.** I have a brother.\n- **Pisîk==eke== Nazê heye.** Nazê has a cat.\n\n**Hevalo:** More than one? Say *hene*. None at all? *Tune*, like the apples once I’ve visited.\n\n- **Du xwişkên min ==hene==.** I have two sisters.\n- **Pisîkeke min ==tune==.** I don’t have a cat.",
           "lessons": [
             {
               "key": "u02s4l1",

@@ -56,7 +56,7 @@ describe('the Hevalo book', () => {
     const [one] = roadBookChapters(plan, docs, stories, [1]);
     expect(one).toMatchObject({ number: 1, titleKu: 'Silav', cefr: 'A1', land: { landmark: 'gate' } });
     expect(one!.parts.map((p) => p.titleKu)).toEqual(plan.units[0]!.skills.map((s) => s.titleKu));
-    expect(one!.parts[0]!.grammarMd).toContain('Ez baş im');
+    expect(one!.parts[0]!.grammarMd).toContain('**Ez baş ==im==.**');
     const lessons = one!.parts[0]!.lessons;
     expect(lessons.map((l) => [l.key, l.position, l.focus])).toEqual([
       ['u01s1l1', 1, 'meet'],
@@ -344,8 +344,8 @@ describe('the Hevalo book', () => {
     const pdf = await renderRoadBook({ chapters, people: roadBookCast(plan, chapters) });
     const took = performance.now() - started;
     expect(pagesOf(pdf)).toBeGreaterThan(150);
-    // each scene told whole beside its drawing and each chapter's practice opening a page of its own cost a few pages; well under the old 239 still
-    expect(pagesOf(pdf)).toBeLessThan(210);
+    // each scene told whole beside its drawing, each chapter's practice opening a page of its own and the tips' cards cost a few pages; well under the old 239 still
+    expect(pagesOf(pdf)).toBeLessThan(220);
     expect(pdf.length).toBeLessThan(8_000_000);
     // a few seconds on a server; the limit is loose because test machines are not
     expect(took).toBeLessThan(30_000);

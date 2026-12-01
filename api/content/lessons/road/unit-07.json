@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Hewa çawa ye?",
           "titleEn": "What’s the weather like?",
-          "grammarMd": "**Baran dibare.** It is raining (word for word: rain falls). Kurdish says what the weather does: **berf dibare** it is snowing, **ba tê** the wind is blowing, *hewa sar e* it is cold.\n\n- **Baran** is rain, and it is also a boy’s name, like Nazê’s son.\n- The seasons: *bihar* spring, *havîn* summer, *payîz* autumn, *zivistan* winter.\n- “In winter” is **di zivistanê de**, or just **zivistanê**.",
+          "grammarMd": "**Xezo:** Kurdish says what the weather does: snow falls, wind comes. Easy to picture!\n\n- **Berf ==dibare==.** It’s snowing.\n- **Ba ==tê==.** The wind is blowing.\n- **Hewa sar e.** The weather is cold.\n\n**Hevalo:** Four seasons: *bihar*, *havîn*, *payîz*, *zivistan*. Add *-ê* to say “in”. *Payîz* is the best: apple time!\n\n- **Havîn==ê== hewa germ e.** In summer the weather is hot.\n- **Payîz==ê== li jêr baran dibare, û li jor, li çiyê, berf dibare.** In autumn it rains down below, and up on the mountain it snows.\n\n**Hamo:** *Baran* is rain, and a boy’s name too. Both are a blessing!\n\n- **Xem neke. Ev baran bereket e.** Don’t worry. This rain is a blessing.",
           "lessons": [
             {
               "key": "u07s1l1",
@@ -1155,7 +1155,7 @@
           "position": 2,
           "titleKu": "Ez ê biçim",
           "titleEn": "I will go",
-          "grammarMd": "**Ez ê biçim.** I will go. The future is the person, then **ê**, then the same bi- form as after *divê*: *tu yê bixwî*, *ew ê bê*, *em ê bibînin*.\n\n- After a vowel *ê* becomes **yê**: *tu yê*. In many places people say **dê**: *Ez dê bêm.* I will come.\n- *Sibe em ê êzing kom bikin.* Tomorrow we will gather firewood.",
+          "grammarMd": "**Hevalo:** For “will”, say the person, then *ê*, then the *bi-* form you know from *divê*. Best promise ever:\n\n- **Hevalo, gotarê bîne û bide min, û piştre ==ez ê== sêveke sor ==bi==dim te!** Hevalo, bring me the speech, and then I’ll give you a red apple!\n- **==Ez ê== sibe telefonî te ==bi==kim.** I’ll phone you tomorrow.\n\n**Xezo:** After a vowel, *ê* becomes *yê*: *tu yê*. Many people say *dê* instead, and it means the same.\n\n- **Baran ==dê== êzing kom bike, û ez ==dê== li amadekariyan binêrim.** Baran will gather firewood, and I’ll keep an eye on the preparations.\n\n**Hamo:** With friends it’s *em ê*, we will. Whatever the plan, it ends the same way:\n\n- **Ez ê derî vekim, û ==em ê== çayê vexwin.** I’ll open the door, and we’ll drink tea.",
           "lessons": [
             {
               "key": "u07s2l1",
@@ -2297,7 +2297,7 @@
           "position": 3,
           "titleKu": "Govend",
           "titleEn": "The govend",
-          "grammarMd": "**Ez dixwazim govendê bigirim.** I want to dance (word for word: to hold the govend). After *dixwazim* the second verb takes the bi- form: *Ez dixwazim stranan bibêjim.* I want to sing songs.\n\n- For someone else, add **ku** and their own form: *Ez dixwazim ku tu bêyî.* I want you to come.\n- *Hamo dixwaze ku Baran êzing bîne.* Hamo wants Baran to bring firewood.",
+          "grammarMd": "**Hamo:** We don’t dance the govend, we hold it: *govendê digirin*. And the leader at the front? Me, if my knees agree!\n\n- **Piştî dibistanê, Xezo û zarok govendê ==digirin==.** After school, Xezo and the children dance the govend.\n- **Ez dê bibim serçopî, û çokên min dê bibêjin erê!** I’ll lead the govend, and my knees will say yes!\n\n**Xezo:** After *dixwazim*, I want, the next verb takes its *bi-* form, just as after *divê*.\n\n- **Ez dixwazim govendê ==bi==girim.** I want to dance the govend.\n- **Ez dixwazim stranan ==bi==bêjim.** I want to sing songs.\n\n**Hevalo:** Want someone else to do it? Add *ku*, then their own form. I want you to come, and to bring apples!\n\n- **Ez dixwazim ==ku== tu bêyî.** I want you to come.",
           "lessons": [
             {
               "key": "u07s3l1",
@@ -3456,7 +3456,7 @@
           "position": 4,
           "titleKu": "Newroz pîroz be!",
           "titleEn": "Happy Newroz!",
-          "grammarMd": "**Newroza we pîroz be!** Happy Newroz to you all! **Be** is the bi- form of “to be”, and it makes a wish: *… pîroz be* may … be blessed.\n\n- *Cejna te pîroz be!* Happy holiday! · *Destê te sax be!* Thank you for the food (may your hand be healthy).\n- *Em ji te re tenduristî û serkeftin dixwazin.* We wish you health and success.",
+          "grammarMd": "**Hevalo:** *Be* is the *bi-* form of “to be”, and it makes a wish: *pîroz be*, may it be blessed.\n\n- **Newroza we pîroz ==be==!** Happy Newroz to you all!\n- **Newroza te jî pîroz ==be==!** Happy Newroz to you too!\n\n**Xezo:** To wish someone something, say *ji te re … dixwazim*: I want it for you. For everyone, *ji we re*.\n\n- **Ez ==ji te re== tenduristiyê dixwazim!** I wish you good health!\n- **Ez ==ji we re== tenduristiyê û serkeftinê dixwazim.** I wish you all health and success.\n\n**Hamo:** The same *be* thanks the cook: *Destê te sax be!*, may your hand be healthy. At Newroz you’ll say it twenty times.\n\n- **Destê te sax ==be==!** Bless your hands!",
           "lessons": [
             {
               "key": "u07s4l1",

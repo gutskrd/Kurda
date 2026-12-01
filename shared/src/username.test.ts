@@ -53,11 +53,11 @@ describe('checkUsername', () => {
   });
 
   it('reads the capital dotted I as a plain i, with no dot left over', () => {
-    const r = checkUsername(`${CAPITAL_DOTTED_I}brahîm`);
-    expect(r).toEqual({ ok: true, value: 'ibrahîm' });
+    const r = checkUsername(`${CAPITAL_DOTTED_I}zmîr`);
+    expect(r).toEqual({ ok: true, value: 'izmîr' });
     expect(r.ok && r.value.includes(COMBINING_DOT_ABOVE)).toBe(false);
     // the same capital, typed as an I and a combining dot
-    expect(checkUsername(`I${COMBINING_DOT_ABOVE}brahîm`)).toEqual({ ok: true, value: 'ibrahîm' });
+    expect(checkUsername(`I${COMBINING_DOT_ABOVE}zmîr`)).toEqual({ ok: true, value: 'izmîr' });
     expect(checkUsername('IRAN')).toEqual({ ok: true, value: 'iran' });
   });
 
@@ -150,7 +150,7 @@ describe('lowercaseAsTyped', () => {
   it('lowercases as it goes and keeps the caret where it was', () => {
     expect(lowercaseAsTyped('haMo', 3)).toEqual({ text: 'hamo', caret: 3 });
     expect(lowercaseAsTyped('ŞÊR', 1)).toEqual({ text: 'şêr', caret: 1 });
-    expect(lowercaseAsTyped(`${CAPITAL_DOTTED_I}brahim`, 1)).toEqual({ text: 'ibrahim', caret: 1 });
+    expect(lowercaseAsTyped(`${CAPITAL_DOTTED_I}stanbul`, 1)).toEqual({ text: 'istanbul', caret: 1 });
   });
 
   it('takes nothing out: a space or a sign stays for the form to explain', () => {
