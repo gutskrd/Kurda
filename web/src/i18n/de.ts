@@ -398,7 +398,7 @@ export const de: Catalogue = {
     'Was du postest, bleibt deins. Wir zeigen es nur den Menschen, die es laut deinen Einstellungen sehen dürfen.',
   'terms.summary.rules':
     'Wenn du gegen die Regeln verstößt, können wir Beiträge entfernen oder dein Konto einschränken. Wir sagen dir immer, warum, und du kannst uns bitten, noch einmal hinzuschauen.',
-  'terms.summary.zer': 'Zêr gibt es nur in Hevalo. Es ist kein echtes Geld.',
+  'terms.summary.zer': 'Zêr ist nur zum Verwenden in Hevalo: Es lässt sich nicht auszahlen und nicht aus Hevalo herausbringen.',
   'terms.summary.leave': 'Du kannst dein Konto jederzeit in den Einstellungen löschen.',
   'terms.provider.title': 'Wer Hevalo anbietet',
   'terms.provider.lead': 'Hevalo wird angeboten von:',
@@ -1284,7 +1284,7 @@ export const de: Catalogue = {
   'gift.confirm.title': 'Noch ein Blick, bevor es losgeht',
   'gift.confirm.for': 'für {names}',
   'gift.confirm.zer': '{zer} Zêr',
-  'gift.confirm.note': 'Das ist echtes Geld wert, und ein Geschenk lässt sich nach dem Senden nicht zurücknehmen.',
+  'gift.confirm.note': 'Zêr wird mit echtem Geld gekauft, und ein Geschenk lässt sich nach dem Senden nicht zurücknehmen.',
   'gift.confirm.back': 'Zurück',
   'gift.confirm.send': 'Senden',
   'gift.sendBack': 'Eins zurückschenken',
@@ -3719,7 +3719,7 @@ export const de: Catalogue = {
   'privacy.children.profiles':
     'Kinder unter 13 können kein Konto anlegen. Ein Elternteil kann in der Hevalo-App ein Kinderprofil für ein Kind von 6 bis 12 anlegen, und seine Einwilligung wird dabei festgehalten; danach schicken wir dem Elternteil eine E-Mail zur Bestätigung, mit einem Link zum Löschen des Profils. Ein Kinderprofil enthält nur: einen Vornamen oder Spitznamen, Monat und Jahr der Geburt, ein Bild aus Hevalos eigenen Avataren, den Lernfortschritt des Kindes (Lektionen, Antworten, XP, Serien, Abzeichen und seinen Baum), wie lange es die App jeden Tag nutzt, für die Limits der Eltern, die Handys, auf denen das Kind angemeldet ist, und, wenn das Elternteil Erinnerungen erlaubt, ein Mitteilungs-Token. Hevalo fragt ein Kind nie nach E-Mail-Adresse, Telefonnummer, Foto, Sprachaufnahme oder Standort und speichert keine Internetadresse aus den Anmeldungen eines Kindes.',
   'privacy.children.use':
-    'Wir nutzen das nur, um das Lernen des Kindes und die Elternkontrolle zu betreiben. Ein Kind kann nicht chatten, posten, Freunde hinzufügen, Briefe schreiben, mit jemandem außerhalb seiner Familie online spielen oder in Ranglisten erscheinen, und nichts über ein Kind wird außerhalb seiner Familie gezeigt. Auf einem Kinderprofil lässt sich nichts kaufen: Ein Kind kann nur fragen, und ein Elternteil entscheidet und bezahlt auf dem eigenen Handy. Daten von Kindern werden nie für Werbung genutzt, nie verkauft und nie weitergegeben, außer an die Unternehmen, die Hevalo hosten, seine E-Mails an das Elternteil verschicken und seine Mitteilungen zustellen – und die dürfen sie nur nutzen, um genau das für uns zu tun.',
+    'Wir nutzen das nur, um das Lernen des Kindes und die Elternkontrolle zu betreiben. Ein Kind kann nicht chatten, posten, Freunde hinzufügen, Briefe schreiben, mit jemandem außerhalb seiner Familie online spielen oder in Ranglisten erscheinen, und nichts über ein Kind wird außerhalb seiner Familie gezeigt. Auf einem Kinderprofil lässt sich nichts kaufen: Ein Kind kann nur fragen, und ein Elternteil entscheidet. Daten von Kindern werden nie für Werbung genutzt, nie verkauft und nie weitergegeben, außer an die Unternehmen, die Hevalo hosten, seine E-Mails an das Elternteil verschicken und seine Mitteilungen zustellen – und die dürfen sie nur nutzen, um genau das für uns zu tun.',
   'privacy.children.parents':
     'Ein Elternteil kann in der App jederzeit den Lernfortschritt seines Kindes sehen, alle Daten des Kindes herunterladen und das Profil löschen; das Löschen entfernt alles über das Kind auf einmal. Ein Kinderprofil, das 12 Monate nicht genutzt wurde, wird gelöscht, nachdem wir dem Elternteil einen Monat vorher eine E-Mail geschickt haben, und wer als Elternteil das eigene Konto löscht, löscht damit auch die Profile seiner Kinder. Nach dem Löschen eines Kinderprofils bleibt nichts von dem erhalten, was das Kind getan hat, außer einem Nachweis, dass das Elternteil eingewilligt oder die Einwilligung widerrufen hat, ohne Namen oder Geburtsdatum des Kindes, für drei Jahre. Fragen oder Anliegen zu den Daten eines Kindes können an die E-Mail-Adresse oben auf dieser Seite geschickt werden.',
   'privacy.processors.title':
@@ -3730,7 +3730,7 @@ export const de: Catalogue = {
   'privacy.permissions.body': 'Auf dem Handy fragt Hevalo nur dann nach deinem Mikrofon, wenn du etwas aufnimmst, und nur dann nach deinen Fotos, wenn du eines auswählst. Ob es dir Mitteilungen schicken darf, fragt es nach einer Lektion oder in den Einstellungen, und alles andere funktioniert genauso, wenn du Nein sagst. Nach deinem Standort, deinen Kontakten oder deiner Kamera fragt es nie.',
   'privacy.payments.title': 'Zahlungen',
   'privacy.payments.body':
-    'Bei Hevalo wird nichts für echtes Geld verkauft: Zêr verdienst du mit Lernen und Spielen. Deshalb haben wir keine Karten- oder Zahlungsdaten.',
+    'Zêr und Hevalo+ kannst du ab 18 Jahren in der Hevalo-App auf deinem Handy kaufen. Du bezahlst über den App-Store deines Handys, nach dessen eigenen Bedingungen und Datenschutzregeln, und Hevalo sieht und speichert deine Kartendaten nie. Der App-Store teilt uns nur mit, was wir brauchen, um dir das Gekaufte zu geben: was es war, wann, und ob es erstattet wurde. Diese Aufzeichnung deiner Käufe bewahren wir so lange auf, wie es die gesetzlichen Aufbewahrungspflichten für die Buchhaltung verlangen.',
   'privacy.retention.title':
     'Wie lange wir Daten speichern',
   'privacy.retention.body':
@@ -3755,7 +3755,11 @@ export const de: Catalogue = {
   'terms.moderation.title': 'Wenn Regeln gebrochen werden',
   'terms.moderation.body': 'Wir können alles entfernen, was gegen diese Regeln verstößt, und Konten, die es tun, verwarnen, stummschalten oder sperren.',
   'terms.currency.title': 'Zêr',
-  'terms.currency.body': 'Zêr lässt sich nur innerhalb von Hevalo verwenden und nicht in Geld umtauschen.',
+  'terms.currency.body':
+    'Zêr ist die Hevalo-eigene Währung. Mitglieder von Hevalo+ verdienen es beim Lernen, und alle ab 18 Jahren können es in der Hevalo-App auf ihrem Handy kaufen. Es lässt sich nur innerhalb von Hevalo verwenden: nicht auszahlen, nicht in Geld umtauschen und nicht aus Hevalo herausbringen.',
+  'terms.purchases.title': 'Zêr und Hevalo+ kaufen',
+  'terms.purchases.body':
+    'Zêr und Hevalo+ gibt es nur in der Hevalo-App auf deinem Handy, und nur für Menschen ab 18 Jahren. Du bezahlst über den App-Store deines Handys, der die Zahlung abwickelt; Hevalo sieht und speichert deine Kartendaten nie. Hevalo+ verlängert sich automatisch, bis du es in deinem App-Store kündigst, und bleibt dir bis zum Ende des bezahlten Zeitraums. Für Käufe und Erstattungen gelten die Regeln deines App-Stores und das Recht deines Wohnorts. Wird ein Kauf erstattet, wird zurückgenommen, was er dir gebracht hat, soweit es noch nicht ausgegeben ist.',
   'terms.final.title': 'Käufe sind endgültig',
   'terms.final.body':
     'Was du im Shop mit Zêr bekommst – für dich oder als Geschenk –, ist endgültig: Es kann nicht zurückgegeben oder wieder in Zêr umgetauscht werden.',
@@ -3775,7 +3779,8 @@ export const de: Catalogue = {
   'faq.what.q': 'Was ist Hevalo?',
   'faq.what.a': 'Ein Ort, um mit anderen Kurdisch zu lernen. Du lernst Wörter in Spielen, trittst gegen Freunde um dasselbe Wort an, steigst in einer Wochenliga auf und liest, was die Community schreibt. Zuerst Kurmandschi.',
   'faq.free.q': 'Ist es kostenlos?',
-  'faq.free.a': 'Ja. Im Browser kostet nichts Geld. Zêr, die Hevalo-eigene Währung, bekommen Mitglieder von Hevalo+ als Tagesbelohnung, für Tagesaufgaben und bei Events, und sie wird im Shop ausgegeben.',
+  'faq.free.a':
+    'Ja: Lernen auf Hevalo ist kostenlos, und die Website verkauft nichts. Zêr, die Hevalo-eigene Währung, gibst du im Shop aus. Mitglieder von Hevalo+ verdienen es beim Lernen, und alle ab 18 Jahren können es in der Hevalo-App auf ihrem Handy kaufen. Dort gibt es auch Hevalo+, mit monatlichem Zêr, Geschenken und mehr.',
   'faq.kurdish.q': 'Welches Kurdisch lehrt Hevalo?',
   'faq.kurdish.a': 'Zuerst Kurmandschi: Der erste Kurs lehrt es im lateinischen Alphabet. Das Reimspiel Peyvên Hevserwa lässt sich auch auf Soranî spielen, die ganze Oberfläche gibt es auf Soranî, und Kurse in weiteren kurdischen Varietäten folgen.',
   'faq.account.q': 'Brauche ich ein Konto?',
@@ -4006,7 +4011,7 @@ export const de: Catalogue = {
   'plus.save': '{percent} % sparen',
   'plus.people': 'Bis zu {count} Personen',
   'plus.cta': 'Hevalo+ holen',
-  'plus.renews': 'Verlängert sich automatisch. Jederzeit in den Einstellungen deines Stores kündbar.',
+  'plus.renews': 'Verlängert sich automatisch. Jederzeit im App-Store deines Handys kündbar.',
   'plus.restore': 'Käufe wiederherstellen',
   'plus.webNote': 'Hevalo+ kaufst du in der Hevalo-App auf deinem Handy.',
   'daily.back': 'Zurück',
@@ -4559,7 +4564,7 @@ export const de: Catalogue = {
   'invite.joining': 'Du trittst bei…',
   'invite.create': 'Konto erstellen und beitreten',
   'invite.login': 'Ich habe schon ein Konto',
-  'invite.free': 'Hevalo ist kostenlos. Erstelle ein Konto und du landest direkt wieder hier, bereit zum Beitreten.',
+  'invite.free': 'Lernen auf Hevalo ist kostenlos. Erstelle ein Konto und du landest direkt wieder hier, bereit zum Beitreten.',
   'invite.fallback': 'Oder öffne Spiele → Mit einem Code beitreten und gib {code} ein.',
   'invite.friends.needed': 'Du und {name} seid auf Hevalo noch nicht befreundet. Schick eine Freundschaftsanfrage und tritt bei, sobald sie angenommen ist.',
   'invite.friends.ask': 'Freundschaftsanfrage an {name} senden',
@@ -4743,7 +4748,7 @@ export const de: Catalogue = {
   'parental.switch.friends': 'Freundschaftsanfragen',
   'parental.switch.friendsHint': 'Aus: Freundschaftsanfragen weder senden noch annehmen.',
   'parental.switch.purchases': 'Käufe',
-  'parental.switch.purchasesHint': 'Aus: Käufe mit echtem Geld werden in der App ausgeblendet.',
+  'parental.switch.purchasesHint': 'Aus: Kaufen ist in der App ausgeblendet. Hevalo verkauft ohnehin nie etwas an Menschen unter 18.',
   'parental.privacy.teen': 'Deine Eltern sehen deine Lernzeit, Lektionen, XP und Serie. Deine Nachrichten, Briefe, Beiträge, Freunde oder mit wem du schreibst, sehen sie nie.',
   'parental.privacy.parent': 'Du siehst die Lernzeit und den Fortschritt jedes Kindes, aber nie Nachrichten, Briefe, Beiträge, Freunde oder mit wem es schreibt.',
   'parental.privacy.parentOf': 'Du siehst die Lernzeit und den Fortschritt von {name}, aber nie Nachrichten, Briefe, Beiträge, Freunde oder mit wem geschrieben wird.',

@@ -400,7 +400,7 @@ export const ku: Catalogue = {
   'terms.summary.yours': 'Tiştê ku tu dişînî yê te dimîne. Em wî tenê nîşanî kesên ku mîhengên te destûr didin didin.',
   'terms.summary.rules':
     'Heke tu rêzikan bişikînî, dibe ku em postan rakin an hesabê te sînordar bikin. Em her tim sedemê ji te re dibêjin, û tu dikarî bixwazî ku em dîsa lê binêrin.',
-  'terms.summary.zer': 'Zêr tenê ji bo Hevalo ye. Ew ne pereyê rastî ye.',
+  'terms.summary.zer': 'Zêr tenê di nav Hevalo de tê bikaranîn: nabe pere û nayê veguhastin derveyî Hevalo.',
   'terms.summary.leave': 'Tu dikarî her dem ji Mîhengan hesabê xwe jê bibî.',
   'terms.provider.title': 'Kî Hevalo pêşkêş dike',
   'terms.provider.lead': 'Hevalo ji aliyê vê ve tê pêşkêşkirin:',
@@ -1286,7 +1286,7 @@ export const ku: Catalogue = {
   'gift.confirm.title': 'Berî ku biçe, carek din binêre',
   'gift.confirm.for': 'ji bo {names}',
   'gift.confirm.zer': '{zer} Zêr',
-  'gift.confirm.note': 'Ev bi qasî pereyê rastîn e, û diyarî piştî şandinê nayê vegerandin.',
+  'gift.confirm.note': 'Zêr bi pereyê rastîn tê kirîn, û diyarî piştî şandinê nayê vegerandin.',
   'gift.confirm.back': 'Vegere',
   'gift.confirm.send': 'Bişîne',
   'gift.sendBack': 'Tu jî yekê bişîne',
@@ -3722,7 +3722,7 @@ export const ku: Catalogue = {
   'privacy.children.profiles':
     'Zarokên di bin 13 saliyê de nikarin hesabekî çêkin. Dêûbavek dikare di sepana Hevalo de ji bo zarokekî 6 heta 12 salî profîlekê çêke, û gava wiya dike razîbûna dêûbav tê tomarkirin; paşê em ji bo piştrastkirinê e-nameyekê ji dêûbav re dişînin, bi girêdanekê ji bo jêbirina profîlê. Profîla zarokê tenê van tiştan dihewîne: navekî pêşîn an nasnavek, meh û sala jidayikbûnê, wêneyekî ku ji avatarên Hevalo bi xwe hatiye hilbijartin, fêrbûna zarokê (wane, bersiv, XP, rêze, nîşan û dar), zarok her roj çiqas sepanê bi kar tîne ji bo sînorên dêûbav, telefonên ku zarok bi wan têketî ye, û, heke dêûbav destûrê bide bîranînan, nîşaneke agahdariyan. Hevalo tu caran ji zarokekî navnîşana e-nameyê, hejmara telefonê, wêne, tomara dengî an cih naxwaze, û ji têketinên zarokekî tu navnîşaneke înternetê tomar nake.',
   'privacy.children.use':
-    'Em van daneyan tenê ji bo fêrbûna zarokê û çavdêriya dêûbavan bi kar tînin. Zarok nikare sohbet bike, biweşîne, hevalan zêde bike, nameyan binivîse, bi kesekî derveyî malbata xwe re serhêl bilîze an di rêzbendiyan de xuya bibe, û tu tiştekî derbarê zarokekî de li derveyî malbatê nayê nîşandan. Li ser profîla zarokê tu tişt nayê kirîn: zarok tenê dikare bixwaze, û dêûbav biryarê dide û li ser telefona xwe pere dide. Daneyên zarokan tu caran ji bo reklamê nayên bikaranîn, nayên firotin û bi kesî re nayên parvekirin, ji bilî bi wan pargîdaniyan re ku mêvandariya Hevalo dikin, e-nameyên wê ji dêûbav re dişînin û agahdariyên wê digihînin; ew jî dikarin wan tenê ji bo vî karî ji bo me bi kar bînin.',
+    'Em van daneyan tenê ji bo fêrbûna zarokê û çavdêriya dêûbavan bi kar tînin. Zarok nikare sohbet bike, biweşîne, hevalan zêde bike, nameyan binivîse, bi kesekî derveyî malbata xwe re serhêl bilîze an di rêzbendiyan de xuya bibe, û tu tiştekî derbarê zarokekî de li derveyî malbatê nayê nîşandan. Li ser profîla zarokê tu tişt nayê kirîn: zarok tenê dikare bixwaze, û dêûbav biryarê dide. Daneyên zarokan tu caran ji bo reklamê nayên bikaranîn, nayên firotin û bi kesî re nayên parvekirin, ji bilî bi wan pargîdaniyan re ku mêvandariya Hevalo dikin, e-nameyên wê ji dêûbav re dişînin û agahdariyên wê digihînin; ew jî dikarin wan tenê ji bo vî karî ji bo me bi kar bînin.',
   'privacy.children.parents':
     'Dêûbavek dikare her dem di sepanê de fêrbûna zarokê xwe bibîne, hemû daneyên zarokê daxe û profîlê jê bibe; jêbirin her tiştê derbarê zarokê de di cih de radike. Profîla zarokê ya ku 12 mehan nehatibe bikaranîn tê jêbirin, piştî ku em mehekê berê e-nameyekê ji dêûbav re bişînin; û dêûbavê ku hesabê xwe jê dibe, profîlên zarokên xwe jî pê re jê dibe. Piştî ku profîla zarokekî hat jêbirin, tu tiştê ku zarok kiriye nayê hilanîn, ji bilî tomarekê ku dêûbav razîbûn daye an paşve kişandiye, bêyî nav û dîroka jidayikbûna zarokê, ji bo sê salan. Pirs an daxwazên li ser daneyên zarokekî dikarin ji navnîşana e-nameyê ya li serê vê rûpelê re werin şandin.',
   'privacy.processors.title':
@@ -3733,7 +3733,7 @@ export const ku: Catalogue = {
   'privacy.permissions.body': 'Li ser telefonê, Hevalo tenê gava tu tiştekî tomar dikî mîkrofona te dixwaze, û tenê gava tu wêneyekî hildibijêrî wêneyên te. Piştî dersekê an ji Mîhengan dipirse ka dikare agahdariyan ji te re bişîne, û heke tu bibêjî na, her tiştê din wekî xwe dixebite. Ew tu caran cihê te, lîsteya têkiliyên te an kameraya te naxwaze.',
   'privacy.payments.title': 'Dayîn',
   'privacy.payments.body':
-    'Li Hevalo tu tişt bi pereyê rastîn nayê firotin: Zêr bi fêrbûn û lîstinê bi dest dikeve, ji ber vê yekê agahiyên kart an dravdanê li ba me nînin.',
+    'Zêr û Hevalo+ di sepana Hevalo ya li ser telefona te de tên kirîn, ji aliyê kesên 18 salî û mezintir ve. Tu bi firoşgeha sepanan a telefona xwe didî, li gorî merc û rêzikên wê yên nihêniyê, û Hevalo agahiyên karta te qet nabîne û tomar nake. Firoşgeha sepanan tenê tiştê ku ji bo dayîna tiştê te kirî lazim e ji me re dibêje: ew çi bû, kengê bû û gelo pereyê wê hat vegerandin an na. Em vê tomara kirînên te heta wê demê diparêzin ku qanûna hesabdariyê dixwaze.',
   'privacy.retention.title':
     'Em heta kengê tomar dikin',
   'privacy.retention.body':
@@ -3758,7 +3758,11 @@ export const ku: Catalogue = {
   'terms.moderation.title': 'Gava rêzik tên şikandin',
   'terms.moderation.body': 'Em dikarin her tiştê ku van rêzikan dişikîne rakin, û hesabên ku wisa dikin hişyar bikin, bêdeng bikin an rawestînin.',
   'terms.currency.title': 'Zêr',
-  'terms.currency.body': 'Zêr tenê di nav Hevalo de tê bikaranîn û bi pere nayê guhertin.',
+  'terms.currency.body':
+    'Zêr diravê Hevalo yê taybet e. Endamên Hevalo+ dema ku fêr dibin wê qezenc dikin, û her kesê 18 salî û mezintir dikare wê di sepana Hevalo ya li ser telefona xwe de bikire. Ew tenê di nav Hevalo de tê bikaranîn: nabe pere, bi pere nayê guhertin û nayê veguhastin derveyî Hevalo.',
+  'terms.purchases.title': 'Kirîna Zêr û Hevalo+',
+  'terms.purchases.body':
+    'Zêr û Hevalo+ tenê di sepana Hevalo ya li ser telefona te de, û tenê ji kesên 18 salî û mezintir re tên firotin. Tu bi firoşgeha sepanan a telefona xwe didî, ku dayînê bi rê ve dibe; Hevalo agahiyên karta te qet nabîne û tomar nake. Hevalo+ bi xwe nû dibe heta ku tu wê di firoşgeha sepanan de betal bikî, û heta dawiya dema ku te pereyê wê daye bi te re dimîne. Kirîn û vegerandina pereyan li gorî rêzikên firoşgeha sepanan û qanûna cihê ku tu lê dijî ne. Heke pereyê kirînekê were vegerandin, tiştê ku wê daye te, heta ku nehatibe xerckirin, tê paşve standin.',
   'terms.final.title': 'Kirîn dawî ne',
   'terms.final.body': 'Tiştên ku tu bi Zêr ji firoşgehê distînî, ji bo xwe an wek diyarî, dawî ne: nayên vegerandin û dîsa nabin Zêr.',
   'terms.changes.title': 'Guhertin',
@@ -3777,7 +3781,8 @@ export const ku: Catalogue = {
   'faq.what.q': 'Hevalo çi ye?',
   'faq.what.a': 'Cihek e ku tu bi kesên din re fêrî kurdî bibî. Tu di lîstikan de peyvan hîn dibî, bi hevalan re ji bo heman peyvê pêşbaziyê dikî, di lîgeke heftane de bilind dibî û tiştên ku civak dinivîse dixwînî. Pêşî kurmancî.',
   'faq.free.q': 'Bêpere ye?',
-  'faq.free.a': 'Erê. Di gerokê de tu tişt bi pere nîne. Zêr, diravê Hevalo yê taybet, ji aliyê endamên Hevalo+ ve ji xelata rojane, erkên rojane û çalakiyan tê qezenckirin, û li firoşgehê tê bikaranîn.',
+  'faq.free.a':
+    'Erê: fêrbûna li Hevalo bêpere ye, û malper tiştekî nafiroşe. Zêr, diravê Hevalo yê taybet, li firoşgehê tê xerckirin. Endamên Hevalo+ dema ku fêr dibin wê qezenc dikin, û her kesê 18 salî û mezintir dikare wê di sepana Hevalo ya li ser telefona xwe de bikire. Hevalo+ jî li wir tê firotin, bi Zêrên mehane, diyarî û hîn bêtir.',
   'faq.kurdish.q': 'Hevalo kîjan kurdî hîn dike?',
   'faq.kurdish.a': 'Pêşî kurmancî: kursa yekem wê bi alfabeya latînî hîn dike. Peyvên Hevserwa bi soranî jî tê lîstin, tevahiya navrûyê bi soranî jî heye, û kursên bi zaravayên din ên kurdî jî dê werin.',
   'faq.account.q': 'Hesab pêwîst e?',
@@ -4008,7 +4013,7 @@ export const ku: Catalogue = {
   'plus.save': '%{percent} kêmtir',
   'plus.people': 'Heta {count} kes',
   'plus.cta': 'Hevalo+ bistîne',
-  'plus.renews': 'Bi xwe nû dibe. Kengê bixwazî di mîhengên firoşgeha xwe de betal bike.',
+  'plus.renews': 'Bi xwe nû dibe. Kengê bixwazî di firoşgeha sepanan a telefona xwe de betal bike.',
   'plus.restore': 'Kirînan vegerîne',
   'plus.webNote': 'Hevalo+ di sepana Hevalo ya li ser telefona te de tê kirîn.',
   'daily.back': 'Vegere',
@@ -4561,7 +4566,7 @@ export const ku: Catalogue = {
   'invite.joining': 'Tu beşdar dibî…',
   'invite.create': 'Hesabekî çêke û beşdar bibe',
   'invite.login': 'Hesabê min jixwe heye',
-  'invite.free': 'Hevalo bêpere ye. Hesabekî çêke û tu ê rasterast vegerî vir, amade ji bo beşdarbûnê.',
+  'invite.free': 'Fêrbûna li Hevalo bêpere ye. Hesabekî çêke û tu ê rasterast vegerî vir, amade ji bo beşdarbûnê.',
   'invite.fallback': 'An jî Lîstik → Bi kodekê beşdar bibe veke û {code} binivîse.',
   'invite.friends.needed': 'Tu û {name} hê li Hevalo ne heval in. Daxwaza hevaltiyê bişîne û gava pejirand, beşdar bibe.',
   'invite.friends.ask': 'Ji {name} re daxwaza hevaltiyê bişîne',
@@ -4745,7 +4750,7 @@ export const ku: Catalogue = {
   'parental.switch.friends': 'Daxwazên hevaltiyê',
   'parental.switch.friendsHint': 'Girtî: ne şandin ne jî qebûlkirina daxwazên hevaltiyê.',
   'parental.switch.purchases': 'Kirîn',
-  'parental.switch.purchasesHint': 'Girtî: kirîna bi pereyê rastîn di sepanê de nayê nîşandan.',
+  'parental.switch.purchasesHint': 'Girtî: kirîn di sepanê de nayê nîşandan. Hevalo bi her awayî tiştekî nafiroşe kesên di bin 18 saliyê de.',
   'parental.privacy.teen': 'Dêûbavên te dema fêrbûnê, wane, XP û rêzeya te dibînin. Ew qet peyam, name, şandî, hevalên te an jî bi kê re diaxivî nabînin.',
   'parental.privacy.parent': 'Tu dema fêrbûnê û pêşketina her ciwanî dibînî, lê qet peyam, name, şandî, heval an bi kê re diaxivin nabînî.',
   'parental.privacy.parentOf': 'Tu dema fêrbûnê û pêşketina {name} dibînî, lê qet peyam, name, şandî, heval an bi kê re diaxive nabînî.',

@@ -393,7 +393,7 @@ export const tr: Catalogue = {
   'terms.summary.yours': 'Paylaştığın şey senin kalır. Yalnızca ayarlarının izin verdiği kişilere gösteririz.',
   'terms.summary.rules':
     'Kuralları çiğnersen gönderileri kaldırabilir ya da hesabını kısıtlayabiliriz. Nedenini her zaman söyleriz ve yeniden bakmamızı isteyebilirsin.',
-  'terms.summary.zer': 'Zêr yalnızca Hevalo içindir. Gerçek para değildir.',
+  'terms.summary.zer': 'Zêr yalnızca Hevalo’da kullanılır: paraya çevrilemez ve Hevalo dışına aktarılamaz.',
   'terms.summary.leave': 'Hesabını istediğin zaman Ayarlar’dan silebilirsin.',
   'terms.provider.title': 'Hevalo’yu kim sunuyor',
   'terms.provider.lead': 'Hevalo’yu sunan:',
@@ -1279,7 +1279,7 @@ export const tr: Catalogue = {
   'gift.confirm.title': 'Gitmeden önce bir kez daha bak',
   'gift.confirm.for': '{names} için',
   'gift.confirm.zer': '{zer} Zêr',
-  'gift.confirm.note': 'Bu gerçek para değerinde ve gönderilen hediye geri alınamaz.',
+  'gift.confirm.note': 'Zêr gerçek parayla satın alınır ve gönderilen hediye geri alınamaz.',
   'gift.confirm.back': 'Geri dön',
   'gift.confirm.send': 'Gönder',
   'gift.sendBack': 'Sen de bir tane gönder',
@@ -3714,7 +3714,7 @@ export const tr: Catalogue = {
   'privacy.children.profiles':
     '13 yaşından küçük çocuklar hesap açamaz. Bir ebeveyn, Hevalo uygulamasında 6 ile 12 yaş arasındaki bir çocuk için çocuk profili oluşturabilir ve bunu yaptığında ebeveynin rızası kaydedilir; ardından rızayı onaylaması için ebeveyne, profili silmeye yarayan bir bağlantı içeren bir e-posta göndeririz. Bir çocuk profili yalnızca şunları içerir: bir ad ya da takma ad, doğum ayı ve yılı, Hevalo’nun kendi avatarlarından seçilmiş bir görsel, çocuğun öğrenmesi (dersler, cevaplar, XP, seriler, rozetler ve ağacı), ebeveynin koyduğu sınırlar için uygulamayı her gün ne kadar kullandığı, çocuğun giriş yaptığı telefonlar ve ebeveyn hatırlatıcılara izin verirse bir bildirim jetonu. Hevalo bir çocuktan asla e-posta adresi, telefon numarası, fotoğraf, ses kaydı ya da konum istemez ve bir çocuğun girişlerinden hiçbir internet adresi saklamaz.',
   'privacy.children.use':
-    'Bunları yalnızca çocuğun öğrenmesini ve ebeveyn denetimini yürütmek için kullanırız. Bir çocuk sohbet edemez, gönderi paylaşamaz, arkadaş ekleyemez, mektup yazamaz, ailesi dışından biriyle çevrim içi oynayamaz ya da sıralamalarda görünemez; bir çocukla ilgili hiçbir şey ailesi dışında gösterilmez. Bir çocuk profilinde hiçbir şey satın alınamaz: çocuk yalnızca isteyebilir, ebeveyn karar verir ve kendi telefonundan öder. Çocukların verileri asla reklam için kullanılmaz, asla satılmaz ve asla paylaşılmaz; tek istisna, Hevalo’yu barındıran, e-postalarını ebeveyne gönderen ve bildirimlerini ileten şirketlerdir ve bunlar da verileri yalnızca bu işi bizim için yapmak üzere kullanabilir.',
+    'Bunları yalnızca çocuğun öğrenmesini ve ebeveyn denetimini yürütmek için kullanırız. Bir çocuk sohbet edemez, gönderi paylaşamaz, arkadaş ekleyemez, mektup yazamaz, ailesi dışından biriyle çevrim içi oynayamaz ya da sıralamalarda görünemez; bir çocukla ilgili hiçbir şey ailesi dışında gösterilmez. Bir çocuk profilinde hiçbir şey satın alınamaz: çocuk yalnızca isteyebilir, kararı ebeveyn verir. Çocukların verileri asla reklam için kullanılmaz, asla satılmaz ve asla paylaşılmaz; tek istisna, Hevalo’yu barındıran, e-postalarını ebeveyne gönderen ve bildirimlerini ileten şirketlerdir ve bunlar da verileri yalnızca bu işi bizim için yapmak üzere kullanabilir.',
   'privacy.children.parents':
     'Bir ebeveyn uygulamada istediği zaman çocuğunun öğrenmesini görebilir, çocuğun tüm verilerini indirebilir ve profili silebilir; silmek, çocukla ilgili her şeyi bir anda kaldırır. 12 ay kullanılmayan bir çocuk profili, ebeveyne bir ay önceden e-posta gönderdikten sonra silinir; kendi hesabını silen bir ebeveyn de çocuklarının profillerini onunla birlikte siler. Profili silindikten sonra çocuğun yaptığı hiçbir şey saklanmaz; tek istisna, ebeveynin rıza verdiğini ya da geri çektiğini gösteren, çocuğun adını ya da doğum tarihini içermeyen ve üç yıl saklanan bir kayıttır. Bir çocuğun verileriyle ilgili soru ya da talepler bu sayfanın en üstündeki e-posta adresine gönderilebilir.',
   'privacy.processors.title':
@@ -3725,7 +3725,7 @@ export const tr: Catalogue = {
   'privacy.permissions.body': 'Telefonda Hevalo mikrofonunu yalnızca bir şey kaydederken, fotoğraflarını da yalnızca birini seçerken ister. Sana bildirim gönderip gönderemeyeceğini bir dersten sonra ya da Ayarlar’dan sorar; hayır dersen geri kalan her şey aynı şekilde çalışır. Konumunu, rehberini ya da kameranı asla istemez.',
   'privacy.payments.title': 'Ödemeler',
   'privacy.payments.body':
-    'Hevalo’da hiçbir şey gerçek parayla satılmaz: Zêr öğrenerek ve oynayarak kazanılır. Bu yüzden hiçbir kart ya da ödeme bilgisi tutmayız.',
+    'Zêr ve Hevalo+, 18 yaşında ve üzerindeki kişiler tarafından telefondaki Hevalo uygulamasından satın alınabilir. Ödemeyi telefonunun uygulama mağazası üzerinden, onun kendi koşullarına ve gizlilik kurallarına göre yaparsın; Hevalo kart bilgilerini asla görmez ve saklamaz. Uygulama mağazası bize yalnızca satın aldığını sana vermek için gerekeni bildirir: ne olduğunu, ne zaman alındığını ve iade edilip edilmediğini. Satın alma kayıtlarını, muhasebe kayıtlarının saklanmasına ilişkin yasanın gerektirdiği süre boyunca tutarız.',
   'privacy.retention.title':
     'Ne kadar süre saklıyoruz',
   'privacy.retention.body':
@@ -3750,7 +3750,11 @@ export const tr: Catalogue = {
   'terms.moderation.title': 'Kurallar çiğnendiğinde',
   'terms.moderation.body': 'Bu kuralları çiğneyen her şeyi kaldırabilir, bunu yapan hesapları uyarabilir, susturabilir ya da askıya alabiliriz.',
   'terms.currency.title': 'Zêr',
-  'terms.currency.body': 'Zêr yalnızca Hevalo içinde kullanılabilir ve paraya çevrilemez.',
+  'terms.currency.body':
+    'Zêr, Hevalo’nun kendi para birimidir. Hevalo+ üyeleri onu öğrenirken kazanır; 18 yaşında ve üzerindeki herkes de telefonundaki Hevalo uygulamasından satın alabilir. Yalnızca Hevalo içinde kullanılabilir: nakde çevrilemez, parayla değiştirilemez ve Hevalo dışına aktarılamaz.',
+  'terms.purchases.title': 'Zêr ve Hevalo+ satın almak',
+  'terms.purchases.body':
+    'Zêr ve Hevalo+ yalnızca telefonundaki Hevalo uygulamasında ve yalnızca 18 yaşında ve üzerindeki kişilere satılır. Ödemeyi, ödemeyi yürüten telefonunun uygulama mağazası üzerinden yaparsın; Hevalo kart bilgilerini asla görmez ve saklamaz. Hevalo+, uygulama mağazandan iptal edene kadar otomatik olarak yenilenir ve ödediğin sürenin sonuna kadar sende kalır. Satın almalar ve iadeler, uygulama mağazanın kurallarına ve yaşadığın yerin yasalarına tabidir. Bir satın alma iade edilirse, sana verdiği şey harcanmamış olduğu ölçüde geri alınır.',
   'terms.final.title': 'Satın almalar kesindir',
   'terms.final.body': 'Mağazada Zêr ile kendin için veya hediye olarak aldıkların kesindir: iade edilemez ve yeniden Zêr’e dönüştürülemez.',
   'terms.changes.title': 'Değişiklikler',
@@ -3769,7 +3773,8 @@ export const tr: Catalogue = {
   'faq.what.q': 'Hevalo nedir?',
   'faq.what.a': 'Kürtçeyi başkalarıyla birlikte öğrenebileceğin bir yer. Oyunlarda kelime öğrenir, aynı kelime için arkadaşlarınla yarışır, haftalık bir ligde yükselir ve topluluğun yazdıklarını okursun. Önce Kurmanci.',
   'faq.free.q': 'Ücretsiz mi?',
-  'faq.free.a': 'Evet. Tarayıcıda hiçbir şey para gerektirmez. Hevalo’nun kendi para birimi Zêr’i Hevalo+ üyeleri günlük ödülden, günlük görevlerden ve etkinliklerden kazanır; Zêr mağazada harcanır.',
+  'faq.free.a':
+    'Evet: Hevalo’da öğrenmek ücretsizdir ve web sitesi hiçbir şey satmaz. Hevalo’nun kendi para birimi Zêr mağazada harcanır. Hevalo+ üyeleri onu öğrenirken kazanır; 18 yaşında ve üzerindeki herkes de telefonundaki Hevalo uygulamasından satın alabilir. Hevalo+ da orada satılır ve her ay Zêr, hediyeler ve daha fazlasını getirir.',
   'faq.kurdish.q': 'Hevalo hangi Kürtçeyi öğretiyor?',
   'faq.kurdish.a': 'Önce Kurmanci: ilk kurs onu Latin alfabesiyle öğretir. Kafiye oyunu Peyvên Hevserwa Soranî ile de oynanabilir, arayüzün tamamı Soranî olarak da var ve başka Kürtçe lehçelerde kurslar da gelecek.',
   'faq.account.q': 'Hesap gerekiyor mu?',
@@ -4000,7 +4005,7 @@ export const tr: Catalogue = {
   'plus.save': '%{percent} tasarruf',
   'plus.people': '{count} kişiye kadar',
   'plus.cta': 'Hevalo+ al',
-  'plus.renews': 'Otomatik olarak yenilenir. İstediğin zaman mağaza ayarlarından iptal edebilirsin.',
+  'plus.renews': 'Otomatik olarak yenilenir. İstediğin zaman telefonunun uygulama mağazasından iptal edebilirsin.',
   'plus.restore': 'Satın alımları geri yükle',
   'plus.webNote': 'Hevalo+, telefonundaki Hevalo uygulamasından alınır.',
   'daily.back': 'Geri',
@@ -4552,7 +4557,7 @@ export const tr: Catalogue = {
   'invite.joining': 'Katılıyorsun…',
   'invite.create': 'Hesap oluştur ve katıl',
   'invite.login': 'Zaten hesabım var',
-  'invite.free': 'Hevalo ücretsizdir. Bir hesap oluştur, doğrudan buraya dönersin ve katılmaya hazır olursun.',
+  'invite.free': 'Hevalo’da öğrenmek ücretsizdir. Bir hesap oluştur, doğrudan buraya dönersin ve katılmaya hazır olursun.',
   'invite.fallback': 'Ya da Oyunlar → Kodla katıl bölümünü aç ve {code} yaz.',
   'invite.friends.needed': '{name} ile Hevalo’da henüz arkadaş değilsiniz. Arkadaşlık isteği gönder, kabul edince katıl.',
   'invite.friends.ask': '{name} adlı kişiye arkadaşlık isteği gönder',
@@ -4736,7 +4741,7 @@ export const tr: Catalogue = {
   'parental.switch.friends': 'Arkadaşlık istekleri',
   'parental.switch.friendsHint': 'Kapalı: arkadaşlık isteği gönderilemez, kabul edilemez.',
   'parental.switch.purchases': 'Satın almalar',
-  'parental.switch.purchasesHint': 'Kapalı: uygulamada gerçek parayla satın alma gizlenir.',
+  'parental.switch.purchasesHint': 'Kapalı: uygulamada satın alma gizlenir. Hevalo zaten 18 yaşından küçüklere hiçbir şey satmaz.',
   'parental.privacy.teen': 'Ebeveynlerin öğrenme süreni, derslerini, XP’ni ve serini görür. Mesajlarını, mektuplarını, gönderilerini, arkadaşlarını ya da kiminle konuştuğunu asla görmezler.',
   'parental.privacy.parent': 'Her gencin öğrenme süresini ve ilerlemesini görürsün; mesajlarını, mektuplarını, gönderilerini, arkadaşlarını ya da kiminle konuştuğunu asla görmezsin.',
   'parental.privacy.parentOf': '{name} adlı gencin öğrenme süresini ve ilerlemesini görürsün; mesajlarını, mektuplarını, gönderilerini, arkadaşlarını ya da kiminle konuştuğunu asla görmezsin.',

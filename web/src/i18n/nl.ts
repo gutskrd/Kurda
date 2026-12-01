@@ -398,7 +398,7 @@ export const nl: Catalogue = {
     'Wat je plaatst, blijft van jou. We laten het alleen zien aan de mensen die je instellingen toelaten.',
   'terms.summary.rules':
     'Breek je de regels, dan kunnen we berichten verwijderen of je account beperken. We zeggen altijd waarom, en je kunt ons vragen opnieuw te kijken.',
-  'terms.summary.zer': 'Zêr bestaat alleen in Hevalo. Het is geen echt geld.',
+  'terms.summary.zer': 'Zêr is alleen voor gebruik in Hevalo: je kunt het niet laten uitbetalen of buiten Hevalo brengen.',
   'terms.summary.leave': 'Je kunt je account altijd verwijderen via Instellingen.',
   'terms.provider.title': 'Wie Hevalo aanbiedt',
   'terms.provider.lead': 'Hevalo wordt aangeboden door:',
@@ -1284,7 +1284,7 @@ export const nl: Catalogue = {
   'gift.confirm.title': 'Nog één keer kijken voordat het gaat',
   'gift.confirm.for': 'voor {names}',
   'gift.confirm.zer': '{zer} Zêr',
-  'gift.confirm.note': 'Dit is echt geld waard, en een verstuurd cadeau kun je niet terugnemen.',
+  'gift.confirm.note': 'Zêr wordt met echt geld gekocht, en een verstuurd cadeau kun je niet terugnemen.',
   'gift.confirm.back': 'Terug',
   'gift.confirm.send': 'Versturen',
   'gift.sendBack': 'Iets terugsturen',
@@ -3718,7 +3718,7 @@ export const nl: Catalogue = {
   'privacy.children.profiles':
     'Kinderen onder de 13 kunnen geen account aanmaken. Een ouder kan in de Hevalo-app een kinderprofiel maken voor een kind van 6 tot 12, en de toestemming van de ouder wordt daarbij vastgelegd; daarna mailen we de ouder om die te bevestigen, met een link om het profiel te verwijderen. Een kinderprofiel bevat alleen: een voornaam of bijnaam, de maand en het jaar van geboorte, een afbeelding gekozen uit Hevalo’s eigen avatars, de leervoortgang van het kind (lessen, antwoorden, XP, reeksen, badges en de eigen boom), hoe lang het kind de app elke dag gebruikt, voor de limieten van de ouder, de telefoons waarop het kind is ingelogd en, als de ouder herinneringen toestaat, een meldingstoken. Hevalo vraagt een kind nooit om een e-mailadres, telefoonnummer, foto, spraakopname of locatie, en bewaart geen internetadres van de inlogs van een kind.',
   'privacy.children.use':
-    'We gebruiken dit alleen voor het leren van het kind en het ouderlijk toezicht. Een kind kan niet chatten, posten, vrienden toevoegen, brieven schrijven, online spelen met iemand buiten het eigen gezin of in ranglijsten verschijnen, en niets over een kind wordt buiten het gezin getoond. Op een kinderprofiel kan niets gekocht worden: een kind kan het alleen vragen, en een ouder beslist en betaalt op de eigen telefoon. Gegevens van kinderen worden nooit gebruikt voor advertenties, nooit verkocht en nooit gedeeld, behalve met de bedrijven die Hevalo hosten, de e-mails ervan naar de ouder sturen en de meldingen ervan bezorgen, en die mogen ze alleen gebruiken om dat voor ons te doen.',
+    'We gebruiken dit alleen voor het leren van het kind en het ouderlijk toezicht. Een kind kan niet chatten, posten, vrienden toevoegen, brieven schrijven, online spelen met iemand buiten het eigen gezin of in ranglijsten verschijnen, en niets over een kind wordt buiten het gezin getoond. Op een kinderprofiel kan niets gekocht worden: een kind kan het alleen vragen, en een ouder beslist. Gegevens van kinderen worden nooit gebruikt voor advertenties, nooit verkocht en nooit gedeeld, behalve met de bedrijven die Hevalo hosten, de e-mails ervan naar de ouder sturen en de meldingen ervan bezorgen, en die mogen ze alleen gebruiken om dat voor ons te doen.',
   'privacy.children.parents':
     'Een ouder kan op elk moment in de app de leervoortgang van het kind zien, alle gegevens van het kind downloaden en het profiel verwijderen; verwijderen wist meteen alles over het kind. Een kinderprofiel dat 12 maanden niet gebruikt is, wordt verwijderd, nadat we de ouder een maand van tevoren hebben gemaild, en een ouder die het eigen account verwijdert, verwijdert daarmee ook de profielen van de kinderen. Na het verwijderen van een kinderprofiel wordt niets bewaard van wat het kind deed, behalve een registratie dat de ouder toestemming gaf of introk, zonder naam of geboortedatum van het kind, gedurende drie jaar. Vragen of verzoeken over de gegevens van een kind kunnen naar het e-mailadres bovenaan deze pagina worden gestuurd.',
   'privacy.processors.title':
@@ -3729,7 +3729,7 @@ export const nl: Catalogue = {
   'privacy.permissions.body': 'Op een telefoon vraagt Hevalo alleen om je microfoon als je iets opneemt, en alleen om je foto’s als je er een kiest. Of het je meldingen mag sturen, vraagt het na een les of vanuit Instellingen, en al het andere werkt hetzelfde als je nee zegt. Het vraagt nooit om je locatie, je contacten of je camera.',
   'privacy.payments.title': 'Betalingen',
   'privacy.payments.body':
-    'Bij Hevalo wordt niets voor echt geld verkocht: Zêr verdien je met leren en spelen. Daarom bewaren we geen kaart- of betaalgegevens.',
+    'Zêr en Hevalo+ zijn vanaf 18 jaar te koop in de Hevalo-app op je telefoon. Je betaalt via de appwinkel van je telefoon, volgens diens eigen voorwaarden en privacyregels, en Hevalo ziet en bewaart je kaartgegevens nooit. De appwinkel laat ons alleen weten wat we nodig hebben om je te geven wat je kocht: wat het was, wanneer, en of het is terugbetaald. Dat overzicht van je aankopen bewaren we zo lang als de wettelijke bewaarplicht voor de boekhouding voorschrijft.',
   'privacy.retention.title':
     'Hoelang we het bewaren',
   'privacy.retention.body':
@@ -3754,7 +3754,11 @@ export const nl: Catalogue = {
   'terms.moderation.title': 'Als regels worden overtreden',
   'terms.moderation.body': 'We kunnen alles verwijderen wat deze regels overtreedt, en accounts die dat doen waarschuwen, dempen of schorsen.',
   'terms.currency.title': 'Zêr',
-  'terms.currency.body': 'Zêr is alleen binnen Hevalo te gebruiken en kan niet worden omgezet in geld.',
+  'terms.currency.body':
+    'Zêr is de eigen munt van Hevalo. Leden van Hevalo+ verdienen het terwijl ze leren, en iedereen van 18 jaar of ouder kan het kopen in de Hevalo-app op de telefoon. Het is alleen binnen Hevalo te gebruiken: het kan niet worden uitbetaald, omgezet in geld of buiten Hevalo gebracht.',
+  'terms.purchases.title': 'Zêr en Hevalo+ kopen',
+  'terms.purchases.body':
+    'Zêr en Hevalo+ zijn alleen te koop in de Hevalo-app op je telefoon, en alleen voor mensen van 18 jaar of ouder. Je betaalt via de appwinkel van je telefoon, die de betaling afhandelt; Hevalo ziet en bewaart je kaartgegevens nooit. Hevalo+ wordt automatisch verlengd tot je het opzegt in je appwinkel, en je houdt het tot het eind van de periode waarvoor je hebt betaald. Voor aankopen en terugbetalingen gelden de regels van je appwinkel en de wet van het land waar je woont. Wordt een aankoop terugbetaald, dan wordt teruggenomen wat die je gaf, voor zover het nog niet is uitgegeven.',
   'terms.final.title': 'Aankopen zijn definitief',
   'terms.final.body':
     'Wat je in de winkel met Zêr krijgt, voor jezelf of als cadeau, is definitief: het kan niet worden teruggegeven of weer worden omgezet in Zêr.',
@@ -3774,7 +3778,8 @@ export const nl: Catalogue = {
   'faq.what.q': 'Wat is Hevalo?',
   'faq.what.a': 'Een plek om samen met anderen Koerdisch te leren. Je leert woorden in spellen, racet met vrienden naar hetzelfde woord, klimt in een wekelijkse competitie en leest wat de community schrijft. Eerst Kurmanci.',
   'faq.free.q': 'Is het gratis?',
-  'faq.free.a': 'Ja. In de browser kost niets geld. Zêr, de eigen munt van Hevalo, krijgen leden van Hevalo+ als dagbeloning, voor dagelijkse opdrachten en bij evenementen, en je geeft het uit in de winkel.',
+  'faq.free.a':
+    'Ja: leren op Hevalo is gratis, en de website verkoopt niets. Zêr, de eigen munt van Hevalo, geef je uit in de winkel. Leden van Hevalo+ verdienen het terwijl ze leren, en iedereen van 18 jaar of ouder kan het kopen in de Hevalo-app op de telefoon. Daar is ook Hevalo+ te koop, met elke maand Zêr, cadeaus en meer.',
   'faq.kurdish.q': 'Welk Koerdisch leert Hevalo je?',
   'faq.kurdish.a': 'Eerst Kurmanci: in de eerste cursus leer je het in het Latijnse alfabet. Peyvên Hevserwa, het rijmspel, kun je ook in het Soranî spelen, de hele interface is er in het Soranî, en cursussen in meer Koerdische varianten volgen.',
   'faq.account.q': 'Heb ik een account nodig?',
@@ -4005,7 +4010,7 @@ export const nl: Catalogue = {
   'plus.save': '{percent}% voordeel',
   'plus.people': 'Tot {count} personen',
   'plus.cta': 'Neem Hevalo+',
-  'plus.renews': 'Wordt automatisch verlengd. Op elk moment op te zeggen in de instellingen van je store.',
+  'plus.renews': 'Wordt automatisch verlengd. Op elk moment op te zeggen in de appwinkel van je telefoon.',
   'plus.restore': 'Aankopen herstellen',
   'plus.webNote': 'Hevalo+ koop je in de Hevalo-app op je telefoon.',
   'daily.back': 'Terug',
@@ -4558,7 +4563,7 @@ export const nl: Catalogue = {
   'invite.joining': 'Je doet mee…',
   'invite.create': 'Account maken en meedoen',
   'invite.login': 'Ik heb al een account',
-  'invite.free': 'Hevalo is gratis. Maak een account en je komt meteen hier terug, klaar om mee te doen.',
+  'invite.free': 'Leren op Hevalo is gratis. Maak een account en je komt meteen hier terug, klaar om mee te doen.',
   'invite.fallback': 'Of open Spellen → Meedoen met een code en typ {code}.',
   'invite.friends.needed': 'Jij en {name} zijn nog geen vrienden op Hevalo. Stuur een vriendschapsverzoek en doe mee zodra het is geaccepteerd.',
   'invite.friends.ask': 'Vriendschapsverzoek sturen naar {name}',
@@ -4742,7 +4747,7 @@ export const nl: Catalogue = {
   'parental.switch.friends': 'Vriendschapsverzoeken',
   'parental.switch.friendsHint': 'Uit: geen vriendschapsverzoeken versturen of accepteren.',
   'parental.switch.purchases': 'Aankopen',
-  'parental.switch.purchasesHint': 'Uit: kopen met echt geld wordt in de app verborgen.',
+  'parental.switch.purchasesHint': 'Uit: kopen wordt in de app verborgen. Hevalo verkoopt sowieso nooit iets aan iemand onder de 18.',
   'parental.privacy.teen': 'Je ouders zien je leertijd, lessen, XP en reeks. Je berichten, brieven, posts, vrienden of met wie je praat zien ze nooit.',
   'parental.privacy.parent': 'Je ziet de leertijd en voortgang van elke tiener, nooit berichten, brieven, posts, vrienden of met wie die praat.',
   'parental.privacy.parentOf': 'Je ziet de leertijd en voortgang van {name}, nooit berichten, brieven, posts, vrienden of met wie die praat.',
