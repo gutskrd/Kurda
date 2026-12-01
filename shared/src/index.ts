@@ -100,6 +100,8 @@ export * from './streak-repair.js';
 export * from './plus.js';
 /** One currency: what Zêr is worth in money, and how it is earned. */
 export * from './zer.js';
+/** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
+export * from './checkout.js';
 export * from './earning.js';
 /** Today's three quests, and the chests they pay: learning only, never anything paid. */
 export {
