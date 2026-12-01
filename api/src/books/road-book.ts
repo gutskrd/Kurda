@@ -525,6 +525,35 @@ function gagOf(pairs: readonly BookPair[], printed: ReadonlySet<string> = new Se
   return pick(his.filter((s) => !printed.has(s.ku))) ?? pick(his);
 }
 
+/**
+ * What the book's reference page lists, as content/lessons/road/book-extras.json has it: the twelve months, the numbers
+ * as a table, and the little words that hold sentences together, which the lessons use everywhere but never set apart.
+ */
+export interface BookExtras {
+  months: BookPair[];
+  numbers: Array<{ n: number; ku: string }>;
+  littleWords: BookPair[];
+}
+
+/** A book without a reference page. */
+export const NO_EXTRAS: BookExtras = { months: [], numbers: [], littleWords: [] };
+
+/** The reference page's lists from the file, as loose as it is: an entry without its Kurdish or its meaning is left out. */
+export function bookExtrasOf(raw: unknown): BookExtras {
+  const file = isRecord(raw) ? raw : {};
+  const pairs = (v: unknown): BookPair[] =>
+    (Array.isArray(v) ? v : []).flatMap((e): BookPair[] => {
+      const ku = isRecord(e) ? str(e.ku) : null;
+      const en = isRecord(e) ? str(e.en) : null;
+      return ku && en ? [{ ku, en }] : [];
+    });
+  const numbers = (Array.isArray(file.numbers) ? file.numbers : []).flatMap((e): BookExtras['numbers'] => {
+    const ku = isRecord(e) ? str(e.ku) : null;
+    return isRecord(e) && typeof e.n === 'number' && ku ? [{ n: e.n, ku }] : [];
+  });
+  return { months: pairs(file.months), numbers, littleWords: pairs(file.littleWords) };
+}
+
 /** The book's hand-picked lines of review steps, by lesson key, as content/lessons/road/book-lines.json has them. */
 export type BookLines = Readonly<Record<string, unknown>>;
 

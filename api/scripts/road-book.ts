@@ -28,7 +28,7 @@ async function main(): Promise<void> {
   const wanted = rest.length > 0 ? rest.map(Number) : [...sources.docs.keys()];
   const words = bookWording(lang);
   const chapters = roadBookChapters(sources.plan, sources.docs, sources.stories, wanted, words);
-  const pdf = await renderRoadBook({ chapters, people: roadBookCast(sources.plan, chapters, words), words });
+  const pdf = await renderRoadBook({ chapters, people: roadBookCast(sources.plan, chapters, words), words, extras: sources.extras });
   await writeFile(out, pdf);
   console.log(`${out}: ${lang}, chapters ${chapters.map((c) => c.number).join(', ')}, ${Math.round(pdf.length / 1024)} KB`);
 }

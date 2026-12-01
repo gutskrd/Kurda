@@ -30,6 +30,11 @@ describe('the book’s own English', () => {
     expect(new Set(list.map((s) => s.id)).size).toBe(list.length);
   });
 
+  it('lists the reference page’s meanings, where the course has not translated them already', () => {
+    for (const w of [...sources.extras.months, ...sources.extras.littleWords]) expect(english.has(w.en) || course.has(textKey(w.en)), w.en).toBe(true);
+    expect(list.find((s) => s.en === 'too, also')).toMatchObject({ kind: 'meaning', id: 'little word jî' });
+  });
+
   it('lists each of the book’s labels, but none of the course’s texts, which the course’s catalogues translate', () => {
     for (const s of Object.values(BOOK_STRINGS)) expect(english.has(s.en) || course.has(textKey(s.en)), s.en).toBe(true);
     for (const s of list) expect(course.has(textKey(s.en)), s.en).toBe(false);

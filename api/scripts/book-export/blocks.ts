@@ -18,7 +18,7 @@
  * still left to right here.
  */
 import { MARGIN, PAGE, TEXT, type FontKey } from '../../src/books/sheet.js';
-import type { BookChapter, BookName } from '../../src/books/road-book.js';
+import { NO_EXTRAS, type BookChapter, type BookExtras, type BookName } from '../../src/books/road-book.js';
 import { AUTHOR, FRIENDS, LETTER } from '../../src/books/prose.js';
 import { BOOK_STRINGS, ENGLISH, markedText, type BookStringName, type Wording } from '../../src/books/wording.js';
 import type { LessonLang } from '@kurda/shared';
@@ -60,8 +60,11 @@ const clean = (text: string): string => text.normalize('NFC').replace(/\s+/g, ' 
 
 const wordsOf = (text: string): string[] => clean(text).toLocaleLowerCase('ku').match(/\p{L}+/gu) ?? [];
 
-/** Everything the chapters say in Kurmanji and in the edition's language (`words`), the people of the road, and the book's own prose and words. */
-export function lexiconOf(chapters: readonly BookChapter[], people: readonly BookName[] = [], words: Wording = ENGLISH): Lexicon {
+/**
+ * Everything the chapters say in Kurmanji and in the edition's language (`words`), the people of the road, the book's
+ * own prose and words, and the reference page's lists.
+ */
+export function lexiconOf(chapters: readonly BookChapter[], people: readonly BookName[] = [], words: Wording = ENGLISH, extras: BookExtras = NO_EXTRAS): Lexicon {
   const ku: string[] = [];
   const en: string[] = [];
   const add = (list: string[], ...texts: Array<string | null | undefined>): void => {
@@ -115,6 +118,11 @@ export function lexiconOf(chapters: readonly BookChapter[], people: readonly Boo
     for (const r of pr.replies) add(ku, r.say, r.answer);
     add(ku, ...pr.pictures.map((p) => p.ku), ...pr.alone);
   }
+  for (const w of [...extras.months, ...extras.littleWords]) {
+    add(ku, w.ku);
+    add(en, words.meaning(w.ku, w.en));
+  }
+  add(ku, ...extras.numbers.map((x) => x.ku));
   for (const p of people) add(en, p.en);
   add(en, ...LETTER.map((spans) => words.text(markedText(spans)).replaceAll('**', '')), ...Object.values(FRIENDS).map(words.text), ...AUTHOR.paragraphs.map(words.text));
   // in another language the book's own words are known too, since its labels share no words with the English ones

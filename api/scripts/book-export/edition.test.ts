@@ -40,12 +40,12 @@ beforeAll(async () => {
   }));
   const chapters = roadBookChapters(sources.plan, sources.docs, stories, CHAPTERS, words);
   const people = roadBookCast(sources.plan, chapters, words);
-  const book = await captureRoadBook({ chapters, people, words });
+  const book = await captureRoadBook({ chapters, people, words, extras: sources.extras });
   runs = book.runs;
   pages = book.pages;
   const english = roadBookChapters(sources.plan, sources.docs, sources.stories, CHAPTERS);
   kurdish = new Set(
-    [...lexiconOf(english).ku, ...(sources.plan.names ?? []).map((n) => n.name), 'Rêya Kurmancî', 'Sêvan', 'hevalo.app', AUTHOR.name]
+    [...lexiconOf(english, [], undefined, sources.extras).ku, ...(sources.plan.names ?? []).map((n) => n.name), 'Rêya Kurmancî', 'Sêvan', 'hevalo.app', AUTHOR.name]
       .flatMap((t) => t.toLocaleLowerCase('ku').match(/\p{L}+/gu) ?? []),
   );
   // the alphabet compares each sound with a word of the reader's own language

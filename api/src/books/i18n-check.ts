@@ -2,10 +2,10 @@
  * The book's own English, listed for its translators, and the check of each language's book catalogue (editions.ts)
  * against it. The book's own words are every English text it prints that the course's unit files do not have, which the
  * course's catalogues translate already: its labels and prose (wording.ts, prose.ts), each chapter's opening paragraph
- * and each lesson's scene as the book tells them, a few words on each of the road's people, and the meanings of the
- * plan's new words where the lessons word them otherwise. Each comes with where it prints, the Kurdish and the names it
- * quotes, and for a label how much room it has. A chapter's story is translated in the story file itself
- * (content/stories/road.json), paragraph for paragraph.
+ * and each lesson's scene as the book tells them, a few words on each of the road's people, the meanings on the
+ * reference page, and the meanings of the plan's new words where the lessons word them otherwise. Each comes with where
+ * it prints, the Kurdish and the names it quotes, and for a label how much room it has. A chapter's story is translated
+ * in the story file itself (content/stories/road.json), paragraph for paragraph.
  *
  * A language is checked once its book catalogue has a translation in it: every book string translated (by the book's
  * catalogue, or by the course's where the course has the same English), its Kurdish and names kept letter for letter,
@@ -162,6 +162,11 @@ export function bookSourceStrings(sources: RoadBookSources, course: ReadonlySet<
   for (const [who, about] of Object.entries(FRIENDS)) add({ id: `friend ${who}`, en: about, where: `the people pages: who ${who[0]!.toUpperCase()}${who.slice(1)} is`, kind: 'prose' });
   AUTHOR.paragraphs.forEach((p, i) => add({ id: `author ${i + 1}`, en: p, where: `the author’s note, paragraph ${i + 1}, in the author’s own words; the name is not translated`, kind: 'prose' }));
 
+  // the reference page's meanings, each of a Kurdish word the page lists beside it
+  for (const m of sources.extras.months) add({ id: `month ${m.ku}`, en: m.en, where: `the reference page, the twelve months: what ${m.ku} is called`, kind: 'meaning', max: 22 });
+  for (const w of sources.extras.littleWords) {
+    add({ id: `little word ${w.ku}`, en: w.en, where: `the reference page, the little words box: the meaning of ${w.ku}, beside it in two short lines at most`, kind: 'meaning', max: 40 });
+  }
   for (const who of (sources.plan.names ?? []).filter(isCastEntry)) {
     add({ id: who.name, en: who.en, where: `the people pages, small under the name ${who.name}: three short lines at most`, kind: 'person', max: 90 });
   }

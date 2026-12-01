@@ -138,6 +138,21 @@ export const BOOK_STRINGS = {
   answersSay: { en: 'What you might say', where: 'answers, small capitals naming the row for “What do you say?”', max: 20 },
   answersInto: { en: 'Into Kurdish', where: 'answers, small capitals naming the row for “Put it into Kurdish”', max: 20 },
   answersPictures: { en: 'The pictures', where: 'answers, small capitals naming the row for “Name the pictures”', max: 20 },
+  reference: { en: 'Numbers, months and little words', where: 'contents entry, the large heading of the page before the word list, and its running head', max: 34 },
+  numbers: { en: 'Numbers', where: 'the reference page before the word list, small capitals over the table of numbers', max: 24 },
+  numbersAbout: {
+    en: 'Past twenty, the tens and the ones are joined with **û** (and): 21 is **bîst û yek**.',
+    where: 'the reference page before the word list, a line under the table of numbers; the Kurdish between ** is kept and set in the semi-bold',
+    max: 100,
+  },
+  months: { en: 'The months', where: 'the reference page before the word list, small capitals over the twelve months', max: 24 },
+  littleWords: { en: 'Little words', where: 'the reference page before the word list, small capitals over a box of small words', max: 24 },
+  littleWordsAbout: {
+    en: 'They hold a sentence together, and you meet them on every page.',
+    where: 'the reference page before the word list, a line in the little words box, under its label',
+    max: 80,
+  },
+  monthsOn: { en: 'All twelve months are on page {page}.', where: 'chapter 5, a small line after the lesson that teaches the first months', max: 50 },
   wordList: { en: 'The word list', where: 'contents entry and the running head of the word list', max: 28 },
   wordListTitle: { en: 'Every word of the road', where: 'the large heading of the word list', max: 28 },
   wordListAbout: {

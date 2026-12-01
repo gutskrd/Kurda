@@ -1077,14 +1077,41 @@ export function lessonBlocks(press: Press, c: BookChapter, lesson: BookLesson): 
   return { strip: lessonStrip(press, c, lesson, words.length + lines.length > 0), words, lines };
 }
 
+/** Where a chapter sends the reader to another page: `months` is the lesson after which a line points to all twelve months. */
+export interface Pointers {
+  months?: string;
+}
+
+/** A small line after a lesson that sends the reader to the page with the rest of what it began, beside a calendar. */
+function pointerBlock(press: Press, c: BookChapter, places: Places): Block {
+  const hue = hueOf(c);
+  const type: Type = { ...T.caption, color: hue.deep };
+  return {
+    height: Math.max(16, type.lead),
+    gap: 8,
+    draw: (y) => {
+      const page = places.get('reference');
+      if (page === undefined) return;
+      drawPicture(press, { kind: 'spot', spot: 'calendar' }, TEXT.x - 1, y - 1, 18, hue);
+      const said = press.words.say('monthsOn', { page });
+      press.line(said, TEXT.x + 22, y + (16 - type.lead) / 2, press.fit(said, TEXT.w - 22, type));
+    },
+  };
+}
+
 /** Everything of a chapter after its opening page, as one run of blocks. */
-export function chapterBlocks(press: Press, c: BookChapter, places: Places): Block[] {
+export function chapterBlocks(press: Press, c: BookChapter, places: Places, pointers: Pointers = {}): Block[] {
   const blocks: Block[] = [];
   for (const p of c.parts) {
     blocks.push(partHead(press, c, p), ...grammarNote(press, c, p));
     for (const lesson of p.lessons) {
       const { strip, words, lines } = lessonBlocks(press, c, lesson);
       blocks.push(strip, ...words, ...lines);
+      if (lesson.key === pointers.months) {
+        // the pointer goes with the lesson's last line, never to a page of its own
+        blocks[blocks.length - 1]!.keep = true;
+        blocks.push(pointerBlock(press, c, places));
+      }
     }
   }
   blocks.push(...taleBlocks(press, c), ...practiceBlocks(press, c, places));
@@ -1107,10 +1134,10 @@ export function chapterBlocks(press: Press, c: BookChapter, places: Places): Blo
  * A chapter's pages and where its parts, story and practice begin, counted from its opening page (0). The corner apple
  * loses a bite every few pages and is a core on the last.
  */
-export function chapterSheets(press: Press, c: BookChapter, places: Places): { sheets: Sheet[]; anchors: Array<[string, number]> } {
+export function chapterSheets(press: Press, c: BookChapter, places: Places, pointers: Pointers = {}): { sheets: Sheet[]; anchors: Array<[string, number]> } {
   const anchors: Array<[string, number]> = [[`${c.number}:opener`, 0]];
   const noted = (anchor: string, index: number): void => void anchors.push([anchor, index + 1]);
-  const blocks = chapterBlocks(press, c, places);
+  const blocks = chapterBlocks(press, c, places, pointers);
   const run = runSheets(press, blocks, (_, section) => ({ chapter: c, section, bites: 0 }), noted, chapterFiller(press, c));
   const total = run.length + 1;
   run.forEach((sheet, i) => {

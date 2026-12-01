@@ -51,7 +51,7 @@ export function registerBookRoutes(app: FastifyInstance, options: { online?: () 
         pdf = loadRoadBookSources().then((sources) => {
           const words = bookWording(lang);
           const outline = roadBookChapters(sources.plan, sources.docs, sources.stories, chapters, words);
-          return renderRoadBook({ chapters: outline, people: roadBookCast(sources.plan, outline, words), words });
+          return renderRoadBook({ chapters: outline, people: roadBookCast(sources.plan, outline, words), words, extras: sources.extras });
         });
         // a failed book is made again next time, not kept
         pdf.catch(() => made.delete(key));

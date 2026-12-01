@@ -59,8 +59,8 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const people = roadBookCast(sources.plan, chapters, words);
-  const book = await captureRoadBook({ chapters, people, words });
-  const text = bookText(book.runs, book.pages, lexiconOf(chapters, people, words));
+  const book = await captureRoadBook({ chapters, people, words, extras: sources.extras });
+  const text = bookText(book.runs, book.pages, lexiconOf(chapters, people, words, sources.extras));
   const empty = text.filter((p) => p.blocks.length === 0).map((p) => p.n);
   if (empty.length > 0) throw new Error(`pages without any text: ${empty.join(', ')}`);
   const places = placesOf(book.runs, text, chapters);

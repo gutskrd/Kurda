@@ -36,7 +36,7 @@ import { keepList, paginate } from './flow.js';
 import { STAMP, T, VIOLET, castArt, display, displayItalic, drawPicture, drawStamp, furnish, heavy, hueOf, label, runSheets, squareArt, type Block, type Places, type Sheet } from './page.js';
 import { chapterHue, pictureForName, pictureForWord, type BookPicture } from './pictures.js';
 import { AUTHOR, FRIENDS, LETTER } from './prose.js';
-import { chapterWords, roadBookAlphabet, roadBookWordList, type BookChapter, type BookName, type BookWord } from './road-book.js';
+import { NO_EXTRAS, chapterWords, roadBookAlphabet, roadBookWordList, type BookChapter, type BookExtras, type BookName, type BookWord } from './road-book.js';
 import { INK, PAGE, Press, TEXT, type Line, type Span, type Type } from './sheet.js';
 import { ENGLISH, markedSpans, markedText, type BookStringName, type Wording } from './wording.js';
 
@@ -51,6 +51,8 @@ export interface RoadBookOptions {
   site?: string;
   /** the edition's language: English where not given */
   words?: Wording;
+  /** what the reference page before the word list holds: none where not given */
+  extras?: BookExtras;
 }
 
 /** A line of the plan's that this book teaches, with its meaning, or null when these chapters do not have it. */
@@ -229,14 +231,21 @@ function contentsSheet(press: Press, chapters: readonly BookChapter[], places: P
         if (page !== undefined) press.line(String(page), TEXT.x, at + 1, number, 'right', TEXT.w);
         press.dots(x + w + 6, at + 9.6, TEXT.x + TEXT.w - pw - 6 - (x + w + 6), INK.line);
       };
-      for (const [name, key] of [['passport', 'passport'], ['alphabet', 'alphabet'], ['people', 'people']] as const) {
-        entry(words.say(name), TEXT.x, y, places.get(key));
-        y += 15.5;
-      }
-      y += 8;
+      const front = [['passport', 'passport'], ['alphabet', 'alphabet'], ['people', 'people']] as const;
+      const back = ([['answers', 'answers'], ['reference', 'reference'], ['wordList', 'words'], ['author', 'author']] as const).filter(([, key]) => places.has(key));
       // with few chapters there is room to name each one's parts under it at leisure
       const roomy = chapters.length <= 8;
-      for (const c of chapters) {
+      const parts = chapters.map((c) => press.para(c.parts.map((p) => p.titleKu).join('\u00a0·\u2003'), TEXT.w - 24, T.tiny, roomy ? 2 : 1));
+      // a book with more pages to list than the page was set for draws its entries a little closer together
+      const need = 38 + (front.length + back.length) * 15.5 + 14 + parts.reduce((h, para) => h + 16.5 + para.height + (roomy ? 10 : 4.6), 0);
+      const squeeze = Math.max(0, need - (TEXT.room - 4)) / (front.length + back.length + chapters.length);
+      const step = 15.5 - squeeze;
+      for (const [name, key] of front) {
+        entry(words.say(name), TEXT.x, y, places.get(key));
+        y += step;
+      }
+      y += 8;
+      for (const [i, c] of chapters.entries()) {
         const hue = hueOf(c);
         press.disc(TEXT.x + 8, y + 8, 8, hue.wash);
         press.line(String(c.number), TEXT.x, y + 2.6, { font: 'bold', size: 8, color: hue.deep, lead: 10.8 }, 'center', 16);
@@ -244,14 +253,14 @@ function contentsSheet(press: Press, chapters: readonly BookChapter[], places: P
         const ew = press.line(c.titleEn, TEXT.x + 24 + w + 7, y + 3.4, press.fit(c.titleEn, TEXT.w - 24 - w - 7 - 30, { ...T.english, size: 8.2 }));
         entry('', TEXT.x + 24, y + 2, places.get(`${c.number}:opener`), w + 7 + ew);
         y += 16.5;
-        const para = press.para(c.parts.map((p) => p.titleKu).join('\u00a0·\u2003'), TEXT.w - 24, T.tiny, roomy ? 2 : 1);
+        const para = parts[i]!;
         press.set(para.lines, TEXT.x + 24, y, T.tiny);
-        y += para.height + (roomy ? 10 : 4.6);
+        y += para.height + (roomy ? 10 : 4.6) - squeeze;
       }
       y += 6;
-      for (const [name, key] of [['answers', 'answers'], ['wordList', 'words'], ['author', 'author']] as const) {
+      for (const [name, key] of back) {
         entry(words.say(name), TEXT.x, y, places.get(key));
-        y += 15.5;
+        y += step;
       }
     },
   };
@@ -505,8 +514,8 @@ function peopleSheets(press: Press, people: readonly BookName[]): Sheet[] {
 
 // ───────────────────────────────────────────────────────────── the answers
 
-/** The answers' pages, and how much of the last of them they fill. */
-function answerSheets(press: Press, chapters: readonly BookChapter[], noted: (anchor: string, index: number) => void): { sheets: Sheet[]; used: number } {
+/** The answers, chapter by chapter, as a run of blocks. */
+function answerBlocks(press: Press, chapters: readonly BookChapter[]): Block[] {
   const words = press.words;
   const blocks: Block[] = [
     {
@@ -514,6 +523,7 @@ function answerSheets(press: Press, chapters: readonly BookChapter[], noted: (an
       gap: 0,
       keep: true,
       anchor: 'answers',
+      section: words.say('answers'),
       draw: (y) => {
         press.line(words.say('answers'), TEXT.x, y + 2, display(22));
         const first = words.say('answersFirst');
@@ -574,7 +584,145 @@ function answerSheets(press: Press, chapters: readonly BookChapter[], noted: (an
     });
     blocks.push(...keepList(made));
   }
-  const sheets = runSheets(press, blocks, (index) => ({ chapter: null, section: words.say('answers'), bites: null, plain: index === 0 }), noted);
+  return blocks;
+}
+
+// ───────────────────────────────────────────────────────────── numbers, months and little words
+
+/** A label in small capitals with a hairline running on from it, over one of the reference page's lists. */
+function referenceLabel(press: Press, text: string): Block {
+  return {
+    height: 13,
+    gap: 16,
+    keep: true,
+    draw: (y) => {
+      const w = press.line(text, TEXT.x, y + 2.6, label(VIOLET.deep));
+      if (TEXT.w - w - 8 > 12) press.rule(TEXT.x + w + 8, y + 7.4, TEXT.w - w - 8, VIOLET.wash, 0.9);
+    },
+  };
+}
+
+/**
+ * The reference page: the numbers as a table, the twelve months as a calendar, and the little words in a box of their
+ * own with Hevalo, each list whole on its page. Each meaning is the edition's own; the Kurdish is the file's.
+ */
+function referenceBlocks(press: Press, extras: BookExtras): Block[] {
+  const words = press.words;
+  if (extras.numbers.length + extras.months.length + extras.littleWords.length === 0) return [];
+  const blocks: Block[] = [
+    {
+      height: 30,
+      gap: 30,
+      keep: true,
+      section: words.say('reference'),
+      anchor: 'reference',
+      draw: (y) => void press.line(words.say('reference'), TEXT.x, y + 2, press.fit(words.say('reference'), TEXT.w, display(22))),
+    },
+  ];
+  const pad = 12;
+  const inner = TEXT.w - pad * 2;
+  if (extras.numbers.length > 0) {
+    // the figures in a column of their own, flush right, so the words after them line up; read down each column
+    const figure: Type = { font: 'bold', size: T.kurdish.size * 0.92, color: VIOLET.deep, lead: T.kurdish.lead };
+    const figureW = Math.max(...extras.numbers.map((x) => press.measure(String(x.n), figure.font, figure.size)));
+    const widest = Math.max(...extras.numbers.map((x) => press.measure(x.ku, T.kurdish.font, T.kurdish.size)));
+    let cols = 4;
+    while (cols > 2 && figureW + 7 + widest > (inner - (cols - 1) * 10) / cols) cols -= 1;
+    const cw = (inner - (cols - 1) * 10) / cols;
+    const rows = Math.ceil(extras.numbers.length / cols);
+    const row = T.kurdish.lead + 3;
+    const note = press.para(markedSpans(words.say('numbersAbout')), inner, T.caption);
+    const height = pad * 2 + rows * row - 3 + 8 + note.height;
+    blocks.push(referenceLabel(press, words.caps('numbers')), {
+      height,
+      gap: 7,
+      draw: (y) => {
+        press.box(TEXT.x, y, TEXT.w, height, 10, INK.card);
+        extras.numbers.forEach((x, i) => {
+          const [col, line] = [Math.floor(i / rows), i % rows];
+          const cx = TEXT.x + pad + col * (cw + 10);
+          const cy = y + pad + line * row;
+          if (line % 2 === 0) press.box(cx - 4, cy - 1.5, cw + 8, row, 4, VIOLET.tint);
+          press.line(String(x.n), cx, cy + 0.6, figure, 'right', figureW);
+          press.line(x.ku, cx + figureW + 7, cy, T.kurdish);
+        });
+        press.set(note.lines, TEXT.x + pad, y + pad + rows * row - 3 + 8, T.caption);
+      },
+    });
+  }
+  if (extras.months.length > 0) {
+    // a calendar of three rows of four, each month with its number, its Kurdish and what it is called in the edition's language
+    const cols = 4;
+    const cw = TEXT.w / cols;
+    const badge = 7;
+    const tw = cw - badge * 2 - 9;
+    const cells = extras.months.map((m) => ({ m, en: press.para(words.meaning(m.ku, m.en), tw, T.gloss, 2) }));
+    const rows: Array<typeof cells> = [];
+    for (let i = 0; i < cells.length; i += cols) rows.push(cells.slice(i, i + cols));
+    const rowH = (r: typeof cells): number => T.word.lead + Math.max(...r.map((c) => c.en.height)) + 6;
+    const height = rows.reduce((h, r) => h + rowH(r), 0);
+    blocks.push(referenceLabel(press, words.caps('months')), {
+      height,
+      gap: 8,
+      draw: (y) => {
+        let top = y;
+        rows.forEach((r, k) => {
+          r.forEach((c, i) => {
+            const x = TEXT.x + i * cw;
+            press.disc(x + badge, top + badge, badge, VIOLET.wash);
+            press.line(String(k * cols + i + 1), x, top + badge - 4.7, { font: 'bold', size: 7, color: VIOLET.deep, lead: 9.4 }, 'center', badge * 2);
+            press.line(c.m.ku, x + badge * 2 + 5, top, T.word);
+            press.set(c.en.lines, x + badge * 2 + 5, top + T.word.lead, T.gloss);
+          });
+          top += rowH(r);
+        });
+      },
+    });
+  }
+  if (extras.littleWords.length > 0) {
+    // two columns, each word with its meaning beside it, in a tinted box Hevalo looks into
+    const cols = 2;
+    const cw = (inner - 14) / cols;
+    const kw = Math.max(...extras.littleWords.map((w) => press.measure(w.ku, T.kurdish.font, T.kurdish.size))) + 8;
+    const half = Math.ceil(extras.littleWords.length / cols);
+    const cells = extras.littleWords.map((w) => ({ w, en: press.para(words.meaning(w.ku, w.en), cw - kw, T.english, 2) }));
+    const rowH = (i: number): number => Math.max(T.kurdish.lead, ...[cells[i], cells[i + half]].map((c) => (c ? c.en.height + 1.6 : 0))) + 3;
+    const art = 46;
+    const about = press.para(words.say('littleWordsAbout'), inner - art - 8, T.caption);
+    const head = 16 + about.height + 10;
+    const list = Array.from({ length: half }, (_, i) => rowH(i)).reduce((a, b) => a + b, 0);
+    const height = Math.max(head + list + pad - 3, art + pad * 2);
+    blocks.push({
+      height,
+      gap: 18,
+      draw: (y) => {
+        press.box(TEXT.x, y, TEXT.w, height, 12, VIOLET.tint);
+        press.within(TEXT.x + TEXT.w - art - 8, y + 6, art, art, art / 2, () => {
+          press.disc(TEXT.x + TEXT.w - art / 2 - 8, y + 6 + art / 2, art / 2, VIOLET.wash);
+          press.place(castArt(press, 'hevalo', 'curious'), TEXT.x + TEXT.w - art - 8 + 3, y + 6 + 5, art - 6);
+        });
+        press.line(words.caps('littleWords'), TEXT.x + pad, y + pad, label(VIOLET.deep));
+        press.set(about.lines, TEXT.x + pad, y + pad + 14, T.caption);
+        let top = y + pad + head - 4;
+        for (let i = 0; i < half; i++) {
+          [cells[i], cells[i + half]].forEach((c, k) => {
+            if (!c) return;
+            const x = TEXT.x + pad + k * (cw + 14);
+            press.line(c.w.ku, x, top, T.kurdish);
+            press.set(c.en.lines, x + kw, top + 1.6, T.english);
+          });
+          top += rowH(i);
+        }
+      },
+    });
+  }
+  return blocks;
+}
+
+/** The answers and the reference page after them, as pages, and how much of the last of them they fill. */
+function backSheets(press: Press, blocks: readonly Block[], noted: (anchor: string, index: number) => void): { sheets: Sheet[]; used: number } {
+  const words = press.words;
+  const sheets = runSheets(press, blocks, (index, section) => ({ chapter: null, section: section || words.say('answers'), bites: null, plain: index === 0 }), noted);
   return { sheets, used: paginate(blocks, TEXT.room).at(-1)?.used ?? 0 };
 }
 
@@ -796,13 +944,18 @@ export function renderRoadBook(options: RoadBookOptions): Promise<Buffer> {
   add([passportSheet(press, chapters, places)], [['passport', 0]]);
   add(alphabetSheets(press, chapters), [['alphabet', 0]]);
   add(peopleSheets(press, options.people ?? []), [['people', 0]]);
+  // the lesson that teaches the first months points to the page with all twelve
+  const extras = options.extras ?? NO_EXTRAS;
+  const months = new Set(extras.months.map((m) => m.ku));
+  const pointers = { months: chapters.flatMap((c) => c.parts.flatMap((p) => p.lessons)).find((l) => l.words.some((w) => months.has(w.ku)))?.key };
   for (const c of chapters) {
-    const made = chapterSheets(press, c, places);
+    const made = chapterSheets(press, c, places, pointers);
     add(made.sheets, made.anchors);
   }
-  // the word list begins under the answers where their last page has room for it, and on a page of its own where not
+  // the reference page follows the answers, under them where their last page has room for its first list; the word list
+  // begins under it where the page has room for it, and on a page of its own where not
   const answers: Array<[string, number]> = [];
-  const back = answerSheets(press, chapters, (anchor, index) => answers.push([anchor, index]));
+  const back = backSheets(press, [...answerBlocks(press, chapters), ...referenceBlocks(press, extras)], (anchor, index) => answers.push([anchor, index]));
   const under = back.sheets.length > 0 && TEXT.room - back.used >= WORDS_BEGIN;
   const list = wordListSheets(press, chapters, under ? back.used + 30 : 0);
   if (under && list.length > 0) {
