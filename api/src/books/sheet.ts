@@ -188,6 +188,8 @@ export interface Span {
   text: string;
   font?: FontKey;
   color?: string;
+  /** a soft colour behind it, as a highlighter marks the piece of an example a note is about */
+  back?: string;
 }
 
 /**
@@ -199,6 +201,8 @@ export interface Run {
   font: FontKey;
   color: string;
   x: number;
+  /** the colour behind it, where its span has one */
+  back?: string;
   /** how wide it is, where the press measured it in laying the line out */
   w?: number;
   /** set right to left: the text is in reading order, and reversed on paper */
@@ -368,6 +372,7 @@ export class Press {
       text: string;
       font: FontKey;
       color: string;
+      back?: string;
       w: number;
       span: number;
     }
@@ -395,7 +400,7 @@ export class Press {
           continue;
         }
         const set = part.replace(/\u00a0/g, ' ');
-        const piece = { text: set, font: face, color, w: this.measure(set, face, type.size, type.tracking), span: index };
+        const piece: Piece = { text: set, font: face, color, ...(span.back ? { back: span.back } : {}), w: this.measure(set, face, type.size, type.tracking), span: index };
         if (open && words.length > 0) {
           const last = words[words.length - 1]!;
           last.pieces.push(piece);
@@ -461,8 +466,8 @@ export class Press {
           const before = runs[runs.length - 1];
           // words in one face run on as one string, so the writer sets them in one go; a word after a wide space starts a run of its own, where the space ends
           const joins = k > 0 || (i > 0 && word.gap === undefined);
-          if (before && before.font === piece.font && before.color === piece.color && joins) before.text += (k === 0 ? ' ' : '') + piece.text;
-          else runs.push({ text: piece.text, font: piece.font, color: piece.color, x, spaced: k === 0 && i > 0 });
+          if (before && before.font === piece.font && before.color === piece.color && before.back === piece.back && joins) before.text += (k === 0 ? ' ' : '') + piece.text;
+          else runs.push({ text: piece.text, font: piece.font, color: piece.color, x, spaced: k === 0 && i > 0, ...(piece.back ? { back: piece.back } : {}) });
           x += piece.w;
         });
       });
@@ -477,13 +482,13 @@ export class Press {
    * paper; the spaces between words are left between runs.
    */
   private bidiLines(
-    rows: ReadonlyArray<ReadonlyArray<{ pieces: ReadonlyArray<{ text: string; font: FontKey; color: string; span: number }> }>>,
+    rows: ReadonlyArray<ReadonlyArray<{ pieces: ReadonlyArray<{ text: string; font: FontKey; color: string; back?: string; span: number }> }>>,
     gapOf: (row: readonly never[], i: number) => number,
     type: Type,
     kind: (span: number) => SpanKind,
   ): Line[] {
     // the paragraph as one string, a space between words and between lines, with what each character is; a space is of a span where the span runs on across it
-    type Mark = { gap: number; span: number } | { font: FontKey; color: string; span: number };
+    type Mark = { gap: number; span: number } | { font: FontKey; color: string; back?: string; span: number };
     let text = '';
     const marks: Mark[] = [];
     const lines: Array<[number, number]> = [];
@@ -498,7 +503,7 @@ export class Press {
       row.forEach((word, i) => {
         if (i > 0) space(gapOf(row as never[], i), word.pieces[0]!.span);
         for (const piece of word.pieces) {
-          for (let k = 0; k < piece.text.length; k++) marks.push({ font: piece.font, color: piece.color, span: piece.span });
+          for (let k = 0; k < piece.text.length; k++) marks.push({ font: piece.font, color: piece.color, back: piece.back, span: piece.span });
           text += piece.text;
           before = piece.span;
         }
@@ -526,8 +531,10 @@ export class Press {
         if (ARABIC.test(ch)) arabic = true;
         else if (LETTER.test(ch)) arabic = false;
         const last = pieces[pieces.length - 1];
-        if (last && last.gap === undefined && last.level === level && last.font === mark.font && last.color === mark.color && last.arabic === arabic) last.text += ch;
-        else pieces.push({ text: ch, font: mark.font, color: mark.color, x: 0, level, arabic, ...(pieces.at(-1)?.gap !== undefined ? { spaced: true } : {}) });
+        if (last && last.gap === undefined && last.level === level && last.font === mark.font && last.color === mark.color && last.back === mark.back && last.arabic === arabic) last.text += ch;
+        else {
+          pieces.push({ text: ch, font: mark.font, color: mark.color, x: 0, level, arabic, ...(mark.back ? { back: mark.back } : {}), ...(pieces.at(-1)?.gap !== undefined ? { spaced: true } : {}) });
+        }
       }
       // a word in two colours or faces is one word: its letters join across the change
       pieces.forEach((p, i) => {
@@ -570,6 +577,7 @@ export class Press {
           color: p.color,
           x: p.x,
           w: p.w,
+          ...(p.back ? { back: p.back } : {}),
           ...(p.level % 2 === 1 ? { rtl: true } : {}),
           ...(p.spaced ? { spaced: true } : {}),
           ...(p.joinBefore ? { joinBefore: true } : {}),
@@ -607,10 +615,13 @@ export class Press {
     lines.forEach((line, i) => {
       const dx = align === 'center' ? (width - line.width) / 2 : align === 'right' ? width - line.width : 0;
       const base = y + i * type.lead + baselineIn(type.lead, type.size);
-      for (const run of line.runs) {
+      const placed = line.runs.map((run) => {
         const w = run.w ?? this.measure(run.text, run.font, type.size, type.tracking);
-        this.setRun(run, this.mirrored ? x + dx + line.width - run.x - w : x + dx + run.x, base, type);
-      }
+        return { run, w, at: this.mirrored ? x + dx + line.width - run.x - w : x + dx + run.x };
+      });
+      // a run's own colour behind it goes down first, so it never covers a neighbour's letters; it is a box, the same either way round
+      for (const { run, w, at } of placed) if (run.back) this.box(at - 1.6, base - type.size * 0.8, w + 3.2, type.size * 1.08, 2.2, run.back);
+      for (const { run, at } of placed) this.setRun(run, at, base, type);
     });
   }
 

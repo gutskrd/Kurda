@@ -34,6 +34,15 @@ describe('a paragraph written right to left', () => {
     expect(onPaper(one([{ text: 'Ez baş ', font: 'semi' }, { text: 'im', font: 'semi' }, { text: '.', font: 'semi' }, { text: ' أنا بخير.' }]))).toEqual(['بخير.←', 'أنا←', 'Ez', 'baş', 'im.']);
   });
 
+  it('keeps the tint behind a marked ending, and only behind it, whichever way the paragraph runs', () => {
+    const marked = (meaning: string): Span[] => [{ text: 'Ez baş ', font: 'semi' }, { text: 'im', font: 'semi', color: '#123456', back: '#abcdef' }, { text: '.', font: 'semi' }, { text: meaning }];
+    for (const line of [one(marked(' I am well.')), one(marked(' أنا بخير.'))]) {
+      expect(line.runs.filter((r) => r.back).map((r) => [r.text, r.color, r.back])).toEqual([['im', '#123456', '#abcdef']]);
+    }
+    // in the Arabic paragraph the marked ending still stands at the end of its Kurmanji, read left to right
+    expect(onPaper(one(marked(' أنا بخير.')))).toEqual(['بخير.←', 'أنا←', 'Ez', 'baş', 'im', '.']);
+  });
+
   it('ends an Arabic sentence that ends on a name with its own full stop, at its far left', () => {
     expect(onPaper(one('أنا Hevalo.'))).toEqual(['.←', 'Hevalo', 'أنا←']);
   });

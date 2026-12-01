@@ -147,11 +147,15 @@ function partHead(press: Press, c: BookChapter, p: BookPart): Block {
 }
 
 /**
- * How a grammar note's marks are set: bold is Kurdish to remember, italics Kurdish said. A separator dot stays at the
- * end of the line with the form before it, so no line opens on one.
+ * How a grammar note's marks are set: bold is Kurdish to remember, italics Kurdish said, and the marked piece of an
+ * example (the ending the note is about) in the chapter's colour on a soft tint of it, so it stands out of the bold
+ * around it. A separator dot stays at the end of the line with the form before it, so no line opens on one.
  */
-function noteSpans(spans: readonly MarkSpan[]): Span[] {
-  return spans.map((s) => ({ text: s.text.replace(/ ·(?= )/g, '\u00a0·'), ...(s.bold ? { font: 'semi' as const } : s.italic ? { font: 'italic' as const } : {}) }));
+export function noteSpans(spans: readonly MarkSpan[], hue: HueSteps): Span[] {
+  return spans.map((s) => ({
+    text: s.text.replace(/ ·(?= )/g, '\u00a0·'),
+    ...(s.mark ? { font: 'semi' as const, color: hue.deep, back: hue.wash } : s.bold ? { font: 'semi' as const } : s.italic ? { font: 'italic' as const } : {}),
+  }));
 }
 
 /**
@@ -169,7 +173,7 @@ function grammarNote(press: Press, c: BookChapter, p: BookPart): Block[] {
     const items = block.type === 'bullets' ? block.items : block.type === 'paragraph' || block.type === 'heading' ? [block.spans] : [[{ text: block.text }]];
     const bullet = block.type === 'bullets';
     const pieces = items.map((spans) => {
-      const para = press.para(noteSpans(spans), inner - (bullet ? 10 : 0), T.note);
+      const para = press.para(noteSpans(spans, hue), inner - (bullet ? 10 : 0), T.note);
       return { lines: para.lines, bullet, height: para.height + 3 };
     });
     const card = rows[rows.length - 1];

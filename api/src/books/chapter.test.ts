@@ -4,7 +4,8 @@
  * from its words, and a last word never heads a page alone; and the closing pictures never give away "Name the pictures".
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { chapterBlocks, chapterPictures, lessonBlocks } from './chapter.js';
+import { HUES, parseInline } from '@kurda/shared';
+import { chapterBlocks, chapterPictures, lessonBlocks, noteSpans } from './chapter.js';
 import { paginate, type FlowPage } from './flow.js';
 import type { Block } from './page.js';
 import { roadBookChapters, type BookChapter, type BookLesson } from './road-book.js';
@@ -97,6 +98,16 @@ describe('a chapter of the book', () => {
     expect(long.words[0]!.keep).toBe(true);
     // the scene goes over with the first row of words
     expect(four.strip.keep).toBe(true);
+  });
+
+  it('sets the piece a grammar note marks in the chapter’s colour on a tint of it, apart from the bold around it', () => {
+    const hue = HUES.light.blue;
+    expect(noteSpans(parseInline('**Ez baş ==im==.** I am well.'), hue)).toEqual([
+      { text: 'Ez baş ', font: 'semi' },
+      { text: 'im', font: 'semi', color: hue.deep, back: hue.wash },
+      { text: '.', font: 'semi' },
+      { text: ' I am well.' },
+    ]);
   });
 
   it('shows none of the answers to “Name the pictures” among the chapter’s pictures at its end', () => {
