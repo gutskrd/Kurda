@@ -132,6 +132,24 @@ describe('how the book breaks into pages', () => {
     ]);
   });
 
+  it('lets a hold with a share of its own give way only past that share', () => {
+    const half = (height: number): FlowItem => ({ height, gap: 0, hold: true, holdShare: 0.5 });
+    // going over would leave the page 40 of 100 points full: more than half empty, so the held block stays and closes it
+    expect(spans([block(40), half(20), block(50)], 100)).toEqual([
+      [0, 2],
+      [2, 3],
+    ]);
+    // 60 points full is less than half empty: the held block goes over with what follows, where a plain hold would not
+    expect(spans([block(60), half(20), block(50)], 100)).toEqual([
+      [0, 1],
+      [1, 3],
+    ]);
+    expect(spans([block(60), held(20), block(50)], 100)).toEqual([
+      [0, 2],
+      [2, 3],
+    ]);
+  });
+
   it('opens a page with a fresh block, wherever the page before it ends', () => {
     expect(spans([block(20), block(20), fresh(20), block(20)], 100)).toEqual([
       [0, 2],

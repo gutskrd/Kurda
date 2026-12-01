@@ -92,12 +92,14 @@ const FIGURES: Readonly<Record<string, string>> = {
  * A word's picture, or null when nothing drawn is exactly that word: the lessons' own picture, then the word picture of
  * that word, a number's figure, a colour's paint, and the book's own drawings.
  */
-export function pictureForWord(w: Pick<BookWord, 'ku' | 'en' | 'pos' | 'picture'>): BookPicture | null {
+export function pictureForWord(w: Pick<BookWord, 'ku' | 'en' | 'pos' | 'picture' | 'english'>): BookPicture | null {
   if (w.picture && isWordPicture(w.picture)) return word(w.picture);
   const own = BY_WORD.get(w.ku);
   if (own) return word(own);
-  if (w.pos === 'num' && Object.hasOwn(FIGURES, w.en)) return { kind: 'figure', text: FIGURES[w.en]! };
-  if (w.pos === 'adj' && Object.hasOwn(PAINTS, w.en)) return { kind: 'paint', colour: PAINTS[w.en]! };
+  // a number and a colour are known by their English, which an edition in another language keeps beside its own
+  const en = w.english ?? w.en;
+  if (w.pos === 'num' && Object.hasOwn(FIGURES, en)) return { kind: 'figure', text: FIGURES[en]! };
+  if (w.pos === 'adj' && Object.hasOwn(PAINTS, en)) return { kind: 'paint', colour: PAINTS[en]! };
   return Object.hasOwn(DRAWN, w.ku) ? DRAWN[w.ku]! : null;
 }
 
@@ -558,7 +560,7 @@ const SET_BACK = new Set([
  * day or snow, indoors or out, and the named things with drawings (the lesson's pictured words among them), each where
  * such a thing goes: small things in Hamo's hands, animals on the ground, buildings and trees set back.
  */
-export function sceneFor(beat: string, words: ReadonlyArray<Pick<BookWord, 'ku' | 'en' | 'pos' | 'picture'>> = []): BookScene {
+export function sceneFor(beat: string, words: ReadonlyArray<Pick<BookWord, 'ku' | 'en' | 'pos' | 'picture' | 'english'>> = []): BookScene {
   const sentences = sentencesOf(beat);
   const setting = settingOf(beat);
 
@@ -630,7 +632,7 @@ function placeThings(props: readonly BookPicture[], cast: readonly SceneFigure[]
 // ───────────────────────────────────────────────────────────── scenes composed by hand
 
 /** A lesson as the scene of its opening needs it. */
-type SceneLesson = Pick<BookLesson, 'key' | 'beat' | 'words'> & { told?: string };
+type SceneLesson = Pick<BookLesson, 'key' | 'beat' | 'beatEn' | 'words'> & { told?: string };
 
 /** One scene as book-scenes.json writes it. */
 interface SceneSpec {
@@ -700,7 +702,7 @@ export function composedScenes(): ReadonlyMap<string, BookScene> {
  * drawing shows what the text says.
  */
 export function lessonScene(lesson: SceneLesson): BookScene {
-  return composedScenes().get(lesson.key) ?? sceneFor(lesson.told ?? lesson.beat, lesson.words);
+  return composedScenes().get(lesson.key) ?? sceneFor(lesson.told ?? lesson.beatEn ?? lesson.beat, lesson.words);
 }
 
 // ───────────────────────────────────────────────────────────── a scene laid out

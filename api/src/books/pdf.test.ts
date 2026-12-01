@@ -4,9 +4,9 @@
  * naming the author.
  */
 import { describe, expect, it } from 'vitest';
-import { glossFor, renderRoadBook } from './pdf.js';
+import { glossFor, lastWords, renderRoadBook } from './pdf.js';
 import { AUTHOR } from './prose.js';
-import { roadBookCast, roadBookChapters, roadBookWordList } from './road-book.js';
+import { bookExtrasOf, roadBookCast, roadBookChapters, roadBookWordList } from './road-book.js';
 import { loadRoadBookSources } from './sources.js';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -53,6 +53,39 @@ describe('the pages around the chapters', () => {
     for (const p of cast) expect(['person', 'animal'], p.name).toContain(p.kind);
     // his neighbours, his animals and the people of the tales are all there
     expect(cast.map((p) => p.name)).toEqual(expect.arrayContaining(['Nazê', 'Baran', 'Bozo', 'Şêro', 'Ferhad', 'Kawa']));
+  });
+
+  it('reads the reference page’s lists whole, and leaves out an entry without its Kurdish or its meaning', async () => {
+    const { extras } = await loadRoadBookSources();
+    expect(extras.months).toHaveLength(12);
+    expect(extras.months[0]).toEqual({ ku: 'Çile', en: 'January' });
+    expect(extras.numbers.map((x) => x.n)).toEqual([...Array.from({ length: 22 }, (_, n) => n), 30, 40, 50, 60, 70, 80, 90, 100, 1000]);
+    expect(extras.littleWords.map((w) => w.ku)).toEqual(expect.arrayContaining(['û', 'jî', 'ku', 'îcar', 'ji … re']));
+    expect(bookExtrasOf({ months: [{ ku: 'Çile' }, { ku: 'Sibat', en: 'February' }], numbers: [{ n: 'one', ku: 'yek' }, { n: 2, ku: 'du' }] })).toEqual({
+      months: [{ ku: 'Sibat', en: 'February' }],
+      numbers: [{ n: 2, ku: 'du' }],
+      littleWords: [],
+    });
+  });
+
+  it('prints the numbers, the months and the little words after the answers, where the contents send the reader', async () => {
+    const { plan, docs, stories, extras } = await loadRoadBookSources();
+    const chapters = roadBookChapters(plan, docs, stories, [5]);
+    const pages = (pdf: Buffer): number => pdf.toString('latin1').match(/\/Type \/Page\b/g)?.length ?? 0;
+    const without = await renderRoadBook({ chapters, people: [] });
+    const withExtras = await renderRoadBook({ chapters, people: [], extras });
+    // a page or two of its own, which the word list may then begin under
+    expect(pages(withExtras) - pages(without)).toBeGreaterThanOrEqual(1);
+    expect(pages(withExtras) - pages(without)).toBeLessThanOrEqual(3);
+  }, 30_000);
+
+  it('ends the road with Hevalo’s last words from the last chapter’s tip, and only a book that has the last chapter', async () => {
+    const { plan, docs, stories } = await loadRoadBookSources();
+    expect(lastWords(roadBookChapters(plan, docs, stories, ALL))).toEqual({
+      ku: 'Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!',
+      en: 'You came, you learnt Kurdish, you will go back, and you will come again!',
+    });
+    expect(lastWords(roadBookChapters(plan, docs, stories, [1, 2, 3]))).toBeNull();
   });
 
   it('names the book’s author in the file’s details', async () => {

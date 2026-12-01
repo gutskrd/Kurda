@@ -39,6 +39,8 @@ export interface TextRun {
   column: number;
   /** its line within the call, from 0 */
   line: number;
+  /** whether a word space comes before it in reading order, where the press says (a line set right to left is not read in the order it stands) */
+  spaced?: boolean;
 }
 
 /** The book, and every run of text on its pages. */
@@ -114,6 +116,7 @@ export async function captureRoadBook(options: RoadBookOptions): Promise<Capture
           align,
           column: width,
           line: index,
+          ...(run.spaced === undefined ? {} : { spaced: run.spaced }),
         });
       }
     });
@@ -126,7 +129,8 @@ export async function captureRoadBook(options: RoadBookOptions): Promise<Capture
     const at = placed(this, () => {
       w = line.apply(this, args);
     });
-    const where = at[0];
+    // a line in two directions is set in several runs: it starts at the leftmost
+    const where = at.reduce<{ x: number; y: number } | undefined>((left, p) => (left === undefined || p.x < left.x ? p : left), undefined);
     if (where && text !== '') {
       runs.push({
         page: this.pages,

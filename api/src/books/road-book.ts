@@ -10,9 +10,13 @@
  * Every exercise kind contributes (`lessonOf`, `practiceOf`), and no Kurdish is written here: every word and line is
  * taken from the files.
  *
+ * The outline is chosen in English, the course's own language, so every edition holds the same lessons, lines and
+ * tasks; an edition in another language then has each English text replaced by its translation (`chaptersIn`).
+ *
  * Pure: the routes decide which chapters a learner may have (online ones only), and the caller reads the files.
  */
 import { LATIN_LETTERS, PATH_LANDS, type PathLand } from '@kurda/shared';
+import { ENGLISH, type Wording } from './wording.js';
 
 /** The parts of the course files the book reads, as loose as the files themselves. */
 export interface BookPlanUnit {
@@ -41,6 +45,8 @@ export interface BookPlanUnit {
        * content/lessons/road/book-beats.json (see `withBookBeats`), or the plan's own.
        */
       bookBeat?: string;
+      /** a review step's lines as the book picks them by hand, from content/lessons/road/book-lines.json (see `withBookLines`) */
+      bookLines?: BookPick;
       new: Array<{ ku: string; en: string; pos?: string; gender?: string }>;
     }>;
   }>;
@@ -68,13 +74,14 @@ export interface BookUnitDoc {
   }>;
 }
 
+/** A chapter's story, with its translations by language as the story file keeps them. */
 export interface BookStory {
   slug: string;
   title: string;
   body: string;
-  translations?: { en?: string };
-  glossary?: Array<{ term: string; meanings: { en: string } }>;
-  questions?: Array<{ promptEn?: string | null; prompt: string; options: string[]; correctIndex: number }>;
+  translations?: Readonly<Record<string, string>>;
+  glossary?: Array<{ term: string; meanings: { en: string } & Readonly<Record<string, string>> }>;
+  questions?: Array<{ promptEn?: string | null; prompt: string; options: string[]; correctIndex: number; translations?: Readonly<Record<string, { prompt?: string }>> }>;
 }
 
 export interface BookWord {
@@ -86,6 +93,8 @@ export interface BookWord {
   pos: string | null;
   /** the picture the lessons themselves show for it (the right card of a "pick the picture" item), when they do */
   picture: string | null;
+  /** in an edition in another language, the English meaning, which the word's drawing and its place in the word list go by */
+  english?: string;
 }
 
 export interface BookLine {
@@ -122,6 +131,8 @@ export interface BookLesson {
    * plan's beat.
    */
   beat: string;
+  /** in an edition in another language, the beat in English, which the scene is composed from */
+  beatEn?: string;
   words: BookWord[];
   /** the line to say out loud, in the speech bubble beside the scene */
   say: string | null;
@@ -146,7 +157,7 @@ export interface BookPart {
 export interface BookPractice {
   /** words to join to their meanings with a line (the lessons' matching pairs) */
   match: BookPair[];
-  /** lines with a word left out, and the word (the lessons' "which word is missing"); `cue` is the lesson's own hint */
+  /** lines with a word left out, and the word (the lessons' "which word is missing"); `cue` is what the whole line means, or the lesson's own hint where the course has no meaning for it */
   gaps: Array<{ text: string; answer: string; cue: string | null }>;
   /** what Hamo says, and what to answer (the lessons' "what do you say back") */
   replies: Array<{ say: string; answer: string; cue: string | null }>;
@@ -154,8 +165,8 @@ export interface BookPractice {
   toKurdish: BookPair[];
   /** pictures to name (the lessons' "pick the picture"): a word picture's id, and its word */
   pictures: Array<{ picture: string; ku: string }>;
-  /** lines the lessons only say aloud, with no English beside them: to read alone */
-  alone: string[];
+  /** lines the lessons only say aloud, printed with no English beside them, to read alone; what each means waits at the back */
+  alone: BookPair[];
 }
 
 export interface BookChapter {
@@ -291,6 +302,12 @@ const READ_ALOUD = 2;
 /** A line as it is compared with a word card: in lower case, without the stop, mark or dots it ends on. */
 const bareLine = (text: string): string => text.toLowerCase().trim().replace(/[\s.!?…]+$/u, '');
 
+/** A lesson's lines picked by hand: its speech bubble's line, and the lines to read aloud under its words (none to two). */
+export interface BookPick {
+  say: string;
+  read: string[];
+}
+
 /**
  * One lesson from the plan and its exercises. "Pick the picture" ties a word to its picture; the repeat line is Hamo's
  * line; "what does it mean" and translations into English are the read-aloud lines; the conversation is printed whole
@@ -321,8 +338,9 @@ function lessonOf(
   // a line of one word is on the page already, as a word; a line of the conversation is in the conversation; a line
   // that is one of the lesson's own new sayings is on its word card just above; and a line the chapter prints elsewhere
   // (`taken`) is printed once, so other lines are read instead
+  const own = pairsOf(exercises);
   const fresh = ranked(
-    pairsOf(exercises).filter((s) => !spoken.has(s.ku) && !taken.has(s.ku) && !carded.has(bareLine(s.ku))),
+    own.filter((s) => !spoken.has(s.ku) && !taken.has(s.ku) && !carded.has(bareLine(s.ku))),
     (s) => s.ku,
   );
   // the bubble: a line to say that is new to the chapter, not a grammar note's example, not a reply that opens on a bare
@@ -333,11 +351,15 @@ function lessonOf(
     (t) => t,
   );
   const fits = (t: string): boolean => !taken.has(t) && !grammar.includes(t) && !opensOnAnswer(t) && !carded.has(bareLine(t));
-  const own = sayings.find((t) => fits(t) && !spoken.has(t)) ?? null;
-  const borrowed = own === null && !dialogue ? (fresh.find((s) => wordsIn(s.ku) > 1 && fits(s.ku)) ?? null) : null;
-  const say = own ?? borrowed?.ku ?? null;
-  const rest = fresh.filter((s) => s.ku !== say);
-  const whole = rest.filter((s) => wordsIn(s.ku) > 1);
+  const said = sayings.find((t) => fits(t) && !spoken.has(t)) ?? null;
+  const borrowed = said === null && !dialogue ? (fresh.find((s) => wordsIn(s.ku) > 1 && fits(s.ku)) ?? null) : null;
+  // a line read aloud is a sentence: a word on its own is on a word card, not something to read
+  const whole = fresh.filter((s) => s.ku !== (said ?? borrowed?.ku) && wordsIn(s.ku) > 1);
+  // a review step whose lines the book picks by hand prints those, whatever the rules above would choose: each is one of
+  // the lesson's own lines, chosen to fit its scene, and its meaning is the course's
+  const picked = plan.bookLines;
+  const meaningOf = (ku: string): string | null => own.find((s) => s.ku === ku)?.en ?? context.meanings?.get(ku) ?? null;
+  const say = picked ? picked.say : (said ?? borrowed?.ku ?? null);
   return {
     key: plan.key,
     position: plan.position ?? index + 1,
@@ -348,8 +370,8 @@ function lessonOf(
     beat: str(plan.bookBeat) ?? plan.beat ?? '',
     words: plan.new.map((w) => ({ ku: w.ku, en: w.en, gender: genderOf(w.gender), pos: w.pos ?? null, picture: pictures.get(w.ku) ?? null })),
     say,
-    sayEn: say === null ? null : (borrowed?.en ?? context.meanings?.get(say) ?? null),
-    sentences: dialogue ? [] : (whole.length >= READ_ALOUD ? whole : rest).slice(0, READ_ALOUD),
+    sayEn: say === null ? null : picked ? meaningOf(say) : (borrowed?.en ?? context.meanings?.get(say) ?? null),
+    sentences: picked ? picked.read.map((ku) => ({ ku, en: meaningOf(ku) ?? '' })) : dialogue ? [] : whole.slice(0, READ_ALOUD),
     dialogue,
   };
 }
@@ -395,7 +417,7 @@ const GAPS_AT_LEAST = 3;
 function practiceOf(
   exercises: readonly BookExercise[],
   printed: ReadonlySet<string>,
-  context: { words?: ReadonlySet<string>; before?: ReadonlySet<string>; earlierWords?: ReadonlySet<string> } = {},
+  context: { words?: ReadonlySet<string>; before?: ReadonlySet<string>; earlierWords?: ReadonlySet<string>; meanings?: ReadonlyMap<string, string> } = {},
 ): BookPractice {
   const words = context.words ?? new Set<string>();
   const before = context.before ?? new Set<string>();
@@ -417,7 +439,10 @@ function practiceOf(
     } else if (p.ask === 'missing') {
       const text = str(p.prompt);
       const answer = e.type === 'writing' ? str(strings(p.accepted)[0]) : rightOption(p);
-      if (text && answer && text.includes('___') && first(`gap|${text}`)) gaps.push({ text, answer, cue: str(p.cue) });
+      // the hint under a gap is what the whole line means, as the course gives it elsewhere; the lesson's own hint is often
+      // the missing word's meaning alone, which gives the answer away and says nothing of the line
+      const whole = text && answer ? (context.meanings?.get(text.replace('___', answer)) ?? null) : null;
+      if (text && answer && text.includes('___') && first(`gap|${text}`)) gaps.push({ text, answer, cue: whole ?? str(p.cue) });
     } else if (e.type === 'multiple_choice' && p.ask === 'reply') {
       const say = str(p.say) ?? str(p.prompt);
       const answer = rightOption(p);
@@ -442,15 +467,18 @@ function practiceOf(
   const hasOwnWord = (line: string): boolean => line.toLowerCase().split(/[^a-zçêîşû]+/u).some((w) => w !== '' && words.has(w));
   const first_ = <T>(list: readonly T[], test: (t: T) => boolean): T[] => [...list.filter(test), ...list.filter((t) => !test(t))];
   const opensOnAnswer = (t: string): boolean => /^(Na|Erê|Belê)[.!,]\s/u.test(t);
-  // a Kurdish line belongs to one task only, so no task's answer is printed in another
+  // a Kurdish line belongs to one task only, so no task's answer is printed in another; and where a task's items must
+  // differ in something more (`apart`), no two of them are the same in it
   const used = new Set<string>();
-  const take = <T>(list: readonly T[], max: number, lines: (t: T) => string[]): T[] => {
+  const take = <T>(list: readonly T[], max: number, lines: (t: T) => string[], apart?: (t: T) => string): T[] => {
     const out: T[] = [];
+    const kept = new Set<string>();
     for (const t of list) {
       if (out.length >= max) break;
       const ls = lines(t);
-      if (ls.some((l) => used.has(l))) continue;
+      if (ls.some((l) => used.has(l)) || (apart && kept.has(apart(t)))) continue;
       ls.forEach((l) => used.add(l));
+      if (apart) kept.add(apart(t));
       out.push(t);
     }
     return out;
@@ -460,7 +488,9 @@ function practiceOf(
   const fair = match.filter((m) => !givesAway(m));
   const short = fair.filter((m) => wordsIn(m.ku) <= 3 && m.ku.length <= 18 && m.en.length <= 26);
   const pairs = first_(short.length >= PRACTICE.match ? short : fair, (m) => ownWord(m.ku));
-  const chosenGaps = gaps.length < GAPS_AT_LEAST ? [] : take(spread(first_(gaps, (g) => hasOwnWord(g.text)), gaps.length), PRACTICE.gaps, (g) => [g.text.replace('___', g.answer)]);
+  // each word in the box goes in one line, so no two gaps take the same word
+  const answer = (g: (typeof gaps)[number]): string => g.answer.toLocaleLowerCase('ku');
+  const chosenGaps = gaps.length < GAPS_AT_LEAST ? [] : take(spread(first_(gaps, (g) => hasOwnWord(g.text)), gaps.length), PRACTICE.gaps, (g) => [g.text.replace('___', g.answer)], answer);
   // a reply with the lesson's own hint says what is going on
   const hinted = replies.filter((r) => r.cue !== null);
   const chosenReplies = take(first_(hinted.length >= PRACTICE.replies ? hinted : replies, (r) => hasOwnWord(r.say)), PRACTICE.replies, (r) => [r.say, r.answer]);
@@ -471,14 +501,15 @@ function practiceOf(
   const chosenInto = take(first_(first_(sentences.length >= into ? sentences : toKurdish, (t) => hasOwnWord(t.ku)), (t) => printed.has(t.ku)), into, (t) => [t.ku]);
   // a picture to name is a word of this chapter's; with fewer than three, the task is left out
   const ownPictures = pictures.filter((p) => !earlierWords.has(p.ku.toLowerCase()));
-  const readable = alone.filter((l) => wordsIn(l) > 2 && !opensOnAnswer(l));
+  // a line read alone has its meaning in the answers, so only a line the course gives a meaning for is read alone
+  const readable = alone.filter((l) => wordsIn(l) > 2 && !opensOnAnswer(l) && context.meanings?.has(l));
   return {
     match: take(pairs, PRACTICE.match, (m) => [m.ku]),
     gaps: chosenGaps,
     replies: chosenReplies,
     toKurdish: chosenInto,
     pictures: ownPictures.length >= 3 ? spread(ownPictures, PRACTICE.pictures) : [],
-    alone: take(first_(readable, hasOwnWord), PRACTICE.alone, (l) => [l]),
+    alone: take(first_(readable, hasOwnWord), PRACTICE.alone, (l) => [l]).map((ku) => ({ ku, en: context.meanings?.get(ku) ?? '' })),
   };
 }
 
@@ -496,6 +527,65 @@ function gagOf(pairs: readonly BookPair[], printed: ReadonlySet<string> = new Se
   };
   const his = pairs.filter((s) => !learner.has(s.ku));
   return pick(his.filter((s) => !printed.has(s.ku))) ?? pick(his);
+}
+
+/**
+ * What the book's reference page lists, as content/lessons/road/book-extras.json has it: the twelve months, the numbers
+ * as a table, and the little words that hold sentences together, which the lessons use everywhere but never set apart.
+ */
+export interface BookExtras {
+  months: BookPair[];
+  numbers: Array<{ n: number; ku: string }>;
+  littleWords: BookPair[];
+}
+
+/** A book without a reference page. */
+export const NO_EXTRAS: BookExtras = { months: [], numbers: [], littleWords: [] };
+
+/** The reference page's lists from the file, as loose as it is: an entry without its Kurdish or its meaning is left out. */
+export function bookExtrasOf(raw: unknown): BookExtras {
+  const file = isRecord(raw) ? raw : {};
+  const pairs = (v: unknown): BookPair[] =>
+    (Array.isArray(v) ? v : []).flatMap((e): BookPair[] => {
+      const ku = isRecord(e) ? str(e.ku) : null;
+      const en = isRecord(e) ? str(e.en) : null;
+      return ku && en ? [{ ku, en }] : [];
+    });
+  const numbers = (Array.isArray(file.numbers) ? file.numbers : []).flatMap((e): BookExtras['numbers'] => {
+    const ku = isRecord(e) ? str(e.ku) : null;
+    return isRecord(e) && typeof e.n === 'number' && ku ? [{ n: e.n, ku }] : [];
+  });
+  return { months: pairs(file.months), numbers, littleWords: pairs(file.littleWords) };
+}
+
+/** The book's hand-picked lines of review steps, by lesson key, as content/lessons/road/book-lines.json has them. */
+export type BookLines = Readonly<Record<string, unknown>>;
+
+/**
+ * The plan with the book's hand-picked lines set beside the review steps they are for. A review step mixes in lines from
+ * all over the road, and the rules that pick a lesson's lines cannot tell which fit its scene, so the book keeps a file
+ * of its own (leaving the plan to the course writers). The plan passed in is not changed; an entry without a line to say
+ * is no pick.
+ */
+export function withBookLines(plan: BookPlan, lines: BookLines): BookPlan {
+  const pick = (key: string): BookPick | null => {
+    const entry = Object.hasOwn(lines, key) ? lines[key] : null;
+    const say = isRecord(entry) ? str(entry.say) : null;
+    return isRecord(entry) && say ? { say, read: strings(entry.read).slice(0, READ_ALOUD) } : null;
+  };
+  return {
+    ...plan,
+    units: plan.units.map((unit) => ({
+      ...unit,
+      skills: unit.skills.map((skill) => ({
+        ...skill,
+        lessons: skill.lessons.map((lesson) => {
+          const picked = pick(lesson.key);
+          return picked ? { ...lesson, bookLines: picked } : lesson;
+        }),
+      })),
+    })),
+  };
 }
 
 /** The book's own telling of each lesson's beat, by lesson key, as content/lessons/road/book-beats.json has them. */
@@ -527,10 +617,16 @@ export function withBookBeats(plan: BookPlan, beats: BookBeats): BookPlan {
 }
 
 /**
- * The chapters asked for, in order, from the plan, unit files and stories. A chapter whose unit file is missing is left
- * out.
+ * The chapters asked for, in order, from the plan, unit files and stories, in the edition's language (`words`). A
+ * chapter whose unit file is missing is left out.
  */
-export function roadBookChapters(plan: BookPlan, docs: ReadonlyMap<number, BookUnitDoc>, stories: readonly BookStory[], chapters: readonly number[]): BookChapter[] {
+export function roadBookChapters(
+  plan: BookPlan,
+  docs: ReadonlyMap<number, BookUnitDoc>,
+  stories: readonly BookStory[],
+  chapters: readonly number[],
+  words: Wording = ENGLISH,
+): BookChapter[] {
   const out: BookChapter[] = [];
   const meanings = meaningsOf(docs);
   // what the chapters before have printed and taught, so a chapter's practice works on its own
@@ -562,7 +658,7 @@ export function roadBookChapters(plan: BookPlan, docs: ReadonlyMap<number, BookU
       return { position: skill.position, titleKu: skill.titleKu, titleEn: skill.titleEn, grammar: skill.grammar ?? '', grammarMd: skill.grammarMd ?? '', lessons };
     });
 
-    const story = stories.find((s) => s.slug.startsWith(`road-${String(n).padStart(2, '0')}-`));
+    const story = storyOf(stories, n);
     const tale = story
       ? {
           title: story.title,
@@ -588,14 +684,72 @@ export function roadBookChapters(plan: BookPlan, docs: ReadonlyMap<number, BookU
       land: PATH_LANDS[(n - 1) % PATH_LANDS.length]!,
       parts,
       tale,
-      practice: practiceOf(everything, printed, { words: ownWords, before: printedBefore, earlierWords: wordsBefore }),
+      practice: practiceOf(everything, printed, { words: ownWords, before: printedBefore, earlierWords: wordsBefore, meanings }),
       gag: gagOf(lines, printed, learnerLines),
     });
     const made = out[out.length - 1]!;
-    for (const line of [...printed, ...made.practice.alone, ...made.practice.toKurdish.map((t) => t.ku)]) printedBefore.add(line);
+    for (const line of [...printed, ...made.practice.alone.map((l) => l.ku), ...made.practice.toKurdish.map((t) => t.ku)]) printedBefore.add(line);
     for (const ku of taught) wordsBefore.add(ku);
   }
-  return out;
+  return words.lang === 'en' ? out : chaptersIn(out, stories, words);
+}
+
+/** The story a chapter ends with, by its slug. */
+const storyOf = (stories: readonly BookStory[], chapter: number): BookStory | undefined => stories.find((s) => s.slug.startsWith(`road-${String(chapter).padStart(2, '0')}-`));
+
+/**
+ * The chapters in an edition's language: each English text replaced by its translation, the Kurdish as it was. A text
+ * with no translation stays English. A word keeps its English meaning, and a lesson its English beat, since the drawings
+ * are chosen by them; a story's translation is the story file's own, paragraph for paragraph.
+ */
+export function chaptersIn(chapters: readonly BookChapter[], stories: readonly BookStory[], words: Wording): BookChapter[] {
+  const t = (text: string): string => words.text(text);
+  const pair = <P extends BookPair>(p: P): P => ({ ...p, en: t(p.en) });
+  return chapters.map((c) => {
+    const story = storyOf(stories, c.number);
+    const told = story?.translations?.[words.lang];
+    const english = told ? told.split(PARAGRAPH).map((p) => p.trim()) : c.tale?.english;
+    return {
+      ...c,
+      titleEn: t(c.titleEn),
+      summary: t(c.summary),
+      parts: c.parts.map((p) => ({
+        ...p,
+        titleEn: t(p.titleEn),
+        grammarMd: t(p.grammarMd),
+        lessons: p.lessons.map((l) => ({
+          ...l,
+          titleEn: t(l.titleEn),
+          beat: t(l.beat),
+          beatEn: l.beat,
+          words: l.words.map((w) => ({ ...w, en: words.meaning(w.ku, w.en), english: w.en })),
+          sayEn: l.sayEn === null ? null : t(l.sayEn),
+          sentences: l.sentences.map(pair),
+          dialogue: l.dialogue && {
+            ...l.dialogue,
+            // a question asked in Kurmancî has no English to translate, and is left as it is
+            lines: l.dialogue.lines.map((d) => ({ ...d, who: d.learner ? words.say('you') : d.who, en: d.en === null ? null : t(d.en) })),
+            question: l.dialogue.question && { ...l.dialogue.question, prompt: t(l.dialogue.question.prompt), options: l.dialogue.question.options.map(t) },
+          },
+        })),
+      })),
+      tale: c.tale && {
+        ...c.tale,
+        english: english ?? [],
+        glossary: c.tale.glossary.map((g, i) => ({ ...g, en: story?.glossary?.[i]?.meanings[words.lang] ?? g.en })),
+        questions: c.tale.questions.map((q, i) => ({ ...q, promptEn: story?.questions?.[i]?.translations?.[words.lang]?.prompt ?? q.promptEn })),
+      },
+      practice: {
+        ...c.practice,
+        match: c.practice.match.map(pair),
+        gaps: c.practice.gaps.map((g) => ({ ...g, cue: g.cue === null ? null : t(g.cue) })),
+        replies: c.practice.replies.map((r) => ({ ...r, cue: r.cue === null ? null : t(r.cue) })),
+        toKurdish: c.practice.toKurdish.map(pair),
+        alone: c.practice.alone.map(pair),
+      },
+      gag: c.gag && pair(c.gag),
+    };
+  });
 }
 
 /** Every word of a chapter, in the order it is taught. */
@@ -615,7 +769,7 @@ export function roadBookWordList(chapters: ReadonlyArray<Pick<BookChapter, 'part
       // a word is listed once, the first time it is met, however it is written: Were! and were / werin, both "come", are one
       // entry; but wî "his" and wî / wê / wan "that" are two, and so are na "no" and na- "not"
       const first = (text: string, letters: RegExp): string => text.split(/[/,;(]/)[0]!.toLowerCase().replace(letters, '').trim();
-      const key = `${first(w.ku, /[^a-zçêîşû -]/g)}|${first(w.en, /[^a-z ]/g).split(' ').find((x) => x !== '' && x !== 'to') ?? ''}`;
+      const key = `${first(w.ku, /[^a-zçêîşû -]/g)}|${first(w.english ?? w.en, /[^a-z ]/g).split(' ').find((x) => x !== '' && x !== 'to') ?? ''}`;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({ ...w, chapter: c.number });
@@ -697,21 +851,24 @@ export interface BookName {
   en: string;
 }
 
+/** Whether the plan's entry is someone of the road: a person or an animal, not a name that only says what someone is called by another. */
+export const isCastEntry = (who: { kind: string; en: string }): boolean => (who.kind === 'person' || who.kind === 'animal') && !/^what /.test(who.en);
+
 /**
  * The people and animals of these chapters, in the plan's order: everyone the plan names who appears in the chapters'
- * scenes, lines or stories. Places, and people of chapters not asked for, are left out.
+ * scenes, lines or stories, with the plan's few words on them in the edition's language (`words`). Places, and people of
+ * chapters not asked for, are left out.
  */
-export function roadBookCast(plan: BookPlan, chapters: readonly BookChapter[]): BookName[] {
+export function roadBookCast(plan: BookPlan, chapters: readonly BookChapter[], words: Wording = ENGLISH): BookName[] {
   const text = chapters
     .flatMap((c) => [
       c.summary,
       ...(c.tale ? [c.tale.title, ...c.tale.paragraphs] : []),
-      ...c.parts.flatMap((p) => p.lessons.flatMap((l) => [l.beat, l.say ?? '', ...l.sentences.map((s) => s.ku), ...(l.dialogue?.lines.map((d) => d.text) ?? [])])),
+      ...c.parts.flatMap((p) => p.lessons.flatMap((l) => [l.beatEn ?? l.beat, l.say ?? '', ...l.sentences.map((s) => s.ku), ...(l.dialogue?.lines.map((d) => d.text) ?? [])])),
     ])
     .join('\n');
   return (plan.names ?? [])
-    // an entry that only says what someone is called by another is not a person of its own
-    .filter((who) => (who.kind === 'person' || who.kind === 'animal') && !/^what /.test(who.en))
+    .filter(isCastEntry)
     .filter((who) => [who.name, ...(who.forms ?? [])].some((form) => new RegExp(`(^|[^\\p{L}])${form}($|[^\\p{L}])`, 'u').test(text)))
-    .map(({ name, kind, en }) => ({ name, kind, en }));
+    .map(({ name, kind, en }) => ({ name, kind, en: words.text(en) }));
 }

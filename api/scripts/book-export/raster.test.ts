@@ -1,6 +1,7 @@
 /**
  * Page pictures (raster.ts) and the press's words (capture.ts) checked against what a PDF reader finds. Both need the
- * `pdftocairo` and `pdftotext` commands and are skipped without them.
+ * `pdftocairo` and `pdftotext` commands and are skipped without them; how a reader may give back a word of Arabic
+ * script needs neither.
  */
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,7 +12,7 @@ import { loadRoadBookSources } from '../../src/books/sources.js';
 import { roadBookCast, roadBookChapters } from '../../src/books/road-book.js';
 import { PAGE } from '../../src/books/sheet.js';
 import { captureRoadBook, type Capture } from './capture.js';
-import { hasPdftocairo, missingWords, pageFile, rasterize } from './raster.js';
+import { hasPdftocairo, missingWords, pageFile, rasterize, readings, setOnPage } from './raster.js';
 
 let book: Capture;
 let dir: string;
@@ -26,6 +27,25 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
+});
+
+describe('a word a reader gives back', () => {
+  it('counts as set when its pieces were, the first ending its line on a hyphen', () => {
+    expect(setOnPage('dikeşk', 'diwaspastkeşkgedroogd', new Set(['di']))).toBe(true);
+    expect(setOnPage('keşk', 'diwaspastkeşkgedroogd', new Set(['di']))).toBe(true);
+    expect(setOnPage('dikeşk', 'diwaspastkeşkgedroogd', new Set())).toBe(false);
+    expect(setOnPage('bikimconstruire', 'bikimconstruire', new Set())).toBe(true);
+  });
+});
+
+describe('a word of Arabic script as a reader gives it back', () => {
+  it('may have each lam-alef ligature in the order it stands on paper, Arabic and Soranî alike', () => {
+    expect(readings('سالم')).toEqual(['سالم', 'سلام']);
+    expect(readings('ساڵو')).toEqual(['ساڵو', 'سڵاو']);
+    // the article is two letters, not a ligature, and both are tried: the word is found either way
+    expect(readings('الإسالم')).toEqual(['الإسالم', 'لاإسالم', 'الإسلام', 'لاإسلام']);
+    expect(readings('sêv')).toEqual(['sêv']);
+  });
 });
 
 describe.skipIf(!hasPdftocairo())('the pages as pictures', () => {

@@ -38,7 +38,7 @@ describe('the book’s own words', () => {
 
   it('prints the author’s note in the author’s own words, signed with the author’s name', () => {
     expect(AUTHOR.name).toBe('Mohamad Saleh Abdulrahman');
-    expect(AUTHOR.paragraphs[0]).toBe(`My name is ${AUTHOR.name}. I was born in Kobanê and grew up with Kurdish roots, and later built my life in the Netherlands.`);
+    expect(AUTHOR.paragraphs[0]).toBe(`My name is ${AUTHOR.name}. I was born in Kobanî and grew up with Kurdish roots, and later built my life in the Netherlands.`);
     expect(AUTHOR.paragraphs).toHaveLength(5);
     expect(AUTHOR.paragraphs.join(' ')).toContain('This book is one small contribution to keeping that heritage alive');
   });

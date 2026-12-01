@@ -9,11 +9,21 @@
  *   drawing becomes a form on first use (`art`) and is only placed after that.
  * - The same few shapes everywhere: rounded panel, speech bubble, dotted writing line.
  *
- * Headings are set in Fraunces and text in Literata, both SIL Open Font Licence, shipped by their packages.
+ * Headings are set in Fraunces and text in Literata; Arabic script, for the Arabic and Soranî editions, in Scheherazade
+ * New, a Naskh that covers Soranî and draws each letter form as a glyph of its own, so a reader's search and copying
+ * find the letters printed. All three are under the SIL Open Font Licence and shipped by their packages.
+ *
+ * An edition written right to left is printed as the mirror image of the book: every page is drawn through a mirror,
+ * with each run of text and each drawing turned back the right way round where it lands, so bars, bullets, columns and
+ * page furniture all stand on the other side. A paragraph with Arabic script in it is laid out by the Unicode
+ * bidirectional algorithm, so a Kurmanji word inside it keeps its own order, and its Arabic is shaped by the font.
  */
 import { createRequire } from 'node:module';
+import * as bidiJs from 'bidi-js';
+import type { Bidi } from 'bidi-js';
 import PDFDocument from 'pdfkit';
 import { svgToPdf } from './svg-to-pdf.js';
+import { ENGLISH, type Wording } from './wording.js';
 
 const require = createRequire(import.meta.url);
 const font = (pkg: string, file: string): string => require.resolve(`@expo-google-fonts/${pkg}/${file}`);
@@ -30,14 +40,136 @@ const FONTS = {
 } as const;
 export type FontKey = keyof typeof FONTS;
 
+/** Each face's partner for Arabic script, nearest in weight: Arabic has no italics, so the italics take the regular. */
+const naskh = (weight: string): string => font('scheherazade-new', `${weight}/ScheherazadeNew_${weight}.ttf`);
+const ARABIC_FONTS: Readonly<Record<FontKey, string>> = {
+  display: naskh('700Bold'),
+  heavy: naskh('700Bold'),
+  displayItalic: naskh('500Medium'),
+  body: naskh('400Regular'),
+  italic: naskh('400Regular'),
+  semi: naskh('600SemiBold'),
+  bold: naskh('700Bold'),
+};
+const arabicFace = (face: FontKey): string => `arabic-${face}`;
+
+/** How much larger Arabic script is set than the Latin beside it, whose letters stand taller at the same size. */
+const ARABIC_SCALE = 1.14;
+
+/** A character of Arabic script, letters and signs alike: what the Arabic faces set. */
+const ARABIC = /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/;
+/** A character of a script written right to left. */
+const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
+/** A letter or mark of no one script, and one of a script the font engine sets right to left. */
+const COMMON = /[\p{Script=Common}\p{Script=Inherited}]/u;
+const ENGINE_RTL = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
+/** A character with a direction of its own: a letter. */
+const LETTER = /\p{L}/u;
+const ARABIC_LETTER = /\p{Script=Arabic}/u;
+
+// the package is a CommonJS module whose whole export is its factory, which an ES import sees as its default
+const bidi = (bidiJs.default as unknown as () => Bidi)();
+
+/** Whether the font engine reverses a run it is given: it reads the run's script from its first character of a script, and sets that script's way. */
+function engineReverses(text: string): boolean {
+  for (const ch of text) if (!COMMON.test(ch)) return ENGINE_RTL.test(ch);
+  return false;
+}
+
+/**
+ * A run as it is handed to the writer: a right-to-left run with its brackets and quotation marks mirrored, and reversed
+ * here wherever the font engine will not reverse it (a run of figures or marks only), or would wrongly.
+ */
+export function shapedRun(text: string, rtl: boolean): string {
+  const mirrored = rtl ? [...text].map((ch) => bidi.getMirroredCharacter(ch) ?? ch).join('') : text;
+  return rtl === engineReverses(text) ? mirrored : [...mirrored].reverse().join('');
+}
+
+/** Latin script, and marks that close a quotation or a bracket straight after it (“Ez sêvê dixwim.”). */
+const LATIN = /\p{Script=Latin}/u;
+const QUOTE_CLOSED = /(\p{Script=Latin})([.!?…,]+)(?=[”»’"')\]])/gu;
+/** What a stretch set apart ends on that belongs to the sentence around it rather than to the stretch: a space, a comma, a colon, a dot or a dash between items. A hyphen is the stretch's own (a prefix, bi-). */
+const SEPARATOR = /[\s,;:،؛·–—]/;
+
+/** What the paragraph's spans are: of Latin script only (Kurmanji, a name), or of no letters at all (a mark, a space). */
+type SpanKind = 'latin' | 'neutral' | 'other';
+
+/**
+ * The bidirectional level of each character of a paragraph: right to left where it has a letter of such a script. A run
+ * of spans of Latin script (Kurmanji, a name), with nothing but spaces and marks between them, is set apart, so it keeps
+ * its own order and the marks that end its sentence, though not a comma or colon after it; `spanAt` says which span a
+ * character is of (none for a space between two spans). In running text the marks that close a quotation round Latin
+ * script are the quotation's own.
+ */
+function paragraphLevels(text: string, spanAt: (i: number) => number, kind: (span: number) => SpanKind): Uint8Array {
+  if (!RIGHT_TO_LEFT.test(text)) return bidi.getEmbeddingLevels(text, 'ltr').levels;
+  const latin = (i: number): boolean => spanAt(i) >= 0 && kind(spanAt(i)) === 'latin';
+  const joins = (i: number): boolean => latin(i) || spanAt(i) < 0 || kind(spanAt(i)) === 'neutral';
+  let isolated = '';
+  const at: number[] = [];
+  const plain = (from: number, to: number): void => {
+    for (let k = from; k < to; k++) at.push(isolated.length + k - from);
+    isolated += text.slice(from, to);
+  };
+  for (let i = 0; i < text.length; ) {
+    if (!latin(i)) {
+      plain(i, i + 1);
+      i++;
+      continue;
+    }
+    let end = i;
+    while (end < text.length && joins(end)) end++;
+    let stop = end;
+    while (stop > i && SEPARATOR.test(text[stop - 1]!)) stop--;
+    isolated += '\u2066';
+    plain(i, stop);
+    isolated += '\u2069';
+    plain(stop, end);
+    i = end;
+  }
+  const { levels } = bidi.getEmbeddingLevels(isolated, 'rtl');
+  const out = Uint8Array.from(at, (k) => levels[k]!);
+  for (const m of text.matchAll(QUOTE_CLOSED)) for (let k = 1; k <= m[2]!.length; k++) out[m.index + k] = out[m.index]!;
+  return out;
+}
+
+/**
+ * How a run of Arabic script is shaped: whole, and with the letters that carry a hamza or a madda kept as the letters
+ * they are, rather than taken apart into a bare letter and a mark, which a reader's search and copying would read as the
+ * bare letter. The font draws them the same either way.
+ */
+const SHAPED = { ccmp: false } as unknown as PDFKit.Mixins.OpenTypeFeatures[];
+
+/** Whether a text needs the bidirectional layout and the Arabic faces. */
+const isComplex = (text: string): boolean => RIGHT_TO_LEFT.test(text) || ARABIC.test(text);
+
+/** A text cut where it changes script, each piece knowing whether the Arabic face sets it; what belongs to no script goes with the piece before it. */
+function scriptPieces(text: string): Array<{ text: string; arabic: boolean }> {
+  const pieces: Array<{ text: string; arabic: boolean }> = [];
+  const first = [...text].find((ch) => ARABIC.test(ch) || LETTER.test(ch));
+  let arabic = first !== undefined && ARABIC.test(first);
+  for (const ch of text) {
+    if (ARABIC.test(ch)) arabic = true;
+    else if (LETTER.test(ch)) arabic = false;
+    const last = pieces[pieces.length - 1];
+    if (last && last.arabic === arabic) last.text += ch;
+    else pieces.push({ text: ch, arabic });
+  }
+  return pieces;
+}
+
 /** A5, in points, and the margins the text keeps: the head and the foot of a page hold its running title and its number. */
 export const PAGE = { w: 419.53, h: 595.28 } as const;
 export const MARGIN = { side: 36, top: 48, bottom: 44 } as const;
 /** The measure: how wide the text runs, where it starts, and how much of a page's height it may take. */
 export const TEXT = { x: MARGIN.side, w: PAGE.w - MARGIN.side * 2, top: MARGIN.top, room: PAGE.h - MARGIN.top - MARGIN.bottom } as const;
 
-/** The paper and the inks: a warm cream that prints, the app's deep indigo to write in and its softer grey for what is said beside the Kurdish, and the app's own violet. */
-export const INK = { paper: '#fbf6ec', ink: '#14112e', soft: '#595870', violet: '#862be2', line: '#e6dcc8', card: '#fffdf8' } as const;
+/**
+ * The paper and the inks: a warm cream that prints, the app's deep indigo to write in, its softer grey for what is said
+ * about the Kurdish, a darker grey for what the Kurdish means (read as often as the Kurdish, so it must read as easily),
+ * and the app's own violet.
+ */
+export const INK = { paper: '#fbf6ec', ink: '#14112e', soft: '#595870', meaning: '#3f3d57', violet: '#862be2', line: '#e6dcc8', card: '#fffdf8' } as const;
 
 /** A colour part of the way from `a` to `b` (0 is `a`, 1 is `b`): the hill under a sky of the same hue, a shade for the night. */
 export function blend(a: string, b: string, t: number): string {
@@ -60,11 +192,39 @@ export interface Span {
   text: string;
   font?: FontKey;
   color?: string;
+  /** a soft colour behind it, as a highlighter marks the piece of an example a note is about */
+  back?: string;
 }
 
-/** One line of a broken paragraph: its runs of one face each, where each starts, and how wide the line is. */
+/**
+ * A run of one line: text in one face, one colour and one direction. `x` is where it starts from the line's left as the
+ * line is read on paper; the runs themselves are in reading order.
+ */
+export interface Run {
+  text: string;
+  font: FontKey;
+  color: string;
+  x: number;
+  /** the colour behind it, where its span has one */
+  back?: string;
+  /** how wide it is, where the press measured it in laying the line out */
+  w?: number;
+  /** set right to left: the text is in reading order, and reversed on paper */
+  rtl?: boolean;
+  /** whether a word space comes before it in reading order */
+  spaced?: boolean;
+  /** an Arabic word that runs on into the run before or after it in another colour or face, so its letters stay joined across the change */
+  joinBefore?: boolean;
+  joinAfter?: boolean;
+}
+
+/** The zero-width joiner: what keeps Arabic letters joined across a change of colour or face. */
+const JOINER = '\u200d';
+const joined = (run: Pick<Run, 'text' | 'joinBefore' | 'joinAfter'>): string => `${run.joinBefore ? JOINER : ''}${run.text}${run.joinAfter ? JOINER : ''}`;
+
+/** One line of a broken paragraph: its runs, and how wide the line is. */
 export interface Line {
-  runs: Array<{ text: string; font: FontKey; color: string; x: number }>;
+  runs: Run[];
   width: number;
 }
 
@@ -98,12 +258,32 @@ export class Press {
   private readonly stamps = new Map<string, Stamp>();
   /** how many pages have been started */
   pages = 0;
+  /** the language the book explains the Kurdish in, and its words */
+  readonly words: Wording;
+  /** whether the book is printed as its mirror image, for a language written right to left */
+  readonly rtl: boolean;
+  /** whether what is drawn now lands mirrored: on a mirrored page, outside an upright stretch */
+  private mirrored = false;
 
-  /** `author` is who the file's details name as its author: the book's own author where the book has one, and Hevalo where not. */
-  constructor(title: string, author = 'Hevalo') {
-    this.doc = new PDFDocument({ size: [PAGE.w, PAGE.h], autoFirstPage: false, margin: 0, info: { Title: title, Author: author, Subject: 'Learning Kurmancî' } });
+  /**
+   * `author` is who the file's details name as its author: the book's own author where the book has one, and Hevalo
+   * where not. `words` is the edition's language: what the pages say about the Kurdish, and which way they read.
+   */
+  constructor(title: string, author = 'Hevalo', words: Wording = ENGLISH) {
+    this.words = words;
+    this.rtl = words.dir === 'rtl';
+    this.doc = new PDFDocument({
+      size: [PAGE.w, PAGE.h],
+      autoFirstPage: false,
+      margin: 0,
+      lang: words.lang,
+      info: { Title: title, Author: author, Subject: words.say('subject') },
+    });
     this.raw = this.doc as unknown as Raw;
     for (const [name, file] of Object.entries(FONTS)) this.doc.registerFont(name, file);
+    for (const [name, file] of Object.entries(ARABIC_FONTS)) this.doc.registerFont(arabicFace(name as FontKey), file);
+    // a reader shows the spreads of a book written right to left from the right
+    if (this.rtl) (this.raw as unknown as { _root: { data: Record<string, unknown> } })._root.data.ViewerPreferences = this.raw.ref({ Direction: 'R2L' });
     // the drawings' dotted lines are dashes of no length with round caps, which the PDF writer refuses: a hair of length draws the same dot
     const dash = this.doc.dash.bind(this.doc);
     const hair = (v: number): number => (v > 0 ? v : 0.01);
@@ -111,24 +291,56 @@ export class Press {
       dash((Array.isArray(length) ? length.map(hair) : hair(length)) as number, options)) as typeof this.doc.dash;
   }
 
-  /** A new page of paper. */
+  /** A new page of paper: seen through the mirror, in a book written right to left. */
   page(paper: string = INK.paper): void {
     this.doc.addPage();
     this.pages += 1;
     this.doc.save().rect(0, 0, PAGE.w, PAGE.h).fill(paper).restore();
+    this.mirrored = this.rtl;
+    if (this.rtl) this.doc.transform(-1, 0, 0, 1, PAGE.w, 0);
+  }
+
+  /**
+   * What `draw` draws in the box from `x`, `w` wide, drawn as it is written, not mirrored, where the mirror puts the
+   * box: a scene composed as a picture, a Kurmanji line set in pieces. On a page that is not mirrored, just drawn.
+   */
+  upright(x: number, w: number, draw: () => void): void {
+    if (!this.mirrored) {
+      draw();
+      return;
+    }
+    this.doc.save();
+    this.doc.transform(-1, 0, 0, 1, 2 * x + w, 0);
+    this.mirrored = false;
+    try {
+      draw();
+    } finally {
+      this.mirrored = true;
+      this.doc.restore();
+    }
   }
 
   // ───────────────────────────────────────────────────────────── text
 
-  /** How wide `text` is in a face at a size. */
-  measure(text: string, face: FontKey, size: number, tracking = 0): number {
+  /** How wide `text` is in a registered face at a size of one point. */
+  private unit(text: string, face: string): number {
     const key = `${face}|${text}`;
     let unit = this.widths.get(key);
     if (unit === undefined) {
-      unit = this.doc.font(face).fontSize(100).widthOfString(text) / 100;
+      // a run of a script set right to left is shaped whole, as it is set
+      unit = this.doc.font(face).fontSize(100).widthOfString(text, isComplex(text) ? { features: SHAPED } : {}) / 100;
       this.widths.set(key, unit);
     }
-    return unit * size + tracking * Math.max(0, text.length - 1);
+    return unit;
+  }
+
+  /** How wide `text` is in a face at a size: Arabic script in the face's Arabic partner, which is never spaced out. */
+  measure(text: string, face: FontKey, size: number, tracking = 0): number {
+    if (!ARABIC.test(text)) return this.unit(text, face) * size + tracking * Math.max(0, text.length - 1);
+    return scriptPieces(text).reduce(
+      (w, p) => w + (p.arabic ? this.unit(p.text, arabicFace(face)) * size * ARABIC_SCALE : this.unit(p.text, face) * size + tracking * Math.max(0, p.text.length - 1)),
+      0,
+    );
   }
 
   /**
@@ -159,12 +371,14 @@ export class Press {
       }
     }
     const spans: readonly Span[] = typeof text === 'string' ? [{ text }] : text;
-    // a word is one or more pieces with no space between them, each in its own face
+    // a word is one or more pieces with no space between them, each in its own face, and of the span it came from
     interface Piece {
       text: string;
       font: FontKey;
       color: string;
+      back?: string;
       w: number;
+      span: number;
     }
     // a word, and the space set before it when it is not the first of its line: one space of the face before it, unless the text gives a wider one
     interface Word {
@@ -173,10 +387,12 @@ export class Press {
       gap?: number;
     }
     const space = (face: FontKey): number => this.measure(' ', face, type.size) + (type.tracking ?? 0);
+    // the space after Arabic is the Arabic face's own, never spaced out
+    const spaceAfter = (piece: Piece): number => (ARABIC.test(piece.text.at(-1) ?? '') ? this.unit(' ', arabicFace(piece.font)) * type.size * ARABIC_SCALE : space(piece.font));
     const words: Word[] = [];
     let open = false;
     let wide: number | undefined;
-    for (const span of spans) {
+    for (const [index, span] of spans.entries()) {
       const face = span.font ?? type.font;
       const color = span.color ?? type.color;
       // JavaScript's \s takes in the no-break space, so the break is on any space but that one
@@ -188,7 +404,7 @@ export class Press {
           continue;
         }
         const set = part.replace(/\u00a0/g, ' ');
-        const piece = { text: set, font: face, color, w: this.measure(set, face, type.size, type.tracking) };
+        const piece: Piece = { text: set, font: face, color, ...(span.back ? { back: span.back } : {}), w: this.measure(set, face, type.size, type.tracking), span: index };
         if (open && words.length > 0) {
           const last = words[words.length - 1]!;
           last.pieces.push(piece);
@@ -200,12 +416,12 @@ export class Press {
         open = true;
       }
     }
-    const gapOf = (line: readonly Word[], i: number): number => (i === 0 ? 0 : (line[i]!.gap ?? space(line[i - 1]!.pieces.at(-1)!.font)));
+    const gapOf = (line: readonly Word[], i: number): number => (i === 0 ? 0 : (line[i]!.gap ?? spaceAfter(line[i - 1]!.pieces.at(-1)!)));
     const rows: Word[][] = [];
     let row: Word[] = [];
     let used = 0;
     for (const word of words) {
-      const gap = row.length > 0 ? (word.gap ?? space(row[row.length - 1]!.pieces.at(-1)!.font)) : 0;
+      const gap = row.length > 0 ? (word.gap ?? spaceAfter(row[row.length - 1]!.pieces.at(-1)!)) : 0;
       if (row.length > 0 && used + gap + word.w > width + 0.01) {
         rows.push(row);
         row = [];
@@ -241,8 +457,12 @@ export class Press {
         trail();
       }
     }
+    if (spans.some((span) => isComplex(span.text))) {
+      const kinds = spans.map((span): SpanKind => (RIGHT_TO_LEFT.test(span.text) ? 'other' : LATIN.test(span.text) ? 'latin' : /\p{L}/u.test(span.text) ? 'other' : 'neutral'));
+      return this.bidiLines(kept, gapOf, type, (i) => kinds[i] ?? 'other');
+    }
     return kept.map((r) => {
-      const runs: Line['runs'] = [];
+      const runs: Run[] = [];
       let x = 0;
       r.forEach((word, i) => {
         x += gapOf(r, i);
@@ -250,8 +470,8 @@ export class Press {
           const before = runs[runs.length - 1];
           // words in one face run on as one string, so the writer sets them in one go; a word after a wide space starts a run of its own, where the space ends
           const joins = k > 0 || (i > 0 && word.gap === undefined);
-          if (before && before.font === piece.font && before.color === piece.color && joins) before.text += (k === 0 ? ' ' : '') + piece.text;
-          else runs.push({ text: piece.text, font: piece.font, color: piece.color, x });
+          if (before && before.font === piece.font && before.color === piece.color && before.back === piece.back && joins) before.text += (k === 0 ? ' ' : '') + piece.text;
+          else runs.push({ text: piece.text, font: piece.font, color: piece.color, x, spaced: k === 0 && i > 0, ...(piece.back ? { back: piece.back } : {}) });
           x += piece.w;
         });
       });
@@ -259,31 +479,183 @@ export class Press {
     });
   }
 
-  /** Lines set from their top left corner; `width` and `align` place each line in a column. */
-  set(lines: readonly Line[], x: number, y: number, type: Type, align: 'left' | 'center' | 'right' = 'left', width = 0): void {
+  /**
+   * A paragraph with Arabic script in it, its lines already broken, laid out by the Unicode bidirectional algorithm over
+   * the whole paragraph: right to left where it has Arabic script, so a Kurmanji word or line inside keeps its own order.
+   * Each line's runs are of one face, colour, script and direction, in reading order, placed where they are read on
+   * paper; the spaces between words are left between runs.
+   */
+  private bidiLines(
+    rows: ReadonlyArray<ReadonlyArray<{ pieces: ReadonlyArray<{ text: string; font: FontKey; color: string; back?: string; span: number }> }>>,
+    gapOf: (row: readonly never[], i: number) => number,
+    type: Type,
+    kind: (span: number) => SpanKind,
+  ): Line[] {
+    // the paragraph as one string, a space between words and between lines, with what each character is; a space is of a span where the span runs on across it
+    type Mark = { gap: number; span: number } | { font: FontKey; color: string; back?: string; span: number };
+    let text = '';
+    const marks: Mark[] = [];
+    const lines: Array<[number, number]> = [];
+    let before = -1;
+    const space = (gap: number, next: number): void => {
+      text += ' ';
+      marks.push({ gap, span: before === next ? next : -1 });
+    };
+    rows.forEach((row, r) => {
+      if (r > 0) space(0, row[0]!.pieces[0]!.span);
+      const from = text.length;
+      row.forEach((word, i) => {
+        if (i > 0) space(gapOf(row as never[], i), word.pieces[0]!.span);
+        for (const piece of word.pieces) {
+          for (let k = 0; k < piece.text.length; k++) marks.push({ font: piece.font, color: piece.color, back: piece.back, span: piece.span });
+          text += piece.text;
+          before = piece.span;
+        }
+      });
+      lines.push([from, text.length]);
+    });
+    const levels = paragraphLevels(text, (i) => marks[i]?.span ?? -1, kind);
+    return lines.map(([from, to]) => {
+      // the line's runs in reading order: a space between words is a run of its own, of its width and no text
+      interface Piece extends Run {
+        level: number;
+        gap?: number;
+        arabic: boolean;
+      }
+      const pieces: Piece[] = [];
+      let arabic = false;
+      for (let i = from; i < to; i++) {
+        const mark = marks[i]!;
+        const ch = text[i]!;
+        const level = levels[i]!;
+        if ('gap' in mark) {
+          pieces.push({ text: '', font: type.font, color: type.color, x: 0, level, gap: mark.gap, arabic: false });
+          continue;
+        }
+        if (ARABIC.test(ch)) arabic = true;
+        else if (LETTER.test(ch)) arabic = false;
+        const last = pieces[pieces.length - 1];
+        if (last && last.gap === undefined && last.level === level && last.font === mark.font && last.color === mark.color && last.back === mark.back && last.arabic === arabic) last.text += ch;
+        else {
+          pieces.push({ text: ch, font: mark.font, color: mark.color, x: 0, level, arabic, ...(mark.back ? { back: mark.back } : {}), ...(pieces.at(-1)?.gap !== undefined ? { spaced: true } : {}) });
+        }
+      }
+      // a word in two colours or faces is one word: its letters join across the change
+      pieces.forEach((p, i) => {
+        const next = pieces[i + 1];
+        if (!next || p.gap !== undefined || next.gap !== undefined) return;
+        if (ARABIC_LETTER.test(p.text.at(-1) ?? '') && ARABIC_LETTER.test(next.text.at(0) ?? '')) {
+          p.joinAfter = true;
+          next.joinBefore = true;
+        }
+      });
+      // the order they stand in on paper: each stretch at a level or deeper turned round, from the deepest level up
+      const order = pieces.map((_, i) => i);
+      const deepest = Math.max(0, ...pieces.map((p) => p.level));
+      const shallowestOdd = Math.min(...pieces.map((p) => (p.level % 2 === 1 ? p.level : p.level + 1)));
+      for (let level = deepest; level >= shallowestOdd; level--) {
+        for (let i = 0; i < order.length; ) {
+          if (pieces[order[i]!]!.level < level) {
+            i++;
+            continue;
+          }
+          let j = i;
+          while (j < order.length && pieces[order[j]!]!.level >= level) j++;
+          order.splice(i, j - i, ...order.slice(i, j).reverse());
+          i = j;
+        }
+      }
+      let x = 0;
+      for (const i of order) {
+        const p = pieces[i]!;
+        const w = p.gap ?? this.measure(joined(p), p.font, type.size, type.tracking);
+        p.x = x;
+        p.w = w;
+        x += w;
+      }
+      const runs: Run[] = pieces
+        .filter((p) => p.gap === undefined)
+        .map((p) => ({
+          text: p.text,
+          font: p.font,
+          color: p.color,
+          x: p.x,
+          w: p.w,
+          ...(p.back ? { back: p.back } : {}),
+          ...(p.level % 2 === 1 ? { rtl: true } : {}),
+          ...(p.spaced ? { spaced: true } : {}),
+          ...(p.joinBefore ? { joinBefore: true } : {}),
+          ...(p.joinAfter ? { joinAfter: true } : {}),
+        }));
+      return { runs, width: x };
+    });
+  }
+
+  /** One run set at `x` on a baseline; on a mirrored page it lands where the mirror puts it, the right way round. */
+  private setRun(run: Run, at: number, base: number, type: Type): void {
+    const arabic = ARABIC.test(run.text);
+    const w = run.w ?? this.measure(run.text, run.font, type.size, type.tracking);
+    const doc = this.doc;
+    if (this.mirrored) {
+      doc.save();
+      doc.transform(-1, 0, 0, 1, 2 * at + w, 0);
+    }
+    doc
+      .font(arabic ? arabicFace(run.font) : run.font)
+      .fontSize(arabic ? type.size * ARABIC_SCALE : type.size)
+      .fillColor(run.color)
+      .text(run.rtl || isComplex(run.text) ? shapedRun(joined(run), run.rtl === true) : run.text, at, base, {
+        lineBreak: false,
+        baseline: 'alphabetic',
+        // Arabic letters are joined, and spacing them out would break them apart
+        characterSpacing: arabic ? 0 : (type.tracking ?? 0),
+        ...(isComplex(run.text) ? { features: SHAPED } : {}),
+      });
+    if (this.mirrored) doc.restore();
+  }
+
+  /** Lines set from their top left; on a mirrored page each line's runs are placed in the mirror of where they are read. */
+  private setLines(lines: readonly Line[], x: number, y: number, type: Type, align: 'left' | 'center' | 'right', width: number): void {
     lines.forEach((line, i) => {
       const dx = align === 'center' ? (width - line.width) / 2 : align === 'right' ? width - line.width : 0;
       const base = y + i * type.lead + baselineIn(type.lead, type.size);
-      for (const run of line.runs) {
-        this.doc
-          .font(run.font)
-          .fontSize(type.size)
-          .fillColor(run.color)
-          .text(run.text, x + dx + run.x, base, { lineBreak: false, baseline: 'alphabetic', characterSpacing: type.tracking ?? 0 });
-      }
+      const placed = line.runs.map((run) => {
+        const w = run.w ?? this.measure(run.text, run.font, type.size, type.tracking);
+        return { run, w, at: this.mirrored ? x + dx + line.width - run.x - w : x + dx + run.x };
+      });
+      // a run's own colour behind it goes down first, so it never covers a neighbour's letters; it is a box, the same either way round
+      for (const { run, w, at } of placed) if (run.back) this.box(at - 1.6, base - type.size * 0.8, w + 3.2, type.size * 1.08, 2.2, run.back);
+      for (const { run, at } of placed) this.setRun(run, at, base, type);
     });
+  }
+
+  /** Lines set from their top left corner; `width` and `align` place each line in a column. */
+  set(lines: readonly Line[], x: number, y: number, type: Type, align: 'left' | 'center' | 'right' = 'left', width = 0): void {
+    this.setLines(lines, x, y, type, align, width);
   }
 
   /** One line of text that is never broken, set from its top left; returns its width. */
   line(text: string, x: number, y: number, type: Type, align: 'left' | 'center' | 'right' = 'left', width = 0): number {
+    if (isComplex(text)) {
+      const [line] = this.wrap(text, Infinity, type);
+      if (!line) return 0;
+      this.setLines([line], x, y, type, align, width);
+      return line.width;
+    }
     const w = this.measure(text, type.font, type.size, type.tracking);
     const dx = align === 'center' ? (width - w) / 2 : align === 'right' ? width - w : 0;
-    this.doc
-      .font(type.font)
-      .fontSize(type.size)
-      .fillColor(type.color)
-      .text(text, x + dx, y + baselineIn(type.lead, type.size), { lineBreak: false, baseline: 'alphabetic', characterSpacing: type.tracking ?? 0 });
+    this.setRun({ text, font: type.font, color: type.color, x: 0, w }, x + dx, y + baselineIn(type.lead, type.size), type);
     return w;
+  }
+
+  /**
+   * The type a one-line text is set in to fit `width`: the type itself where it fits, else a smaller size of it, down to
+   * `least` of its size, the lines keeping their place.
+   */
+  fit(text: string, width: number, type: Type, least = 0.78): Type {
+    let size = type.size;
+    while (size > type.size * least && this.measure(text, type.font, size, type.tracking) > width) size -= 0.1;
+    return size === type.size ? type : { ...type, size };
   }
 
   /** A paragraph, measured: its lines and the height they take; `balance` evens its lines out, as `wrap` does. */
@@ -337,7 +709,8 @@ export class Press {
     const doc = this.doc;
     doc.save();
     if (options.turn) doc.rotate(options.turn, { origin: [x + w / 2, y + h / 2] });
-    if (options.flip) doc.transform(-1, 0, 0, 1, 2 * x + w, 0);
+    // on a mirrored page a drawing is turned back the right way round where it lands
+    if ((options.flip ?? false) !== this.mirrored) doc.transform(-1, 0, 0, 1, 2 * x + w, 0);
     // the form is written bottom-up in its own box: turned over again to stand on the page
     doc.transform(k, 0, 0, -k, x, y + h);
     (this.raw.page as { xobjects: Record<string, unknown> }).xobjects[stamp.name] = stamp.ref;

@@ -19,8 +19,8 @@ async function read(numbers: number[]) {
   const sources = await loadRoadBookSources();
   const chosen = roadBookChapters(sources.plan, sources.docs, sources.stories, numbers);
   const people = roadBookCast(sources.plan, chosen);
-  const book = await captureRoadBook({ chapters: chosen, people });
-  const pages = bookText(book.runs, book.pages, lexiconOf(chosen, people));
+  const book = await captureRoadBook({ chapters: chosen, people, extras: sources.extras });
+  const pages = bookText(book.runs, book.pages, lexiconOf(chosen, people, undefined, sources.extras));
   return { chosen, book, pages };
 }
 

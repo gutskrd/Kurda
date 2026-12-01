@@ -1,24 +1,31 @@
 /**
  * The words of each page of the Hevalo book as a reader takes them in, for screen readers, search and the book's text
- * view on the web: headings, labels, speakers and lines, each piece marked Kurmanji or English. The press's runs
- * (capture.ts) arrive in reading order and are put together in steps:
+ * view on the web: headings, labels, speakers and lines, each piece marked Kurmanji or the edition's language. The
+ * press's runs (capture.ts) arrive in reading order and are put together in steps:
  *
  *  1. The running head and the page number go; a line a full page runs down beside the number stays.
- *  2. Runs on one baseline make a line, with a space where a run starts more than 0.15 em past the one before it,
- *     which a change of face otherwise loses.
+ *  2. Runs on one baseline make a line, with a space where the press put a word space before a run, or else where a
+ *     run starts more than 0.15 em past the one before it, which a change of face otherwise loses.
  *  3. One `set` call is one paragraph, and so are lines set one by one in the same type, lined up alike, a lead apart.
  *  4. Small spaced capitals are labels, read in sentence case; a label just left of a Kurmanji line is its speaker.
  *  5. Each piece's language comes from what the chapters say, else the book's type, else which language its words
  *     are found in, else the face, else letters only Kurmanji has; a word is never split between languages.
  *  6. What stands side by side on one baseline is one row, read left to right; number badges are left out, since they
  *     say nothing the words do not.
+ *
+ * Within this file "en" is the language the book explains the Kurmanji in; `bookText` names it as the edition's own. In
+ * a book written right to left every place is the one the press was given, before the page's mirror, so reading order is
+ * still left to right here.
  */
 import { MARGIN, PAGE, TEXT, type FontKey } from '../../src/books/sheet.js';
-import type { BookChapter, BookName } from '../../src/books/road-book.js';
+import { NO_EXTRAS, type BookChapter, type BookExtras, type BookName } from '../../src/books/road-book.js';
 import { AUTHOR, FRIENDS, LETTER } from '../../src/books/prose.js';
+import { BOOK_STRINGS, ENGLISH, markedText, type BookStringName, type Wording } from '../../src/books/wording.js';
+import type { LessonLang } from '@kurda/shared';
 import type { TextRun } from './capture.js';
 
-export type Lang = 'ku' | 'en';
+/** Kurmanji, or the language the edition explains it in. */
+export type Lang = 'ku' | LessonLang;
 
 export interface TextSpan {
   lang: Lang;
@@ -44,6 +51,8 @@ export interface Lexicon {
   enWords: Set<string>;
   /** words the book always capitalises, even inside a sentence: names, and the names of languages */
   proper: Set<string>;
+  /** the language the edition explains the Kurmanji in */
+  lang: LessonLang;
 }
 
 /** Text compared as a reader sees it: one kind of space, and composed letters. */
@@ -51,8 +60,11 @@ const clean = (text: string): string => text.normalize('NFC').replace(/\s+/g, ' 
 
 const wordsOf = (text: string): string[] => clean(text).toLocaleLowerCase('ku').match(/\p{L}+/gu) ?? [];
 
-/** Everything the chapters say in Kurmanji and in English, the people of the road, and the book's own English prose. */
-export function lexiconOf(chapters: readonly BookChapter[], people: readonly BookName[] = []): Lexicon {
+/**
+ * Everything the chapters say in Kurmanji and in the edition's language (`words`), the people of the road, the book's
+ * own prose and words, and the reference page's lists.
+ */
+export function lexiconOf(chapters: readonly BookChapter[], people: readonly BookName[] = [], words: Wording = ENGLISH, extras: BookExtras = NO_EXTRAS): Lexicon {
   const ku: string[] = [];
   const en: string[] = [];
   const add = (list: string[], ...texts: Array<string | null | undefined>): void => {
@@ -104,10 +116,18 @@ export function lexiconOf(chapters: readonly BookChapter[], people: readonly Boo
     }
     for (const g of pr.gaps) add(ku, g.text, g.answer);
     for (const r of pr.replies) add(ku, r.say, r.answer);
-    add(ku, ...pr.pictures.map((p) => p.ku), ...pr.alone);
+    add(ku, ...pr.pictures.map((p) => p.ku), ...pr.alone.map((l) => l.ku));
+    add(en, ...pr.alone.map((l) => l.en));
   }
+  for (const w of [...extras.months, ...extras.littleWords]) {
+    add(ku, w.ku);
+    add(en, words.meaning(w.ku, w.en));
+  }
+  add(ku, ...extras.numbers.map((x) => x.ku));
   for (const p of people) add(en, p.en);
-  add(en, ...LETTER.map((spans) => spans.map((s) => s.text).join('')), ...Object.values(FRIENDS), ...AUTHOR.paragraphs);
+  add(en, ...LETTER.map((spans) => words.text(markedText(spans)).replaceAll('**', '')), ...Object.values(FRIENDS).map(words.text), ...AUTHOR.paragraphs.map(words.text));
+  // in another language the book's own words are known too, since its labels share no words with the English ones
+  if (words.lang !== 'en') for (const name of Object.keys(BOOK_STRINGS) as BookStringName[]) add(en, words.say(name).replaceAll('**', ''), words.caps(name).replaceAll('**', ''));
 
     // A word belongs to a language the book says it in three times as often as the other, since the English glosses
     // quote Kurmanji words ("tu … dixwî: you eat").
@@ -131,7 +151,7 @@ export function lexiconOf(chapters: readonly BookChapter[], people: readonly Boo
     });
   }
   const proper = new Set([...capital].filter(([, always]) => always).map(([word]) => word));
-  return { ku: new Set(ku), en: new Set(en), kuWords, enWords, proper };
+  return { ku: new Set(ku), en: new Set(en), kuWords, enWords, proper, lang: words.lang };
 }
 
 /** The faces headings are set in; the italic sets subtitles and signatures, which are not headings. */
@@ -169,7 +189,8 @@ function piecesOf(runs: readonly TextRun[], startsBefore: string): Piece[] {
   lines.forEach((line, i) => {
     line.forEach((run, k) => {
       const prev = line[k - 1];
-      const before = k > 0 ? (run.x - (prev!.x + prev!.width) > 0.15 * run.size ? ' ' : '') : i > 0 ? ' ' : startsBefore;
+      const spaced = run.spaced ?? run.x - (prev?.x ?? 0) - (prev?.width ?? 0) > 0.15 * run.size;
+      const before = k > 0 ? (spaced ? ' ' : '') : i > 0 ? ' ' : startsBefore;
       pieces.push({ run, text: run.text, before });
     });
   });
@@ -203,13 +224,13 @@ function runsOn(prev: Paragraph, next: TextRun): boolean {
 /** Small spaced capitals: what the book names a part of the page with. */
 const isCapitals = (text: string): boolean => /\p{L}/u.test(text) && text === text.toLocaleUpperCase('ku');
 
-/** "PART 1 OF 4" as "Part 1 of 4"; "HAMO’S STORY" as "Hamo’s story", "INTO KURDISH" as "Into Kurdish": names keep their capital. */
-export function sentenceCase(text: string, proper: ReadonlySet<string> = new Set()): string {
+/** "PART 1 OF 4" as "Part 1 of 4"; "HAMO’S STORY" as "Hamo’s story", "INTO KURDISH" as "Into Kurdish": names keep their capital. A label is cased as `locale` writes it (Turkish İ is i). */
+export function sentenceCase(text: string, proper: ReadonlySet<string> = new Set(), locale = 'ku'): string {
   const lower = text
-    .toLocaleLowerCase('ku')
-    .replace(/\p{L}+/gu, (word) => (proper.has(word) ? word.charAt(0).toLocaleUpperCase('ku') + word.slice(1) : word));
+    .toLocaleLowerCase(locale)
+    .replace(/\p{L}+/gu, (word) => (proper.has(word) ? word.charAt(0).toLocaleUpperCase(locale) + word.slice(1) : word));
   const at = lower.search(/\p{L}/u);
-  return at < 0 ? lower : lower.slice(0, at) + lower.charAt(at).toLocaleUpperCase('ku') + lower.slice(at + 1);
+  return at < 0 ? lower : lower.slice(0, at) + lower.charAt(at).toLocaleUpperCase(locale) + lower.slice(at + 1);
 }
 
 /** The language of a piece of text in a face, by the steps in the header. */
@@ -217,6 +238,8 @@ export function languageOf(text: string, run: Pick<TextRun, 'font' | 'typeKey' |
   const said = clean(text);
   if (lexicon.ku.has(said) && !lexicon.en.has(said)) return 'ku';
   if (lexicon.en.has(said) && !lexicon.ku.has(said)) return 'en';
+  // the Kurmanji is written in Latin letters: Arabic script is the edition's
+  if (/\p{Script=Arabic}/u.test(said)) return 'en';
   if (run.typeKey === 'kurdish' || run.typeKey === 'word' || run.typeKey === 'tale') return 'ku';
     // The book's prose and captions are English, whatever Kurmanji they quote (marked by sentence below).
   if (run.typeKey === 'body' || run.typeKey === 'caption') return 'en';
@@ -274,7 +297,7 @@ function spansOf(paragraph: Paragraph, lexicon: Lexicon, recase: boolean): TextS
   }
   return spans
     .map((s, i) => ({ lang: s.lang, text: (i === 0 ? s.text.trimStart() : s.text).replace(/\s+/g, ' ') }))
-    .map((s, i, list) => ({ ...s, text: recase && i === 0 ? sentenceCase(s.text, lexicon.proper) : i === list.length - 1 ? s.text.trimEnd() : s.text }))
+    .map((s, i, list) => ({ ...s, text: recase && i === 0 ? sentenceCase(s.text, lexicon.proper, s.lang === 'en' && lexicon.lang !== 'en' ? lexicon.lang : 'ku') : i === list.length - 1 ? s.text.trimEnd() : s.text }))
     .filter((s) => s.text.trim() !== '');
 }
 
@@ -501,7 +524,9 @@ export function pageBlocks(all: readonly TextRun[], page: number, lexicon: Lexic
 
 /** Every page of the book, as blocks. */
 export function bookText(runs: readonly TextRun[], pageCount: number, lexicon: Lexicon): PageText[] {
-  return Array.from({ length: pageCount }, (_, i) => ({ n: i + 1, blocks: pageBlocks(runs, i + 1, lexicon) }));
+  const named = (blocks: TextBlock[]): TextBlock[] =>
+    lexicon.lang === 'en' ? blocks : blocks.map((b) => ({ ...b, spans: b.spans.map((s) => (s.lang === 'en' ? { ...s, lang: lexicon.lang } : s)) }));
+  return Array.from({ length: pageCount }, (_, i) => ({ n: i + 1, blocks: named(pageBlocks(runs, i + 1, lexicon)) }));
 }
 
 /** A block's text, its languages run together. */

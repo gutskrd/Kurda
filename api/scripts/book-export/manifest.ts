@@ -10,7 +10,7 @@ import type { BookChapter } from '../../src/books/road-book.js';
 import { blockText, type PageText } from './blocks.js';
 import type { TextRun } from './capture.js';
 
-export const SECTION_KEYS = ['cover', 'letter', 'contents', 'passport', 'alphabet', 'people', 'answers', 'words', 'author', 'farewell'] as const;
+export const SECTION_KEYS = ['cover', 'letter', 'contents', 'passport', 'alphabet', 'people', 'answers', 'reference', 'words', 'author', 'farewell'] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
 export interface Section {
@@ -57,13 +57,17 @@ const firstHeading = (page: PageText | undefined): string | undefined => {
 export function placesOf(runs: readonly TextRun[], text: readonly PageText[], chapters: readonly BookChapter[]): Places {
   const pageCount = text.length;
   const numbers = contentsNumbers(runs);
-  const expected = 3 + chapters.length + 3;
-  if (numbers.length !== expected) {
-    throw new Error(`the contents page (page ${CONTENTS_PAGE}) gives ${numbers.length} page numbers; the book has ${expected} entries`);
+  // after the chapters: the answers, the reference page where the book has one, the word list and the author
+  const back = numbers.length - 3 - chapters.length;
+  if (back !== 3 && back !== 4) {
+    throw new Error(`the contents page (page ${CONTENTS_PAGE}) gives ${numbers.length} page numbers; the book has ${3 + chapters.length + 4} entries, or one fewer`);
   }
   const [passport, alphabet, people] = numbers as [number, number, number];
   const openers = numbers.slice(3, 3 + chapters.length);
-  const [answers, words, author] = numbers.slice(3 + chapters.length) as [number, number, number];
+  const after = numbers.slice(3 + chapters.length);
+  const answers = after[0]!;
+  const reference = back === 4 ? after[1] : undefined;
+  const [words, author] = after.slice(-2) as [number, number];
 
   chapters.forEach((c, i) => {
     const page = openers[i]!;
@@ -87,8 +91,10 @@ export function placesOf(runs: readonly TextRun[], text: readonly PageText[], ch
     return { number: c.number, cefr: c.cefr, titleKu: c.titleKu, titleEn: c.titleEn, start, end, parts };
   });
 
-  // the word list may begin on the answers' last page, below them: that page is then both's
+  // what follows the answers may begin on their last page, below them, and the word list on the reference page's: that
+  // page is then both's
   const firstChapter = openers[0] ?? answers;
+  const next = reference ?? words;
   const sections: Section[] = [
     { key: 'cover', start: 1, end: 1 },
     { key: 'letter', start: 2, end: 2 },
@@ -96,7 +102,8 @@ export function placesOf(runs: readonly TextRun[], text: readonly PageText[], ch
     { key: 'passport', start: passport, end: alphabet - 1 },
     { key: 'alphabet', start: alphabet, end: people - 1 },
     { key: 'people', start: people, end: firstChapter - 1 },
-    { key: 'answers', start: answers, end: Math.max(answers, words - 1) },
+    { key: 'answers', start: answers, end: Math.max(answers, next - 1) },
+    ...(reference === undefined ? [] : [{ key: 'reference' as const, start: reference, end: Math.max(reference, words - 1) }]),
     { key: 'words', start: words, end: author - 1 },
     { key: 'author', start: author, end: pageCount - 1 },
     { key: 'farewell', start: pageCount, end: pageCount },

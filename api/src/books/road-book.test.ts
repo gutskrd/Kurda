@@ -10,7 +10,7 @@ import { renderRoadBook } from './pdf.js';
 import { T } from './page.js';
 import { PANEL, tellBeat } from './pictures.js';
 import { Press, TEXT } from './sheet.js';
-import { BOOK_BEATS_FILE, loadRoadBookSources } from './sources.js';
+import { BOOK_BEATS_FILE, BOOK_LINES_FILE, loadRoadBookSources } from './sources.js';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const pagesOf = (pdf: Buffer): number => pdf.toString('latin1').match(/\/Type \/Page\b/g)?.length ?? 0;
@@ -22,7 +22,7 @@ const COURSE = [...readdirSync(ROAD).filter((name) => name === 'plan.json' || /^
   .join('\n');
 
 /** The lines beside a lesson's drawing, and the most a lesson strip tells of a beat before it starts cutting it shorter (chapter.ts). */
-const BEAT_LINES = 3;
+const BEAT_LINES = 4;
 const STRIP_TELLS = 240;
 
 /** Every Kurdish line an outline would have the book print, with where it is from. */
@@ -43,7 +43,7 @@ function kurdishOf(chapters: readonly BookChapter[]): Array<[string, string]> {
     }
     for (const text of c.tale ? [c.tale.title, ...c.tale.paragraphs, ...c.tale.questions.flatMap((q) => [q.prompt, ...q.options]), ...c.tale.glossary.map((g) => g.term)] : []) out.push([`${c.number} tale`, text]);
     const pr = c.practice;
-    for (const text of [...pr.match.map((m) => m.ku), ...pr.gaps.flatMap((g) => [g.text, g.answer]), ...pr.replies.flatMap((r) => [r.say, r.answer]), ...pr.toKurdish.map((t) => t.ku), ...pr.pictures.map((x) => x.ku), ...pr.alone]) {
+    for (const text of [...pr.match.map((m) => m.ku), ...pr.gaps.flatMap((g) => [g.text, g.answer]), ...pr.replies.flatMap((r) => [r.say, r.answer]), ...pr.toKurdish.map((t) => t.ku), ...pr.pictures.map((x) => x.ku), ...pr.alone.map((l) => l.ku)]) {
       out.push([`${c.number} practice`, text]);
     }
   }
@@ -116,8 +116,10 @@ describe('the Hevalo book', () => {
       // a lesson works on a few lines: at most two to read, and most new lessons have two
       expect(lessons.filter((l) => !l.dialogue).every((l) => l.sentences.length <= 2)).toBe(true);
       expect(lessons.filter((l) => !l.dialogue && l.focus !== 'review' && l.sentences.length < 2).length, `chapter ${c.number}`).toBeLessThanOrEqual(3);
-      // each line is printed once in its chapter: never read aloud twice, nor read aloud as well as said in a conversation
-      const read = lessons.flatMap((l) => l.sentences.map((x) => x.ku));
+      // each line the book chooses is printed once in its chapter: never read aloud twice, nor read aloud as well as said in a
+      // conversation; a review step's lines picked by hand go back over the part on purpose
+      const picks = JSON.parse(readFileSync(BOOK_LINES_FILE, 'utf8')) as Record<string, unknown>;
+      const read = lessons.filter((l) => !Object.hasOwn(picks, l.key)).flatMap((l) => l.sentences.map((x) => x.ku));
       expect(new Set(read).size, `chapter ${c.number}`).toBe(read.length);
       const said = new Set(lessons.flatMap((l) => l.dialogue?.lines.map((x) => x.text) ?? []));
       expect(read.filter((ku) => said.has(ku)), `chapter ${c.number}`).toEqual([]);
@@ -129,8 +131,12 @@ describe('the Hevalo book', () => {
       if (c.gag) expect(c.gag.ku).toContain('Hevalo');
     }
     expect(chapters.filter((c) => c.gag).length).toBeGreaterThanOrEqual(8);
-    // every chapter sets six gaps and four lines to put into Kurdish
+    // every chapter sets six gaps and four lines to put into Kurdish; each word in a gap task's box goes in one line only
     expect(chapters.map((c) => c.practice.gaps.length)).toEqual([6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]);
+    for (const c of chapters) expect(new Set(c.practice.gaps.map((g) => g.answer.toLocaleLowerCase('ku'))).size, `chapter ${c.number}`).toBe(6);
+    // the hint under a gap is what the whole line means, not the missing word's meaning, which gives it away
+    expect(chapters[2]!.practice.gaps.find((g) => g.answer === 'maseyê')?.cue).toBe('The bread and tea are here, on the table.');
+    expect(chapters.flatMap((c) => c.practice.gaps).filter((g) => !/[.!?]$/u.test(g.cue ?? '')).map((g) => `${g.text} (${g.cue})`)).toEqual([]);
     expect(chapters.map((c) => c.practice.toKurdish.length)).toEqual([4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
     // "pick the picture": the pictures to name, in the chapters that have enough of them
     expect(chapters[0]!.practice.pictures.map((p) => [p.picture, p.ku])).toEqual([['apple', 'sêv'], ['tea', 'çay'], ['water', 'av'], ['bread', 'nan'], ['milk', 'şîr'], ['house', 'mal']]);
@@ -140,14 +146,16 @@ describe('the Hevalo book', () => {
         ...c.practice.gaps.map((g) => g.text.replace('___', g.answer)),
         ...c.practice.replies.flatMap((r) => [r.say, r.answer]),
         ...c.practice.toKurdish.map((t) => t.ku),
-        ...c.practice.alone,
+        ...c.practice.alone.map((l) => l.ku),
       ];
       expect(new Set(lines).size, `chapter ${c.number}`).toBe(lines.length);
     }
     // a line read alone, without its English, is never one an earlier chapter printed with it
     const seen = new Set<string>();
     for (const c of chapters) {
-      expect(c.practice.alone.filter((l) => seen.has(l)), `chapter ${c.number}`).toEqual([]);
+      expect(c.practice.alone.filter((l) => seen.has(l.ku)), `chapter ${c.number}`).toEqual([]);
+      // and its meaning waits at the back
+      for (const l of c.practice.alone) expect(l.en, l.ku).not.toBe('');
       for (const l of c.parts.flatMap((p) => p.lessons.flatMap((x) => [...x.sentences.map((s) => s.ku), ...(x.dialogue?.lines.map((d) => d.text) ?? [])]))) seen.add(l);
     }
   });
@@ -157,7 +165,9 @@ describe('the Hevalo book', () => {
     const strangers = kurdishOf(roadBookChapters(plan, docs, stories, ALL)).filter(([, text]) => !COURSE.includes(text));
     expect(strangers).toEqual([]);
     // and the few Kurdish words the pages themselves are set with are the road's own: its name, its greeting, its two places, and the lines looked up for the first and last pages
-    for (const own of ['Rêya Kurmancî', 'Silav!', 'Sêvan', 'Kobanî', 'Bi xêr hatî!', 'Rêya te vekirî be!', 'Bi xêr biçî!', 'sêv']) expect(COURSE, own).toContain(own);
+    for (const own of ['Rêya Kurmancî', 'Silav!', 'Sêvan', 'Kobanî', 'Bi xêr hatî!', 'Rêya te vekirî be!', 'Bi xêr biçî!', 'sêv', 'Tu hatî, tu kurdî fêr bûyî, tu yê vegerî, û tu yê dîsa bêyî!']) {
+      expect(COURSE, own).toContain(own);
+    }
   });
 
   it('tells every lesson’s scene in the book’s own words, whole, in the lines beside its drawing', async () => {
@@ -181,6 +191,35 @@ describe('the Hevalo book', () => {
       expect(press.para(l.beat, width, T.caption).lines.length, l.key).toBeLessThanOrEqual(BEAT_LINES);
       expect(tellBeat(l.beat, STRIP_TELLS), l.key).toBe(l.beat);
     }
+  });
+
+  it('prints a review step’s hand-picked lines as they are, each a sentence of its own lesson with its meaning', async () => {
+    const { plan, docs, stories } = await loadRoadBookSources();
+    const picks = JSON.parse(readFileSync(BOOK_LINES_FILE, 'utf8')) as Record<string, { say: string; read: string[] }>;
+    expect(Object.keys(picks).length).toBeGreaterThan(40);
+    const lessons = roadBookChapters(plan, docs, stories, ALL).flatMap((c) => c.parts.flatMap((p) => p.lessons));
+    /** Every text of a lesson's exercises, however deep in an item it is. */
+    const textsOf = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(textsOf) : v && typeof v === 'object' ? Object.values(v).flatMap(textsOf) : []);
+    const words = (t: string): number => t.trim().split(/\s+/).length;
+    for (const [key, pick] of Object.entries(picks)) {
+      const files = docs.get(Number(key.slice(1, 3)))!.units[0]!.skills.flatMap((s) => s.lessons);
+      const own = new Set(textsOf(files.find((l) => l.key === key)?.exercises));
+      const lesson = lessons.find((l) => l.key === key);
+      expect(lesson, key).toBeDefined();
+      expect(pick.read.length, key).toBeLessThanOrEqual(2);
+      for (const line of [pick.say, ...pick.read]) {
+        expect(own.has(line), `${key}: ${line}`).toBe(true);
+        expect(words(line), `${key}: ${line}`).toBeGreaterThan(1);
+      }
+      expect(pick.read, key).not.toContain(pick.say);
+      // printed as picked, with the course's meaning of each, and nothing put in their place
+      expect(lesson!.say, key).toBe(pick.say);
+      expect(lesson!.sayEn, key).toBeTruthy();
+      expect(lesson!.sentences.map((s) => s.ku), key).toEqual(pick.read);
+      for (const s of lesson!.sentences) expect(s.en, `${key}: ${s.ku}`).toBeTruthy();
+    }
+    // and where the book picks a lesson's lines itself, it never reads a word on its own as a sentence
+    for (const l of lessons) for (const s of l.sentences) expect(words(s.ku), `${l.key}: ${s.ku}`).toBeGreaterThan(1);
   });
 
   it('quotes no Kurdish in its tellings that the course does not have', () => {
@@ -337,15 +376,15 @@ describe('the Hevalo book', () => {
     expect(pdf.toString('latin1')).toMatch(/\/Title \d+ 0 R/);
   }, 30_000);
 
-  it('prints the whole road far shorter than the 239 pages it used to take, small enough to send and quick to make', async () => {
+  it('prints the whole road in under 250 pages, small enough to send and quick to make', async () => {
     const { plan, docs, stories } = await loadRoadBookSources();
     const chapters = roadBookChapters(plan, docs, stories, ALL);
     const started = performance.now();
     const pdf = await renderRoadBook({ chapters, people: roadBookCast(plan, chapters) });
     const took = performance.now() - started;
     expect(pagesOf(pdf)).toBeGreaterThan(150);
-    // each scene told whole beside its drawing, each chapter's practice opening a page of its own and the tips' cards cost a few pages; well under the old 239 still
-    expect(pagesOf(pdf)).toBeLessThan(220);
+    // type large enough for a child to read at arm's length costs some thirty pages over the smaller type's 213
+    expect(pagesOf(pdf)).toBeLessThan(250);
     expect(pdf.length).toBeLessThan(8_000_000);
     // a few seconds on a server; the limit is loose because test machines are not
     expect(took).toBeLessThan(30_000);
