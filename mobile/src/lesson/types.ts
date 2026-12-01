@@ -1,5 +1,5 @@
 /** Lesson-player contract, mirroring the server payloads. */
-import type { DeliveredExercise, GradeResult, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
+import type { DeliveredExercise, GradeResult, LessonLang, QuestStep, RecentDay, RecordedAnswer, Verdict } from '@kurda/shared';
 
 export type { ExerciseType, MatchPair, SelfRating, Verdict } from '@kurda/shared';
 
@@ -13,8 +13,10 @@ export interface SessionView {
   completed: boolean;
   exercises: Exercise[];
   answered: Record<string, RecordedAnswer>;
-  /** Markdown grammar note for this lesson's skill, if any. */
+  /** Markdown grammar note for this lesson's skill, if any, in `lessonLang`. */
   grammarMd?: string | null;
+  /** The language the lesson explains itself in; absent on a practice session and from an older server. */
+  lessonLang?: LessonLang;
   /** The course's variety of Kurdish; absent on a practice session. */
   dialect?: string | null;
 }

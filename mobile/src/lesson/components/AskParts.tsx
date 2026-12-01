@@ -13,6 +13,7 @@ import { display } from '../../theme/fonts';
 import { pressedDim } from '../../theme/motion';
 import { fontScaleCap, radii, spacing, typography } from '../../theme/tokens';
 import { lineIsEnglish } from '../asks';
+import { meaningText } from '../meaningText';
 import type { Exercise } from '../types';
 import type { AudioControls } from '../useAudio';
 import { useAutoplayOnce } from '../useAutoplay';
@@ -35,8 +36,8 @@ const SPEAKER = 32;
 /** A picture item's word alone in the bubble, large since it is the whole question. */
 const PICTURE_WORD = display(32);
 
-/** An English line to put into Kurdish: the reading face, a step under the Kurdish line's size. */
-const ENGLISH: TextStyle = { fontSize: typography.sizes.text, lineHeight: 25, fontWeight: typography.weights.semibold, writingDirection: 'ltr' };
+/** A line to put into Kurdish, in the lesson language: the reading face, a step under the Kurdish line's size. */
+const ENGLISH: TextStyle = { fontSize: typography.sizes.text, lineHeight: 25, fontWeight: typography.weights.semibold };
 
 /** A gap's state: waiting, holding the chosen or typed word, or graded. */
 export type GapState = 'empty' | 'filled' | 'right' | 'wrong';
@@ -65,6 +66,7 @@ export function AskScene({
   const { t } = useI18n();
   const dir = useDirection();
   const english = lineIsEnglish(exercise.ask);
+  const meaning = meaningText(exercise.meaningLang);
   const playable = !english && model.supported && !model.error;
   const voice = english ? null : knownVoice(exercise.modelAudioVoice);
   // Lit while playing slowly, so the tap is seen to work.
@@ -91,7 +93,7 @@ export function AskScene({
   const below =
     exercise.cue || cuePicture || playable ? (
       <View style={[styles.below, { flexDirection: dir.row }]}>
-        {cuePicture ? <CuePicture id={cuePicture} label={exercise.cue} /> : exercise.cue ? <CuePill cue={exercise.cue} /> : <View />}
+        {cuePicture ? <CuePicture id={cuePicture} label={exercise.cue} /> : exercise.cue ? <CuePill cue={exercise.cue} style={meaning.style} lang={meaning.lang} /> : <View />}
         {playable ? <SlowButton onPress={saySlowly} lit={slow && playing} /> : null}
       </View>
     ) : undefined;
@@ -112,9 +114,9 @@ export function AskScene({
         ) : null}
         <View style={styles.grow}>
           {english ? (
-            // An English line to put into Kurdish: its words with Kurdish to them open, the rest are plain.
+            // A line to put into Kurdish, in the lesson language: its words with Kurdish to them open, the rest are plain.
             <View testID="ask-line">
-              <PromptWords prompt={line} tokens={exercise.promptTokens} everyWord={false} style={[ENGLISH, dir.rtl && styles.englishOnRtl, { color: colors.textPrimary }]} />
+              <PromptWords prompt={line} tokens={exercise.promptTokens} everyWord={false} style={[ENGLISH, meaning.style, { color: colors.textPrimary }]} />
             </View>
           ) : (
             <View testID="ask-line">
@@ -122,6 +124,7 @@ export function AskScene({
                 prompt={line}
                 tokens={exercise.promptTokens}
                 newWords={exercise.newWords}
+                meaningLang={exercise.meaningLang}
                 gap={gap ? <GapSlot word={gap.word} state={gap.state} style={face} /> : undefined}
                 style={face}
               />
@@ -156,12 +159,12 @@ export function SlowButton({ onPress, disabled = false, lit = false }: { onPress
   );
 }
 
-/** A few words of context for the line ("to two people"), quiet under the bubble. */
-function CuePill({ cue }: { cue: string }): React.JSX.Element {
+/** A few words of context for the line ("to two people"), quiet under the bubble, in the lesson language. */
+function CuePill({ cue, style, lang }: { cue: string; style: TextStyle; lang: string }): React.JSX.Element {
   const valley = useValley();
   return (
     <View style={[styles.cue, { backgroundColor: valley.track }]} testID="ask-cue">
-      <Text style={[styles.cueText, { color: valley.muted }]} numberOfLines={2}>
+      <Text style={[styles.cueText, style, { color: valley.muted }]} numberOfLines={2} accessibilityLanguage={lang}>
         {cue}
       </Text>
     </View>
@@ -252,7 +255,6 @@ const styles = StyleSheet.create({
   play: { marginTop: 1 },
   grow: { flexShrink: 1, flexGrow: 1 },
   pressed: { opacity: pressedDim },
-  englishOnRtl: { textAlign: 'left' },
   below: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingTop: spacing.xs },
   slow: {
     height: SLOW,

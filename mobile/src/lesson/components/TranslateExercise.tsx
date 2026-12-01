@@ -45,6 +45,8 @@ export function TranslateExercise({ exercise, text, onChangeText, disabled, dial
   // Only an `ask` item plays its recording before the answer; others keep their old screen.
   const model = useAudio(exercise.ask ? exercise.modelAudioUrl : undefined);
   const headline = askHeadline(exercise, { dialect });
+  // a to-English item is answered in the lesson language, whichever it is
+  const inMeaning = exercise.ask === 'to-english';
   const reaction = verdict === 'right' ? 'cheer' : verdict === 'wrong' ? 'hmm' : null;
 
   // Back on the tiles, the answer is what they say again.
@@ -84,7 +86,8 @@ export function TranslateExercise({ exercise, text, onChangeText, disabled, dial
           dialect={dialect}
           disabled={disabled}
           verdict={verdict}
-          placeholder={t('lesson.translate.placeholder')}
+          placeholder={inMeaning ? t('lesson.translate.placeholderMeaning') : t('lesson.translate.placeholder')}
+          meaningLang={inMeaning ? (exercise.meaningLang ?? 'en') : undefined}
           placeholderTextColor={colors.textSecondary}
           style={[styles.input, disabled && styles.dim]}
           accessibilityLabel={t('lesson.translate.answerLabel')}

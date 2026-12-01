@@ -32,6 +32,7 @@ import { AboutPage, AccountPage, DisplayPage, HelpPage, PrivacyPage, SafetyPage 
 import { SettingsChoice, SettingsNote, SettingsPage, SettingsRow, SettingsSection, SettingsSwitch } from './list';
 import { StoragePage } from './StoragePage';
 import { GiftLimitPage } from '../gifts/GiftLimitPage';
+import { LessonLanguageList } from '../lesson/LessonLanguage';
 
 /**
  * The pages behind Settings: one per category on the home, the parental pages behind those, and the choices with
@@ -57,6 +58,7 @@ export const SETTINGS_PAGES = [
   'about',
   'birthMonth',
   'language',
+  'lessonLanguage',
   'theme',
   'sounds',
   'keyboard',
@@ -101,6 +103,7 @@ const PAGES: Record<Exclude<SettingsPageKey, 'parentalConnect' | 'parentalCode' 
   about: { title: 'settings.cat.about', Body: AboutPage },
   birthMonth: { title: 'age.label', Body: BirthMonth },
   language: { title: 'settings.language', Body: LanguageList },
+  lessonLanguage: { title: 'lessonLang.title', Body: LessonLanguageList },
   theme: { title: 'appearance.theme', Body: ThemeList },
   sounds: { title: 'settings.soundsVibration', Body: SoundsList },
   keyboard: { title: 'keyboard.settings.title', Body: KeyboardSettingsList },

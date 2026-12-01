@@ -1075,6 +1075,12 @@ export type TranslationKey =
   | 'events.inProgress'
   | 'events.endsIn'
   | 'settings.language'
+  | 'lessonLang.title'
+  | 'lessonLang.help'
+  | 'lessonLang.saved'
+  | 'lessonLang.ask.title'
+  | 'lessonLang.ask.body'
+  | 'lessonLang.ask.start'
   | 'settings.eventThemes'
   | 'settings.vibration'
   | 'settings.vibration.hint'
@@ -1829,6 +1835,7 @@ export type TranslationKey =
   | 'error.crash.body'
   | 'lesson.listen.placeholder'
   | 'lesson.translate.placeholder'
+  | 'lesson.translate.placeholderMeaning'
   | 'lesson.write.placeholder'
   | 'lesson.tallying'
   | 'library.notePlaceholder'
@@ -4874,6 +4881,13 @@ const en: Catalog = {
   'events.inProgress': 'In progress',
   'events.endsIn': 'Ends in {time}',
   'settings.language': 'Language',
+  'lessonLang.title': 'Lessons explained in',
+  'lessonLang.help':
+    'Your Kurmancî lessons give meanings, tips and translations in this language, and you write your translations in it. The app itself stays in the language you chose for it.',
+  'lessonLang.saved': 'Your lessons are now explained in {language}.',
+  'lessonLang.ask.title': 'Which language should explain Kurmancî to you?',
+  'lessonLang.ask.body': 'Meanings, tips and translations come in this language. You can change it at any time in Settings.',
+  'lessonLang.ask.start': 'Start the lesson',
   'settings.eventThemes': 'Event themes',
   'settings.vibration': 'Vibration',
   'settings.vibration.hint': 'A light buzz for right answers and moments worth marking.',
@@ -5635,6 +5649,7 @@ const en: Catalog = {
   'error.crash.body': 'This screen ran into an unexpected problem. Your account and your progress are safe.',
   'lesson.listen.placeholder': 'Type what you heard…',
   'lesson.translate.placeholder': 'Type in Kurdish…',
+  'lesson.translate.placeholderMeaning': 'Type your translation…',
   'lesson.write.placeholder': 'Write in Kurdish…',
   'lesson.tallying': 'Tallying results…',
   'library.notePlaceholder': 'Add a note (optional)…',
@@ -9130,6 +9145,13 @@ const ku: Catalog = {
   'events.inProgress': 'Di meşê de',
   'events.endsIn': 'Di {time} de diqede',
   'settings.language': 'Ziman',
+  'lessonLang.title': 'Zimanê ravekirina wanan',
+  'lessonLang.help':
+    'Wanên te yên kurmancî wate, şîret û wergeran bi vî zimanî didin, û tu jî wergerên xwe bi vî zimanî dinivîsî. Sepan bi xwe bi wî zimanî dimîne ku te jê re hilbijartiye.',
+  'lessonLang.saved': 'Wanên te niha bi {language} tên ravekirin.',
+  'lessonLang.ask.title': 'Bila kurmancî bi kîjan zimanî ji te re bê ravekirin?',
+  'lessonLang.ask.body': 'Wate, şîret û werger bi vî zimanî tên. Tu dikarî vê her dem di Mîhengan de biguherînî.',
+  'lessonLang.ask.start': 'Dest bi wanê bike',
   'settings.eventThemes': 'Temayên bûyeran',
   'settings.vibration': 'Lerzîn',
   'settings.vibration.hint': 'Lerzîneke sivik ji bo bersivên rast û demên taybet.',
@@ -9891,6 +9913,7 @@ const ku: Catalog = {
   'error.crash.body': 'Vê ekranê pirsgirêkeke nediyar dît. Hesab û pêşketina te ewle ne.',
   'lesson.listen.placeholder': 'Tiştê ku te bihîst binivîse…',
   'lesson.translate.placeholder': 'Bi kurdî binivîse…',
+  'lesson.translate.placeholderMeaning': 'Wergera xwe binivîse…',
   'lesson.write.placeholder': 'Bi kurdî binivîse…',
   'lesson.tallying': 'Encam tên jimartin…',
   'library.notePlaceholder': 'Notekê lê zêde bike (vebijarkî)…',
@@ -11948,7 +11971,7 @@ const ku: Catalog = {
   'lesson.conversation.again': 'Ji serî ve',
   'lesson.conversation.you': 'Tu',
   'lesson.conversation.playLine': 'Rêza {n} ya ku {name} dibêje lêxe',
-  'lesson.conversation.showTranslation': 'Wergera îngilîzî nîşan bide',
+  'lesson.conversation.showTranslation': 'Wergerê nîşan bide',
   'lesson.conversation.hideTranslation': 'Wergerê veşêre',
   // --- Hevalo offline for a while (maintenance/) ---
   'maintenance.title': 'Hevalo bêhnvedaneke kurt digire',
@@ -13385,6 +13408,13 @@ const de: Catalog = {
   'events.inProgress': 'Läuft',
   'events.endsIn': 'Endet in {time}',
   'settings.language': 'Sprache',
+  'lessonLang.title': 'Sprache der Erklärungen',
+  'lessonLang.help':
+    'Deine Kurmancî-Lektionen geben Bedeutungen, Tipps und Übersetzungen in dieser Sprache, und du schreibst deine Übersetzungen darin. Die App selbst bleibt in der Sprache, die du für sie gewählt hast.',
+  'lessonLang.saved': 'Deine Lektionen werden jetzt auf {language} erklärt.',
+  'lessonLang.ask.title': 'In welcher Sprache sollen wir dir Kurmancî erklären?',
+  'lessonLang.ask.body': 'Bedeutungen, Tipps und Übersetzungen bekommst du in dieser Sprache. Du kannst das jederzeit in den Einstellungen ändern.',
+  'lessonLang.ask.start': 'Lektion starten',
   'settings.eventThemes': 'Event-Designs',
   'settings.vibration': 'Vibration',
   'settings.vibration.hint': 'Ein leichtes Vibrieren bei richtigen Antworten und besonderen Momenten.',
@@ -14146,6 +14176,7 @@ const de: Catalog = {
   'error.crash.body': 'Auf diesem Bildschirm ist ein unerwarteter Fehler aufgetreten. Dein Konto und dein Fortschritt sind sicher.',
   'lesson.listen.placeholder': 'Tippe, was du gehört hast…',
   'lesson.translate.placeholder': 'Tippe auf Kurdisch…',
+  'lesson.translate.placeholderMeaning': 'Tippe deine Übersetzung…',
   'lesson.write.placeholder': 'Schreib auf Kurdisch…',
   'lesson.tallying': 'Ergebnisse werden ausgezählt…',
   'library.notePlaceholder': 'Notiz hinzufügen (optional)…',
@@ -16203,7 +16234,7 @@ const de: Catalog = {
   'lesson.conversation.again': 'Von vorn',
   'lesson.conversation.you': 'Du',
   'lesson.conversation.playLine': 'Zeile {n} abspielen, gesprochen von {name}',
-  'lesson.conversation.showTranslation': 'Englische Übersetzung zeigen',
+  'lesson.conversation.showTranslation': 'Übersetzung zeigen',
   'lesson.conversation.hideTranslation': 'Übersetzung ausblenden',
   // --- Hevalo offline for a while (maintenance/) ---
   'maintenance.title': 'Hevalo macht eine kurze Pause',
@@ -17640,6 +17671,13 @@ const es: Catalog = {
   'events.inProgress': 'En curso',
   'events.endsIn': 'Termina en {time}',
   'settings.language': 'Idioma',
+  'lessonLang.title': 'Idioma de las explicaciones',
+  'lessonLang.help':
+    'Tus lecciones de kurmancî dan los significados, los consejos y las traducciones en este idioma, y escribes tus traducciones en él. La aplicación en sí sigue en el idioma que elegiste para ella.',
+  'lessonLang.saved': 'Ahora tus lecciones se explican en {language}.',
+  'lessonLang.ask.title': '¿En qué idioma quieres que te expliquemos el kurmancî?',
+  'lessonLang.ask.body': 'Los significados, los consejos y las traducciones estarán en este idioma. Puedes cambiarlo cuando quieras en Ajustes.',
+  'lessonLang.ask.start': 'Empezar la lección',
   'settings.eventThemes': 'Temas de eventos',
   'settings.vibration': 'Vibración',
   'settings.vibration.hint': 'Una vibración suave con las respuestas correctas y los momentos especiales.',
@@ -18401,6 +18439,7 @@ const es: Catalog = {
   'error.crash.body': 'Esta pantalla ha tenido un problema inesperado. Tu cuenta y tu progreso están a salvo.',
   'lesson.listen.placeholder': 'Escribe lo que has oído…',
   'lesson.translate.placeholder': 'Escribe en kurdo…',
+  'lesson.translate.placeholderMeaning': 'Escribe tu traducción…',
   'lesson.write.placeholder': 'Escribe en kurdo…',
   'lesson.tallying': 'Contando los resultados…',
   'library.notePlaceholder': 'Añade una nota (opcional)…',
@@ -20458,7 +20497,7 @@ const es: Catalog = {
   'lesson.conversation.again': 'Desde el principio',
   'lesson.conversation.you': 'Tú',
   'lesson.conversation.playLine': 'Reproducir la línea {n}, dicha por {name}',
-  'lesson.conversation.showTranslation': 'Mostrar la traducción al inglés',
+  'lesson.conversation.showTranslation': 'Mostrar la traducción',
   'lesson.conversation.hideTranslation': 'Ocultar la traducción',
   // --- Hevalo offline for a while (maintenance/) ---
   'maintenance.title': 'Hevalo se toma un breve descanso',
@@ -21895,6 +21934,13 @@ const tr: Catalog = {
   'events.inProgress': 'Devam ediyor',
   'events.endsIn': '{time} içinde bitiyor',
   'settings.language': 'Dil',
+  'lessonLang.title': 'Derslerin açıklama dili',
+  'lessonLang.help':
+    'Kurmancî derslerin anlamları, ipuçlarını ve çevirileri bu dilde verir; sen de çevirilerini bu dilde yazarsın. Uygulamanın kendisi, onun için seçtiğin dilde kalır.',
+  'lessonLang.saved': 'Derslerin artık {language} dilinde açıklanıyor.',
+  'lessonLang.ask.title': 'Kurmancî sana hangi dilde anlatılsın?',
+  'lessonLang.ask.body': 'Anlamlar, ipuçları ve çeviriler bu dilde gelir. Bunu istediğin zaman Ayarlar’dan değiştirebilirsin.',
+  'lessonLang.ask.start': 'Derse başla',
   'settings.eventThemes': 'Etkinlik temaları',
   'settings.vibration': 'Titreşim',
   'settings.vibration.hint': 'Doğru cevaplarda ve özel anlarda hafif bir titreşim.',
@@ -22656,6 +22702,7 @@ const tr: Catalog = {
   'error.crash.body': 'Bu ekranda beklenmedik bir sorun oluştu. Hesabın ve ilerlemen güvende.',
   'lesson.listen.placeholder': 'Duyduğunu yaz…',
   'lesson.translate.placeholder': 'Kürtçe yaz…',
+  'lesson.translate.placeholderMeaning': 'Çevirini yaz…',
   'lesson.write.placeholder': 'Kürtçe yaz…',
   'lesson.tallying': 'Sonuçlar hesaplanıyor…',
   'library.notePlaceholder': 'Not ekle (isteğe bağlı)…',
@@ -26150,6 +26197,12 @@ const ar: Catalog = {
   'events.inProgress': 'قيد الإنجاز',
   'events.endsIn': 'ينتهي خلال {time}',
   'settings.language': 'اللغة',
+  'lessonLang.title': 'لغة شرح الدروس',
+  'lessonLang.help': 'تعرض دروس الكرمانجية المعاني والنصائح والترجمات بهذه اللغة، وتكتب ترجماتك بها أيضًا. أما التطبيق نفسه فيبقى باللغة التي اخترتها له.',
+  'lessonLang.saved': 'أصبحت دروسك تُشرح الآن بـ{language}.',
+  'lessonLang.ask.title': 'بأيّ لغة تريد أن نشرح لك الكرمانجية؟',
+  'lessonLang.ask.body': 'ستأتي المعاني والنصائح والترجمات بهذه اللغة. يمكنك تغيير ذلك في أي وقت من الإعدادات.',
+  'lessonLang.ask.start': 'ابدأ الدرس',
   'settings.eventThemes': 'سمات الفعاليات',
   'settings.vibration': 'الاهتزاز',
   'settings.vibration.hint': 'اهتزاز خفيف للإجابات الصحيحة واللحظات المميزة.',
@@ -26911,6 +26964,7 @@ const ar: Catalog = {
   'error.crash.body': 'واجهت هذه الشاشة مشكلة غير متوقعة. حسابك وتقدّمك في أمان.',
   'lesson.listen.placeholder': 'اكتب ما سمعته…',
   'lesson.translate.placeholder': 'اكتب بالكردية…',
+  'lesson.translate.placeholderMeaning': 'اكتب ترجمتك…',
   'lesson.write.placeholder': 'اكتب بالكردية…',
   'lesson.tallying': 'جارٍ احتساب النتائج…',
   'library.notePlaceholder': 'أضف ملاحظة (اختياري)…',
@@ -30405,6 +30459,13 @@ const fr: Catalog = {
   'events.inProgress': 'En cours',
   'events.endsIn': 'Se termine dans {time}',
   'settings.language': 'Langue',
+  'lessonLang.title': 'Langue des explications',
+  'lessonLang.help':
+    'Tes leçons de kurmancî donnent le sens des mots, les astuces et les traductions dans cette langue, et tu y écris tes traductions. L’application, elle, reste dans la langue que tu as choisie pour elle.',
+  'lessonLang.saved': 'Tes leçons sont maintenant expliquées en {language}.',
+  'lessonLang.ask.title': 'Dans quelle langue veux-tu qu’on t’explique le kurmancî ?',
+  'lessonLang.ask.body': 'Le sens des mots, les astuces et les traductions seront dans cette langue. Tu peux la changer à tout moment dans les Réglages.',
+  'lessonLang.ask.start': 'Commencer la leçon',
   'settings.eventThemes': 'Thèmes d’événement',
   'settings.vibration': 'Vibration',
   'settings.vibration.hint': 'Une légère vibration pour les bonnes réponses et les moments à fêter.',
@@ -31166,6 +31227,7 @@ const fr: Catalog = {
   'error.crash.body': 'Cet écran a rencontré un problème inattendu. Ton compte et ta progression sont en sécurité.',
   'lesson.listen.placeholder': 'Écris ce que tu as entendu…',
   'lesson.translate.placeholder': 'Écris en kurde…',
+  'lesson.translate.placeholderMeaning': 'Écris ta traduction…',
   'lesson.write.placeholder': 'Écris en kurde…',
   'lesson.tallying': 'Calcul des résultats…',
   'library.notePlaceholder': 'Ajoute une note (facultatif)…',
@@ -33223,7 +33285,7 @@ const fr: Catalog = {
   'lesson.conversation.again': 'Recommencer',
   'lesson.conversation.you': 'Toi',
   'lesson.conversation.playLine': 'Écouter la réplique {n}, dite par {name}',
-  'lesson.conversation.showTranslation': 'Afficher la traduction anglaise',
+  'lesson.conversation.showTranslation': 'Afficher la traduction',
   'lesson.conversation.hideTranslation': 'Masquer la traduction',
   // --- Hevalo offline for a while (maintenance/) ---
   'maintenance.title': 'Hevalo fait une petite pause',
@@ -34660,6 +34722,13 @@ const nl: Catalog = {
   'events.inProgress': 'Bezig',
   'events.endsIn': 'Eindigt over {time}',
   'settings.language': 'Taal',
+  'lessonLang.title': 'Taal van de uitleg',
+  'lessonLang.help':
+    'Je Kurmancî-lessen geven betekenissen, tips en vertalingen in deze taal, en je schrijft je vertalingen erin. De app zelf blijft in de taal die je ervoor hebt gekozen.',
+  'lessonLang.saved': 'Je lessen worden nu uitgelegd in het {language}.',
+  'lessonLang.ask.title': 'In welke taal wil je Kurmancî uitgelegd krijgen?',
+  'lessonLang.ask.body': 'Betekenissen, tips en vertalingen krijg je in deze taal. Je kunt dit altijd wijzigen bij Instellingen.',
+  'lessonLang.ask.start': 'Les beginnen',
   'settings.eventThemes': 'Evenementthema’s',
   'settings.vibration': 'Trillen',
   'settings.vibration.hint': 'Een lichte trilling bij goede antwoorden en momenten om te vieren.',
@@ -35421,6 +35490,7 @@ const nl: Catalog = {
   'error.crash.body': 'Op dit scherm is een onverwacht probleem opgetreden. Je account en je voortgang zijn veilig.',
   'lesson.listen.placeholder': 'Typ wat je hoorde…',
   'lesson.translate.placeholder': 'Typ in het Koerdisch…',
+  'lesson.translate.placeholderMeaning': 'Typ je vertaling…',
   'lesson.write.placeholder': 'Schrijf in het Koerdisch…',
   'lesson.tallying': 'Resultaten worden geteld…',
   'library.notePlaceholder': 'Voeg een notitie toe (optioneel)…',
@@ -37478,7 +37548,7 @@ const nl: Catalog = {
   'lesson.conversation.again': 'Opnieuw beginnen',
   'lesson.conversation.you': 'Jij',
   'lesson.conversation.playLine': 'Regel {n} afspelen, gezegd door {name}',
-  'lesson.conversation.showTranslation': 'Engelse vertaling tonen',
+  'lesson.conversation.showTranslation': 'Vertaling tonen',
   'lesson.conversation.hideTranslation': 'Vertaling verbergen',
   // --- Hevalo offline for a while (maintenance/) ---
   'maintenance.title': 'Hevalo neemt even pauze',
@@ -38916,6 +38986,13 @@ const ckb: Catalog = {
   'events.inProgress': 'بەردەوامە',
   'events.endsIn': 'دوای {time} کۆتایی دێت',
   'settings.language': 'زمان',
+  'lessonLang.title': 'زمانی ڕوونکردنەوەی وانەکان',
+  'lessonLang.help':
+    'وانەکانی کورمانجیت واتا و ئامۆژگاری و وەرگێڕان بەم زمانە دەدەن، و تۆش وەرگێڕانەکانت بەم زمانە دەنووسیت. ئەپەکە خۆی بەو زمانە دەمێنێتەوە کە بۆی هەڵتبژاردووە.',
+  'lessonLang.saved': 'ئێستا وانەکانت بە {language} ڕوون دەکرێنەوە.',
+  'lessonLang.ask.title': 'دەتەوێت کورمانجی بە چ زمانێک بۆت ڕوون بکرێتەوە؟',
+  'lessonLang.ask.body': 'واتا و ئامۆژگاری و وەرگێڕانەکان بەم زمانە دێن. دەتوانیت هەر کاتێک لە ڕێکخستنەکاندا بیگۆڕیت.',
+  'lessonLang.ask.start': 'دەست بە وانەکە بکە',
   'settings.eventThemes': 'ڕووکارەکانی بۆنە',
   'settings.vibration': 'لەرزین',
   'settings.vibration.hint': 'لەرزینێکی سووک بۆ وەڵامی ڕاست و ساتە تایبەتەکان.',
@@ -39677,6 +39754,7 @@ const ckb: Catalog = {
   'error.crash.body': 'ئەم شاشەیە تووشی کێشەیەکی چاوەڕواننەکراو بوو. هەژمار و پێشکەوتنت پارێزراون.',
   'lesson.listen.placeholder': 'ئەوەی گوێت لێبوو بینووسە…',
   'lesson.translate.placeholder': 'بە کوردی بنووسە…',
+  'lesson.translate.placeholderMeaning': 'وەرگێڕانەکەت بنووسە…',
   'lesson.write.placeholder': 'بە کوردی بنووسە…',
   'lesson.tallying': 'ئەنجامەکان دەژمێردرێن…',
   'library.notePlaceholder': 'تێبینییەک زیاد بکە (ئارەزوومەندانە)…',
@@ -41734,7 +41812,7 @@ const ckb: Catalog = {
   'lesson.conversation.again': 'لە سەرەتاوە',
   'lesson.conversation.you': 'تۆ',
   'lesson.conversation.playLine': 'دێڕی {n} کە {name} دەیڵێت لێبدە',
-  'lesson.conversation.showTranslation': 'وەرگێڕانی ئینگلیزی پیشان بدە',
+  'lesson.conversation.showTranslation': 'وەرگێڕان پیشان بدە',
   'lesson.conversation.hideTranslation': 'وەرگێڕانەکە بشارەوە',
   // --- Hevalo offline for a while (maintenance/) ---
   'maintenance.title': 'Hevalo پشوویەکی کورت وەردەگرێت',
