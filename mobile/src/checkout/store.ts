@@ -80,21 +80,31 @@ function purchaseOf(p: Iap.Purchase): StorePurchase | null {
   return { productId: p.productId, token, pending: p.purchaseState === 'pending', raw: p };
 }
 
-function productOf(p: Iap.Product | Iap.ProductSubscription, kind: StoreProduct['kind']): StoreProduct {
+function productOf(p: Iap.Product | Iap.ProductSubscription, kind: StoreProduct['kind'], introEligible: boolean): StoreProduct {
   const offers = 'subscriptionOffers' in p ? (p.subscriptionOffers ?? []) : [];
-  // Play lists a plan's base offer, with no offer id, beside any discounted one; the base is bought, a discount shown
-  const base = offers.find((o) => !o.id || o.id === o.basePlanIdAndroid) ?? offers[0];
-  const intro = offers.find((o) => o !== base && o.paymentMode === 'pay-as-you-go');
-  const iosIntro = p.platform === 'ios' && p.type === 'subs' ? (p.introductoryPriceIOS ?? null) : null;
+  // Play lists a plan's base offer, with no offer id, beside the cheaper first-period one it lets this account have
+  const base = p.platform === 'android' ? (offers.find((o) => !o.id || o.id === o.basePlanIdAndroid) ?? offers[0]) : undefined;
+  const intro = p.platform === 'android' ? offers.find((o) => o !== base && o.paymentMode === 'pay-as-you-go') : undefined;
+  const iosIntro = p.platform === 'ios' && p.type === 'subs' && introEligible ? (p.introductoryPriceIOS ?? null) : null;
   return {
     id: p.id,
-    price: p.displayPrice,
-    amount: typeof p.price === 'number' ? p.price : null,
-    currency: p.currency || null,
+    // on Play a plan's own price is its base offer's; the product's may be the first period's
+    price: base?.displayPrice ?? p.displayPrice,
+    amount: typeof base?.price === 'number' ? base.price : typeof p.price === 'number' ? p.price : null,
+    currency: base?.currency ?? (p.currency || null),
     kind,
     introPrice: iosIntro ?? intro?.displayPrice ?? null,
-    offerToken: base?.offerTokenAndroid ?? null,
+    // the first-period offer is bought where Play offers it, so the price shown is the price paid
+    offerToken: (intro ?? base)?.offerTokenAndroid ?? null,
   };
+}
+
+/** Whether this App Store account may still have a group's cheaper first period; a failed check says no. */
+async function introEligibility(lib: typeof Iap, subs: Iap.ProductSubscription[]): Promise<Set<string>> {
+  const groups = new Set(subs.flatMap((p) => (p.platform === 'ios' && p.subscriptionGroupIdIOS ? [p.subscriptionGroupIdIOS] : [])));
+  const eligible = new Set<string>();
+  for (const group of groups) if (await lib.isEligibleForIntroOfferIOS(group).catch(() => false)) eligible.add(group);
+  return eligible;
 }
 
 /** The phone's store, or null on the web and in a build without the store module. */
@@ -116,9 +126,11 @@ export function phoneStore(): PhoneStore | null {
         packs.length > 0 ? lib.fetchProducts({ skus: [...packs], type: 'in-app' }) : Promise.resolve([]),
         plans.length > 0 ? lib.fetchProducts({ skus: [...plans], type: 'subs' }) : Promise.resolve([]),
       ]);
+      const listed = subs as Iap.ProductSubscription[];
+      const eligible = await introEligibility(lib, listed);
       return [
-        ...(inApp as Iap.Product[]).map((p) => productOf(p, 'pack')),
-        ...(subs as Iap.ProductSubscription[]).map((p) => productOf(p, 'plan')),
+        ...(inApp as Iap.Product[]).map((p) => productOf(p, 'pack', false)),
+        ...listed.map((p) => productOf(p, 'plan', p.platform === 'ios' && eligible.has(p.subscriptionGroupIdIOS ?? ''))),
       ];
     },
     buy: async (product, accountToken) => {
