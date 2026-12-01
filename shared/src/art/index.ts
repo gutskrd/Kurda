@@ -89,6 +89,7 @@ export type { SongbirdPose } from './songbird.js';
 export { rankEmblemSvg, placementEmblemSvg, PLACEMENT_GAMES, SMALL_EMBLEM, type PlacementEmblemOptions, type RankEmblemOptions } from './ranks.js';
 export { leagueEmblemSvg, SMALL_LEAGUE, type LeagueEmblemOptions } from './leagues.js';
 export { coinSvg, CURRENCY_CANVAS, type CurrencyOptions } from './currency.js';
+export { plusSealSvg, type PlusSealOptions } from './plus-seal.js';
 export { wordSetSvg, type WordSetArtOptions, type WordsCardId } from './word-sets.js';
 export {
   IMPOSTOR_CATEGORY_PICTURES,

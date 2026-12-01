@@ -577,17 +577,26 @@
   top: -10px;
   right: -10px;
 }
-.pcard-premium {
-  margin-left: auto;
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
-  background: var(--gold-soft);
-  color: var(--gold-ink);
-  font-size: var(--text);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+/* a name with what is worn right after it: the member's seal stays beside the name, which wraps inside its room */
+.name-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.name-mark > :first-child {
+  min-width: 0;
+}
+/* a Hevalo+ member's seal after the name (profile/cosmetic-parts.tsx), drawn in shared art at the size it is given */
+.premium-seal {
+  display: inline-flex;
+  flex: none;
+}
+.premium-seal > span,
+.premium-seal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* ---- friends ----------------------------------------------------------- */

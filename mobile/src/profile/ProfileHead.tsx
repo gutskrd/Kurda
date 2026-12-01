@@ -8,7 +8,7 @@ import { useDirection } from '../reports/direction';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import { CosmeticBackground, PremiumPill } from './cosmetic-parts';
+import { CosmeticBackground, PremiumSeal } from './cosmetic-parts';
 import { Horizon } from './Horizon';
 import { TagPill } from './TagPill';
 import type { LevelInfo, ProfileBackground } from './types';
@@ -129,13 +129,15 @@ export function ProfileHead({
 
       <View style={styles.names}>
         <View style={[styles.nameRow, { flexDirection: dir.row }]}>
-          {/* A long name wraps to a second line rather than being cut. */}
-          <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={2} accessibilityRole="header">
-            {name}
-          </Text>
+          {/* A long name wraps to a second line rather than being cut, and the member's seal keeps to it. */}
+          <View style={[styles.nameMark, { flexDirection: dir.row }]}>
+            <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={2} accessibilityRole="header">
+              {name}
+            </Text>
+            {premium ? <PremiumSeal /> : null}
+          </View>
           {level ? <LevelBadge level={level} /> : null}
           {tag ? <TagPill tag={tag} /> : null}
-          {premium ? <PremiumPill /> : null}
         </View>
         <View style={[styles.handleRow, { flexDirection: dir.row }]}>
           <Text style={[styles.handle, dir.text, { color: colors.textSecondary }]} numberOfLines={2}>
@@ -208,6 +210,7 @@ const styles = StyleSheet.create({
   // The handle and the badge row on one line that wraps, the row under the handle where the line is short.
   handleRow: { alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm + 2, rowGap: spacing.xs },
   nameRow: { alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm + 2, rowGap: spacing.xs },
+  nameMark: { flexShrink: 1, alignItems: 'center', gap: spacing.sm },
   name: { flexShrink: 1, fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
   handle: { fontSize: typography.sizes.text },
   level: { width: LEVEL, height: LEVEL, alignItems: 'center', justifyContent: 'center' },

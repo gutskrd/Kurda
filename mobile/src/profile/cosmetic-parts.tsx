@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { flagSvg } from '@kurda/shared/src/flags';
+import { plusSealSvg } from '@kurda/shared';
 import { assetUrl } from '../api/env';
-import { radii, spacing, typography } from '../theme/tokens';
+import { radii } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { ProfileBackground, ProfileIcon } from './types';
@@ -53,13 +54,17 @@ export function IconOverlay({ icon, size }: { icon: ProfileIcon; size: number })
   );
 }
 
-/** A gold pill, for an account that is paying. */
-export function PremiumPill(): React.JSX.Element {
-  const { colors } = useTheme();
+/**
+ * A Hevalo+ member's mark, right after the name as a verified mark sits: the gold seal with the crown (shared
+ * `plusSealSvg`, as on the website), which a screen reader calls "Hevalo+ member".
+ */
+export function PremiumSeal({ size = SEAL }: { size?: number }): React.JSX.Element {
   const { t } = useI18n();
+  const label = t('profile.premiumMember');
+  const xml = useMemo(() => plusSealSvg({ size, title: label }), [size, label]);
   return (
-    <View style={[styles.premium, { backgroundColor: colors.gold }]}>
-      <Text style={[styles.premiumText, { color: colors.textOnGold }]}>{t('profile.premium')}</Text>
+    <View style={{ width: size, height: size }} accessible accessibilityRole="image" accessibilityLabel={label}>
+      <SvgXml xml={xml} width={size} height={size} />
     </View>
   );
 }
@@ -79,13 +84,14 @@ export function Flag({ code }: { code: string }): React.JSX.Element | null {
   );
 }
 
+/** The member's seal: a little taller than a capital of the name beside it, as a verified mark is. */
+const SEAL = 24;
+
 /** A flag's size: 3:2, as tall as a capital letter. */
 const FLAG_W = 21;
 const FLAG_H = 14;
 
 const styles = StyleSheet.create({
-  premium: { borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
-  premiumText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textTransform: 'uppercase', letterSpacing: 0.5 },
   // A hairline so a white band keeps its edge on a white page, as on the website.
   flag: { width: FLAG_W, height: FLAG_H, borderRadius: radii.none, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
 });

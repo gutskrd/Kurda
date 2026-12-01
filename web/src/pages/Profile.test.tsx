@@ -230,7 +230,8 @@ describe('Profile view (full, read-only)', () => {
     expect(bg?.src).toContain('/cosmetics/backgrounds/b.webp');
     const avatar = document.querySelector('img.ph-face-img') as HTMLImageElement | null;
     expect(avatar?.src).toBe('https://cdn.test/a.png');
-    expect(screen.getByText('Hevalo+')).toBeInTheDocument();
+    // a member's crown seal right after the name, said as membership
+    expect(screen.getByRole('img', { name: 'Hevalo+ member' })).toBeInTheDocument();
     expect(screen.getByText('River Song')).toBeInTheDocument();
     // The level stands by the name as a number in its ring, and says what is left to the next one.
     expect(document.querySelector('.ph-level-n')?.textContent).toBe('3');

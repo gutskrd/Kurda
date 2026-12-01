@@ -99,7 +99,8 @@ describe('ProfileModal', () => {
     // the level is said as a word: the bar toward the next one is on the profile itself
     expect(screen.getByText('Level 2')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.getByText('Hevalo+')).toBeInTheDocument();
+    // a member's crown seal right after the name, said as membership
+    expect(screen.getByRole('img', { name: 'Hevalo+ member' })).toBeInTheDocument();
     // here now: in words beside the handle, and as a dot on the face
     expect(screen.getByText('Online')).toBeInTheDocument();
     expect(document.querySelector('.pc-face .pc-presence')).not.toBeNull();

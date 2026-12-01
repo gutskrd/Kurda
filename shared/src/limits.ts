@@ -34,6 +34,27 @@ export const MAX_OPEN_DRAFTS = 20;
 export const MAX_SESSIONS = 50;
 /** Phones one account gets notifications on; a new one replaces the one seen longest ago. */
 export const MAX_PUSH_DEVICES = 20;
+/** Posts one person keeps saved. Saving is done on purpose, so a full list is refused, never trimmed behind their back. */
+export const MAX_SAVED_POSTS = 1000;
+/** Likes kept per person. A like past this lets their oldest go, so nothing is ever refused and the list stays bounded. */
+export const KEPT_LIKES = 2000;
+/** Reposts kept per person; past this their oldest repost leaves their profile. */
+export const KEPT_REPOSTS = 1000;
+
+/*
+ * Daily ceilings, counted per UTC day: well beyond a busy person's day, low enough that a script cannot flood other
+ * people's screens or the database. Each refusal says when the count starts again.
+ */
+/** New likes a day. */
+export const LIKES_PER_DAY = 1000;
+/** New reposts a day: a repost puts a post on the reposter's profile, so fewer than likes. */
+export const REPOSTS_PER_DAY = 100;
+/** Comments a day, on written and picture posts together. */
+export const COMMENTS_PER_DAY = 300;
+/** Messages a day in direct chats, and as many again in group chats: a very talkative day, never a flood. */
+export const MESSAGES_PER_DAY = 2000;
+/** Posts and drafts one member may start in a rolling 24 hours, written and picture posts together. */
+export const POSTS_PER_DAY = 30;
 
 /** Everything a refusal can be about, and how many of it one person may have. */
 export const LIMITS = {
@@ -49,6 +70,12 @@ export const LIMITS = {
   hosted_games: MAX_HOSTED_GAMES,
   library_drafts: MAX_OPEN_DRAFTS,
   reports_per_day: REPORTS_PER_DAY,
+  saved_posts: MAX_SAVED_POSTS,
+  likes_per_day: LIKES_PER_DAY,
+  reposts_per_day: REPOSTS_PER_DAY,
+  comments_per_day: COMMENTS_PER_DAY,
+  messages_per_day: MESSAGES_PER_DAY,
+  posts_per_day: POSTS_PER_DAY,
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;

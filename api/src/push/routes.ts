@@ -36,7 +36,8 @@ export function registerPushRoutes(
 ): void {
   app.post(
     '/me/devices',
-    { schema: { body: registerBody }, preHandler: requireAuth },
+    // a phone registers on start and when its token changes; MAX_PUSH_DEVICES keeps the list itself short
+    { schema: { body: registerBody }, config: { rateLimit: { max: 10, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
       const { platform, token } = req.body as z.infer<typeof registerBody>;
       // A child's phone keeps a token only while their parent allows learning reminders, and is checked against nobody.

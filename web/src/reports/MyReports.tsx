@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { MAX_APPEAL_LEN, type MyReport, type MyReportsPage, type ReportStatus } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { appealError } from './appealError';
 import { useApiGet } from '../lib/useApi';
+import { SettingsBackLink } from '../settings/SettingsList';
 import { Button } from '../components/Button';
 import { ErrorState, EmptyState } from '../components/states';
 import { CardStackSkeleton } from '../components/skeletons';
@@ -38,9 +38,9 @@ export function MyReports(): React.JSX.Element {
   return (
     <div className="container container-narrow">
       <div className="page-header">
-        <Link to="/app/settings/safety" className="standing-back">
+        <SettingsBackLink to="/app/settings/safety">
           <ArrowIcon size={16} className="standing-back-icon" /> {t('settings.safety.title')}
-        </Link>
+        </SettingsBackLink>
         <h1 className="page-title">{t('reports.mine.title')}</h1>
         <p className="page-sub">{t('reports.mine.intro')}</p>
       </div>

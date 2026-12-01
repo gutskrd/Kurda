@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
-import type { DictionaryAudioAdminItem, SpeakerId } from '@kurda/shared';
+import type { DictionaryAudioAdminItem, SpeakerId, UnvoicedRecording } from '@kurda/shared';
 import type { Item, Listing } from '../lessonAudio';
 import type { AlphabetRecording } from '../voiceBatch';
 import { fakeDecoder } from '../test/audio';
@@ -61,7 +61,23 @@ const WORDS = [word('av'), word('bav'), word('dar', { speaker: 'hamo' }), word('
  * time, filtered as the server filters it, its saved changes kept), each
  * recording's file, and PATCH, which can be held until the test lets it go.
  */
-function server(lessons: Listing, letters: { recordings: AlphabetRecording[] }, words: DictionaryAudioAdminItem[], ...routes: Route[]) {
+/** The lesson and alphabet recordings with no character, as GET /admin/audio/unvoiced lists them, nobody known to have recorded them. */
+function unvoicedOf(lessons: Listing, letters: { recordings: AlphabetRecording[] }): UnvoicedRecording[] {
+  const bare = { durationMs: 900, recordedAt: '2026-10-01T10:00:00.000Z', recordedBy: null, suggestion: null };
+  return [
+    ...lessons.items.filter((i) => i.recorded && i.url && !i.speaker).map((i) => ({ ...bare, kind: 'lesson' as const, key: i.key, text: i.text, url: i.url! })),
+    ...letters.recordings.filter((r) => !r.speaker).map((r) => ({ ...bare, kind: 'alphabet' as const, key: r.key, text: 'ba', url: r.url })),
+  ];
+}
+
+function server(
+  lessons: Listing,
+  letters: { recordings: AlphabetRecording[] },
+  words: DictionaryAudioAdminItem[],
+  ...routes: Array<Route | { unvoiced: UnvoicedRecording[] }>
+) {
+  const given = routes.find((r): r is { unvoiced: UnvoicedRecording[] } => 'unvoiced' in r);
+  const unvoiced = given?.unvoiced ?? unvoicedOf(lessons, letters);
   const dict = words.map((w) => ({ ...w })).sort((a, b) => a.headword.localeCompare(b.headword));
   const counts = () => ({
     total: dict.length,
@@ -95,8 +111,9 @@ function server(lessons: Listing, letters: { recordings: AlphabetRecording[] }, 
     on('GET', '/admin/alphabet/audio', json(letters)),
     on('GET', /^\/admin\/dictionary\/audio\?/, page),
     on('GET', /^\/admin\/audio\/(lesson|alphabet|dictionary)\/file\?key=/, json('bytes')),
+    on('GET', '/admin/audio/unvoiced', json({ items: unvoiced })),
     on('PATCH', /^\/admin\/audio\//, patch),
-    ...routes,
+    ...routes.filter((r): r is Route => !('unvoiced' in r)),
   );
   const served = fetch;
   const held: Array<() => void> = [];
@@ -132,7 +149,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const giveSection = (): HTMLElement => screen.getByRole('region', { name: 'Give recordings a character' });
+const giveSection = (): HTMLElement => screen.getByRole('region', { name: 'Recordings without a character' });
 const timeSection = (): HTMLElement => screen.getByRole('region', { name: 'Make mouth timelines' });
 const keyOf = (c: Call): string => decodeURIComponent(c.path.split('key=')[1]!);
 
@@ -153,31 +170,56 @@ describe('the characters side of the studio', () => {
     ]);
   });
 
-  it('gives a character only to recordings with none, of the kind chosen', async () => {
+  it('lists each recording with no character, who recorded it and why a character is suggested, and saves each as chosen', async () => {
     const user = userEvent.setup();
-    const api = server(LESSONS, LETTERS, WORDS);
+    const at = { durationMs: 900, recordedAt: '2026-10-01T10:00:00.000Z', url: 'https://media.test/x.wav' };
+    const listed: UnvoicedRecording[] = [
+      { ...at, kind: 'lesson', key: 'silav', text: 'Silav', recordedBy: 'dengbej', suggestion: { speaker: 'hamo', why: 'linked' } },
+      { ...at, kind: 'alphabet', key: 'kmr:sound:b', text: 'ba', recordedBy: 'stran', suggestion: { speaker: 'xezo', why: 'usual', same: 19, of: 20 } },
+      { ...at, kind: 'alphabet', key: 'kmr:word:a', text: 'av', recordedBy: null, suggestion: null },
+    ];
+    const api = server(LESSONS, LETTERS, [], { unvoiced: listed });
     renderUi(<Characters />);
     const give = giveSection();
-    await within(give).findByRole('button', { name: 'Give 5 recordings to Hevalo' });
-    await user.selectOptions(within(give).getByLabelText('Which recordings'), 'alphabet');
-    await user.click(within(give).getByRole('radio', { name: 'Xezo' }));
-    await user.click(within(give).getByRole('button', { name: 'Give 1 recording to Xezo' }));
-    expect(await within(give).findByText('Finished: 1 saved')).toBeInTheDocument();
-    expect(api.patches().map((c) => [c.path, c.body])).toEqual([['/admin/audio/alphabet?key=kmr%3Asound%3Ab', { speaker: 'xezo' }]]);
-    // The counts follow: the sentence and the three words without a character are left.
-    await user.selectOptions(within(give).getByLabelText('Which recordings'), 'all');
-    expect(within(give).getByRole('button', { name: 'Give 4 recordings to Xezo' })).toBeEnabled();
+    const rows = await within(give).findAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    // each says who recorded it and why its character is chosen, with a player to hear it
+    expect(rows[0]).toHaveTextContent('Recorded by @dengbej');
+    expect(rows[0]).toHaveTextContent('Suggested: Hamo, the voice @dengbej records');
+    expect(within(rows[0]!).getByRole('radio', { name: 'Hamo' })).toBeChecked();
+    expect(rows[1]).toHaveTextContent('Suggested: Xezo, as 19 of @stran’s 20 other recordings are');
+    expect(rows[2]).toHaveTextContent('Who recorded it was not kept');
+    expect(rows[2]).toHaveTextContent('No suggestion. Listen and choose.');
+    expect(rows[2]!.querySelector('audio')?.getAttribute('src')).toBe('https://media.test/x.wav');
+    expect(within(give).getByText(/3 recordings · 2 with a suggested character · 1 to choose by ear/)).toBeInTheDocument();
+    // nothing is saved until asked; the two suggested are saved together, each as its own
+    expect(api.patches()).toHaveLength(0);
+    await user.click(within(give).getByRole('button', { name: 'Save 2 chosen' }));
+    expect(await within(give).findByText('Finished: 2 saved')).toBeInTheDocument();
+    expect(api.patches().map((c) => [keyOf(c), c.body])).toEqual([
+      ['silav', { speaker: 'hamo' }],
+      ['kmr:sound:b', { speaker: 'xezo' }],
+    ]);
+    // the one left is chosen by ear and saved on its own
+    const left = within(give).getByRole('listitem');
+    await user.click(within(left).getByRole('radio', { name: 'Hevalo' }));
+    await user.click(within(left).getByRole('button', { name: 'Save “av”' }));
+    expect(await within(give).findByText('Every lesson and alphabet recording has a character.')).toBeInTheDocument();
+    expect(api.patches().at(-1)!.body).toEqual({ speaker: 'hevalo' });
   });
 
-  it('works through the dictionary a page at a time, touching only the words with no character', async () => {
+  it('gives the dictionary’s pronunciations with no character the one chosen, a page at a time, touching no others', async () => {
     const user = userEvent.setup();
-    const api = server(LESSONS, LETTERS, WORDS);
+    const api = server(LESSONS, LETTERS, WORDS, { unvoiced: [] });
     renderUi(<Characters />);
     const give = giveSection();
-    await within(give).findByRole('button', { name: /^Give 5/ });
-    await user.selectOptions(within(give).getByLabelText('Which recordings'), 'dictionary');
+    await within(give).findByText(/3 dictionary pronunciations have no character/);
     await user.click(within(give).getByRole('radio', { name: 'Hamo' }));
-    await user.click(within(give).getByRole('button', { name: 'Give 3 recordings to Hamo' }));
+    await user.click(within(give).getByRole('button', { name: 'Give 3 pronunciations to Hamo' }));
+    // nothing changes until the editor confirms the count and the character
+    const asked = await screen.findByRole('alertdialog', { name: 'Give 3 pronunciations to Hamo?' });
+    expect(api.patches()).toHaveLength(0);
+    await user.click(within(asked).getByRole('button', { name: 'Give to Hamo' }));
     expect(await within(give).findByText('Finished: 3 saved')).toBeInTheDocument();
     expect(api.patches().map((c) => api.dict.find((w) => w.id === keyOf(c))?.headword).sort()).toEqual(['av', 'bav', 'mal']);
     // Only the words with no character were asked for, a page at a time.

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
 import { PersonGlyph } from '../components/icons';
-import { CosmeticBackground, IconOverlay, LevelBar, PremiumPill } from '../profile/cosmetic-parts';
+import { CosmeticBackground, IconOverlay, LevelBar, PremiumSeal } from '../profile/cosmetic-parts';
 import { useT } from '../i18n/I18nProvider';
 import { FrameOverlay } from '../ranks/art';
 import { rankTierNamed } from '../ranks/names';
@@ -99,11 +99,13 @@ export function ProfileCard({
           </span>
           <div className="pc-names">
             <div className="pc-name-row">
-              <Name className="pc-name" dir="auto">
-                {name}
-              </Name>
+              <span className="name-mark">
+                <Name className="pc-name" dir="auto">
+                  {name}
+                </Name>
+                {premium && <PremiumSeal />}
+              </span>
               {tag && <TagPill tag={tag} />}
-              {premium && <PremiumPill />}
             </div>
             {(username || online) && (
               <div className="pc-handle">

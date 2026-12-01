@@ -25,6 +25,12 @@ const LIMIT_COPY: Record<LimitKind, { mine: MessageKey; theirs?: MessageKey }> =
   hosted_games: { mine: 'stories.error.tooMany' },
   library_drafts: { mine: 'limits.drafts' },
   reports_per_day: { mine: 'report.error.limit' },
+  saved_posts: { mine: 'limits.savedPosts' },
+  likes_per_day: { mine: 'limits.likesToday' },
+  reposts_per_day: { mine: 'limits.repostsToday' },
+  comments_per_day: { mine: 'limits.commentsToday' },
+  messages_per_day: { mine: 'limits.messagesToday' },
+  posts_per_day: { mine: 'limits.postsToday' },
 };
 
 /** The sentence for a limit reached, with its number. */

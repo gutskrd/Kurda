@@ -11,6 +11,7 @@ import { ImageReactionService, REACTIONS } from './reaction-service.js';
 import { ImageCommentService, type AuthorRole, type CreateCommentInput } from './comment-service.js';
 import { pageQuery, queryWord } from '../http/query.js';
 import { staffCleared } from '../admin/admin-gate.js';
+import { takeDailyOrRefuse } from '../limits/limits.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 function authorRole(req: FastifyRequest): AuthorRole {
@@ -78,8 +79,11 @@ export function registerImageInteractionRoutes(
       if (trust) {
         const gate = await trust.checkAction(req.user!.id, 'comment');
         if (!gate.allowed) {
-          return reply.code(429).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast — slow down for new accounts' });
+          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast — slow down for new accounts' });
         }
+        // the day's comments, written and picture posts together
+        const redis = app.hasDecorator('redis') ? app.redis : undefined;
+        await takeDailyOrRefuse(redis, 'comments_per_day', req.user!.id, 'too many comments today; try again tomorrow', { log: app.log });
         if (input.body) {
           const spam = await trust.assessContent(req.user!.id, input.body);
           if (spam.enforced) {

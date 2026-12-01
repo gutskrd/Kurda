@@ -6,7 +6,9 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { pass2fa } from '../test/admin-2fa.js';
-import { POSTS_PER_DAY } from './service.js';
+import { POSTS_PER_DAY } from '@kurda/shared';
+import { randomUUID } from 'node:crypto';
+import { ImagePostService } from '../images/service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -140,9 +142,25 @@ describe.skipIf(!DATABASE_URL)('community library (integration)', () => {
     );
     const over = await post('POST', '/library/posts', prolific.token, { type: 'gotin', body: 'Yek din jî.' });
     expect(over.statusCode).toBe(429);
-    expect(over.json().code).toBe('RATE_LIMITED');
+    expect(over.json()).toMatchObject({ code: 'LIMIT_REACHED', details: { limit: 'posts_per_day', max: POSTS_PER_DAY } });
     // the oldest of the day's posts frees a place within the hour
     expect(Number(over.headers['retry-after'])).toBeLessThanOrEqual(3_600);
     expect((await post('POST', '/library/posts', adminTok, { type: 'gotin', body: 'Ji edîtoran.' })).statusCode).toBe(201);
+  });
+
+  it('counts picture posts with written ones, so neither is a way around the day’s posts', async () => {
+    const both = await register('both', '10.30.0.5');
+    await pool.query(
+      `INSERT INTO library_posts (author_id, author_role, type, title, body, language, status, created_at)
+       SELECT $1, 'user', 'gotin', NULL, 'Gotinek ' || n, 'kmr', 'published', now() - make_interval(hours => 2)
+         FROM generate_series(1, $2::int) n`,
+      [both.id, POSTS_PER_DAY],
+    );
+    // refused before its picture is even looked at
+    await expect(new ImagePostService(pool).create(both.id, 'user', { imageMediaId: randomUUID() })).rejects.toMatchObject({
+      code: 'LIMIT_REACHED',
+      statusCode: 429,
+      details: { limit: 'posts_per_day', max: POSTS_PER_DAY },
+    });
   });
 });

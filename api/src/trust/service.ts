@@ -28,6 +28,8 @@ const RECENT_CONTENT_MAX = 50;
 
 export interface TrustCheck extends ActionAllowance {
   level: TrustLevel;
+  /** seconds until the count's window ends, for the refusal's Retry-After */
+  retryAfterSec: number;
 }
 
 export interface SpamOutcome {
@@ -86,7 +88,9 @@ export class TrustService {
   async checkAction(userId: string, action: ThrottledAction): Promise<TrustCheck> {
     const level = await this.getLevel(userId);
     const count = await this.recentCount(userId, action);
-    return { level, ...checkActionAllowed(level, action, count) };
+    const now = this.now().getTime();
+    const retryAfterSec = Math.max(1, Math.ceil((VELOCITY_WINDOW_MS - (now % VELOCITY_WINDOW_MS)) / 1000));
+    return { level, retryAfterSec, ...checkActionAllowed(level, action, count) };
   }
 
   /** Caps for a level (for surfacing to the client via /me/trust). */

@@ -567,7 +567,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
 
   app.patch(
     '/me',
-    { schema: { body: patchMeBodySchema }, preHandler: requireAuth },
+    { schema: { body: patchMeBodySchema }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req) => {
       const body = req.body as z.infer<typeof patchMeBodySchema>;
       const userId = req.user!.id;

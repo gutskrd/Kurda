@@ -174,9 +174,6 @@
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.pc .pcard-premium {
-  margin-inline-start: 0;
-}
 .pc-handle {
   display: flex;
   flex-wrap: wrap;

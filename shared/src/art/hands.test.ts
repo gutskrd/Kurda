@@ -280,10 +280,14 @@ describe('the turn of the stamp in the hand', () => {
     for (const [ms, p] of [[320, [194.7, 222.8]], [480, [181.5, 209.6]]] as const) expect(inside(p, handStampPointsAt(ms).palm!), `at ${ms} ms`).toBe(true);
   });
 
-  it('shows the background between the palm and the index finger low down at rest, as the reference does', () => {
-    const pts = handStampPointsAt(0);
-    const pocket: Pt = [202, 218.8];
-    for (const name of ['back', 'palm', 'thumb']) expect(inside(pocket, pts[name]!), name).toBe(false);
+  it('keeps the web between the thumb and the index finger whole at rest, with no background showing through the hand', () => {
+    // where the reference showed a pocket of background low down beside the thumb, the palm now meets the index finger
+    for (const ms of [0, 80, 160, 1280, 1760]) {
+      const pts = handStampPointsAt(ms);
+      for (const at of [[202, 218.8], [205, 232], [207, 235.5]] as const) {
+        expect(['back', 'palm', 'thumb'].some((name) => inside(at, pts[name]!)), `${at.join(',')} at ${ms} ms`).toBe(true);
+      }
+    }
   });
 
   // The reference's fastest move, the middle finger letting go of the stamp's edge and curling under it, covers about

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
 import { PersonGlyph } from '../components/icons';
-import { CosmeticBackground, IconOverlay, PremiumPill } from './cosmetic-parts';
+import { CosmeticBackground, IconOverlay, PremiumSeal } from './cosmetic-parts';
 import { LevelRing } from './LevelRing';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { FrameOverlay } from '../ranks/art';
@@ -108,12 +108,15 @@ export function ProfileHead({
       </div>
       <div className="ph-names">
         <div className="ph-name-row">
-          <h1 className="ph-name" dir="auto">
-            {name}
-          </h1>
+          {/* The member's seal keeps to the name, even where a long name wraps. */}
+          <span className="name-mark">
+            <h1 className="ph-name" dir="auto">
+              {name}
+            </h1>
+            {premium && <PremiumSeal />}
+          </span>
           {level && <LevelBadge level={level} />}
           {tag && <TagPill tag={tag} />}
-          {premium && <PremiumPill />}
         </div>
         <div className="ph-handle">
           <span dir="ltr">@{username}</span>

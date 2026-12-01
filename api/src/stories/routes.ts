@@ -98,7 +98,7 @@ export function registerStoryRoutes(app: FastifyInstance, stories: StoriesServic
     return story;
   });
 
-  app.put('/stories/:id/bookmark', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAuth }, async (req) =>
+  app.put('/stories/:id/bookmark', { schema: { params: idParam }, config: { skipValidation: true, rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: requireAuth }, async (req) =>
     stories.bookmark(req.user!.id, (req.params as z.infer<typeof idParam>).id, true),
   );
 

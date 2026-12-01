@@ -197,6 +197,7 @@ import { MaintenanceService } from './maintenance/service.js';
 import { installMaintenanceGate, registerMaintenanceRoutes } from './maintenance/routes.js';
 import { Counter } from 'prom-client';
 import { AnalyticsService, pruneAnalyticsEvents } from './analytics/service.js';
+import { pruneSpentTokens } from './auth/retention.js';
 import { upkeepPartitions } from './db/partition-upkeep.js';
 import { FeedbackService } from './feedback/service.js';
 import { registerFeedbackRoutes } from './feedback/routes.js';
@@ -503,6 +504,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       await pruneAnalyticsEvents(app.db).catch((err) => app.log.warn({ err }, 'analytics event retention failed'));
       // and parental controls' minutes past keeping, and codes that can no longer be used
       await pruneParental(app.db).catch((err) => app.log.warn({ err }, 'parental controls retention failed'));
+      // and sign-in tokens and email links a week past their expiry
+      await pruneSpentTokens(app.db).catch((err) => app.log.warn({ err }, 'spent token retention failed'));
     };
     void ensurePartitions();
     const partitionSweep = setInterval(() => void ensurePartitions(), 24 * 60 * 60 * 1000);

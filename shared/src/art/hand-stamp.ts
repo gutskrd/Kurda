@@ -698,10 +698,11 @@ const DARKS: Record<DarkName, readonly (readonly number[])[]> = {
  * fingers, with the dark right of the thumb lying on it, and shows the background between it and the index finger as
  * the hand opens. For each frame, how far out from the thumb's edge it reaches at `PALM_SAMPLES` places spaced evenly
  * along the thumb, on the grid: to the background, or a little past the index finger's inner side where that lies
- * against it, and always under all of the dark on it.
+ * against it, and always under all of the dark on it. The turn's first frame reaches from the thumb's root as the
+ * frames either side do, so the palm does not vanish from beside its base for that one frame.
  */
 const PALM_TRACK: readonly (readonly number[])[] = [
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 55, 52, 48, 44, 34, 13, 0, 0, 0, 0],
+    [62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 55, 52, 48, 44, 34, 13, 0, 0, 0, 0],
     [67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 67, 53, 42, 36, 25, 16, 0, 0, 0, 0],
     [77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 66, 64, 49, 36, 27, 15, 3, 0, 0, 0],
     [87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 74, 72, 58, 38, 26, 13, 1, 0, 0],
@@ -786,15 +787,75 @@ function edgeNormals(d: Posed, us: readonly number[], side: 1 | -1): Pt[] {
 const UNDER_SHORT = 0.75;
 
 /**
- * The palm in a pose: its near side along the thumb's middle, at the same places in every pose, short of the tip, which
- * curls back toward us, so the thumb hides it; and its far side out from the thumb's edge as far as it reaches.
+ * The web of skin between the thumb and the fingers is whole: where the palm ends outside the fingers and they begin
+ * again this close beyond it, on the grid, it reaches a little past them (`PAST`), so no strip of the background shows
+ * through the hand. A wider space is the hand opening, and stays.
  */
-function palmIn(thumb: Posed, reach: readonly number[]): Pt[] {
+const CLOSE = 30;
+const PAST = 7;
+
+/** How far along `dir` from `from` the ray first crosses the outline `ring` beyond `after`, or null where it never does. */
+function rayHit(from: Pt, dir: Pt, ring: readonly Pt[], after: number): number | null {
+  let best: number | null = null;
+  for (let k = 0; k < ring.length; k++) {
+    const [a, b] = [ring[k]!, ring[(k + 1) % ring.length]!];
+    const [ex, ey] = [b[0] - a[0], b[1] - a[1]];
+    const den = dir[0] * ey - dir[1] * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const [wx, wy] = [a[0] - from[0], a[1] - from[1]];
+    const t = (wx * ey - wy * ex) / den;
+    const s = (wx * dir[1] - wy * dir[0]) / den;
+    if (t > after && s >= 0 && s <= 1 && (best === null || t < best)) best = t;
+  }
+  return best;
+}
+
+/** Whether `p` lies inside the outline `ring` (even-odd). */
+function within([x, y]: Pt, ring: readonly Pt[]): boolean {
+  let inside = false;
+  for (let k = 0, j = ring.length - 1; k < ring.length; j = k++) {
+    const [[xi, yi], [xj, yj]] = [ring[k]!, ring[j]!];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * The palm in a pose: its near side along the thumb's middle, at the same places in every pose, short of the tip, which
+ * curls back toward us, so the thumb hides it; and its far side out from the thumb's edge as far as it reaches, or on
+ * into the fingers behind (`fingers`, their whole outline) where it stops just short of them. A place halfway between
+ * each two sampled ones lets the far side follow the fingers' curve rather than cut across it.
+ */
+function palmIn(thumb: Posed, reach: readonly number[], fingers: readonly Pt[]): Pt[] {
   const us = evenlyAlong(thumb, PALM_SAMPLES, 0, 0);
   const outward = edgeNormals(thumb, us, 1);
-  const near = us.map((_, k) => onDigit(thumb, ((thumb.centre.length - 1 - UNDER_SHORT) * k) / (PALM_SAMPLES - 1), 0));
-  // (a place it does not reach tucks its far side under the thumb's edge, as `firm` asks, so no hair of it shows)
-  const far = us.map((u, k) => step(sideAt(thumb, u, 1), outward[k]!, reach[k] ?? 0));
+  // Only a place that reaches out, or one nearer the thumb's root than any that does, closes on the finger: a place
+  // toward the tip that does not reach tucks its far side under the thumb's edge, as `firm` asks, so the palm never grows
+  // out from under the thumb's tip over the stamp.
+  const firstReach = reach.findIndex((r) => r > 0);
+  const nearAt = (k: number): Pt => onDigit(thumb, ((thumb.centre.length - 1 - UNDER_SHORT) * k) / (PALM_SAMPLES - 1), 0);
+  const farAt = (k: number, u: number, out: Pt, r: number): Pt => {
+    const from = sideAt(thumb, u, 1);
+    const end = step(from, out, r);
+    // Settled only where it lies at least `PAST` inside the fingers: their outline is drawn as a curve that runs a hair
+    // outside its points, so an end just inside the points can still stop short of the edge that is drawn. A place that
+    // does not reach is tried just outside the thumb's edge, since under the thumb the hand behind always lies.
+    const probe = r > PAST ? r - PAST : 1;
+    if (!(r > 0 || k < firstReach) || within(step(from, out, probe), fingers)) return end;
+    const hit = rayHit(from, out, fingers, probe);
+    return hit !== null && hit - r <= CLOSE ? step(from, out, Math.max(r, hit + PAST)) : end;
+  };
+  const near: Pt[] = [];
+  const far: Pt[] = [];
+  for (let k = 0; k < PALM_SAMPLES; k++) {
+    if (k > 0) {
+      const [a, b] = [outward[k - 1]!, outward[k]!];
+      near.push(nearAt(k - 0.5));
+      far.push(farAt(k - 0.5, (us[k - 1]! + us[k]!) / 2, unit([a[0] + b[0], a[1] + b[1]]), ((reach[k - 1] ?? 0) + (reach[k] ?? 0)) / 2));
+    }
+    near.push(nearAt(k));
+    far.push(farAt(k, us[k]!, outward[k]!, reach[k] ?? 0));
+  }
   return [...near, ...far.reverse()];
 }
 
@@ -1059,7 +1120,7 @@ function shapesIn(p: Pose): Record<string, Pt[]> {
   return {
     back,
     curled,
-    palm: palmIn(ds.thumb, p.palm.map(firm)),
+    palm: palmIn(ds.thumb, p.palm.map(firm), back),
     ...Object.fromEntries(DARK_NAMES.map((name) => [`dark-${name}`, p.darks[name]])),
     thumb,
     nail: ride(NAIL, ds),

@@ -1,5 +1,8 @@
 import type pg from 'pg';
+import { KEPT_LIKES, KEPT_REPOSTS, MAX_SAVED_POSTS } from '@kurda/shared';
 import { notBlockedSql } from '../friends/blocked.js';
+import type { CounterRedis } from '../limits/counters.js';
+import { limitReached, lockPersonFor, takeDailyOrRefuse } from '../limits/limits.js';
 import { AppError } from '../plugins/errors.js';
 import { writtenForSql } from '../users/age.js';
 
@@ -7,6 +10,10 @@ import { writtenForSql } from '../users/age.js';
  * Liking, saving and reposting any kind of post. Stories, poems and pictures share one feed, so they share one heart,
  * bookmark and repost, keyed by (type, id) without knowing which table a post came from. A repost is a third kind
  * rather than its own table: one per person per post, counted on the post and listed newest first for its maker.
+ *
+ * Each person's rows stay bounded without refusing what people do every day: past KEPT_LIKES or KEPT_REPOSTS their
+ * oldest goes, saves (kept on purpose) stop at MAX_SAVED_POSTS with a refusal, and new likes and reposts have a daily
+ * ceiling so a script cannot flood authors.
  */
 
 export const TARGET_TYPES = ['library', 'image'] as const;
@@ -48,8 +55,20 @@ export interface EngagedRef {
   at: Date;
 }
 
+/** What each kind keeps per person; a save has no trimming, since a full list of saves is refused instead. */
+const KEPT: Readonly<Record<Exclude<EngagementKind, 'bookmark'>, number>> = { like: KEPT_LIKES, repost: KEPT_REPOSTS };
+
+export interface EngagementDeps {
+  /** where the daily ceilings are counted; without it only the route's rate limit applies */
+  redis?: CounterRedis | null;
+  log?: { warn: (obj: unknown, msg?: string) => void };
+}
+
 export class EngagementService {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly deps: EngagementDeps = {},
+  ) {}
 
   /**
    * Adds or removes, and reports which. A toggle, because the client's idea of the state can be stale (two tabs, an old
@@ -72,12 +91,7 @@ export class EngagementService {
     if (removed.rowCount && removed.rowCount > 0) return { on: false };
     await mayAdd?.();
     if (!(await this.readable(userId, type, id))) throw new AppError('NOT_FOUND', 404, 'no such post');
-
-    await this.pool.query(
-      `INSERT INTO post_engagements (user_id, target_type, target_id, kind)
-       VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-      [userId, type, id, kind],
-    );
+    await this.add(userId, type, id, kind);
     return { on: true };
   }
 
@@ -96,12 +110,55 @@ export class EngagementService {
       return { on: false };
     }
     if (!(await this.readable(userId, type, id))) throw new AppError('NOT_FOUND', 404, 'no such post');
-    await this.pool.query(
-      `INSERT INTO post_engagements (user_id, target_type, target_id, kind)
-       VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-      [userId, type, id, kind],
-    );
+    await this.add(userId, type, id, kind);
     return { on: true };
+  }
+
+  /**
+   * Adds one like, save or repost under the person's lock for that kind, so a burst cannot pass a limit together. Only a
+   * new row counts toward the day or the list, so a repeated request costs nothing.
+   */
+  private async add(userId: string, type: TargetType, id: string, kind: EngagementKind): Promise<void> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await lockPersonFor(client, `engagement:${kind}`, userId);
+      const had = await client.query(
+        `SELECT 1 FROM post_engagements WHERE user_id = $1 AND target_type = $2 AND target_id = $3 AND kind = $4`,
+        [userId, type, id, kind],
+      );
+      if (!had.rowCount) {
+        if (kind === 'bookmark') {
+          const saved = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM post_engagements WHERE user_id = $1 AND kind = 'bookmark'`, [
+            userId,
+          ]);
+          if (saved.rows[0]!.n >= MAX_SAVED_POSTS) throw limitReached('saved_posts', 'your saved posts are full; remove one to save another');
+        } else {
+          const daily = kind === 'like' ? 'likes_per_day' : 'reposts_per_day';
+          await takeDailyOrRefuse(this.deps.redis, daily, userId, `too many ${kind}s today; try again tomorrow`, { log: this.deps.log });
+        }
+        await client.query(`INSERT INTO post_engagements (user_id, target_type, target_id, kind) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [
+          userId,
+          type,
+          id,
+          kind,
+        ]);
+        if (kind !== 'bookmark') {
+          // Past what is kept, the person's oldest goes: a like from long ago, never anything they would miss today.
+          await client.query(
+            `DELETE FROM post_engagements WHERE ctid IN (
+               SELECT ctid FROM post_engagements WHERE user_id = $1 AND kind = $2 ORDER BY created_at DESC, target_id DESC OFFSET $3)`,
+            [userId, kind, KEPT[kind]],
+          );
+        }
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   /**

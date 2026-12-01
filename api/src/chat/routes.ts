@@ -9,6 +9,7 @@ import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
 import type { ChatService } from './service.js';
 import { MAX_MESSAGE_LEN } from './service.js';
 import type { TrustService } from '../trust/service.js';
+import { takeDailyOrRefuse } from '../limits/limits.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { GroupChatService } from '../groups/chat-service.js';
 
@@ -58,8 +59,12 @@ export function registerChatRoutes(
       const { body, thanksFor } = req.body as { body: string; thanksFor?: string };
       if (thanksFor) {
         // the words are not the sender's, so only the pace is checked
-        if (trust && !(await trust.checkAction(req.user!.id, 'message')).allowed) {
-          return reply.code(429).send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
+        const pace = trust ? await trust.checkAction(req.user!.id, 'message') : null;
+        if (pace && !pace.allowed) {
+          return reply
+            .code(429)
+            .header('retry-after', String(pace.retryAfterSec))
+            .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
         }
         const msg = await chat.send(req.user!.id, userId, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), thanksFor);
         if (trust) await trust.recordAction(req.user!.id, 'message');
@@ -71,8 +76,11 @@ export function registerChatRoutes(
         if (!gate.allowed) {
           return reply
             .code(429)
+            .header('retry-after', String(gate.retryAfterSec))
             .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
         }
+        const redis = app.hasDecorator('redis') ? app.redis : undefined;
+        await takeDailyOrRefuse(redis, 'messages_per_day', req.user!.id, 'too many messages today; try again tomorrow', { prefix: 'dm-chat', log: app.log });
         // duplicate/burst spam → auto-mute/suspend before the message lands
         const spam = await trust.assessContent(req.user!.id, body);
         if (spam.enforced) {

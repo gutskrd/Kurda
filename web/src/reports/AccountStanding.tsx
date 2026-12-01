@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { ACCOUNT_CHANGED, type AccountStanding as Standing, type AppealView, type RestrictionScope, type StandingStatus } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { appealError } from './appealError';
 import { useApiGet } from '../lib/useApi';
+import { SettingsBackLink } from '../settings/SettingsList';
 import { ErrorState } from '../components/states';
 import { CardStackSkeleton } from '../components/skeletons';
 import { ArrowIcon, CheckIcon, LockIcon } from '../components/icons';
@@ -46,9 +46,9 @@ export function AccountStanding(): React.JSX.Element {
   return (
     <div className="container container-narrow">
       <div className="page-header">
-        <Link to="/app/settings/safety" className="standing-back">
+        <SettingsBackLink to="/app/settings/safety">
           <ArrowIcon size={16} className="standing-back-icon" /> {t('settings.safety.title')}
-        </Link>
+        </SettingsBackLink>
         <h1 className="page-title">{t('standing.title')}</h1>
         <p className="page-sub">{t('standing.intro')}</p>
       </div>

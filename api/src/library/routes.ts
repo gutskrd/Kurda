@@ -20,7 +20,7 @@ import {
 } from './service.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { TrustService } from '../trust/service.js';
-import { PostGate } from '../trust/post-gate.js';
+import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
 import { staffCleared } from '../admin/admin-gate.js';
 
@@ -157,7 +157,7 @@ export function registerLibraryRoutes(
       const publish = body.publish !== false;
       if (publish) {
         const refused = await gate.check(req.user!.id, postWords(body));
-        if (refused) return reply.code(refused.status).send({ code: refused.code, message: refused.message });
+        if (refused) return sendRefusal(reply, refused);
       }
       const res = await library.create(req.user!.id, isAdmin(req) ? 'admin' : 'user', body);
       if (!res.ok) return refuse(reply, res.problem);
@@ -228,7 +228,7 @@ export function registerLibraryRoutes(
       const gated = own && current.status === 'published' && (words !== '' || added.length > 0);
       if (gated) {
         const refused = await gate.check(req.user!.id, words);
-        if (refused) return reply.code(refused.status).send({ code: refused.code, message: refused.message });
+        if (refused) return sendRefusal(reply, refused);
       }
       const res = await library.update(current.id, req.user!.id, await actsAsStaff(req), patch);
       if (res.ok && gated) await gate.passed(req.user!.id, words ? screened(res.post) : null);
@@ -260,7 +260,7 @@ export function registerLibraryRoutes(
       }
       if (goingUp && own) {
         const refused = await gate.check(req.user!.id, postWords(current));
-        if (refused) return reply.code(refused.status).send({ code: refused.code, message: refused.message });
+        if (refused) return sendRefusal(reply, refused);
       }
       const res = await library.setStatus(current.id, req.user!.id, await actsAsStaff(req), 'published');
       if (res.ok && goingUp) {

@@ -59,6 +59,8 @@ export function registerGroupRoutes(
           description: z.string().max(300).optional(),
         }),
       },
+      // the trust level's hourly cap applies too; this holds where it cannot count, and MAX_GROUPS_OWNED bounds the total
+      config: { rateLimit: { max: 10, windowMs: 60 * 60_000 } },
       // a group's name and description are published text, and a group is a chat
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('chat')],
     },
@@ -71,6 +73,7 @@ export function registerGroupRoutes(
         if (!gate.allowed) {
           return reply
             .code(429)
+            .header('retry-after', String(gate.retryAfterSec))
             .send({ code: 'TRUST_VELOCITY', message: 'new accounts can create fewer groups — this lifts as your account ages' });
         }
       }
@@ -199,7 +202,12 @@ export function registerGroupRoutes(
   /** Add one of the caller's own friends, as the group's owner or an admin: the only way in. */
   app.post(
     '/groups/:id/invite',
-    { schema: { params: idParam, body: z.object({ userId: lowerUuid() }) }, preHandler: [requireAccount, requireBirthMonth] },
+    {
+      schema: { params: idParam, body: z.object({ userId: lowerUuid() }) },
+      // a group fills with friends over time; this stops a script adding a hundred in a minute
+      config: { rateLimit: { max: 60, windowMs: 60 * 60_000 } },
+      preHandler: [requireAccount, requireBirthMonth],
+    },
     async (req) => {
       await groups.invite(req.user!.id, (req.params as { id: string }).id, (req.body as { userId: string }).userId);
       return ok;
