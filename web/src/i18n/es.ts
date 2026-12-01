@@ -52,13 +52,6 @@ export const es: Catalogue = {
   'language.saving': 'Guardando…',
   'language.savedTo': 'Hevalo ahora está en {language}.',
   'language.failed': 'No se ha podido guardar ese idioma. Inténtalo de nuevo.',
-  'lessonLang.title': 'Idioma de las explicaciones',
-  'lessonLang.help':
-    'Tus lecciones de kurmancî dan los significados, los consejos y las traducciones en este idioma, y escribes tus traducciones en él. La aplicación en sí sigue en el idioma que elegiste para ella.',
-  'lessonLang.saved': 'Ahora tus lecciones se explican en {language}.',
-  'lessonLang.ask.title': '¿En qué idioma quieres que te expliquemos el kurmancî?',
-  'lessonLang.ask.body': 'Los significados, los consejos y las traducciones estarán en este idioma. Puedes cambiarlo cuando quieras en Ajustes.',
-  'lessonLang.ask.start': 'Empezar la lección',
   'language.partial': 'Los correos de Hevalo todavía llegan en inglés. La aplicación en sí está en tu idioma.',
 
   'settings.title': 'Ajustes',
@@ -1985,6 +1978,13 @@ export const es: Catalogue = {
   'lesson.translate.askTiles': 'Traduce esto',
   'lesson.translate.label': 'Tu respuesta en kurdo',
   'lesson.translate.labelMeaning': 'Tu traducción',
+  'lessonLang.title': 'Idioma de las explicaciones',
+  'lessonLang.help':
+    'Tus lecciones de kurmancî dan los significados, los consejos y las traducciones en este idioma, y escribes tus traducciones en él. La aplicación en sí sigue en el idioma que elegiste para ella.',
+  'lessonLang.saved': 'Ahora tus lecciones se explican en {language}.',
+  'lessonLang.ask.title': '¿En qué idioma quieres que te expliquemos el kurmancî?',
+  'lessonLang.ask.body': 'Los significados, los consejos y las traducciones estarán en este idioma. Puedes cambiarlo cuando quieras en Ajustes.',
+  'lessonLang.ask.start': 'Empezar la lección',
   'lesson.write.ask': 'Escríbelo en kurdo',
   'lesson.write.label': 'Tu respuesta',
   'lesson.keys.label': 'Letras kurdas',

@@ -52,13 +52,6 @@ export const tr: Catalogue = {
   'language.saving': 'Kaydediliyor…',
   'language.savedTo': 'Hevalo artık {language} dilinde.',
   'language.failed': 'Bu dil kaydedilemedi. Lütfen tekrar dene.',
-  'lessonLang.title': 'Derslerin açıklama dili',
-  'lessonLang.help':
-    'Kurmancî derslerin anlamları, ipuçlarını ve çevirileri bu dilde verir; sen de çevirilerini bu dilde yazarsın. Uygulamanın kendisi, onun için seçtiğin dilde kalır.',
-  'lessonLang.saved': 'Derslerin artık {language} dilinde açıklanıyor.',
-  'lessonLang.ask.title': 'Kurmancî sana hangi dilde anlatılsın?',
-  'lessonLang.ask.body': 'Anlamlar, ipuçları ve çeviriler bu dilde gelir. Bunu istediğin zaman Ayarlar’dan değiştirebilirsin.',
-  'lessonLang.ask.start': 'Derse başla',
   'language.partial': 'Hevalo’dan gelen e-postalar hâlâ İngilizce. Uygulamanın kendisi senin dilinde.',
 
   'settings.title': 'Ayarlar',
@@ -1982,6 +1975,13 @@ export const tr: Catalogue = {
   'lesson.translate.askTiles': 'Bunu çevir',
   'lesson.translate.label': 'Kürtçe yanıtın',
   'lesson.translate.labelMeaning': 'Çevirin',
+  'lessonLang.title': 'Derslerin açıklama dili',
+  'lessonLang.help':
+    'Kurmancî derslerin anlamları, ipuçlarını ve çevirileri bu dilde verir; sen de çevirilerini bu dilde yazarsın. Uygulamanın kendisi, onun için seçtiğin dilde kalır.',
+  'lessonLang.saved': 'Derslerin artık {language} dilinde açıklanıyor.',
+  'lessonLang.ask.title': 'Kurmancî sana hangi dilde anlatılsın?',
+  'lessonLang.ask.body': 'Anlamlar, ipuçları ve çeviriler bu dilde gelir. Bunu istediğin zaman Ayarlar’dan değiştirebilirsin.',
+  'lessonLang.ask.start': 'Derse başla',
   'lesson.write.ask': 'Kürtçe yaz',
   'lesson.write.label': 'Yanıtın',
   'lesson.keys.label': 'Kürtçe harfler',

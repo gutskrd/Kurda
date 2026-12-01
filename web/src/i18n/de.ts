@@ -52,13 +52,6 @@ export const de: Catalogue = {
   'language.saving': 'Wird gespeichert…',
   'language.savedTo': 'Hevalo ist jetzt auf {language}.',
   'language.failed': 'Diese Sprache konnte nicht gespeichert werden. Bitte versuche es erneut.',
-  'lessonLang.title': 'Sprache der Erklärungen',
-  'lessonLang.help':
-    'Deine Kurmancî-Lektionen geben Bedeutungen, Tipps und Übersetzungen in dieser Sprache, und du schreibst deine Übersetzungen darin. Die App selbst bleibt in der Sprache, die du für sie gewählt hast.',
-  'lessonLang.saved': 'Deine Lektionen werden jetzt auf {language} erklärt.',
-  'lessonLang.ask.title': 'In welcher Sprache sollen wir dir Kurmancî erklären?',
-  'lessonLang.ask.body': 'Bedeutungen, Tipps und Übersetzungen bekommst du in dieser Sprache. Du kannst das jederzeit in den Einstellungen ändern.',
-  'lessonLang.ask.start': 'Lektion starten',
   'language.partial': 'E-Mails von Hevalo kommen noch auf Englisch. Die App selbst ist in deiner Sprache.',
 
   'settings.title': 'Einstellungen',
@@ -1987,6 +1980,13 @@ export const de: Catalogue = {
   'lesson.translate.askTiles': 'Übersetze das',
   'lesson.translate.label': 'Deine Antwort auf Kurdisch',
   'lesson.translate.labelMeaning': 'Deine Übersetzung',
+  'lessonLang.title': 'Sprache der Erklärungen',
+  'lessonLang.help':
+    'Deine Kurmancî-Lektionen geben Bedeutungen, Tipps und Übersetzungen in dieser Sprache, und du schreibst deine Übersetzungen darin. Die App selbst bleibt in der Sprache, die du für sie gewählt hast.',
+  'lessonLang.saved': 'Deine Lektionen werden jetzt auf {language} erklärt.',
+  'lessonLang.ask.title': 'In welcher Sprache sollen wir dir Kurmancî erklären?',
+  'lessonLang.ask.body': 'Bedeutungen, Tipps und Übersetzungen bekommst du in dieser Sprache. Du kannst das jederzeit in den Einstellungen ändern.',
+  'lessonLang.ask.start': 'Lektion starten',
   'lesson.write.ask': 'Schreib es auf Kurdisch',
   'lesson.write.label': 'Deine Antwort',
   'lesson.keys.label': 'Kurdische Buchstaben',
