@@ -2281,7 +2281,7 @@
           "position": 3,
           "titleKu": "Demjimêr çend e?",
           "titleEn": "What time is it?",
-          "grammarMd": "**Hamo:** Ask *Demjimêr çend e?*, what time is it? Then say the hour. And if someone says you’re late, here’s your answer:\n\n- **Demjimêr ==çend== e?** What time is it?\n- **Demjimêr yek e! Tu dereng î!** It’s one o’clock! You’re late!\n- **Ez dereng im? Na! Hûn hemû zû ne.** Me, late? No! You’re all early.\n\n**Xezo:** Half is *nîv*, and minutes come after *û*, and.\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** Get up! It’s half past eight!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** It’s five past twelve.\n\n**Hevalo:** “At eight” is *di demjimêr heştan de*: wrap the time in *di … de*, and the number takes *-an*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** On Saturday the bus leaves at eight.",
+          "grammarMd": "**Hamo:** Ask *Demjimêr çend e?*, what time is it? Then say the hour. And if someone says you’re late, here’s your answer:\n\n- **Demjimêr ==çend== e?** What time is it?\n- **Demjimêr yek e! Tu dereng î!** It’s one o’clock! You’re late!\n- **Ez dereng im? Na! Hûn hemû zû ne.** Me, late? No! You’re all early.\n\n**Xezo:** Half is *nîv*, and minutes come after *û*, and.\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** Get up! It’s half past eight!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** It’s five past twelve.\n\n**Hevalo:** “At eight” is *di demjimêr heştan de*: wrap the time in *di … de*. The number takes *-an*, but one takes *-ê*: *yekê*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** On Saturday the bus leaves at eight.",
           "lessons": [
             {
               "key": "u05s3l1",

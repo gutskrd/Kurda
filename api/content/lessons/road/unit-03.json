@@ -15,7 +15,7 @@
           "position": 1,
           "titleKu": "Ev mala me ye",
           "titleEn": "This is our house",
-          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, *ev* turns into *vî*, and the word takes *-î*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
+          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, it’s *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
           "lessons": [
             {
               "key": "u03s1l1",
@@ -3510,7 +3510,7 @@
           "position": 4,
           "titleKu": "Gundê me",
           "titleEn": "Our village",
-          "grammarMd": "**Hevalo:** More than one? On its own, the word doesn’t change: lots of apples is still *gelek sêv*. Lucky me!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** There are lots of apples at Grandma Şemsê’s.\n\n**Xezo:** Before another word, more than one takes *-ên*. As the thing you eat, or after a place word, it takes *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** Şêro’s eyes are black, and so are his ears.\n- **Wey! Bizin kulîlk==an== dixwe!** Oh no! The goat is eating the flowers!\n\n**Hamo:** After a place word, a few words change their sound: *bajar*, town, becomes *bajêr*, and *çiya*, mountain, becomes *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** Tomorrow we’ll be in town! You, me, Hevalo and Bozo.\n- **Pezê Bişar li çi==yê== ye.** Bişar’s sheep are on the mountain.",
+          "grammarMd": "**Hevalo:** More than one? On its own, the word doesn’t change: lots of apples is still *gelek sêv*. Lucky me!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** There are lots of apples at Grandma Şemsê’s.\n\n**Xezo:** Before another word, more than one takes *-ên*. When you do something to them, or after a place word, it takes *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** Şêro’s eyes are black, and so are his ears.\n- **Wey! Bizin kulîlk==an== dixwe!** Oh no! The goat is eating the flowers!\n\n**Hamo:** After a place word, a few words change their sound: *bajar*, town, becomes *bajêr*, and *çiya*, mountain, becomes *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** Tomorrow we’ll be in town! You, me, Hevalo and Bozo.\n- **Pezê Bişar li çi==yê== ye.** Bişar’s sheep are on the mountain.",
           "lessons": [
             {
               "key": "u03s4l1",

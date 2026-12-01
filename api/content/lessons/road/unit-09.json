@@ -747,6 +747,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu09s1l3a",
+                    "title": "Di bin dara gûzê de",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -1112,7 +1113,7 @@
           "position": 2,
           "titleKu": "Berê",
           "titleEn": "In the old days",
-          "grammarMd": "**Xezo:** Words for back then: *duh* yesterday, *pêr* the day before, *par* last year, *berê* long ago, *hefteya borî* last week.\n\n- **==Pêr== jî Bozo reviya!** Bozo ran away the day before yesterday too!\n- **Hefteya ==borî== Dapîr nexweş bû; niha ew çêtir e.** Last week Dapîr was ill; now she is better.\n\n**Hamo:** *Dema ku*, when, sets the time, and the story follows. People often drop the *ku*: *dema ez zarok bûm*.\n\n- **==Dema ku== ew rabû, şev bû.** When he got up, it was night.\n\n**Hevalo:** “I was” is *ez … bûm*, and “it was” is just *bû*. Ask Hamo about his younger days:\n\n- **Ez xortekî ciwan ==bûm==, bi şal û şapik û simbêlekî reş.** I was a handsome young man, in the traditional suit, with a black moustache.",
+          "grammarMd": "**Xezo:** Words for back then: *duh* yesterday, *pêr* the day before yesterday, *par* last year, *berê* long ago, *hefteya borî* last week.\n\n- **==Pêr== jî Bozo reviya!** Bozo ran away the day before yesterday too!\n- **Hefteya ==borî== Dapîr nexweş bû; niha ew çêtir e.** Last week Dapîr was ill; now she is better.\n\n**Hamo:** *Dema ku*, when, sets the time, and the story follows. People often drop the *ku*: *dema ez zarok bûm*.\n\n- **==Dema ku== ew rabû, şev bû.** When he got up, it was night.\n\n**Hevalo:** “I was” is *ez … bûm*, and “it was” is just *bû*. Ask Hamo about his younger days:\n\n- **Ez xortekî ciwan ==bûm==, bi şal û şapik û simbêlekî reş.** I was a handsome young man, in the traditional suit, with a black moustache.",
           "lessons": [
             {
               "key": "u09s2l1",
@@ -1881,6 +1882,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu09s2l3a",
+                    "title": "Peyama Bişar",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -3006,6 +3008,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu09s3l3a",
+                    "title": "Em diçin zozanan",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -4146,6 +4149,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu09s4l3a",
+                    "title": "Şopên Bozo",
                     "speakers": [
                       {
                         "name": "Hamo",

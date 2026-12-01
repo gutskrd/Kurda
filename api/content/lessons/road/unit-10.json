@@ -773,6 +773,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu10s1l3a",
+                    "title": "Aska kûvî",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -796,7 +797,7 @@
                       {
                         "speaker": 0,
                         "text": "Erê, askeke kûvî ye. Ew xwê dixwe.",
-                        "en": "Yes, it’s a wild doe. She is licking the salt."
+                        "en": "Yes, it’s a wild doe. She is eating the salt."
                       },
                       {
                         "speaker": 1,
@@ -1941,6 +1942,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu10s2l3a",
+                    "title": "Gola winda",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -3092,6 +3094,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu10s3l3a",
+                    "title": "Roja xatirxwestinê",
                     "speakers": [
                       {
                         "name": "Hamo",
@@ -4218,6 +4221,7 @@
                   "type": "conversation",
                   "payload": {
                     "id": "roadu10s4l3a",
+                    "title": "Deftera Hamo",
                     "speakers": [
                       {
                         "name": "Hamo",

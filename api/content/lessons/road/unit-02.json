@@ -1128,7 +1128,7 @@
           "position": 2,
           "titleKu": "Yek, du, sê",
           "titleEn": "One, two, three",
-          "grammarMd": "**Hevalo:** The number comes first, and the word after it stays just as it is. Counting out loud, two is *didu*.\n\n- **Yek, didu… ==du== mirîşk!** One, two… two hens!\n- **==Sê== mirîşk in? Na, çar in!** Three hens? No, four!\n\n**Xezo:** Ask *çend?*, how many. For someone’s age, add *salî*, years old.\n\n- **Mirîşk ==çend== in?** How many hens are there?\n- **Hêvî, tu çend ==salî== yî?** Hêvî, how old are you?\n\n**Hamo:** Things you eat, or things after *bi*, with, take *-an* when there’s more than one. Five sugars is perfectly normal, by the way.\n\n- **Pênc salî? Û ew pênc sêv==an== dixwe!** Five? And he eats five apples!\n- **Ez çayê bi pênc şekir==an== vedixwim.** I take my tea with five sugars.",
+          "grammarMd": "**Hevalo:** The number comes first, and on its own the word after it doesn’t change. Counting out loud, two is *didu*.\n\n- **Yek, didu… ==du== mirîşk!** One, two… two hens!\n- **==Sê== mirîşk in? Na, çar in!** Three hens? No, four!\n\n**Xezo:** Ask *çend?*, how many. For someone’s age, add *salî*, years old.\n\n- **Mirîşk ==çend== in?** How many hens are there?\n- **Hêvî, tu çend ==salî== yî?** Hêvî, how old are you?\n\n**Hamo:** When you do something to them, like eat them, or after *bi*, with, more than one takes *-an*, even after a number. Five sugars is perfectly normal, by the way.\n\n- **Pênc salî? Û ew pênc sêv==an== dixwe!** Five? And he eats five apples!\n- **Ez çayê bi pênc şekir==an== vedixwim.** I take my tea with five sugars.",
           "lessons": [
             {
               "key": "u02s2l1",
@@ -2968,7 +2968,7 @@
                       {
                         "speaker": 0,
                         "text": "Fermo! Noşî can be!",
-                        "en": "Here you are! Have some more!"
+                        "en": "Here you are! Enjoy!"
                       },
                       {
                         "speaker": 1,

@@ -131,7 +131,7 @@
           "titleKu": "Çay û nan",
           "titleEn": "Tea and bread",
           "grammar": "ev … e / ye: this is … (Ev çay e.), and the question Ev çi ye?; Ez avê vedixwim, I drink the water, learnt whole",
-          "grammarMd": "**Hevalo:** “Is” is an ending too: *e*, or *ye* after a vowel. Point at anything and name it!\n\n- **Ev çay ==e==.** This is tea.\n- **Ev Hevalo ==ye==.** This is Hevalo.\n\n**Xezo:** To ask “what?”, put *çi* right where the answer goes.\n\n- **Ev ==çi== ye?** What is this?\n- **Ev sêv e.** It’s an apple.\n\n**Hamo:** Water and tea take *-ê* when you drink them. Bread and milk stay just as they are.\n\n- **Ez av==ê== vedixwim.** I drink the water.\n- **Ez nan dixwim.** I eat bread.",
+          "grammarMd": "**Hevalo:** “Is” is an ending too: *e*, or *ye* after a vowel. Point at anything and name it!\n\n- **Ev çay ==e==.** This is tea.\n- **Ev Hevalo ==ye==.** This is Hevalo.\n\n**Xezo:** To ask “what?”, put *çi* right where the answer goes.\n\n- **Ev ==çi== ye?** What is this?\n- **Ev sêv e.** It’s an apple.\n\n**Hamo:** Every word is a “she” word or a “he” word. As the thing you drink or eat, a “she” word like *av* or *çay* takes *-ê*; a “he” word like *nan* stays the same.\n\n- **Ez av==ê== vedixwim.** I drink the water.\n- **Ez nan dixwim.** I eat bread.",
           "lessons": [
             {
               "key": "u01s2l1",
@@ -404,7 +404,7 @@
           "titleKu": "Yek, du, sê",
           "titleEn": "One, two, three",
           "grammar": "numbers before the noun, which does not change (du sêv, sê mirîşk); çend? how many?; age with salî",
-          "grammarMd": "**Hevalo:** The number comes first, and the word after it stays just as it is. Counting out loud, two is *didu*.\n\n- **Yek, didu… ==du== mirîşk!** One, two… two hens!\n- **==Sê== mirîşk in? Na, çar in!** Three hens? No, four!\n\n**Xezo:** Ask *çend?*, how many. For someone’s age, add *salî*, years old.\n\n- **Mirîşk ==çend== in?** How many hens are there?\n- **Hêvî, tu çend ==salî== yî?** Hêvî, how old are you?\n\n**Hamo:** Things you eat, or things after *bi*, with, take *-an* when there’s more than one. Five sugars is perfectly normal, by the way.\n\n- **Pênc salî? Û ew pênc sêv==an== dixwe!** Five? And he eats five apples!\n- **Ez çayê bi pênc şekir==an== vedixwim.** I take my tea with five sugars.",
+          "grammarMd": "**Hevalo:** The number comes first, and on its own the word after it doesn’t change. Counting out loud, two is *didu*.\n\n- **Yek, didu… ==du== mirîşk!** One, two… two hens!\n- **==Sê== mirîşk in? Na, çar in!** Three hens? No, four!\n\n**Xezo:** Ask *çend?*, how many. For someone’s age, add *salî*, years old.\n\n- **Mirîşk ==çend== in?** How many hens are there?\n- **Hêvî, tu çend ==salî== yî?** Hêvî, how old are you?\n\n**Hamo:** When you do something to them, like eat them, or after *bi*, with, more than one takes *-an*, even after a number. Five sugars is perfectly normal, by the way.\n\n- **Pênc salî? Û ew pênc sêv==an== dixwe!** Five? And he eats five apples!\n- **Ez çayê bi pênc şekir==an== vedixwim.** I take my tea with five sugars.",
           "lessons": [
             {
               "key": "u02s2l1",
@@ -610,7 +610,7 @@
           "titleKu": "Ev mala me ye",
           "titleEn": "This is our house",
           "grammar": "this and that after li: li vê odeyê (feminine, -ê), li vî …-î (masculine); li vir, li wir",
-          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, *ev* turns into *vî*, and the word takes *-î*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
+          "grammarMd": "**Hevalo:** *Li* means in or at. After it, *ev*, this, turns into *vê*, and a “she” word takes *-ê*. My favourite sentence:\n\n- **Li ==vê== dar==ê== sêvên sor hene.** There are red apples on this tree.\n- **Li ==vê== ode==yê== mirîşkek heye!** There’s a hen in this room!\n\n**Xezo:** With a “he” word, it’s *-î* instead of *-ê*.\n\n- **Heşt nivîn? Li ser ban==î==?** Eight beds? On the roof?\n\n**Hamo:** Here is *li vir*, over there is *li wir*. The best seat is always *li vir*, next to the teapot.\n\n- **Fermo, li ==vir== rûne!** Please, sit down here!\n- **Pisîk li ==wir== e, li hewşê.** The cat is over there, in the yard.",
           "lessons": [
             {
               "key": "u03s1l1",
@@ -810,7 +810,7 @@
           "titleKu": "Gundê me",
           "titleEn": "Our village",
           "grammar": "plurals: no ending on its own (du mal), -ên before another word (malên spî), -an after a word of place (li gundan)",
-          "grammarMd": "**Hevalo:** More than one? On its own, the word doesn’t change: lots of apples is still *gelek sêv*. Lucky me!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** There are lots of apples at Grandma Şemsê’s.\n\n**Xezo:** Before another word, more than one takes *-ên*. As the thing you eat, or after a place word, it takes *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** Şêro’s eyes are black, and so are his ears.\n- **Wey! Bizin kulîlk==an== dixwe!** Oh no! The goat is eating the flowers!\n\n**Hamo:** After a place word, a few words change their sound: *bajar*, town, becomes *bajêr*, and *çiya*, mountain, becomes *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** Tomorrow we’ll be in town! You, me, Hevalo and Bozo.\n- **Pezê Bişar li çi==yê== ye.** Bişar’s sheep are on the mountain.",
+          "grammarMd": "**Hevalo:** More than one? On its own, the word doesn’t change: lots of apples is still *gelek sêv*. Lucky me!\n\n- **Li cem Dapîr Şemsê gelek sêv hene.** There are lots of apples at Grandma Şemsê’s.\n\n**Xezo:** Before another word, more than one takes *-ên*. When you do something to them, or after a place word, it takes *-an*.\n\n- **Çav==ên== Şêro reş in, guh==ên== wî jî reş in.** Şêro’s eyes are black, and so are his ears.\n- **Wey! Bizin kulîlk==an== dixwe!** Oh no! The goat is eating the flowers!\n\n**Hamo:** After a place word, a few words change their sound: *bajar*, town, becomes *bajêr*, and *çiya*, mountain, becomes *çiyê*.\n\n- **Sibe em li baj==ê==r in! Ez, tu, Hevalo û Bozo.** Tomorrow we’ll be in town! You, me, Hevalo and Bozo.\n- **Pezê Bişar li çi==yê== ye.** Bişar’s sheep are on the mountain.",
           "lessons": [
             {
               "key": "u03s4l1",
@@ -886,7 +886,7 @@
           "titleKu": "Em diçin bazarê",
           "titleEn": "We’re off to market",
           "grammar": "the present tense: di- + the present stem + -im, -î, -e, -in; çûn (diç-), dîtin (dibîn-), gotin (dibêj-), kirin (dik-), and hatin (tê-)",
-          "grammarMd": "**Hevalo:** Doing it now? *Di-* goes in front, and an ending at the back: *-im* I, *-î* you, *-e* he or she, *-in* we or they.\n\n- **Em ==di==ç==in== bazarê.** We’re going to the market.\n- **Tu çi ==di==bêj==î==?** What are you saying?\n- **Mîrza sêvan ==di==firoş==e==, û gelek diaxive!** Mîrza sells apples, and he talks a lot!\n\n**Xezo:** The middle of a verb can change, so learn them in pairs: *dîtin*, to see, gives *dibînim*; *kirin*, to do, gives *dikim*.\n\n- **Ez simbêlê xwe di çem de di==bîn==im!** I can see my moustache in the river!\n\n**Hamo:** *Hatin*, to come, skips the *di-*: *ez têm*, *tu têyî*, *ew tê*. And yes, I’m coming. Five minutes.\n\n- **Tu jî ==tê==yî?** Are you coming too?\n- **Erê, ez jî ==têm==!** Yes, I’m coming too!",
+          "grammarMd": "**Hevalo:** Doing it now? *Di-* goes in front, and an ending at the back: *-im* I, *-î* you, *-e* he or she, *-in* we, you all or they.\n\n- **Em ==di==ç==in== bazarê.** We’re going to the market.\n- **Tu çi ==di==bêj==î==?** What are you saying?\n- **Mîrza sêvan ==di==firoş==e==, û gelek diaxive!** Mîrza sells apples, and he talks a lot!\n\n**Xezo:** The middle of a verb can change, so learn them in pairs: *dîtin*, to see, gives *dibînim*; *kirin*, to do, gives *dikim*.\n\n- **Ez simbêlê xwe di çem de di==bîn==im!** I can see my moustache in the river!\n\n**Hamo:** *Hatin*, to come, skips the *di-*: *ez têm*, *tu têyî*, *ew tê*. And yes, I’m coming. Five minutes.\n\n- **Tu jî ==tê==yî?** Are you coming too?\n- **Erê, ez jî ==têm==!** Yes, I’m coming too!",
           "lessons": [
             {
               "key": "u04s1l1",
@@ -1304,7 +1304,7 @@
           "titleKu": "Demjimêr çend e?",
           "titleEn": "What time is it?",
           "grammar": "telling the time: Demjimêr çend e? Demjimêr sê ye. sê û nîv, heft û deh xulek; at a time: di demjimêr heftan de",
-          "grammarMd": "**Hamo:** Ask *Demjimêr çend e?*, what time is it? Then say the hour. And if someone says you’re late, here’s your answer:\n\n- **Demjimêr ==çend== e?** What time is it?\n- **Demjimêr yek e! Tu dereng î!** It’s one o’clock! You’re late!\n- **Ez dereng im? Na! Hûn hemû zû ne.** Me, late? No! You’re all early.\n\n**Xezo:** Half is *nîv*, and minutes come after *û*, and.\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** Get up! It’s half past eight!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** It’s five past twelve.\n\n**Hevalo:** “At eight” is *di demjimêr heştan de*: wrap the time in *di … de*, and the number takes *-an*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** On Saturday the bus leaves at eight.",
+          "grammarMd": "**Hamo:** Ask *Demjimêr çend e?*, what time is it? Then say the hour. And if someone says you’re late, here’s your answer:\n\n- **Demjimêr ==çend== e?** What time is it?\n- **Demjimêr yek e! Tu dereng î!** It’s one o’clock! You’re late!\n- **Ez dereng im? Na! Hûn hemû zû ne.** Me, late? No! You’re all early.\n\n**Xezo:** Half is *nîv*, and minutes come after *û*, and.\n\n- **Rabe! Demjimêr heşt ==û nîv== e!** Get up! It’s half past eight!\n- **Demjimêr diwanzdeh ==û== pênc xulek e.** It’s five past twelve.\n\n**Hevalo:** “At eight” is *di demjimêr heştan de*: wrap the time in *di … de*. The number takes *-an*, but one takes *-ê*: *yekê*.\n\n- **Roja Şemiyê otobûs di demjimêr heşt==an== de diçe.** On Saturday the bus leaves at eight.",
           "lessons": [
             {
               "key": "u05s3l1",
@@ -2381,7 +2381,7 @@
           "titleKu": "Berê",
           "titleEn": "In the old days",
           "grammar": "time in the past: duh, pêr, par, berê, hefteya borî; dema ku … (when …) with the past",
-          "grammarMd": "**Xezo:** Words for back then: *duh* yesterday, *pêr* the day before, *par* last year, *berê* long ago, *hefteya borî* last week.\n\n- **==Pêr== jî Bozo reviya!** Bozo ran away the day before yesterday too!\n- **Hefteya ==borî== Dapîr nexweş bû; niha ew çêtir e.** Last week Dapîr was ill; now she is better.\n\n**Hamo:** *Dema ku*, when, sets the time, and the story follows. People often drop the *ku*: *dema ez zarok bûm*.\n\n- **==Dema ku== ew rabû, şev bû.** When he got up, it was night.\n\n**Hevalo:** “I was” is *ez … bûm*, and “it was” is just *bû*. Ask Hamo about his younger days:\n\n- **Ez xortekî ciwan ==bûm==, bi şal û şapik û simbêlekî reş.** I was a handsome young man, in the traditional suit, with a black moustache.",
+          "grammarMd": "**Xezo:** Words for back then: *duh* yesterday, *pêr* the day before yesterday, *par* last year, *berê* long ago, *hefteya borî* last week.\n\n- **==Pêr== jî Bozo reviya!** Bozo ran away the day before yesterday too!\n- **Hefteya ==borî== Dapîr nexweş bû; niha ew çêtir e.** Last week Dapîr was ill; now she is better.\n\n**Hamo:** *Dema ku*, when, sets the time, and the story follows. People often drop the *ku*: *dema ez zarok bûm*.\n\n- **==Dema ku== ew rabû, şev bû.** When he got up, it was night.\n\n**Hevalo:** “I was” is *ez … bûm*, and “it was” is just *bû*. Ask Hamo about his younger days:\n\n- **Ez xortekî ciwan ==bûm==, bi şal û şapik û simbêlekî reş.** I was a handsome young man, in the traditional suit, with a black moustache.",
           "lessons": [
             {
               "key": "u09s2l1",
@@ -2997,7 +2997,7 @@
               "new": [
                 {"ku": "berhev kirin", "en": "to gather, to pick (fruit, the harvest)", "pos": "verb", "forms": ["berhev", "kirin"]},
                 {"ku": "nêrdewan", "en": "ladder", "pos": "noun", "gender": "f", "forms": ["nêrdewan", "nêrdewanên", "nêrdewanan", "nêrdewanek", "nêrdewana", "nêrdewanê", "nêrdewaneke"]},
-                {"ku": "sindoq", "en": "box, crate", "pos": "noun", "gender": "f", "forms": ["sindoq", "sindoqên", "sindoqan", "sindoqek", "sindoqa", "sindoqê", "sindoqeke"]},
+                {"ku": "sindoq", "en": "chest, crate", "pos": "noun", "gender": "f", "forms": ["sindoq", "sindoqên", "sindoqan", "sindoqek", "sindoqa", "sindoqê", "sindoqeke"]},
                 {"ku": "bar", "en": "load", "pos": "noun", "gender": "m", "forms": ["bar", "barên", "baran", "barek", "barê", "barekî", "barî"]},
                 {"ku": "giran", "en": "heavy", "pos": "adj", "forms": ["giran"]},
                 {"ku": "sivik", "en": "light (not heavy)", "pos": "adj", "forms": ["sivik"]},
@@ -3108,7 +3108,7 @@
           "titleKu": "Planên me",
           "titleEn": "Our plans",
           "grammar": "plans and hopes: hêvî dikim ku … and armanca min ev e ku … + the bi- form; dema ku … + the bi- form for the future (dema ku ez vegerim malê, …)",
-          "grammarMd": "**Hevalo:** Plans and hopes: after *ev e ku* or *hêvî dikim ku*, the verb takes its *bi-* form. *Hêvî* is hope, like Hêvî’s name!\n\n- **Plana Hêviyê ev e ku pisîkekê bi dest ==bi==xe.** Hêvî’s plan is to get a cat.\n- **Hêvî dikim ku tu ==bê==yî.** I hope you’ll come.\n\n**Xezo:** *Dema ku* with the *bi-* form looks ahead. With the past, it looks back.\n\n- **Dema ku ez ==vegerim== malê, ez ê bi kurdî biaxivim.** When I go back home, I’ll speak Kurdish.\n- **Dema ku ez ==hatim== Sêvanê, min bêriya malê dikir, lê rehên min li Kobaniyê man.** When I came to Sêvan, I was homesick, but my roots stayed in Kobanî.\n\n**Hamo:** Trying works the same way: *hewl didim ku*, I’m trying to. I practise my tales on Hevalo.\n\n- **Erê, û niha ez jî hewl didim ku ==bi==bim çîrokbêjekî baş.** Yes, and now I’m trying to become a good storyteller too.",
+          "grammarMd": "**Hevalo:** Plans and hopes: after *ev e ku* or *hêvî dikim ku*, the verb takes its *bi-* form. *Hêvî* is hope, like Hêvî’s name!\n\n- **Plana Hêviyê ev e ku pisîkekê bi dest ==bi==xe.** Hêvî’s plan is to get a cat.\n- **Hêvî dikim ku tu ==bê==yî.** I hope you’ll come.\n\n**Xezo:** *Dema ku* with the *bi-* form looks ahead. With the past, it looks back.\n\n- **Dema ku ez ==vegerim== malê, ez ê bi kurdî biaxivim.** When I go back home, I’ll speak Kurdish.\n- **Dema ku tarî ==bû==, zarok li dora agir rûniştin.** When it got dark, the children sat around the fire.\n\n**Hamo:** Trying works the same way: *hewl didim ku*, I’m trying to. I practise my tales on Hevalo.\n\n- **Erê, û niha ez jî hewl didim ku ==bi==bim çîrokbêjekî baş.** Yes, and now I’m trying to become a good storyteller too.",
           "lessons": [
             {
               "key": "u11s4l1",
@@ -3257,7 +3257,7 @@
           "titleKu": "Mêvan hatin",
           "titleEn": "Guests have come",
           "grammar": "reported speech: got ku … (he said that …), pirsî ka … (he asked whether …), dibêjin ku … (they say that …); gelo? (I wonder)",
-          "grammarMd": "**Hamo:** To pass on someone’s words, add *ku*, that, and keep their verb just as they said it.\n\n- **Dapîr dibêje ==ku== mêvan mêvanê Xwedê ye.** Dapîr says that the guest is God’s guest.\n- **Baran gilî dike ==ku== îro şano tune.** Baran complains that there’s no play today.\n\n**Xezo:** A question is passed on with *ka*: whether, or when.\n\n- **Wî pirsî ==ka== ew ê di Sibatê de biçin.** He asked whether they would leave in February.\n\n**Hevalo:** *Gelo* means “I wonder”. I wonder who’s at the door… someone with apples?\n\n- **==Gelo== kî li derî dixe, di vê berfê de?** I wonder who is knocking at the door in this snow?\n- **==Gelo== kî malika paşîn dizane?** I wonder who knows the last verse?",
+          "grammarMd": "**Hamo:** To pass on someone’s words, add *ku*, that, and keep their verb just as they said it.\n\n- **Dapîr dibêje ==ku== mêvan mêvanê Xwedê ye.** Dapîr says that the guest is God’s guest.\n- **Baran gilî dike ==ku== îro şano tune.** Baran complains that there’s no play today.\n\n**Xezo:** A question is passed on with *ka*: whether.\n\n- **Wî pirsî ==ka== ew ê di Sibatê de biçin.** He asked whether they would leave in February.\n\n**Hevalo:** *Gelo* means “I wonder”. I wonder who’s at the door… someone with apples?\n\n- **==Gelo== kî li derî dixe, di vê berfê de?** I wonder who is knocking at the door in this snow?\n- **==Gelo== kî malika paşîn dizane?** I wonder who knows the last verse?",
           "lessons": [
             {
               "key": "u12s2l1",
