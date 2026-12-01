@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { forgetTrail, notePage, pageNumber, stepsBack } from './trail';
+import { forgetTrail, justBehind, notePage, pageNumber, stepsBack, stepsBackOutOf } from './trail';
 
 afterEach(() => {
   forgetTrail();
@@ -111,5 +111,37 @@ describe('what is behind the page on screen', () => {
     arriveAt(2, '/app/learn/words');
     notePage('/app/learn/words');
     expect(stepsBack('/app/learn/words')).toBe(-1);
+  });
+});
+
+describe('leaving a place with pages of its own', () => {
+  it('steps back past every page of Settings to the page it was opened from', () => {
+    walk('/app/profile', '/app/settings', '/app/settings/display', '/app/settings/language');
+    expect(stepsBackOutOf('/app/settings')).toBe(-3);
+    // however the pages inside were walked, even one opened twice
+    walk('/app', '/app/settings', '/app/settings/display', '/app/settings', '/app/settings/privacy');
+    expect(stepsBackOutOf('/app/settings')).toBe(-4);
+  });
+
+  it('has nowhere of its own to go when the visit began inside Settings', () => {
+    walk('/app/settings/display', '/app/settings/language');
+    expect(stepsBackOutOf('/app/settings')).toBeNull();
+  });
+});
+
+describe('the page right behind', () => {
+  it('is the page a link up a level names, whatever followed its `?` or a last slash', () => {
+    walk('/app/settings', '/app/settings/display?from=search', '/app/settings/language');
+    expect(justBehind('/app/settings/display')).toBe(true);
+    expect(justBehind('/app/settings/display/')).toBe(true);
+    expect(justBehind('/app/settings')).toBe(false);
+  });
+
+  it('is nothing for a page opened cold or one whose page behind was never noted', () => {
+    walk('/app/settings/language');
+    expect(justBehind('/app/settings/display')).toBe(false);
+    forgetTrail();
+    arriveAt(2, '/app/settings/language');
+    expect(justBehind('/app/settings/display')).toBe(false);
   });
 });

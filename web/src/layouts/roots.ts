@@ -11,6 +11,8 @@ export const under = (pathname: string, base: string): boolean => pathname === b
 
 const HOME = '/app';
 const MESSAGES = '/app/messages';
+/** Settings and every page of it, which the top bar's back leaves as one place (BackButton.tsx). */
+export const SETTINGS = '/app/settings';
 
 /**
  * Every root but Home, most specific first so the first match is the nearest (`rootAbove`). Learn has five, switched
@@ -47,5 +49,5 @@ export function rootAbove(pathname: string): string | null {
  * settings, and a second magnifier and a bell there would only lead away from what is being set.
  */
 export function barHasSearch(pathname: string): boolean {
-  return !under(trimmed(pathname), '/app/settings');
+  return !under(trimmed(pathname), SETTINGS);
 }

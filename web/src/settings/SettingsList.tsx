@@ -1,7 +1,11 @@
 import { useEffect, useId, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowIcon, CheckIcon, ChevronIcon, CloseIcon, SearchIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
+import { useParentPage } from '../layouts/BackButton';
+import { PHONE_CHROME } from '../layouts/roots';
+import { justBehind } from '../layouts/trail';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 /**
  * The parts Settings is built from: rows in named groups, each with an icon, a title and its current value at the
@@ -240,9 +244,9 @@ export function SettingsFrame({
     <section className={`settings-page${className ? ` ${className}` : ''}`} aria-labelledby="settings-page-title">
       <div className="settings-page-head">
         {back && (
-          <Link to={back.to} className="standing-back settings-back reach-line">
+          <SettingsBackLink to={back.to} className="settings-back">
             <ArrowIcon size={16} className="standing-back-icon" /> {back.label}
-          </Link>
+          </SettingsBackLink>
         )}
         <Heading className={heading === 'h1' ? 'page-title' : 'settings-pane-title'} id="settings-page-title" ref={ref} tabIndex={-1}>
           {title}
@@ -250,6 +254,30 @@ export function SettingsFrame({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * The way up a level inside Settings. On a phone it is the top bar's back, so the page has one way back and it always
+ * leads to the parent; elsewhere it is this link. Either steps back when the parent is the page behind and otherwise
+ * takes this page's place, so climbing out never piles up pages to walk back through.
+ */
+export function SettingsBackLink({ to, className = '', children }: { to: string; className?: string; children: React.ReactNode }): React.JSX.Element | null {
+  const navigate = useNavigate();
+  const phone = useMediaQuery(PHONE_CHROME);
+  useParentPage(phone ? to : null);
+  if (phone) return null;
+  const up = (event: React.MouseEvent<HTMLAnchorElement>): void => {
+    // A new tab or window is the reader's own choice.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (justBehind(to)) void navigate(-1);
+    else void navigate(to, { replace: true });
+  };
+  return (
+    <Link to={to} className={`standing-back reach-line${className ? ` ${className}` : ''}`} onClick={up}>
+      {children}
+    </Link>
   );
 }
 

@@ -62,6 +62,18 @@ export function stepsBack(here: string): number | null {
 }
 
 /**
+ * Whether the page right behind this one is `pathname`, so stepping back reaches it without adding to the history.
+ * Its query is left out, as a link back names only the page.
+ */
+export function justBehind(pathname: string): boolean {
+  const at = pageNumber();
+  if (at === null || at <= 0) return false;
+  const behind = trail.get(at - 1);
+  const path = (address: string): string => address.split('?')[0]!.replace(/\/+$/, '');
+  return behind !== undefined && path(behind) === path(pathname);
+}
+
+/**
  * How many entries back to step from here to the last page outside `base` (a place with pages of its own, such as
  * Settings), as a negative count, or null when the visit began inside it or nothing behind was noted.
  */

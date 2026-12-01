@@ -6,13 +6,15 @@ import { BrowserRouter, Link, Outlet, Route, Routes, useLocation, useNavigationT
 import type { NavItem } from '../components/TopNav';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { renderApp } from '../test/utils';
-import { BackButton, rootFor, useAsksBeforeLeaving } from './BackButton';
+import { SettingsBackLink } from '../settings/SettingsList';
+import { BackButton, rootFor, useAsksBeforeLeaving, useParentPage } from './BackButton';
 import { OWNS } from './navLinks';
 import { forgetTrail, useTrail } from './trail';
 
 afterEach(() => {
   // History and the trail are shared by the whole file, so each test starts on a page opened cold.
   forgetTrail();
+  vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
 
@@ -211,5 +213,133 @@ describe('where a page leads back to when nothing is behind it', () => {
     expect(rootFor('/app/users/u1', LINKS)).toBe('/app');
     expect(rootFor('/app/search', LINKS)).toBe('/app');
     expect(rootFor('/app/settings', LINKS.slice(0, 2))).toBe('/app');
+  });
+});
+
+/** A page inside Settings that names its parent, as Settings' pages do on a phone. */
+function Inside({ parent, next }: { parent: string; next?: { to: string; name: string } }): React.JSX.Element {
+  useParentPage(parent);
+  return (
+    <>
+      <BackButton links={LINKS} />
+      {next && <Link to={next.to}>{next.name}</Link>}
+    </>
+  );
+}
+
+/** The profile, Settings, one of its categories and one setting in it, each opening the next. */
+function settingsVisit(at: string) {
+  window.history.replaceState(null, '', at);
+  return render(
+    <I18nProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path="/app/profile" element={<Link to="/app/settings">Settings</Link>} />
+            <Route
+              path="/app/settings"
+              element={
+                <>
+                  <BackButton links={LINKS} />
+                  <Link to="/app/settings/display">Content and display</Link>
+                  <Link to="/app/settings/language">Language, from the search</Link>
+                </>
+              }
+            />
+            <Route path="/app/settings/display" element={<Inside parent="/app/settings" next={{ to: '/app/settings/language', name: 'Language' }} />} />
+            <Route path="/app/settings/language" element={<Inside parent="/app/settings/display" />} />
+          </Route>
+        </Routes>
+        <Where />
+      </BrowserRouter>
+    </I18nProvider>,
+  );
+}
+
+describe('the way back from a page with a parent', () => {
+  it('goes up one level each press, a setting to its category, the category to Settings, Settings to where it was opened', async () => {
+    settingsVisit('/app/profile');
+    await press('Settings');
+    await press('Content and display');
+    await press('Language');
+    for (const up of ['/app/settings/display', '/app/settings', '/app/profile']) {
+      await press('Back');
+      await waitFor(() => expect(where()).toBe(up));
+      // each a step back, so the browser's own history holds nothing more to walk through
+      expect(screen.getByTestId('where')).toHaveAttribute('data-how', 'POP');
+    }
+  });
+
+  it('still goes up a level when the parent is not behind, in the page’s place', async () => {
+    settingsVisit('/app/profile');
+    await press('Settings');
+    await press('Language, from the search');
+    await press('Back');
+    await waitFor(() => expect(where()).toBe('/app/settings/display'));
+    expect(screen.getByTestId('where')).toHaveAttribute('data-how', 'REPLACE');
+    await press('Back');
+    await waitFor(() => expect(where()).toBe('/app/settings'));
+    expect(screen.getByTestId('where')).toHaveAttribute('data-how', 'POP');
+    await press('Back');
+    await waitFor(() => expect(where()).toBe('/app/profile'));
+  });
+
+  it('climbs the same levels from a setting opened cold, to the profile Settings belongs to', async () => {
+    settingsVisit('/app/settings/language');
+    for (const up of ['/app/settings/display', '/app/settings', '/app/profile']) {
+      await press('Back');
+      await waitFor(() => expect(where()).toBe(up));
+      expect(screen.getByTestId('where')).toHaveAttribute('data-how', 'REPLACE');
+    }
+  });
+});
+
+describe('the way up inside Settings', () => {
+  /** A setting with its way up, opened from its category. */
+  function setting(): void {
+    window.history.replaceState(null, '', '/app/settings/display');
+    render(
+      <I18nProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route path="/app/settings/display" element={<Link to="/app/settings/language">Language</Link>} />
+              <Route
+                path="/app/settings/language"
+                element={
+                  <>
+                    <BackButton links={LINKS} />
+                    <SettingsBackLink to="/app/settings/display">Content and display</SettingsBackLink>
+                  </>
+                }
+              />
+            </Route>
+          </Routes>
+          <Where />
+        </BrowserRouter>
+      </I18nProvider>,
+    );
+  }
+  const phone = (on: boolean): void => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: on && query === '(max-width: 768px)', media: query, addEventListener() {}, removeEventListener() {} }));
+  };
+
+  it('is the top bar’s back alone on a phone, with no second way back on the page', async () => {
+    phone(true);
+    setting();
+    await press('Language');
+    expect(screen.queryByRole('link', { name: 'Content and display' })).not.toBeInTheDocument();
+    await press('Back');
+    await waitFor(() => expect(where()).toBe('/app/settings/display'));
+    expect(screen.getByTestId('where')).toHaveAttribute('data-how', 'POP');
+  });
+
+  it('is a link on a wider screen, which steps back to its parent rather than adding a page', async () => {
+    phone(false);
+    setting();
+    await press('Language');
+    await press('Content and display');
+    await waitFor(() => expect(where()).toBe('/app/settings/display'));
+    expect(screen.getByTestId('where')).toHaveAttribute('data-how', 'POP');
   });
 });
