@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -160,6 +160,21 @@ describe('between events', () => {
     expect(await screen.findByText('Zêr from events comes with Hevalo+.')).toBeTruthy();
     expect(screen.queryByLabelText(/Zêr$/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Claim' })).toBeTruthy();
+  });
+
+  it('keeps a countdown written out in words on the screen, under the event’s name when they do not fit side by side', async () => {
+    localStorage.setItem('kurda_locale_v1', 'ckb');
+    onTestFinished(() => localStorage.clear());
+    testAuth.client = fakeClient({
+      'GET /events/active': ok({ events: [{ key: 'newroz', name: 'Newroz' }] }),
+      'GET /events/newroz/quests': ok(view('newroz', 'Newroz')),
+    });
+    renderWithProviders(<EventQuestsScreen onExit={() => undefined} />);
+    const countdown = await screen.findByText(/^دوای \d+ ڕۆژ و \d+ کاتژمێر کۆتایی دێت$/);
+    const name = screen.getByText('Newroz');
+    expect(getComputedStyle(countdown.parentElement!).flexWrap).toBe('wrap');
+    expect(getComputedStyle(name).flexShrink).toBe('1');
+    expect(getComputedStyle(countdown).flexShrink).toBe('1');
   });
 
   it('says what an event is and where it will show, and offers today’s quests meanwhile', async () => {
