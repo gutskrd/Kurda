@@ -99,7 +99,7 @@ export const BOOK_STRINGS = {
   review: { en: 'Review', where: 'small capitals at the right of a lesson’s title: a lesson that goes over the part', max: 10 },
   genderM: { en: 'm', where: 'the small mark beside a masculine noun, and in the word list', max: 2 },
   genderF: { en: 'f', where: 'the small mark beside a feminine noun, and in the word list', max: 2 },
-  genderMF: { en: 'm/f', where: 'the small mark beside a noun that can be either', max: 4 },
+  genderMF: { en: 'm/f', where: 'the small mark beside a noun that can be either', max: 5 },
   conversation: { en: 'Conversation', where: 'small capitals label over a lesson’s conversation', max: 20 },
   you: { en: 'You', where: 'small capitals naming the learner’s lines in a conversation, and over the line to write an answer on', max: 6 },
   question: { en: '?', where: 'the mark in a small round before a conversation’s question', max: 1 },
