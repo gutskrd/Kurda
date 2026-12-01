@@ -413,9 +413,10 @@ describe('what a legend carries besides its text', () => {
   const withQuestionTranslations = (translations: StoryQuestionInput['translations']): StoryInput =>
     story({ questions: [question({ translations }), ...story().questions.slice(1)] });
 
-  it('takes each question in interface languages, with as many options in the same order', () => {
+  it('takes each question in interface languages, with as many options in the same order or none', () => {
     const de = { prompt: 'Wie alt ist Rojîn?', options: ['Acht', 'Zehn', 'Zwölf'], explanation: 'Die Geschichte sagt es.' };
     expect(validateStory(withQuestionTranslations({ de, en: { prompt: 'How old?', options: ['Eight', 'Ten', 'Twelve'] } })).errors).toEqual([]);
+    expect(validateStory(withQuestionTranslations({ de: { prompt: 'Wie alt ist Rojîn?', options: [] } })).errors).toEqual([]);
     expect(codes(validateStory(withQuestionTranslations({ xx: de })).errors)).toEqual(['QUESTION_TRANSLATION_LOCALE']);
     expect(validateStory(withQuestionTranslations({ de: { ...de, options: ['Acht', 'Zehn'] } })).errors).toEqual([
       {

@@ -683,8 +683,9 @@ export function validateStory(story: StoryInput, stage: StoryValidationStage = '
       else if (size(t.prompt) > QUESTION_PROMPT_MAX) {
         error('QUESTION_TRANSLATION_PROMPT_TOO_LONG', `${at}.prompt`, `keep a question to ${QUESTION_PROMPT_MAX} characters`);
       }
+      // a translation may give the question alone, the options then staying in Kurdish; options it gives match one for one
       const options = Array.isArray(t.options) ? t.options : [];
-      if (options.length !== q.options.length) {
+      if (options.length > 0 && options.length !== q.options.length) {
         error(
           'QUESTION_TRANSLATION_OPTIONS',
           `${at}.options`,
