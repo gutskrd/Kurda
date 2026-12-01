@@ -191,7 +191,7 @@ function grammarNote(press: Press, c: BookChapter, p: BookPart): Block[] {
     const height = head + row.height + (last ? 2 : 0);
     return {
       height,
-      gap: first ? 8 : 0,
+      gap: first ? 14 : 0,
       draw: (y) => {
         // each piece is a stretch of the one card: rounded where the card begins and ends, square where it runs on
         const top = first ? 0 : 9;
@@ -210,11 +210,10 @@ function grammarNote(press: Press, c: BookChapter, p: BookPart): Block[] {
       },
     };
   });
-  // a short note is one card and is never split; a longer one may leave its opening paragraph under its label, but never ends on one line
-  if (blocks.length <= 4) for (const b of blocks) b.keep = true;
+  // a short note is one card and is never split; a longer one may run on overleaf, leaving its opening paragraph under
+  // its label, but never ends on one line
+  if (blocks.length <= 4) for (const b of blocks.slice(0, -1)) b.keep = true;
   else blocks[blocks.length - 2]!.hold = true;
-  // and the note goes over with the part's first lesson, so a part never opens at the foot of a page with its lessons overleaf
-  blocks[blocks.length - 1]!.keep = true;
   return blocks;
 }
 
@@ -1100,12 +1099,15 @@ function pointerBlock(press: Press, c: BookChapter, places: Places): Block {
   };
 }
 
+/** How many of a part's steps come before its grammar card: by then the reader has met the words its examples use. */
+const GRAMMAR_AFTER = 2;
+
 /** Everything of a chapter after its opening page, as one run of blocks. */
 export function chapterBlocks(press: Press, c: BookChapter, places: Places, pointers: Pointers = {}): Block[] {
   const blocks: Block[] = [];
   for (const p of c.parts) {
-    blocks.push(partHead(press, c, p), ...grammarNote(press, c, p));
-    for (const lesson of p.lessons) {
+    blocks.push(partHead(press, c, p));
+    p.lessons.forEach((lesson, i) => {
       const { strip, words, lines } = lessonBlocks(press, c, lesson);
       blocks.push(strip, ...words, ...lines);
       if (lesson.key === pointers.months) {
@@ -1113,7 +1115,8 @@ export function chapterBlocks(press: Press, c: BookChapter, places: Places, poin
         blocks[blocks.length - 1]!.keep = true;
         blocks.push(pointerBlock(press, c, places));
       }
-    }
+      if (i === Math.min(GRAMMAR_AFTER, p.lessons.length) - 1) blocks.push(...grammarNote(press, c, p));
+    });
   }
   blocks.push(...taleBlocks(press, c), ...practiceBlocks(press, c, places));
   if (blocks.length > 0) blocks[0]!.gap = 0;

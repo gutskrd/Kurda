@@ -68,10 +68,10 @@ describe('a chapter of the book', () => {
       const { blocks, pageOf } = laidOut(c);
       blocks.forEach((b, i) => {
         if (!b.anchor || !/:part\d+$/.test(b.anchor)) return;
-        // the part's band, its grammar note and its first lesson's scene are one kept run, which goes over whole with what follows it
+        // the part's band and its first lesson's scene are one kept run, which goes over whole with what follows it
         let end = i;
         while (blocks[end]!.keep) end += 1;
-        expect(end - i, `${b.anchor}`).toBeGreaterThan(2);
+        expect(end - i, `${b.anchor}`).toBeGreaterThanOrEqual(2);
         expect(pageOf(end), `${b.anchor}`).toBe(pageOf(i));
       });
     }
