@@ -65,13 +65,19 @@ Legend: ✅ tested (automated), 🛡️ enforced in code, 🎫 ticketed follow-u
   grant; a client-asserted receipt is never trusted.
 - 🛡️ `createReceiptVerifier` **hard-errors in production** if no real store
   verifier is configured, so we can never silently accept unverified receipts.
-- 🎫 Real `AppleReceiptVerifier` (App Store Server API) / `GoogleReceiptVerifier`
-  (Play Developer API) implementations — **KUR-072 follow-up**, needs store
-  credentials to integration-test.
+- 🛡️ The real verifiers ask the stores themselves: the App Store Server API
+  (`iap/apple.ts`, an ES256 token for the In-App Purchase key) and the Play
+  Developer API (`iap/google.ts`, a service account). What the app sends only
+  names the transaction; what comes back over the store's TLS decides.
+- ✅ `apple.test.ts`, `google.test.ts` — the stores' answers mocked.
+- 🛡️ A purchase carries the account's token (Apple's app account token, Play's
+  obfuscated account id) from `GET /iap/checkout`; one carrying another
+  account's token is refused (`OTHER_ACCOUNT`).
 
 ### 2.4 **Environment confusion** (sandbox receipt on production)
 - 🛡️ `redeem` rejects a `sandbox` receipt when `NODE_ENV === production`
-  (`WRONG_ENVIRONMENT`).
+  (`WRONG_ENVIRONMENT`), except for the usernames in `IAP_SANDBOX_ACCOUNTS` (the
+  store reviewers' demo accounts and the team's).
 - ✅ Verifier carries `environment`; unit-tested in `verifier.test.ts`.
 
 ### 2.5 **Refund abuse** (buy → spend → refund, keep the goods)
@@ -88,9 +94,11 @@ Legend: ✅ tested (automated), 🛡️ enforced in code, 🎫 ticketed follow-u
   check (`api/src/iap/webhook-auth.ts`, `safeEqual` via `timingSafeEqual`) and
   **fails closed** (503) when unconfigured — no open clawback endpoint.
 - ✅ `webhook-auth.test.ts` — correct/incorrect/missing/unconfigured secret.
-- 🎫 **Provider-signature verification** (Apple ASSN V2 signed JWS chain; Google
-  RTDN Pub/Sub OIDC token) plugs in behind `WebhookVerifier`. Ticketed as the
-  production upgrade from the shared secret — needs provider certs/keys.
+- 🛡️ The stores' own notifications (`/iap/notifications/{apple,google}`) carry
+  `IAP_NOTIFICATION_TOKEN` in their address and are never believed: each names
+  a transaction or purchase token, which is looked up with the store again
+  before a renewal, lapse or refund moves anything; a Play refund counts only
+  once Play lists the purchase as voided.
 
 ### 2.7 **Dropped grant response** (charged, client never hears back)
 - 🛡️ Grants are idempotent; the client re-submits via **restore-purchases** and
@@ -113,8 +121,7 @@ Legend: ✅ tested (automated), 🛡️ enforced in code, 🎫 ticketed follow-u
 
 | Item | Where | Ticket |
 |---|---|---|
-| Real Apple/Google server-to-server receipt verifiers | `iap/verifier.ts` | KUR-072 follow-up |
-| Provider webhook **signature** verification (JWS / RTDN) | `iap/webhook-auth.ts` | KUR-112 follow-up |
+| Answering Apple's consumption requests for refund decisions | `iap/apple.ts` | follow-up |
 | Web payments (Stripe) security review + SAQ-A | — | gated new epic (out of scope) |
 
 ## 4. Sign-off checklist
