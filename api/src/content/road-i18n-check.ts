@@ -2,9 +2,10 @@
  * The check for the road's translation catalogues (lesson-i18n.ts): for each catalogue there is, every English text a
  * learner reads in the unit files has a translation, as does every to-English item's answers and every word form of the
  * road's word list; the choices of one exercise stay different from each other once translated; and a grammar note's
- * Kurdish examples are kept. Each problem names its language, unit, lesson, exercise and field, as road-check.ts does.
+ * Kurdish examples are kept, as are a tip's cards (`tipShape`). Each problem names its language, unit, lesson, exercise and field, as road-check.ts does.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { parseTip, type TipCard } from '@kurda/shared';
 import { ROAD_DIR, type RoadProblem } from './road-check.js';
 import { englishTexts, readLessonCatalogues, ROAD_I18N_DIR, type LessonCatalogue } from './lesson-i18n.js';
 import { ROAD_GLOSSARY_FILE, glossaryKey } from './road-glossary.js';
@@ -33,6 +34,11 @@ export function grammarExamples(md: string): string[] {
 export function isKurdishExample(span: string, forms: ReadonlySet<string>): boolean {
   const words = span.normalize('NFC').toLowerCase().match(/[\p{L}’']+/gu) ?? [];
   return words.length === 0 || /^[-–]/.test(span.trim()) || words.some((w) => /[êîûçş]/.test(w) || forms.has(w));
+}
+
+/** What of a tip's cards a translation keeps: who says each, and each example's Kurdish, marks and all. */
+export function tipShape(cards: readonly TipCard[]): string {
+  return cards.map((c) => `${c.who}: ${c.examples.map((e) => e.kurdish.map((s) => (s.mark ? `==${s.text}==` : s.text)).join('')).join(' | ')}`).join('\n');
 }
 
 /** The road's unit documents by number, as written. */
@@ -94,6 +100,13 @@ export function checkRoadCatalogue(catalogue: LessonCatalogue, docs: ReadonlyMap
             const kept = note.normalize('NFC');
             for (const example of grammarExamples(md).filter((e) => isKurdishExample(e, kurdishForms))) {
               if (!kept.includes(example.normalize('NFC'))) add({ unit, field: `${sf}.grammarMd` }, `the grammar note’s translation drops the Kurdish example “${example}”`);
+            }
+            // a tip told by the characters stays their cards: the same speakers in turn, over the same examples
+            const tip = parseTip(md);
+            if (tip) {
+              const told = parseTip(note);
+              if (!told) add({ unit, field: `${sf}.grammarMd` }, 'the tip’s translation is no longer the characters’ cards');
+              else if (tipShape(told) !== tipShape(tip)) add({ unit, field: `${sf}.grammarMd` }, 'the tip’s translation changes who says a card or the Kurdish under it');
             }
           }
         }

@@ -105,3 +105,31 @@ describe('checkRoadCatalogue', () => {
     expect(isKurdishExample('thing done', forms)).toBe(false);
   });
 });
+
+describe('a tip told by the characters', () => {
+  const TIP = '**Hevalo:** “Am” is an ending.\n\n- **Ez sêv==ê== dixwim.** I’m eating the apple.\n\n**Xezo:** Easy!';
+  const tipUnit = structuredClone(unit);
+  tipUnit.units[0]!.skills[0]!.grammarMd = TIP;
+  const strings = Object.fromEntries(Object.entries(full.strings).filter(([en]) => !en.startsWith('**Ez')));
+  const checkTip = (de: string): string[] =>
+    checkRoadCatalogue(parseLessonCatalogue({ ...full, strings: { ...strings, [TIP]: de } }), new Map([[1, tipUnit]]), ['sêv', 'hirmî']).map(formatProblem);
+
+  it('passes a translation that keeps the same speakers over the same Kurdish', () => {
+    expect(checkTip('**Hevalo:** „Bin“ ist eine Endung.\n\n- **Ez sêv==ê== dixwim.** Ich esse den Apfel.\n\n**Xezo:** Leicht!')).toEqual([]);
+  });
+
+  it('fails one that changes who speaks, moves the mark, or is no longer cards', () => {
+    const at = 'unit 1 units[0].skills[0].grammarMd: de: ';
+    expect(checkTip('**Hamo:** „Bin“ ist eine Endung.\n\n- **Ez sêv==ê== dixwim.** Ich esse den Apfel.\n\n**Xezo:** Leicht!')).toEqual([
+      `${at}the tip’s translation changes who says a card or the Kurdish under it`,
+    ]);
+    expect(checkTip('**Hevalo:** „Bin“ ist eine Endung.\n\n- **Ez ==sêvê== dixwim.** Ich esse den Apfel.\n\n**Xezo:** Leicht!')).toEqual([
+      `${at}the grammar note’s translation drops the Kurdish example “Ez sêv==ê== dixwim.”`,
+      `${at}the tip’s translation changes who says a card or the Kurdish under it`,
+    ]);
+    expect(checkTip('**Hevalo:** „Bin“ ist eine Endung: **Ez sêv==ê== dixwim.**\n\n**Xezo:** Leicht!')).toEqual([
+      `${at}the tip’s translation changes who says a card or the Kurdish under it`,
+    ]);
+    expect(checkTip('Hevalo sagt: **Ez sêv==ê== dixwim.** **Hevalo:** **Xezo:**')).toEqual([`${at}the tip’s translation is no longer the characters’ cards`]);
+  });
+});

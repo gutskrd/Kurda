@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { LessonLang } from '@kurda/shared';
+import { SvgXml } from 'react-native-svg';
+import { CHARACTER_NAMES, characterSvg, parseTip, type CharacterId, type LessonLang, type TipCard } from '@kurda/shared';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { meaningText } from '../lesson/meaningText';
@@ -10,11 +12,79 @@ function Inline({ spans }: { spans: Span[] }) {
   return (
     <Text>
       {spans.map((s, i) => (
-        <Text key={i} style={[s.bold && styles.bold, s.italic && styles.italic, s.code && [styles.code, { backgroundColor: colors.glassFill, color: colors.textPrimary }]]}>
+        <Text
+          key={i}
+          style={[
+            s.bold && styles.bold,
+            s.italic && styles.italic,
+            s.code && [styles.code, { backgroundColor: colors.glassFill, color: colors.textPrimary }],
+            // the piece a tip's example is about, in the gold of the web's mark
+            s.mark && [styles.bold, { color: colors.goldText, backgroundColor: `${colors.gold}29` }],
+          ]}
+        >
           {s.text}
         </Text>
       ))}
     </Text>
+  );
+}
+
+/** How wide a character's face is beside their line. */
+const FACE = 44;
+
+/** A character's face, drawn once per character. */
+function Face({ who }: { who: CharacterId }) {
+  const { colors } = useTheme();
+  const xml = useMemo(() => characterSvg(who, { crop: 'head', width: FACE, idPrefix: `tip-${who}`, title: '' }), [who]);
+  return (
+    <View style={[styles.face, { backgroundColor: colors.surfaceRaised }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <SvgXml xml={xml} width={FACE} height={FACE} />
+    </View>
+  );
+}
+
+/**
+ * A note told as the characters' cards (`parseTip`): one idea a card, said by a character in a speech bubble, with its
+ * Kurdish examples under it, the part the tip is about in gold. The bubble and the meanings run the note's way; the
+ * Kurdish keeps its own.
+ */
+function TipCards({ cards, lang }: { cards: TipCard[]; lang?: LessonLang }) {
+  const { colors } = useTheme();
+  const set = lang ? meaningText(lang) : null;
+  const way = set?.style;
+  const row = set?.rtl ? styles.rowRtl : null;
+  return (
+    <View style={styles.container}>
+      {cards.map((card, i) => (
+        <View key={i} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.glassBorder }]}>
+          <View style={[styles.say, row]}>
+            <Face who={card.who} />
+            <View style={[styles.bubble, set?.rtl ? styles.bubbleRtl : styles.bubbleLtr, { backgroundColor: colors.surfaceRaised }]}>
+              <Text style={[styles.who, way, { color: colors.textPrimary }]}>{CHARACTER_NAMES[card.who]}</Text>
+              <Text style={[styles.paragraph, way, { color: colors.textPrimary }]} accessibilityLanguage={lang}>
+                <Inline spans={card.says} />
+              </Text>
+            </View>
+          </View>
+          {card.examples.length > 0 ? (
+            <View style={[styles.examples, set?.rtl ? styles.examplesRtl : styles.examplesLtr]}>
+              {card.examples.map((ex, j) => (
+                <View key={j} style={[styles.example, set?.rtl ? styles.exampleRtl : styles.exampleLtr, { borderColor: `${colors.gold}55` }]}>
+                  <Text style={[styles.kurdish, set?.rtl && styles.kurdishInRtl, { color: colors.textPrimary }]} accessibilityLanguage="ku">
+                    <Inline spans={ex.kurdish.map((s) => ({ ...s, bold: false }))} />
+                  </Text>
+                  {ex.meaning.length > 0 ? (
+                    <Text style={[styles.meaning, way, { color: colors.textSecondary }]} accessibilityLanguage={lang}>
+                      <Inline spans={ex.meaning} />
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -24,9 +94,11 @@ function Inline({ spans }: { spans: Span[] }) {
  */
 export function MarkdownView({ source, lang }: { source: string; lang?: LessonLang }) {
   const { colors } = useTheme();
-  const blocks = parseMarkdown(source);
+  const tip = useMemo(() => parseTip(source), [source]);
+  const blocks = useMemo(() => parseMarkdown(source), [source]);
   const set = lang ? meaningText(lang) : null;
   const way = set?.style;
+  if (tip) return <TipCards cards={tip} lang={lang} />;
   return (
     <View style={styles.container}>
       {blocks.map((block, i) => {
@@ -86,4 +158,21 @@ const styles = StyleSheet.create({
   bulletText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 24 },
   codeBlock: { borderRadius: radii.sm, padding: spacing.md },
   codeText: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text },
+  card: { gap: spacing.sm + 4, padding: spacing.md, borderWidth: 1.5, borderRadius: radii.lg },
+  say: { flexDirection: 'row', gap: spacing.sm + 4, alignItems: 'flex-start' },
+  face: { width: FACE, height: FACE, borderRadius: FACE / 2, overflow: 'hidden' },
+  // the bubble's corner by the face is its tail
+  bubble: { flex: 1, paddingVertical: 10, paddingHorizontal: 14, borderRadius: radii.md },
+  bubbleLtr: { borderTopLeftRadius: 4 },
+  bubbleRtl: { borderTopRightRadius: 4 },
+  who: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  examples: { gap: spacing.sm },
+  examplesLtr: { paddingLeft: FACE + spacing.sm + 4 },
+  examplesRtl: { paddingRight: FACE + spacing.sm + 4 },
+  example: { paddingHorizontal: spacing.sm + 4 },
+  exampleLtr: { borderLeftWidth: 3 },
+  exampleRtl: { borderRightWidth: 3 },
+  kurdish: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22, writingDirection: 'ltr' },
+  kurdishInRtl: { textAlign: 'right' },
+  meaning: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, lineHeight: 22 },
 });
