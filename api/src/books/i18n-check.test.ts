@@ -97,6 +97,13 @@ describe('the book’s own English', () => {
     // the Kurdish a text quotes is never written in script
     expect(keeps('يقول: «Ez حمو me»', 'Ez Hamo me', 'ar')).toBe(false);
   });
+
+  it('lets Soranî, being Kurdish, write a kept Kurdish word in its own letters, and no other language', () => {
+    expect(keeps('نانی گەرم لە تەنوورەکە دێتە دەرەوە.', 'tenûr', 'ckb')).toBe(true);
+    expect(keeps('دەنگبێژێکی پیر', 'dengbêj', 'ckb')).toBe(true);
+    expect(keeps('خبز التنوور', 'tenûr', 'ar')).toBe(false);
+    expect(keeps('ژووری خوێندنەوە', 'tenûr', 'ckb')).toBe(false);
+  });
 });
 
 const strings: BookSourceString[] = [

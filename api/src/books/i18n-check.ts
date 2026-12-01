@@ -126,7 +126,8 @@ const outermost = (pieces: Iterable<string>): string[] => {
 /**
  * Whether a translation keeps a piece: as it is written, and a single letter as a word of its own. Its first letter may
  * be a capital or not, as a language that capitalises its nouns writes them (Tenûr, Govend); the rest stays exact. In
- * Arabic and Soranî (`lang`) a name may be written in the language's script instead.
+ * Arabic and Soranî (`lang`) a name may be written in the language's script instead, and Soranî, being Kurdish, may
+ * write a Kurdish word the English keeps in its own letters.
  */
 export function keeps(translation: string, piece: string, lang?: string): boolean {
   const said = textKey(translation);
@@ -134,8 +135,12 @@ export function keeps(translation: string, piece: string, lang?: string): boolea
   const first = k.charAt(0);
   const ways = new Set([k, first.toLocaleUpperCase('ku') + k.slice(1), first.toLocaleLowerCase('ku') + k.slice(1)]);
   if ([...ways].some((way) => ([...way].length === 1 ? wordIn(said, way) : said.includes(way)))) return true;
+  if (lang === 'ckb' && SORANI_SPELLINGS[k] !== undefined && said.includes(textKey(SORANI_SPELLINGS[k]))) return true;
   return nameForms(k, lang).some((form) => form !== k && said.includes(textKey(form)));
 }
+
+/** Kurdish words the English keeps as they are, as Soranî spells them. */
+const SORANI_SPELLINGS: Readonly<Record<string, string>> = { tenûr: 'تەنوور', dengbêj: 'دەنگبێژ', Kurmancî: 'کورمانجی' };
 
 /** The pieces a text sets apart with `**`, a name written in the language's script read as the name it is. */
 export const markedNames = (text: string, lang?: string): string[] => markedPieces(text).map((piece) => nameFromScript(piece, lang) ?? piece);
