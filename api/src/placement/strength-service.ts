@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { skillStrength } from './skill-strength.js';
-import { learnerLangOf, lessonText } from '../content/lesson-i18n.js';
+import { learnerLangOf, titleIn } from '../content/lesson-i18n.js';
 
 export interface SkillStrength {
   skillId: string;
@@ -18,9 +18,10 @@ export class SkillStrengthService {
 
   async forCourse(userId: string, courseId: string): Promise<SkillStrength[]> {
     const [skills, reviews, progress, lang] = await Promise.all([
-      this.pool.query<{ id: string; title_en: string }>(
-        `SELECT s.id, s.title_en FROM skills s
+      this.pool.query<{ id: string; title_en: string; dialect: string | null }>(
+        `SELECT s.id, s.title_en, c.dialect FROM skills s
          JOIN units u ON u.id = s.unit_id
+         JOIN courses c ON c.id = u.course_id
          WHERE u.course_id = $1
          ORDER BY u.position ASC, s.position ASC`,
         [courseId],
@@ -54,7 +55,7 @@ export class SkillStrengthService {
     return skills.rows.map((s, i) => ({
       skillId: s.id,
       level: i + 1,
-      title: lessonText(lang, s.title_en),
+      title: titleIn(lang, s.title_en, s.dialect),
       strength: skillStrength(bySkill.get(s.id) ?? []),
       unlocked: i + 1 <= unlockedThrough,
     }));

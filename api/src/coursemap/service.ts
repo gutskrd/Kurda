@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { lessonKind, roadStoryChapter, topicRounds, type LessonKind, type LessonLang } from '@kurda/shared';
 import { ROAD_COURSE } from '../content/road-seed.js';
-import { learnerLang, lessonLangColumns, lessonText } from '../content/lesson-i18n.js';
+import { learnerLang, lessonLangColumns, lessonText, titleIn } from '../content/lesson-i18n.js';
 import { varietyOf } from '../content/item-words.js';
 import { skillStrength } from '../placement/skill-strength.js';
 import { PUBLISHED_SQL } from '../stories/service.js';
@@ -104,7 +104,7 @@ export class CourseMapService {
        JOIN lessons l ON l.skill_id = s.id AND l.status = 'published'
        ORDER BY c.slug ASC`,
     );
-    return res.rows.map((r) => ({ id: r.id, slug: r.slug, title: lessonText(lang, r.title_en), dialect: r.dialect }));
+    return res.rows.map((r) => ({ id: r.id, slug: r.slug, title: titleIn(lang, r.title_en, r.dialect), dialect: r.dialect }));
   }
 
   /** The map for a learner, its titles in their lesson language. */

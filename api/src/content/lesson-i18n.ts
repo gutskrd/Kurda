@@ -141,6 +141,11 @@ export function translated(lang: LessonLang, text: string): string {
 /** A title, a grammar note: what a skill, a unit or a lesson is called and says, in the language. */
 export const lessonText = (lang: LessonLang, text: string): string => translated(lang, text);
 
+/** A title of a course of `dialect`: a Soranî course's stay English, as its lessons do (`exerciseIn`). */
+export function titleIn(lang: LessonLang, text: string, dialect: string | null | undefined): string {
+  return varietyOf(dialect) === 'sorani' ? text : translated(lang, text);
+}
+
 export function lessonTextOrNull(lang: LessonLang, text: string | null): string | null {
   return text === null ? null : translated(lang, text);
 }
