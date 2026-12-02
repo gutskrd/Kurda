@@ -427,6 +427,28 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
     });
   });
 
+  describe('a gift that was given', () => {
+    it('stays with whoever was given it, and can never be passed on to someone else', async () => {
+      const giver = await signUp('passgiver');
+      const taker = await signUp('passtaker');
+      const third = await signUp('passthird');
+      await befriend(giver, taker);
+      await befriend(taker, third);
+      await fund(giver);
+      await pool.query(`INSERT INTO gift_bag (user_id, sku, count) VALUES ($1, $2, 2)`, [giver.id, CAY]);
+      expect((await giftDm(giver, taker, GUL)).json().sent).toEqual([taker.id]);
+      expect((await call('POST', '/gifts', giver, { sku: CAY, toUserIds: [taker.id], chat: { kind: 'dm', userId: taker.id }, idempotencyKey: key(), fromBag: true })).json().sent).toEqual([taker.id]);
+      // what was given is the taker's to keep: it is owned, never put in their bag to give again
+      expect(await owns(taker, GUL)).toMatchObject({ source: 'gift' });
+      expect((await pool.query(`SELECT 1 FROM gift_bag WHERE user_id = $1 AND count > 0`, [taker.id])).rowCount).toBe(0);
+      for (const sku of [GUL, CAY]) {
+        const res = await call('POST', '/gifts', taker, { sku, toUserIds: [third.id], chat: { kind: 'dm', userId: third.id }, idempotencyKey: key(), fromBag: true });
+        expect(res.json().code).toBe('BAG_EMPTY');
+      }
+      expect(await owns(third, GUL)).toBeNull();
+    });
+  });
+
   describe('a block after the gift', () => {
     // A block hides the direct messages from both sides, and a gift in them is part of that thread.
     let sid: Account;
