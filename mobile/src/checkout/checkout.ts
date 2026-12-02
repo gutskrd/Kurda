@@ -2,6 +2,7 @@ import {
   PLUS_PLANS,
   ZER_PACKS,
   FAMILY_MONTHLY_STORE_ID,
+  plusGiftForProduct,
   plusPlanForProduct,
   zerPackForProduct,
   type CheckoutRefusal,
@@ -156,7 +157,8 @@ export class Checkout {
   }
 
   private ours(purchase: StorePurchase): boolean {
-    return zerPackForProduct(purchase.productId) !== null || plusPlanForProduct(purchase.productId) !== null;
+    const id = purchase.productId;
+    return zerPackForProduct(id) !== null || plusPlanForProduct(id) !== null || plusGiftForProduct(id) !== null;
   }
 
   /** A purchase sheet is open, or the server is checking one, or a restore runs: one at a time. */
@@ -209,9 +211,10 @@ export class Checkout {
       const res = await client.post<RedeemAnswer>('/iap/redeem', { platform: store.platform, productId: purchase.productId, receipt: purchase.token });
       if (res.ok) {
         // a finish that fails leaves the purchase with the store, which hands it back at the next start as a repeat
-        await store.finish(purchase, res.data.kind === 'zer').catch(() => undefined);
+        // Zêr and Hevalo+ for a friend are bought again and again, so the store is told they were used up
+        await store.finish(purchase, res.data.kind !== 'plus').catch(() => undefined);
         if (res.data.kind === 'zer') this.set({ balance: res.data.balance });
-        else {
+        else if (res.data.kind === 'plus') {
           this.set({ membership: res.data.membership });
           this.deps.onMembership?.();
         }

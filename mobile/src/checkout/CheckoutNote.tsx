@@ -38,6 +38,7 @@ export function statusWords(status: CheckoutStatus, t: (key: TranslationKey, var
       return { text: t('checkout.restoring'), tone: 'wait' };
     case 'done': {
       if (status.answer.kind === 'plus') return { text: t('checkout.plusLanded'), tone: 'done' };
+      if (status.answer.kind === 'plus_gift') return { text: t('bag.news.landed', { item: 'Hevalo+' }), tone: 'done' };
       const pack = zerPackForProduct(status.productId);
       return { text: t('checkout.zerLanded', { zer: n(pack ? packZer(pack) : status.answer.zer) }), tone: 'done' };
     }
