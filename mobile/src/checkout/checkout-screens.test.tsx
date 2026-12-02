@@ -22,6 +22,7 @@ import { CheckoutContextProvider, type CheckoutApi } from './CheckoutProvider';
 import { CLOSED, type CheckoutState, type CheckoutStatus } from './checkout';
 import { NotEnoughZer } from './NotEnoughZer';
 import { PlusRow } from './PlusRow';
+import { PurchaseHistory } from './PurchaseHistory';
 import type { StoreProduct } from './store';
 import { ZerPacks } from './ZerPacks';
 
@@ -366,5 +367,37 @@ describe('the Hevalo+ page’s checkout', () => {
     show(<PlusScreen onClose={onClose} />, checkoutOf());
     expect(screen.queryByText('Get Hevalo+')).toBeNull();
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('the purchase history', () => {
+  it('lists the account’s subscriptions and packs with where each stands', async () => {
+    testAuth.client = fakeClient({
+      'GET /me/iap/receipts': ok({
+        receipts: [
+          { transactionId: 't2', productId: 'app.hevalo.zer.500', platform: 'apple', zer: 500, status: 'held', createdAt: '2026-11-20T10:00:00.000Z' },
+          { transactionId: 't1', productId: 'app.hevalo.zer.100', platform: 'google', zer: 100, status: 'granted', createdAt: '2026-11-02T10:00:00.000Z' },
+        ],
+        subscriptions: [
+          { plan: 'yearly', productId: 'app.hevalo.plus.yearly', platform: 'apple', state: 'active', autoRenews: true, expiresAt: '2027-11-20T10:00:00.000Z', startedAt: '2026-11-20T10:00:00.000Z' },
+        ],
+      }),
+    });
+    show(<PurchaseHistory />, checkoutOf());
+    const plan = await screen.findByTestId('purchase-plan');
+    expect(plan.textContent).toContain('Yearly');
+    expect(plan.textContent).toMatch(/It renews on .*(20 November|November 20)/);
+    const packs = screen.getAllByTestId('purchase-pack').map((row) => row.textContent ?? '');
+    expect(packs[0]).toContain('500 Zêr');
+    expect(packs[0]).toContain('Being checked');
+    expect(packs[1]).toContain('100 Zêr');
+    expect(packs[1]).not.toContain('Being checked');
+    expect(screen.getByText('For a receipt or a refund, look in the app store you paid through.')).toBeTruthy();
+  });
+
+  it('says so plainly when nothing was bought', async () => {
+    testAuth.client = fakeClient({ 'GET /me/iap/receipts': ok({ receipts: [], subscriptions: [] }) });
+    show(<PurchaseHistory />, checkoutOf());
+    expect(await screen.findByText('Nothing has been bought on this account.')).toBeTruthy();
   });
 });

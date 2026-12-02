@@ -445,7 +445,11 @@ function SignedInRoot() {
       {PLUS_PAGE_OPEN ? (
         <RootStack.Screen name="Plus" options={{ presentation: 'fullScreenModal' }}>
           {({ route, navigation }) => (
-            <PlusScreen plan={route.params?.plan} onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Learn' }))} />
+            <PlusScreen
+              plan={route.params?.plan}
+              onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Learn' }))}
+              onHistory={() => navigation.navigate('SettingsPage', { page: 'purchases' })}
+            />
           )}
         </RootStack.Screen>
       ) : null}

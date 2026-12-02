@@ -33,6 +33,7 @@ import { SettingsChoice, SettingsNote, SettingsPage, SettingsRow, SettingsSectio
 import { StoragePage } from './StoragePage';
 import { GiftLimitPage } from '../gifts/GiftLimitPage';
 import { LessonLanguageList } from '../lesson/LessonLanguage';
+import { PurchaseHistory } from '../checkout/PurchaseHistory';
 
 /**
  * The pages behind Settings: one per category on the home, the parental pages behind those, and the choices with
@@ -66,6 +67,7 @@ export const SETTINGS_PAGES = [
   'visibility',
   'giftLimit',
   'credits',
+  'purchases',
 ] as const;
 export type SettingsPageKey = (typeof SETTINGS_PAGES)[number];
 
@@ -111,6 +113,7 @@ const PAGES: Record<Exclude<SettingsPageKey, 'parentalConnect' | 'parentalCode' 
   visibility: { title: 'settings.privacy.title', Body: VisibilityList },
   giftLimit: { title: 'settings.giftLimit.title', Body: GiftLimitPage },
   credits: { title: 'settings.credits.title', Body: Credits },
+  purchases: { title: 'checkout.history.title', Body: PurchaseHistory },
 };
 
 /**
