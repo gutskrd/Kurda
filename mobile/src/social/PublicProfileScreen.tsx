@@ -22,7 +22,7 @@ import { friendActionLabel, isActionable, isUndo, undoAction, type FriendStatus 
 import { knownTier } from '../leagues/format';
 import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
-import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type TreeGlimpse } from '@kurda/shared';
+import { badgesInOrder, countryName, fireLevel, isGiverSealLevel, type GiverSealLevel, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type TreeGlimpse } from '@kurda/shared';
 import { Flag } from '../profile/cosmetic-parts';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
@@ -31,7 +31,6 @@ import { PROFILE_FRIENDS_SHOWN, ProfileFriends, ProfileFriendsSkeleton, type Fri
 import { ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
 import { FACE, FRAMED, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
-import { useGiverSeal } from '../profile/giverSeal';
 import { CollectionSheet } from '../profile/CollectionSheet';
 import { Favourites } from '../profile/Favourites';
 import type { LevelInfo } from '../profile/types';
@@ -50,6 +49,8 @@ import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
 
 interface Profile {
+  /** the giver's seal, 1–6, sent where the reader may see their collection; absent before they have given any */
+  giverSeal?: number;
   userId: string;
   username: string;
   displayName: string | null;
@@ -124,8 +125,8 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const { report } = useUnread();
   const say = useSayNotSaved();
   const blockNow = useBlock();
-  // Their giver's seal beside their badges, once the profile is one whose collection the reader may see.
-  const seal = useGiverSeal(profile && !profile.private ? profile.userId : null);
+  // Their giver's seal beside their badges, as the profile itself says where the reader may see their collection.
+  const seal = profile && isGiverSealLevel(profile.giverSeal ?? 0) ? (profile.giverSeal as GiverSealLevel) : null;
 
   const load = useCallback(() => {
     const id = encodeURIComponent(userId);
