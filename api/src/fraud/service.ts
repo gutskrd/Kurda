@@ -5,6 +5,9 @@ import { evaluate, type FraudFlag, type FraudSignals, type FraudVerdict } from '
 
 type Executor = Pick<pg.PoolClient, 'query'>;
 
+/** The most of a giver's vault sales a review lists one by one; the totals count them all. */
+const VAULT_EVIDENCE_SALES = 20;
+
 export interface FraudReview {
   id: string;
   userId: string;
@@ -94,16 +97,43 @@ export class FraudService {
          FROM fraud_reviews r LEFT JOIN users u ON u.id = r.user_id
         WHERE r.status = 'open' ORDER BY r.created_at`,
     );
+    const sold = await this.vaultSalesOfGifts(rows.rows.map((r) => r.user_id));
     return rows.rows.map((r) => ({
       id: r.id,
       userId: r.user_id,
       username: r.username,
       receiptId: r.receipt_id,
       flags: r.flags,
-      evidence: r.evidence,
+      // what the gift vault paid others for gifts this account gave, read as the review is looked at
+      evidence: sold.has(r.user_id) ? { ...r.evidence, vaultSales: sold.get(r.user_id) } : r.evidence,
       status: r.status,
       createdAt: r.created_at,
     }));
+  }
+
+  /**
+   * For each giver, gifts of theirs that recipients sold back in the gift vault: how many units and how much Zêr the vault
+   * paid in all, and the newest sales with who sold and when. Zêr a refund later clawed back may have paid for them, so
+   * whoever looks at the giver's review sees where it went; a sale already made is never undone.
+   */
+  private async vaultSalesOfGifts(giverIds: string[]): Promise<Map<string, { units: number; zer: number; recent: unknown[] }>> {
+    const out = new Map<string, { units: number; zer: number; recent: unknown[] }>();
+    if (giverIds.length === 0) return out;
+    const rows = await this.pool.query<{ giver: string; units: number; zer: number; recent: unknown[] }>(
+      `SELECT x.giver, sum(x.units)::int AS units, sum(x.zer)::int AS zer,
+              (array_agg(json_build_object('saleId', x.sale_id, 'soldBy', x.seller, 'sku', x.sku, 'units', x.units, 'zer', x.zer, 'soldAt', x.at)
+                         ORDER BY x.at DESC))[1:${VAULT_EVIDENCE_SALES}] AS recent
+         FROM (SELECT g.from_user_id AS giver, s.id AS sale_id, u.username AS seller, s.sku, i.units, i.zer, s.created_at AS at
+                 FROM vault_sale_items i
+                 JOIN gifts g ON g.id = i.gift_id
+                 JOIN vault_sales s ON s.id = i.sale_id
+                 LEFT JOIN users u ON u.id = s.user_id
+                WHERE g.from_user_id = ANY($1::uuid[])) x
+        GROUP BY x.giver`,
+      [[...new Set(giverIds)]],
+    );
+    for (const r of rows.rows) out.set(r.giver, { units: r.units, zer: r.zer, recent: r.recent });
+    return out;
   }
 
   /**

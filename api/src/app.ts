@@ -40,6 +40,7 @@ import { registerArtRoutes } from './art/routes.js';
 import { RefreshedNotices } from './shop/refreshed.js';
 import { GiftService } from './gifts/service.js';
 import { registerGiftRoutes } from './gifts/routes.js';
+import { registerVaultRoutes } from './vault/routes.js';
 import { confirmSecretFrom } from './gifts/safety.js';
 import { CosmeticsService } from './cosmetics/service.js';
 import { registerCosmeticsRoutes } from './cosmetics/routes.js';
@@ -967,6 +968,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     // taking Hevalo offline for a while, and the status the apps ask while it is
     registerMaintenanceRoutes(app, maintenance!);
     registerGiftRoutes(app, gifts);
+    // the gift vault: a Hevalo+ member who is a known adult sells gifts given to them back to Hevalo for Zêr
+    registerVaultRoutes(app);
 
     // Inviting friends to any online game, game cards in chats, and playing again: one join rule and invite flow for all.
     registerPlayRoutes(app, {

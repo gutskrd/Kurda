@@ -23,6 +23,7 @@ import type { AppleTokens } from '../auth/apple-tokens.js';
 import { GUEST_IDLE_DAYS } from '../auth/guest.js';
 import { UNCONFIRMED_SIGNUP, UNCONFIRMED_SIGNUP_DAYS, forgetOldSends } from '../auth/pending-signups.js';
 import { exportGifts } from '../gifts/gdpr.js';
+import { exportVault } from '../vault/gdpr.js';
 
 export const DELETION_GRACE_DAYS = 14;
 
@@ -572,6 +573,8 @@ export class GdprService {
       pictureChecks: { profilePhotoWaiting: waitingPhoto.rows[0]?.waiting ?? false, pictures: pictureChecks.rows },
       // the gifts they gave and were given, with the other person by name (gifts/gdpr.ts)
       gifts: await exportGifts(this.pool, userId),
+      // what they sold back in the gift vault, and what each sale paid (vault/gdpr.ts)
+      giftVault: await exportVault(this.pool, userId),
       // XP, leagues, streaks, badges, the story shelf and the saved words (gdpr/progress-export.ts)
       progress: await exportProgress(this.pool, userId),
       // their parents or teens by name, their controls and their minutes (parental/gdpr.ts)

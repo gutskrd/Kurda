@@ -3,7 +3,8 @@
  * export names people elsewhere (username and display name), or null for an account since closed. A gift received
  * carries no price, as a present shows none; a gift given carries what was paid and how. Hevalo+ bought as a gift is
  * listed besides with what became of each: still in the bag, given and how much time it added, or refunded and what was
- * taken back.
+ * taken back. A gift received says how many of it were sold back in the gift vault; the sales are in the vault's own part
+ * of the export (vault/gdpr.ts).
  */
 import type pg from 'pg';
 
@@ -52,8 +53,8 @@ export async function exportGifts(db: Executor, userId: string): Promise<{ given
       WHERE g.from_user_id = $1 ORDER BY g.created_at`,
     [userId],
   );
-  const received = await db.query<GiftRow>(
-    `SELECT g.sku, i.name AS item, g.quantity, g.created_at AS at, g.opened_at, g.post_id IS NOT NULL AS on_post,
+  const received = await db.query<GiftRow & { sold: number }>(
+    `SELECT g.sku, i.name AS item, g.quantity, g.sold, g.created_at AS at, g.opened_at, g.post_id IS NOT NULL AS on_post,
             CASE WHEN s.deleted_at IS NULL THEN s.username END AS username, CASE WHEN s.deleted_at IS NULL THEN s.display_name END AS display_name
        FROM gifts g JOIN shop_items i ON i.sku = g.sku LEFT JOIN users s ON s.id = g.from_user_id
       WHERE g.to_user_id = $1 ORDER BY g.created_at`,
@@ -112,6 +113,7 @@ export async function exportGifts(db: Executor, userId: string): Promise<{ given
       sku: r.sku,
       item: r.item,
       quantity: r.quantity,
+      soldInVault: r.sold,
       from: person(r.username, r.display_name),
       onPost: r.on_post,
       receivedAt: r.at,
