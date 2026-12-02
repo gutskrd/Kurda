@@ -117,6 +117,8 @@ const envSchema = z.object({
    * next day (UTC), so one account can neither run up the cost nor fill the review queue.
    */
   IMAGE_SCAN_PER_USER_DAILY: z.coerce.number().int().min(0).default(100),
+  /** The same for a Hevalo+ member, who may post bigger slideshows; never lower than everyone's. */
+  IMAGE_SCAN_PER_MEMBER_DAILY: z.coerce.number().int().min(0).default(300),
   /** Distinct reporters (accounts over a day old) within a day that hide a picture from others until a person decides. */
   PICTURE_REPORT_HIDE_THRESHOLD: z.coerce.number().int().min(1).default(3),
   /** Voice notes are stored as uploaded, so their cost is capped by upload size and a rate limit. */

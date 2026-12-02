@@ -247,6 +247,24 @@
 }
 
 /* ---- The pictures --------------------------------------------------------- */
+/* The count against the limit, and how to reorder, above the tiles. */
+.cmp-tiles-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 12px 0 0;
+  margin-inline-start: 52px;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.cmp-tiles-count {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cmp-tiles-hint {
+  margin-inline-start: auto;
+}
 .cmp-tiles {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -259,6 +277,10 @@
 .cmp-tiles-1 {
   grid-template-columns: 1fr;
 }
+/* From four on, a slideshow's tiles are square and as many to a row as fit. */
+.cmp-tiles-4 {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
 .cmp-tile {
   position: relative;
   aspect-ratio: 4 / 3;
@@ -266,6 +288,24 @@
   overflow: hidden;
   background: var(--surface-2);
   border: 1px solid var(--border);
+  -webkit-touch-callout: none;
+  user-select: none;
+  transition:
+    transform var(--dur-fast, 0.12s) var(--ease-out, ease-out),
+    box-shadow var(--dur-fast, 0.12s) var(--ease-out, ease-out);
+}
+.cmp-tiles-4 .cmp-tile {
+  aspect-ratio: 1;
+}
+.cmp-tiles:not(.cmp-tiles-1) .cmp-tile {
+  cursor: grab;
+}
+/* Lifted while it is dragged; its neighbours make way as it passes. */
+.cmp-tile.is-dragging {
+  z-index: 2;
+  transform: scale(1.06);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  cursor: grabbing;
 }
 .cmp-tiles-1 .cmp-tile {
   aspect-ratio: 16 / 10;
@@ -321,6 +361,90 @@
 .cmp-tile-alt.is-done {
   background: rgba(31, 66, 40, 0.85);
   border-color: rgba(134, 226, 164, 0.5);
+}
+/* Small square tiles keep their buttons small too; each still reaches 44px with its ::after. */
+.cmp-tiles-4 .cmp-tile-remove {
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 28px;
+  min-height: 28px;
+}
+.cmp-tiles-4 .cmp-tile-remove::after {
+  inset: -8px;
+}
+.cmp-tiles-4 .cmp-tile-alt {
+  bottom: 4px;
+  inset-inline-start: 4px;
+  min-height: 28px;
+  padding: 0 8px;
+}
+.cmp-tiles-4 .cmp-tile-alt::after {
+  inset: -8px -4px;
+}
+/* Moving a picture from the keyboard or with a mouse: an arrow at each side, shown on hover or focus. */
+.cmp-tile-move {
+  position: absolute;
+  inset-inline: 4px;
+  top: 50%;
+  display: flex;
+  justify-content: space-between;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast, 0.12s) ease;
+}
+.cmp-tile:hover .cmp-tile-move,
+.cmp-tile:focus-within .cmp-tile-move {
+  opacity: 1;
+}
+.cmp-tile-move button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: rgba(8, 10, 14, 0.72);
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.cmp-tile-move button:disabled {
+  visibility: hidden;
+}
+.cmp-tile-move button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
+/* The arrows point the way they move; earlier is toward the reading direction's start. */
+.cmp-move-earlier svg,
+.cmp-chev-back {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .cmp-move-earlier svg,
+[dir='rtl'] .cmp-chev-back {
+  transform: none;
+}
+[dir='rtl'] .cmp-move-later svg,
+[dir='rtl'] .cmp-details-actions .cmp-chip:nth-child(2) svg {
+  transform: scaleX(-1);
+}
+/* A touch screen drags with a resting finger; the arrows stay in the picture's details. */
+@media (hover: none) {
+  .cmp-tile-move {
+    display: none;
+  }
+}
+.cmp-tiles-4 .cmp-tile-progress {
+  bottom: 40px;
+}
+/* At everyone's limit: members can add more, said once and quietly. */
+.cmp-plus {
+  margin: 8px 0 0;
+  margin-inline-start: 52px;
+  color: var(--ink-3);
+  font-size: var(--text);
 }
 .cmp-tile-progress {
   position: absolute;
@@ -624,6 +748,8 @@
 }
 
 @media (max-width: 640px) {
+  .cmp-tiles-head,
+  .cmp-plus,
   .cmp-tiles,
   .cmp-held,
   .cmp-refusals,
@@ -642,7 +768,12 @@
   }
   .cmp-switch,
   .cmp-switch::before,
-  .cmp-tile-progress > span {
+  .cmp-tile-progress > span,
+  .cmp-tile,
+  .cmp-tile-move {
     transition: none;
+  }
+  .cmp-tile.is-dragging {
+    transform: none;
   }
 }

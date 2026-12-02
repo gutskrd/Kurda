@@ -71,7 +71,7 @@ export async function contentSummary(db: Executor, userId: string): Promise<Cont
   const c = r.rows[0]!;
   return {
     posts: c.library_posts + c.image_posts,
-    // a picture post is one picture; a written post has up to four
+    // a picture post is one picture; a written post has its whole slideshow
     pictures: c.image_posts + c.post_pictures,
     comments: c.comments,
     groupMessages: c.group_messages,

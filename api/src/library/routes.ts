@@ -4,7 +4,7 @@ import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { isWrittenPostType } from '@kurda/shared';
-import { checkPostPictures } from '../media/postMedia.js';
+import { checkPostPictures, postPictureLimit } from '../media/postMedia.js';
 import { assertUnrestricted, requireUnrestricted, voiceAttachable } from '../moderation/restrictions.js';
 import { requireParental } from '../parental/supervision.js';
 import {
@@ -12,8 +12,10 @@ import {
   addedPictures,
   changedWords,
   createProblem,
+  editPictureLimit,
   editProblem,
   postWords,
+  shownPictures,
   type LibraryPost,
   type MutateResult,
   type PostRejection,
@@ -31,11 +33,11 @@ const isAdmin = (req: FastifyRequest): boolean => !!req.user?.roles.some((r) => 
 /*
  * What a post may be is checked in the service by the composer's rules (`@kurda/shared` post-composer), answering 422
  * with a code the apps show. The caps here only bound the request; the real limits are measured trimmed, as the
- * composer's counter measures them.
+ * composer's counter measures them, and a slideshow past its author's own limit is told that limit.
  */
 const mediaList = z
   .array(z.object({ mediaKey: z.string().min(1).max(512), altText: z.string().max(10_000).nullable().optional() }))
-  .max(16);
+  .max(64);
 
 const createBody = z.object({
   type: z.enum(['gotin', 'story', 'poem']).optional(),
@@ -69,8 +71,8 @@ const idParam = z.object({ id: lowerUuid() });
 
 /**
  * Library writing and browsing. Reads are public; writing needs an account and an ownership or staff check. A post is
- * words, up to four pictures uploaded through `POST /images/upload`, or both; every way words reach readers (new post,
- * edit, published draft) passes the same gate (trust/post-gate.ts).
+ * words, a slideshow of pictures uploaded through `POST /images/upload`, or both; every way words reach readers (new
+ * post, edit, published draft) passes the same gate (trust/post-gate.ts).
  */
 export function registerLibraryRoutes(
   app: FastifyInstance,
@@ -87,19 +89,26 @@ export function registerLibraryRoutes(
   const actsAsStaff = async (req: FastifyRequest): Promise<boolean> => isAdmin(req) && (await staffCleared(app, req));
 
   /**
-   * Resolve the audio rendition's and the pictures' media keys to public CDN URLs. A post waiting for a person reaches
-   * only its author, whose pictures not yet public come as short-lived private links.
+   * Resolve the audio rendition's and the pictures' media keys to public CDN URLs. Anyone but the author is given only
+   * the pictures others may see. The author is given every one with where it stands: one waiting for a person as a
+   * short-lived private link, one taken down with no address at all.
    */
-  const withAudioUrl = async <T extends LibraryPost>(post: T) => ({
-    ...post,
-    audioUrl: post.audioMediaId ? publicUrl(post.audioMediaId) : null,
-    media: await Promise.all(
-      post.media.map(async (m) => ({
-        ...m,
-        url: post.status === 'held' && app.hasDecorator('pictures') ? ((await app.pictures.ownerLink(m.mediaKey))?.url ?? null) : publicUrl(m.mediaKey),
-      })),
-    ),
-  });
+  const withAudioUrl = async <T extends LibraryPost>(post: T, viewerId: string | null) => {
+    const own = viewerId !== null && viewerId === post.authorId;
+    const ownerLink = async (key: string) => (app.hasDecorator('pictures') ? ((await app.pictures.ownerLink(key))?.url ?? null) : publicUrl(key));
+    return {
+      ...post,
+      audioUrl: post.audioMediaId ? publicUrl(post.audioMediaId) : null,
+      media: own
+        ? await Promise.all(
+            post.media.map(async (m) => ({
+              ...m,
+              url: m.state === 'removed' ? null : m.state === 'held' || post.status === 'held' ? await ownerLink(m.mediaKey) : publicUrl(m.mediaKey),
+            })),
+          )
+        : shownPictures(post.media).map(({ state: _state, ...m }) => ({ ...m, url: publicUrl(m.mediaKey) })),
+    };
+  };
 
   /**
    * A voice note must have cleared the upload pipeline (no arbitrary, unconfirmed, picture or removed key), and its
@@ -126,8 +135,8 @@ export function registerLibraryRoutes(
   };
 
   /** A write's answer: the post as a reader gets it, with audio and picture URLs resolved, or the refusal. */
-  const respond = async (reply: FastifyReply, res: MutateResult): Promise<unknown> => {
-    if (res.ok) return withAudioUrl(res.post);
+  const respond = async (reply: FastifyReply, res: MutateResult, viewerId: string): Promise<unknown> => {
+    if (res.ok) return withAudioUrl(res.post, viewerId);
     if (res.reason === 'not-found') return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such post' });
     // An edit that would leave an unpostable post is invalid, not someone else's post.
     if (res.reason === 'invalid') return refuse(reply, res.problem);
@@ -144,10 +153,10 @@ export function registerLibraryRoutes(
     },
     async (req, reply) => {
       const body = req.body as z.infer<typeof createBody>;
-      // Shape first, so a refused post neither counts toward velocity nor enters the spam check's memory.
-      const problem = createProblem(body);
-      if (problem) return refuse(reply, problem);
       const keys = (body.media ?? []).map((m) => m.mediaKey);
+      // Shape first, so a refused post neither counts toward velocity nor enters the spam check's memory.
+      const problem = createProblem(body, { maxPictures: await postPictureLimit(app.db, req.user!.id, keys.length) });
+      if (problem) return refuse(reply, problem);
       // A media restriction also covers posting a picture uploaded before it (403 MUTED).
       if (keys.length > 0) await assertUnrestricted(app.db, req.user!.id, 'media');
       const pictures = await checkPostPictures(app.db, req.user!.id, keys);
@@ -163,7 +172,7 @@ export function registerLibraryRoutes(
       if (!res.ok) return refuse(reply, res.problem);
       // Screen the words after the post exists; a flag goes to the moderation queue and never blocks literature.
       if (publish) await gate.passed(req.user!.id, screened(res.post));
-      return reply.code(201).send(await withAudioUrl(res.post));
+      return reply.code(201).send(await withAudioUrl(res.post, req.user!.id));
     },
   );
 
@@ -188,7 +197,7 @@ export function registerLibraryRoutes(
       viewerId: req.user?.id ?? null,
     });
     const withAuthor = await library.withAuthors(posts, (k) => (app.storage ? app.storage.publicUrl(k) : null));
-    return { posts: await Promise.all(withAuthor.map(withAudioUrl)) };
+    return { posts: await Promise.all(withAuthor.map((p) => withAudioUrl(p, req.user?.id ?? null))) };
   });
 
   /** Read one post + increment views (public). */
@@ -198,7 +207,7 @@ export function registerLibraryRoutes(
     const [withAuthor] = await library.withAuthors([post], (k) =>
       app.storage ? app.storage.publicUrl(k) : null,
     );
-    return withAudioUrl(withAuthor!);
+    return withAudioUrl(withAuthor!, req.user?.id ?? null);
   });
 
   /** Edit (author or admin). */
@@ -211,7 +220,7 @@ export function registerLibraryRoutes(
       const current = await editable(req, reply);
       if (!current) return reply;
       // Refused for its shape before it counts; the update checks again under the post's lock and decides.
-      const problem = editProblem(current, patch);
+      const problem = editProblem(current, patch, { maxPictures: await editPictureLimit(app.db, current, patch) });
       if (problem) return refuse(reply, problem);
       const added = addedPictures(current, patch);
       if (added.length > 0) await assertUnrestricted(app.db, req.user!.id, 'media');
@@ -232,7 +241,7 @@ export function registerLibraryRoutes(
       }
       const res = await library.update(current.id, req.user!.id, await actsAsStaff(req), patch);
       if (res.ok && gated) await gate.passed(req.user!.id, words ? screened(res.post) : null);
-      return respond(reply, res);
+      return respond(reply, res, req.user!.id);
     },
   );
 
@@ -240,7 +249,8 @@ export function registerLibraryRoutes(
   app.post(
     '/library/posts/:id/unpublish',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req, reply) => respond(reply, await library.setStatus((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req), 'draft')),
+    async (req, reply) =>
+      respond(reply, await library.setStatus((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req), 'draft'), req.user!.id),
   );
 
   /** Publish a draft (author or admin). */
@@ -267,7 +277,7 @@ export function registerLibraryRoutes(
         if (own) await gate.passed(req.user!.id, screened(res.post));
         else await gate.screen(current.authorId, screened(res.post));
       }
-      return respond(reply, res);
+      return respond(reply, res, req.user!.id);
     },
   );
 
@@ -275,7 +285,8 @@ export function registerLibraryRoutes(
   app.delete(
     '/library/posts/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req, reply) => respond(reply, await library.setStatus((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req), 'removed')),
+    async (req, reply) =>
+      respond(reply, await library.setStatus((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req), 'removed'), req.user!.id),
   );
 
   /** Your server drafts, so one saved by an older app can be found, finished and published. */
@@ -283,7 +294,7 @@ export function registerLibraryRoutes(
     const { limit, offset } = req.query as z.infer<typeof page>;
     const drafts = await library.drafts(req.user!.id, { limit, offset });
     const withAuthor = await library.withAuthors(drafts, publicUrl);
-    return { posts: await Promise.all(withAuthor.map(withAudioUrl)) };
+    return { posts: await Promise.all(withAuthor.map((p) => withAudioUrl(p, req.user!.id))) };
   });
 }
 

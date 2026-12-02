@@ -5,6 +5,7 @@ import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { postGiftsFor } from '../gifts/posts.js';
+import { pictureStateSql } from '../media/postMedia.js';
 import {
   EngagementService,
   NO_ENGAGEMENT,
@@ -79,7 +80,7 @@ export interface FeedItem {
   imageUrl: string | null;
   /** the first picture's alt text — what a screen reader says for `imageUrl` */
   imageAlt: string | null;
-  /** every picture, in order (at most four) */
+  /** every picture others may see, in order: the slideshow, with a picture taken down left out */
   images: FeedImage[];
   /** marked as a meme: an old meme, or a written post with pictures marked so */
   meme: boolean;
@@ -342,15 +343,17 @@ export class FeedService {
     });
   }
 
-  /** The pictures on these written posts, in order, as cards show them. */
+  /** The pictures on these written posts others may see, in order, as cards show them; one taken down drops out. */
   private async pictures(postIds: string[], publicUrl: PublicUrl): Promise<Map<string, FeedImage[]>> {
     const byPost = new Map<string, FeedImage[]>();
     if (postIds.length === 0) return byPost;
     const res = await this.pool.query<{
       post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null;
     }>(
-      `SELECT post_id, media_key, alt_text, width, height FROM library_post_media
-        WHERE post_id = ANY($1::uuid[]) ORDER BY post_id, position`,
+      `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height
+         FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+        WHERE pm.post_id = ANY($1::uuid[]) AND ${pictureStateSql('m')} = 'clear'
+        ORDER BY pm.post_id, pm.position`,
       [postIds],
     );
     for (const r of res.rows) {

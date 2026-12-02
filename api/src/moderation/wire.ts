@@ -126,6 +126,7 @@ export function registerModeration(app: FastifyInstance, config: AppConfig, opti
     mode: config.IMAGE_REVIEW_MODE,
     dailyLimit: config.IMAGE_SCAN_DAILY_LIMIT,
     perUserDaily: config.IMAGE_SCAN_PER_USER_DAILY,
+    perMemberDaily: config.IMAGE_SCAN_PER_MEMBER_DAILY,
     // counted in the app's Redis when there is one; commands fail fast when it is down, and Postgres counts instead
     counters: app.hasDecorator('redis') && app.redis ? app.redis : null,
     counterPrefix: config.NODE_ENV === 'test' ? `picture-checks-test-${randomUUID()}` : undefined,

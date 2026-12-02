@@ -8,7 +8,7 @@ const post = (over: Partial<LibraryPost> = {}): LibraryPost => ({
   publishedAt: new Date(0), media: [], meme: false, sourceCredit: null,
   ...over,
 });
-const picture = (mediaKey: string, altText: string | null = null) => ({ mediaKey, altText, width: 10, height: 10 });
+const picture = (mediaKey: string, altText: string | null = null) => ({ mediaKey, altText, width: 10, height: 10, state: 'clear' as const });
 
 describe('the words of a post', () => {
   it('reads every word a post shows, and nothing that is not there', () => {

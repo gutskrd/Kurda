@@ -325,7 +325,7 @@ describe('Civak', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Bir şey paylaş' }));
       const dialog = await screen.findByRole('dialog', { name: 'Yeni gönderi' });
       expect(within(dialog).getByPlaceholderText('Aklında ne var?')).toBeInTheDocument();
-      expect(within(dialog).getByRole('button', { name: 'Resim ekle (0/4)' })).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Resim ekle (0/10)' })).toBeInTheDocument();
       expect(within(dialog).queryByText('Ne paylaşıyorsun?')).not.toBeInTheDocument();
     });
   });
@@ -333,7 +333,7 @@ describe('Civak', () => {
   describe('pictures on written posts', () => {
     const pic = (n: number, alt: string | null = null) => ({ url: `https://cdn.test/${n}.webp`, alt, width: 1200, height: 900 });
 
-    it('shows up to four pictures one at a time, each named by its description', async () => {
+    it('shows a slideshow one picture at a time, each named by its description', async () => {
       feedFetch([
         item('library:g1', {
           kind: 'gotin',

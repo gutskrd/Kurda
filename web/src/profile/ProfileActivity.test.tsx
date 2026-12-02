@@ -172,6 +172,17 @@ describe('ProfileActivity', () => {
     expect(tile.querySelector('.pg-tile-foot')?.textContent).toBe('1.2K');
   });
 
+  it('draws a slideshow as its first picture with a small mark, and says how many pictures it has', async () => {
+    const images = Array.from({ length: 12 }, (_, i) => ({ url: `https://cdn.test/${i}.webp`, alt: null, width: 1, height: 1 }));
+    const { fetch } = activityFetch({ posts: [post('m1', 'Rêwîtî', { imageUrl: images[0]!.url, images })] });
+    vi.stubGlobal('fetch', fetch);
+    renderApp(<ProfileActivity userId="u1" sections={ALL} />);
+
+    const tile = await screen.findByRole('link', { name: 'Story: Rêwîtî, 12 pictures' });
+    expect(tile.querySelector('img.pg-tile-img')).toHaveAttribute('src', 'https://cdn.test/0.webp');
+    expect(tile.querySelector('.pg-tile-mark svg')).not.toBeNull();
+  });
+
   it('draws a post of words as its title and opening lines, marked with its kind', async () => {
     const { fetch } = activityFetch({ posts: [post('s1', 'Çîroka min')] });
     vi.stubGlobal('fetch', fetch);

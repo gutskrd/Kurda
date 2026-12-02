@@ -8,6 +8,7 @@ import {
   fromPost,
   fromStoredDraft,
   hasChanges,
+  movePicture,
   roomForPictures,
   toStoredDraft,
   toUpdateRequest,
@@ -102,10 +103,18 @@ describe('drafts kept on the phone', () => {
     expect(state.pictures[0]).toMatchObject({ mediaKey: null, status: 'uploading', localUri: 'file:///a.jpg' });
   });
 
-  it('has room for four pictures', () => {
-    expect(roomForPictures(emptyComposer())).toBe(4);
-    expect(roomForPictures({ ...emptyComposer(), pictures: [pic(), pic(), pic()] })).toBe(1);
-    expect(roomForPictures({ ...emptyComposer(), pictures: [pic(), pic(), pic(), pic()] })).toBe(0);
+  it('has room for this person’s own number of pictures', () => {
+    expect(roomForPictures(emptyComposer(), 10)).toBe(10);
+    expect(roomForPictures({ ...emptyComposer(), pictures: [pic(), pic(), pic()] }, 10)).toBe(7);
+    expect(roomForPictures({ ...emptyComposer(), pictures: [pic(), pic(), pic()] }, 30)).toBe(27);
+    expect(roomForPictures({ ...emptyComposer(), pictures: Array.from({ length: 12 }, () => pic()) }, 10)).toBe(0);
+  });
+
+  it('moves a picture to another place, the rest keeping their order', () => {
+    const state = { ...emptyComposer(), pictures: ['a', 'b', 'c', 'd'].map((id) => pic({ id })) };
+    expect(movePicture(state, 0, 2).pictures.map((p) => p.id)).toEqual(['b', 'c', 'a', 'd']);
+    expect(movePicture(state, 3, 0).pictures.map((p) => p.id)).toEqual(['d', 'a', 'b', 'c']);
+    expect(movePicture(state, 1, 9)).toBe(state);
   });
 });
 
@@ -121,6 +130,24 @@ describe('editing a post', () => {
     );
     expect(state.draft).toMatchObject({ type: 'story', title: 'Çîrok', sourceCredit: 'Bavê min' });
     expect(state.pictures[0]).toMatchObject({ mediaKey: 'images/a.webp', localUri: 'https://cdn/a.webp', altText: 'çiya', existing: true, status: 'done' });
+  });
+
+  it('leaves out a picture moderation took down, which stays with the post, and marks one still being checked', () => {
+    const before = post({
+      media: [
+        { mediaKey: 'k1', url: 'u1', altText: null, width: null, height: null, state: 'clear' },
+        { mediaKey: 'k2', url: 'u2', altText: null, width: null, height: null, state: 'held' },
+        { mediaKey: 'k3', url: null, altText: null, width: null, height: null, state: 'removed' },
+      ],
+    });
+    const state = fromPost(before);
+    expect(state.pictures.map((p) => [p.mediaKey, p.review])).toEqual([
+      ['k1', undefined],
+      ['k2', 'held'],
+    ]);
+    // nothing changed, so nothing is sent, though the post has a picture the composer does not show
+    expect(toUpdateRequest(before, state)).toEqual({});
+    expect(toUpdateRequest(before, movePicture(state, 1, 0))).toEqual({ media: [{ mediaKey: 'k2' }, { mediaKey: 'k1' }] });
   });
 
   it('sends only what changed', () => {

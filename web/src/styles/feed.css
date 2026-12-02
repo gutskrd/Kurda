@@ -144,7 +144,7 @@
 .fcard-media {
   position: relative;
 }
-.fcard-pics .pp-grid,
+.fcard-pics .pp-single,
 .fcard-pics .pp-strip {
   border: 0;
   border-radius: var(--r-lg);

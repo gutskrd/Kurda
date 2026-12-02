@@ -3,6 +3,7 @@ import type { PictureRejectReason, PictureSurface } from '@kurda/shared';
 import { decidePicture, legacyAction, legacyReasons, legacyScores, type PictureLevels, type PictureOutcome } from './image-scan.js';
 import type { ImageScanner } from './image-scanner.js';
 import type { Executor } from './tx.js';
+import { premiumUntilSql } from '../cosmetics/access.js';
 
 /**
  * The automatic check every picture goes through before anyone else sees it, and its record. `check` asks the scanner
@@ -10,9 +11,10 @@ import type { Executor } from './tx.js';
  * daily limit, every picture is held for a person instead, and any failure of the scanner holds it too: nothing unclear
  * is ever cleared. One account past its own daily limit, or with `MAX_WAITING_PER_UPLOADER` pictures already waiting for
  * a person, is told to wait instead (429), in every mode, so it can neither run up the cost nor fill the review queue.
- * Both daily limits are counted atomically in Redis, in Postgres while Redis is down, and an unknown count is taken as
- * reached. `record` writes each check to `image_scans`, with the findings, the model, what it cost and how it came to be
- * held.
+ * A Hevalo+ member's own daily limit is higher. Both daily limits are counted atomically in Redis, in Postgres while
+ * Redis is down, and an unknown count is taken as reached. Pictures posted together set their checks aside first
+ * (`reserve`), all or none, so a slideshow is never left half uploaded by the limit. `record` writes each check to
+ * `image_scans`, with the findings, the model, what it cost and how it came to be held.
  */
 
 export type CheckedBy = 'auto' | 'people_only' | 'checker_unavailable';
@@ -33,8 +35,26 @@ export interface PersonOverLimit {
   retryAfterSec: number;
 }
 
-/** The parts of a Redis client the counters use. */
-export type CounterStore = { incr(key: string): Promise<number>; expire(key: string, seconds: number): Promise<number> };
+/**
+ * The parts of a Redis client the counters use. Setting checks aside needs the last three; without them a reservation is
+ * only a look at what is left.
+ */
+export type CounterStore = {
+  incr(key: string): Promise<number>;
+  expire(key: string, seconds: number): Promise<number>;
+  get?(key: string): Promise<string | null>;
+  incrby?(key: string, n: number): Promise<number>;
+  decrby?(key: string, n: number): Promise<number>;
+};
+
+/** How many new pictures one account may still have checked today (UTC), out of its limit for the day. */
+export interface CheckAllowance {
+  left: number;
+  limit: number;
+}
+
+/** Checks set aside for pictures about to be uploaded together, or why not: fewer are left than asked for. */
+export type CheckReservation = ({ ok: true } & CheckAllowance) | ({ ok: false; retryAfterSec: number } & CheckAllowance);
 
 export type PictureReviewMode = 'auto' | 'people';
 
@@ -51,6 +71,8 @@ export interface ImageModerationOptions {
   dailyLimit?: number;
   /** automatic checks a day at most for one account (UTC) */
   perUserDaily?: number;
+  /** the same for a Hevalo+ member, however they have it (cosmetics/access.ts `premiumUntilSql`) */
+  perMemberDaily?: number;
   /** where the counts live; without it they are read from Postgres */
   counters?: CounterStore | null;
   /** the counts' Redis key prefix; a test run gets its own, so suites sharing a Redis never reach each other's limits */
@@ -108,6 +130,7 @@ export class ImageModerationService {
   private readonly mode: PictureReviewMode;
   private readonly dailyLimit: number;
   private readonly perUserDaily: number;
+  private readonly perMemberDaily: number;
   /** the UTC day moderators were last told the limit was reached, so this process asks at most once a day */
   private limitToldOn: string | null = null;
 
@@ -119,6 +142,7 @@ export class ImageModerationService {
     this.mode = opts.mode ?? 'auto';
     this.dailyLimit = opts.dailyLimit ?? 1000;
     this.perUserDaily = opts.perUserDaily ?? 30;
+    this.perMemberDaily = Math.max(this.perUserDaily, opts.perMemberDaily ?? this.perUserDaily);
   }
 
   /** Whether pictures are checked automatically at all (a scanner, and not people-only). */
@@ -187,15 +211,98 @@ export class ImageModerationService {
     );
   }
 
-  /** One account's pictures today (UTC), checked or held, against its own daily limit. */
+  private personKey(uploaderId: string): string {
+    return `${this.opts.counterPrefix ?? COUNTER_PREFIX}:${utcDay()}:${uploaderId}`;
+  }
+
+  /** Checks set aside for pictures this account is uploading together and not used yet, already in the day's count. */
+  private setAsideKey(uploaderId: string): string {
+    return `${this.personKey(uploaderId)}:set-aside`;
+  }
+
+  /** One account's checks today (UTC) as Postgres has them: one row a check, reused verdicts not counted. */
+  private readonly personCountSql = `SELECT count(*)::int AS n FROM image_scans
+        WHERE uploader_id = $1 AND created_at >= date_trunc('day', now(), 'UTC') AND model_version NOT LIKE '%${REUSED_SUFFIX}'`;
+
+  /** This account's limit for the day: a member's when they have Hevalo+ now, else everyone's; unknown reads as everyone's. */
+  async limitFor(uploaderId: string): Promise<number> {
+    if (this.perMemberDaily === this.perUserDaily) return this.perUserDaily;
+    try {
+      const r = await this.pool.query<{ member: boolean | null }>(
+        `SELECT ${premiumUntilSql('u')} > now() AS member FROM users u WHERE u.id = $1`,
+        [uploaderId],
+      );
+      return r.rows[0]?.member === true ? this.perMemberDaily : this.perUserDaily;
+    } catch {
+      return this.perUserDaily;
+    }
+  }
+
+  /**
+   * One account's pictures today (UTC), checked or held, against its own daily limit. A check set aside for it by
+   * `reserve` is used first, since it was counted when it was set aside.
+   */
   private async overPersonLimit(uploaderId: string): Promise<boolean> {
-    return this.takeOne(
-      `${this.opts.counterPrefix ?? COUNTER_PREFIX}:${utcDay()}:${uploaderId}`,
-      this.perUserDaily,
-      `SELECT count(*)::int AS n FROM image_scans
-        WHERE uploader_id = $1 AND created_at >= date_trunc('day', now(), 'UTC') AND model_version NOT LIKE '%${REUSED_SUFFIX}'`,
-      [uploaderId],
-    );
+    const counters = this.opts.counters;
+    if (counters?.decrby && counters.incrby) {
+      try {
+        const left = await counters.decrby(this.setAsideKey(uploaderId), 1);
+        if (left >= 0) return false;
+        await counters.incrby(this.setAsideKey(uploaderId), 1);
+      } catch {
+        // counted below, as any picture is
+      }
+    }
+    return this.takeOne(this.personKey(uploaderId), await this.limitFor(uploaderId), this.personCountSql, [uploaderId]);
+  }
+
+  /** How many new pictures this account may still have checked today, past any it has set aside for uploads on their way. */
+  async allowance(uploaderId: string): Promise<CheckAllowance> {
+    const limit = await this.limitFor(uploaderId);
+    const counters = this.opts.counters;
+    if (counters?.get) {
+      try {
+        return { limit, left: Math.max(0, limit - Number((await counters.get(this.personKey(uploaderId))) ?? 0)) };
+      } catch {
+        // read from Postgres below
+      }
+    }
+    try {
+      const r = await this.pool.query<{ n: number }>(this.personCountSql, [uploaderId]);
+      return { limit, left: Math.max(0, limit - (r.rows[0]?.n ?? 0)) };
+    } catch {
+      return { limit, left: 0 };
+    }
+  }
+
+  /**
+   * Sets aside `count` of today's checks for pictures about to be uploaded together, all of them or none: asked for more
+   * than are left, nothing is taken and the answer says how many are left. Set aside, they are counted now, and the
+   * uploads that follow use them instead of counting again. While Redis is down nothing can be set aside, so this only
+   * compares, and each upload is still counted on its own.
+   */
+  async reserve(uploaderId: string, count: number): Promise<CheckReservation> {
+    const want = Math.max(1, Math.floor(count));
+    const limit = await this.limitFor(uploaderId);
+    const counters = this.opts.counters;
+    if (counters?.get && counters.incrby && counters.decrby) {
+      try {
+        const key = this.personKey(uploaderId);
+        const taken = await counters.incrby(key, want);
+        if (taken === want) await counters.expire(key, 2 * 86_400);
+        if (taken > limit) {
+          await counters.decrby(key, want);
+          return { ok: false, limit, left: Math.max(0, limit - (taken - want)), retryAfterSec: secondsToUtcMidnight() };
+        }
+        await counters.incrby(this.setAsideKey(uploaderId), want);
+        await counters.expire(this.setAsideKey(uploaderId), 2 * 86_400);
+        return { ok: true, limit, left: limit - taken };
+      } catch (err) {
+        this.opts.log?.warn({ err: err instanceof Error ? err.message : String(err) }, 'picture check counter unavailable; comparing with Postgres');
+      }
+    }
+    const now = await this.allowance(uploaderId);
+    return now.left >= want ? { ok: true, ...now, left: now.left - want } : { ok: false, ...now, retryAfterSec: secondsToUtcMidnight() };
   }
 
   /** Whether the account already has `MAX_WAITING_PER_UPLOADER` pictures waiting for a person; unknown reads as full. */

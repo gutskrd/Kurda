@@ -158,7 +158,7 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
   const self = selfRefusal(ctx, p.author_id);
   if (self) return self;
   if (!visibleTo(ctx, p.visible)) return { refused: 'not_found' };
-  // A written post's pictures (up to four, library_post_media) and their alt text are part of the report and kept from
+  // A written post's pictures (its slideshow, library_post_media) and their alt text are part of the report and kept from
   // cleanup with the evidence, so editing them off or deleting the post removes nothing from the case.
   const pictures = await db.query<{ media_key: string; alt_text: string | null }>(
     `SELECT media_key, alt_text FROM library_post_media WHERE post_id = $1 ORDER BY position`,

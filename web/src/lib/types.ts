@@ -270,7 +270,7 @@ export interface FeedItem {
   imageUrl: string | null;
   /** The first picture's description; null when nobody wrote one. */
   imageAlt?: string | null;
-  /** Every picture, in order (at most four); absent from an API older than pictures on posts. */
+  /** Every picture others may see, in order (the post's slideshow); absent from an API older than pictures on posts. */
   images?: FeedImage[];
   /** Marked as a meme, for the Memes filter. */
   meme?: boolean;

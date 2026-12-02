@@ -1,7 +1,6 @@
 import {
   POST_ALT_MAX,
   POST_BODY_MAX,
-  POST_PICTURES_MAX,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
   cleanPostText,
@@ -126,14 +125,29 @@ export function withPictures(state: ComposerState): PostDraft {
   return { ...state.draft, pictures: state.pictures.map(({ mediaKey, localUri, altText, ownWork }) => ({ mediaKey, localUri, altText, ownWork })) };
 }
 
-/** Pictures still to be added before the limit. */
-export function roomForPictures(state: ComposerState): number {
-  return Math.max(0, POST_PICTURES_MAX - state.pictures.length);
+/** Pictures still to be added before `max`, this person's own limit (`slideshowMaxPictures`). */
+export function roomForPictures(state: ComposerState, max: number): number {
+  return Math.max(0, max - state.pictures.length);
+}
+
+/** The pictures with the one at `from` moved to `to`, the rest keeping their order; out of range changes nothing. */
+export function movePicture(state: ComposerState, from: number, to: number): ComposerState {
+  const n = state.pictures.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return state;
+  const pictures = [...state.pictures];
+  const [moved] = pictures.splice(from, 1);
+  pictures.splice(to, 0, moved!);
+  return { ...state, pictures };
+}
+
+/** The pictures of a post its author can edit: all but one moderation took down, which stays with it on the server. */
+export function editablePictures(post: Pick<ComposerPost, 'media'>): ComposerPost['media'] {
+  return post.media.filter((m) => m.state !== 'removed');
 }
 
 /** A post being edited (or an old draft being finished), as the composer's state. */
 export function fromPost(post: ComposerPost): ComposerState {
-  const pictures: ComposerPicture[] = post.media.map((m) => ({
+  const pictures: ComposerPicture[] = editablePictures(post).map((m) => ({
     id: pictureId(),
     mediaKey: m.mediaKey,
     localUri: m.url,
@@ -143,6 +157,8 @@ export function fromPost(post: ComposerPost): ComposerState {
     progress: 1,
     error: null,
     existing: true,
+    // one still waiting for a person is marked, as on the post
+    ...(m.state === 'held' ? { review: 'held' as const } : {}),
   }));
   return {
     draft: {
@@ -175,7 +191,7 @@ export function toUpdateRequest(before: ComposerPost, state: ComposerState): Upd
     const alt = cleanPostText(p.altText);
     return alt ? { mediaKey: p.mediaKey!, altText: alt } : { mediaKey: p.mediaKey! };
   });
-  const mediaBefore = before.media.map((m) => ({ mediaKey: m.mediaKey, altText: m.altText ?? '' }));
+  const mediaBefore = editablePictures(before).map((m) => ({ mediaKey: m.mediaKey, altText: m.altText ?? '' }));
   const mediaChanged =
     media.length !== mediaBefore.length ||
     media.some((m, i) => m.mediaKey !== mediaBefore[i]!.mediaKey || (m.altText ?? '') !== mediaBefore[i]!.altText);
