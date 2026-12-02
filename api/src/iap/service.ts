@@ -246,8 +246,8 @@ export class IapService {
 
   /**
    * Refund clawback from the webhook: marks the receipt refunded and debits the Zêr still in the wallet, capped at the
-   * balance (the shortfall is recorded in `clawed_back`). Idempotent per receipt. A refund of a purchase not redeemed yet
-   * is kept, so it is refused when it comes.
+   * balance (the shortfall is recorded in `clawed_back`, and the account is held for a fraud review). Idempotent per
+   * receipt. A refund of a purchase not redeemed yet is kept, so it is refused when it comes.
    */
   async refund(platform: IapPlatform, transactionId: string): Promise<{ found: boolean; clawedBack: number }> {
     const client = await this.pool.connect();
@@ -306,6 +306,15 @@ export class IapService {
         `UPDATE iap_receipts SET status = 'refunded', refunded_at = now(), clawed_back = $2 WHERE id = $1`,
         [receipt.id, clawback],
       );
+      // Zêr refunded after it was spent or given away: the account's gifts, rewards and purchases pause until someone looks
+      if (clawback < receipt.zer) {
+        await this.fraud.hold(client, {
+          userId: receipt.user_id,
+          receiptId: receipt.id,
+          flags: ['REFUNDED_AFTER_SPEND'],
+          evidence: { platform, transactionId, refunded: receipt.zer, clawedBack: clawback, shortfall: receipt.zer - clawback },
+        });
+      }
       await client.query('COMMIT');
       return { found: true, clawedBack: clawback };
     } catch (err) {

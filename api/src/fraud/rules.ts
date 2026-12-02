@@ -9,7 +9,8 @@ export const VELOCITY_MAX_PER_HOUR = 6;
 /** This many refunds-after-spend marks a refund-abuse pattern. */
 export const REFUND_ABUSE_THRESHOLD = 2;
 
-export type FraudFlag = 'VELOCITY' | 'REFUND_ABUSE' | 'RECEIPT_REUSE';
+/** `REFUNDED_AFTER_SPEND` is raised by a refund itself (iap/service.ts), not by these rules. */
+export type FraudFlag = 'VELOCITY' | 'REFUND_ABUSE' | 'RECEIPT_REUSE' | 'REFUNDED_AFTER_SPEND';
 
 export interface FraudSignals {
   /** redemptions by this account in the last hour (including the current one). */
