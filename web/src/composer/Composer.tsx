@@ -9,6 +9,7 @@ import {
   canPost,
   checksLeftOf,
   cleanPostText,
+  limitConcurrency,
   derivePostType,
   isEmptyDraft,
   pictureUploadPath,
@@ -35,7 +36,6 @@ import { SendError } from '../reports/SendError';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { textDir } from './textDir';
-import { limitConcurrency } from './uploadQueue';
 import { isPlusMember, plusOfferAllowed } from '../gifts/nudges';
 import type { ComposedPost, UploadedPicture } from './types';
 import type { ApiError } from '../lib/types';

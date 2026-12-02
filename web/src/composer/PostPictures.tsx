@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { localeDir, type FeedImage, type PostPictureState } from '@kurda/shared';
+import { localeDir, slideDots, type FeedImage, type PostPictureState } from '@kurda/shared';
 import { BlockIcon, ChevronIcon, CloseIcon } from '../components/icons';
 import { HeldChip } from '../pictures/PictureCheck';
 import { useI18n, useT } from '../i18n/I18nProvider';
@@ -9,9 +9,6 @@ import './pictures.css';
 
 /** How long one click on a picture waits for a second before it opens the picture. */
 const DOUBLE_MS = 260;
-
-/** Above this many pictures the dots become a sliding window, smaller toward its ends. */
-export const DOTS_SHOWN = 7;
 
 /** How far either side of the shown picture is loaded; the rest wait until they come near. */
 const LOAD_AROUND = 2;
@@ -278,21 +275,13 @@ function Slideshow({
   );
 }
 
-/**
- * Where you are, as slim dots: one each up to `DOTS_SHOWN`, then a window of that many that slides along, its end dots
- * smaller while there are more beyond them.
- */
+/** Where you are, as slim dots: one each up to seven, then a sliding window of seven (`@kurda/shared` slideDots). */
 export function Dots({ total, index }: { total: number; index: number }): React.JSX.Element {
-  const shown = Math.min(total, DOTS_SHOWN);
-  const start = Math.min(Math.max(0, index - Math.floor(DOTS_SHOWN / 2)), total - shown);
   return (
     <span className="pp-dots" aria-hidden="true">
-      {Array.from({ length: shown }, (_, k) => {
-        const i = start + k;
-        const edge = (k === 0 && start > 0) || (k === shown - 1 && start + shown < total);
-        const near = (k === 1 && start > 0) || (k === shown - 2 && start + shown < total);
-        return <span key={i} data-i={i} className={`pp-dot${i === index ? ' is-on' : ''}${edge ? ' is-far' : near ? ' is-near' : ''}`} />;
-      })}
+      {slideDots(total, index).map((d) => (
+        <span key={d.index} data-i={d.index} className={`pp-dot${d.on ? ' is-on' : ''}${d.size === 'full' ? '' : ` is-${d.size}`}`} />
+      ))}
     </span>
   );
 }

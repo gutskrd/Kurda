@@ -396,8 +396,12 @@ export {
 /** The one-time notice that the shop's art was replaced; the items stay their owners' and nothing is handed back. */
 export { shouldShowRefreshNotice, type RefreshedInventory } from './cosmetics.js';
 
-/** Writing a post, words and up to four pictures in one box: the limits, the post kind, character counting and the saved draft. */
+/** Writing a post, words and a slideshow of pictures in one box: the limits, the post kind, character counting and the saved draft. */
 export * from './post-composer.js';
+/** Where a reader is in a post's slideshow, as both apps draw its dots. */
+export * from './slideshow.js';
+/** A few uploads at a time, the rest in turn. */
+export * from './upload-queue.js';
 export {
   ALPHABET_CLIPS,
   ALPHABET_CLIP_GROUPS,

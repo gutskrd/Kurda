@@ -1,6 +1,7 @@
 /**
  * At most `n` uploads at once, the rest waiting their turn in the order added, so a slideshow's thirty pictures do not
- * all start together on a phone's connection. Each task's own answer comes back to its caller.
+ * all start together on a phone's connection. Both apps' composers use it; each task's own answer comes back to its
+ * caller.
  */
 export function limitConcurrency(n: number): <T>(task: () => Promise<T>) => Promise<T> {
   let running = 0;
