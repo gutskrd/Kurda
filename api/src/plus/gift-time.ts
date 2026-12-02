@@ -203,11 +203,12 @@ const SETTLE_PAGE = 500;
 /**
  * The daily safety net: everyone with gifted time banked or waiting, each in a short transaction of their own, so a plan
  * whose renewal or end no store notice reported still starts their gift, and a stretch laid behind coverage since
- * revoked moves up. Returns how many people were looked at.
+ * revoked moves up. One person who fails is passed over and counted, so the rest are still settled tonight.
  */
-export async function settleEveryone(pool: pg.Pool, now: Date = new Date()): Promise<number> {
+export async function settleEveryone(pool: pg.Pool, now: Date = new Date()): Promise<{ seen: number; failed: number }> {
   let after: string | null = null;
   let seen = 0;
+  let failed = 0;
   for (;;) {
     const page = await peopleToSettle(pool, now, after, SETTLE_PAGE);
     for (const userId of page) {
@@ -216,15 +217,15 @@ export async function settleEveryone(pool: pg.Pool, now: Date = new Date()): Pro
         await client.query('BEGIN');
         await settlePlusGiftTime(client, userId, { now });
         await client.query('COMMIT');
-      } catch (err) {
+      } catch {
         await client.query('ROLLBACK').catch(() => undefined);
-        throw err;
+        failed += 1;
       } finally {
         client.release();
       }
     }
     seen += page.length;
-    if (page.length < SETTLE_PAGE) return seen;
+    if (page.length < SETTLE_PAGE) return { seen, failed };
     after = page[page.length - 1]!;
   }
 }

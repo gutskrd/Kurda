@@ -523,7 +523,7 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ as a gift (integration)', () => {
       // the paid month ended and no notice came
       await pool.query(`UPDATE plus_subscriptions SET expires_at = now() - interval '1 hour' WHERE user_id = $1`, [friend.id]);
       await pool.query(`UPDATE users SET plus_store_until = now() - interval '1 hour' WHERE id = $1`, [friend.id]);
-      expect(await settleEveryone(pool)).toBeGreaterThanOrEqual(1);
+      expect(await settleEveryone(pool)).toMatchObject({ failed: 0 });
       near(await premiumUntil(friend), Date.now() + MONTH.days * DAY);
     });
   });

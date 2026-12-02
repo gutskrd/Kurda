@@ -16,8 +16,10 @@ export function makePlusGiftSettleJob(pool: pg.Pool): JobDefinition<Record<strin
     name: PLUS_GIFT_SETTLE_JOB_NAME,
     schema: z.object({}),
     handler: async (_payload, ctx) => {
-      const people = await settleEveryone(pool);
-      ctx.log.info({ people }, 'gifted Hevalo+ laid out again');
+      const { seen, failed } = await settleEveryone(pool);
+      ctx.log.info({ people: seen, failed }, 'gifted Hevalo+ laid out again');
+      // failing the run makes the people passed over visible and retried; settling again is harmless
+      if (failed > 0) throw new Error(`gifted Hevalo+ could not be laid out for ${failed} people`);
     },
   });
 }
