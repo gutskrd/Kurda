@@ -173,6 +173,27 @@ describe.skipIf(!DATABASE_URL)('the phone checkout (integration)', () => {
     });
   });
 
+  describe('purchase history', () => {
+    it('lists the caller’s own packs and subscriptions, and nobody else’s', async () => {
+      const adult = await learner();
+      const other = await learner();
+      const end = new Date(Date.now() + 30 * DAY);
+      await iap.redeem(adult.id, 'apple', receipt('history-pack'), 'app.hevalo.zer.500');
+      await iap.redeem(adult.id, 'google', plan('history-plan', end), 'app.hevalo.plus.yearly');
+      await iap.redeem(other.id, 'apple', receipt('history-other'), 'app.hevalo.zer.100');
+      const res = await call(adult, 'GET', '/me/iap/receipts');
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({
+        receipts: [
+          { transactionId: `chk_history-pack_${suffix}`, productId: 'app.hevalo.zer.500', platform: 'apple', zer: 500, status: 'granted', createdAt: expect.any(String) },
+        ],
+        subscriptions: [
+          { plan: 'yearly', productId: 'app.hevalo.plus.yearly', platform: 'google', state: 'active', autoRenews: true, expiresAt: end.toISOString(), startedAt: expect.any(String) },
+        ],
+      });
+    });
+  });
+
   describe('a plan', () => {
     it('makes its buyer a member until the store’s end, and a retry changes nothing', async () => {
       const adult = await learner();
@@ -221,6 +242,18 @@ describe.skipIf(!DATABASE_URL)('the phone checkout (integration)', () => {
       await iap.apply([{ kind: 'subscription', platform: 'google', receipt: stray }]);
       const kept = await pool.query(`SELECT 1 FROM plus_subscriptions WHERE subscription_key = $1`, [`sub_stray_${suffix}`]);
       expect(kept.rowCount).toBe(0);
+    });
+
+    it('passes over a notice it can never act on, so the store stops sending it, and carries out the rest', async () => {
+      const adult = await learner();
+      await iap.redeem(adult.id, 'apple', receipt('beside'), 'app.hevalo.zer.500');
+      const unknown = await new StubReceiptVerifier().verify('apple', plan('unknown', new Date(Date.now() + DAY)), 'app.hevalo.something.else');
+      const applied = await iap.apply([
+        { kind: 'subscription', platform: 'apple', receipt: unknown },
+        { kind: 'refund', platform: 'apple', transactionId: `chk_beside_${suffix}` },
+      ]);
+      expect(applied).toBe(1);
+      expect(await zer(adult.id)).toBe(0);
     });
 
     it('a family plan starts its buyer’s family, which covers whoever joins it, and ends with it', async () => {
