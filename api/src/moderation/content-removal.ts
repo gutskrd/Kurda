@@ -1,6 +1,7 @@
 import { MODERATED_MESSAGE_BODY, type ReportTargetType } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { flagTarget, parseTargetRef, type CaseSourceRow } from './sources.js';
+import { pictureStateSql } from '../media/postMedia.js';
 import { releasePicture } from './picture-release.js';
 import { claimFromTakedown } from './takedown.js';
 import type { Executor } from './tx.js';
@@ -60,8 +61,9 @@ export interface MediaRemoval {
   /** the picture posts (`image_posts`) it was the picture of */
   posts: Array<{ id: string; previousStatus: string }>;
   /**
-   * The written posts it was a picture on (`library_post_media`); absent from removals recorded before written posts
-   * had pictures.
+   * The written posts it took down with it (`library_post_media`): those with no other picture left. A slideshow that
+   * keeps others is not here; the picture only drops out of it. Absent from removals recorded before written posts had
+   * pictures.
    */
   libraryPosts?: Array<{ id: string; previousStatus: string }>;
   profilePhotoOf: string[];
@@ -266,7 +268,7 @@ export function withdrawnKeys(rec: RemovalRecord | null | undefined): string[] {
   return [];
 }
 
-/** The pictures a post shows: a picture post's one, a written post's up to four. */
+/** The pictures a post shows: a picture post's one, every one of a written post's slideshow. */
 async function picturesOfPost(db: Executor, type: 'library_post' | 'image_post', id: string): Promise<string[]> {
   const r =
     type === 'image_post'
@@ -278,10 +280,11 @@ async function picturesOfPost(db: Executor, type: 'library_post' | 'image_post',
 /**
  * Hide one file everywhere it is used. A key is usually a hash of the bytes, but post uploads include the owner and get
  * a new key on each repost, and each kind resizes a file its own way, so copies are matched by `content_sha256` and by
- * the hash of the file as it was sent (`source_sha256`) too. Every picture post and written post using
- * any copy is removed whole, the file comes off every profile and group it is the photo of (live or waiting for a
- * person; chat, comments and leaderboards draw avatars from there), a letter held for it is not delivered, and every
- * copy is blocked from being served or accepted again. The caller moves the bytes off the public bucket.
+ * the hash of the file as it was sent (`source_sha256`) too. Every picture post using any copy is removed whole, and so
+ * is a written post with no other picture left; a slideshow that keeps others only loses this one, and if it waited only
+ * for this one it goes up with the rest. The file comes off every profile and group it is the photo of (live or waiting
+ * for a person; chat, comments and leaderboards draw avatars from there), a letter held for it is not delivered, and
+ * every copy is blocked from being served or accepted again. The caller moves the bytes off the public bucket.
  */
 export async function removeMedia(db: Executor, key: string): Promise<MediaRemoval> {
   const media = await db.query<{ scan_status: string }>(`SELECT scan_status FROM media_uploads WHERE key = $1 FOR UPDATE`, [key]);
@@ -303,17 +306,29 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
     `UPDATE image_posts SET status = 'removed', updated_at = now() WHERE image_media_id = ANY($1::text[]) AND status <> 'removed'`,
     [keys],
   );
-  const written = await db.query<{ id: string; status: string }>(
-    `SELECT p.id, p.status FROM library_posts p
+  // The keys are blocked by now, so a post's other pictures decide what happens to it.
+  const using = await db.query<{ id: string; status: string; keeps: boolean; waits: boolean }>(
+    `SELECT p.id, p.status,
+            EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+                     WHERE pm.post_id = p.id AND ${pictureStateSql('m')} <> 'removed') AS keeps,
+            EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+                     WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held') AS waits
+       FROM library_posts p
       WHERE p.status <> 'removed'
         AND p.id IN (SELECT m.post_id FROM library_post_media m WHERE m.media_key = ANY($1::text[]))
-      FOR UPDATE`,
+      ORDER BY p.id FOR UPDATE OF p`,
     [keys],
   );
-  if (written.rows.length > 0) {
-    await db.query(`UPDATE library_posts SET status = 'removed', updated_at = now() WHERE id = ANY($1::uuid[])`, [
-      written.rows.map((p) => p.id),
-    ]);
+  const written = using.rows.filter((p) => !p.keeps);
+  if (written.length > 0) {
+    await db.query(`UPDATE library_posts SET status = 'removed', updated_at = now() WHERE id = ANY($1::uuid[])`, [written.map((p) => p.id)]);
+  }
+  const ready = using.rows.filter((p) => p.keeps && !p.waits && p.status === 'held').map((p) => p.id);
+  if (ready.length > 0) {
+    await db.query(
+      `UPDATE library_posts SET status = 'published', published_at = COALESCE(published_at, now()), updated_at = now() WHERE id = ANY($1::uuid[])`,
+      [ready],
+    );
   }
   const photos = await db.query<{ id: string }>(
     `UPDATE users SET profile_photo_key = NULL WHERE profile_photo_key = ANY($1::text[]) RETURNING id`,
@@ -359,7 +374,7 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
     key,
     previousScanStatus: media.rows[0]?.scan_status ?? null,
     posts: posts.rows.map((p) => ({ id: p.id, previousStatus: p.status })),
-    libraryPosts: written.rows.map((p) => ({ id: p.id, previousStatus: p.status })),
+    libraryPosts: written.map((p) => ({ id: p.id, previousStatus: p.status })),
     profilePhotoOf: photos.rows.map((p) => p.id),
     copies: copies.rows.map((c) => ({ key: c.key, previousScanStatus: c.scan_status })),
     pendingProfilePhotoOf: pendingPhotos.rows.map((p) => p.id),

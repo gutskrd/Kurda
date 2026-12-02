@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { PICTURE_CHECKS_PATH, SLIDESHOW_MAX_PICTURES_PLUS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
@@ -34,6 +35,7 @@ const createBody = z.object({
   language: z.string().max(16).optional(),
 });
 const editBody = z.object({ caption: z.string().max(2_000).nullable() });
+const checksBody = z.object({ count: z.number().int().min(1).max(SLIDESHOW_MAX_PICTURES_PLUS) });
 const idParam = z.object({ id: lowerUuid() });
 
 /**
@@ -135,6 +137,32 @@ export function registerImagePostRoutes(
         height: res.height,
         signed: res.signed,
         review: res.review,
+      });
+    },
+  );
+
+  /**
+   * Before a slideshow's pictures go up: sets aside that many of today's picture checks, all or none, so the daily limit
+   * never leaves it half uploaded. Fewer left than asked for is the upload's own 429, saying how many are left.
+   */
+  app.post(
+    PICTURE_CHECKS_PATH,
+    {
+      schema: { body: checksBody },
+      config: { rateLimit: { max: 30, windowMs: 60_000 } },
+      preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireUnrestricted('media'), requireParental('posts')],
+    },
+    async (req, reply) => {
+      const { count } = req.body as z.infer<typeof checksBody>;
+      const res = await app.pictures.checks.reserve(req.user!.id, count);
+      if (res.ok) return { left: res.left, limit: res.limit };
+      reply.header('retry-after', String(res.retryAfterSec));
+      return reply.code(429).send({
+        code: 'RATE_LIMITED',
+        message: `only ${res.left} more pictures can be checked today`,
+        retryAfterSec: res.retryAfterSec,
+        left: res.left,
+        limit: res.limit,
       });
     },
   );

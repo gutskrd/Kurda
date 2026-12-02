@@ -91,9 +91,10 @@ describe.skipIf(!DATABASE_URL)('written posts with pictures (integration)', () =
     expect(res.statusCode).toBe(201);
     const post = res.json();
     expect(post).toMatchObject({ type: 'gotin', title: null, body: '', meme: false, sourceCredit: null, status: 'published' });
+    // the author is told where each picture stands
     expect(post.media).toEqual([
-      { mediaKey: a, altText: 'A street in Amed at dusk', width: 1280, height: 960, url: `https://cdn.test/${a}` },
-      { mediaKey: b, altText: null, width: 1280, height: 720, url: `https://cdn.test/${b}` },
+      { mediaKey: a, altText: 'A street in Amed at dusk', width: 1280, height: 960, url: `https://cdn.test/${a}`, state: 'clear' },
+      { mediaKey: b, altText: null, width: 1280, height: 720, url: `https://cdn.test/${b}`, state: 'clear' },
     ]);
     // The post confirms its uploads, so both are claimed now.
     expect(await confirmed(a)).toBe(true);
@@ -146,18 +147,18 @@ describe.skipIf(!DATABASE_URL)('written posts with pictures (integration)', () =
     }
   });
 
-  it('takes at most four pictures, and claims none of five', async () => {
-    const me = await person('five');
+  it('takes a slideshow of at most ten pictures, and claims none of eleven', async () => {
+    const me = await person('eleven');
     const keys = [];
-    for (let i = 0; i < 5; i++) keys.push(await upload(me));
-    const five = await call('POST', '/library/posts', me.token, { media: keys.map((mediaKey) => ({ mediaKey })) });
-    expect(five.statusCode).toBe(422);
-    expect(five.json()).toMatchObject({ code: 'TOO_MANY_PICTURES', max: 4 });
+    for (let i = 0; i < 11; i++) keys.push(await upload(me));
+    const eleven = await call('POST', '/library/posts', me.token, { media: keys.map((mediaKey) => ({ mediaKey })) });
+    expect(eleven.statusCode).toBe(422);
+    expect(eleven.json()).toMatchObject({ code: 'TOO_MANY_PICTURES', max: 10 });
     expect(await confirmed(keys[0]!)).toBe(false);
 
-    const four = await call('POST', '/library/posts', me.token, { media: keys.slice(0, 4).map((mediaKey) => ({ mediaKey })) });
-    expect(four.statusCode).toBe(201);
-    expect(four.json().media).toHaveLength(4);
+    const ten = await call('POST', '/library/posts', me.token, { media: keys.slice(0, 10).map((mediaKey) => ({ mediaKey })) });
+    expect(ten.statusCode).toBe(201);
+    expect(ten.json().media.map((m: Media) => m.mediaKey)).toEqual(keys.slice(0, 10));
   });
 
   it('makes only a post with pictures a meme', async () => {

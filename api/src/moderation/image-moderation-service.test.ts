@@ -6,17 +6,27 @@ import { StubImageScanner } from './image-scanner.js';
 /** Counts in memory, as Redis would, or fails like a Redis that is down. */
 function counters(down = false): CounterStore & { counts: Map<string, number> } {
   const counts = new Map<string, number>();
+  const by = async (key: string, n: number) => {
+    if (down) throw new Error('redis down');
+    const next = (counts.get(key) ?? 0) + n;
+    counts.set(key, next);
+    return next;
+  };
   return {
     counts,
-    incr: async (key) => {
-      if (down) throw new Error('redis down');
-      const n = (counts.get(key) ?? 0) + 1;
-      counts.set(key, n);
-      return n;
-    },
+    incr: (key) => by(key, 1),
+    incrby: by,
+    decrby: (key, n) => by(key, -n),
+    get: async (key) => (down ? Promise.reject(new Error('redis down')) : String(counts.get(key) ?? 0)),
     expire: async () => 1,
   };
 }
+
+/** A pool that says whether the account has Hevalo+ now, and has no checks of its own recorded. */
+const poolWithMember = (member: boolean) =>
+  ({
+    query: async (sql: string) => ({ rows: [sql.includes('AS member') ? { member } : { n: 0 }] }),
+  }) as unknown as pg.Pool;
 
 /** A pool whose day counts answer `n` and whose count of pictures waiting for a person answers `waiting`, or fails. */
 const poolCounting = (n: number | 'down', waiting = 0) =>
@@ -104,6 +114,35 @@ describe('the picture check limits', () => {
     expect(await room.check(bytes, 'post', 'u1')).toMatchObject({ checkedBy: 'auto' });
     // the service's own second looks have no uploader and never wait on it
     expect(await svc.check(bytes, 'post', null)).toMatchObject({ checkedBy: 'auto' });
+  });
+
+  it('gives a Hevalo+ member a higher daily limit of their own', async () => {
+    const opts = { scanner: new StubImageScanner(), perUserDaily: 2, perMemberDaily: 4 };
+    const free = new ImageModerationService(poolWithMember(false), { ...opts, counters: counters() });
+    const member = new ImageModerationService(poolWithMember(true), { ...opts, counters: counters() });
+    expect(await free.limitFor('u1')).toBe(2);
+    expect(await member.limitFor('u1')).toBe(4);
+    for (let i = 0; i < 4; i++) expect(await member.check(bytes, 'post', 'u1')).toMatchObject({ checkedBy: 'auto' });
+    expect(await member.check(bytes, 'post', 'u1')).toMatchObject({ limited: true });
+    // never below everyone's
+    expect(await new ImageModerationService(poolWithMember(true), { ...opts, perMemberDaily: 1 }).limitFor('u1')).toBe(2);
+  });
+
+  it('sets checks aside all or none, and uses them before counting another', async () => {
+    const store = counters();
+    const svc = new ImageModerationService(poolWithMember(false), { scanner: new StubImageScanner(), perUserDaily: 5, counters: store });
+    expect(await svc.reserve('u1', 6)).toMatchObject({ ok: false, left: 5, limit: 5 });
+    expect(await svc.reserve('u1', 3)).toEqual({ ok: true, left: 2, limit: 5 });
+    expect(await svc.allowance('u1')).toEqual({ left: 2, limit: 5 });
+    // the three set aside go to the next three pictures, which count nothing more
+    for (let i = 0; i < 3; i++) expect(await svc.check(bytes, 'post', 'u1')).toMatchObject({ checkedBy: 'auto' });
+    expect(await svc.allowance('u1')).toEqual({ left: 2, limit: 5 });
+    expect(await svc.check(bytes, 'post', 'u1')).toMatchObject({ checkedBy: 'auto' });
+    expect(await svc.check(bytes, 'post', 'u1')).toMatchObject({ checkedBy: 'auto' });
+    expect(await svc.check(bytes, 'post', 'u1')).toMatchObject({ limited: true });
+    // with Redis down nothing can be set aside, and an unknown count reads as nothing left
+    const down = new ImageModerationService(poolCounting('down'), { scanner: new StubImageScanner(), perUserDaily: 5, counters: counters(true) });
+    expect(await down.reserve('u1', 1)).toMatchObject({ ok: false, left: 0 });
   });
 
   it('starts the counts again at midnight UTC', () => {
