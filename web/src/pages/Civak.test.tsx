@@ -698,8 +698,8 @@ describe('Civak', () => {
     expect(screen.getByText('axaftin')).toBeInTheDocument();
   });
 
-  // The wall's + is its one filled button; today's Zêr waits in the streak's tile, which opens the daily view.
-  it('opens the daily view from the streak’s tile above the wall, and keeps the + as the one filled button', async () => {
+  // The wall's + stays ink; the Today card's one next step is the page's one accent button, and the streak opens the daily view.
+  it('opens the daily view from the streak in the Today card, whose next step is the one accent button', async () => {
     signIn();
     vi.stubGlobal(
       'fetch',
@@ -712,16 +712,17 @@ describe('Civak', () => {
     );
     renderApp(<Civak />, ['/app/civak']);
 
-    const tile = await screen.findByRole('button', { name: '4-day streak. +20 Zêr to claim today' });
+    const streak = await screen.findByRole('button', { name: '4-day streak. +20 Zêr to claim today' });
     const plus = await screen.findByRole('button', { name: 'Post something' });
-    expect(plus).not.toHaveClass('is-secondary');
-    expect(document.querySelectorAll('.btn-primary')).toHaveLength(0);
-    await userEvent.click(tile);
+    expect(plus).not.toHaveClass('btn-primary');
+    await waitFor(() => expect(document.querySelectorAll('.btn-primary')).toHaveLength(1));
+    expect(document.querySelector('.today-next')).toContainElement(document.querySelector('.btn-primary') as HTMLElement);
+    await userEvent.click(streak);
     expect(screen.getByRole('dialog', { name: 'Streak' })).toBeInTheDocument();
   });
 
-  // The funnel and the + take no row of their own: they end the title's line, and the tiles follow the page's line.
-  it('puts the funnel and the + on the title’s line, with the three tiles under the page’s line', async () => {
+  // The funnel and the + take no row of their own: they end the title's line, and the Today card follows the page's line.
+  it('puts the funnel and the + on the title’s line, with the Today card and its three columns under the page’s line', async () => {
     signIn();
     feedFetch([item('library:s1')]);
     renderApp(<Civak />, ['/app/civak']);
@@ -729,9 +730,9 @@ describe('Civak', () => {
     const head = screen.getByRole('heading', { level: 1, name: 'Community' }).parentElement!;
     expect(within(head).getByRole('button', { name: 'Sort and filter' })).toBeInTheDocument();
     expect(head).toContainElement(plus);
-    const row = document.querySelector('.home-tiles')!;
-    expect(row.querySelectorAll('.home-tile')).toHaveLength(3);
-    expect(screen.getByText('Stories, poems and pictures from everyone.').compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const card = document.querySelector('.today')!;
+    expect(card.querySelectorAll('.today-stat')).toHaveLength(3);
+    expect(screen.getByText('Stories, poems and pictures from everyone.').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows today’s quests beside the streak, read once, with a chest waiting', async () => {
@@ -764,7 +765,7 @@ describe('Civak', () => {
     expect(quests).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the streak’s place in the row, asking again on a press, when the daily view cannot be had', async () => {
+  it('keeps the streak’s place in the card, asking again on a press, when the daily view cannot be had', async () => {
     signIn();
     vi.stubGlobal(
       'fetch',
@@ -778,7 +779,7 @@ describe('Civak', () => {
     renderApp(<Civak />, ['/app/civak']);
 
     expect(await screen.findByRole('button', { name: 'Streak. Couldn’t load. Try again' })).toHaveClass('is-failed');
-    expect(document.querySelectorAll('.home-tiles .home-tile')).toHaveLength(3);
+    expect(document.querySelectorAll('.today .today-stat')).toHaveLength(3);
   });
 
   describe('coming back to the wall', () => {

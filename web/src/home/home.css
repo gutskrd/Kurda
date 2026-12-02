@@ -1,109 +1,135 @@
 /*
- * Home's three tiles (home/HomeTiles.tsx): the streak, today's quests and the week's league as equal squares in one row
- * at every width, on the cards' own surface, corner and rim. Each holds a drawing, one number and a short label; gold
- * rims a tile only while a reward waits. One small moment per visit plays once (home/moments.tsx), and base.css stills
- * it under reduced motion.
+ * Home's "Today" card (home/TodayCard.tsx): one surface over a quiet painting of the road's valley, a greeting, three
+ * columns parted by hairlines (the streak, today's quests, the week's league), each its own press, and one next step.
+ * The card's surface, rim and corner are the cards' own; gold marks only what is earned. One small moment per visit
+ * plays once (home/moments.tsx), and base.css stills it under reduced motion.
  */
-.home-tiles {
+.today {
   /* The drawings' box: 34px on the narrowest phone, 44px from about 420px wide. */
-  --home-art: clamp(34px, 10.5vw, 44px);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--space-2);
+  --today-art: clamp(34px, 10.5vw, 44px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   margin-bottom: var(--space-5);
-}
-@media (min-width: 400px) {
-  .home-tiles {
-    gap: var(--space-3);
-  }
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--glass-rim);
 }
 
-.home-tile {
+/* The painting, laid across the card and seen through its middle, under a veil of the card's own surface so words read. */
+.today-scene {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  z-index: -2;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.today-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+:root[data-theme='light'] .today-scene {
+  opacity: 0.6;
+}
+/* Mirrored with the page, so the sun keeps to the far end of the greeting's line. */
+[dir='rtl'] .today-scene {
+  transform: translateY(-50%) scaleX(-1);
+}
+/* Lighter over the greeting and the columns, where the most words are, and thinner over the land below. */
+.today::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--surface) 30%, transparent), color-mix(in srgb, var(--surface) 10%, transparent) 70%);
+  pointer-events: none;
+}
+
+.today-hello {
+  margin: 0 0 var(--space-1);
+  padding-inline: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* ---- the three columns ---------------------------------------------------------------------------------------------- */
+.today-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.today-stat {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  /* Square from its column's width, growing taller only where the words need it on the narrowest phones. */
-  width: 100%;
   min-width: 0;
-  aspect-ratio: 1;
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--glass-rim);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    transform var(--dur) var(--ease-spring);
+  transition: background var(--dur-fast) var(--ease-out);
 }
-/* Past a phone's width a square would be mostly air, so the tiles stay about as tall as on the widest phone. */
-@media (min-width: 480px) {
-  .home-tile {
-    max-height: 132px;
-  }
+.today-stat:hover {
+  background: var(--surface-2);
 }
-.home-tile:hover {
-  border-color: var(--border-strong);
+.today-stat:active {
+  background: var(--surface-3);
 }
-.home-tile:active {
-  transform: scale(var(--press-scale));
-}
-/* A chest to open or today's Zêr to claim: the one warm edge on the row. */
-.home-tile.is-reward {
-  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
-}
-/*
- * A label on two lines in one tile would make it taller than its neighbours and lift its number above theirs, so the
- * three take the row's height and start from the top.
- */
-.home-tiles[data-wrap] {
-  align-items: stretch;
-}
-.home-tiles[data-wrap] .home-tile {
-  justify-content: flex-start;
-  aspect-ratio: auto;
+/* The hairline between two columns, short of the card's edges so the three read as one row. */
+.today-stat + .today-stat::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-4);
+  inset-inline-start: 0;
+  border-inline-start: 1px solid var(--border);
 }
 
-.home-tile-art {
+.today-stat-art {
   position: relative;
   display: grid;
   /* One cell the square's size, so a layer's percentage size is a share of the square. */
   grid-template: 100% / 100%;
   place-items: center;
   flex: none;
-  width: var(--home-art);
-  height: var(--home-art);
+  width: var(--today-art);
+  height: var(--today-art);
   margin-bottom: var(--space-1);
 }
 /* Every layer of a drawing sits in the same square: the glow, the ring, the chest. */
-.home-tile-art > * {
+.today-stat-art > * {
   grid-area: 1 / 1;
 }
-.home-tile-art > .fire,
-.home-tile-art > .art,
-.home-tile-art > .art > svg,
-.home-tile-art > .goal-ring,
-.home-tile-art > .goal-ring > svg,
-.home-tile-fire > .fire {
+.today-stat-art > .fire,
+.today-stat-art > .art,
+.today-stat-art > .art > svg,
+.today-stat-art > .goal-ring,
+.today-stat-art > .goal-ring > svg,
+.today-stat-fire > .fire {
   display: block;
   width: 100%;
   height: 100%;
 }
 /* A fire is wider than it is tall, so it may reach past the square's sides to stand as large as its neighbours. */
-.home-tile-fire {
+.today-stat-fire {
   display: block;
   width: 124%;
   height: 100%;
 }
 
-.home-tile-number {
+.today-stat-number {
   font-size: var(--text-title);
   font-weight: 750;
   line-height: 1;
@@ -111,54 +137,54 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.home-tile-label {
+.today-stat-label {
   max-width: 100%;
   margin-top: 2px;
-  color: var(--ink-3);
-  font-size: calc(var(--text) * var(--home-tile-fit, 1));
+  color: var(--ink-2);
+  font-size: calc(var(--text) * var(--today-fit, 1));
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 }
-.home-tiles[data-wrap] .home-tile-label {
+.today-stats[data-wrap] .today-stat-label {
   white-space: normal;
   text-wrap: balance;
 }
 
 /* ---- the quests' ring, chest and glow ---------------------------------------------------------------------------- */
-/* A little past the square, so the chest inside it is drawn as large as the other tiles' drawings. */
-.home-tile-ring {
+/* A little past the square, so the chest inside it is drawn as large as the other columns' drawings. */
+.today-stat-ring {
   display: block;
   width: 112%;
   height: 112%;
   overflow: visible;
 }
 /* Clockwise from the top in the reading direction. */
-[dir='rtl'] .home-tile-ring {
+[dir='rtl'] .today-stat-ring {
   transform: scaleX(-1);
 }
-.home-tile-ring-track,
-.home-tile-ring-fill {
+.today-stat-ring-track,
+.today-stat-ring-fill {
   fill: none;
   stroke-width: 2.5;
   stroke-linecap: round;
 }
-.home-tile-ring-track {
+.today-stat-ring-track {
   stroke: var(--surface-3);
 }
-.home-tile-ring-fill {
+.today-stat-ring-fill {
   stroke: var(--gold);
 }
-.home-tile-chest {
+.today-stat-chest {
   display: grid;
   place-items: center;
   width: 70%;
 }
-.home-tile-chest > .chest {
+.today-stat-chest > .chest {
   width: 100%;
   height: auto;
 }
-.home-tile-glow {
+.today-stat-glow {
   width: 140%;
   height: 140%;
   border-radius: 50%;
@@ -167,7 +193,7 @@
 }
 
 /* ---- a mark on the drawing's corner: a coin to claim, the league's move, safe this week -------------------------- */
-.home-tile-mark {
+.today-stat-mark {
   position: absolute;
   top: -3px;
   inset-inline-end: -7px;
@@ -180,37 +206,72 @@
   box-shadow: 0 0 0 2px var(--surface);
   color: var(--ink-3);
 }
-.home-tile-mark.is-up,
-.home-tile-mark.is-safe {
+.today-stat-mark.is-up,
+.today-stat-mark.is-safe {
   color: var(--success);
 }
-.home-tile-mark.is-coin {
+.today-stat-mark.is-coin {
   background: none;
   box-shadow: none;
 }
 
 /* ---- loading and failed -------------------------------------------------------------------------------------------- */
-.home-tile.is-loading {
+.today-stat.is-loading {
   cursor: default;
 }
-.home-tile.is-loading .home-tile-art > .skeleton {
+.today-stat.is-loading .today-stat-art > .skeleton {
   width: 100%;
   height: 100%;
 }
-.home-tile.is-failed .home-tile-art {
+.today-stat.is-failed .today-stat-art {
   opacity: 0.45;
 }
-.home-tile.is-failed .home-tile-number {
+.today-stat.is-failed .today-stat-number {
   color: var(--ink-3);
+}
+
+/* ---- the one next step ------------------------------------------------------------------------------------------- */
+/* The words and their button on one line; where the words would be left too narrow a column, the button goes under them. */
+.today-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 52px;
+  margin: var(--space-1) var(--space-2) 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.today-next-words {
+  flex: 1 1 120px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.today-next .btn {
+  flex: none;
+}
+.today-next.is-done {
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--success);
+}
+.today-next.is-done .today-next-words {
+  flex: none;
+  color: inherit;
 }
 
 /* ---- the one moment a visit plays ---------------------------------------------------------------------------------- */
 /* The fire on a new day's first visit: one flicker from its base. */
-.home-tile.is-moment .home-tile-fire {
+.today-stat.is-moment .today-stat-fire {
   transform-origin: 50% 88%;
-  animation: home-fire-flicker 1100ms var(--ease-out) 400ms 1 both;
+  animation: today-fire-flicker 1100ms var(--ease-out) 400ms 1 both;
 }
-@keyframes home-fire-flicker {
+@keyframes today-fire-flicker {
   0%,
   100% {
     transform: none;
@@ -229,10 +290,10 @@
   }
 }
 /* A chest newly ready: its glow swells in once and stays. */
-.home-tile.is-moment .home-tile-glow {
-  animation: home-chest-glow 1600ms var(--ease-out) 400ms 1 both;
+.today-stat.is-moment .today-stat-glow {
+  animation: today-chest-glow 1600ms var(--ease-out) 400ms 1 both;
 }
-@keyframes home-chest-glow {
+@keyframes today-chest-glow {
   0% {
     opacity: 0;
     transform: scale(0.6);
@@ -247,13 +308,13 @@
   }
 }
 /* The league's arrow rises in, or sinks in, the way the place went. */
-.home-tile.is-moment .home-tile-mark {
-  animation: home-mark-up 700ms var(--ease-spring) 400ms 1 both;
+.today-stat.is-moment .today-stat-mark {
+  animation: today-mark-up 700ms var(--ease-spring) 400ms 1 both;
 }
-.home-tile.is-moment .home-tile-mark.is-down {
-  animation-name: home-mark-down;
+.today-stat.is-moment .today-stat-mark.is-down {
+  animation-name: today-mark-down;
 }
-@keyframes home-mark-up {
+@keyframes today-mark-up {
   from {
     opacity: 0;
     transform: translateY(6px) scale(0.6);
@@ -263,7 +324,7 @@
     transform: none;
   }
 }
-@keyframes home-mark-down {
+@keyframes today-mark-down {
   from {
     opacity: 0;
     transform: translateY(-6px) scale(0.6);

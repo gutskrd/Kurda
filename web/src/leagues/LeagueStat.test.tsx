@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { LeagueView } from '@kurda/shared';
 import { renderApp, jsonResponse } from '../test/utils';
-import { LeagueTile, movement } from './LeagueTile';
+import { LeagueStat, movement } from './LeagueStat';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -42,34 +42,34 @@ function signIn(body: unknown, status = 200): void {
   );
 }
 
-const number = (tile: HTMLElement): string | null | undefined => tile.querySelector('.home-tile-number')?.textContent;
-const label = (tile: HTMLElement): string | null | undefined => tile.querySelector('.home-tile-label')?.textContent;
+const number = (tile: HTMLElement): string | null | undefined => tile.querySelector('.today-stat-number')?.textContent;
+const label = (tile: HTMLElement): string | null | undefined => tile.querySelector('.today-stat-label')?.textContent;
 
-describe('the league tile', () => {
+describe('the league’s column', () => {
   it('shows the place over the league’s name, says the week in full, and goes to the rankings', async () => {
     signIn(view());
-    renderApp(<LeagueTile />);
+    renderApp(<LeagueStat />);
     const tile = await screen.findByRole('link', { name: 'Çem League. Place 4 of 18 · 120/150 XP' });
     expect(tile).toHaveAttribute('href', '/app/rankings');
     expect(number(tile)).toBe('#4');
     expect(label(tile)).toBe('Çem');
     expect(tile.querySelector('.art-league.is-cem')).not.toBeNull();
-    expect(tile.querySelector('.home-tile-mark')).toBeNull();
+    expect(tile.querySelector('.today-stat-mark')).toBeNull();
   });
 
   it('marks the emblem once the week is safe', async () => {
     signIn(view({ weeklyXp: 180, goalMet: true, safe: true }));
-    renderApp(<LeagueTile />);
+    renderApp(<LeagueStat />);
     const tile = await screen.findByRole('link', { name: 'Çem League. Safe this week ✓' });
-    expect(tile.querySelector('.home-tile-mark.is-safe')).not.toBeNull();
+    expect(tile.querySelector('.today-stat-mark.is-safe')).not.toBeNull();
   });
 
   it('shows an arrow when the place moved since the last visit in the same week, and remembers the new place', async () => {
     localStorage.setItem('hevalo_home_seen_me', JSON.stringify({ week: '2026-10-12', rank: 2 }));
     signIn(view());
-    renderApp(<LeagueTile />);
+    renderApp(<LeagueStat />);
     const tile = await screen.findByRole('link', { name: 'Çem League. Place 4 of 18 · 120/150 XP. Down since your last visit' });
-    expect(tile.querySelector('.home-tile-mark.is-down')).not.toBeNull();
+    expect(tile.querySelector('.today-stat-mark.is-down')).not.toBeNull();
     expect(JSON.parse(localStorage.getItem('hevalo_home_seen_me')!)).toMatchObject({ week: '2026-10-12', rank: 4 });
   });
 
@@ -84,7 +84,7 @@ describe('the league tile', () => {
 
   it('has no place yet for someone not in a group this week', async () => {
     signIn(view({ joined: false, weeklyXp: 0 }));
-    renderApp(<LeagueTile />);
+    renderApp(<LeagueStat />);
     const tile = await screen.findByRole('link', { name: 'Çem League. Learn something this week to join your group.' });
     expect(number(tile)).toBe('–');
     expect(label(tile)).toBe('Çem');
@@ -92,7 +92,7 @@ describe('the league tile', () => {
 
   it('is the week’s XP on its goal ring in personal mode, with no league named', async () => {
     signIn(view({ mode: 'personal', optedOut: true, joined: false, tier: null, weeklyXp: 60 }));
-    renderApp(<LeagueTile />);
+    renderApp(<LeagueStat />);
     const tile = await screen.findByRole('link', { name: 'Your week. 60 of 150 XP this week' });
     expect(number(tile)).toBe('60');
     expect(label(tile)).toBe('XP');
@@ -101,7 +101,7 @@ describe('the league tile', () => {
 
   it('keeps its place when the league cannot be read, and asks again on a press', async () => {
     signIn({ code: 'INTERNAL', message: 'down' }, 500);
-    renderApp(<LeagueTile />);
+    renderApp(<LeagueStat />);
     const retry = await screen.findByRole('button', { name: 'Weekly league. Couldn’t load. Try again' });
     signIn(view());
     await userEvent.click(retry);

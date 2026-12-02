@@ -1,40 +1,34 @@
 import { createContext, useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useDirection } from '../reports/direction';
-import { PressableScale } from '../theme/MotionParts';
+import { Pressable } from '../theme/Pressable';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import type { TileKind } from './moments';
 
-/** A tile's side and its drawing's square, from the page's width (HomeTiles.tsx). */
-export interface TileSize {
-  side: number;
-  art: number;
-}
+/** The drawings' square on the card, from the page's width (TodayCard.tsx). */
+export const StatArtContext = createContext(40);
 
-export const TileSizeContext = createContext<TileSize>({ side: 104, art: 40 });
-
-export function useTileSize(): TileSize {
-  return useContext(TileSizeContext);
+export function useStatArt(): number {
+  return useContext(StatArtContext);
 }
 
 /** How far a label may shrink before it takes a second line instead. */
 const LABEL_MIN_SCALE = 0.8;
 
 /**
- * One of Home's three square tiles, as on the website: a drawing, one big number and a short label, the whole tile one
- * tap that opens what its feature opens. The words are drawn for the eye and `name` is what a screen reader hears.
- * `mark` sits on the drawing's corner, and `reward` edges the tile in gold while something waits to be opened or claimed.
+ * One of the three columns of Home's "Today" card, as on the website: a drawing, one big number and a short label, the
+ * column one tap that opens what its feature opens, darkening while held. The words are drawn for the eye and `name` is
+ * what a screen reader hears. `mark` sits on the drawing's corner.
  */
-export function HomeTile({
+export function TodayStat({
   kind,
   art,
   number,
   label,
   name,
   mark,
-  reward = false,
   failed = false,
   onPress,
 }: {
@@ -44,21 +38,20 @@ export function HomeTile({
   label: string;
   name: string;
   mark?: React.ReactNode;
-  reward?: boolean;
   /** Its data did not load: the drawing is quieter and a tap asks again. */
   failed?: boolean;
   onPress: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
-  const { side, art: square } = useTileSize();
+  const square = useStatArt();
   return (
-    <PressableScale
+    <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={name}
-      testID={`home-tile-${kind}`}
-      style={[styles.tile, { minHeight: side, backgroundColor: colors.surface, borderColor: reward ? colors.gold : 'transparent' }]}
+      testID={`today-stat-${kind}`}
+      style={({ pressed }) => [styles.stat, pressed && { backgroundColor: colors.controlTrack }]}
     >
       <View
         style={[styles.art, { width: square, height: square, opacity: failed ? 0.45 : 1 }]}
@@ -67,7 +60,7 @@ export function HomeTile({
       >
         {art}
         {mark ? (
-          <View style={[styles.mark, dir.rtl ? styles.markRtl : styles.markLtr]} testID={`home-tile-${kind}-mark`}>
+          <View style={[styles.mark, dir.rtl ? styles.markRtl : styles.markLtr]} testID={`today-stat-${kind}-mark`}>
             {mark}
           </View>
         ) : null}
@@ -88,16 +81,15 @@ export function HomeTile({
       >
         {label}
       </Text>
-    </PressableScale>
+    </Pressable>
   );
 }
 
-/** A tile's shape in grey while its numbers load, so the row never jumps. */
-export function HomeTileSkeleton({ kind }: { kind: TileKind }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { side, art } = useTileSize();
+/** A column's shape in grey while its numbers load, so the card never jumps. */
+export function TodayStatSkeleton({ kind }: { kind: TileKind }): React.JSX.Element {
+  const art = useStatArt();
   return (
-    <View style={[styles.tile, { minHeight: side, backgroundColor: colors.surface, borderColor: 'transparent' }]} testID={`home-tile-${kind}-loading`}>
+    <View style={styles.stat} testID={`today-stat-${kind}-loading`}>
       <Skeleton width={art} height={art} radius={radii.pill} />
       <Skeleton width="40%" height={typography.sizes.title} radius={radii.sm} style={styles.skeletonNumber} />
       <Skeleton width="70%" height={typography.sizes.text} radius={radii.sm} />
@@ -106,17 +98,8 @@ export function HomeTileSkeleton({ kind }: { kind: TileKind }): React.JSX.Elemen
 }
 
 const styles = StyleSheet.create({
-  // Filled from the top, so a label on two lines in one tile leaves its drawing and number level with its neighbours'.
-  tile: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingTop: spacing.sm + 2,
-    paddingBottom: spacing.sm,
-    paddingHorizontal: spacing.xs + 2,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-  },
+  // Filled from the top, so a label on two lines in one column leaves its drawing and number level with its neighbours'.
+  stat: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radii.md },
   art: { alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   // A coin, an arrow or a check on the drawing's top corner at the reading end.
   mark: { position: 'absolute', top: -3 },

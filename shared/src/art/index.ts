@@ -40,6 +40,7 @@ export {
   type TreeStudioOptions,
 } from './tree-scene.js';
 export { horizonSky, horizonSvg, type HorizonOptions } from './horizon.js';
+export { todaySceneSvg, type TodaySceneOptions } from './today.js';
 export {
   LETTER_BIRD_FEET,
   LETTER_FLIGHT,

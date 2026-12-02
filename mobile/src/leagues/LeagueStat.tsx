@@ -3,7 +3,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet } from 'react-native';
 import type { LeagueView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
-import { HomeTile, HomeTileSkeleton, useTileSize } from '../home/HomeTile';
+import { TodayStat, TodayStatSkeleton, useStatArt } from '../home/TodayStat';
 import { useMoment, usePlayOnce, useSeen, type Seen } from '../home/moments';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -28,17 +28,17 @@ export function movement(seen: Seen, league: LeagueView): 'up' | 'down' | null {
 }
 
 /**
- * The week's league as Home's third tile, as on the website: the league's emblem in its colour, the place ("#2") and
- * the league's name, with a check on the emblem once safe and a small arrow when the place moved since the last visit.
- * Out of the leagues it is the week's goal ring with the XP. A tap opens the week's rankings, as the line it replaces
- * did. Read again whenever Home comes into view; a failed read keeps the tile, and a tap reads again.
+ * The week's league as the third column of Home's "Today" card, as on the website: the league's emblem in its colour,
+ * the place ("#2") and the league's name, with a check on the emblem once safe and a small arrow when the place moved
+ * since the last visit. Out of the leagues it is the week's goal ring with the XP. A tap opens the week's rankings. Read
+ * again whenever Home comes into view; a failed read keeps the column, and a tap reads again.
  */
-export function LeagueTile(): React.JSX.Element {
+export function LeagueStat(): React.JSX.Element {
   const { client } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
-  const { art } = useTileSize();
+  const art = useStatArt();
   const [league, setLeague] = useState<LeagueView | null>(null);
   const [failed, setFailed] = useState(false);
   const [asked, setAsked] = useState(0);
@@ -75,9 +75,9 @@ export function LeagueTile(): React.JSX.Element {
   const open = () => navigation.navigate('Rankings', { board: 'xp', span: 'week' });
 
   if (!league) {
-    if (!failed) return <HomeTileSkeleton kind="league" />;
+    if (!failed) return <TodayStatSkeleton kind="league" />;
     return (
-      <HomeTile
+      <TodayStat
         kind="league"
         failed
         art={<GoalRing xp={0} goal={1} size={art} tint={leagueTint(null, scheme)} showNumbers={false} />}
@@ -99,7 +99,7 @@ export function LeagueTile(): React.JSX.Element {
     const title = personal ? t('leagues.home.personal') : t('leagues.home.join');
     const sub = league.safe ? t('leagues.safe') : personal ? goal : t('leagues.home.joinHint');
     return (
-      <HomeTile
+      <TodayStat
         kind="league"
         art={ring}
         number={personal ? n(league.weeklyXp) : '–'}
@@ -116,19 +116,19 @@ export function LeagueTile(): React.JSX.Element {
   const place = placed ? t('leagues.home.place', { tier: leagueName(t, tier), rank: n(league.rank) }) : leagueLabel(t, tier);
   const shift = rise.interpolate({ inputRange: [0, 1], outputRange: [move === 'down' ? -6 : 6, 0] });
   return (
-    <HomeTile
+    <TodayStat
       kind="league"
       art={<LeagueEmblem tier={tier} size={art} label={leagueLabel(t, tier)} />}
       mark={
         move ? (
           <Animated.View
             style={[styles.mark, { backgroundColor: colors.surfaceRaised, opacity: rise, transform: [{ translateY: shift }] }]}
-            testID={`league-tile-${move}`}
+            testID={`league-stat-${move}`}
           >
             <Icon name={move === 'up' ? 'move-up' : 'move-down'} size={13} color={move === 'up' ? colors.success : colors.textSecondary} />
           </Animated.View>
         ) : placed && league.safe ? (
-          <Animated.View style={[styles.mark, { backgroundColor: colors.surfaceRaised }]} testID="league-tile-safe">
+          <Animated.View style={[styles.mark, { backgroundColor: colors.surfaceRaised }]} testID="league-stat-safe">
             <Icon name="check" size={13} color={colors.success} />
           </Animated.View>
         ) : null

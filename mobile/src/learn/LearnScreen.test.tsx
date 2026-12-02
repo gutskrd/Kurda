@@ -25,7 +25,7 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { backFromPage, navigation, refocus } from '../play/testing/navigation';
 import { TAB_REUSE_MS } from '../navigation/tabFocusLoad';
 import { LearnScreen } from './LearnScreen';
-import { StreakTile } from '../daily/StreakTile';
+import { TodayCard } from '../home/TodayCard';
 import { TODAY_PATH, fourDayView, todayView } from '../daily/testing/today';
 import { LEARN_VIEW_KEY } from './useLearnView';
 import { onHaptic } from '../feedback/haptics';
@@ -391,12 +391,14 @@ describe('Learn', () => {
     renderWithProviders(
       <>
         <LearnScreen />
-        <StreakTile />
+        <TodayCard />
       </>,
     );
     expect(await screen.findByRole('button', { name: '1,240 Zêr. Open the shop' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: '4 days. +15 Zêr to claim today' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Claim' }));
+    // The daily view's own Claim, opened over Home's card, whose one next step offers the same Zêr.
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Claim' })).toHaveLength(2));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Claim' }).at(-1)!);
     expect(await screen.findByRole('button', { name: '1,255 Zêr. Open the shop' })).toBeTruthy();
   });
 });

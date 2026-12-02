@@ -41,15 +41,15 @@ import { EmptyState } from '../theme/EmptyState';
 import { FilterChip, FilterChips } from '../theme/FilterSheet';
 import { Loading } from '../theme/Loading';
 import { EventBanner } from '../events/EventBanner';
-import { HomeTiles } from '../home/HomeTiles';
+import { TodayCard } from '../home/TodayCard';
 import { HeldBanner } from '../reports/HeldNotice';
 
 const PAGE = 20;
 
 /**
- * Home, laid out as the website's: the page's name and line, the streak, today's quests and the week's league as three
- * tiles, then the row of friends' faces, the filters and everything the community has written and posted, reading the
- * same `/feed`. Posts are at full screen width, so a picture is the size of the phone.
+ * Home, laid out as the website's: the page's name and line, one "Today" card with the streak, today's quests and the
+ * week's league, then the row of friends' faces, the filters and everything the community has written and posted, reading
+ * the same `/feed`. Posts are at full screen width, so a picture is the size of the phone.
  *
  * `section` and `kind` open the wall on one half or kind (a link, or the menu's Writing and Pictures); the screen
  * applies them once and calls `onFilterShown`. The wall loads from its skeleton only on first open and when the way
@@ -245,9 +245,9 @@ export function CivakScreen({
                 <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
                 {/* Where a held account lands: what waits and that learning does not. */}
                 <HeldBanner />
-                {/* An event while one runs, then the day: the streak, today's quests and the week's league as three tiles. */}
+                {/* An event while one runs, then the day's card: a greeting, the streak, today's quests, the league and one next step. */}
                 <EventBanner />
-                <HomeTiles onLearn={() => navigation.navigate('Learn', { view: 'lessons' })} />
+                <TodayCard onLearn={() => navigation.navigate('Learn', { view: 'lessons' })} />
               </View>
               <FriendsRow refreshKey={pulls} />
               {plain ? (

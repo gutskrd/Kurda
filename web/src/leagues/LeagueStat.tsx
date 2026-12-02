@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import type { LeagueView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { CheckIcon, DownIcon, UpIcon } from '../components/icons';
-import { HomeTile, HomeTileSkeleton } from '../home/HomeTile';
+import { TodayStat, TodayStatSkeleton } from '../home/TodayStat';
 import { readSeen, useMoment, writeSeen, type Seen } from '../home/moments';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { LeagueEmblem } from '../ranks/art';
 import { leagueName, leagueNamed, withMeaning } from '../ranks/names';
 import { GoalRing } from './GoalRing';
 
-/** The emblem's and the ring's size before the tile scales them to its drawing's box. */
-const TILE_ART = 44;
+/** The emblem's and the ring's size before the card scales them to its drawing's box. */
+const STAT_ART = 44;
 
 /** Which way the place moved since this browser last showed it, in the same week; null when it did not or cannot say. */
 export function movement(seen: Seen, league: LeagueView): 'up' | 'down' | null {
@@ -20,11 +20,11 @@ export function movement(seen: Seen, league: LeagueView): 'up' | 'down' | null {
 }
 
 /**
- * The week's league as Home's third tile: the league's emblem in its colour, the place ("#2") and the league's name,
- * with a check on the emblem once safe and a small arrow when the place moved since the last visit. Out of the leagues
- * it is the week's goal ring with the XP. A press opens the rankings, as the line it replaces did.
+ * The week's league as the third column of Home's "Today" card: the league's emblem in its colour, the place ("#2") and
+ * the league's name, with a check on the emblem once safe and a small arrow when the place moved since the last visit.
+ * Out of the leagues it is the week's goal ring with the XP. A press opens the rankings.
  */
-export function LeagueTile(): React.JSX.Element {
+export function LeagueStat(): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
@@ -55,12 +55,12 @@ export function LeagueTile(): React.JSX.Element {
   const moment = useMoment('league', league ? move !== null : failed ? false : undefined);
 
   if (!league) {
-    if (!failed) return <HomeTileSkeleton kind="league" />;
+    if (!failed) return <TodayStatSkeleton kind="league" />;
     return (
-      <HomeTile
+      <TodayStat
         kind="league"
         failed
-        art={<GoalRing xp={0} goal={1} size={TILE_ART} label={false} />}
+        art={<GoalRing xp={0} goal={1} size={STAT_ART} label={false} />}
         number="–"
         label={t('home.league.title')}
         name={[t('home.league.title'), t('net.loadFailed'), t('common.retry')].join('. ')}
@@ -75,13 +75,13 @@ export function LeagueTile(): React.JSX.Element {
   const personal = league.mode === 'personal' || league.optedOut;
   const tier = personal ? null : league.tier;
   const safe = league.safe || league.goalMet;
-  const ring = <GoalRing xp={league.weeklyXp} goal={league.goalXp} size={TILE_ART} label={false} />;
+  const ring = <GoalRing xp={league.weeklyXp} goal={league.goalXp} size={STAT_ART} label={false} />;
 
   if (personal || !tier) {
     const title = personal ? t('leagues.personal.title') : t('home.league.title');
     const detail = personal ? (league.goalMet ? t('leagues.personal.met') : t('home.league.goal', { xp, goal })) : t('home.league.join');
     return (
-      <HomeTile
+      <TodayStat
         kind="league"
         to="/app/rankings"
         art={ring}
@@ -96,15 +96,15 @@ export function LeagueTile(): React.JSX.Element {
   const detail = !placed ? t('home.league.join') : safe ? t('leagues.safe') : t('home.league.place', { rank: league.rank, size: league.groupSize, xp, goal });
   const moved = move === 'up' ? t('home.tile.movedUp') : move === 'down' ? t('home.tile.movedDown') : null;
   return (
-    <HomeTile
+    <TodayStat
       kind="league"
       to="/app/rankings"
-      art={<LeagueEmblem tier={tier} size={TILE_ART} title={withMeaning(t, leagueNamed(t, tier))} />}
+      art={<LeagueEmblem tier={tier} size={STAT_ART} title={withMeaning(t, leagueNamed(t, tier))} />}
       mark={
         move ? (
-          <span className={`home-tile-mark is-${move}`}>{move === 'up' ? <UpIcon size={12} /> : <DownIcon size={12} />}</span>
+          <span className={`today-stat-mark is-${move}`}>{move === 'up' ? <UpIcon size={12} /> : <DownIcon size={12} />}</span>
         ) : placed && safe ? (
-          <span className="home-tile-mark is-safe">
+          <span className="today-stat-mark is-safe">
             <CheckIcon size={12} weight="bold" />
           </span>
         ) : null

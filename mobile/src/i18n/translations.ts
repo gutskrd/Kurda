@@ -738,6 +738,15 @@ export type TranslationKey =
   | 'home.tile.placeOne'
   | 'home.tile.movedUp'
   | 'home.tile.movedDown'
+  | 'home.today.morning'
+  | 'home.today.afternoon'
+  | 'home.today.evening'
+  | 'home.today.chest'
+  | 'home.today.keepStreak'
+  | 'home.today.zer'
+  | 'home.today.questsLeft'
+  | 'home.today.questsLeftOne'
+  | 'home.today.done'
   | 'leagues.home.join'
   | 'leagues.home.joinHint'
   // league ceremony, profile and feed alive
@@ -6783,6 +6792,15 @@ const en: Catalog = {
   'home.tile.placeOne': '#{rank}',
   'home.tile.movedUp': 'Up since your last visit',
   'home.tile.movedDown': 'Down since your last visit',
+  'home.today.morning': 'Good morning',
+  'home.today.afternoon': 'Good afternoon',
+  'home.today.evening': 'Good evening',
+  'home.today.chest': 'A chest is ready to open',
+  'home.today.keepStreak': 'Finish a lesson to keep your streak',
+  'home.today.zer': 'Today’s Zêr is ready to claim',
+  'home.today.questsLeft': '{count} quests left for today',
+  'home.today.questsLeftOne': 'One quest left for today',
+  'home.today.done': 'All done for today',
   'leagues.home.join': 'Leagues',
   'leagues.home.joinHint': 'Earn XP to join this week’s group',
   // league ceremony, profile and feed alive
@@ -11092,6 +11110,15 @@ const ku: Catalog = {
   'home.tile.placeOne': '#{rank}',
   'home.tile.movedUp': 'Cihê te ji serdana te ya dawî ve bilind bû',
   'home.tile.movedDown': 'Cihê te ji serdana te ya dawî ve daket',
+  'home.today.morning': 'Sibeh baş',
+  'home.today.afternoon': 'Rojbaş',
+  'home.today.evening': 'Êvar baş',
+  'home.today.chest': 'Qutiyek amade ye ku vebe',
+  'home.today.keepStreak': 'Waneyekê biqedîne da ku rêzeya te bidome',
+  'home.today.zer': 'Zêrê îro li benda te ye',
+  'home.today.questsLeft': 'Ji bo îro {count} erk mane',
+  'home.today.questsLeftOne': 'Ji bo îro erkek maye',
+  'home.today.done': 'Ji bo îro her tişt qediya',
   'leagues.home.join': 'Lîg',
   'leagues.home.joinHint': 'XP bi dest bixe da ku tevlî koma vê hefteyê bibî',
   // league ceremony, profile and feed alive
@@ -15408,6 +15435,15 @@ const de: Catalog = {
   'home.tile.placeOne': '{rank}.',
   'home.tile.movedUp': 'Seit deinem letzten Besuch Plätze gutgemacht',
   'home.tile.movedDown': 'Seit deinem letzten Besuch Plätze verloren',
+  'home.today.morning': 'Guten Morgen',
+  'home.today.afternoon': 'Guten Tag',
+  'home.today.evening': 'Guten Abend',
+  'home.today.chest': 'Eine Truhe ist bereit zum Öffnen',
+  'home.today.keepStreak': 'Schließ eine Lektion ab, um deine Serie zu halten',
+  'home.today.zer': 'Dein Zêr für heute wartet',
+  'home.today.questsLeft': 'Noch {count} Aufgaben für heute',
+  'home.today.questsLeftOne': 'Noch eine Aufgabe für heute',
+  'home.today.done': 'Für heute alles erledigt',
   'leagues.home.join': 'Ligen',
   'leagues.home.joinHint': 'Sammle XP, um in die Gruppe dieser Woche zu kommen',
   // league ceremony, profile and feed alive
@@ -19722,6 +19758,15 @@ const es: Catalog = {
   'home.tile.placeOne': '{rank}.º',
   'home.tile.movedUp': 'Has subido desde tu última visita',
   'home.tile.movedDown': 'Has bajado desde tu última visita',
+  'home.today.morning': 'Buenos días',
+  'home.today.afternoon': 'Buenas tardes',
+  'home.today.evening': 'Buenas noches',
+  'home.today.chest': 'Un cofre está listo para abrir',
+  'home.today.keepStreak': 'Termina una lección para mantener tu racha',
+  'home.today.zer': 'Tus Zêr de hoy te esperan',
+  'home.today.questsLeft': 'Te quedan {count} misiones hoy',
+  'home.today.questsLeftOne': 'Te queda una misión hoy',
+  'home.today.done': 'Todo hecho por hoy',
   'leagues.home.join': 'Ligas',
   'leagues.home.joinHint': 'Gana XP para entrar en el grupo de esta semana',
   // league ceremony, profile and feed alive
@@ -24032,6 +24077,15 @@ const tr: Catalog = {
   'home.tile.placeOne': '{rank}.',
   'home.tile.movedUp': 'Son ziyaretinden beri yükseldin',
   'home.tile.movedDown': 'Son ziyaretinden beri düştün',
+  'home.today.morning': 'Günaydın',
+  'home.today.afternoon': 'İyi günler',
+  'home.today.evening': 'İyi akşamlar',
+  'home.today.chest': 'Açılmayı bekleyen bir sandık var',
+  'home.today.keepStreak': 'Serini sürdürmek için bir ders bitir',
+  'home.today.zer': 'Bugünün Zêr’i seni bekliyor',
+  'home.today.questsLeft': 'Bugün için {count} görev kaldı',
+  'home.today.questsLeftOne': 'Bugün için bir görev kaldı',
+  'home.today.done': 'Bugünlük hepsi tamam',
   'leagues.home.join': 'Ligler',
   'leagues.home.joinHint': 'Bu haftanın grubuna katılmak için XP kazan',
   // league ceremony, profile and feed alive
@@ -28339,6 +28393,15 @@ const ar: Catalog = {
   'home.tile.placeOne': '#{rank}',
   'home.tile.movedUp': 'تقدّمتَ منذ زيارتك الأخيرة',
   'home.tile.movedDown': 'تراجعتَ منذ زيارتك الأخيرة',
+  'home.today.morning': 'صباح الخير',
+  'home.today.afternoon': 'مساء الخير',
+  'home.today.evening': 'مساء الخير',
+  'home.today.chest': 'صندوق جاهز للفتح',
+  'home.today.keepStreak': 'أكمل درسًا لتحافظ على سلسلتك',
+  'home.today.zer': '\u2068Zêr\u2069 اليوم بانتظارك',
+  'home.today.questsLeft': 'المهام المتبقية اليوم: {count}',
+  'home.today.questsLeftOne': 'تبقّت مهمة واحدة اليوم',
+  'home.today.done': 'أنجزت كل شيء اليوم',
   'leagues.home.join': 'الدوريات',
   'leagues.home.joinHint': 'اكسب XP لتنضم إلى مجموعة هذا الأسبوع',
   // league ceremony, profile and feed alive
@@ -32647,6 +32710,15 @@ const fr: Catalog = {
   'home.tile.placeOne': '{rank}er',
   'home.tile.movedUp': 'Tu as gagné des places depuis ta dernière visite',
   'home.tile.movedDown': 'Tu as perdu des places depuis ta dernière visite',
+  'home.today.morning': 'Bonjour',
+  'home.today.afternoon': 'Bon après-midi',
+  'home.today.evening': 'Bonsoir',
+  'home.today.chest': 'Un coffre est prêt à être ouvert',
+  'home.today.keepStreak': 'Termine une leçon pour garder ta série',
+  'home.today.zer': 'Tes Zêr du jour t’attendent',
+  'home.today.questsLeft': 'Encore {count} quêtes aujourd’hui',
+  'home.today.questsLeftOne': 'Encore une quête aujourd’hui',
+  'home.today.done': 'Tout est fait pour aujourd’hui',
   'leagues.home.join': 'Ligues',
   'leagues.home.joinHint': 'Gagne des XP pour rejoindre le groupe de la semaine',
   // league ceremony, profile and feed alive
@@ -36955,6 +37027,15 @@ const nl: Catalog = {
   'home.tile.placeOne': '{rank}e',
   'home.tile.movedUp': 'Gestegen sinds je laatste bezoek',
   'home.tile.movedDown': 'Gezakt sinds je laatste bezoek',
+  'home.today.morning': 'Goedemorgen',
+  'home.today.afternoon': 'Goedemiddag',
+  'home.today.evening': 'Goedenavond',
+  'home.today.chest': 'Er staat een kist klaar om te openen',
+  'home.today.keepStreak': 'Rond een les af om je reeks te houden',
+  'home.today.zer': 'Je Zêr van vandaag ligt klaar',
+  'home.today.questsLeft': 'Nog {count} opdrachten voor vandaag',
+  'home.today.questsLeftOne': 'Nog één opdracht voor vandaag',
+  'home.today.done': 'Alles gedaan voor vandaag',
   'leagues.home.join': 'Competities',
   'leagues.home.joinHint': 'Verdien XP om in de groep van deze week te komen',
   // league ceremony, profile and feed alive
@@ -41272,6 +41353,15 @@ const ckb: Catalog = {
   'home.tile.placeOne': '#{rank}',
   'home.tile.movedUp': 'شوێنەکەت لە دوایین سەردانتەوە بەرز بووەتەوە',
   'home.tile.movedDown': 'شوێنەکەت لە دوایین سەردانتەوە دابەزیوە',
+  'home.today.morning': 'بەیانیت باش',
+  'home.today.afternoon': 'ڕۆژت باش',
+  'home.today.evening': 'ئێوارەت باش',
+  'home.today.chest': 'قوتوویەک ئامادەی کردنەوەیە',
+  'home.today.keepStreak': 'وانەیەک تەواو بکە بۆ ئەوەی زنجیرەکەت بەردەوام بێت',
+  'home.today.zer': 'ئەمڕۆ \u2068Zêr\u2069 چاوەڕێتە',
+  'home.today.questsLeft': '{count} ئەرک بۆ ئەمڕۆ ماوە',
+  'home.today.questsLeftOne': 'یەک ئەرک بۆ ئەمڕۆ ماوە',
+  'home.today.done': 'ئەمڕۆ هەمووی تەواو بوو',
   'leagues.home.join': 'لیگەکان',
   'leagues.home.joinHint': 'XP بەدەست بهێنە بۆ چوونە ناو گرووپی ئەم هەفتەیە',
   // league ceremony, profile and feed alive

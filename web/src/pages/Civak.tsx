@@ -12,7 +12,7 @@ import { DEFAULT_FILTER, FeedFilter, FeedFilterChips, isDefaultFilter, useFeedFi
 import { PostButton } from '../feed/PostButton';
 import { asSection, kindWithin } from '../feed/postKinds';
 import { EventCard } from '../events/EventCard';
-import { HomeTiles } from '../home/HomeTiles';
+import { TodayCard } from '../home/TodayCard';
 import { useT } from '../i18n/I18nProvider';
 import { useArrival } from '../lib/motion';
 import { lastAnswer, remember } from '../lib/apiMemory';
@@ -204,8 +204,8 @@ export function Civak(): React.JSX.Element {
       {/* An event while one runs; nothing otherwise. */}
       <EventCard />
 
-      {/* The streak, today's quests and the week's league as three tiles in one row; nothing for a visitor. */}
-      <HomeTiles />
+      {/* One card for the day: a greeting, the streak, today's quests and the week's league, and one next step. */}
+      <TodayCard />
 
       {/* What the wall is narrowed to, as chips over it; also where a new order or filter scrolls back to. */}
       <div className="feed-filters" ref={row}>
