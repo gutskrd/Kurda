@@ -1027,6 +1027,7 @@ export {
   type DictionaryArtOptions,
   type DictionaryTile,
   GIFT_ART_IDS,
+  PLUS_GIFT_ART,
   giftArtKey,
   giftArtSvg,
   giftLoopParts,

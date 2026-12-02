@@ -3,11 +3,13 @@
  * rose, a sleeping kitten, a rowing boat with its lantern, a village house, the full moon and the galaxy. Each must read
  * as one clear shape at 48 px in a chat line and keep its small details for the 240 px unwrap. One drawing serves the
  * light page and the dark, so pale things carry a warm edge and night skies are cut out as a patch of their own.
+ * Hevalo+ given as a gift has its pictures here too (plus-gift.ts), so its files are served and moved as any gift's.
  * New gifts go on the end of `GIFT_ART_IDS`, so each picture's file keeps its name.
  */
 import { Drawing, checkSize, prefixFor, seeded } from './svg.js';
 import { type Rnd } from './gift-paint.js';
 import { GiftCanvas } from './gift-canvas.js';
+import { paintPlusGift, type PlusGiftTerm } from './plus-gift.js';
 import { GIFT_LOOP_SCALE } from './gift-loop.js';
 import { giftLoopOf } from './gift-loops.js';
 import { ask, hesp, kevok, kew, pezkovi, pisik } from './gift-art-animals.js';
@@ -21,7 +23,7 @@ import { cay, def, qehwe, saz, semawer, sev, sevMexek } from './gift-art-warm.js
 export const GIFT_ART_IDS = [
   'cay', 'qehwe', 'gul', 'pisik', 'belem', 'mal', 'heyv', 'kadiz', 'beybun', 'sev', 'lale', 'nergiz', 'kevok', 'sosin', 'kew', 'semawer',
   'def', 'deste-gul', 'sterk', 'kelek', 'saz', 'ask', 'keskesor', 'pezkovi', 'pet', 'hesp', 'kon', 'gemi', 'kosk', 'keleh', 'roj', 'kawa',
-  'sahmaran', 'sev-mexek',
+  'sahmaran', 'sev-mexek', 'plus-month', 'plus-year',
 ] as const;
 export type GiftArtId = (typeof GIFT_ART_IDS)[number];
 
@@ -65,7 +67,12 @@ const LABELS: Readonly<Record<GiftArtId, string>> = {
   kawa: 'Kawa’s hammer of Damascus steel on a stone, embers at its foot',
   sahmaran: 'A framed folk painting of Şahmaran, queen of the serpents',
   'sev-mexek': 'An apple stuck all over with cloves but for a heart, given for love',
+  'plus-month': 'Hevalo+ for a month: the gold rosette tied with a teal bow',
+  'plus-year': 'Hevalo+ for a year: the gold rosette set with twelve beads on a velvet cushion',
 };
+
+/** The picture of each Hevalo+ gift among the gifts'. */
+export const PLUS_GIFT_ART: Readonly<Record<PlusGiftTerm, GiftArtId>> = { month: 'plus-month', year: 'plus-year' };
 
 /** A picture's file under /cosmetics, named as the shop's drawn art is: its place in the list, then its id. */
 export function giftArtKey(id: GiftArtId): string {
@@ -118,4 +125,7 @@ export function giftLoopParts(id: GiftArtId, scale = GIFT_LOOP_SCALE): GiftLoopP
 const PAINTERS: Readonly<Record<GiftArtId, (dr: Drawing, rnd: Rnd) => void>> = {
   cay, qehwe, gul, pisik, belem, mal, heyv, kadiz, beybun, sev, lale, nergiz, kevok, sosin, kew, semawer,
   def, 'deste-gul': desteGul, sterk, kelek, saz, ask, keskesor, pezkovi, pet, hesp, kon, gemi, kosk, keleh, roj, kawa, sahmaran, 'sev-mexek': sevMexek,
+  // drawn with their own seed, so each is the very picture plus-gift.ts draws
+  'plus-month': (dr) => paintPlusGift(dr as GiftCanvas, 'month'),
+  'plus-year': (dr) => paintPlusGift(dr as GiftCanvas, 'year'),
 };

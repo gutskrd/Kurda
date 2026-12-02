@@ -319,9 +319,17 @@ function paintYear(dr: GiftCanvas, rnd: Rnd): void {
 
 const PAINTERS: Readonly<Record<PlusGiftTerm, (dr: GiftCanvas, rnd: Rnd) => void>> = { month: paintMonth, year: paintYear };
 
+/**
+ * Paints a Hevalo+ gift onto a canvas laid out for its round, with its own seed, so the gift pictures (gift-art.ts) draw
+ * exactly this picture.
+ */
+export function paintPlusGift(dr: GiftCanvas, term: PlusGiftTerm): void {
+  PAINTERS[term](dr, seeded(`plus-gift|${term}`));
+}
+
 function painted(term: PlusGiftTerm, prefix: string): GiftCanvas {
   const dr = new GiftCanvas(prefix, PLUS_GIFT_LOOPS[term]);
-  PAINTERS[term](dr, seeded(`plus-gift|${term}`));
+  paintPlusGift(dr, term);
   return dr;
 }
 
