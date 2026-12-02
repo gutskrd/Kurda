@@ -4938,4 +4938,10 @@ export const tr: Catalogue = {
   'notify.plusGift.yearSomeone': 'Sana bir yıllık Hevalo+ hediye edildi',
   'notify.plusGift.running': 'Başladı.',
   'notify.plusGift.waiting': 'Mevcut üyeliğin bitince başlar.',
+  'plus.gifted.title': 'Sana hediye edilen Hevalo+',
+  'plus.gifted.month': '{name} kişisinden 1 ay',
+  'plus.gifted.year': '{name} kişisinden 1 yıl',
+  'plus.gifted.running': '{date} tarihine kadar geçerli',
+  'plus.gifted.waiting': '{date} tarihinde başlar',
+  'plus.gifted.banked': 'Aboneliğin bitince başlar',
 };

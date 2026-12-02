@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
   MEMBERS_BOX_FREE_GIFTS,
@@ -10,6 +10,8 @@ import {
   plusHeroFigure,
   plusHeroSky,
   plusHeroSparkles,
+  type PlusGiftReceived,
+  type PlusMembershipView,
   type PlusPlan,
   type PlusPlanId,
 } from '@kurda/shared';
@@ -20,6 +22,7 @@ import { useDarkPage } from '../theme/useDarkPage';
 import { CloseButton } from '../components/CloseButton';
 import { PlusButton } from '../components/PlusButton';
 import { CheckIcon, GiftIcon, IceIcon, MembersIcon, PaletteIcon, SparkleIcon, UsersIcon } from '../components/icons';
+import { GiftItemArt, plusGiftArtUrl } from '../gifts/GiftArt';
 import type { MessageKey } from '../i18n/en';
 import './plus.css';
 
@@ -30,14 +33,27 @@ const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
 /**
  * The Hevalo+ page: the deer under a warm sky, what members get today, the three plans with the price each one bills
  * standing largest, and the gold button with the renewal terms, restore and the legal links beneath it. The website
- * sells nothing, so the button says where Hevalo+ is bought. Nobody signed in who is not known to be an adult sees it.
+ * sells nothing, so the button says where Hevalo+ is bought. Hevalo+ someone gave them shows first: from whom, and until
+ * when it runs or when it starts. Nobody signed in who is not known to be an adult sees it.
  */
 export function PlusPage(): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, client } = useAuth();
   const dark = useDarkPage();
+  const [gifted, setGifted] = useState<PlusGiftReceived[]>([]);
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    void client.get<PlusMembershipView>('/me/plus').then((res) => {
+      if (live && res.ok) setGifted(res.data.gifts?.gifts ?? []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, signedIn]);
   const [chosen, setChosen] = useState<PlusPlanId>('yearly');
   const [told, setTold] = useState(false);
   const art = useMemo(
@@ -76,6 +92,7 @@ export function PlusPage(): React.JSX.Element {
           </h1>
           <p className="plus-promise">{t('plus.promise')}</p>
         </header>
+        {gifted.length > 0 && <GiftedTime gifts={gifted} />}
         <ul className="plus-perks">
           {perks.map((perk) => (
             <li key={perk.text} className="plus-perk">
@@ -111,6 +128,43 @@ export function PlusPage(): React.JSX.Element {
         </p>
       </div>
     </main>
+  );
+}
+
+/**
+ * Hevalo+ given to them that is still to come, oldest first: "1 month from @azad", and running until a date, starting on
+ * one after what covers them now, or kept until their own subscription stops.
+ */
+function GiftedTime({ gifts }: { gifts: readonly PlusGiftReceived[] }): React.JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+  const day = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' }) : '');
+  return (
+    <section className="plus-gifted" aria-labelledby="plus-gifted-title">
+      <h2 id="plus-gifted-title" className="plus-gifted-title">
+        {t('plus.gifted.title')}
+      </h2>
+      <ul className="plus-gifted-list">
+        {gifts.map((g, i) => {
+          const from = g.from ? `@${g.from.username}` : t('gift.someone');
+          const when =
+            g.state === 'running'
+              ? t('plus.gifted.running', { date: day(g.endsAt) })
+              : g.state === 'waiting'
+                ? t('plus.gifted.waiting', { date: day(g.startsAt) })
+                : t('plus.gifted.banked');
+          return (
+            <li key={g.giftId ?? `${g.givenAt}-${i}`} className="plus-gifted-item">
+              <GiftItemArt assetUrl={plusGiftArtUrl(g.gift)} category="plus_gift" size={48} plus={g.gift} className="plus-gifted-art" />
+              <span className="plus-gifted-text">
+                <b dir="auto">{t(g.gift === 'year' ? 'plus.gifted.year' : 'plus.gifted.month', { name: from })}</b>
+                <span>{when}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

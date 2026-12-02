@@ -4926,4 +4926,10 @@ export const ar: Catalogue = {
   'notify.plusGift.yearSomeone': 'وصلتك سنة من Hevalo+ هدية',
   'notify.plusGift.running': 'لقد بدأ.',
   'notify.plusGift.waiting': 'يبدأ عند انتهاء عضويتك الحالية.',
+  'plus.gifted.title': 'Hevalo+ المُهدى إليك',
+  'plus.gifted.month': 'شهر واحد من {name}',
+  'plus.gifted.year': 'سنة واحدة من {name}',
+  'plus.gifted.running': 'سارٍ حتى {date}',
+  'plus.gifted.waiting': 'يبدأ في {date}',
+  'plus.gifted.banked': 'يبدأ عند توقف اشتراكك',
 };

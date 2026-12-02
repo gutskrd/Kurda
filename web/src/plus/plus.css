@@ -125,6 +125,56 @@
   color: var(--gold-ink);
 }
 
+/* Hevalo+ someone gave them, in the members' gold, before what members get */
+.plus-gifted {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: var(--r-xl);
+  background: linear-gradient(var(--gold-soft), var(--gold-soft)), var(--surface);
+}
+.plus-gifted-title {
+  margin: 0;
+  color: var(--gold-ink);
+  font-size: var(--text);
+  font-weight: 700;
+}
+.plus-gifted-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plus-gifted-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.plus-gifted-art {
+  flex: none;
+  border: 0;
+  background: transparent;
+}
+.plus-gifted-art img {
+  padding: 0;
+}
+.plus-gifted-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+  font-size: var(--text);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.plus-gifted-text > span {
+  color: var(--ink-2);
+}
+
 .plus-plans {
   display: flex;
   flex-direction: column;

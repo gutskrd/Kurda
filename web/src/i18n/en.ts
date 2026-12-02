@@ -5039,6 +5039,12 @@ export const en = {
   'notify.plusGift.yearSomeone': 'You were given a year of Hevalo+',
   'notify.plusGift.running': 'It has started.',
   'notify.plusGift.waiting': 'It starts when your current membership ends.',
+  'plus.gifted.title': 'Hevalo+ given to you',
+  'plus.gifted.month': '1 month from {name}',
+  'plus.gifted.year': '1 year from {name}',
+  'plus.gifted.running': 'Running until {date}',
+  'plus.gifted.waiting': 'Starts on {date}',
+  'plus.gifted.banked': 'Starts when your subscription stops',
 } as const;
 
 export type MessageKey = keyof typeof en;

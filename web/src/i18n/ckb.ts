@@ -4961,4 +4961,10 @@ export const ckb: Catalogue = {
   'notify.plusGift.yearSomeone': 'ساڵێک Hevalo+ت پێدرا',
   'notify.plusGift.running': 'دەستی پێکرد.',
   'notify.plusGift.waiting': 'کاتێک ئەندامێتییەکەی ئێستات کۆتایی دێت، دەست پێدەکات.',
+  'plus.gifted.title': 'ئەو Hevalo+ەی پێت دراوە',
+  'plus.gifted.month': 'مانگێک لە {name}ەوە',
+  'plus.gifted.year': 'ساڵێک لە {name}ەوە',
+  'plus.gifted.running': 'تا {date} بەردەوامە',
+  'plus.gifted.waiting': 'لە {date} دەست پێدەکات',
+  'plus.gifted.banked': 'کاتێک ئابوونەکەت دەوەستێت، دەست پێدەکات',
 };

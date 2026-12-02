@@ -4964,4 +4964,10 @@ export const ku: Catalogue = {
   'notify.plusGift.yearSomeone': 'Salek Hevalo+ ji te re hat dayîn',
   'notify.plusGift.running': 'Dest pê kir.',
   'notify.plusGift.waiting': 'Gava endamtiya te ya niha biqede, dest pê dike.',
+  'plus.gifted.title': 'Hevalo+ ya ku ji te re hat dayîn',
+  'plus.gifted.month': 'Mehek ji {name}',
+  'plus.gifted.year': 'Salek ji {name}',
+  'plus.gifted.running': 'Heta {date} didome',
+  'plus.gifted.waiting': 'Di {date} de dest pê dike',
+  'plus.gifted.banked': 'Gava abonetiya te biqede, dest pê dike',
 };

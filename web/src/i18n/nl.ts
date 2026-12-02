@@ -4946,4 +4946,10 @@ export const nl: Catalogue = {
   'notify.plusGift.yearSomeone': 'Je kreeg een jaar Hevalo+ cadeau',
   'notify.plusGift.running': 'Het is begonnen.',
   'notify.plusGift.waiting': 'Het begint als je huidige lidmaatschap afloopt.',
+  'plus.gifted.title': 'Hevalo+ die je cadeau kreeg',
+  'plus.gifted.month': '1 maand van {name}',
+  'plus.gifted.year': '1 jaar van {name}',
+  'plus.gifted.running': 'Loopt tot {date}',
+  'plus.gifted.waiting': 'Begint op {date}',
+  'plus.gifted.banked': 'Begint als je abonnement stopt',
 };

@@ -4958,4 +4958,10 @@ export const de: Catalogue = {
   'notify.plusGift.yearSomeone': 'Dir wurde ein Jahr Hevalo+ geschenkt',
   'notify.plusGift.running': 'Es hat begonnen.',
   'notify.plusGift.waiting': 'Es beginnt, wenn deine jetzige Mitgliedschaft endet.',
+  'plus.gifted.title': 'Dir geschenktes Hevalo+',
+  'plus.gifted.month': '1 Monat von {name}',
+  'plus.gifted.year': '1 Jahr von {name}',
+  'plus.gifted.running': 'Läuft bis {date}',
+  'plus.gifted.waiting': 'Beginnt am {date}',
+  'plus.gifted.banked': 'Beginnt, wenn dein Abo endet',
 };

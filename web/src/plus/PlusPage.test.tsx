@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
-import { renderApp } from '../test/utils';
+import { fireEvent, screen, within } from '@testing-library/react';
+import type { PlusMembershipView } from '@kurda/shared';
+import { jsonResponse, renderApp } from '../test/utils';
 import { PlusPage } from './PlusPage';
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 function open(): void {
@@ -60,5 +62,45 @@ describe('the Hevalo+ page', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Get Hevalo+' }));
     expect(screen.getByRole('status').textContent).toBe('Hevalo+ is bought in the Hevalo app on your phone.');
+  });
+
+  it('shows Hevalo+ given to them first: from whom, and until when it runs or when it starts', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    const azad = { userId: 'u-azad', username: 'azad', displayName: 'Azad', avatarUrl: null };
+    const plus: PlusMembershipView = {
+      member: true,
+      until: '2027-02-01T12:00:00.000Z',
+      via: 'store',
+      subscription: null,
+      gifts: {
+        bankedDays: 365,
+        runningUntil: '2027-02-01T12:00:00.000Z',
+        gifts: [
+          { giftId: 'g1', gift: 'month', days: 30, from: azad, givenAt: '2026-12-01T12:00:00.000Z', state: 'running', startsAt: '2027-01-02T12:00:00.000Z', endsAt: '2027-02-01T12:00:00.000Z', daysLeft: 30 },
+          { giftId: 'g2', gift: 'year', days: 365, from: null, givenAt: '2026-12-02T12:00:00.000Z', state: 'banked', startsAt: null, endsAt: null, daysLeft: 365 },
+        ],
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'rojda', displayName: 'Rojda', knownAdult: true } });
+        if (url.endsWith('/me/plus')) return jsonResponse(200, plus);
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(<PlusPage />, ['/app/plus']);
+    const gifted = (await screen.findByRole('heading', { name: 'Hevalo+ given to you' })).closest('section') as HTMLElement;
+    const lines = within(gifted).getAllByRole('listitem').map((li) => li.textContent);
+    expect(lines).toEqual([`1 month from @azadRunning until ${new Date('2027-02-01T12:00:00.000Z').toLocaleDateString('en', { dateStyle: 'medium' })}`, '1 year from a Hevalo memberStarts when your subscription stops']);
+    // before what members get, and with no price of its own
+    expect(gifted.compareDocumentPosition(screen.getByText('Earn Zêr from lessons, quests and streaks')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(gifted.textContent).not.toMatch(/€/);
+  });
+
+  it('says nothing of gifted time when there is none', async () => {
+    open();
+    await Promise.resolve();
+    expect(screen.queryByRole('heading', { name: 'Hevalo+ given to you' })).toBeNull();
   });
 });

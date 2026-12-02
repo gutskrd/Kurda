@@ -4947,4 +4947,10 @@ export const es: Catalogue = {
   'notify.plusGift.yearSomeone': 'Te regalaron un año de Hevalo+',
   'notify.plusGift.running': 'Ya ha empezado.',
   'notify.plusGift.waiting': 'Empieza cuando termine tu membresía actual.',
+  'plus.gifted.title': 'Hevalo+ que te regalaron',
+  'plus.gifted.month': '1 mes de {name}',
+  'plus.gifted.year': '1 año de {name}',
+  'plus.gifted.running': 'Activo hasta el {date}',
+  'plus.gifted.waiting': 'Empieza el {date}',
+  'plus.gifted.banked': 'Empieza cuando tu suscripción termine',
 };
