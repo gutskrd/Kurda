@@ -396,8 +396,12 @@ export {
 /** The one-time notice that the shop's art was replaced; the items stay their owners' and nothing is handed back. */
 export { shouldShowRefreshNotice, type RefreshedInventory } from './cosmetics.js';
 
-/** Writing a post, words and up to four pictures in one box: the limits, the post kind, character counting and the saved draft. */
+/** Writing a post, words and a slideshow of pictures in one box: the limits, the post kind, character counting and the saved draft. */
 export * from './post-composer.js';
+/** Where a reader is in a post's slideshow, as both apps draw its dots. */
+export * from './slideshow.js';
+/** A few uploads at a time, the rest in turn. */
+export * from './upload-queue.js';
 export {
   ALPHABET_CLIPS,
   ALPHABET_CLIP_GROUPS,
@@ -630,6 +634,8 @@ export * from './gift-catalogue.js';
 /** The moment a gift is opened (and the sender's, as it goes): its glow, rays, sparkles and timing. */
 export * from './gift-moment.js';
 export * from './gift-safety.js';
+/** The gift vault: who may sell gifts back to Hevalo, for what, how much a month, and the shapes of its answers. */
+export * from './vault.js';
 
 /** The learning games: the registry, the two varieties as 'kmr' | 'ckb' with their script rules, content schemas and round shapes. */
 export * from './games/index.js';
@@ -1027,6 +1033,7 @@ export {
   type DictionaryArtOptions,
   type DictionaryTile,
   GIFT_ART_IDS,
+  PLUS_GIFT_ART,
   giftArtKey,
   giftArtSvg,
   giftLoopParts,
@@ -1109,6 +1116,14 @@ export * from './art/gift-box-motion.js';
 /** How each gift's picture lives: its round of layered parts and where the apps find their pictures. */
 export * from './art/gift-loop.js';
 export * from './art/gift-loops.js';
+/** Hevalo+ given as a gift: its pictures, its gold unwrap, the sender's moment for every gift, and the giver's seal. */
+export * from './art/plus-gift.js';
+export * from './art/plus-unwrap.js';
+export * from './art/gift-send.js';
+export * from './art/giver-seal.js';
+export * from './gift-wall.js';
+/** Xezîne, the gift vault's door: locked, latched or open, its opening, and the coins' moment once a gift is sold. */
+export * from './art/vault-door.js';
 /** How big the fire burns: its stages from cold logs to the Newroz fire, by the streak's days or a run of right answers. */
 export {
   COLD_FIRE,

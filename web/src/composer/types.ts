@@ -1,7 +1,7 @@
 import type { PictureReviewState, PostMediaView, WrittenPostType } from '@kurda/shared';
 
 /**
- * A written post as `GET`/`POST`/`PATCH /library/posts` return it: words, up to four pictures, or both. The older
+ * A written post as `GET`/`POST`/`PATCH /library/posts` return it: words, a slideshow of pictures, or both. The older
  * `LibraryPost` in lib/types remains for pages that only list titles.
  */
 export interface ComposedPost {

@@ -211,6 +211,8 @@ export interface PublicProfile extends ProfileCosmetics {
   badges?: ShowcaseBadge[];
   /** Every badge they earned, newest first, under the same rule; absent on an older server. */
   earnedBadges?: ProfileBadge[];
+  /** Their giver's seal, 1 to 6, once they have given anyone a gift; absent before, and from an older server. */
+  giverSeal?: number;
   achievements?: number;
   /** Which activity sections this profile shows; null when private. */
   sections?: ProfileSections | null;
@@ -268,7 +270,7 @@ export interface FeedItem {
   imageUrl: string | null;
   /** The first picture's description; null when nobody wrote one. */
   imageAlt?: string | null;
-  /** Every picture, in order (at most four); absent from an API older than pictures on posts. */
+  /** Every picture others may see, in order (the post's slideshow); absent from an API older than pictures on posts. */
   images?: FeedImage[];
   /** Marked as a meme, for the Memes filter. */
   meme?: boolean;

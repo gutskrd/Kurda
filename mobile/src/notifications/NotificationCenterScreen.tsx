@@ -22,6 +22,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { Locale, TranslationKey } from '../i18n/translations';
 import type { Translate } from '../api/errors';
 import { noticeGiftCount } from '../gifts/quantity';
+import { PLUS_LENGTH, plusTermOf, plusTimeLine } from '../gifts/plusGift';
 import { EmptyState } from '../theme/EmptyState';
 import { CaringMessageDialog, type CaringMessage } from '../reports/CaringMessage';
 import { useUnread } from '../messages/unread';
@@ -60,11 +61,27 @@ function sentences(parts: ReadonlyArray<string | null>): string {
   return parts.filter((p): p is string => Boolean(p)).reduce((all, part) => (all ? `${all}${/[.!?…؟]$/.test(all) ? ' ' : '. '}${part}` : part), '');
 }
 
+/** The Hevalo+ a gift's notice is about, by what its data names, or null for any other notice. */
+function noticePlusGift(item: InboxItem): 'month' | 'year' | null {
+  if (item.data.kind !== 'gift') return null;
+  const plus = item.data.plus;
+  return plus === 'month' || plus === 'year' ? plus : plusTermOf(typeof item.data.sku === 'string' ? item.data.sku : null);
+}
+
 /**
  * A gift's row says who it is from, and how many when it was several ("3 gifts from Berfin", with where to open them
- * under that), or that a member sent it when the server no longer names them to this reader. What came stays a surprise.
+ * under that), or that a member sent it when the server no longer names them to this reader. What came stays a surprise,
+ * but for Hevalo+, whose notice says how long it is and when it runs.
  */
 function giftRowText(item: InboxItem, actor: NoticeActor | null, t: Translate, locale: Locale): { title: string; body: string } {
+  const term = noticePlusGift(item);
+  if (term) {
+    const state = item.data.plusState;
+    const when = state === 'banked' || state === 'waiting' || state === 'running' ? plusTimeLine({ state, endsAt: null }, t, locale) : '';
+    return actor
+      ? { title: t(term === 'year' ? 'gift.banner.plus.year' : 'gift.banner.plus.month', { name: actor.name }), body: when }
+      : { title: t('gift.fromMember'), body: [t(PLUS_LENGTH[term]), when].filter(Boolean).join('. ') };
+  }
   const count = noticeGiftCount(item.data, locale);
   if (!actor) {
     return count
@@ -263,6 +280,7 @@ export function NotificationCenterScreen({ onExit }: { onExit: () => void }) {
           actor={actor}
           kind={noticeKind(item)}
           picture={noticePicture(item)}
+          plusGift={noticePlusGift(item)}
           label={label}
           // A tap while a row is open only closes it: the finger was busy with that row, not asking for this one.
           onPress={() => (openId !== null ? setOpenId(null) : open(item))}

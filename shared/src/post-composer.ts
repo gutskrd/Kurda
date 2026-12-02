@@ -1,5 +1,5 @@
 /**
- * Writing a post: one box for words and up to four pictures. The API decides what a post may be and both apps build the
+ * Writing a post: one box for words and pictures, shown as a slideshow when there are several. The API decides what a post may be and both apps build the
  * request and show the counter, so the limits, the rule for a post's kind, the character count and the device draft's
  * shape live here. Drafts stay on the device; the server's "draft" status remains for older app installs, and
  * `GET /me/library/drafts` finds what they saved.
@@ -14,8 +14,15 @@ export const POST_BODY_MAX = 50_000;
 export const POST_ALT_MAX = 1_000;
 /** "Source / credit", shown under the post: where a quote or a picture came from. */
 export const POST_SOURCE_MAX = 200;
-/** Pictures on one post. */
-export const POST_PICTURES_MAX = 4;
+/** Pictures on one post, a slideshow when there are several. */
+export const SLIDESHOW_MAX_PICTURES = 10;
+/** Pictures on one post by someone with Hevalo+ when they post it; a post keeps them if Hevalo+ later ends. */
+export const SLIDESHOW_MAX_PICTURES_PLUS = 30;
+
+/** How many pictures this person may put on a post now. */
+export function slideshowMaxPictures(plus: boolean): number {
+  return plus ? SLIDESHOW_MAX_PICTURES_PLUS : SLIDESHOW_MAX_PICTURES;
+}
 
 export const WRITTEN_POST_TYPES = ['gotin', 'story', 'poem'] as const;
 /** A gotin is a saying and needs no name; a çîrok (story) and a helbest (poem) do. */
@@ -85,15 +92,22 @@ const LIMITS: Readonly<Record<PostTextField, number>> = {
   sourceCredit: POST_SOURCE_MAX,
 };
 
+/** What the checks need to know about the person posting. */
+export interface PostLimits {
+  /** pictures this person may put on the post (`slideshowMaxPictures`); everyone's limit when left out */
+  maxPictures?: number;
+}
+
 /** Everything that stops this post from being posted, most fundamental first; empty when it can be. */
-export function postProblems(post: PostContent): PostProblem[] {
+export function postProblems(post: PostContent, limits: PostLimits = {}): PostProblem[] {
   const problems: PostProblem[] = [];
   const pictures = post.pictures ?? [];
   const type = derivePostType(post);
+  const maxPictures = limits.maxPictures ?? SLIDESHOW_MAX_PICTURES;
 
   if (!postTextLength(post.body) && pictures.length === 0) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
-  if (pictures.length > POST_PICTURES_MAX) problems.push({ code: 'TOO_MANY_PICTURES', max: POST_PICTURES_MAX });
+  if (pictures.length > maxPictures) problems.push({ code: 'TOO_MANY_PICTURES', max: maxPictures });
   if (post.meme && pictures.length === 0) problems.push({ code: 'MEME_NEEDS_PICTURE' });
 
   const tooLong = (field: PostTextField, text: string | null | undefined): void => {
@@ -115,8 +129,9 @@ export function postProblems(post: PostContent): PostProblem[] {
  */
 export function canPost(
   post: PostContent,
+  limits: PostLimits = {},
 ): { ok: true; type: WrittenPostType } | { ok: false; problem: PostProblem } {
-  const [problem] = postProblems(post);
+  const [problem] = postProblems(post, limits);
   return problem ? { ok: false, problem } : { ok: true, type: derivePostType(post) };
 }
 
@@ -159,6 +174,12 @@ export interface UpdatePostRequest {
   language?: string;
 }
 
+/**
+ * Where one picture of a post stands, as only its author is told: shown to others, waiting for a person to check it,
+ * or removed by moderation (it has dropped out of the slideshow, and the author was told how to appeal).
+ */
+export type PostPictureState = 'clear' | 'held' | 'removed';
+
 /** A picture on a post as the API sends it back, in order. */
 export interface PostMediaView {
   mediaKey: string;
@@ -167,9 +188,11 @@ export interface PostMediaView {
   altText: string | null;
   width: number | null;
   height: number | null;
+  /** Only on the author's own copy; anyone else is sent only the pictures others can see. */
+  state?: PostPictureState;
 }
 
-/** A picture on a wall card (`GET /feed` → `items[].images`, the first four); old picture posts have no alt text or size. */
+/** A picture on a wall card (`GET /feed` → `items[].images`, every one others can see, in order); old picture posts have no alt text or size. */
 export interface FeedImage {
   url: string;
   alt: string | null;
@@ -183,6 +206,25 @@ export interface FeedImage {
  */
 export function pictureUploadPath(ownWork: boolean): string {
   return ownWork ? '/images/upload' : '/images/upload?ownWork=false';
+}
+
+/**
+ * `POST /images/checks` with `{ count }`: sets aside that many of today's picture checks before the pictures are
+ * uploaded, all or none. Refused with 429 RATE_LIMITED (and Retry-After) when fewer are left, saying how many in its
+ * `details`.
+ */
+export const PICTURE_CHECKS_PATH = '/images/checks';
+
+/** What `POST /images/checks` answers, or a refusal's `details`: checks still free today after this, and the day's limit. */
+export interface PictureCheckAllowance {
+  left: number;
+  limit: number;
+}
+
+/** The checks left today in a refused `POST /images/checks`, or null for any other answer. */
+export function checksLeftOf(details: unknown): number | null {
+  const left = (details as { left?: unknown } | null | undefined)?.left;
+  return typeof left === 'number' && Number.isInteger(left) && left >= 0 ? left : null;
 }
 
 // ---- drafts on the device ---------------------------------------------------
@@ -238,7 +280,7 @@ const strOrNull = (value: unknown): string | null => (typeof value === 'string' 
 
 /**
  * Reads a draft back from the device. Storage can hold anything (an older version, a half-written value, another tab's),
- * so this takes JSON text or the parsed value, keeps what it recognises, drops pictures past the limit, and answers null
+ * so this takes JSON text or the parsed value, keeps what it recognises, drops pictures past any limit, and answers null
  * rather than throwing for anything that is not a draft.
  */
 export function parsePostDraft(raw: unknown): PostDraft | null {
@@ -263,7 +305,8 @@ export function parsePostDraft(raw: unknown): PostDraft | null {
       ownWork: p.ownWork !== false,
     }))
     .filter((p) => p.mediaKey !== null || p.localUri !== null)
-    .slice(0, POST_PICTURES_MAX);
+    // the most anyone may post; the composer says so if this person's own limit is lower
+    .slice(0, SLIDESHOW_MAX_PICTURES_PLUS);
 
   return {
     version: POST_DRAFT_VERSION,

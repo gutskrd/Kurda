@@ -15,7 +15,8 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { BadgePill } from './BadgeRow';
-import { CollectionSheet, type CollectionOwner } from './CollectionSheet';
+import { CollectionSheet, wallGivingOf, wallItemOf, wallPlusOf, type CollectionOwner } from './CollectionSheet';
+import { useGiverSeal } from './giverSeal';
 
 /*
  * The badge row beside a profile's handle and the collection it opens: badges with the league and the tree, icons
@@ -114,6 +115,37 @@ describe('the badge row', () => {
     unmount();
     renderWithProviders(<BadgePill badges={[]} own title="Your collection" onOpen={() => {}} />);
     expect(screen.getByRole('button', { name: 'Your collection, Badges: 0' }).textContent).toBe('Badges');
+  });
+
+  it('wears the giver’s seal small at its end, named for a screen reader, even where no badge is shown yet', () => {
+    const { unmount } = renderWithProviders(<BadgePill league="cem" badges={[earned('ders')]} seal={3} title="Hamo’s collection" onOpen={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Hamo’s collection, Badges: 1, Giver’s seal: Hinar' })).toBeTruthy();
+    expect(screen.getByTestId('profile-giver-seal').querySelector('svg')?.getAttribute('width')).toBe('26');
+    unmount();
+    renderWithProviders(<BadgePill badges={[]} seal={1} title="Hamo’s collection" onOpen={() => {}} />);
+    const pill = screen.getByRole('button', { name: 'Hamo’s collection, Badges: 0, Giver’s seal: Çay' });
+    expect(pill.textContent).toBe('');
+    expect(screen.getByTestId('profile-giver-seal')).toBeTruthy();
+  });
+
+  it('reads the seal from the profile’s collection, and has none before they have given anyone a gift', async () => {
+    function Seal({ userId }: { userId: string }): React.JSX.Element {
+      return <span data-testid="seal">{String(useGiverSeal(userId))}</span>;
+    }
+    testAuth.client = fakeClient({
+      'GET /users/u2/collection': ok(collection({ standing: { given: 40, givenTo: 26, plusGiven: 0, receivedFrom: 3, topGivers: [] } })),
+      'GET /users/u3/collection': ok(collection({ standing: { given: 0, givenTo: 0, plusGiven: 0, receivedFrom: 0, topGivers: [] } })),
+      'GET /users/u4/collection': ok({ private: true, icons: { items: [], total: 0 }, received: { items: [], total: 0 } }),
+    });
+    const { rerender } = renderWithProviders(<Seal userId="u2" />);
+    await waitFor(() => expect(screen.getByTestId('seal').textContent).toBe('4'));
+    rerender(<Seal userId="u3" />);
+    // never the last profile’s seal on the next one
+    expect(screen.getByTestId('seal').textContent).toBe('null');
+    await waitFor(() => expect(testAuth.client.get).toHaveBeenCalledWith('/users/u3/collection'));
+    rerender(<Seal userId="u4" />);
+    await waitFor(() => expect(testAuth.client.get).toHaveBeenCalledWith('/users/u4/collection'));
+    expect(screen.getByTestId('seal').textContent).toBe('null');
   });
 });
 
@@ -229,20 +261,67 @@ describe('the collection', () => {
     [300, '×300', '×300', 'and 298 more', 'and 298 more'],
     [3400, '×3.4K', '×3,400', 'and 3.4K more', 'and 3,398 more'],
     [5_600_000, '×5.6M', '×5,600,000', 'and 5.6M more', 'and 5,599,998 more'],
-  ])('writes a gift that came %i times short on its tile and its page, and says it whole', async (n, shown, whole, more, moreWhole) => {
+  ])('writes a gift that came %i times short on its tile, whole beside who gave it, and says it whole', async (n, shown, whole, more, moreWhole) => {
     const received = collection().received;
     const many = { ...received, items: [{ ...received.items[0]!, name: 'Çay', count: n }] };
     testAuth.client = fakeClient({ 'GET /users/u2/collection': ok(collection({ received: many })) });
     renderWithProviders(<CollectionSheet visible onClose={() => undefined} owner={theirs} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Gifts' }));
     const tile = await screen.findByRole('button', { name: `Çay, ${whole}` });
-    const chip = screen.getByText(shown);
+    const chip = screen.getAllByText(shown)[0]!;
     expect(getComputedStyle(chip).whiteSpace).toBe('nowrap');
     fireEvent.click(tile);
-    expect(screen.getByText(shown)).toBeTruthy();
-    expect(screen.getByLabelText(whole)).toBeTruthy();
+    expect(screen.getAllByText(whole).length).toBeGreaterThan(0);
     expect(screen.getByText(more)).toBeTruthy();
     expect(screen.getByLabelText(moreWhole)).toBeTruthy();
+  });
+
+  it('lays the gifts out as their wall from the collection’s own answer: Hevalo+ as a ribbon, the rarest first, the top givers and the seal', async () => {
+    const azad = { id: 'u5', username: 'azad', displayName: 'Azad', avatarUrl: null };
+    const berfin = { id: 'u6', username: 'berfin', displayName: null, avatarUrl: null };
+    const answer = collection({
+      received: {
+        items: [
+          { sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: '/cosmetics/gifts/made-01-cay.png', count: 12, lastAt: '2026-11-20T00:00:00.000Z', people: [{ person: berfin, at: '2026-11-20T00:00:00.000Z' }] },
+          { sku: 'plus-gift-month', name: 'Hevalo+ · Mehek', category: 'plus_gift', assetUrl: null, count: 1, lastAt: '2026-11-25T00:00:00.000Z', people: [{ person: berfin, at: '2026-11-25T00:00:00.000Z' }] },
+          { sku: 'gift-heyv', name: 'Heyv', category: 'gift', assetUrl: '/cosmetics/gifts/made-07-heyv.png', count: 1, lastAt: '2026-11-14T00:00:00.000Z', people: [{ person: azad, at: '2026-11-14T00:00:00.000Z' }] },
+          { sku: 'plus-gift-year', name: 'Hevalo+ · Salek', category: 'plus_gift', assetUrl: null, count: 1, lastAt: '2026-11-01T00:00:00.000Z', people: [{ person: azad, at: '2026-11-01T00:00:00.000Z' }] },
+        ],
+        total: 4,
+      },
+      standing: { given: 40, givenTo: 31, plusGiven: 1, receivedFrom: 9, topGivers: [{ person: berfin, count: 13 }, { person: azad, count: 2 }] },
+    });
+    testAuth.client = fakeClient({ 'GET /users/u2/collection': ok(answer) });
+    const onClose = vi.fn();
+    renderWithProviders(<CollectionSheet visible onClose={onClose} owner={theirs} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Gifts' }));
+    // the year, though older, is the ribbon
+    expect(await screen.findByText('Hevalo+ for a year')).toBeTruthy();
+    expect(screen.getByText('15 gifts')).toBeTruthy();
+    expect(screen.getByText('from 9 people')).toBeTruthy();
+    const shelf = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')).filter((l) => l && /^(Hevalo|Heyv|Çay)/.test(l));
+    expect(shelf).toEqual(['Hevalo+ · Salek', 'Hevalo+ · Mehek', 'Heyv', 'Çay, ×12']);
+    expect(screen.getByText('Most gifts from')).toBeTruthy();
+    expect(screen.getByText('Semawer')).toBeTruthy();
+    expect(screen.getByText('Given to 31 people')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: /Gift from Azad/ }));
+    expect(onClose).toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u5' });
+  });
+
+  it('tags Hevalo+, ranks the rest by the gift catalogue, and leaves out what the server did not send', () => {
+    const at = '2026-11-01T00:00:00.000Z';
+    const gift = (sku: string, category = 'gift') => ({ sku, name: sku, category, assetUrl: null, count: 1, lastAt: at, people: [] });
+    expect(wallItemOf(gift('plus-gift-year', 'plus_gift'))).toMatchObject({ plus: 'year', tier: 'legendary', price: null });
+    expect(wallItemOf(gift('gift-heyv'))).toMatchObject({ plus: null, tier: 'grand', price: 20_000 });
+    expect(wallItemOf(gift('gift-pet'))).toMatchObject({ tier: 'legendary' });
+    expect(wallItemOf(gift('gift-saz'))).toMatchObject({ tier: 'rare', price: 1_000 });
+    expect(wallItemOf(gift('bg-sky', 'background'))).toMatchObject({ plus: null, tier: 'common', price: null });
+    expect(wallPlusOf([wallItemOf(gift('gift-saz'))])).toBeNull();
+    expect(wallPlusOf([{ ...wallItemOf(gift('plus-gift-month', 'plus_gift')), people: [{ person: null, at }] }])).toEqual({ term: 'month', from: null });
+    expect(wallGivingOf({})).toBeNull();
+    expect(wallGivingOf({ standing: { given: 0, givenTo: 0, plusGiven: 0, receivedFrom: 0, topGivers: [] } })).toBeNull();
+    expect(wallGivingOf({ standing: { given: 3, givenTo: 3, plusGiven: 0, receivedFrom: 0, topGivers: [] } })).toEqual({ level: 2, givenTo: 3 });
   });
 
   it('turns into your own collection, on the same tab, from somebody else’s, and offers it to no guest', async () => {

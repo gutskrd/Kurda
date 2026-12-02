@@ -58,6 +58,12 @@ export async function pictureForCheck(bytes: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
+/**
+ * The models that take a server-side fallback when they decline a picture. Others answer a decline themselves, and a
+ * declined picture waits for a person either way.
+ */
+const FALLBACK_MODELS: ReadonlySet<string> = new Set(['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
+
 /** The part of the client a check uses, so a test can stand in for the API. */
 export type CheckClient = Pick<Anthropic, 'beta'>;
 
@@ -85,8 +91,7 @@ export class VisionImageScanner implements ImageScanner {
           // The answer is about 80 tokens (eight short fields); low effort thinks briefly. This leaves headroom for both
           // without letting a runaway answer cost much, and a cut-off answer only holds the picture for a person.
           max_tokens: CHECK_MAX_TOKENS,
-          betas: ['server-side-fallback-2026-07-01'],
-          fallbacks: 'default',
+          ...(FALLBACK_MODELS.has(this.opts.model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
           system: PICTURE_CHECK_PROMPT,
           output_config: { effort: 'low', format: { type: 'json_schema', schema: LEVELS_SCHEMA } },
           messages: [

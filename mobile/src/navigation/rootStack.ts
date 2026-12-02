@@ -45,6 +45,8 @@ export type RootStackParamList = {
   JumpTest: { courseId: string; unitId: string };
   /** `getZer`: open on the Zêr packs, from a "Get Zêr" elsewhere. */
   Shop: { getZer?: boolean } | undefined;
+  /** Xezîne, the gift vault, from your own gifts or the shop: a member sells gifts back to Hevalo (vault/VaultScreen). */
+  Vault: undefined;
   /** By XP (this week or all time) or Zêr; XP this week opens with your league (leagues/RankingsScreen). */
   Rankings: { board?: 'xp' | 'zer'; span?: 'week' | 'all' } | undefined;
   /** The whole league this week: the ladder, the goal ring and the group's table (leagues/LeagueScreen). */

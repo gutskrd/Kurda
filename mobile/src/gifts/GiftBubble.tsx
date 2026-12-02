@@ -13,13 +13,15 @@ import { useReportAction } from '../reports/reportAction';
 import { GiftBox } from './art';
 import { GiftArt } from './GiftLoop';
 import { countedName } from './quantity';
+import { PLUS_LENGTH, PlusGiftArt, plusTermOf } from './plusGift';
 
 /**
  * A gift in the chat. To you, unopened: a wrapped present that hops now and then (still under Reduce Motion) and "Tap
  * to open"; opened: what it was and from whom. To the sender: what they gave and whether it was opened ("Opened ✓", or
  * how many recipients have in a group). To everyone else in a group: the wrapped present and whom it is for. The price
  * is never shown. A grand gift, once opened, stays on show for everyone in the chat, its picture large. The item says
- * how many came ("3 × Gul", "1 × Çay"), with "×3" on the picture of several.
+ * how many came ("3 × Gul", "1 × Çay"), with "×3" on the picture of several. Hevalo+ given as a gift shows its gold
+ * medallion and how long it is ("Hevalo+ for a month").
  */
 export function GiftBubble({
   card,
@@ -42,7 +44,8 @@ export function GiftBubble({
   const dir = useDirection();
   const report = useReportAction(onReport);
   const quantity = giftQuantity(card);
-  const name = countedName(card.name, quantity, t, locale);
+  const term = card.plus ?? plusTermOf(card.sku);
+  const name = term ? t(PLUS_LENGTH[term]) : countedName(card.name, quantity, t, locale);
   const forMe = card.myGiftId !== null;
   const opened = card.recipients.filter((r) => r.opened).length;
   const showpiece = card.tier === 'grand' && (forMe ? card.myOpened : opened > 0);
@@ -142,6 +145,8 @@ function WrappedBox({ card }: { card: GiftCard }): React.JSX.Element {
 function ItemThumb({ card, large = false }: { card: GiftCard; large?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const uri = assetUrl(card.assetUrl);
+  const term = card.plus ?? plusTermOf(card.sku);
+  if (term) return <PlusGiftArt term={term} path={card.assetUrl} size={large ? 132 : 60} testID="gift-thumb" />;
   return uri ? (
     <GiftArt path={card.assetUrl} size={large ? 132 : 56} imageStyle={{ borderRadius: card.category === 'icon' ? radii.pill : radii.md }} testID="gift-thumb" />
   ) : (

@@ -222,7 +222,7 @@ export function useChatGifts<M extends ChatMessage>({
       setSentMoment(sent);
       // The note is announced once and stays on screen until dismissed.
       setPartial(sent.partialNote);
-      setAnnounce(sent.partialNote ?? t('gift.sentAnnounce', { item: giftName(sent.item.name, sent.quantity) }));
+      setAnnounce(sent.partialNote ?? t('gift.sentAnnounce', { item: sentWhat(sent, t, giftName) }));
     },
     [setMessages, t, giftName],
   );
@@ -263,7 +263,7 @@ export function useChatGifts<M extends ChatMessage>({
       <GiftPicker open={picking} onClose={() => setPicking(false)} chat={chat} people={people} onSent={onSent} initialChosen={backTo} />
       {sentMoment && (
         <GiftSentMoment
-          item={sentMoment.item}
+          item={{ ...sentMoment.item, plus: sentMoment.plus }}
           line={sentLine(sentMoment, people, t, giftName)}
           onDone={() => {
             setSentMoment(null);
@@ -289,7 +289,7 @@ export function useChatGifts<M extends ChatMessage>({
   return { button, overlays, renderBody, renderEvent, adopt, notice };
 }
 
-/** Who a gift went to, for the sender's moment: "Sent to Rojda.", or what was sent when the names are not known here. */
+/** Who a gift is going to, for the sender's moment: "On its way to Rojda", or what was sent when the names are not known here. */
 function sentLine(
   sent: GiftSent,
   people: readonly GiftPerson[] | null,
@@ -297,5 +297,11 @@ function sentLine(
   giftName: ReturnType<typeof useGiftName>,
 ): string {
   const names = sent.sent.map((id) => people?.find((p) => p.userId === id)?.name).filter((n): n is string => !!n);
-  return names.length > 0 ? t('gift.sentTo', { names: names.join(', ') }) : t('gift.sentAnnounce', { item: giftName(sent.item.name, sent.quantity) });
+  return names.length > 0 ? t('gift.sent.onItsWay', { name: names.join(', ') }) : t('gift.sentAnnounce', { item: sentWhat(sent, t, giftName) });
+}
+
+/** What was sent, with how many: "3 × Gul", or how long for Hevalo+. */
+function sentWhat(sent: GiftSent, t: ReturnType<typeof useT>, giftName: ReturnType<typeof useGiftName>): string {
+  if (sent.plus) return t(sent.plus === 'year' ? 'giftWall.plus.year' : 'giftWall.plus.month');
+  return giftName(sent.item.name, sent.quantity);
 }

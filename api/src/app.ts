@@ -40,6 +40,7 @@ import { registerArtRoutes } from './art/routes.js';
 import { RefreshedNotices } from './shop/refreshed.js';
 import { GiftService } from './gifts/service.js';
 import { registerGiftRoutes } from './gifts/routes.js';
+import { registerVaultRoutes } from './vault/routes.js';
 import { confirmSecretFrom } from './gifts/safety.js';
 import { CosmeticsService } from './cosmetics/service.js';
 import { registerCosmeticsRoutes } from './cosmetics/routes.js';
@@ -205,7 +206,7 @@ import { registerFeedbackRoutes } from './feedback/routes.js';
 import { EmailService } from './email/service.js';
 import { createEmailProvider } from './email/provider.js';
 import pino from 'pino';
-import { LOG_REDACT } from './observability/redact.js';
+import { LOG_REDACT, LOG_SERIALIZERS } from './observability/redact.js';
 import { registerClientErrorRoutes } from './observability/client-errors.js';
 import { createWorker } from './jobs/worker.js';
 import { makeAnalyticsRollupJob, makeEconomyRollupJob } from './jobs/rollup-jobs.js';
@@ -273,6 +274,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       transport: config.NODE_ENV === 'development' ? { target: 'pino-pretty' } : undefined,
       // Personal data never reaches log storage (observability/redact.ts).
       redact: LOG_REDACT,
+      serializers: LOG_SERIALIZERS,
     },
     // An upstream request id when it looks like one, else a fresh one; read here, not by fastify, which takes any text.
     requestIdHeader: false,
@@ -602,7 +604,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
         app.log.warn('IAP_ALLOW_STUB is the old name for IAP_PURCHASES_OFF and is read as it: rename it in the dashboard.');
       }
     }
-    const iap = new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService);
+    const iap = new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService, (k) => (app.storage ? app.storage.publicUrl(k) : null));
     registerIapRoutes(app, iap, config, receiptVerifier);
     // subscriptions at their end are asked about again, so a renewal or lapse whose store notice was lost still counts
     if (receiptVerifier.refreshSubscription) {
@@ -966,6 +968,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     // taking Hevalo offline for a while, and the status the apps ask while it is
     registerMaintenanceRoutes(app, maintenance!);
     registerGiftRoutes(app, gifts);
+    // the gift vault: a Hevalo+ member who is a known adult sells gifts given to them back to Hevalo for Zêr
+    registerVaultRoutes(app);
 
     // Inviting friends to any online game, game cards in chats, and playing again: one join rule and invite flow for all.
     registerPlayRoutes(app, {

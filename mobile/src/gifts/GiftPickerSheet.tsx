@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable } from '../theme/Pressable';
@@ -8,7 +8,10 @@ import {
   giftQuantityMax,
   isGiftOnly,
   MAX_GIFT_RECIPIENTS,
-  ZER_ON_SALE,
+  PLUS_GIFTS,
+  PLUS_GIFTS_PER_DAY,
+  PLUS_GIFT_CATEGORY,
+  ZER_PACKS,
   giftLockFor,
   giftMeaning,
   giftShelves,
@@ -19,6 +22,8 @@ import {
   type GiftConfirmDetails,
   type GiftGroup,
   type GiftLock,
+  type PlusGift,
+  type PlusGiftOffer,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -31,7 +36,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { layout, radii, spacing, typography, wash } from '../theme/tokens';
 import { Avatar } from '../profile/Avatar';
 import { restrictionOf } from '../reports/sendErrors';
 import { SendErrorNotice } from '../reports/SendError';
@@ -43,10 +48,14 @@ import { giftCatalog, newGiftKey, sendGift, type GiftCatalog, type PostTarget, t
 import { countedName } from './quantity';
 import { Loading } from '../theme/Loading';
 import { pressedDim } from '../theme/motion';
-import { useCanBuy } from '../checkout/CheckoutProvider';
+import { useCanBuy, useCheckout } from '../checkout/CheckoutProvider';
+import { CheckoutNote, statusWords } from '../checkout/CheckoutNote';
+import { NotEnoughZer } from '../checkout/NotEnoughZer';
+import { ZerPacks } from '../checkout/ZerPacks';
 import type { RootNavigation } from '../navigation/rootStack';
 import { display } from '../theme/fonts';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { PLUS_GIFT_NAMES, PLUS_LENGTH, PlusGiftArt, plusLockText, plusRefusalText, type PlusLock } from './plusGift';
 
 /** A friend a gift can go to. */
 export interface GiftFriend {
@@ -60,13 +69,20 @@ export interface GiftFriend {
  * and on a post its author; in a group it starts with who (only your friends among the members, the server's rule too,
  * with "All my friends here"), unless a gift is being sent back to one of them. Then what: the gift bag first, the small
  * gifts everyone earns, with how many of each; then the gifts by shelf, cheapest first, each with its Kurmancî name and
- * what it means in the reader's language, its price and what that is worth, and a lock with the reason where it cannot
- * go (not enough Zêr, or a safeguard for these recipients). "Get Zêr" shows only while Zêr is on sale and never to
- * anyone under 18. A member's free gifts can pay for a small one. A big send stops for one more look with its money
- * amount, sent with the server's token. When the rules do not let a gift go yet, one calm line says why instead. Once a
- * gift is chosen, the foot of the sheet shows it and who it is for, how many each recipient gets (stepped or typed,
- * where more than one can go), what the whole send costs and the Zêr left after it, over one wide button that says what
- * it sends. Send closes the sheet on the send animation.
+ * what it means in the reader's language, its price and what that is worth, and a lock with the reason where a safeguard
+ * rules it out for these recipients. A gift beyond the purse looks like the rest and can be chosen: Send then opens the
+ * Zêr packs over this sheet for a known adult who can buy them, and the way to earn Zêr by learning for anyone else.
+ * A member's free gifts can pay for a small one. A big send stops for one more look with its money amount, sent with
+ * the server's token. When the rules do not let a gift go yet, one calm line says why instead. Once a gift is chosen,
+ * the foot of the sheet shows it and who it is for, how many each recipient gets (stepped or typed, where more than one
+ * can go), what the whole send costs and the Zêr left after it, over one wide button that says what it sends. Send
+ * closes the sheet on the send animation.
+ *
+ * Hevalo+ for a month or a year comes first, in a row of its own, to whoever may give it: one in the bag goes like a
+ * bag gift, to one friend in a chat, and the foot says how long it is and that it starts now or once their own plan
+ * stops. A known adult who can buy and has none sees the app store's price, and Send buys it there and then; it lands
+ * in the bag with the sheet as it was, Send one tap away and never sent by itself. Nobody else sees anything to buy.
+ * A Hevalo+ gift that cannot go says why in words that blame nobody and never say how old a friend is.
  */
 export function GiftPickerSheet({
   visible,
@@ -231,11 +247,35 @@ function CheckRow({
   );
 }
 
-/** What is chosen: a gift from the bag, or one paid for in Zêr. */
+/** What is chosen: a gift from the bag, or one paid for in Zêr; Hevalo+ for a friend, in the bag or still to buy. */
 interface Choice {
   item: GiftCatalogItem;
   fromBag: boolean;
+  plus?: PlusGift;
 }
+
+/** How many of a Hevalo+ gift the bag holds, by the server's offer. */
+function plusHeld(offer: PlusGiftOffer | null | undefined, gift: PlusGift): number {
+  return offer?.bag.find((b) => b.sku === gift.sku)?.count ?? 0;
+}
+
+/** A Hevalo+ gift as the sheet's other gifts are held: its name and picture from the bag where it is there. */
+function plusItemOf(gift: PlusGift, offer: PlusGiftOffer | null | undefined): GiftCatalogItem {
+  const held = offer?.bag.find((b) => b.sku === gift.sku);
+  return {
+    sku: gift.sku,
+    name: held?.name ?? PLUS_GIFT_NAMES[gift.id],
+    category: PLUS_GIFT_CATEGORY,
+    assetUrl: held?.assetUrl ?? null,
+    price: 0,
+    tier: 'legendary',
+    alreadyOwnedBy: [],
+    freeGiftEligible: false,
+  };
+}
+
+/** The foot's line for each length: how long, and when it starts. */
+const PLUS_FOOT: Readonly<Record<PlusGift['id'], TranslationKey>> = { month: 'gift.plus.foot.month', year: 'gift.plus.foot.year' };
 
 const GROUP_LABEL: Record<GiftGroup, TranslationKey> = {
   warm: 'gift.group.warm',
@@ -293,14 +333,25 @@ function WhatStep({
   const [confirming, setConfirming] = useState<GiftConfirmDetails | null>(null);
   const value = useZerValue();
   const [keyRound, setKeyRound] = useState(0);
+  // Send beyond the purse opens a sheet over this one; how many more Zêr the gift needs stays while it slides away.
+  const [topUp, setTopUp] = useState<{ open: boolean; need: number }>({ open: false, need: 0 });
+  const { state: checkout, dismiss, buy, giftsTold } = useCheckout();
+  const checkoutOpen = useCanBuy('zer');
+  const plusOnSale = useCanBuy('plus');
+  // The Hevalo+ gift bought from here, by its store id, until it lands in the bag here or the purchase is let go.
+  const [buyingPlus, setBuyingPlus] = useState<string | null>(null);
+  // Set once the packs are offered here, so a pack bought from them lands in this sheet.
+  const offered = useRef(false);
+  const navigation = useNavigation<RootNavigation>();
 
   const load = useCallback(() => {
     setLoadError(null);
     void giftCatalog(client, post ?? ids).then((res) => {
       if (res.ok) {
         setCatalog(res.data);
-        // a reload after a price change keeps the choice at its new price
+        // a reload after a price change keeps the choice at its new price, and Hevalo+ as the bag now holds it
         setPicked((p) => {
+          if (p?.plus) return { ...p, item: plusItemOf(p.plus, res.data.plus) };
           const fresh = p ? res.data.items.find((i) => i.sku === p.item.sku) : undefined;
           return p && fresh ? { ...p, item: fresh } : null;
         });
@@ -310,14 +361,47 @@ function WhatStep({
 
   useEffect(load, [load]);
 
+  // A pack bought from the packs over this sheet: its Zêr land in the purse here, the packs close, and the gift waits
+  // with Send one tap away, never sent by itself.
+  useEffect(() => {
+    const status = checkout.status;
+    if (!offered.current || status.phase !== 'done' || status.answer.kind !== 'zer') return;
+    offered.current = false;
+    const zer = status.answer.balance;
+    setCatalog((c) => (c ? { ...c, balance: { ...c.balance, zer } } : c));
+    setTopUp((s) => ({ ...s, open: false }));
+    // the packs sheet that would play the coin moment is gone, so the gift sheet says it plainly
+    const landed = status.answer.granted ? t('checkout.zerLanded', { zer: formatNumber(status.answer.zer, locale) }) : null;
+    setNote(landed ?? statusWords(status, t)?.text ?? null);
+    dismiss();
+  }, [checkout.status, dismiss, t, locale]);
+
+  // Hevalo+ bought from here lands in the bag here once the store's own sheet is gone, and waits with Send one tap away,
+  // never sent by itself; on the way, what the store or the server said shows at the foot. Closing the store's sheet
+  // lets the purchase go.
+  useEffect(() => {
+    const status = checkout.status;
+    if (!buyingPlus) return;
+    if (status.phase === 'idle') return setBuyingPlus(null);
+    if (status.phase !== 'done' || status.productId !== buyingPlus) return;
+    setBuyingPlus(null);
+    if (status.answer.kind !== 'plus_gift') return;
+    const landed = status.answer;
+    const bag = landed.bag.filter((b) => PLUS_GIFTS.some((g) => g.sku === b.sku));
+    // the bag as the purchase left it at once, and what the server says may go read again with it
+    setCatalog((c) => (c ? { ...c, plus: { hold: null, fits: PLUS_GIFTS.map((g) => g.id), leftToday: PLUS_GIFTS_PER_DAY, ...c.plus, bag } } : c));
+    const gift = PLUS_GIFTS.find((g) => g.id === landed.gift);
+    if (gift) setNote(t('bag.news.landed', { item: bag.find((b) => b.sku === gift.sku)?.name ?? PLUS_GIFT_NAMES[gift.id] }));
+    dismiss();
+    giftsTold();
+    load();
+  }, [checkout.status, buyingPlus, dismiss, giftsTold, load, t]);
+
   // On a post the author is the one recipient, whom the server names in `alreadyOwnedBy`.
   const owners = useCallback((item: GiftCatalogItem) => (post ? [] : item.alreadyOwnedBy.filter((id) => ids.includes(id))), [ids, post]);
   const giving = (item: GiftCatalogItem): number => Math.max(1, recipients.length - owners(item).length);
   // `each`: how many of it every recipient gets, so the send's lock weighs the whole of it.
-  const lockOf = (item: GiftCatalogItem, each = 1): GiftLock | 'funds' | null => {
-    const gifts = giving(item) * each;
-    return giftLockFor(item, gifts, catalog?.limits) ?? (catalog && item.price * gifts > catalog.balance.zer ? 'funds' : null);
-  };
+  const lockOf = (item: GiftCatalogItem, each = 1): GiftLock | null => giftLockFor(item, giving(item) * each, catalog?.limits);
   const bagCount = (sku: string): number => catalog?.bag?.find((b) => b.sku === sku)?.count ?? 0;
 
   // The day's caps: who these recipients are by name, the one line about them, and a send held when all are full.
@@ -335,15 +419,29 @@ function WhatStep({
   const dayFull = (item: GiftCatalogItem): boolean =>
     giftDayFull(catalog?.dayLeft ?? [], post ? ids : ids.filter((id) => !owners(item).includes(id)));
   const amount = (n: number): string => formatNumber(n, locale);
+
+  // Hevalo+ for a friend: one friend at a time in a chat, never onto a post, and otherwise what the server says stops it.
+  const plusOffer = catalog?.plus ?? null;
+  const plusHold: PlusLock | null = !post && ids.length === 1 ? (plusOffer?.hold ?? null) : 'one_person';
+  const plusLock = (gift: PlusGift): PlusLock | null => plusHold ?? (plusOffer && !plusOffer.fits.includes(gift.id) ? 'too_long' : null);
+  // The app store's product, only for a known adult the checkout is open to: nobody else is shown anything to buy.
+  const plusProduct = (gift: PlusGift) => (plusOnSale && catalog?.nudges === true ? (checkout.products[gift.storeId] ?? null) : null);
+  // Shown to whoever holds one, and to whoever can buy one now; never on a post.
+  const plusShown = post ? [] : PLUS_GIFTS.filter((g) => plusHeld(plusOffer, g) > 0 || plusProduct(g) !== null);
+  const pickedPlus = picked?.plus ?? null;
+  const plusToBuy = pickedPlus !== null && plusHeld(plusOffer, pickedPlus) === 0;
+  const plusBusy = buyingPlus !== null && (checkout.status.phase === 'buying' || checkout.status.phase === 'confirming');
+  const recipientName = recipients[0]?.name ?? '';
   const priceWords = (item: GiftCatalogItem): string => `${amount(item.price)} ${ZER}, ${value(item.price)}`;
   // A member's free gifts pay for a small gift, one a recipient, only when there are enough for everyone it goes to.
   const canUseFree = picked !== null && !picked.fromBag && picked.item.freeGiftEligible && (catalog?.freeGifts ?? 0) >= giving(picked.item);
   const free = useFree && canUseFree;
   // The most of the chosen gift each recipient may get: what the day's caps leave each of them, what pays for it (the
-  // Zêr, that bag entry or the free gifts) and the spending limit. Only the gifts come several at once.
+  // Zêr, that bag entry or the free gifts) and the spending limit. Only the gifts come several at once, and Hevalo+ one
+  // at a time.
   const getting = picked ? (post ? ids : ids.filter((id) => !owners(picked.item).includes(id))) : [];
   const most =
-    picked && catalog && isGiftOnly(picked.item.category)
+    picked && catalog && !pickedPlus && isGiftOnly(picked.item.category)
       ? giftQuantityMax({
           price: picked.item.price,
           recipients: giving(picked.item),
@@ -363,6 +461,10 @@ function WhatStep({
   if (quantity !== null && quantity > most) setQuantity(most);
   const count = quantity === null ? null : Math.min(quantity, most);
   const total = picked && count !== null ? picked.item.price * giving(picked.item) * count : 0;
+  // What the send costs beyond the purse; the bag and the free gifts are weighed by the server when it is sent.
+  const missing = picked && !picked.fromBag && !free && catalog ? Math.max(0, total - catalog.balance.zer) : 0;
+  // Buying is offered only to whom the server calls a known adult, with the checkout open and a pack in the store.
+  const canBuy = checkoutOpen && catalog?.nudges === true && ZER_PACKS.some((pack) => checkout.products[pack.productId]);
   // One key per choice and count, so a retry of the same send replays it and never pays twice (a fresh key only if the
   // server says this one already named another request).
   const key = useMemo(() => newGiftKey(), [picked?.item.sku, picked?.fromBag, idKey, keyRound, count]);
@@ -376,6 +478,22 @@ function WhatStep({
 
   const send = (confirmToken?: string): void => {
     if (!picked || busy || count === null) return;
+    if (pickedPlus && plusToBuy) {
+      // none in the bag: Send buys one in the app store, and it lands back here, ready to send
+      if (!plusProduct(pickedPlus) || plusBusy) return;
+      setNote(null);
+      setSendError(null);
+      setBuyingPlus(pickedPlus.storeId);
+      buy(pickedPlus.storeId);
+      return;
+    }
+    if (missing > 0 && !confirmToken) {
+      setNote(null);
+      setSendError(null);
+      if (canBuy) offered.current = true;
+      setTopUp({ open: true, need: missing });
+      return;
+    }
     setBusy(true);
     setSendError(null);
     setNote(null);
@@ -384,7 +502,8 @@ function WhatStep({
     const base = {
       sku: picked.item.sku,
       idempotencyKey: key,
-      expectedPrice: picked.item.price,
+      // Hevalo+ was paid for in the app store, so no price in Zêr holds its send
+      ...(pickedPlus ? {} : { expectedPrice: picked.item.price }),
       ...(count > 1 ? { quantity: count } : {}),
       ...(picked.fromBag ? { fromBag: true } : free ? { useFreeGift: true } : {}),
       ...(confirmToken ? { confirmToken } : {}),
@@ -408,6 +527,17 @@ function WhatStep({
       }
       setConfirming(null);
       haptic('error');
+      // Hevalo+ that cannot go to this friend now: why, in words, with the sheet read again for what may go instead.
+      const plusWords = pickedPlus
+        ? res.error.code === 'BAD_RECIPIENTS'
+          ? plusLockText('one_person', recipientName, t)
+          : plusRefusalText(res.error.code, recipientName, t)
+        : null;
+      if (plusWords) {
+        setNote(plusWords);
+        load();
+        return;
+      }
       // What is on offer changed while the sheet was open (a new price, a Newroz gift gone, the bag emptied): say so and
       // show the catalogue as it is now.
       const code = res.error.code;
@@ -418,6 +548,8 @@ function WhatStep({
         return;
       }
       if (code === 'IDEMPOTENCY_REUSED') setKeyRound((n) => n + 1);
+      // Zêr spent elsewhere meanwhile: the purse is read again, so the next Send knows how many more are needed.
+      if (code === 'INSUFFICIENT_FUNDS') load();
       if (restrictionOf(res.error)) setSendError(res.error);
       else setNote(giftErrorText(res.error, t));
     });
@@ -470,7 +602,12 @@ function WhatStep({
 
   const items = catalog.items;
   const bag = (catalog.bag ?? []).filter((b) => b.count > 0 && items.some((i) => i.sku === b.sku));
-  const nudges = ZER_ON_SALE && catalog.nudges === true;
+  // Learning is where Zêr is earned: the gift sheet closes first, or the lessons would open underneath it.
+  const earn = (): void => {
+    setTopUp((s) => ({ ...s, open: false }));
+    onClose();
+    navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } });
+  };
 
   return (
     <>
@@ -495,6 +632,31 @@ function WhatStep({
       </View>
 
       <SheetScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        {plusShown.length > 0 ? (
+          <View style={styles.plusRow} testID="gift-plus">
+            <Text style={[styles.heading, styles.gutter, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+              {t('profile.premium')}
+            </Text>
+            <View style={[styles.grid, { flexDirection: dir.row }]}>
+              {plusShown.map((gift) => {
+                const lock = plusLock(gift);
+                const item = plusItemOf(gift, plusOffer);
+                return (
+                  <PlusTile
+                    key={gift.id}
+                    gift={gift}
+                    item={item}
+                    held={plusHeld(plusOffer, gift)}
+                    price={plusProduct(gift)?.price ?? null}
+                    lock={lock ? plusLockText(lock, recipientName, t) : null}
+                    selected={pickedPlus?.id === gift.id}
+                    onPress={() => choose({ item, fromBag: true, plus: gift })}
+                  />
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
         {items.length === 0 ? (
           <Text style={[styles.note, styles.gutter, dir.text, { color: colors.textSecondary }]}>{t('gift.picker.empty')}</Text>
         ) : (
@@ -517,7 +679,6 @@ function WhatStep({
                         key={entry.sku}
                         entry={entry}
                         meaning={giftMeaning(entry.sku, locale)}
-                        enough={bagCount(entry.sku) >= giving(item)}
                         selected={picked?.fromBag === true && picked.item.sku === entry.sku}
                         onPress={() => choose({ item, fromBag: true })}
                       />
@@ -543,9 +704,7 @@ function WhatStep({
                       recipients={recipients.length}
                       selected={picked?.fromBag === false && picked.item.sku === item.sku}
                       priceWords={priceWords(item)}
-                      nudges={nudges}
                       onPress={() => choose({ item, fromBag: false })}
-                      onGetZer={onClose}
                     />
                   ))}
                 </View>
@@ -566,54 +725,67 @@ function WhatStep({
           <>
             {/* The chosen gift and who it is for, as it will go. */}
             <View style={[styles.chosen, { flexDirection: dir.row }]} testID="gift-chosen">
-              <View style={[styles.chosenArt, { backgroundColor: colors.controlTrack }]}>
-                <ItemArt category={picked.item.category} path={picked.item.assetUrl} width={32} />
+              <View style={[styles.chosenArt, { backgroundColor: pickedPlus ? wash(colors.gold) : colors.controlTrack }]}>
+                {pickedPlus ? (
+                  <PlusGiftArt term={pickedPlus.id} path={picked.item.assetUrl} size={36} play={false} />
+                ) : (
+                  <ItemArt category={picked.item.category} path={picked.item.assetUrl} width={32} />
+                )}
               </View>
               <ChosenFor name={picked.item.name} names={recipients.filter((r) => getting.includes(r.userId)).map((r) => r.name).join(', ')} />
             </View>
-            <View style={[styles.amountRow, { flexDirection: dir.row }]}>
-              {most > 1 ? (
-                <QuantityField
-                  key={`${picked.item.sku}:${picked.fromBag}`}
-                  value={count}
-                  max={most}
-                  onChange={(next, over) => {
-                    setQuantity(next);
-                    setCapped(over);
-                  }}
-                />
-              ) : null}
-              {/* What the send costs, and what there is to pay with after it. */}
-              <View style={[styles.sum, { alignItems: (most > 1) !== (dir.row === 'row-reverse') ? 'flex-end' : 'flex-start' }]} testID="gift-sum">
-                {picked.fromBag ? (
-                  <Text style={[styles.sumCost, { color: colors.textPrimary }]}>{t('gift.bag.free')}</Text>
-                ) : free && count !== null ? (
-                  <Text style={[styles.sumCost, { color: colors.textPrimary }]}>
-                    {t('gift.picker.freeCost', { count: amount(count * giving(picked.item)) })}
+            {pickedPlus ? (
+              // how long it is and when it starts, and why it cannot go now where it cannot
+              <View style={styles.plusFoot} testID="gift-plus-foot">
+                <Text style={[styles.note, dir.text, { color: colors.textPrimary }]}>{t(PLUS_FOOT[pickedPlus.id])}</Text>
+                {plusLock(pickedPlus) ? (
+                  <Text style={[styles.note, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
+                    {plusLockText(plusLock(pickedPlus)!, recipientName, t)}
                   </Text>
-                ) : count !== null ? (
-                  <>
-                    <View style={[styles.priceRow, { flexDirection: dir.row }]}>
-                      <Icon name="coin" size={14} color={colors.gold} />
-                      <Text style={[styles.sumCost, { color: colors.textPrimary }]}>{t('gift.confirm.zer', { zer: amount(total) })}</Text>
-                      <ZerValue zer={total} />
-                    </View>
-                    <Text style={[styles.note, { color: colors.textSecondary }]}>
-                      {total <= catalog.balance.zer
-                        ? t('gift.picker.after', { zer: amount(catalog.balance.zer - total) })
-                        : t('gift.picker.balance', { zer: amount(catalog.balance.zer) })}
-                    </Text>
-                  </>
                 ) : null}
               </View>
-            </View>
+            ) : (
+              <View style={[styles.amountRow, { flexDirection: dir.row }]}>
+                {most > 1 ? (
+                  <QuantityField
+                    key={`${picked.item.sku}:${picked.fromBag}`}
+                    value={count}
+                    max={most}
+                    onChange={(next, over) => {
+                      setQuantity(next);
+                      setCapped(over);
+                    }}
+                  />
+                ) : null}
+                {/* What the send costs, and what there is to pay with after it. */}
+                <View style={[styles.sum, { alignItems: (most > 1) !== (dir.row === 'row-reverse') ? 'flex-end' : 'flex-start' }]} testID="gift-sum">
+                  {picked.fromBag ? (
+                    <Text style={[styles.sumCost, { color: colors.textPrimary }]}>{t('gift.bag.free')}</Text>
+                  ) : free && count !== null ? (
+                    <Text style={[styles.sumCost, { color: colors.textPrimary }]}>
+                      {t('gift.picker.freeCost', { count: amount(count * giving(picked.item)) })}
+                    </Text>
+                  ) : count !== null ? (
+                    <>
+                      <View style={[styles.priceRow, { flexDirection: dir.row }]}>
+                        <Icon name="coin" size={14} color={colors.gold} />
+                        <Text style={[styles.sumCost, { color: colors.textPrimary }]}>{t('gift.confirm.zer', { zer: amount(total) })}</Text>
+                        <ZerValue zer={total} />
+                      </View>
+                      <Text style={[styles.note, { color: colors.textSecondary }]}>
+                        {total <= catalog.balance.zer
+                          ? t('gift.picker.after', { zer: amount(catalog.balance.zer - total) })
+                          : t('gift.picker.balance', { zer: amount(catalog.balance.zer) })}
+                      </Text>
+                    </>
+                  ) : null}
+                </View>
+              </View>
+            )}
             {capped && most > 1 ? (
               <Text style={[styles.note, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite" testID="gift-quantity-most">
                 {t('gift.quantity.most', { count: amount(most) })}
               </Text>
-            ) : null}
-            {!picked.fromBag && !free && lockOf(picked.item, count ?? 1) === 'funds' ? (
-              <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('gift.picker.cantAfford')}</Text>
             ) : null}
           </>
         ) : null}
@@ -627,22 +799,44 @@ function WhatStep({
             {dayNote}
           </Text>
         ) : null}
+        {/* A Hevalo+ purchase on its way, waiting, kept for later or in trouble, with the way to try again. */}
+        {buyingPlus ? <CheckoutNote kind="gift" /> : null}
         <ClayButton
           label={
             !picked
               ? t('gift.picker.pick')
-              : count === null
-                ? t('gift.picker.send')
-                : t('gift.picker.sendItem', { item: countedName(picked.item.name, count, t, locale) })
+              : pickedPlus && plusToBuy
+                ? t('gift.plus.buyFor', { price: plusProduct(pickedPlus)?.price ?? '' })
+                : pickedPlus
+                  ? t('gift.picker.sendItem', { item: picked.item.name })
+                  : count === null
+                    ? t('gift.picker.send')
+                    : t('gift.picker.sendItem', { item: countedName(picked.item.name, count, t, locale) })
           }
           icon="gift"
           tone="primary"
           size="large"
-          busy={busy}
-          disabled={!picked || count === null || dayFull(picked.item) || (!picked.fromBag && !free && lockOf(picked.item, count) !== null)}
+          busy={busy || plusBusy}
+          disabled={
+            !picked ||
+            count === null ||
+            dayFull(picked.item) ||
+            (!picked.fromBag && !free && lockOf(picked.item, count) !== null) ||
+            (pickedPlus !== null && (plusLock(pickedPlus) !== null || (plusToBuy && !plusProduct(pickedPlus))))
+          }
           onPress={() => send()}
         />
       </View>
+
+      {/* Over this sheet, which keeps the gift as chosen: the packs for someone who may buy, else the way to earn Zêr. */}
+      <BottomSheet
+        visible={topUp.open}
+        onClose={() => setTopUp((s) => ({ ...s, open: false }))}
+        title={canBuy ? t('gift.getZer') : undefined}
+        testID="gift-zer-sheet"
+      >
+        {canBuy ? <ZerPacks heading={false} need={topUp.need} /> : <NotEnoughZer onEarnMore={earn} />}
+      </BottomSheet>
     </>
   );
 }
@@ -665,17 +859,15 @@ function ChosenFor({ name, names }: { name: string; names: string }): React.JSX.
   );
 }
 
-/** One kind of gift in the bag: free to give, with how many are left. */
+/** One kind of gift in the bag: free to give, with how many are left; Send says when there are too few for everyone. */
 function BagTile({
   entry,
   meaning,
-  enough,
   selected,
   onPress,
 }: {
   entry: BagEntry;
   meaning: string | null;
-  enough: boolean;
   selected: boolean;
   onPress: () => void;
 }): React.JSX.Element {
@@ -687,15 +879,13 @@ function BagTile({
   return (
     <Pressable
       onPress={onPress}
-      disabled={!enough}
       accessibilityRole="radio"
-      accessibilityState={{ selected, disabled: !enough }}
+      accessibilityState={{ selected }}
       aria-checked={selected}
-      aria-disabled={!enough}
       accessibilityLabel={[entry.name, meaning, count, t('gift.bag.free')].filter(Boolean).join(', ')}
       style={({ pressed }) => [
         styles.item,
-        { backgroundColor: colors.background, borderColor: selected ? colors.gold : 'transparent', opacity: !enough ? 0.45 : pressed ? pressedDim : 1 },
+        { backgroundColor: colors.background, borderColor: selected ? colors.gold : 'transparent', opacity: pressed ? pressedDim : 1 },
       ]}
     >
       <View style={[styles.itemArt, styles.itemArtSquare]}>
@@ -706,12 +896,78 @@ function BagTile({
       </Text>
       {meaning ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
       <Text style={[styles.price, dir.text, { color: colors.textPrimary }]}>{t('gift.bag.count', { count: formatCompact(entry.count, locale) })}</Text>
-      {!enough ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{t('gift.bag.notEnough')}</Text> : null}
     </Pressable>
   );
 }
 
-/** A gift on a shelf: its Kurmancî name and meaning, its price and worth, and a lock with the reason when it cannot go. */
+/**
+ * Hevalo+ for a month or a year, in gold: its Kurmancî name and its length in the reader's words, then how many the bag
+ * holds or, for whoever may buy one, the app store's own price; where it cannot go now, why, and it cannot be chosen.
+ */
+function PlusTile({
+  gift,
+  item,
+  held,
+  price,
+  lock,
+  selected,
+  onPress,
+}: {
+  gift: PlusGift;
+  item: GiftCatalogItem;
+  held: number;
+  /** the app store's price, set only for someone who may buy one now */
+  price: string | null;
+  /** why it cannot go now, in words */
+  lock: string | null;
+  selected: boolean;
+  onPress: () => void;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  const dir = useDirection();
+  const length = t(PLUS_LENGTH[gift.id]);
+  const count = held > 0 ? t('gift.bag.count', { count: formatNumber(held, locale) }) : null;
+  return (
+    <View style={styles.cell}>
+      <Pressable
+        onPress={onPress}
+        disabled={lock !== null}
+        accessibilityRole="radio"
+        accessibilityState={{ selected, disabled: lock !== null }}
+        aria-checked={selected}
+        aria-disabled={lock !== null}
+        accessibilityLabel={[item.name, length, count ?? price, lock].filter(Boolean).join(', ')}
+        testID={`gift-plus-${gift.id}`}
+        style={({ pressed }) => [
+          styles.item,
+          { backgroundColor: wash(colors.gold), borderColor: selected ? colors.gold : 'transparent', opacity: lock ? 0.45 : pressed ? pressedDim : 1 },
+        ]}
+      >
+        <View style={[styles.itemArt, styles.itemArtSquare]}>
+          <PlusGiftArt term={gift.id} path={item.assetUrl} size={68} play={selected} />
+        </View>
+        <Text style={[styles.itemName, dir.free, { color: colors.textPrimary }]} numberOfLines={2} accessibilityLanguage="ku">
+          {item.name}
+        </Text>
+        <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{length}</Text>
+        {count ? (
+          <Text style={[styles.price, dir.text, { color: colors.textPrimary }]}>{t('gift.bag.count', { count: formatCompact(held, locale) })}</Text>
+        ) : price ? (
+          <Text style={[styles.price, dir.text, { color: colors.goldText }]} testID={`gift-plus-${gift.id}-price`}>
+            {price}
+          </Text>
+        ) : null}
+        {lock ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{lock}</Text> : null}
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * A gift on a shelf: its Kurmancî name and meaning, its price and worth, and a lock with the reason where a safeguard
+ * rules it out. One beyond the purse looks like the rest; Send says what to do about it.
+ */
 function GiftTile({
   item,
   meaning,
@@ -721,37 +977,24 @@ function GiftTile({
   recipients,
   selected,
   priceWords,
-  nudges,
   onPress,
-  onGetZer,
 }: {
   item: GiftCatalogItem;
   meaning: string | null;
-  lock: GiftLock | 'funds' | null;
+  lock: GiftLock | null;
   maxPrice: number | null;
   owned: number;
   recipients: number;
   selected: boolean;
   priceWords: string;
-  /** whether a "Get Zêr" may be offered: Zêr on sale, and a known adult */
-  nudges: boolean;
   onPress: () => void;
-  onGetZer: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const everyone = owned >= recipients;
-  // the safeguards rule it out; one beyond the balance alone can still be looked at, and the Send button says so
-  const ruled = everyone || lock === 'over_limit' || lock === 'spend_limit';
-  const why =
-    lock === 'over_limit'
-      ? t('gift.lock.overLimit', { zer: formatNumber(maxPrice ?? 0, locale) })
-      : lock === 'spend_limit'
-        ? t('gift.lock.spendLimit')
-        : lock === 'funds'
-          ? t('gift.lock.funds')
-          : null;
+  const ruled = everyone || lock !== null;
+  const why = lock === 'over_limit' ? t('gift.lock.overLimit', { zer: formatNumber(maxPrice ?? 0, locale) }) : lock === 'spend_limit' ? t('gift.lock.spendLimit') : null;
   const ownedLine = everyone ? (recipients > 1 ? t('gift.picker.allHaveIt') : t('gift.picker.hasIt')) : owned > 0 ? t('gift.picker.someHaveIt', { count: owned }) : null;
   return (
     <View style={styles.cell}>
@@ -789,7 +1032,6 @@ function GiftTile({
         {why ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{why}</Text> : null}
         {ownedLine ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{ownedLine}</Text> : null}
       </Pressable>
-      {lock === 'funds' && nudges ? <GetZer onLeave={onGetZer} /> : null}
     </View>
   );
 }
@@ -880,23 +1122,6 @@ function StepButton({ glyph, label, disabled, onPress }: { glyph: string; label:
   );
 }
 
-/** "Get Zêr", to the shop's Zêr packs, for a known adult while it is on sale (`ZER_ON_SALE`) and their checkout is open. */
-function GetZer({ onLeave }: { onLeave: () => void }): React.JSX.Element | null {
-  const { t } = useI18n();
-  const navigation = useNavigation<RootNavigation>();
-  if (!useCanBuy('zer')) return null;
-  return (
-    <ClayButton
-      label={t('gift.getZer')}
-      variant="outline"
-      onPress={() => {
-        onLeave();
-        navigation.navigate('Shop', { getZer: true });
-      }}
-    />
-  );
-}
-
 /**
  * The second look at a big gift, asked for by the server: the gift, who it is for, and what it costs in money and in
  * Zêr, said large, with "Send it" and a plain "Go back" that changes nothing.
@@ -984,9 +1209,11 @@ const GONE = new Set(['ITEM_UNAVAILABLE', 'NOT_GIFTABLE', 'ITEM_NOT_FOUND']);
 
 /**
  * A refusal from the gift routes in the reader's language: the routes answer in English for developers, and anything
- * unforeseen is "the gift didn't go".
+ * unforeseen is "the gift didn't go". `name` is the friend a refusal of Hevalo+ is about.
  */
-export function giftErrorText(error: ApiError, t: (key: TranslationKey, vars?: Record<string, string | number>) => string): string {
+export function giftErrorText(error: ApiError, t: (key: TranslationKey, vars?: Record<string, string | number>) => string, name = ''): string {
+  const plus = plusRefusalText(error.code, name, t);
+  if (plus) return plus;
   switch (error.code) {
     case 'NOT_FRIENDS':
       return t('gift.picker.onlyFriends');
@@ -1034,6 +1261,9 @@ const styles = StyleSheet.create({
   filters: { gap: spacing.sm, paddingBottom: spacing.sm },
   scroll: { paddingBottom: spacing.sm, gap: spacing.xs },
   group: { gap: spacing.sm, marginTop: spacing.sm },
+  // Hevalo+ before the bag, the first thing in the sheet.
+  plusRow: { gap: spacing.sm, marginBottom: spacing.sm },
+  plusFoot: { gap: 2 },
   // Two columns edge to edge with the leftover width as the gap, so both line up with the header.
   grid: { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm, paddingHorizontal: layout.gutter },
   gridInset: { paddingHorizontal: 0 },
@@ -1060,9 +1290,9 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2, borderRadius: radii.pill },
   stepButton: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   stepGlyph: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  // Wide enough for two figures and a fingertip, so the pill keeps its size from one to twenty.
+  // Wide enough for three figures and a fingertip, so the pill keeps its size from one to the most a send can hold.
   count: {
-    width: 52,
+    width: 64,
     minHeight: MIN_TOUCH_TARGET,
     paddingVertical: 0,
     paddingHorizontal: 0,

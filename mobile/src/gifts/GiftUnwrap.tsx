@@ -17,6 +17,8 @@ import {
   type GiftCard,
   type GiftMomentLook,
   type GiftTier,
+  type PlusGiftReceived,
+  type PlusMembershipView,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { assetUrl } from '../api/env';
@@ -42,6 +44,8 @@ import { GiftCountChip } from './GiftBubble';
 import { countedAround, countedName } from './quantity';
 import { heldDim } from '../theme/MotionParts';
 import { ConfettiBurst, GlowRing, useCelebration } from '../theme/CelebrationParts';
+import { PLUS_LENGTH, plusTermOf, plusTimeLine } from './plusGift';
+import { PlusUnwrapStage } from './PlusUnwrap';
 
 /** A gift to unwrap: the recipient's own gift id, the card to show, who sent it. */
 export interface UnwrapTarget {
@@ -65,6 +69,10 @@ const ART: Readonly<Record<GiftTier, number>> = { common: 140, rare: 156, legend
  * keeps its night sky. The gift says how many came under it ("3 × Gul", "1 × Çay"), and several say so on it ("×3").
  * Everything moves on the native driver; under Reduce Motion the light is there and still.
  *
+ * Hevalo+ given as a gift opens in gold instead (PlusUnwrap.tsx): the sealed card opens on its light and the seal comes
+ * to rest beside the person's own name, then how long it is and when it runs, from their Hevalo+ (`GET /me/plus`): now
+ * until a day, once their current Hevalo+ ends, or once their own plan stops, with Say thanks.
+ *
  * The gift is opened on the server as the moment starts (`POST /gifts/:id/open`); `onOpened` hands back the fresh
  * card for the bubble.
  */
@@ -86,15 +94,19 @@ export function GiftUnwrap({
   /** Open the gift sheet for whoever sent it; left out where nothing can be sent back. */
   onSendBack?: () => void;
 }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user, refreshUser } = useAuth();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const reduce = useReducedMotion();
   const card = target.card;
+  // Hevalo+ for a month or a year, which opens in gold
+  const term = card.plus ?? plusTermOf(card.sku);
   const meaning = giftMeaning(card.sku, locale);
   const quantity = giftQuantity(card);
   const counted = countedAround(card.name, quantity, t, locale);
-  const said = countedName(card.name, quantity, t, locale);
+  const said = term ? t(PLUS_LENGTH[term]) : countedName(card.name, quantity, t, locale);
+  // where gifted Hevalo+ stands on this person's own: running, waiting its turn, or kept while their plan renews
+  const [plusTime, setPlusTime] = useState<PlusGiftReceived | null>(null);
   const look = GIFT_MOMENT_LOOK[card.tier];
   const art = ART[card.tier];
   const box = Math.round(art * 1.05);
@@ -116,6 +128,9 @@ export function GiftUnwrap({
 
   // Whether it was opened before this moment, read once: the card is replaced by the opened one.
   const openedBefore = useRef(target.card.myOpened);
+  const isPlus = useRef(term !== null);
+  const refresh = useRef(refreshUser);
+  refresh.current = refreshUser;
   // Open it on the server as the moment starts, so "Opened ✓" reaches the sender.
   useEffect(() => {
     let alive = true;
@@ -127,6 +142,14 @@ export function GiftUnwrap({
       if (res.ok) {
         setEquippable(res.data.equippable);
         opened.current(res.data.card);
+        if (isPlus.current) {
+          // their membership moved: the seal by their name follows, and the moment says when the time runs
+          void refresh.current();
+          void client.get<PlusMembershipView>('/me/plus').then((mine) => {
+            const given = mine.ok ? mine.data.gifts?.gifts.find((g) => g.giftId === target.giftId) : undefined;
+            if (alive && given) setPlusTime(given);
+          });
+        }
       } else {
         setOpenError(describeError(res.error, t));
       }
@@ -138,22 +161,24 @@ export function GiftUnwrap({
 
   // The box unwraps for the tier's unwrap time, or the short fade under Reduce Motion; a tap goes on at once.
   useEffect(() => {
+    // Hevalo+ says itself when its seal has landed
+    if (term) return;
     const wait = setTimeout(() => setRevealed(true), reduce ? GIFT_REDUCED_MOTION_MS : GIFT_UNWRAP_MS[card.tier]);
     return () => clearTimeout(wait);
-  }, [card.tier, reduce]);
+  }, [card.tier, reduce, term]);
 
   // The rays come up as the light bursts out of the box; the open box stays a moment as the gift springs out of it.
   const [burst, setBurst] = useState(false);
   useEffect(() => {
-    if (revealed || reduce) return;
+    if (revealed || reduce || term) return;
     const at = setTimeout(() => setBurst(true), GIFT_BOX_UNWRAPS[card.tier].burstMs);
     return () => clearTimeout(at);
-  }, [revealed, reduce, card.tier]);
+  }, [revealed, reduce, card.tier, term]);
   const [leaving, setLeaving] = useState(false);
   const [wasRevealed, setWasRevealed] = useState(revealed);
   if (wasRevealed !== revealed) {
     setWasRevealed(revealed);
-    setLeaving(revealed && !reduce);
+    setLeaving(revealed && !reduce && !term);
   }
   useEffect(() => {
     if (!leaving) return;
@@ -225,21 +250,32 @@ export function GiftUnwrap({
                 accessibilityLabel={revealed ? undefined : t('common.skip')}
                 style={styles.stage}
               >
-                <GiftLight sku={card.sku} look={look} art={art} lit={revealed || burst} still={reduce}>
-                  <View style={[styles.landed, { width: art, height: art }]}>
-                    {revealed ? <Landed card={card} size={art} look={look} gold={colors.gold} /> : null}
-                    {!revealed || leaving ? (
-                      // larger than the gift's square, since the drawing leaves room round the box, and centred on it
-                      <GiftBox
-                        size={box}
-                        tier={card.tier}
-                        motion={reduce ? 'still' : revealed ? 'exit' : 'unwrap'}
-                        style={[styles.boxStand, { left: (art - box) / 2, top: (art - box) / 2 }]}
-                        testID="gift-box"
-                      />
-                    ) : null}
-                  </View>
-                </GiftLight>
+                {term ? (
+                  <PlusUnwrapStage
+                    term={term}
+                    name={user?.displayName?.trim() || user?.username || ''}
+                    colour={colors.textPrimary}
+                    reduce={reduce}
+                    skipped={revealed}
+                    onSettled={() => setRevealed(true)}
+                  />
+                ) : (
+                  <GiftLight sku={card.sku} look={look} art={art} lit={revealed || burst} still={reduce}>
+                    <View style={[styles.landed, { width: art, height: art }]}>
+                      {revealed ? <Landed card={card} size={art} look={look} gold={colors.gold} /> : null}
+                      {!revealed || leaving ? (
+                        // larger than the gift's square, since the drawing leaves room round the box, and centred on it
+                        <GiftBox
+                          size={box}
+                          tier={card.tier}
+                          motion={reduce ? 'still' : revealed ? 'exit' : 'unwrap'}
+                          style={[styles.boxStand, { left: (art - box) / 2, top: (art - box) / 2 }]}
+                          testID="gift-box"
+                        />
+                      ) : null}
+                    </View>
+                  </GiftLight>
+                )}
               </Pressable>
 
               {/* Unseen until the gift is out, so out of a screen reader's reach until then too. */}
@@ -249,14 +285,21 @@ export function GiftUnwrap({
                 // Both platforms: VoiceOver's elements-hidden and TalkBack's no-hide-descendants.
                 aria-hidden={!revealed}
               >
-                <Text style={[styles.line, { color: colors.textSecondary }]}>
-                  <Text style={[styles.name, { color: colors.textPrimary }]}>
-                    {counted.before}
-                    <Text accessibilityLanguage="ku">{card.name}</Text>
-                    {counted.after}
+                {term ? (
+                  <View style={styles.plusWords} testID="plus-unwrap-words">
+                    <Text style={[styles.name, styles.center, { color: colors.gold }]}>{said}</Text>
+                    {plusTime ? <Text style={[styles.line, { color: colors.textSecondary }]}>{plusTimeLine(plusTime, t, locale)}</Text> : null}
+                  </View>
+                ) : (
+                  <Text style={[styles.line, { color: colors.textSecondary }]}>
+                    <Text style={[styles.name, { color: colors.textPrimary }]}>
+                      {counted.before}
+                      <Text accessibilityLanguage="ku">{card.name}</Text>
+                      {counted.after}
+                    </Text>
+                    {meaning ? ` · ${meaning}` : ''}
                   </Text>
-                  {meaning ? ` · ${meaning}` : ''}
-                </Text>
+                )}
                 {openError ? (
                   <Text style={[styles.error, dir.text, { color: colors.danger }]} accessibilityRole="alert">
                     {openError}
@@ -397,6 +440,8 @@ const styles = StyleSheet.create({
   boxStand: { position: 'absolute' },
   itemFallback: { borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center' },
   details: { width: '100%', alignItems: 'center', gap: spacing.sm },
+  plusWords: { alignItems: 'center', gap: 2 },
+  center: { textAlign: 'center' },
   line: { fontSize: typography.sizes.text, textAlign: 'center' },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   actions: { width: '100%', maxWidth: 340, gap: spacing.sm, marginTop: spacing.sm },

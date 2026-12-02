@@ -1,5 +1,6 @@
 import type { PictureReviewTarget, PictureSurface } from '@kurda/shared';
 import type { MediaStorage } from '../media/storage.js';
+import { pictureStateSql } from '../media/postMedia.js';
 import { surfaceOfKind } from './image-scan.js';
 import { pictureReviewNotice } from './notices.js';
 import { evidenceObjectKey } from './pseudonym.js';
@@ -61,13 +62,13 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
     [keys],
   );
   target ??= at('image_post', picturePosts.rows[0]?.id);
-  // a written post waits for every one of its pictures
+  // a written post waits until every one of its pictures is cleared or taken down
   const written = await db.query<{ id: string }>(
     `UPDATE library_posts p SET status = 'published', published_at = COALESCE(p.published_at, now()), updated_at = now()
       WHERE p.status = 'held'
         AND EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = p.id AND pm.media_key = ANY($1::text[]))
-        AND NOT EXISTS (SELECT 1 FROM library_post_media pm JOIN media_uploads m ON m.key = pm.media_key
-                         WHERE pm.post_id = p.id AND m.scan_status <> 'cleared')
+        AND NOT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+                         WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held')
       RETURNING p.id`,
     [keys],
   );

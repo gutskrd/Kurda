@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { driftRatio, isDrifting } from './metrics.js';
+import { VAULT_LEDGER_REASON } from '../vault/service.js';
+import { EXCLUDED_REASONS, REFUND_REASONS, driftRatio, isDrifting } from './metrics.js';
 
 describe('driftRatio', () => {
   it('is faucet over sink', () => {
@@ -26,5 +27,12 @@ describe('isDrifting', () => {
   });
   it('always alerts on runaway (infinite) inflation', () => {
     expect(isDrifting(Infinity, 1)).toBe(true);
+  });
+});
+
+describe('what the gift vault pays', () => {
+  it('counts as Zêr created, like every other credit', () => {
+    expect(EXCLUDED_REASONS.has(VAULT_LEDGER_REASON)).toBe(false);
+    expect(REFUND_REASONS.has(VAULT_LEDGER_REASON)).toBe(false);
   });
 });

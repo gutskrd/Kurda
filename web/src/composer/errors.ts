@@ -11,7 +11,6 @@ const CODE_KEY: Record<string, MessageKey> = {
   EMPTY_POST: 'composer.error.empty',
   TITLE_REQUIRED: 'composer.error.titleRequired',
   TOO_LONG: 'composer.error.tooLong',
-  TOO_MANY_PICTURES: 'composer.error.tooManyPictures',
   MEME_NEEDS_PICTURE: 'composer.error.memeNeedsPicture',
   INVALID_MEDIA: 'composer.error.pictureGone',
   MEDIA_IN_USE: 'composer.error.pictureGone',
@@ -40,9 +39,11 @@ export function accountLimitOf(error: ApiError): Restriction | null {
   return restriction && restriction.kind !== 'groupMuted' ? restriction : null;
 }
 
-export function composerErrorText(error: ApiError, t: Translate): string {
+/** `maxPictures` is the writer's own limit, which a refused slideshow is told. */
+export function composerErrorText(error: ApiError, t: Translate, maxPictures?: number): string {
   // An account limit says what it stops and until when, and a refused picture why (pictures/words.ts).
   if (accountLimitOf(error) || error.code === 'IMAGE_REJECTED') return describeError(error, t);
+  if (error.code === 'TOO_MANY_PICTURES' && maxPictures) return t('composer.error.tooManyPictures', { max: maxPictures });
   const key = error.code ? CODE_KEY[error.code] : undefined;
   // A rate limit with a countdown goes to describeError, which shows it.
   if (key && !(error.kind === 'rate_limited' && error.retryAfterSec)) return t(key);
@@ -57,7 +58,7 @@ export function problemText(problem: PostProblem, t: Translate): string {
     case 'TITLE_REQUIRED':
       return t('composer.error.titleRequired');
     case 'TOO_MANY_PICTURES':
-      return t('composer.error.tooManyPictures');
+      return t('composer.error.tooManyPictures', { max: problem.max });
     case 'MEME_NEEDS_PICTURE':
       return t('composer.error.memeNeedsPicture');
     case 'TOO_LONG':

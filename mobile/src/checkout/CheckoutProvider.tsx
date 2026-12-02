@@ -17,8 +17,16 @@ export interface CheckoutApi {
   buy: (productId: string) => void;
   restore: () => void;
   manage: () => void;
+  /** the store's own sheet for an offer code */
+  redeemCode: () => void;
+  /** try again after trouble, whatever it was */
+  retry: () => void;
+  /** the app is back in the foreground or back online (CheckoutWake) */
+  wake: () => void;
   dismiss: () => void;
   refreshMembership: () => void;
+  /** the Hevalo+ gifts that landed in the bag have been told of (`CheckoutState.giftsLanded`) */
+  giftsTold: () => void;
 }
 
 const NOTHING: CheckoutApi = {
@@ -26,8 +34,12 @@ const NOTHING: CheckoutApi = {
   buy: () => undefined,
   restore: () => undefined,
   manage: () => undefined,
+  redeemCode: () => undefined,
+  retry: () => undefined,
+  wake: () => undefined,
   dismiss: () => undefined,
   refreshMembership: () => undefined,
+  giftsTold: () => undefined,
 };
 
 const CheckoutContext = createContext<CheckoutApi>(NOTHING);
@@ -66,8 +78,12 @@ export function CheckoutProvider({ children }: { children: ReactNode }): React.J
             buy: (id) => void checkout.buy(id),
             restore: () => void checkout.restore(),
             manage: () => void checkout.manage(),
+            redeemCode: () => void checkout.redeemCode(),
+            retry: () => void checkout.retry(),
+            wake: () => void checkout.wake(),
             dismiss: () => checkout.dismiss(),
             refreshMembership: () => void checkout.refreshMembership(),
+            giftsTold: () => checkout.giftsTold(),
           }
         : NOTHING,
     [checkout],

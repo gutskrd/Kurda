@@ -1,7 +1,31 @@
 import type pg from 'pg';
+import { SLIDESHOW_MAX_PICTURES, slideshowMaxPictures } from '@kurda/shared';
+import { premiumUntilSql } from '../cosmetics/access.js';
 
 /** The upload kind `POST /images/upload` stores pictures under. */
 export const POST_PICTURE_KIND = 'image-post';
+
+/**
+ * SQL: where one picture of a post stands, from its upload row `m` (LEFT JOINed): 'clear' when others may see it,
+ * 'removed' once moderation took it down (blocked by a decision, or quarantined), else 'held' while it waits for a
+ * person. A picture with no upload row predates the checks and is clear. A slideshow shows only its clear pictures, and
+ * a post waits while any is held (moderation/picture-release.ts).
+ */
+export function pictureStateSql(m: string): string {
+  return `CASE WHEN ${m}.key IS NULL OR (${m}.scan_status = 'cleared' AND ${m}.quarantine_state IS NULL) THEN 'clear'
+               WHEN ${m}.scan_status IN ('blocked','refused') OR ${m}.quarantine_state IS NOT NULL THEN 'removed'
+               ELSE 'held' END`;
+}
+
+/**
+ * How many pictures `userId` may put on a post now: more while they have Hevalo+, however they have it. A post asking
+ * for no more than everyone may have needs no lookup.
+ */
+export async function postPictureLimit(executor: Pick<pg.Pool, 'query'>, userId: string, asking = Infinity): Promise<number> {
+  if (asking <= SLIDESHOW_MAX_PICTURES) return SLIDESHOW_MAX_PICTURES;
+  const r = await executor.query<{ member: boolean | null }>(`SELECT ${premiumUntilSql('u')} > now() AS member FROM users u WHERE u.id = $1`, [userId]);
+  return slideshowMaxPictures(r.rows[0]?.member === true);
+}
 
 /** Why a picture cannot go on a post. */
 export type PictureClaimFailure =

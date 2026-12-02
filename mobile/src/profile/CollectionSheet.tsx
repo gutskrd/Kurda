@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -6,11 +6,19 @@ import {
   badgeDef,
   badgeViewFraction,
   badgesInOrder,
+  giftOfSku,
+  giftTierFor,
+  giverSealLevel,
   hasTreeArt,
+  isGiverSealLevel,
   type BadgeView,
   type BadgesResponse,
   type CollectionGift,
+  type CollectionPerson,
   type CollectionResponse,
+  type GiftWallGiving,
+  type GiftWallItem,
+  type GiftWallPlus,
   type ProfileBadge,
   type ProfileLeague,
   type ShowcaseBadge,
@@ -19,6 +27,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { assetUrl } from '../api/env';
 import { GiftArt } from '../gifts/GiftLoop';
+import { PlusGiftArt, plusTermOf } from '../gifts/plusGift';
 import { useIntents } from '../api/optimistic';
 import { ShowcaseChoices } from '../badges/BadgesScreen';
 import { NewChip } from '../badges/NewChip';
@@ -43,6 +52,8 @@ import { TreeArt } from '../tree/TreeArt';
 import { healthName, stageName, treeNamed } from '../tree/names';
 import { Avatar } from './Avatar';
 import { equip } from './cosmetics';
+import { GiftWall } from './GiftWall';
+import { VaultEntry } from '../vault/VaultEntry';
 
 export type CollectionTab = 'badges' | 'icons' | 'gifts';
 const TABS: readonly CollectionTab[] = ['badges', 'icons', 'gifts'];
@@ -66,10 +77,8 @@ type Step = { kind: 'badge'; key: string } | { kind: 'tree' } | { kind: 'customi
 const COLUMNS = 4;
 const COLUMNS_WIDE = 5;
 const GAP = spacing.sm;
-/** How far in from the tile's corners the giver's face and the count sit. */
+/** How far in from the tile's corners the count sits. */
 const COUNT_INSET = 5;
-/** What the giver's face takes from the count's room at the tile's foot: the face, its ring, both insets and a hair. */
-const COUNT_BESIDE_FACE = COUNT_INSET * 2 + 20 + 4 + 3;
 /** How far a tile's count may shrink to stay inside its foot: only the longest short forms ("×12,3 Tsd.") need it. */
 const COUNT_FIT = 0.5;
 
@@ -271,7 +280,7 @@ function CollectionBody({
             tab === 'icons' ? (
               <IconsTab icons={collection.icons.items} own={whose.own} size={tile.size} onWorn={onWorn} onClose={onClose} />
             ) : (
-              <GiftsTab collection={collection} own={whose.own} size={tile.size} onOpen={(gift, side) => onStep({ kind: 'gift', gift, side })} />
+              <GiftsTab collection={collection} own={whose.own} size={tile.size} onOpen={(gift, side) => onStep({ kind: 'gift', gift, side })} onClose={onClose} />
             )
           ) : failed ? (
             <ErrorRetry onRetry={() => setAttempt((n) => n + 1)} />
@@ -656,22 +665,70 @@ function IconsTab({
   );
 }
 
-/** Gifts received, as items with how many of each, opening to who gave them; your own adds what you sent. */
+/** A received gift as the wall holds it: its tier from the gift catalogue, and Hevalo+ marked with its length. */
+export function wallItemOf(gift: CollectionGift): GiftWallItem {
+  const term = plusTermOf(gift.sku);
+  const def = giftOfSku(gift.sku);
+  return {
+    ...gift,
+    tier: term ? 'legendary' : def ? giftTierFor({ price: def.price, limited: def.limited }) : 'common',
+    plus: term,
+    price: def?.price ?? null,
+  };
+}
+
+/** The ribbon's Hevalo+: a year before a month, then the newest, from whoever gave it as the reader may see them. */
+export function wallPlusOf(items: readonly GiftWallItem[]): GiftWallPlus | null {
+  const plus = items.filter((g) => g.plus).sort((a, b) => (b.plus === 'year' ? 1 : 0) - (a.plus === 'year' ? 1 : 0) || b.lastAt.localeCompare(a.lastAt))[0];
+  return plus?.plus ? { term: plus.plus, from: plus.people[0]?.person ?? null } : null;
+}
+
+/** Their own giving, where the server says it and they have given to anyone yet. */
+export function wallGivingOf(collection: Pick<CollectionResponse, 'standing'>): GiftWallGiving | null {
+  const givenTo = collection.standing?.givenTo ?? 0;
+  const level = giverSealLevel(givenTo);
+  return isGiverSealLevel(level) ? { level, givenTo } : null;
+}
+
+/**
+ * Gifts received, laid out as their wall (GiftWall.tsx): Hevalo+ as a gold ribbon, the most precious first, who gave one
+ * on a tap, who gave the most and their giver's seal, from what the collection's answer holds. Your own adds what you
+ * sent, as items opening to whom each went.
+ */
 function GiftsTab({
   collection,
   own,
   size,
   onOpen,
+  onClose,
 }: {
   collection: CollectionResponse;
   own: boolean;
   size: number;
   onOpen: (gift: CollectionGift, side: 'received' | 'sent') => void;
+  onClose: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
+  const navigation = useNavigation<RootNavigation>();
+  const items = useMemo(() => collection.received.items.map(wallItemOf), [collection.received.items]);
+  const standing = collection.standing;
+  // a giver's profile opens over the sheet's screen, so the sheet goes first
+  const toPerson = (person: CollectionPerson): void => {
+    onClose();
+    navigation.navigate('UserProfile', { userId: person.id });
+  };
   return (
     <View style={styles.tab}>
-      <GiftGrid title={t('collection.received')} empty={t('collection.noReceived')} gifts={collection.received.items} size={size} onOpen={(g) => onOpen(g, 'received')} giver />
+      <GiftWall
+        items={items}
+        receivedFrom={standing?.receivedFrom ?? null}
+        topGivers={standing?.topGivers.map((g) => g.person) ?? null}
+        giving={wallGivingOf(collection)}
+        plus={wallPlusOf(items)}
+        onPerson={toPerson}
+      />
+      {/* your own gifts only: the way to sell some back, for whoever may; the sheet goes first */}
+      {own ? <VaultEntry onOpen={onClose} /> : null}
       {own && collection.sent ? <GiftGrid title={t('collection.sent')} empty={t('collection.noSent')} gifts={collection.sent.items} size={size} onOpen={(g) => onOpen(g, 'sent')} /> : null}
     </View>
   );
@@ -683,15 +740,12 @@ function GiftGrid({
   gifts,
   size,
   onOpen,
-  giver = false,
 }: {
   title: string;
   empty: string;
   gifts: readonly CollectionGift[];
   size: number;
   onOpen: (gift: CollectionGift) => void;
-  /** The newest giver's face in the tile's corner, where the reader may see who it is. */
-  giver?: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -702,44 +756,30 @@ function GiftGrid({
         <Text style={[styles.quiet, dir.text, { color: colors.textSecondary }]}>{empty}</Text>
       ) : (
         <Grid>
-          {gifts.map((g) => {
-            const newest = giver ? g.people[0]?.person : null;
-            return (
-              <Tile
-                key={g.sku}
-                size={size}
-                label={g.count > 1 ? `${g.name}, ${t('collection.times', { count: formatNumber(g.count, locale) })}` : g.name}
-                onPress={() => onOpen(g)}
-              >
-                <ItemArt url={g.assetUrl} size={size} lifted={!!newest || g.count > 1} />
-                {newest ? (
-                  <View style={[styles.giver, dir.rtl ? styles.giverRtl : null, { borderColor: colors.background }]}>
-                    <Avatar name="" size={20} photoUrl={newest.avatarUrl} />
-                  </View>
-                ) : null}
-                {g.count > 1 ? (
-                  // Short ("×3.4K"), and never wider than the tile's foot beside the giver's face.
-                  <View
-                    style={[
-                      styles.count,
-                      dir.rtl ? styles.countRtl : null,
-                      { maxWidth: size - (newest ? COUNT_BESIDE_FACE : COUNT_INSET * 2), backgroundColor: colors.background },
-                    ]}
+          {gifts.map((g) => (
+            <Tile
+              key={g.sku}
+              size={size}
+              label={g.count > 1 ? `${g.name}, ${t('collection.times', { count: formatNumber(g.count, locale) })}` : g.name}
+              onPress={() => onOpen(g)}
+            >
+              <ItemArt url={g.assetUrl} sku={g.sku} size={size} lifted={g.count > 1} />
+              {g.count > 1 ? (
+                // Short ("×3.4K"), and never wider than the tile's foot.
+                <View style={[styles.count, dir.rtl ? styles.countRtl : null, { maxWidth: size - COUNT_INSET * 2, backgroundColor: colors.background }]}>
+                  <Text
+                    style={[styles.countText, { color: colors.textPrimary }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={COUNT_FIT}
+                    maxFontSizeMultiplier={fontScaleCap.fixedBox}
                   >
-                    <Text
-                      style={[styles.countText, { color: colors.textPrimary }]}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={COUNT_FIT}
-                      maxFontSizeMultiplier={fontScaleCap.fixedBox}
-                    >
-                      {t('collection.times', { count: formatCompact(g.count, locale) })}
-                    </Text>
-                  </View>
-                ) : null}
-              </Tile>
-            );
-          })}
+                    {t('collection.times', { count: formatCompact(g.count, locale) })}
+                  </Text>
+                </View>
+              ) : null}
+            </Tile>
+          ))}
         </Grid>
       )}
     </Section>
@@ -747,13 +787,15 @@ function GiftGrid({
 }
 
 /**
- * A gift item's picture, or the gift glyph for an item drawn without one. `lifted` leaves the tile's foot to the giver's
- * face and the count, so they sit beside the picture rather than over it.
+ * A gift item's picture, Hevalo+'s medallion, or the gift glyph for an item drawn without one. `lifted` leaves the tile's
+ * foot to the count, so it sits beside the picture rather than over it.
  */
-function ItemArt({ url, size, lifted = false }: { url: string | null; size: number; lifted?: boolean }): React.JSX.Element {
+function ItemArt({ url, sku, size, lifted = false }: { url: string | null; sku?: string; size: number; lifted?: boolean }): React.JSX.Element {
   const art = assetUrl(url);
   const side = size * (lifted ? 0.56 : 0.66);
   const lift = lifted ? { marginBottom: spacing.md - 4 } : null;
+  const term = plusTermOf(sku);
+  if (term) return <PlusGiftArt term={term} path={url} size={Math.round(side)} play={false} style={lift} />;
   return art ? (
     <Image source={{ uri: art }} style={[{ width: side, height: side, borderRadius: radii.sm }, lift]} resizeMode="contain" accessibilityIgnoresInvertColors />
   ) : (
@@ -776,7 +818,7 @@ function GiftStep({ gift, side, onClose }: { gift: CollectionGift; side: 'receiv
   return (
     <View style={styles.detail}>
       <View style={[styles.tile, { width: 96, height: 96, backgroundColor: colors.controlTrack }]}>
-        {gift.assetUrl ? <GiftArt path={gift.assetUrl} size={Math.round(96 * 0.66)} imageStyle={{ borderRadius: radii.sm }} /> : <ItemArt url={null} size={96} />}
+        {gift.assetUrl ? <GiftArt path={gift.assetUrl} size={Math.round(96 * 0.66)} imageStyle={{ borderRadius: radii.sm }} /> : <ItemArt url={null} sku={gift.sku} size={96} />}
       </View>
       <Text style={[styles.detailName, { color: colors.textPrimary }]} accessibilityRole="header">
         {gift.name}
@@ -879,8 +921,6 @@ const styles = StyleSheet.create({
   count: { position: 'absolute', bottom: COUNT_INSET, right: COUNT_INSET, paddingHorizontal: spacing.xs, borderRadius: radii.pill },
   countRtl: { right: undefined, left: COUNT_INSET },
   countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
-  giver: { position: 'absolute', bottom: COUNT_INSET, left: COUNT_INSET, borderWidth: 2, borderRadius: radii.pill },
-  giverRtl: { left: undefined, right: COUNT_INSET },
   cards: { gap: GAP, flexWrap: 'wrap' },
   card: { flexGrow: 1, flexBasis: 140, minHeight: 64, gap: spacing.xs + 2, padding: spacing.md - 4, borderRadius: radii.lg },
   cardName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

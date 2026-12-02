@@ -53,6 +53,8 @@ interface ProductPurchase {
   purchaseType?: number;
   obfuscatedExternalAccountId?: string;
   quantity?: number;
+  /** how many of `quantity` have not been refunded; a refund leaves `purchaseState` as purchased */
+  refundableQuantity?: number;
 }
 
 interface SubscriptionPurchaseV2 {
@@ -183,6 +185,8 @@ export class GooglePlay {
       `/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}`,
     );
     if (!bought || bought.purchaseState === 1) return invalid(productId);
+    const quantity = bought.quantity ?? 1;
+    const kept = typeof bought.refundableQuantity === 'number' ? Math.min(quantity, bought.refundableQuantity) : quantity;
     return {
       valid: true,
       transactionId: playTransactionId(bought.orderId, purchaseToken),
@@ -190,8 +194,9 @@ export class GooglePlay {
       environment: bought.purchaseType === 0 ? 'sandbox' : 'production',
       ownershipType: 'purchased',
       ...(bought.purchaseState === 2 ? { pending: true } : {}),
+      ...(kept <= 0 ? { revoked: true } : {}),
       accountToken: bought.obfuscatedExternalAccountId ?? null,
-      quantity: bought.quantity ?? 1,
+      quantity: Math.max(kept, 0),
     };
   }
 

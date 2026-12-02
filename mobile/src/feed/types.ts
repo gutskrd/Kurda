@@ -112,7 +112,7 @@ export interface FeedItem {
   imageUrl: string | null;
   /** The first picture's alt text; older APIs leave it out. */
   imageAlt?: string | null;
-  /** Every picture, in order (at most four); older APIs leave it out and `imageUrl` stands in. */
+  /** Every picture others may see, in order, the post's slideshow; older APIs leave it out and `imageUrl` stands in. */
   images?: FeedImage[];
   /** Marked as a meme. */
   meme?: boolean;
@@ -129,6 +129,6 @@ export interface FeedItem {
 
 /** A card's pictures. Older APIs send only `imageUrl`, which stands in as one picture without description or size. */
 export function feedImages(item: Pick<FeedItem, 'images' | 'imageUrl' | 'imageAlt'>): FeedImage[] {
-  if (item.images && item.images.length > 0) return item.images.slice(0, 4);
+  if (item.images && item.images.length > 0) return item.images;
   return item.imageUrl ? [{ url: item.imageUrl, alt: item.imageAlt ?? null, width: null, height: null }] : [];
 }

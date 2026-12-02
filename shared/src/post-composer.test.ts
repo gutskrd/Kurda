@@ -3,7 +3,10 @@ import {
   POST_ALT_MAX,
   POST_BODY_MAX,
   POST_DRAFT_VERSION,
-  POST_PICTURES_MAX,
+  SLIDESHOW_MAX_PICTURES,
+  checksLeftOf,
+  SLIDESHOW_MAX_PICTURES_PLUS,
+  slideshowMaxPictures,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
   canPost,
@@ -81,13 +84,24 @@ describe('whether a post can be posted', () => {
     expect(canPost({ type: 'poem', title: 'Nav', body: 'rêz' })).toEqual({ ok: true, type: 'poem' });
   });
 
-  it('allows up to four pictures', () => {
-    const four = Array.from({ length: POST_PICTURES_MAX }, () => picture());
-    expect(canPost({ pictures: four }).ok).toBe(true);
-    expect(canPost({ pictures: [...four, picture()] })).toEqual({
+  it('allows a slideshow of ten pictures, or thirty for someone with Hevalo+', () => {
+    expect([SLIDESHOW_MAX_PICTURES, SLIDESHOW_MAX_PICTURES_PLUS]).toEqual([10, 30]);
+    expect([slideshowMaxPictures(false), slideshowMaxPictures(true)]).toEqual([10, 30]);
+    const ten = Array.from({ length: 10 }, () => picture());
+    expect(canPost({ pictures: ten }).ok).toBe(true);
+    expect(canPost({ pictures: [...ten, picture()] })).toEqual({ ok: false, problem: { code: 'TOO_MANY_PICTURES', max: 10 } });
+    const thirty = Array.from({ length: 30 }, () => picture());
+    expect(canPost({ pictures: thirty }, { maxPictures: slideshowMaxPictures(true) }).ok).toBe(true);
+    expect(canPost({ pictures: [...thirty, picture()] }, { maxPictures: 30 })).toEqual({
       ok: false,
-      problem: { code: 'TOO_MANY_PICTURES', max: 4 },
+      problem: { code: 'TOO_MANY_PICTURES', max: 30 },
     });
+  });
+
+  it('reads how many checks are left from a refused reservation, and nothing else', () => {
+    expect(checksLeftOf({ left: 3, limit: 100 })).toBe(3);
+    expect(checksLeftOf({ left: 0, limit: 100 })).toBe(0);
+    for (const other of [undefined, null, {}, { left: -1 }, { left: '3' }, { left: 1.5 }]) expect(checksLeftOf(other)).toBeNull();
   });
 
   it('makes only a post with pictures a meme', () => {
@@ -176,8 +190,6 @@ describe('drafts on the device', () => {
         { altText: 'nothing to show' },
         'junk',
         { mediaKey: 'image-post/c.webp' },
-        { mediaKey: 'image-post/d.webp' },
-        { mediaKey: 'image-post/e.webp' },
       ],
     });
     expect(parsed).toMatchObject({ type: null, title: '', body: 'rêz', meme: true, sourceCredit: '', savedAt: 0 });
@@ -185,8 +197,14 @@ describe('drafts on the device', () => {
       { mediaKey: 'image-post/a.webp', localUri: null, altText: 'a', ownWork: false },
       { mediaKey: null, localUri: 'file:///b.jpg', altText: '', ownWork: true },
       { mediaKey: 'image-post/c.webp', localUri: null, altText: '', ownWork: true },
-      { mediaKey: 'image-post/d.webp', localUri: null, altText: '', ownWork: true },
     ]);
+  });
+
+  it('keeps no more pictures than anyone may post', () => {
+    const pictures = Array.from({ length: 34 }, (_, i) => ({ mediaKey: `image-post/${i}.webp` }));
+    const parsed = parsePostDraft({ version: POST_DRAFT_VERSION, body: '', pictures });
+    expect(parsed!.pictures).toHaveLength(SLIDESHOW_MAX_PICTURES_PLUS);
+    expect(parsed!.pictures[29]!.mediaKey).toBe('image-post/29.webp');
   });
 
   it('does not keep a meme mark with no picture left to carry it', () => {

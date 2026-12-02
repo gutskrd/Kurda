@@ -6,6 +6,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { EconomyService } from './service.js';
 import { activate } from '../test/activate.js';
+import { VAULT_LEDGER_REASON } from '../vault/service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -18,6 +19,7 @@ const D3 = dayISO(3);
 const D5 = dayISO(5);
 // outside the 7-day drift window, inside the 30-day supply series
 const D10 = dayISO(10);
+const D12 = dayISO(12);
 
 describe.skipIf(!DATABASE_URL)('economy monitoring (integration)', () => {
   const config = loadConfig({ DATABASE_URL, NODE_ENV: 'test', LOG_LEVEL: 'fatal' });
@@ -27,12 +29,24 @@ describe.skipIf(!DATABASE_URL)('economy monitoring (integration)', () => {
   const suffix = Date.now().toString(36);
   let userId = '';
 
+  /** A ledger row on a past day, for the rollup alone: no balance moves with it, so it goes past the balance check. */
   const ledger = async (day: string, amount: number, reason: string, currency = 'zer'): Promise<void> => {
-    await pool.query(
-      `INSERT INTO wallet_ledger (user_id, currency, amount, reason, created_at)
-       VALUES ($1, $5, $2, $3, ($4 || 'T12:00:00Z')::timestamptz)`,
-      [userId, amount, reason, day, currency],
-    );
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL kurda.ledger_admin = 'on'`);
+      await client.query(
+        `INSERT INTO wallet_ledger (user_id, currency, amount, reason, created_at)
+         VALUES ($1, $5, $2, $3, ($4 || 'T12:00:00Z')::timestamptz)`,
+        [userId, amount, reason, day, currency],
+      );
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
   };
 
   beforeAll(async () => {
@@ -70,7 +84,7 @@ describe.skipIf(!DATABASE_URL)('economy monitoring (integration)', () => {
   });
 
   afterAll(async () => {
-    await pool.query(`DELETE FROM economy_daily WHERE day IN ($1::date, $2::date, $3::date)`, [D3, D5, D10]);
+    await pool.query(`DELETE FROM economy_daily WHERE day IN ($1::date, $2::date, $3::date, $4::date)`, [D3, D5, D10, D12]);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -160,6 +174,16 @@ describe.skipIf(!DATABASE_URL)('economy monitoring (integration)', () => {
       [D10],
     );
     expect(row.rows[0]).toEqual({ faucet: '0', sink: '0', net: '0' });
+  });
+
+  it('counts what the gift vault pays as Zêr created', async () => {
+    await ledger(D12, 140, VAULT_LEDGER_REASON);
+    await economy.aggregateDay(new Date(`${D12}T12:00:00Z`));
+    const row = await pool.query<{ faucet: string; sink: string; net: string }>(
+      `SELECT faucet, sink, net FROM economy_daily WHERE day = $1::date AND currency = 'zer'`,
+      [D12],
+    );
+    expect(row.rows[0]).toEqual({ faucet: '140', sink: '0', net: '140' });
   });
 
   it('the dashboard endpoints are admin-only', async () => {

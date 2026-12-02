@@ -125,6 +125,14 @@ describe('the grid', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 's1' });
   });
 
+  it('draws a slideshow as its first picture with a small mark, and says how many pictures it has', async () => {
+    const images = Array.from({ length: 12 }, (_, i) => ({ url: `https://cdn.test/${i}.webp`, alt: null, width: 1, height: 1 }));
+    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [post('m1', { imageUrl: images[0]!.url, images })] }) });
+    const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 12 pictures' });
+    expect(tile.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
+    expect(tile.querySelector('svg')).not.toBeNull();
+  });
+
   it('draws a game as its cover with the result, unlinked', async () => {
     open(
       { own: true },

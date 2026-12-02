@@ -30,6 +30,25 @@ export function giftNoticeCount(data: Record<string, unknown> | null | undefined
   return Number.isInteger(n) && n > 1 ? n : 1;
 }
 
+/** Which Hevalo+ a gift notification is for, from `data.plus`; null for any other gift. */
+export function plusNoticeOf(data: Record<string, unknown> | null | undefined): 'month' | 'year' | null {
+  const plus = data?.plus;
+  return plus === 'month' || plus === 'year' ? plus : null;
+}
+
+/** "Rojda gave you a month of Hevalo+", or the same from someone the reader is not shown. */
+export function plusNoticeTitle(plus: 'month' | 'year', name: string | null, t: Translate): string {
+  if (name) return t(plus === 'year' ? 'notify.plusGift.year' : 'notify.plusGift.month', { name });
+  return t(plus === 'year' ? 'notify.plusGift.yearSomeone' : 'notify.plusGift.monthSomeone');
+}
+
+/** When a Hevalo+ gift's time starts, from `data.plusState`: now, after what covers them now, or once their plan stops. */
+function plusNoticeBody(data: Record<string, unknown>, t: Translate): string {
+  if (data.plusState === 'waiting') return t('notify.plusGift.waiting');
+  if (data.plusState === 'banked') return t('gift.plus.banked');
+  return t('notify.plusGift.running');
+}
+
 /** The chat a gift notification opens (`dm:<userId>` or `group:<groupId>` from `data.chat`), with `gift=<giftId>` to unwrap it. */
 export function giftChatPath(chat: string | null, giftId: string | null, name?: string): string | null {
   if (!chat) return null;
@@ -101,6 +120,9 @@ export function socialNotification(note: InboxNote, t: Translate, locale?: strin
     }
     case 'gift': {
       const to = giftChatPath(str(data.chat), str(data.giftId));
+      // Hevalo+ is no surprise: the notice says how long, from whom, and when it starts
+      const plus = plusNoticeOf(data);
+      if (plus) return { title: plusNoticeTitle(plus, str(data.fromName), t), body: plusNoticeBody(data, t), ...(to ? { to } : {}) };
       // Several of one gift are counted, and the item stays a surprise until it is unwrapped in the chat.
       const count = giftNoticeCount(data);
       const words =

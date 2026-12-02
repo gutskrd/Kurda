@@ -1,37 +1,27 @@
 /*
- * A post's pictures on the wall and its page, and the lightbox. The grid has a 2px seam and rounded outer corners, so
- * several pictures read as one block.
+ * A post's pictures on the wall and its page, and the lightbox. One picture keeps its own shape; several are a slideshow
+ * in one frame, the first one's shape, with the others fitted inside it.
  */
-.pp-grid {
-  display: grid;
-  gap: 2px;
+.pp-single,
+.pp-strip {
+  position: relative;
   width: 100%;
-  max-height: 560px;
   border-radius: var(--r-lg);
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--surface-2);
 }
-.pp-n2 {
-  grid-template-columns: 1fr 1fr;
-  aspect-ratio: 16 / 9;
+.pp-single {
+  max-height: 560px;
 }
-.pp-n3 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  aspect-ratio: 16 / 9;
-}
-.pp-n3 .pp-cell:first-child {
-  grid-row: span 2;
-}
-.pp-n4 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  aspect-ratio: 16 / 9;
+.pp-strip {
+  max-height: 640px;
 }
 .pp-cell {
   position: relative;
   display: block;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -44,6 +34,16 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  user-select: none;
+}
+/* In a slideshow every picture is whole, fitted inside the shared frame. */
+.pp-slide img {
+  object-fit: contain;
+}
+.pp-wait {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .pp-cell:focus-visible {
   outline: none;
@@ -62,21 +62,37 @@
   font-weight: 700;
   letter-spacing: 0.04em;
 }
+/* The author's own copy: a picture waiting for a person, or a gap where one was taken down. */
+.pp-held {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 12px;
+}
+.pp-gone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--ink-3);
+  font-size: var(--text);
+  text-align: center;
+  cursor: default;
+}
+.pp-gone-large {
+  min-width: min(420px, 80vw);
+  min-height: 240px;
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-2);
+}
 
 .post-pictures {
   margin: 18px 0 6px;
 }
 
-/* ---- One at a time, on the wall (PostPictures `Strip`) --------------------- */
-.pp-strip {
-  position: relative;
-  width: 100%;
-  max-height: 640px;
-  border-radius: var(--r-lg);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
+/* ---- Several, one at a time (PostPictures `Slideshow`) -------------------- */
 .pp-track {
   display: flex;
   width: 100%;
@@ -118,6 +134,7 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  align-items: center;
   gap: 5px;
   padding: 4px 6px;
   border-radius: var(--r-pill);
@@ -130,9 +147,19 @@
   border-radius: 50%;
   background: #fff;
   opacity: 0.45;
+  transition:
+    opacity var(--dur-fast, 0.12s) ease,
+    transform var(--dur-fast, 0.12s) ease;
 }
 .pp-dot.is-on {
   opacity: 1;
+}
+/* A long slideshow's window of dots: smaller toward an end with more beyond it. */
+.pp-dot.is-near {
+  transform: scale(0.75);
+}
+.pp-dot.is-far {
+  transform: scale(0.5);
 }
 /* For a mouse, a round button at each side, shown on hover or focus. */
 .pp-step {
@@ -154,7 +181,7 @@
   transition: opacity var(--dur, 0.15s) ease;
 }
 .pp-strip:hover .pp-step,
-.pp-step:focus-visible {
+.pp-strip:focus-within .pp-step {
   opacity: 1;
 }
 .pp-step-prev {
@@ -201,12 +228,20 @@
   max-height: 100%;
   margin: 0;
 }
+.pp-figure {
+  touch-action: pan-y pinch-zoom;
+}
 .pp-figure img {
   display: block;
   max-width: 100%;
   max-height: calc(100dvh - 160px);
   object-fit: contain;
   border-radius: var(--r-sm);
+  user-select: none;
+  transition: transform var(--dur-fast, 0.12s) var(--ease-out, ease-out);
+}
+.pp-figure img.is-dragged {
+  transition: none;
 }
 .pp-caption {
   display: flex;
@@ -239,8 +274,12 @@
   cursor: pointer;
 }
 .pp-close:hover,
-.pp-nav:hover {
+.pp-nav:hover:not([aria-disabled='true']) {
   background: rgba(40, 44, 54, 0.9);
+}
+.pp-nav[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
 }
 .pp-close:focus-visible,
 .pp-nav:focus-visible {
@@ -321,5 +360,10 @@
 @media (prefers-reduced-motion: reduce) {
   .pp-lightbox {
     animation: none;
+  }
+  .pp-dot,
+  .pp-step,
+  .pp-figure img {
+    transition: none;
   }
 }

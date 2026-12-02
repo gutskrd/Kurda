@@ -127,6 +127,22 @@ describe.skipIf(!DATABASE_URL)('payment fraud (integration)', () => {
     expect((await fraud.pendingReviews()).find((r) => r.userId === fam)).toBeUndefined();
   });
 
+  it('never lets someone clear or confirm the review of their own account', async () => {
+    const [a] = [ids[1]!];
+    await redeem(a, 'apple', receipt('self'), product);
+    await pool.query(`UPDATE iap_receipts SET status = 'held' WHERE transaction_id = $1`, [`ftxn_self_${suffix}`]);
+    const receiptId = (await pool.query<{ id: string }>(`SELECT id FROM iap_receipts WHERE transaction_id = $1`, [`ftxn_self_${suffix}`])).rows[0]!.id;
+    await pool.query(`INSERT INTO fraud_reviews (user_id, receipt_id, flags, evidence) VALUES ($1, $2, '["VELOCITY"]', '{}')`, [a, receiptId]);
+    const review = (await fraud.pendingReviews()).find((r) => r.userId === a && r.receiptId === receiptId)!;
+    const before = (await wallet.balances(a)).zer;
+
+    await expect(fraud.resolve(review.id, 'clear', a)).rejects.toMatchObject({ code: 'OWN_REVIEW' });
+    await expect(fraud.resolve(review.id, 'confirm', a)).rejects.toMatchObject({ code: 'OWN_REVIEW' });
+    expect((await wallet.balances(a)).zer).toBe(before);
+    // someone else decides it
+    expect(await fraud.resolve(review.id, 'confirm', ids[0]!)).toMatchObject({ status: 'confirmed' });
+  });
+
   it('confirm keeps the hold in place', async () => {
     const b = ids[2]!;
     const review = (await fraud.pendingReviews()).find((r) => r.userId === b)!;

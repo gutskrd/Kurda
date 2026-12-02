@@ -14,7 +14,6 @@ const POST_COPY: Record<string, TranslationKey> = {
   EMPTY_POST: 'composer.error.empty',
   TITLE_REQUIRED: 'composer.error.titleRequired',
   TOO_LONG: 'composer.error.tooLong',
-  TOO_MANY_PICTURES: 'composer.error.tooManyPictures',
   MEME_NEEDS_PICTURE: 'composer.error.memeNeedsPicture',
   INVALID_MEDIA: 'composer.error.pictureUnusable',
   MEDIA_IN_USE: 'composer.error.pictureInUse',
@@ -24,7 +23,9 @@ const POST_COPY: Record<string, TranslationKey> = {
   SUSPENDED: 'composer.error.paused',
 };
 
-export function describePostError(error: ApiError, t: Translate): string {
+/** `maxPictures` is the writer's own limit, which a refused slideshow is told. */
+export function describePostError(error: ApiError, t: Translate, maxPictures?: number): string {
+  if (error.code === 'TOO_MANY_PICTURES' && maxPictures) return t('composer.error.tooManyPictures', { max: maxPictures });
   const key = error.code ? POST_COPY[error.code] : undefined;
   return key ? t(key) : describeError(error, t);
 }

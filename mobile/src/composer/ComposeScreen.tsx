@@ -1,29 +1,42 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   Image,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type AccessibilityActionEvent,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ToggleRow } from '../theme/Toggle';
 import * as ImagePicker from 'expo-image-picker';
 import {
+  PICTURE_CHECKS_PATH,
   POST_ALT_MAX,
+  SLIDESHOW_MAX_PICTURES_PLUS,
   canPost,
+  checksLeftOf,
   derivePostType,
   isEmptyDraft,
+  limitConcurrency,
+  slideshowMaxPictures,
   toCreatePostRequest,
+  type PictureCheckAllowance,
   type WrittenPostType,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { useCanBuy } from '../checkout/CheckoutProvider';
+import { isKnownAdult, isPlusMember } from '../gifts/nudges';
+import type { RootNavigation } from '../navigation/rootStack';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ClayButton, GradientBackground } from '../theme/glass';
@@ -56,10 +69,12 @@ import { postSaved } from './postSaved';
 import {
   FIELD_MAX,
   counterFor,
+  editablePictures,
   emptyComposer,
   fromPost,
   fromStoredDraft,
   hasChanges,
+  movePicture,
   pictureId,
   roomForPictures,
   toStoredDraft,
@@ -71,6 +86,9 @@ import {
 import { uploadPicture } from './upload';
 import { haptic } from '../feedback/haptics';
 import { PictureRefusal } from '../pictures/PictureReview';
+
+/** Pictures uploading at once; the rest of a slideshow waits its turn. */
+const UPLOADS_AT_ONCE = 3;
 
 /** A picture somebody picked, before it is kept and uploaded. */
 export interface PickedPicture {
@@ -107,11 +125,16 @@ async function pickFromLibrary(room: number): Promise<PickedPicture[]> {
 }
 
 /**
- * Writing a post: one box for words and up to four pictures, which upload while you write; a title, the kind of post
- * and a source are there when wanted, and Cancel and Post sit at the top, clear of the keyboard. It opens for a new
- * post (its draft kept on this phone, drafts.ts), for editing your own post (`postId`), or to finish a draft an older
- * app saved on the server. `@kurda/shared` post-composer, which the API runs too, decides what may be posted, so Post
- * is enabled exactly when the server would accept it.
+ * Writing a post: one box for words and a slideshow of pictures (ten, or thirty with Hevalo+), which upload while you
+ * write; a title, the kind of post and a source are there when wanted, and Cancel and Post sit at the top, clear of the
+ * keyboard. It opens for a new post (its draft kept on this phone, drafts.ts), for editing your own post (`postId`), or
+ * to finish a draft an older app saved on the server. `@kurda/shared` post-composer, which the API runs too, decides
+ * what may be posted, so Post is enabled exactly when the server would accept it.
+ *
+ * Pictures chosen together set aside the day's checks they need first, all or none, so the daily limit never leaves a
+ * slideshow half uploaded; they then upload a few at a time. A picture is moved by holding it and dragging, by a screen
+ * reader's actions, or from its details. At everyone's limit, a known adult the checkout lets buy is told Hevalo+
+ * members can add more.
  */
 export function ComposeScreen({
   postId,
@@ -134,6 +157,8 @@ export function ComposeScreen({
   store?: DeviceStore;
 }): React.JSX.Element {
   const { client, user } = useAuth();
+  const navigation = useNavigation<RootNavigation>();
+  const canBuyPlus = useCanBuy('plus');
   // A held account is told before writing anything, rather than when Post is refused.
   const held = useAccountHeld();
   // A supervised teen whose parent turned posting off is told the same way.
@@ -161,6 +186,12 @@ export function ComposeScreen({
   const [serverDrafts, setServerDrafts] = useState<ComposerPost[]>([]);
   const [draftsOpen, setDraftsOpen] = useState(false);
 
+  // Hevalo+ now gives the bigger slideshow; a post made with it keeps its pictures if membership has ended since.
+  const member = isPlusMember(user);
+  const maxPictures = Math.max(slideshowMaxPictures(member), original ? editablePictures(original).length : 0);
+  const maxRef = useRef(maxPictures);
+  maxRef.current = maxPictures;
+
   const bodyRef = useRef<TextInput>(null);
   const titleRef = useRef<TextInput>(null);
   const sourceRef = useRef<TextInput>(null);
@@ -179,17 +210,20 @@ export function ComposeScreen({
     setState((s) => ({ ...s, pictures: s.pictures.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
   }, []);
 
+  const queue = useMemo(() => limitConcurrency(UPLOADS_AT_ONCE), []);
   const startUpload = useCallback(
     async (picture: Pick<ComposerPicture, 'id' | 'localUri' | 'ownWork'>) => {
       if (!picture.localUri) return;
       patchPicture(picture.id, { status: 'uploading', progress: 0, error: null, mediaKey: null, review: undefined, rejection: null });
-      const res = await upload(
-        client,
-        { uri: picture.localUri, contentType: typeOf(picture.localUri), ownWork: picture.ownWork },
-        t,
-        (progress) => patchPicture(picture.id, { progress }),
-        undefined,
-        locale,
+      const res = await queue(() =>
+        upload(
+          client,
+          { uri: picture.localUri!, contentType: typeOf(picture.localUri!), ownWork: picture.ownWork },
+          t,
+          (progress) => patchPicture(picture.id, { progress }),
+          undefined,
+          locale,
+        ),
       );
       if (res.ok) {
         patchPicture(picture.id, {
@@ -203,15 +237,26 @@ export function ComposeScreen({
         });
       } else patchPicture(picture.id, { status: 'failed', error: res.error, rejection: res.rejection ?? null });
     },
-    [client, t, locale, upload, patchPicture],
+    [client, t, locale, upload, patchPicture, queue],
   );
 
   const addPictures = useCallback(async () => {
-    const room = roomForPictures(state);
-    if (room === 0) return;
+    const room = roomForPictures(state, maxPictures);
+    if (room === 0) {
+      setNotice(t('composer.error.tooManyPictures', { max: maxPictures }));
+      return;
+    }
     setNotice(null);
-    const picked = await pick(room);
-    for (const p of picked.slice(0, room)) {
+    const picked = (await pick(room)).slice(0, room);
+    if (picked.length === 0) return;
+    // The day's checks for all of them, or none are added: a slideshow is never left half uploaded by the limit.
+    const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: picked.length });
+    const left = checks.ok ? null : checksLeftOf(checks.error.details);
+    if (!checks.ok && checks.error.status === 429 && left !== null) {
+      if (alive.current) setNotice(left > 0 ? t('composer.checksLeft', { count: left }) : t('composer.checksNone'));
+      return;
+    }
+    for (const p of picked) {
       const localUri = await keepPicture(p.uri);
       const picture: ComposerPicture = {
         id: pictureId(),
@@ -225,13 +270,74 @@ export function ComposeScreen({
         existing: false,
       };
       setState((s) =>
-        s.pictures.length >= 4
+        s.pictures.length >= maxRef.current
           ? s
           : { draft: asMeme ? { ...s.draft, meme: true } : s.draft, pictures: [...s.pictures, picture] },
       );
       void startUpload(picture);
     }
-  }, [pick, startUpload, state, t, asMeme]);
+  }, [pick, startUpload, state, t, asMeme, client, maxPictures]);
+
+  /** Moves a picture, and tells a screen reader where it went. */
+  const placePicture = useCallback(
+    (from: number, to: number) => {
+      setState((s) => movePicture(s, from, to));
+      AccessibilityInfo.announceForAccessibility?.(t('composer.movedTo', { n: to + 1, total: state.pictures.length }));
+    },
+    [t, state.pictures.length],
+  );
+
+  // Holding a picture picks it up; dragging it over another moves it there, with a tick as it lands in each place.
+  const [dragging, setDragging] = useState<string | null>(null);
+  const drag = useRef<{ id: string | null; granted: boolean; origin: { x: number; y: number } }>({ id: null, granted: false, origin: { x: 0, y: 0 } });
+  const grid = useRef<View>(null);
+  const frames = useRef(new Map<string, { x: number; y: number; width: number; height: number }>());
+  const latest = useRef(state.pictures);
+  latest.current = state.pictures;
+  const endDrag = useCallback(() => {
+    const id = drag.current.id;
+    drag.current = { ...drag.current, id: null, granted: false };
+    setDragging(null);
+    const at = latest.current.findIndex((p) => p.id === id);
+    if (id && at >= 0) AccessibilityInfo.announceForAccessibility?.(t('composer.movedTo', { n: at + 1, total: latest.current.length }));
+  }, [t]);
+  const pickUp = (id: string) => {
+    drag.current = { ...drag.current, id, granted: false };
+    setDragging(id);
+    haptic('select');
+    grid.current?.measureInWindow?.((x, y) => {
+      drag.current.origin = { x, y };
+    });
+  };
+  const dragResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: () => drag.current.id !== null,
+        onPanResponderGrant: () => {
+          drag.current.granted = true;
+        },
+        onPanResponderMove: (e) => {
+          const id = drag.current.id;
+          if (!id) return;
+          const x = e.nativeEvent.pageX - drag.current.origin.x;
+          const y = e.nativeEvent.pageY - drag.current.origin.y;
+          const over = latest.current.findIndex((p) => {
+            const f = frames.current.get(p.id);
+            return f && x >= f.x && x <= f.x + f.width && y >= f.y && y <= f.y + f.height;
+          });
+          const at = latest.current.findIndex((p) => p.id === id);
+          if (over >= 0 && at >= 0 && over !== at) {
+            setState((s) => movePicture(s, at, over));
+            haptic('select');
+          }
+        },
+        onPanResponderRelease: endDrag,
+        onPanResponderTerminate: endDrag,
+        // a picture being dragged keeps the finger rather than giving it to the page
+        onPanResponderTerminationRequest: () => false,
+      }),
+    [endDrag],
+  );
 
   const removePicture = useCallback(
     (id: string) => {
@@ -339,7 +445,7 @@ export function ComposeScreen({
   // What can be posted.
 
   const draft = withPictures(state);
-  const check = canPost(draft);
+  const check = canPost(draft, { maxPictures });
   const uploading = state.pictures.some((p) => p.status === 'uploading');
   const failedPicture = state.pictures.some((p) => p.status === 'failed');
   const patch = original ? toUpdateRequest(original, state) : null;
@@ -408,7 +514,7 @@ export function ComposeScreen({
       // It did not go out and the post is still here to send: felt as an error.
       haptic('error');
       if (accountLimitOf(res.error)) setRefusal(res.error);
-      else setError(describePostError(res.error, t));
+      else setError(describePostError(res.error, t, maxPictures));
       return;
     }
     // Posted or saved: a light knock as the composer closes, as a comment or a message gets.
@@ -490,7 +596,7 @@ export function ComposeScreen({
             {held ? <HeldNotice /> : <ParentalNote />}
           </View>
         ) : (
-          <ScrollView contentContainerStyle={[styles.body, styles.column]} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={[styles.body, styles.column]} keyboardShouldPersistTaps="handled" scrollEnabled={dragging === null}>
             {mode === 'new' && serverDrafts.length > 0 && !hasContent ? (
               <PressableScale
                 onPress={() => setDraftsOpen(true)}
@@ -546,18 +652,61 @@ export function ComposeScreen({
             </View>
 
             {state.pictures.length > 0 ? (
-              <View style={styles.pictures}>
+              <View style={[styles.picturesHead, { flexDirection: dir.row }]}>
+                <Text
+                  style={[styles.pictureCount, { color: colors.textPrimary }]}
+                  accessibilityLabel={t('composer.pictureCountLabel', { count: state.pictures.length, max: maxPictures })}
+                  testID="composer-picture-count"
+                >
+                  {t('composer.pictureCount', { count: state.pictures.length, max: maxPictures })}
+                </Text>
+                {state.pictures.length > 1 ? (
+                  <Text style={[styles.hint, styles.picturesHint, { color: colors.textSecondary, textAlign: dir.rtl ? 'left' : 'right' }]}>
+                    {t('composer.reorderHint')}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            {state.pictures.length > 0 ? (
+              <View ref={grid} style={[styles.pictures, { flexDirection: dir.row }]} {...dragResponder.panHandlers}>
                 {state.pictures.map((p, i) => (
-                  <PictureTile
+                  <View
                     key={p.id}
-                    picture={p}
-                    index={i}
-                    total={state.pictures.length}
-                    onRemove={() => removePicture(p.id)}
-                    onDescribe={() => setAltFor(p.id)}
-                    onRetry={() => void startUpload(p)}
-                  />
+                    style={[styles.tileSlot, state.pictures.length === 1 ? styles.tileSlotWide : state.pictures.length > 2 ? styles.tileSlotThird : null]}
+                    onLayout={(e) => frames.current.set(p.id, e.nativeEvent.layout)}
+                  >
+                    <PictureTile
+                      picture={p}
+                      index={i}
+                      total={state.pictures.length}
+                      lifted={dragging === p.id}
+                      onRemove={() => removePicture(p.id)}
+                      onDescribe={() => setAltFor(p.id)}
+                      onRetry={() => void startUpload(p)}
+                      onPickUp={state.pictures.length > 1 ? () => pickUp(p.id) : undefined}
+                      onLetGo={() => {
+                        // held and let go without dragging: put down where it was
+                        if (drag.current.id && !drag.current.granted) endDrag();
+                      }}
+                      onMove={(to) => placePicture(i, to)}
+                    />
+                  </View>
                 ))}
+              </View>
+            ) : null}
+            {state.pictures.length >= maxPictures && !member && isKnownAdult(user) && canBuyPlus ? (
+              // A calm word at the limit, only to a known adult whom the checkout lets buy.
+              <View style={[styles.plusLine, { flexDirection: dir.row }]} testID="composer-plus-more">
+                <Text style={[styles.hint, styles.plusText, dir.text, { color: colors.textSecondary }]}>
+                  {t('composer.plusMore', { max: SLIDESHOW_MAX_PICTURES_PLUS })}
+                </Text>
+                <Pressable
+                  onPress={() => navigation.navigate('Plus')}
+                  accessibilityRole="link"
+                  style={({ pressed }) => [styles.plusLink, pressed && heldDim]}
+                >
+                  <Text style={[styles.plusLinkText, { color: colors.primary }]}>{t('composer.plusMoreLink')}</Text>
+                </Pressable>
               </View>
             ) : null}
             {/* Why a picture was refused, under them all, with the way to ask a person; removing it posts the rest. */}
@@ -633,17 +782,12 @@ export function ComposeScreen({
               <Tool
                 icon="image"
                 label={t('composer.addPicture')}
-                disabled={roomForPictures(state) === 0}
+                disabled={roomForPictures(state, maxPictures) === 0}
                 onPress={() => void addPictures()}
               />
               <Tool icon="text-t" label={t('composer.addTitle')} on={showTitle} onPress={toggleTitle} />
               <Tool icon="quotes" label={t('composer.addSource')} on={showSource} onPress={toggleSource} />
               <View style={styles.flex} />
-              {state.pictures.length > 0 ? (
-                <Text style={[styles.count, { color: colors.textSecondary }]}>
-                  {t('composer.pictureCount', { count: state.pictures.length, max: 4 })}
-                </Text>
-              ) : null}
               {bodyCounter.show ? <Counter counter={bodyCounter} /> : null}
             </View>
           </View>
@@ -676,6 +820,9 @@ export function ComposeScreen({
       {altPicture ? (
         <AltSheet
           picture={altPicture}
+          index={state.pictures.indexOf(altPicture)}
+          total={state.pictures.length}
+          onMove={(to) => placePicture(state.pictures.indexOf(altPicture), to)}
           onChange={(patchPic) => {
             patchPicture(altPicture.id, patchPic);
             // "I made this" decides the signature, which is added at upload, so a new choice means a new upload.
@@ -811,16 +958,26 @@ function PictureTile({
   picture,
   index,
   total,
+  lifted,
   onRemove,
   onDescribe,
   onRetry,
+  onPickUp,
+  onLetGo,
+  onMove,
 }: {
   picture: ComposerPicture;
   index: number;
   total: number;
+  /** Held and being dragged to a new place. */
+  lifted: boolean;
   onRemove: () => void;
   onDescribe: () => void;
   onRetry: () => void;
+  /** Held long enough to be dragged; left out while it is the only picture. */
+  onPickUp?: () => void;
+  onLetGo: () => void;
+  onMove: (to: number) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -836,18 +993,32 @@ function PictureTile({
         : held
           ? t('picture.held.upload')
           : null;
+  // A screen reader moves a picture with its actions, as a finger does by holding and dragging it.
+  const actions = total > 1 ? [
+    ...(index > 0 ? [{ name: 'moveEarlier', label: t('composer.moveEarlier', { n: index + 1 }) }] : []),
+    ...(index < total - 1 ? [{ name: 'moveLater', label: t('composer.moveLater', { n: index + 1 }) }] : []),
+  ] : undefined;
+  const onAction = (e: AccessibilityActionEvent) => {
+    if (e.nativeEvent.actionName === 'moveEarlier') onMove(index - 1);
+    if (e.nativeEvent.actionName === 'moveLater') onMove(index + 1);
+  };
   return (
-    <View style={[styles.tile, total === 1 && styles.tileWide, { backgroundColor: colors.controlTrack }]}>
+    <View style={[styles.tile, total === 1 && styles.tileWide, lifted && styles.tileLifted, { backgroundColor: colors.controlTrack }]}>
       {picture.localUri ? (
-        <Image
-          source={{ uri: picture.localUri }}
+        <Pressable
+          onLongPress={onPickUp}
+          delayLongPress={250}
+          onPressOut={onLetGo}
+          disabled={!onPickUp}
           style={styles.tileImage}
-          resizeMode="cover"
           accessible
           accessibilityRole="image"
           accessibilityLabel={`${t('composer.picture.label', n)}${status ? ` — ${status}` : ''}`}
-          accessibilityIgnoresInvertColors
-        />
+          accessibilityActions={actions}
+          onAccessibilityAction={onAction}
+        >
+          <Image source={{ uri: picture.localUri }} style={styles.tileImage} resizeMode="cover" accessibilityIgnoresInvertColors />
+        </Pressable>
       ) : null}
       {picture.status === 'uploading' ? (
         <View style={[styles.tileShade, { backgroundColor: colors.scrim }]} pointerEvents="none">
@@ -909,15 +1080,22 @@ function PictureTile({
 /** Describe a picture for someone who cannot see it, and say whose it is. */
 function AltSheet({
   picture,
+  index,
+  total,
+  onMove,
   onChange,
   onClose,
 }: {
   picture: ComposerPicture;
+  index: number;
+  total: number;
+  onMove: (to: number) => void;
   onChange: (patch: Partial<ComposerPicture>) => void;
   onClose: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const dir = useDirection();
   const counter = counterFor(picture.altText, POST_ALT_MAX);
   return (
     <BottomSheet visible onClose={onClose} title={t('composer.alt.title')} contentStyle={styles.altScroller}>
@@ -946,6 +1124,12 @@ function AltSheet({
             value={picture.ownWork}
             onValueChange={(ownWork) => onChange({ ownWork })}
           />
+        ) : null}
+        {total > 1 ? (
+          <View style={[styles.moveRow, { flexDirection: dir.row }]}>
+            <ClayButton label={t('composer.moveEarlier', { n: index + 1 })} variant="outline" disabled={index === 0} onPress={() => onMove(index - 1)} style={styles.moveButton} />
+            <ClayButton label={t('composer.moveLater', { n: index + 1 })} variant="outline" disabled={index === total - 1} onPress={() => onMove(index + 1)} style={styles.moveButton} />
+          </View>
         ) : null}
         <ClayButton label={t('common.done')} tone="primary" onPress={onClose} />
       </SheetScrollView>
@@ -1001,9 +1185,24 @@ const styles = StyleSheet.create({
   // With pictures under it the box no longer needs room to invite writing; it still grows as you type.
   bodyInputShort: { minHeight: 72 },
   fieldNote: { fontSize: typography.sizes.text },
+  picturesHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm, marginBottom: -spacing.xs },
+  pictureCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
+  picturesHint: { flex: 1 },
   pictures: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  tile: { width: '48.5%', aspectRatio: 1, borderRadius: radii.md, overflow: 'hidden' },
+  // Two to a row, three from three pictures on, one picture across the whole width.
+  tileSlot: { width: '48.5%' },
+  tileSlotThird: { width: '31.5%' },
+  tileSlotWide: { width: '100%' },
+  tile: { width: '100%', aspectRatio: 1, borderRadius: radii.md, overflow: 'hidden' },
   tileWide: { width: '100%', aspectRatio: 4 / 3 },
+  // Picked up to be moved: a little larger, a little lifted.
+  tileLifted: { transform: [{ scale: 1.06 }], opacity: 0.92 },
+  plusLine: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs },
+  plusText: { flexShrink: 1 },
+  plusLink: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  plusLinkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  moveRow: { gap: spacing.sm },
+  moveButton: { flex: 1 },
   tileImage: { width: '100%', height: '100%' },
   // The picture dims while it uploads, with the bar across its middle, clear of the corner buttons.
   tileShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing.lg },

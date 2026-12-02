@@ -7,6 +7,8 @@ import {
   postProblems,
   titleRequiredFor,
   type PostContent,
+  type PostLimits,
+  type PostPictureState,
   type PostProblem,
   type WrittenPostType,
 } from '@kurda/shared';
@@ -14,7 +16,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { AppError } from '../plugins/errors.js';
 import { lockPersonFor } from '../limits/limits.js';
 import { assertPostsToday } from '../limits/posts.js';
-import { claimPostPictures, releasePostPictures, type PictureClaimFailure } from '../media/postMedia.js';
+import { claimPostPictures, pictureStateSql, postPictureLimit, releasePostPictures, type PictureClaimFailure } from '../media/postMedia.js';
 import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
 import { attachPostContext } from '../moderation/pictures-service.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
@@ -26,7 +28,7 @@ export { loadAuthors, unknownAuthor, type Author };
 
 /**
  * What a written post is. A çîrok and a helbest are titled works, found by name; a gotin is a saying of a line or two
- * with no title. Any can carry up to four pictures.
+ * with no title. Any can carry pictures, a slideshow when there are several (`slideshowMaxPictures`).
  */
 export type PostType = WrittenPostType;
 
@@ -57,6 +59,8 @@ export interface PostMedia {
   /** The stored size in pixels; null when unrecorded. */
   width: number | null;
   height: number | null;
+  /** Shown to others, waiting for a person, or taken down; only clear ones reach anyone but the author. */
+  state: PostPictureState;
 }
 
 export interface CreateInput {
@@ -104,7 +108,7 @@ export interface LibraryPost {
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
-  /** up to four, in order */
+  /** in order, each with where it stands; readers are given only the clear ones (`shownPictures`) */
   media: PostMedia[];
   /** marked for the Memes filter; only ever true with pictures */
   meme: boolean;
@@ -145,9 +149,28 @@ interface Row {
   is_meme: boolean; source_credit: string | null;
 }
 
-/** The shape check for a new post, before anything else is looked at. */
-export function createProblem(input: CreateInput): PostProblem | null {
-  return postProblems(contentOf(input))[0] ?? null;
+/** The shape check for a new post, before anything else is looked at, with the author's own picture limit. */
+export function createProblem(input: CreateInput, limits: PostLimits = {}): PostProblem | null {
+  return postProblems(contentOf(input), limits)[0] ?? null;
+}
+
+/** The pictures of a post anyone but its author is shown: the clear ones, in order. */
+export function shownPictures(media: readonly PostMedia[]): PostMedia[] {
+  return media.filter((m) => m.state === 'clear');
+}
+
+/** A post's pictures that moderation has not taken down: what its author edits, and what counts toward the limit. */
+function livePictures(media: readonly PostMedia[]): PostMedia[] {
+  return media.filter((m) => m.state !== 'removed');
+}
+
+/**
+ * How many pictures an edit may leave on a post: its author's limit now, or as many as it already has, so a post made
+ * with Hevalo+ keeps its slideshow when membership ends.
+ */
+export async function editPictureLimit(executor: Pick<pg.Pool, 'query'>, current: LibraryPost, patch: UpdateInput): Promise<number> {
+  const kept = livePictures(current.media).length;
+  return Math.max(kept, await postPictureLimit(executor, current.authorId, patch.media?.length ?? kept));
 }
 
 /** Every word a post shows as one block, for the spam check and screening: title, text, alt texts and credit, empty ones left out. */
@@ -180,7 +203,7 @@ export function changedWords(current: LibraryPost, patch: UpdateInput): string {
 }
 
 /**
- * Library writing and browsing. A post is words, up to four of its author's own pictures, or both, with optional
+ * Library writing and browsing. A post is words, a slideshow of its author's own pictures, or both, with optional
  * audio. Text is stripped of control characters on input (newlines kept for poems) and escaped by the apps. Removal
  * is soft and kept for moderation, pictures included. A minor's posts are read only by them and their friends
  * (users/age.ts `writtenForSql`), decided at read time so it ends at 18, and nothing is read across a block in either
@@ -190,7 +213,7 @@ export class LibraryService {
   constructor(private readonly pool: pg.Pool) {}
 
   async create(authorId: string, authorRole: AuthorRole, input: CreateInput): Promise<CreateResult> {
-    const problem = createProblem(input);
+    const problem = createProblem(input, { maxPictures: await postPictureLimit(this.pool, authorId, input.media?.length ?? 0) });
     if (problem) return { ok: false, reason: 'invalid', problem };
     const content = contentOf(input);
     const type = derivePostType(content);
@@ -318,11 +341,11 @@ export class LibraryService {
       // Nothing asked for, so nothing changes, not even the edit time.
       if (Object.values(patch).every((v) => v === undefined)) return { ok: true as const, post: current };
       const { content: next, media: nextMedia } = mergeEdit(current, patch);
-      const [problem] = postProblems(next);
+      const [problem] = postProblems(next, { maxPictures: await editPictureLimit(client, current, patch) });
       if (problem) return { ok: false as const, reason: 'invalid' as const, problem };
 
       if (patch.media) {
-        const nowKeys = current.media.map((m) => m.mediaKey);
+        const nowKeys = livePictures(current.media).map((m) => m.mediaKey);
         const nextKeys = nextMedia.map((m) => m.mediaKey);
         const twice = nextKeys.find((k, i) => nextKeys.indexOf(k) !== i);
         if (twice) return { ok: false as const, reason: 'invalid' as const, problem: { code: 'MEDIA_IN_USE' as const, mediaKey: twice } };
@@ -340,8 +363,19 @@ export class LibraryService {
         // one away before the case is opened.
         const dropped = nowKeys.filter((k) => !nextKeys.includes(k));
         if (dropped.length > 0 && !(await underReport(client, id))) await releasePostPictures(client, dropped);
+        // A picture moderation took down stays on the post, out of sight, for the appeal and the record; an edit cannot
+        // let it go to the orphan sweep.
+        const removed = current.media.filter((m) => m.state === 'removed' && !nextKeys.includes(m.mediaKey));
         await client.query(`DELETE FROM library_post_media WHERE post_id = $1`, [id]);
-        await writeMedia(client, id, nextMedia);
+        await writeMedia(client, id, [...nextMedia, ...removed]);
+        // Taking off the pictures it waited for lets a held post go up with the rest.
+        await client.query(
+          `UPDATE library_posts p SET status = 'published', published_at = COALESCE(p.published_at, now())
+            WHERE p.id = $1 AND p.status = 'held'
+              AND NOT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+                               WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held')`,
+          [id],
+        );
       }
 
       const res = await client.query<Row>(
@@ -365,8 +399,8 @@ export class LibraryService {
       // publishing waits for a person while any of its pictures does
       const res = await client.query<Row>(
         `WITH waiting AS (
-           SELECT EXISTS (SELECT 1 FROM library_post_media pm JOIN media_uploads m ON m.key = pm.media_key
-                           WHERE pm.post_id = $1 AND m.scan_status <> 'cleared') AS yes
+           SELECT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+                           WHERE pm.post_id = $1 AND ${pictureStateSql('m')} = 'held') AS yes
          )
          UPDATE library_posts
             SET status = CASE WHEN $2 = 'published' AND (SELECT yes FROM waiting) THEN 'held' ELSE $2 END, updated_at = now(),
@@ -386,19 +420,20 @@ export class LibraryService {
     return rows.map((r) => toPost(r, media));
   }
 
-  /** The pictures of these posts, by post, in order. */
+  /** The pictures of these posts, by post, in order, each with where it stands. */
   private async mediaFor(executor: Pick<pg.Pool, 'query'>, postIds: string[]): Promise<Map<string, PostMedia[]>> {
     const res = await executor.query<{
-      post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null;
+      post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null; state: PostPictureState;
     }>(
-      `SELECT post_id, media_key, alt_text, width, height FROM library_post_media
-        WHERE post_id = ANY($1::uuid[]) ORDER BY post_id, position`,
+      `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height, ${pictureStateSql('m')} AS state
+         FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
+        WHERE pm.post_id = ANY($1::uuid[]) ORDER BY pm.post_id, pm.position`,
       [postIds],
     );
     const byPost = new Map<string, PostMedia[]>();
     for (const r of res.rows) {
       const list = byPost.get(r.post_id) ?? [];
-      list.push({ mediaKey: r.media_key, altText: r.alt_text, width: r.width, height: r.height });
+      list.push({ mediaKey: r.media_key, altText: r.alt_text, width: r.width, height: r.height, state: r.state });
       byPost.set(r.post_id, list);
     }
     return byPost;
@@ -456,7 +491,7 @@ function mergeEdit(
 ): { content: PostContent; media: Array<{ mediaKey: string; altText: string | null }> } {
   const media = patch.media
     ? patch.media.map((m) => ({ mediaKey: m.mediaKey, altText: cleanPostText(m.altText) || null }))
-    : current.media;
+    : livePictures(current.media);
   return {
     media,
     content: {
@@ -471,9 +506,9 @@ function mergeEdit(
   };
 }
 
-/** The shape check for an edit: the post it would leave, checked as a new one is. */
-export function editProblem(current: LibraryPost, patch: UpdateInput): PostProblem | null {
-  return postProblems(mergeEdit(current, patch).content)[0] ?? null;
+/** The shape check for an edit: the post it would leave, checked as a new one is, within `editPictureLimit`. */
+export function editProblem(current: LibraryPost, patch: UpdateInput, limits: PostLimits = {}): PostProblem | null {
+  return postProblems(mergeEdit(current, patch).content, limits)[0] ?? null;
 }
 
 /** The pictures an edit puts on a post that were not on it. */

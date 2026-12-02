@@ -287,6 +287,10 @@ describe('cosmeticAssetUrl (shop/inventory browsing)', () => {
     expect(cosmeticAssetUrl('icon', UPLOADED_ICON, url)).toBe(`https://cdn.test/${UPLOADED_ICON}`);
     expect(cosmeticAssetUrl('icon', UPLOADED_ICON, () => null)).toBeNull();
   });
+  it('serves Hevalo+ given as a gift from its drawn picture, as any gift', () => {
+    expect(cosmeticAssetUrl('plus_gift', 'gifts/made-35-plus-month.png', url, 'plus-gift-month')).toBe('/cosmetics/gifts/made-35-plus-month.png');
+    expect(cosmeticAssetUrl('plus_gift', '../secrets.png', url, 'plus-gift-month')).toBeNull();
+  });
   it('is null for non-cosmetic categories or a missing key', () => {
     expect(cosmeticAssetUrl('powerup', 'x', url)).toBeNull();
     expect(cosmeticAssetUrl('background', null, url)).toBeNull();

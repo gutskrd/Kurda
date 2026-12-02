@@ -36,7 +36,7 @@ import { useGiftEvents, useOpenChat } from '../gifts/events';
 import { GiftPickerSheet, skippedText, type GiftFriend } from '../gifts/GiftPickerSheet';
 import { canGiveGifts } from '../gifts/access';
 import { isKnownAdult } from '../gifts/nudges';
-import { GiftSendAnimation } from '../gifts/GiftSendAnimation';
+import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
 import { ReportSheet, type ReportTarget } from '../reports/ReportSheet';
 import { SendErrorNotice } from '../reports/SendError';
@@ -182,7 +182,7 @@ export function GroupThreadScreen({
   const readOnce = useRef(false);
   const [friends, setFriends] = useState<GiftFriend[] | null>(null);
   const [picking, setPicking] = useState(false);
-  const [flying, setFlying] = useState<{ tier: GiftTier; item: { sku: string; assetUrl: string | null }; count: number; key: number } | null>(null);
+  const [flying, setFlying] = useState<{ tier: GiftTier; item: { sku: string; assetUrl: string | null }; names: string[]; key: number } | null>(null);
   // A group gift that reached only some of them: who it did not reach, and why.
   const [giftNote, setGiftNote] = useState<string | null>(null);
   const [unwrapping, setUnwrapping] = useState<UnwrapTarget | null>(null);
@@ -713,7 +713,7 @@ export function GroupThreadScreen({
           key={flying.key}
           tier={flying.tier}
           item={flying.item}
-          announce={t('gift.sentMany', { count: flying.count })}
+          caption={sendCaption(flying.names, t, locale)}
           onDone={() => setFlying(null)}
         />
       ) : null}
@@ -728,7 +728,7 @@ export function GroupThreadScreen({
           setPicking(false);
           const sent = result.message as Message | null;
           if (sent) setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
-          setFlying({ tier: item.tier, item, count: to.length, key: Date.now() });
+          setFlying({ tier: item.tier, item, names: to.map((f) => f.name), key: Date.now() });
           setGiftNote(result.skipped.length > 0 ? skippedText(result.skipped, friends ?? [], t) : null);
         }}
       />

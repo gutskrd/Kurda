@@ -45,6 +45,7 @@ import { ForgotPasswordForm, ForgotPasswordScreen } from './src/screens/auth/For
 import { WelcomeScreen } from './src/screens/auth/WelcomeScreen';
 import { PlusScreen } from './src/plus/PlusScreen';
 import { CheckoutProvider } from './src/checkout/CheckoutProvider';
+import { CheckoutWake } from './src/checkout/CheckoutWake';
 import { PLUS_PAGE_OPEN } from './src/plus/open';
 import { VerifyEmailScreen } from './src/screens/auth/VerifyEmailScreen';
 import { BirthDatePromptScreen } from './src/screens/auth/BirthDatePromptScreen';
@@ -117,6 +118,7 @@ import { SettingsPageScreen } from './src/settings/SettingsPageScreen';
 import { BlockedUsersScreen } from './src/social/BlockedUsersScreen';
 import { MyReportsScreen } from './src/reports/MyReportsScreen';
 import { AccountStandingScreen } from './src/reports/AccountStandingScreen';
+import { VaultScreen } from './src/vault/VaultScreen';
 import { SuspensionScreen } from './src/reports/SuspensionScreen';
 import { SocialOverlays } from './src/reports/SocialOverlays';
 import { WordleScreen } from './src/wordle/WordleScreen';
@@ -201,6 +203,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       NextLesson: 'app/learn/next',
       // Hevalo+ at the website's address, while there is a page to open (plus/open.ts).
       ...(PLUS_PAGE_OPEN ? { Plus: 'app/plus' } : {}),
+      // The gift vault at the website's address; it leaves at once for anyone it is never for.
+      Vault: 'app/vault',
       // Practice opens on its hub, where every kind is one tap away.
       PracticeHub: 'practice',
       // The two former games, at the lessons' own addresses (the website's too); their old `app/games/…` addresses are
@@ -410,6 +414,7 @@ function SignedInRoot() {
       <AccountGateProvider>
       {/* The phone checkout, for a known adult: purchases from the app store, and any left unfinished, land here. */}
       <CheckoutProvider>
+      <CheckoutWake />
       <RootStack.Navigator
         // The options every stack shares (navigation/stackOptions).
         screenOptions={stackOptions(reduceMotion, colors.background)}
@@ -443,7 +448,11 @@ function SignedInRoot() {
       {PLUS_PAGE_OPEN ? (
         <RootStack.Screen name="Plus" options={{ presentation: 'fullScreenModal' }}>
           {({ route, navigation }) => (
-            <PlusScreen plan={route.params?.plan} onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Learn' }))} />
+            <PlusScreen
+              plan={route.params?.plan}
+              onClose={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Learn' }))}
+              onHistory={() => navigation.navigate('SettingsPage', { page: 'purchases' })}
+            />
           )}
         </RootStack.Screen>
       ) : null}
@@ -551,6 +560,10 @@ function SignedInRoot() {
             <MyReportsScreen onExit={backFrom(navigation)} />
           </GuestWall>
         )}
+      </RootStack.Screen>
+      {/* Xezîne, the gift vault: it leaves at once for anyone it is never for (vault/VaultScreen.tsx). */}
+      <RootStack.Screen name="Vault" options={card}>
+        {({ navigation }) => <VaultScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="AccountStanding" options={card}>
         {({ navigation }) => (

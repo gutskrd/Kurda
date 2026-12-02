@@ -60,8 +60,9 @@ const SHOP_GIFT_REFUSALS: Readonly<Record<SkipReason, () => AppError>> = {
 };
 
 /**
- * Shop catalogue, purchases, gifting and inventory. Every purchase is final: no route returns an item for currency,
- * and the owner of an item whose art was replaced is told once and keeps it.
+ * Shop catalogue, purchases, gifting and inventory. Every purchase is final: no route takes back an item bought for
+ * currency (the gift vault buys back only gifts received, vault/), and the owner of an item whose art was replaced is
+ * told once and keeps it.
  */
 export function registerShopRoutes(
   app: FastifyInstance,

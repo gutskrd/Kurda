@@ -82,11 +82,11 @@ export interface SentGift extends SendGiftResult {
 /**
  * Send one item to one or more friends in a chat, `quantity` of it to each (one when left out). `idempotencyKey` is made
  * once per choice and count (`newGiftKey`), so a retry after a dropped connection replays the send instead of paying
- * twice.
+ * twice. `expectedPrice` holds a gift paid in Zêr to the price it was chosen at; Hevalo+, paid in the app store, has none.
  */
 export function sendGift(
   client: ApiClient,
-  input: { sku: string; idempotencyKey: string; expectedPrice: number; quantity?: number; useFreeGift?: boolean; fromBag?: boolean; confirmToken?: string } & (
+  input: { sku: string; idempotencyKey: string; expectedPrice?: number; quantity?: number; useFreeGift?: boolean; fromBag?: boolean; confirmToken?: string } & (
     | { toUserIds: readonly string[]; chat: GiftChatRef }
     | { post: PostTarget }
   ),

@@ -8,6 +8,9 @@ import { IapService } from './service.js';
 import { StubReceiptVerifier } from './verifier.js';
 import { WalletService } from '../wallet/service.js';
 import { FraudService } from '../fraud/service.js';
+import { isEconomyHeld } from '../economy/standing.js';
+import { pass2fa } from '../test/admin-2fa.js';
+import { activate } from '../test/activate.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -111,6 +114,30 @@ describe.skipIf(!DATABASE_URL)('iap (integration)', () => {
     expect(row.rows[0]?.status).toBe('refunded');
   });
 
+  it('a refund that comes before the purchase is redeemed keeps it from ever paying out', async () => {
+    const t = txn('early-refund');
+    const transactionId = JSON.parse(t).transactionId as string;
+    const before = (await wallet.balances(userId)).zer;
+
+    // the store refunded it while the app was kept from the server
+    expect(await iap.refund('apple', transactionId)).toEqual({ found: false, clawedBack: 0 });
+    await expect(iap.redeem(userId, 'apple', t, product)).rejects.toMatchObject({ code: 'INVALID_RECEIPT' });
+    await expect(iap.redeem(userId, 'apple', t, product)).rejects.toMatchObject({ code: 'INVALID_RECEIPT' });
+    expect((await wallet.balances(userId)).zer).toBe(before);
+    const kept = await pool.query(`SELECT 1 FROM iap_receipts WHERE platform = 'apple' AND transaction_id = $1`, [transactionId]);
+    expect(kept.rowCount).toBe(0);
+  });
+
+  it('a refund racing the redeem of the same purchase never leaves its Zêr behind', async () => {
+    for (let i = 0; i < 5; i++) {
+      const t = txn(`race-refund-${i}`);
+      const transactionId = JSON.parse(t).transactionId as string;
+      const before = (await wallet.balances(userId)).zer;
+      await Promise.allSettled([iap.redeem(userId, 'apple', t, product), iap.refund('apple', transactionId)]);
+      expect((await wallet.balances(userId)).zer).toBe(before);
+    }
+  });
+
   it('refund never drives the balance negative (caps at what remains)', async () => {
     // fresh user with a single pack, most of it spent before the refund
     const reg = await app.inject({
@@ -134,6 +161,78 @@ describe.skipIf(!DATABASE_URL)('iap (integration)', () => {
     const clawed = await iap.refund('apple', `txn_spend_${suffix}`);
     expect(clawed.clawedBack).toBe(30); // only what was left
     expect((await wallet.balances(uid)).zer).toBe(0);
+  });
+
+  it('a refund of Zêr already spent or given away holds the account for review; one fully taken back does not', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: {
+        email: `iap3_${suffix}@it.kurda.app`,
+        username: `iap3_${suffix}`.slice(0, 30),
+        password: 'a-strong-password1',
+        acceptTerms: true,
+        birthYear: 1990,
+        birthMonth: 6,
+      },
+      remoteAddress: '10.72.0.4',
+    });
+    const uid = reg.json().user.id as string;
+    const kept = JSON.stringify({ transactionId: `txn_kept_${suffix}`, environment: 'production' });
+    const spent = JSON.stringify({ transactionId: `txn_gone_${suffix}`, environment: 'production' });
+    await iap.redeem(uid, 'apple', kept, product); // +100, never spent
+    expect(await iap.refund('apple', `txn_kept_${suffix}`)).toEqual({ found: true, clawedBack: 100 });
+    expect(await isEconomyHeld(pool, uid)).toBe(false);
+
+    await iap.redeem(uid, 'apple', spent, product); // +100
+    await wallet.debit({ userId: uid, currency: 'zer', amount: 90, reason: 'gift' }); // given away
+    expect(await iap.refund('apple', `txn_gone_${suffix}`)).toEqual({ found: true, clawedBack: 10 });
+    // gifts, rewards and purchases pause until someone looks
+    expect(await isEconomyHeld(pool, uid)).toBe(true);
+    const reviews = await pool.query<{ flags: string[]; evidence: Record<string, unknown> }>(
+      `SELECT flags, evidence FROM fraud_reviews WHERE user_id = $1 AND status = 'open'`,
+      [uid],
+    );
+    expect(reviews.rows).toHaveLength(1);
+    expect(reviews.rows[0]!.flags).toEqual(['REFUNDED_AFTER_SPEND']);
+    expect(reviews.rows[0]!.evidence).toMatchObject({ transactionId: `txn_gone_${suffix}`, refunded: 100, clawedBack: 10, shortfall: 90 });
+    // a second delivery of the same refund opens nothing more
+    await iap.refund('apple', `txn_gone_${suffix}`);
+    expect((await pool.query(`SELECT 1 FROM fraud_reviews WHERE user_id = $1`, [uid])).rowCount).toBe(1);
+  });
+
+  it('a pack lands exactly the Zêr its store product names: no admin can make one pay more', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: {
+        email: `iapadm_${suffix}@it.kurda.app`,
+        username: `iapadm_${suffix}`.slice(0, 30),
+        password: 'a-strong-password1',
+        acceptTerms: true,
+        birthYear: 1990,
+        birthMonth: 6,
+      },
+      remoteAddress: '10.72.0.5',
+    });
+    await activate(app, pool, reg);
+    const adminId = reg.json().user.id as string;
+    const token = reg.json().tokens.accessToken as string;
+    await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [adminId]);
+    await pass2fa(app, token, '10.72.0.6');
+    const pack = (body: Record<string, unknown>) =>
+      app.inject({ method: 'POST', url: '/iap/packs', headers: { authorization: `Bearer ${token}` }, payload: body, remoteAddress: '10.72.0.6' });
+    const held = async () =>
+      (await pool.query<{ zer: number }>(`SELECT zer FROM zer_packs WHERE platform = 'apple' AND product_id = 'app.hevalo.zer.100'`)).rows[0]?.zer;
+
+    const raised = await pack({ platform: 'apple', productId: 'app.hevalo.zer.100', zer: 1_000_000 });
+    expect(raised.statusCode).toBe(400);
+    expect(raised.json().code).toBe('BAD_PACK');
+    expect((await pack({ platform: 'google', productId: 'made.up.pack', zer: 500 })).statusCode).toBe(400);
+    expect(await held()).toBe(100);
+    // what the catalogue says, and switching a pack off or on, still go through
+    expect((await pack({ platform: 'apple', productId: 'app.hevalo.zer.100', zer: 100, active: true })).statusCode).toBe(200);
+    expect(await held()).toBe(100);
   });
 
   it('the refund webhook is guarded by the shared secret', async () => {

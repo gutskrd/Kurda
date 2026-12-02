@@ -78,6 +78,8 @@ export const REACH_CONTROLS = [
   '.soon-which-btn',
   // The gift sheet's fewer and more, 44px each at the ends of the quantity pill (styles/social.css).
   '.gift-qty-step',
+  // A picture's chips in the composer: try again, and its details' move, alt text and remove (composer/composer.css).
+  '.cmp-chip',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -101,6 +103,11 @@ export const HAND_TUNED = [
   // A story's replay and glossed words, in running text where every word is a target.
   '.story-replay',
   '.story-gloss',
+  // The gift wall's most generous givers, 44px faces overlapping by 10px, each its own link (profile/gift-wall.css).
+  '.gwall-face',
+  // A slideshow tile's move buttons, shown on hover and focus at its two sides; a finger drags the tile instead.
+  '.cmp-move-earlier',
+  '.cmp-move-later',
 ] as const;
 
 /** Reviewed, and at least 48px each way already. */
@@ -158,6 +165,11 @@ export const LARGE_ENOUGH = [
   '.mkp-fact--link',
   // A Hevalo+ plan, a card the column wide and over 90px tall (plus/plus.css).
   '.plus-plan',
+  // The gift wall's gold ribbon and its rows of givers, the column wide and at least 48px tall, and its tiles, square and
+  // a quarter of the column or more (profile/gift-wall.css).
+  '.gwall-plus',
+  '.gwall-person',
+  '.gwall-tile',
   // A full profile's icon tabs and its grid's tiles, and the line of who they know (styles/profile.css): each at least
   // 48px tall and wider still.
   // The front page's Hevalo (a figure 180px tall or more), its quiz answers, scene tabs and store buttons (each 48px
@@ -182,6 +194,9 @@ export const LARGE_ENOUGH = [
   '.coll-person',
   // A badge to choose for the profile, its 60px medal and name in a tile (styles/ranks.css).
   '.showcase-pick',
+  // The vault's stepper, 48px each, and its way in, a full-width row 64px tall (vault/vault.css).
+  '.vault-step',
+  '.vault-entry',
 ] as const;
 
 /** Sideways-scrolling rows of controls, padded above and below for their reach. */

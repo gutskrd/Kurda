@@ -14,7 +14,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, spacing, typography } from '../theme/tokens';
 import { postGifts, type PostTarget } from '../gifts/api';
 import { GiftPickerSheet } from '../gifts/GiftPickerSheet';
-import { GiftSendAnimation } from '../gifts/GiftSendAnimation';
+import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { countedName } from '../gifts/quantity';
 import type { FeedItem } from './types';
 
@@ -37,7 +37,7 @@ export function usePostGifts(item: FeedItem): {
   sheet: React.JSX.Element;
 } {
   const { client } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [gifts, setGifts] = useState<PostGifts>(item.gifts ?? NONE);
   const [giving, setGiving] = useState(false);
   const [flying, setFlying] = useState<{ tier: GiftTier; item: { sku: string; assetUrl: string | null }; key: number } | null>(null);
@@ -56,7 +56,7 @@ export function usePostGifts(item: FeedItem): {
           void postGifts(client, postTarget(item)).then((res) => res.ok && setGifts(res.data.gifts));
         }}
       />
-      {flying ? <GiftSendAnimation key={flying.key} tier={flying.tier} item={flying.item} announce={t('gift.post.sent', { name: authorName })} onDone={() => setFlying(null)} /> : null}
+      {flying ? <GiftSendAnimation key={flying.key} tier={flying.tier} item={flying.item} caption={sendCaption([authorName], t, locale)} onDone={() => setFlying(null)} /> : null}
     </>
   );
   return { gifts, giving, give: () => setGiving(true), sheet };

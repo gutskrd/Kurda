@@ -4,7 +4,7 @@
  * still on sale, and their premium is active. Premium is checked against server time on every read, so access
  * ends on expiry with no revocation job and the equipped SKU is kept.
  */
-import { drawnGiftArtKey, giftInSeason } from '@kurda/shared';
+import { PLUS_GIFT_CATEGORY, drawnGiftArtKey, giftInSeason } from '@kurda/shared';
 import { levelForXp, xpForLevel } from '../tags/level.js';
 import { avatarAssetUrl, effectiveAvatarKey } from './avatars.js';
 
@@ -130,9 +130,9 @@ export function itemArtKey(category: string, assetKey: string | null, sku?: stri
 export function cosmeticAssetUrl(category: string, storedKey: string | null, publicUrl: PublicUrl, sku?: string): string | null {
   const assetKey = itemArtKey(category, storedKey, sku);
   if (!assetKey) return null;
-  // A shop frame is a file the site ships too, a gift is drawn and shipped, and a gift sticker is an app icon's picture;
-  // a season frame has none and is drawn by the apps.
-  if (category === 'gift') return isUploadedArtKey(assetKey) ? publicUrl(assetKey) : isBuiltInArtKey('icon', assetKey) ? cosmeticArtUrl(assetKey, publicUrl) : null;
+  // A shop frame is a file the site ships too, a gift is drawn and shipped (Hevalo+ given as a gift among them), and a
+  // gift sticker is an app icon's picture; a season frame has none and is drawn by the apps.
+  if (category === 'gift' || category === PLUS_GIFT_CATEGORY) return isUploadedArtKey(assetKey) ? publicUrl(assetKey) : isBuiltInArtKey('icon', assetKey) ? cosmeticArtUrl(assetKey, publicUrl) : null;
   if (category === 'background' || category === 'icon' || category === 'frame' || category === 'sticker') return cosmeticArtUrl(assetKey, publicUrl);
   // Any other item may have a square picture uploaded in the admin; without one the apps draw its glyph.
   if (uploadedArtKind(assetKey) === 'icon') return publicUrl(assetKey);

@@ -129,7 +129,7 @@ export function PostGiftButton({ item, onGiven }: { item: Pick<FeedItem, 'target
           onGiven?.();
         }}
       />
-      {given && <GiftSentMoment item={given.item} line={t('gift.sentTo', { names: item.author.username })} announce onDone={() => setGiven(null)} />}
+      {given && <GiftSentMoment item={given.item} line={t('gift.sent.onItsWay', { name: item.author.username })} announce onDone={() => setGiven(null)} />}
     </>
   );
 }

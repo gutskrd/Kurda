@@ -1,14 +1,15 @@
 /**
  * Gifts: one of the gifts (gift-catalogue.ts) or a shop item sent to friends, arriving as a wrapped present in the chat
  * and unwrapped with an animation, or given onto a post, which shows them in a small row. Gifts are items, never
- * currency, and cannot be sold, converted or passed on; no "send one back" nudge to anyone but a known adult (never to
- * someone under 18 or of unknown age, for whom a gift must not become a debt), no gift leaderboards, no asking for
- * gifts; caps per day, narrow wherever someone under 18 is involved; and between anyone not a known adult, only once a
- * friendship is a day old. Shared so the API
- * and both apps agree on tiers, timings and shapes.
+ * currency, and are never passed on or traded between people; only an adult member may sell some back to Hevalo for
+ * Zêr, within the vault's rules (vault.ts). No "send one back" nudge to anyone but a known adult (never to someone under
+ * 18 or of unknown age, for whom a gift must not become a debt), no gift leaderboards, no asking for gifts; caps per
+ * day, narrow wherever someone under 18 is involved; and between anyone not a known adult, only once a friendship is a
+ * day old. Shared so the API and both apps agree on tiers, timings and shapes.
  */
 import type { BagEntry } from './gift-catalogue.js';
 import type { GiftSendLimits } from './gift-safety.js';
+import { PLUS_GIFT_CATEGORY, type PlusGiftId, type PlusGiftLanding } from './plus.js';
 
 /** How big the unwrapping moment is; a grand gift takes the whole screen and stays on show where it was given. */
 export const GIFT_TIERS = ['common', 'rare', 'legendary', 'grand'] as const;
@@ -43,9 +44,9 @@ export const GIFT_CATEGORY = 'gift';
  */
 export const GIFT_STICKER_CATEGORY = 'sticker';
 
-/** Whether a shop category is given rather than bought for oneself or worn: a gift, or a retired gift sticker. */
+/** Whether a shop category is given rather than bought for oneself or worn: a gift, a retired gift sticker, or Hevalo+ as a gift. */
 export function isGiftOnly(category: string): boolean {
-  return category === GIFT_CATEGORY || category === GIFT_STICKER_CATEGORY;
+  return category === GIFT_CATEGORY || category === GIFT_STICKER_CATEGORY || category === PLUS_GIFT_CATEGORY;
 }
 
 /**
@@ -69,7 +70,7 @@ export const MAX_GIFT_RECIPIENTS = 7;
  * The most of one gift a single send may give each recipient ("5 × Çay"): the widest day's cap to one friend, so the
  * caps, not this, are what usually stop a send.
  */
-export const MAX_GIFT_QUANTITY = 20;
+export const MAX_GIFT_QUANTITY = 999;
 
 /**
  * A rolling day's caps on gifts, every gift counted (a send of 3 to two friends is 6): what one person may send in all
@@ -83,13 +84,13 @@ export interface GiftDayCaps {
 }
 
 /**
- * The caps by who is involved. Between two known adults they are wide: a gift is an item that cannot be sold or passed
- * on, and a glass of tea a day is not abuse. Wherever someone under 18 or of unknown age sends or receives, they stay
- * narrow, so a gift never becomes a stream to or from a child.
+ * The caps by who is involved. Between two known adults they are wide, and what one person may be given wider still,
+ * so someone many friends celebrate at once is never turned away. Wherever someone under 18 or of unknown age sends or
+ * receives, they stay narrow, so a gift never becomes a stream to or from a child.
  */
 export const GIFT_DAY_CAPS: Readonly<Record<'adult' | 'young', GiftDayCaps>> = {
-  adult: { sent: 50, perFriend: 20, received: 50 },
-  young: { sent: 10, perFriend: 3, received: 10 },
+  adult: { sent: 2000, perFriend: 999, received: 5000 },
+  young: { sent: 50, perFriend: 20, received: 50 },
 };
 
 /** A sender's cap on all their gifts in a day, by whether they are a known adult. */
@@ -201,6 +202,8 @@ export interface GiftCard {
   equippable: EquippableCategory | null;
   /** how many of it each recipient was given; absent from an API older than several at once, which means one */
   quantity?: number;
+  /** set for Hevalo+ given as a gift: which length */
+  plus?: PlusGiftId;
 }
 
 /** How many of a gift a card holds, one for a card from before several could be sent at once. */
@@ -248,6 +251,25 @@ export interface GiftCatalog {
   /** for each recipient, in the order asked, how many more gifts may reach them from this sender now */
   dayLeft: GiftDayLeft[];
   nudges: boolean;
+  /** Hevalo+ gifts in the bag, set when the sender holds any; absent from an older server */
+  plus?: PlusGiftOffer;
+}
+
+/**
+ * Why no Hevalo+ gift from the bag can go to this send now: the recipient is not someone it may go to (a child's profile,
+ * or someone under 18 or of unknown age it does not come from their parent), it would take their gifted time past
+ * `PLUS_GIFT_MAX_DAYS` (`full`), the sender gave `PLUS_GIFTS_PER_DAY` today, or the send is to several people or a post.
+ */
+export type PlusGiftHold = 'not_allowed' | 'full' | 'day_limit' | 'one_person';
+
+/** The Hevalo+ gifts in the sender's bag, and whether one can go to this one recipient. */
+export interface PlusGiftOffer {
+  bag: BagEntry[];
+  hold: PlusGiftHold | null;
+  /** the lengths that fit within what the recipient may be given; empty when `hold` is set */
+  fits: PlusGiftId[];
+  /** how many more the sender may give today */
+  leftToday: number;
 }
 
 /** Whether a shelf item is out of reach for this send by the safeguards (gift-safety.ts), and why. */
@@ -357,7 +379,16 @@ export interface PostGiftSender {
 
 /** Events on a user's own realtime channel. */
 export type GiftUserEvent =
-  | { type: 'gift_received'; giftId: string; batchId: string; from: { name: string; avatarUrl: string | null }; card: GiftCard; chat: GiftChatRef }
+  | {
+      type: 'gift_received';
+      giftId: string;
+      batchId: string;
+      from: { name: string; avatarUrl: string | null };
+      card: GiftCard;
+      chat: GiftChatRef;
+      /** for Hevalo+ given as a gift: how long, and whether it runs now or waits */
+      plus?: PlusGiftLanding;
+    }
   | { type: 'gift_opened'; batchId: string; giftId: string };
 
 /** Which chat a gift message is in, so a client can open it there. */

@@ -143,8 +143,8 @@ export function FeedCard({
 
       {pictures.length > 0 && (
         <div className="fcard-media">
-          {/* Swiped one at a time; each opens full size, so they sit outside any link (composer/PostPictures). */}
-          <PostPictures className="fcard-pics" images={pictures} strip onDoubleActivate={signedIn ? likeFromPicture : undefined} />
+          {/* A slideshow when there are several; each opens full size, so they sit outside any link (composer/PostPictures). */}
+          <PostPictures className="fcard-pics" images={pictures} onDoubleActivate={signedIn ? likeFromPicture : undefined} />
           {pop > 0 && (
             <span key={pop} className="fcard-heart-pop" aria-hidden="true">
               <HeartIcon size={92} weight="fill" />

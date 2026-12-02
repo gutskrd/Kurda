@@ -12,7 +12,8 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import * as shared from '../index.js';
 import { characterSvg } from '../characters/index.js';
-import { GIFT_ART_IDS, giftArtKey, giftArtSvg, isGiftArtId, type GiftArtId } from './gift-art.js';
+import { GIFT_ART_IDS, PLUS_GIFT_ART, giftArtKey, giftArtSvg, isGiftArtId, type GiftArtId } from './gift-art.js';
+import { plusGiftSvg } from './plus-gift.js';
 import { SAHMARAN_DABS, SAHMARAN_EDGES, SAHMARAN_FACE_GROUND, SAHMARAN_INKS, SAHMARAN_PATHS } from './gift-art-sahmaran.js';
 import { pigeon } from './pigeon.js';
 import { Drawing } from './svg.js';
@@ -87,9 +88,9 @@ describe('the gifts’ pictures', () => {
   });
 
   it('stays light enough to inline a chat of them', () => {
-    // the gifts are shown as their PNGs, so the apples' thin glazes, Kawa's Damascus, the galaxy and the clove apple's
-    // cloves may carry more paint, the traced Şahmaran painting more still
-    const budget: Partial<Record<GiftArtId, number>> = { sev: 96, kadiz: 160, kawa: 160, sahmaran: 300, 'sev-mexek': 160 };
+    // the gifts are shown as their PNGs, so the apples' thin glazes, Kawa's Damascus, the galaxy, the clove apple's
+    // cloves and the Hevalo+ gold may carry more paint, the traced Şahmaran painting more still
+    const budget: Partial<Record<GiftArtId, number>> = { sev: 96, kadiz: 160, kawa: 160, sahmaran: 300, 'sev-mexek': 160, 'plus-month': 96, 'plus-year': 96 };
     for (const id of GIFT_ART_IDS) expect(giftArtSvg({ id }).length, id).toBeLessThan((budget[id] ?? 48) * 1024);
   });
 
@@ -122,6 +123,15 @@ describe('the gifts’ pictures', () => {
     expect(() => giftArtSvg({ id: 'cay', idPrefix: '1 bad' })).toThrow(RangeError);
   });
 
+  it('draws Hevalo+ given as a gift as the very picture of its own drawing, so its file is the gift’s', () => {
+    const bare = (svg: string): string => svg.replace(/ (?:id|aria-labelledby)="[^"]+"/g, '').replace(/url\(#[^)]+\)/g, '').replace(/<title>[^<]*<\/title>/, '');
+    for (const term of ['month', 'year'] as const) {
+      const id = PLUS_GIFT_ART[term];
+      expect(bare(giftArtSvg({ id }))).toBe(bare(plusGiftSvg({ term })));
+      expect(giftArtKey(id)).toMatch(new RegExp(`^gifts/made-\\d+-plus-${term}\\.png$`));
+    }
+  });
+
   it('is the picture the shared package hands the apps', () => {
     expect(shared.giftArtSvg({ id: 'mal' })).toBe(giftArtSvg({ id: 'mal' }));
     expect(shared.GIFT_ART_IDS).toBe(GIFT_ART_IDS);
@@ -143,7 +153,7 @@ describe('the gifts’ files', () => {
       'def', 'deste-gul', 'sterk', 'kelek', 'saz', 'ask', 'keskesor', 'pezkovi', 'pet', 'hesp', 'kon', 'gemi', 'kosk', 'keleh', 'roj',
     ];
     expect(GIFT_ART_IDS.slice(0, shipped.length)).toEqual(shipped);
-    expect(GIFT_ART_IDS.slice(shipped.length)).toEqual(['kawa', 'sahmaran', 'sev-mexek']);
+    expect(GIFT_ART_IDS.slice(shipped.length)).toEqual(['kawa', 'sahmaran', 'sev-mexek', 'plus-month', 'plus-year']);
   });
 
   it('ships one square PNG with its transparency for every gift, within the icons’ budget, and nothing else', async () => {

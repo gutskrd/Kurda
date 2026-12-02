@@ -55,6 +55,22 @@ export interface CollectionList<T> {
   total: number;
 }
 
+/**
+ * A profile's standing as a giver and receiver, for its gift wall and giver's seal. Counts are of gifts (several of one
+ * at once count as that many) and of people; never of money. A Hevalo+ gift refunded by its giver counts for nobody.
+ */
+export interface GiftStanding {
+  given: number;
+  /** different people given to, which the seal is earned by */
+  givenTo: number;
+  /** Hevalo+ gifts given */
+  plusGiven: number;
+  /** different people who gave them gifts */
+  receivedFrom: number;
+  /** who gave them most, at most three, only people this viewer may see (`CollectionPerson`) */
+  topGivers: Array<{ person: CollectionPerson; count: number }>;
+}
+
 export interface CollectionResponse {
   /** true when the profile keeps its detail from this viewer; the lists are then empty */
   private: boolean;
@@ -62,6 +78,17 @@ export interface CollectionResponse {
   received: CollectionList<CollectionGift>;
   /** the owner only */
   sent?: CollectionList<CollectionGift>;
+  /** absent when the profile is kept from the viewer, and from an older server */
+  standing?: GiftStanding;
+}
+
+/** How many different people someone has given gifts to, for each level of their giver's seal, 1 to 6. */
+export const GIVER_SEAL_THRESHOLDS: readonly number[] = [1, 3, 10, 25, 50, 100];
+
+/** The giver's seal a profile shows, by the people they gave to: 0 for none yet, up to 6. */
+export function giverSealLevel(givenTo: number): number {
+  if (!Number.isFinite(givenTo)) return 0;
+  return GIVER_SEAL_THRESHOLDS.filter((threshold) => givenTo >= threshold).length;
 }
 
 /** Most pictures the badge row beside a profile's handle holds; the rest are counted as "+N", so the row stays quiet. */

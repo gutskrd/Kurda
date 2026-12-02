@@ -13,6 +13,7 @@ import { makeCleanupOrphansJob } from './cleanup-orphans.js';
 import { makeAnonymizeJob, makeExportJob } from './gdpr-jobs.js';
 import { makePurgeGuestsJob } from './guest-jobs.js';
 import { makeWalletReconcileJob } from './wallet-jobs.js';
+import { makePlusGiftSettleJob } from './plus-gift-jobs.js';
 import { WalletReconciler } from '../wallet/reconcile.js';
 import { makePushSendJob, pushRecorded } from './push-jobs.js';
 import { letterPushStillNews } from '../letters/notice.js';
@@ -63,6 +64,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     registry.register(makePurgeGuestsJob(gdpr));
     // the daily check that every balance still equals its ledger
     registry.register(makeWalletReconcileJob(new WalletReconciler(pool)));
+    // gifted Hevalo+ laid out again once a day, for whatever no store notice reported
+    registry.register(makePlusGiftSettleJob(pool));
     if (storage) {
       registry.register(makeExportJob(gdpr));
     }

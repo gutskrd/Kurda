@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { GIFT_DAY_CAPS, giftSku } from '@kurda/shared';
+import { GIFT_DAY_CAPS, TO_MINOR_GIFT_MAX_PRICE, giftSku } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { issueAccessToken } from '../auth/tokens.js';
@@ -155,13 +155,20 @@ describe.skipIf(!DATABASE_URL)('the gift rules at their edges (integration)', ()
     });
 
     it('keep the day’s gifts to one friend at its cap', async () => {
-      // a friend under 18, so the narrow cap holds: three a day
+      // a friend under 18, so the narrow cap holds; all but the last given earlier today
       const cap = GIFT_DAY_CAPS.young.perFriend;
       const adult = await person('capadult');
       const pal = await person('cappal', 16);
       await befriend(adult, pal);
       await fund(adult, 1_000);
-      for (let i = 0; i < cap; i++) expect((await dm(adult, pal.id, CAY)).json().sent).toEqual([pal.id]);
+      for (let i = 0; i < cap - 1; i++) {
+        await pool.query(`INSERT INTO gifts (from_user_id, to_user_id, sku, price, currency, created_at) VALUES ($1, $2, $3, 1, 'zer', now() - interval '1 hour')`, [
+          adult.id,
+          pal.id,
+          CAY,
+        ]);
+      }
+      expect((await dm(adult, pal.id, CAY)).json().sent).toEqual([pal.id]);
       for (const mask of [1, 2, 4]) expect((await dm(adult, spelled(pal.id, mask), CAY)).json().sent).toEqual([]);
       expect(await received(pal)).toHaveLength(cap);
     });
@@ -282,7 +289,7 @@ describe.skipIf(!DATABASE_URL)('the gift rules at their edges (integration)', ()
       const friend = await person('authorfriend');
       await befriend(friend, unknown);
       const theirs = (await call('GET', `/gifts/catalog?post=library:${await post(unknown)}`, friend)).json();
-      expect(theirs).toMatchObject({ hold: null, limits: { maxPrice: 500 } });
+      expect(theirs).toMatchObject({ hold: null, limits: { maxPrice: TO_MINOR_GIFT_MAX_PRICE } });
     });
   });
 

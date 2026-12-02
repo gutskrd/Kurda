@@ -3,6 +3,7 @@ import {
   EQUIPPABLE_GIFT_CATEGORIES,
   giftTierFor,
   isLimitedItem,
+  plusGiftForSku,
   type EquippableCategory,
   type GiftCard,
   type GiftRecipient,
@@ -143,6 +144,7 @@ function cardsFrom(rows: readonly CardRow[], viewerId: string | null, publicUrl:
   const cards = new Map<string, GiftCard>();
   for (const [batchId, list] of byBatch) {
     const first = list[0]!;
+    const plus = plusGiftForSku(first.sku);
     const mine = viewerId ? list.find((r) => r.to_user_id === viewerId) ?? null : null;
     const recipients: GiftRecipient[] = list
       .filter((r) => !r.gone)
@@ -163,7 +165,8 @@ function cardsFrom(rows: readonly CardRow[], viewerId: string | null, publicUrl:
       name: first.name,
       category: first.category,
       assetUrl: cosmeticAssetUrl(first.category, first.asset_key, publicUrl, first.sku),
-      tier: giftTierFor({ price: first.price, limited: first.limited || isLimitedItem(first.sku, null) }),
+      // Hevalo+ carries no Zêr price, and unwraps as the moment it is
+      tier: plus ? 'legendary' : giftTierFor({ price: first.price, limited: first.limited || isLimitedItem(first.sku, null) }),
       recipients,
       from: toSender(first, publicUrl),
       myGiftId: mine?.id ?? null,
@@ -174,6 +177,7 @@ function cardsFrom(rows: readonly CardRow[], viewerId: string | null, publicUrl:
       equippable: mine && isEquippable(first.category) && first.asset_key && first.active ? first.category : null,
       // one send gives every recipient the same number
       quantity: first.quantity,
+      ...(plus ? { plus: plus.id } : {}),
     });
   }
   return cards;

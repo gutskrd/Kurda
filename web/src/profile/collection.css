@@ -188,9 +188,9 @@ button.coll-tile:hover {
 .coll-tile.is-item > svg {
   color: var(--ink-3);
 }
-/* a tile with the giver's face at its top or the count at its foot: the picture smaller, and lifted above the count */
-.coll-tile:is(.has-foot, .has-giver) img,
-.coll-tile:is(.has-foot, .has-giver) video {
+/* a tile with the count at its foot: the picture smaller, and lifted above the count */
+.coll-tile.has-foot img,
+.coll-tile.has-foot video {
   width: 56%;
   height: 56%;
 }
@@ -454,18 +454,6 @@ a.coll-person:focus-visible {
 .coll-person-when {
   flex: none;
   color: var(--ink-3);
-}
-/* the newest giver's face at the tile's near top corner, leaving the foot's whole width to the count */
-.coll-giver {
-  position: absolute;
-  top: 5px;
-  inset-inline-start: 5px;
-  line-height: 0;
-}
-.coll-giver .friend-avatar {
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--surface-solid);
 }
 .coll-customise {
   display: grid;

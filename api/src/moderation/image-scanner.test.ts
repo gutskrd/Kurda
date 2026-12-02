@@ -52,6 +52,15 @@ describe('the stub picture checker', () => {
 });
 
 describe('the vision picture checker', () => {
+  it('asks for a fallback only from a model that takes one', async () => {
+    const answer = JSON.stringify(CLEAN_LEVELS);
+    const { client, requests } = fakeClient(() => message(answer, 'end_turn', 'claude-haiku-5-5'));
+    await new VisionImageScanner({ model: 'claude-haiku-5-5', client }).scan({ bytes: await picture(40, 40) });
+    expect(requests[0]!.body).not.toHaveProperty('fallbacks');
+    expect(requests[0]!.body).not.toHaveProperty('betas');
+    expect(requests[0]!.body).toMatchObject({ model: 'claude-haiku-5-5', output_config: { effort: 'low' } });
+  });
+
   it('sends only the downscaled picture and the fixed instruction, and asks for one level per category', async () => {
     const answer = JSON.stringify({ ...CLEAN_LEVELS, suggestive: 'possible' });
     const { client, requests } = fakeClient(() => message(answer, 'end_turn', 'claude-opus-5-5'));

@@ -1,11 +1,14 @@
 import type pg from 'pg';
-import { plusPlanForProduct, type CheckoutRefusal, type PlusMembershipView, type RedeemAnswer } from '@kurda/shared';
+import { plusGiftForProduct, plusPlanForProduct, type CheckoutRefusal, type PlusMembershipView, type PurchaseHistoryView, type RedeemAnswer, type ZerReceiptView } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { WalletService } from '../wallet/service.js';
 import type { AppConfig } from '../config/env.js';
 import type { FraudService } from '../fraud/service.js';
+import type { PublicUrl } from '../cosmetics/access.js';
 import { parentalAllows } from '../parental/supervision.js';
 import { isKnownAdultAccount } from '../users/age.js';
+import { redeemPlusGift, refundPlusGiftWithin } from '../plus/plus-gifts.js';
+import { lockStoreTransaction } from './locks.js';
 import { SubscriptionService } from './subscriptions.js';
 import { purchasesOff, type IapPlatform, type ReceiptVerifier, type StoreEvent, type VerifiedReceipt } from './verifier.js';
 
@@ -30,16 +33,18 @@ export interface ZerPackInput {
 interface ReceiptRow {
   id: string;
   user_id: string;
+  product_id: string;
   zer: number;
   status: string;
 }
 
 /**
- * In-app purchase redemption, for the Zêr packs and Hevalo+ plans the phone app sells through the stores. Only a known
- * adult whose parent has not switched buying off may start a purchase or redeem one. A receipt is validated server to
- * server; a pack's is stored (unique per store transaction) with its Zêr granted in the same transaction, and a plan's
- * subscription is kept as the store last confirmed it (subscriptions.ts). Duplicates are answered idempotently, so
- * restores and dropped responses reconcile; refunds claw back the Zêr still available.
+ * In-app purchase redemption, for the Zêr packs, Hevalo+ plans and Hevalo+ gifts the phone app sells through the stores.
+ * Only a known adult whose parent has not switched buying off may start a purchase or redeem one. A receipt is validated
+ * server to server, and what it bought is the store's word, never the app's; a pack's is stored (unique per store
+ * transaction) with its Zêr granted in the same transaction, a plan's subscription is kept as the store last confirmed it
+ * (subscriptions.ts), and a gift lands in the buyer's gift bag (plus/plus-gifts.ts). Duplicates are answered
+ * idempotently, so restores and dropped responses reconcile; refunds claw back the Zêr still available, or a gift.
  */
 export class IapService {
   readonly subscriptions: SubscriptionService;
@@ -50,8 +55,9 @@ export class IapService {
     private readonly verifier: ReceiptVerifier,
     private readonly config: AppConfig,
     private readonly fraud: FraudService,
+    publicUrl: PublicUrl = () => null,
   ) {
-    this.subscriptions = new SubscriptionService(pool);
+    this.subscriptions = new SubscriptionService(pool, publicUrl);
   }
 
   /**
@@ -126,6 +132,8 @@ export class IapService {
     if (verified.pending) throw new AppError('PURCHASE_PENDING', 409, 'the store is still waiting for this payment');
     await this.assertEnvironment(userId, verified);
     await this.assertOwnPurchase(userId, verified.accountToken);
+    const gift = verified.subscription ? null : plusGiftForProduct(verified.productId);
+    if (gift) return redeemPlusGift(this.pool, this.fraud, userId, platform, verified, gift);
     if (plusPlanForProduct(verified.productId) || verified.subscription) return this.redeemPlan(userId, platform, verified);
     return { kind: 'zer', ...(await this.redeemPack(userId, platform, verified)) };
   }
@@ -152,6 +160,13 @@ export class IapService {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await lockStoreTransaction(client, platform, verified.transactionId);
+      // refunded by the store before it was ever redeemed: it pays nothing
+      const refunded = await client.query(`SELECT 1 FROM iap_unredeemed_refunds WHERE platform = $1 AND transaction_id = $2`, [
+        platform,
+        verified.transactionId,
+      ]);
+      if ((refunded.rowCount ?? 0) > 0) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
       // one grant per store transaction, ever
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO iap_receipts (user_id, platform, transaction_id, product_id, environment, zer)
@@ -234,23 +249,48 @@ export class IapService {
 
   /**
    * Refund clawback from the webhook: marks the receipt refunded and debits the Zêr still in the wallet, capped at the
-   * balance (the shortfall is recorded in `clawed_back`). Idempotent per receipt.
+   * balance (the shortfall is recorded in `clawed_back`, and the account is held for a fraud review); a Hevalo+ gift's
+   * refund takes the gift back instead, and never Zêr. Idempotent per receipt. A refund of a purchase not redeemed yet
+   * is kept, so it is refused when it comes.
    */
-  async refund(platform: IapPlatform, transactionId: string): Promise<{ found: boolean; clawedBack: number }> {
+  async refund(platform: IapPlatform, transactionId: string, now: Date = new Date()): Promise<{ found: boolean; clawedBack: number }> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await lockStoreTransaction(client, platform, transactionId);
       const res = await client.query<ReceiptRow>(
-        `SELECT id, user_id, zer, status FROM iap_receipts
+        `SELECT id, user_id, product_id, zer, status FROM iap_receipts
            WHERE platform = $1 AND transaction_id = $2 FOR UPDATE`,
         [platform, transactionId],
       );
       const receipt = res.rows[0];
       if (!receipt) {
+        // not redeemed yet: kept, so the purchase is refused if it ever comes
+        await client.query(`INSERT INTO iap_unredeemed_refunds (platform, transaction_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [
+          platform,
+          transactionId,
+        ]);
         await client.query('COMMIT');
         return { found: false, clawedBack: 0 };
       }
       if (receipt.status === 'refunded') {
+        await client.query('COMMIT');
+        return { found: true, clawedBack: 0 };
+      }
+
+      if (plusGiftForProduct(receipt.product_id)) {
+        const was = await refundPlusGiftWithin(client, platform, transactionId, now);
+        await client.query(`UPDATE iap_receipts SET status = 'refunded', refunded_at = $2, clawed_back = 0 WHERE id = $1`, [receipt.id, now]);
+        // refunded after it was given: the membership time is taken back, but what it opened meanwhile is not, so the
+        // buyer's account pauses for a review as a pack's does
+        if (was === 'given') {
+          await this.fraud.hold(client, {
+            userId: receipt.user_id,
+            receiptId: receipt.id,
+            flags: ['REFUNDED_AFTER_SPEND'],
+            evidence: { platform, transactionId, plusGift: receipt.product_id },
+          });
+        }
         await client.query('COMMIT');
         return { found: true, clawedBack: 0 };
       }
@@ -287,6 +327,15 @@ export class IapService {
         `UPDATE iap_receipts SET status = 'refunded', refunded_at = now(), clawed_back = $2 WHERE id = $1`,
         [receipt.id, clawback],
       );
+      // Zêr refunded after it was spent or given away: the account's gifts, rewards and purchases pause until someone looks
+      if (clawback < receipt.zer) {
+        await this.fraud.hold(client, {
+          userId: receipt.user_id,
+          receiptId: receipt.id,
+          flags: ['REFUNDED_AFTER_SPEND'],
+          evidence: { platform, transactionId, refunded: receipt.zer, clawedBack: clawback, shortfall: receipt.zer - clawback },
+        });
+      }
       await client.query('COMMIT');
       return { found: true, clawedBack: clawback };
     } catch (err) {
@@ -302,12 +351,23 @@ export class IapService {
     return this.subscriptions.membership(userId);
   }
 
-  /** Carries out what store notifications asked, each already confirmed with its store. */
-  async apply(events: StoreEvent[]): Promise<void> {
+  /**
+   * Carries out what store notifications asked, each already confirmed with its store, and returns how many it did. A
+   * notice the server can never act on (a product that is no Hevalo+ plan) is passed over, since a store sends again
+   * whatever is not answered 2xx; trouble that may pass, such as the database, still fails the call for a retry.
+   */
+  async apply(events: StoreEvent[]): Promise<number> {
+    let applied = 0;
     for (const event of events) {
-      if (event.kind === 'refund') await this.refund(event.platform, event.transactionId);
-      else await this.subscriptions.keep(event.platform, event.receipt, null);
+      try {
+        if (event.kind === 'refund') await this.refund(event.platform, event.transactionId);
+        else await this.subscriptions.keep(event.platform, event.receipt, null);
+        applied++;
+      } catch (err) {
+        if (!(err instanceof AppError) || err.statusCode >= 500) throw err;
+      }
     }
+    return applied;
   }
 
   /**
@@ -327,27 +387,33 @@ export class IapService {
     return moved;
   }
 
-  /** The caller's receipts — the client reconciles restore-purchases against this. */
-  async receipts(userId: string): Promise<
-    Array<{ transactionId: string; productId: string; zer: number; status: string; createdAt: Date }>
-  > {
+  /** The caller's Zêr packs bought through the stores, newest first. */
+  async receipts(userId: string): Promise<ZerReceiptView[]> {
     const rows = await this.pool.query<{
       transaction_id: string;
       product_id: string;
+      platform: IapPlatform;
       zer: number;
-      status: string;
+      status: ZerReceiptView['status'];
       created_at: Date;
     }>(
-      `SELECT transaction_id, product_id, zer, status, created_at
+      `SELECT transaction_id, product_id, platform, zer, status, created_at
          FROM iap_receipts WHERE user_id = $1 ORDER BY created_at DESC`,
       [userId],
     );
     return rows.rows.map((r) => ({
       transactionId: r.transaction_id,
       productId: r.product_id,
+      platform: r.platform,
       zer: r.zer,
       status: r.status,
-      createdAt: r.created_at,
+      createdAt: r.created_at.toISOString(),
     }));
+  }
+
+  /** The caller's purchase history: their packs and their own subscriptions to Hevalo+ (GET /me/iap/receipts). */
+  async history(userId: string): Promise<PurchaseHistoryView> {
+    const [receipts, subscriptions] = await Promise.all([this.receipts(userId), this.subscriptions.history(userId)]);
+    return { receipts, subscriptions };
   }
 }

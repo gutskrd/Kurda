@@ -26,7 +26,7 @@ export interface LibraryPost {
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
-  /** Up to four pictures, in order; an older API leaves it out. */
+  /** The post's pictures, in order (its author's copy says where each stands); an older API leaves it out. */
   media?: PostMediaView[];
   meme?: boolean;
   /** "Source / credit", shown under the post. */

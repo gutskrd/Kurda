@@ -292,7 +292,8 @@ function PostRow({ item, onChanged, onComment }: { item: FeedItem; onChanged: (n
 
 /** A written post in the wall's own shape. */
 function asFeedItem(post: LibraryPost, engagement: PostEngagement): FeedItem {
-  const images = postImages(post);
+  // what a share or a gift shows of it: the pictures others can see
+  const images = postImages(post).flatMap((i) => (i.url && i.state !== 'removed' ? [{ url: i.url, alt: i.alt, width: i.width, height: i.height }] : []));
   return {
     key: `library:${post.id}`,
     targetType: 'library',

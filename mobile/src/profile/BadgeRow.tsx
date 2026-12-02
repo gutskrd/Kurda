@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { badgeRow, type BadgeRowItem, type LeagueTier, type ShowcaseBadge, type TreeGlimpse } from '@kurda/shared';
+import { SvgXml } from 'react-native-svg';
+import { GIVER_SEALS, badgeRow, giverSealSvg, type BadgeRowItem, type GiverSealLevel, type LeagueTier, type ShowcaseBadge, type TreeGlimpse } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
 import { BadgeMedal, LeagueEmblem } from '../ranks/art';
@@ -25,14 +27,16 @@ function RowArt({ item }: { item: BadgeRowItem }): React.JSX.Element | null {
 
 /**
  * The badge row beside a profile's handle, as on the website (web/src/profile/BadgeRow.tsx): one small pill with the
- * league, the tree and the badges, "+N" for the rest, opening the profile's collection. Somebody with nothing to show
- * has none; your own shows a quiet one, since the collection also shows what there is to earn.
+ * league, the tree and the badges, "+N" for the rest, and their giver's seal at its end once they have given anyone a
+ * gift, opening the profile's collection. Somebody with nothing to show has none; your own shows a quiet one, since the
+ * collection also shows what there is to earn.
  */
 export function BadgePill({
   league,
   tree,
   badges,
   own = false,
+  seal = null,
   title,
   onOpen,
 }: {
@@ -41,6 +45,8 @@ export function BadgePill({
   /** Earned badges in the order they show (`badgesInOrder`). */
   badges: readonly ShowcaseBadge[];
   own?: boolean;
+  /** Their giver's seal, by how many people they have given to; none before anyone. */
+  seal?: GiverSealLevel | null;
   /** The collection's name, "Your collection" or "Hamo’s collection", which the pill is named after. */
   title: string;
   onOpen: () => void;
@@ -49,17 +55,19 @@ export function BadgePill({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const { shown, more } = badgeRow({ league, tree, badges });
-  if (shown.length === 0 && !own) return null;
+  const sealXml = useMemo(() => (seal ? giverSealSvg({ level: seal, size: ICON, title: '' }) : null), [seal]);
+  if (shown.length === 0 && !own && !seal) return null;
+  const sealWords = seal ? `, ${t('giftWall.seal')}: ${GIVER_SEALS[seal].name}` : '';
   return (
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${t('profile.badges')}: ${formatNumber(badges.length, locale)}`}
+      accessibilityLabel={`${title}, ${t('profile.badges')}: ${formatNumber(badges.length, locale)}${sealWords}`}
       testID="profile-badge-row"
       // No box of its own: it sits on the handle's line, lighter than the name, with a ground only while held.
       style={({ pressed }) => [styles.pill, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
     >
-      {shown.length === 0 ? (
+      {shown.length === 0 && seal ? null : shown.length === 0 ? (
         <>
           <Icon name="medal" size={16} tone="secondary" />
           <Text style={[styles.word, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1}>
@@ -77,6 +85,11 @@ export function BadgePill({
         <Text style={[styles.word, styles.more, { color: colors.textSecondary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
           {`+${formatNumber(more, locale)}`}
         </Text>
+      ) : null}
+      {sealXml ? (
+        <View style={styles.icon} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="profile-giver-seal">
+          <SvgXml xml={sealXml} width={ICON} height={ICON} />
+        </View>
       ) : null}
     </Pressable>
   );

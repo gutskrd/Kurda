@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   LEAGUE_TIERS,
   badgeDef,
   badgeViewFraction,
   badgesInOrder,
+  giftWallGiving,
+  giftWallItems,
+  giftWallPlus,
   hasTreeArt,
   toLeagueTier,
   type BadgeView,
@@ -39,6 +42,8 @@ import { badgeDesc, badgeNamed, badgeTierNamed, leagueName, leagueNamed, withMea
 import { TreeArt } from '../tree/TreeArt';
 import { ProfileTree } from '../tree/ProfileTree';
 import { healthName, stageName, treeNamed } from '../tree/names';
+import { GiftWall } from './GiftWall';
+import { VaultEntry } from '../vault/VaultEntry';
 import './collection.css';
 
 export type CollectionTab = 'badges' | 'icons' | 'gifts';
@@ -300,7 +305,7 @@ function CollectionBody({
         )}
         {tab === 'gifts' && (
           <Loaded collection={collection} failed={failed} onRetry={retry}>
-            {(c) => <GiftsTab collection={c} own={whose.own} onOpen={(gift, side) => setStep({ kind: 'gift', gift, side })} />}
+            {(c) => <GiftsTab collection={c} own={whose.own} onOpen={(gift) => setStep({ kind: 'gift', gift, side: 'sent' })} onPerson={onClose} />}
           </Loaded>
         )}
       </div>
@@ -529,15 +534,42 @@ function IconsTab({ icons, own, onWorn }: { icons: CollectionResponse['icons']['
   );
 }
 
-/** Gifts received, as items with how many of each, opening to who gave them; your own adds what you sent. */
-function GiftsTab({ collection, own, onOpen }: { collection: CollectionResponse; own: boolean; onOpen: (gift: CollectionGift, side: 'received' | 'sent') => void }): React.JSX.Element {
+/**
+ * Gifts received, as their wall (GiftWall.tsx): Hevalo+ given to them in gold at the top, the most precious on the
+ * shelf, who gave each on a tap, who gave the most and their own giver's seal, as far as the server tells this viewer.
+ * Your own adds the way into the vault, for a member or an adult who could join, and what you sent, each opening to
+ * whom it went.
+ */
+function GiftsTab({
+  collection,
+  own,
+  onOpen,
+  onPerson,
+}: {
+  collection: CollectionResponse;
+  own: boolean;
+  onOpen: (gift: CollectionGift) => void;
+  /** a giver's profile was opened from the wall */
+  onPerson: () => void;
+}): React.JSX.Element {
   const t = useT();
+  const items = useMemo(() => giftWallItems(collection.received.items), [collection.received.items]);
+  const standing = collection.standing;
   return (
     <>
-      <GiftGrid id="coll-received" heading={t('collection.received')} empty={t('collection.noReceived')} gifts={collection.received.items} onOpen={(g) => onOpen(g, 'received')} giver />
-      {own && collection.sent && (
-        <GiftGrid id="coll-sent" heading={t('collection.sent')} empty={t('collection.noSent')} gifts={collection.sent.items} onOpen={(g) => onOpen(g, 'sent')} />
-      )}
+      {/* your own says which side is which, since what you sent follows */}
+      {own && collection.sent && <h3 className="coll-heading">{t('collection.received')}</h3>}
+      <GiftWall
+        items={items}
+        receivedFrom={standing?.receivedFrom ?? null}
+        topGivers={standing?.topGivers.map((g) => g.person) ?? null}
+        giving={giftWallGiving(standing)}
+        plus={giftWallPlus(items)}
+        onPerson={onPerson}
+      />
+      {/* your own gifts only: the way to sell some back, for whoever may */}
+      {own && <VaultEntry onOpen={onPerson} />}
+      {own && collection.sent && <GiftGrid id="coll-sent" heading={t('collection.sent')} empty={t('collection.noSent')} gifts={collection.sent.items} onOpen={onOpen} />}
     </>
   );
 }
@@ -548,15 +580,12 @@ function GiftGrid({
   empty,
   gifts,
   onOpen,
-  giver = false,
 }: {
   id: string;
   heading: string;
   empty: string;
   gifts: readonly CollectionGift[];
   onOpen: (gift: CollectionGift) => void;
-  /** the newest giver's face in the tile's corner, where the reader may see who it is */
-  giver?: boolean;
 }): React.JSX.Element {
   const t = useT();
   const { short, whole } = useCountForms();
@@ -572,31 +601,23 @@ function GiftGrid({
         <p className="coll-empty">{empty}</p>
       ) : (
         <ul ref={grid} className="coll-grid">
-          {gifts.map((g) => {
-            const newest = giver ? g.people[0]?.person : null;
-            return (
-              <li key={g.sku}>
-                <button
-                  type="button"
-                  className={`coll-tile is-item${g.count > 1 ? ' has-foot' : ''}${newest ? ' has-giver' : ''}`}
-                  aria-label={g.count > 1 ? `${g.name}, ${t('collection.times', { count: whole(g.count) })}` : g.name}
-                  onClick={() => onOpen(g)}
-                >
-                  {g.assetUrl ? <ItemPicture src={g.assetUrl} /> : <ItemGlyph category={g.category} />}
-                  {newest && (
-                    <span className="coll-giver" aria-hidden="true">
-                      <Avatar url={newest.avatarUrl} glyphSize={12} />
-                    </span>
-                  )}
-                  {g.count > 1 && (
-                    <span className="coll-count" aria-hidden="true">
-                      {t('collection.times', { count: short(g.count) })}
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+          {gifts.map((g) => (
+            <li key={g.sku}>
+              <button
+                type="button"
+                className={`coll-tile is-item${g.count > 1 ? ' has-foot' : ''}`}
+                aria-label={g.count > 1 ? `${g.name}, ${t('collection.times', { count: whole(g.count) })}` : g.name}
+                onClick={() => onOpen(g)}
+              >
+                {g.assetUrl ? <ItemPicture src={g.assetUrl} /> : <ItemGlyph category={g.category} />}
+                {g.count > 1 && (
+                  <span className="coll-count" aria-hidden="true">
+                    {t('collection.times', { count: short(g.count) })}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
         </ul>
       )}
     </section>
