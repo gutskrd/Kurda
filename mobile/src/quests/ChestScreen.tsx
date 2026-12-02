@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CHEST_HOP_LAND, CHEST_HOP_MS, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
+import { CHEST_BOX, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
@@ -62,7 +62,9 @@ export function ChestScreen({
   const bottom = useScreenBottomInset(spacing.lg);
   const width = usePageWidth();
   const tone = TONES[scheme][CHEST_TONE[tier]];
-  const size = Math.min(220, width * 0.55);
+  // About two thirds of the page's width, so the chest is the moment; its stage never wider than the page.
+  const size = Math.min(300, width * 0.72);
+  const stageWidth = Math.min(size * 1.6, width - 2 * spacing.lg);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState<ChestOpening | null>(null);
   const [problem, setProblem] = useState<ClaimProblem | null>(null);
@@ -87,7 +89,7 @@ export function ChestScreen({
       {/* The tier's colour, deepening a little towards the foot. */}
       <LinearGradient colors={[tone.fill, mix(tone.fill, tone.lip, 0.35)]} start={{ x: 0, y: 0.3 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
       {opened ? (
-        <Opened opening={opened} tier={tier} size={size} ink={tone.ink} />
+        <Opened opening={opened} tier={tier} size={size} stageWidth={stageWidth} ink={tone.ink} />
       ) : (
         <>
           {/* The balance's corner, kept empty, so the chest stands in the same place shut and open. */}
@@ -102,7 +104,7 @@ export function ChestScreen({
               accessibilityRole="button"
               accessibilityLabel={t('quests.chest.open')}
               accessibilityState={{ busy, disabled: busy }}
-              style={[styles.stage, { width: size * 1.6, height: size * STAGE_RATIO }]}
+              style={[styles.stage, { width: stageWidth, height: size * STAGE_RATIO }]}
             >
               <Straining straining={busy}>
                 <ChestArt tier={tier} size={size} shine={!busy} testID="chest-art" />
@@ -145,7 +147,7 @@ export function ChestScreen({
  * and the gold fades in, the column still. For someone who does not earn Zêr it says, once, that Zêr is a members'
  * perk instead of counting none.
  */
-function Opened({ opening, tier, size, ink }: { opening: ChestOpening; tier: ChestTier; size: number; ink: string }): React.JSX.Element {
+function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpening; tier: ChestTier; size: number; stageWidth: number; ink: string }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   // The balance sits in the far corner from where the reading starts.
@@ -182,6 +184,8 @@ function Opened({ opening, tier, size, ink }: { opening: ChestOpening; tier: Che
   // The tile rises from the chest's mouth to its place over the lid, where the tier's name was.
   const rise = plan.travel ? moment.details.interpolate({ inputRange: [0, 1], outputRange: [size * 0.32, 0] }) : 0;
   const chestHeight = size * CHEST_RATIO;
+  // The open lid stands above the shut chest's box; the tile clears it.
+  const lidAbove = ((CHEST_BOX.y - CHEST_OPEN_TOP) * size) / CHEST_BOX.w;
   const stageHeight = size * STAGE_RATIO;
 
   return (
@@ -205,13 +209,13 @@ function Opened({ opening, tier, size, ink }: { opening: ChestOpening; tier: Che
           accessible={moment.playing}
           accessibilityRole={moment.playing ? 'button' : undefined}
           accessibilityLabel={moment.playing ? t('common.skip') : undefined}
-          style={[styles.stage, { width: size * 1.6, height: stageHeight }]}
+          style={[styles.stage, { width: stageWidth, height: stageHeight }]}
         >
           {/* The chest's own light is the celebration: no ring, confetti or second glow. */}
           <ChestArt tier={tier} size={size} open={!plan.travel} motion={motion} rays={plan.travel ? 'breathing' : 'still'} testID="chest-art" />
           {opening.earnsZer ? (
             <Animated.View
-              style={[styles.tile, { bottom: (stageHeight + chestHeight) / 2 + spacing.sm, backgroundColor: colors.surface, opacity: moment.details, transform: [{ translateY: rise }] }]}
+              style={[styles.tile, { bottom: (stageHeight + chestHeight) / 2 + lidAbove + spacing.sm, backgroundColor: colors.surface, opacity: moment.details, transform: [{ translateY: rise }] }]}
               pointerEvents="none"
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
@@ -269,7 +273,7 @@ const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, gap: spacing.md },
   name: { ...display(typography.sizes.title), textAlign: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
-  // The tile sits over the open lid, its foot a little above the chest's top.
+  // The tile sits over the open lid, its foot a little above the lid's top.
   tile: { position: 'absolute', alignItems: 'center', gap: spacing.xs, borderRadius: radii.lg, paddingHorizontal: spacing.md + 4, paddingVertical: spacing.sm + 4, minWidth: 96 },
   // What is said under the chest ("Tap to open", a problem, or the contents), in one slot tall enough for the largest.
   words: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BURST, CHEST_HOP_LAND, CHEST_HOP_MS, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
+import { BURST, CHEST_BOX, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { CloseIcon, CoinIcon } from '../components/icons';
 import { wrapTab } from '../components/Sheet';
@@ -29,6 +29,12 @@ const TIER: Record<ChestTier, MessageKey> = {
 
 /** The celebration's colours for each tier (ranks.css `tone-*`): gold, pale gold and copper. */
 const TONE: Record<ChestTier, string> = { common: 'zer', rare: 'sterk', epic: 'sifir' };
+/**
+ * The chest's drawn width, for its detail; quests.css sets its size on the screen, about two thirds of a phone's width.
+ */
+const CHEST_SIZE = 280;
+/** The contents' tile stands this far up the chest (a share of its height), clear of the open lid. */
+const TILE_AT = `calc(${((100 * (CHEST_BOX.y + CHEST_BOX.h - CHEST_OPEN_TOP)) / CHEST_BOX.h).toFixed(1)}% + 8px)`;
 /**
  * The celebration starts as the chest lands from its hop (shared CHEST_HOP, played by quests.css), not at its first
  * frame; the stylesheet delays the ring and the words by the same amount.
@@ -165,7 +171,7 @@ export function ChestScreen({
             aria-disabled={phase !== 'closed'}
           >
             <span className="chest-float">
-              <Chest tier={chest.chest} open={phase === 'gone'} shine={phase === 'closed'} size={208} />
+              <Chest tier={chest.chest} open={phase === 'gone'} shine={phase === 'closed'} size={CHEST_SIZE} />
             </span>
             <span className="chest-hint" aria-hidden="true">
               {phase === 'opening' ? t('quests.opening') : phase === 'gone' ? '' : t('quests.tapToOpen')}
@@ -210,12 +216,12 @@ function Opened({ tier, amount, earnsZer }: { tier: ChestTier; amount: number; e
       <CelebrationArt flecks={BURST.tier} seed={amount * 7 + tier.length} reach={170} delayMs={LAND_DELAY_MS}>
         <span className="chest-open-stage">
           {earnsZer && (
-            <span className="chest-tile" aria-hidden="true">
+            <span className="chest-tile" aria-hidden="true" style={{ bottom: TILE_AT }}>
               <CoinIcon size={36} weight="fill" />
               <span dir="ltr">{`× ${number}`}</span>
             </span>
           )}
-          <Chest tier={tier} open popping size={208} />
+          <Chest tier={tier} open popping size={CHEST_SIZE} />
         </span>
       </CelebrationArt>
       {earnsZer ? (

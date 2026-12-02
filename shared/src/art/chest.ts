@@ -170,7 +170,7 @@ const FLOOR = 3;
 const LIP = 4.5;
 const RISE = 21;
 const PLANKS = 5;
-const SHELL = 3;
+const SHELL = 3.6;
 const LR = D / 2 + BAND;
 const LX0 = X0 - BAND;
 const LX1 = X1 + BAND;
@@ -1079,109 +1079,169 @@ function glowOf(c: V3, normal: V3): number {
 }
 
 /**
- * The lid thrown back on its hinge: its inside toward us, a dark scoop lit warm from the open box below and darkest in
- * its corners; the left end's inside and the right end's outside in its frame; and the lip along its top edge.
+ * The lid thrown back on its hinge, seen from inside and below: a solid barrel of the same boards as the shut lid, in
+ * shadowed wood (lacquered on an epic chest, with a kilim band across a rare or epic one), lit warm from the open box
+ * near the hinge and fading to shade toward its top, darkest in its corners. Along its top runs its thickness, the
+ * wood under the lip's metal, with the bands wrapping round the corners; the left end shows its inside and the right
+ * end its outside in a frame, so the barrel's curve reads on both sides.
  */
 function lidOpenLayer(l: Layer, b: Brush): ChestBox {
-  const { wood, metal, strap, lining } = b.tint;
+  const { wood, metal, strap, lacquer } = b.tint;
   const deg = OPEN_DEG;
   const sw = (q: V3): Pt => at(swing(q, deg));
   const xl = LX0 + SHELL;
   const xr = LX1 - SHELL;
   const insideRamp: Ramp = {
     deep: wood.deep,
-    shade: wood.inside,
-    face: mix(wood.inside, wood.shade, 0.6),
-    light: mix(wood.shade, wood.face, 0.5),
-    high: mix(wood.face, LIGHT.glow, 0.45),
+    shade: mix(wood.deep, wood.inside, 0.5),
+    face: wood.inside,
+    light: mix(wood.inside, wood.shade, 0.7),
+    high: mix(wood.shade, wood.face, 0.6),
+  };
+  const fill3 = (quad: readonly V3[], colour: string, more = ''): void => {
+    const s2 = quad.map(sw);
+    l.seen(s2);
+    l.add(fill(poly(s2), colour, more));
   };
   const lit = (quad: readonly V3[], normal: V3): number => {
     const c = quad.reduce((m, q) => plus(m, q, 1 / quad.length), [0, 0, 0] as V3);
     return glowOf(swing(c, deg), swingDir(normal, deg));
   };
-  // The inside of the barrel, its boards facing in, each lit by how squarely it faces the light below.
+  // The boards of the barrel's inside, each lit by how squarely it faces the light below, a seam dark between them.
   const insideBoards = BOARDS.slice(0, -1).map((a, i) => {
     const c = BOARDS[i + 1] as number;
     const quad = [barrel(xl, a, -SHELL), barrel(xr, a, -SHELL), barrel(xr, c, -SHELL), barrel(xl, c, -SHELL)];
     const out = boardNormal(a, c);
     const normal: V3 = [-out[0], -out[1], -out[2]];
-    return { quad, normal, i };
+    return { quad, normal, i, a, c };
   });
-  const cap = lidEnd(xl, -SHELL);
-  const fill3 = (quad: readonly V3[], colour: string, more = ''): void => {
-    const s = quad.map(sw);
-    l.seen(s);
-    l.add(fill(poly(s), colour, more));
-  };
-  for (const f of insideBoards) fill3(f.quad, tone(insideRamp, 0.16 + 1.5 * lit(f.quad, f.normal)));
-  fill3(cap, tone(insideRamp, 0.12 + 1.3 * lit(cap, RIGHT_N)));
-  // A lined lid: a panel of cloth within the boards, with a woven band across it; a plain one shows its seams.
+  const rand = seeded(`open${wood.face}`);
+  for (const f of insideBoards) fill3(f.quad, tone(insideRamp, 0.3 + 1.1 * lit(f.quad, f.normal) + (rand() - 0.5) * 0.08));
+  if (b.detail > 0) {
+    const seams = insideBoards.slice(1).map((f) => line([sw(barrel(xl, f.a, -SHELL)), sw(barrel(xr, f.a, -SHELL))]));
+    l.add(stroke(seams.join(''), wood.deep, 0.9, strokeAlpha(0.9)));
+    // Each board's lower edge, nearer the light, catches a thin line of it.
+    const worn = insideBoards.slice(1).map((f) => line([sw(barrel(xl, f.a + 0.06, -SHELL)), sw(barrel(xr, f.a + 0.06, -SHELL))]));
+    l.add(stroke(worn.join(''), LIGHT.far, 0.45, strokeAlpha(0.45)));
+  }
+  if (b.detail === 2 && !lacquer) {
+    for (const f of insideBoards) grain(l, `in${f.i}${wood.face}`, (u, t) => swing(barrel(xl + u * (xr - xl), f.a + t * (f.c - f.a), -SHELL), deg), wood.deep, 0.35, 2);
+  }
+  if (lacquer && b.detail > 0) {
+    // Lacquer inside as out: the boards give back the light from below in a long gloss low on the lid.
+    const [t0, t1] = [Math.PI - 0.95, Math.PI - 0.7];
+    const gloss = [barrel(xl + 8, t0, -SHELL - 0.05), barrel(xr - 10, t0, -SHELL - 0.05), barrel(xr - 10, t1, -SHELL - 0.05), barrel(xl + 8, t1, -SHELL - 0.05)].map(sw);
+    l.add(fill(poly(gloss), l.linear([[0, LIGHT.core, 0], [0.35, LIGHT.core, 0.4], [0.7, LIGHT.core, 0.25], [1, LIGHT.core, 0]], gloss[0] as Pt, gloss[1] as Pt)));
+  }
+  // A woven kilim band across a rare or epic lid, near its top.
   if (strap && b.detail > 0) {
-    const panel = (x0: number, x1: number, t0: number, t1: number): V3[] => {
+    const band = (x0: number, x1: number, t0: number, t1: number): V3[] => {
       const pts: V3[] = [];
-      for (let k = 0; k <= 6; k++) pts.push(barrel(x0, t0 + ((t1 - t0) * k) / 6, -SHELL - 0.1));
-      for (let k = 6; k >= 0; k--) pts.push(barrel(x1, t0 + ((t1 - t0) * k) / 6, -SHELL - 0.1));
+      for (let k = 0; k <= 4; k++) pts.push(barrel(x0, t0 + ((t1 - t0) * k) / 4, -SHELL - 0.1));
+      for (let k = 4; k >= 0; k--) pts.push(barrel(x1, t0 + ((t1 - t0) * k) / 4, -SHELL - 0.1));
       return pts;
     };
-    l.add(fill(poly(panel(xl + 3, xr - 3, 0.3, Math.PI - 0.3).map(sw)), lining));
-    l.add(fill(poly(panel(xl + 3, xr - 3, 0.6, 0.94).map(sw)), strap.ground));
-    const upBoard = swingDir(unit([0, Math.cos(0.77) * RISE, Math.sin(0.77) * LR]), deg);
-    const marks = [-22, -11, 0, 11, 22].map((x) => lozenge(swing(barrel(x, 0.77, -SHELL - 0.2), deg), [1, 0, 0], upBoard, 5.2));
+    const ramp = strapRamp(strap);
+    l.add(fill(poly(band(xl, xr, 0.5, 0.95).map(sw)), tone(ramp, 0.42)));
+    const edges = [0.56, 0.89].map((t) => line([sw(barrel(xl, t, -SHELL - 0.15)), sw(barrel(xr, t, -SHELL - 0.15))]));
+    l.add(stroke(edges.join(''), strap.light, 0.6, strokeAlpha(0.85)));
+    const upBoard = swingDir(unit([0, Math.cos(0.72) * RISE, Math.sin(0.72) * LR]), deg);
+    const marks = [-22, -11, 0, 11, 22].map((x) => lozenge(swing(barrel(x, 0.72, -SHELL - 0.2), deg), [1, 0, 0], upBoard, 5.2));
     l.add(fill(marks.map((m) => m.gem).join(''), strap.light) + fill(marks.map((m) => m.eye).join(''), strap.eye));
-  } else if (b.detail > 0) {
-    const seams = BOARDS.slice(1, -1).map((t) => line([sw(barrel(xl, t, -SHELL)), sw(barrel(xr, t, -SHELL))]));
-    l.add(stroke(seams.join(''), wood.deep, 0.8, strokeAlpha(0.85)));
-    if (b.detail === 2) {
-      const worn = BOARDS.slice(1, -1).map((t) => line([sw(barrel(xl, t + 0.05, -SHELL)), sw(barrel(xr, t + 0.05, -SHELL))]));
-      l.add(stroke(worn.join(''), LIGHT.glow, 0.4, strokeAlpha(0.3)));
-    }
   }
-  // The light out of the box falls warm on the inside, strongest low down near the hinge and fading up the lid.
+  // The light out of the box falls warm on the boards near the hinge and fades to shade up the lid.
   const all = insideBoards.flatMap((f) => f.quad.map(sw));
   const [lo, hi] = across(all);
   const warm = l.linear(
     [
       [0, LIGHT.far, 0],
-      [0.5, LIGHT.glow, 0.2],
-      [1, LIGHT.core, 0.62],
+      [0.45, LIGHT.far, 0],
+      [0.78, LIGHT.glow, 0.28],
+      [1, LIGHT.core, 0.55],
     ],
     [(lo[0] + hi[0]) / 2, lo[1]],
     [(lo[0] + hi[0]) / 2, hi[1]],
   );
   for (const f of insideBoards) l.add(fill(poly(f.quad.map(sw)), warm));
-  l.add(fill(poly(cap.map(sw)), warm, alpha(0.6)));
   // The scoop is darkest in its corners, where the boards meet the ends and the lip.
-  for (const f of insideBoards) {
-    const [a, c] = [BOARDS[f.i] as number, BOARDS[f.i + 1] as number];
-    const mid = (a + c) / 2;
-    const strip = (x0: number, x1: number): V3[] => [barrel(x0, a, -SHELL), barrel(x1, a, -SHELL), barrel(x1, c, -SHELL), barrel(x0, c, -SHELL)];
-    l.add(fill(poly(strip(xr - 7, xr).map(sw)), l.linear([[0, '#000000', 0], [1, '#000000', 0.5]], sw(barrel(xr - 7, mid, -SHELL)), sw(barrel(xr, mid, -SHELL)))));
-    l.add(fill(poly(strip(xl, xl + 5).map(sw)), l.linear([[0, '#000000', 0.4], [1, '#000000', 0]], sw(barrel(xl, mid, -SHELL)), sw(barrel(xl + 5, mid, -SHELL)))));
+  if (l.rich) {
+    for (const f of insideBoards) {
+      const mid = (f.a + f.c) / 2;
+      const strip = (x0: number, x1: number): V3[] => [barrel(x0, f.a, -SHELL), barrel(x1, f.a, -SHELL), barrel(x1, f.c, -SHELL), barrel(x0, f.c, -SHELL)];
+      l.add(fill(poly(strip(xr - 8, xr).map(sw)), l.linear([[0, '#000000', 0], [1, '#000000', 0.55]], sw(barrel(xr - 8, mid, -SHELL)), sw(barrel(xr, mid, -SHELL)))));
+      l.add(fill(poly(strip(xl, xl + 6).map(sw)), l.linear([[0, '#000000', 0.45], [1, '#000000', 0]], sw(barrel(xl, mid, -SHELL)), sw(barrel(xl + 6, mid, -SHELL)))));
+    }
+    const top = [barrel(xl, 0, -SHELL), barrel(xr, 0, -SHELL), barrel(xr, 0.5, -SHELL), barrel(xl, 0.5, -SHELL)];
+    l.add(fill(poly(top.map(sw)), l.linear([[0, '#000000', 0.6], [1, '#000000', 0]], sw(barrel(0, 0, -SHELL)), sw(barrel(0, 0.5, -SHELL)))));
   }
-  const top = [barrel(xl, 0, -SHELL), barrel(xr, 0, -SHELL), barrel(xr, 0.45, -SHELL), barrel(xl, 0.45, -SHELL)];
-  l.add(fill(poly(top.map(sw)), l.linear([[0, '#000000', 0.55], [1, '#000000', 0]], sw(barrel(0, 0, -SHELL)), sw(barrel(0, 0.45, -SHELL)))));
-  // The lip round the lid's mouth: its thickness, in the metal of its rim, lit from below.
-  const lipFront = [front(LX0, H, BAND), front(LX1, H, BAND), [xr, H, -LR + SHELL] as V3, [xl, H, -LR + SHELL] as V3];
-  const lipLeft = [front(LX0, H, BAND), [xl, H, -LR + SHELL] as V3, [xl, H, LR - SHELL] as V3, [LX0, H, LR] as V3];
-  const lipRight = [[xr, H, -LR + SHELL] as V3, front(LX1, H, BAND), [LX1, H, LR] as V3, [xr, H, LR - SHELL] as V3];
-  const lipLit = tone(metal, 0.62);
-  fill3(lipLeft, tone(metal, 0.5));
-  fill3(lipRight, tone(metal, 0.46));
-  fill3(lipFront, lipLit);
-  l.add(stroke(line(lipFront.slice(0, 2).map(sw)), metal.high, 0.6, strokeAlpha(0.85)));
-  l.add(stroke(line([sw(lipFront[3] as V3), sw(lipFront[2] as V3)]), LIGHT.core, 0.6, strokeAlpha(0.8)));
-  // The right end, its outside toward us and away from the light, in its frame.
-  lidFace(l, lidEnd(LX1), deg, wood, RIGHT_N, 0.06, -0.04);
+  // The left end's inside, facing us, with the barrel's curve where it meets the boards caught by the light.
+  const capIn = lidEnd(xl, -SHELL);
+  fill3(capIn, tone(insideRamp, 0.14 + 0.7 * lit(capIn, RIGHT_N)));
+  if (b.detail > 0) {
+    l.add(stroke(line(BOARDS.map((t) => sw(barrel(xl + 0.2, t, -SHELL)))), LIGHT.glow, 0.6, strokeAlpha(0.55)));
+    l.add(stroke(line(BOARDS.map((t) => sw(barrel(xl + 0.2, t, -SHELL + 0.1)))), wood.deep, 0.5, strokeAlpha(0.5)));
+  }
+  // The lid's thickness round its mouth: the wood of the shell under the lip's metal band.
+  const metalIn = -LR + 1.4;
+  const ring = (x0: number, x1: number, z0: number, z1: number): V3[] => [[x0, H, z0], [x1, H, z0], [x1, H, z1], [x0, H, z1]];
+  const down: V3 = [0, -1, 0];
+  const lipV = valueOf(swingDir(down, deg));
+  fill3(ring(LX0, xl, -LR, LR), tone(wood, lipV - 0.1));
+  fill3(ring(LX0, LX1, metalIn, -LR + SHELL), tone(wood, lipV + 0.05));
+  fill3(ring(LX0, LX1, -LR, metalIn), tone(metal, lipV + 0.05));
+  fill3(ring(xr, LX1, -LR, LR), tone(wood, lipV - 0.18));
+  if (b.detail > 0) {
+    l.add(stroke(line([sw([LX0, H, -LR]), sw([LX1, H, -LR])]), metal.high, 0.6, strokeAlpha(0.8)));
+    l.add(stroke(line([sw([xl, H, -LR + SHELL]), sw([xr, H, -LR + SHELL])]), wood.deep, 0.6, strokeAlpha(0.7)));
+  }
+  // The lip's metal band seen edge on from above, and the end bands wrapping the corners, standing proud of it.
+  const skirt = [front(LX0, H, BAND), front(LX1, H, BAND), front(LX1, H + LIP, BAND), front(LX0, H + LIP, BAND)];
+  lidFace(l, skirt, deg, metal, FRONT_N, 0.04, 0.05);
+  const wrap = (x0: number, x1: number): void => {
+    const o = BAND + END_OUT;
+    lidFace(l, [front(x0, H, o), front(x1, H, o), front(x1, H + LIP, o), front(x0, H + LIP, o)], deg, metal, FRONT_N, 0.04, 0.1);
+    fill3(ring(x0, x1, -LR - END_OUT, -LR + SHELL + 0.4), tone(metal, lipV + 0.12));
+    if (b.detail > 0) l.add(stroke(line([sw([x0, H, -LR - END_OUT]), sw([x1, H, -LR - END_OUT])]), metal.high, 0.6, strokeAlpha(0.85)));
+  };
+  wrap(LX0 - 0.3, LX0 + END_W);
+  wrap(LX1 - END_W, LX1 + 0.3);
+  // The right end, its outside toward us and turned from the light, in the band's frame round its rim.
+  lidFace(l, lidEnd(LX1), deg, wood, RIGHT_N, 0.08, 0.06);
   const outer = lidEnd(LX1 + 0.3, END_OUT).map(sw);
-  const inner = lidEnd(LX1 + 0.3, 0, 3.6).map(sw);
+  const inner = lidEnd(LX1 + 0.3, 0, 4.4).map(sw);
   l.seen(outer);
-  const fv = valueOf(swingDir(RIGHT_N, deg));
+  const fv = valueOf(RIGHT_N);
   const [fa, fc] = across(outer);
-  l.add(fill(poly(outer) + poly(inner), l.linear([[0, tone(metal, fv + 0.14)], [1, tone(metal, fv - 0.06)]], fa, fc), ' fill-rule="evenodd"'));
-  // Its outer edge dark against whatever is behind it, so the frame reads as the end of a thick lid.
-  if (b.detail > 0) l.add(stroke(poly(outer), metal.deep, 0.5, strokeAlpha(0.7)));
+  l.add(fill(poly(outer) + poly(inner), l.linear([[0, tone(metal, fv + 0.22)], [1, tone(metal, fv - 0.02)]], fa, fc), ' fill-rule="evenodd"'));
+  if (b.detail > 0) {
+    // The frame's inner edge takes the light from the column beside it; its outer edge is dark against what is behind.
+    l.add(stroke(line(inner.slice(0, inner.length - 1)), LIGHT.glow, 0.5, strokeAlpha(0.5)));
+    l.add(stroke(poly(outer), metal.deep, 0.5, strokeAlpha(0.7)));
+    const heads = [0.5, 1.2, 1.9, 2.6].map((t) => swing([LX1 + 0.3, H + LIP + (RISE + END_OUT - 2.2) * Math.sin(t), -(LR + END_OUT - 2.2) * Math.cos(t)], deg));
+    rivets(l, heads, swingDir(RIGHT_N, deg), metal, b.detail === 2 ? 0.9 : 1.1);
+  }
   return l.box(0.5);
 }
+
+/** The open lid's outline on the canvas, which the column's haze keeps off so the lid stays solid behind its shafts. */
+const OPEN_LID_HULL: readonly Pt[] = (() => {
+  const pts = [...lidEnd(LX0 - 0.3, END_OUT), ...lidEnd(LX1 + 0.3, END_OUT), front(LX0 - 0.3, H, BAND + END_OUT), front(LX1 + 0.3, H, BAND + END_OUT)].map((q) => at(swing(q, OPEN_DEG)));
+  // The convex hull, by the monotone chain.
+  const sorted = [...pts].sort((a, c) => a[0] - c[0] || a[1] - c[1]);
+  const cross = (o: Pt, a: Pt, c: Pt): number => (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]);
+  const half = (list: readonly Pt[]): Pt[] => {
+    const out: Pt[] = [];
+    for (const q of list) {
+      while (out.length >= 2 && cross(out[out.length - 2] as Pt, out[out.length - 1] as Pt, q) <= 0) out.pop();
+      out.push(q);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
+})();
+/** How high the open lid reaches on the canvas, so the screens can set what stands over an open chest clear of it. */
+export const CHEST_OPEN_TOP = round1(Math.min(...OPEN_LID_HULL.map((q) => q[1])) - 1);
 
 // ─────────────────────────────────────────────────────────────── the light
 
@@ -1343,25 +1403,32 @@ function raysLayer(l: Layer): ChestBox {
       [c - half * spread, top],
     ]);
   };
+  // The haze stays off the open lid, which stands solid behind the column; only the shafts cross in front of it.
+  const offLid = l.clip(`M${n(mx - 200)} ${n(my - 200)}H${n(mx + 200)}V${n(my + 200)}H${n(mx - 200)}Z${poly(OPEN_LID_HULL)}`, true);
+  l.add(`<g clip-path="url(#${offLid})">`);
   for (const [inset, spread, opacity] of VEILS) l.add(fill(veil(inset, spread), rise, alpha(opacity)));
+  l.add('</g>');
   // The shafts, leaning out a touch from a point under the box, so together they open upward.
   const focus: Pt = [mx, my + 260];
   const shafts: string[] = [];
+  const dim: string[] = [];
   for (const [along, reach, w, strength] of SHAFTS) {
     const base: Pt = [left + ((along + 1) / 2) * (right - left), foot];
     const len = Math.hypot(base[0] - focus[0], base[1] - focus[1]);
     const [ux, uy] = [(base[0] - focus[0]) / len, (base[1] - focus[1]) / len];
     const far: Pt = [base[0] + ux * RAYS_H * reach, base[1] + uy * RAYS_H * reach];
-    shafts.push(
-      `<path d="${poly([
-        [base[0] - w * 0.4, base[1]],
-        [base[0] + w * 0.4, base[1]],
-        [far[0] + w / 2, far[1]],
-        [far[0] - w / 2, far[1]],
-      ])}" fill="${rise}" fill-opacity="${n2(strength)}"/>`,
-    );
+    const d = poly([
+      [base[0] - w * 0.4, base[1]],
+      [base[0] + w * 0.4, base[1]],
+      [far[0] + w / 2, far[1]],
+      [far[0] - w / 2, far[1]],
+    ]);
+    shafts.push(`<path d="${d}" fill="${rise}" fill-opacity="${n2(strength)}"/>`);
+    dim.push(`<path d="${d}" fill="${rise}" fill-opacity="${n2(strength * 0.55)}"/>`);
   }
-  l.add(shafts.join(''));
+  // In front of the dark lid the shafts are softer, so they read as light passing it rather than bars across it.
+  const onLid = l.clip(poly(OPEN_LID_HULL));
+  l.add(`<g clip-path="url(#${offLid})">${shafts.join('')}</g><g clip-path="url(#${onLid})">${dim.join('')}</g>`);
   const half = Math.ceil(Math.max(mx - (left - 30), right + 30 - mx));
   const tall = Math.ceil(Math.max(my - top + 4, foot - my + 4));
   return { x: mx - half, y: my - tall, w: half * 2, h: tall * 2 };

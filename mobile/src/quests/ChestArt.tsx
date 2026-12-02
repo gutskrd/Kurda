@@ -100,9 +100,12 @@ const along = (value: AnimatedNumber, curve: ChestHopCurve): Animated.AnimatedIn
 /** The chest's height against its width. */
 export const CHEST_RATIO = CHEST_BOX.h / CHEST_BOX.w;
 
-/** How long the column takes to breathe out and in, and how much taller, wider and dimmer it grows; and the light over the rim's breath. */
+/**
+ * How long the column takes to breathe out and in and how far it dims; it keeps its size, so its haze stays off the
+ * lid. And the light over the rim's breath.
+ */
 const RAYS_BREATH_MS = 5200;
-const RAYS_BREATH = { tall: 1.07, wide: 1.02, dim: 0.8 } as const;
+const RAYS_DIM = 0.72;
 const BLOOM_BREATH_MS = 5600;
 /** How bright the bloom stands once open, and how far it dims as it breathes. */
 const BLOOM_OPEN = 0.78;
@@ -154,8 +157,7 @@ export function ChestArt({
   const waiting = shine && !showOpen;
   const knocking = waiting && alive;
 
-  // The column breathes, a little taller and dimmer and back, and so does the light over the rim, only while
-  // somebody is looking.
+  // The column breathes, dimming and brightening, and so does the light over the rim, only while somebody is looking.
   const rise = useRef(new Animated.Value(0)).current;
   const breath = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -242,11 +244,8 @@ export function ChestArt({
   // the rim flashes and settles, then breathes too.
   const reach = hop ? along(hop, CHEST_HOP_RAYS_REACH) : 1;
   const raysStyle: Animated.WithAnimatedObject<ViewStyle> = {
-    opacity: Animated.multiply(hop ? along(hop, CHEST_HOP_RAYS) : light, rise.interpolate({ inputRange: [0, 1], outputRange: [1, RAYS_BREATH.dim] })),
-    transform: [
-      { scaleX: Animated.multiply(reach, rise.interpolate({ inputRange: [0, 1], outputRange: [1, RAYS_BREATH.wide] })) },
-      { scaleY: Animated.multiply(reach, rise.interpolate({ inputRange: [0, 1], outputRange: [1, RAYS_BREATH.tall] })) },
-    ],
+    opacity: Animated.multiply(hop ? along(hop, CHEST_HOP_RAYS) : light, rise.interpolate({ inputRange: [0, 1], outputRange: [1, RAYS_DIM] })),
+    transform: [{ scale: reach }],
   };
   const dimming = breath.interpolate({ inputRange: [0, 1], outputRange: [1, BLOOM_LOW / BLOOM_OPEN] });
   const bloomStyle: Animated.WithAnimatedObject<ViewStyle> = {

@@ -117,6 +117,7 @@ import {
   CHEST_LID_RISE,
   CHEST_MOTES,
   CHEST_MOTE_MS,
+  CHEST_OPEN_TOP,
   CHEST_TINTS,
   CHEST_TWINKLES,
   CHEST_TWINKLE_MS,
@@ -1520,7 +1521,9 @@ describe('the chest', () => {
   it('lets the light come out of the box: the column stands on the mouth and rises, and the spill over the rim lies flat', () => {
     const drawing = chestDrawing('epic');
     const [mx, my] = drawing.mouth;
-    const points = [...drawing.layers.rays.markup.matchAll(/d="([^"]+)"/g)].flatMap((m) => [...(m[1] ?? '').matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((p) => [Number(p[1]), Number(p[2])] as const));
+    // what the column draws, leaving out the outlines it is clipped by
+    const drawn = drawing.layers.rays.markup.replace(/<clipPath[\s\S]*?<\/clipPath>/g, '');
+    const points = [...drawn.matchAll(/d="([^"]+)"/g)].flatMap((m) => [...(m[1] ?? '').matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((p) => [Number(p[1]), Number(p[2])] as const));
     expect(points.length).toBeGreaterThan(20);
     // nothing of the column is below the rim, and where it starts it lies within the box, over its mouth
     for (const [, y] of points) expect(y).toBeLessThanOrEqual(my + 3);
@@ -1531,6 +1534,10 @@ describe('the chest', () => {
     // it rises well above the open lid, as a column, never out to the sides
     expect(Math.min(...points.map(([, y]) => y))).toBeLessThan(drawing.layers.lidOpen.box.y);
     for (const [x] of points) expect(Math.abs(x - mx)).toBeLessThan(60);
+    // its haze is kept off the open lid, which stands solid behind it, and what stands over an open chest clears the lid
+    expect(drawing.layers.rays.markup).toMatch(/<clipPath[^>]*><path d="[^"]+" clip-rule="evenodd"\/><\/clipPath>/);
+    expect(CHEST_OPEN_TOP).toBeLessThan(CHEST_BOX.y);
+    expect(CHEST_OPEN_TOP).toBeLessThanOrEqual(drawing.layers.lidOpen.box.y + 1.5);
     // the light over the rim is a flat glow lying across the mouth, not a halo round the chest
     const bloom = /<ellipse[^>]*rx="([\d.]+)" ry="([\d.]+)"/.exec(drawing.layers.bloom.markup);
     expect(Number(bloom?.[2])).toBeLessThan(Number(bloom?.[1]) / 3);

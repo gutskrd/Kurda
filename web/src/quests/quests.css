@@ -372,15 +372,13 @@
     opacity: 1;
   }
 }
-/* The column breathes: a little taller and brighter, then back, standing on the mouth. */
+/* The column breathes, brighter and softer, standing on the mouth; it keeps its size, so its haze stays off the lid. */
 @keyframes chest-rays-breathe {
   from {
     opacity: 1;
-    transform: none;
   }
   to {
-    opacity: 0.8;
-    transform: scale(1.02, 1.07);
+    opacity: 0.72;
   }
 }
 /* The seam's light through the hop (shared CHEST_HOP_SEAM): building through the crouch, gone once the lid is off. */
@@ -1031,6 +1029,12 @@ button.quests-card:active {
 .chest-float > .chest {
   position: relative;
 }
+/* The chest, shut or open, takes about two thirds of a phone's width, and no more than that on a wide screen. */
+.chest-float > .chest,
+.chest-open-stage > .chest {
+  width: min(72vw, 300px);
+  height: auto;
+}
 /* While the server is asked, the chest squats and shivers on its foot: the crouch its hop springs from. */
 .is-opening .chest-float > .chest {
   transform-origin: 50% 92%;
@@ -1062,7 +1066,8 @@ button.quests-card:active {
 }
 /*
  * Opened: the same layout as the shut chest's button, so nothing jumps as one replaces the other. The count rises out
- * as a tile and settles over the lid where the tier's name was, and the reward lands below with the Zêr coin.
+ * as a tile and settles over the open lid where the tier's name was (ChestScreen sets how high), and the reward lands
+ * below with the Zêr coin.
  */
 .chest-screen.is-open .chest-tier {
   opacity: 0;
@@ -1080,7 +1085,6 @@ button.quests-card:active {
 .chest-tile {
   position: absolute;
   inset-inline: 0;
-  bottom: calc(100% + 10px);
   display: grid;
   justify-items: center;
   gap: 4px;
