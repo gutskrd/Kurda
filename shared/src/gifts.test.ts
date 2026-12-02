@@ -127,7 +127,7 @@ describe('the gift sheet’s line on the day’s caps', () => {
 describe('several of one gift at once', () => {
   it('lets a send hold no more than the day’s caps, what pays for it and the spending limit leave', () => {
     // nothing narrower than the cap on a single send
-    expect(giftQuantityMax({ price: 1, recipients: 1, dayLeft: [50], units: null })).toBe(MAX_GIFT_QUANTITY);
+    expect(giftQuantityMax({ price: 1, recipients: 1, dayLeft: [MAX_GIFT_QUANTITY + 1], units: null })).toBe(MAX_GIFT_QUANTITY);
     // the friend with the fewest left today decides it for a group
     expect(giftQuantityMax({ price: 1, recipients: 2, dayLeft: [5, 2], units: null })).toBe(2);
     // 230 Zêr of 25-Zêr flowers is 9 for one friend, 4 each for two

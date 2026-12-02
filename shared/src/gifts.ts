@@ -70,7 +70,7 @@ export const MAX_GIFT_RECIPIENTS = 7;
  * The most of one gift a single send may give each recipient ("5 × Çay"): the widest day's cap to one friend, so the
  * caps, not this, are what usually stop a send.
  */
-export const MAX_GIFT_QUANTITY = 20;
+export const MAX_GIFT_QUANTITY = 99;
 
 /**
  * A rolling day's caps on gifts, every gift counted (a send of 3 to two friends is 6): what one person may send in all
@@ -89,7 +89,7 @@ export interface GiftDayCaps {
  * narrow, so a gift never becomes a stream to or from a child.
  */
 export const GIFT_DAY_CAPS: Readonly<Record<'adult' | 'young', GiftDayCaps>> = {
-  adult: { sent: 50, perFriend: 20, received: 50 },
+  adult: { sent: 500, perFriend: 99, received: 500 },
   young: { sent: 10, perFriend: 3, received: 10 },
 };
 
