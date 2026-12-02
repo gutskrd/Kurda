@@ -1959,33 +1959,99 @@ button.gift-bubble:active {
 .fcard-gift-btn[aria-disabled='true'] {
   opacity: 0.55;
 }
-/* the line after a gift lands in the bag, and the day's gift */
+/*
+ * The strip when small gifts land in the bag (gifts/BagNews.tsx): glass like the bar of places it floats just above,
+ * at the page's gutter and clear of the safe areas, and above the way back to a lesson where that floats too. Where
+ * the words would be squeezed narrower than a few short words (a narrow phone, a long language), Give moves under them.
+ */
 .bag-news {
   position: fixed;
-  inset-inline: 16px;
-  bottom: calc(var(--nav-bottom, 0px) + 16px + env(safe-area-inset-bottom));
-  z-index: 90;
+  z-index: 60;
+  left: calc(var(--space-4) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-4) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bottom-chrome, env(safe-area-inset-bottom, 0px)) + var(--space-3));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  max-width: 460px;
+  gap: var(--space-2) var(--space-3);
+  max-width: 440px;
   margin-inline: auto;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--panel-bg);
-  box-shadow: var(--shadow-lg);
-  animation: gift-fade var(--dur) var(--ease-out);
+  padding: 10px;
+  padding-inline-end: var(--space-3);
+  border-radius: var(--r-xl);
+  line-height: 1.25;
+  /* the near-opaque glass of a floating panel, so the words read over the road's pictures */
+  --glass-fill: var(--panel-glass);
+  animation: bag-news-in var(--dur-slow) var(--ease-out) both;
+}
+:root:has(.lp-jump) .bag-news {
+  bottom: calc(var(--bottom-chrome, env(safe-area-inset-bottom, 0px)) + var(--space-4) + 44px + var(--space-3));
+}
+.bag-news.is-leaving {
+  animation: bag-news-out var(--dur-slow) var(--ease-out) both;
+  pointer-events: none;
+}
+@keyframes bag-news-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes bag-news-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.bag-news .bag-news-art {
+  flex: none;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.bag-news .bag-news-art img {
+  padding: 2px;
 }
 .bag-news-words {
-  flex: 1 1 180px;
+  flex: 1 1 8em;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
   font-size: var(--text);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
-.bag-news-pitch,
+.bag-news-title {
+  color: var(--ink);
+}
+.bag-news-title b {
+  font-weight: 600;
+}
+.bag-news-hint {
+  color: var(--ink-3);
+}
+.bag-news-give.btn-sm {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline: 14px;
+  border-radius: var(--r-pill);
+}
+/*
+ * Small, on the top end corner, answering a fingertip round it (reach.css). It comes before Give in the strip, so where
+ * the two reaches meet at Give's corner, Give takes the press.
+ */
+.bag-news-close.close-btn {
+  position: absolute;
+  top: -10px;
+  inset-inline-end: -10px;
+  width: 26px;
+  height: 26px;
+  box-shadow: var(--shadow-sm);
+}
+.bag-news-close svg {
+  width: 14px;
+  height: 14px;
+}
 .daily-zer-pitch {
   color: var(--ink-3);
 }
@@ -2033,7 +2099,11 @@ button.gift-bubble:active {
   .night-sky-star {
     opacity: 0.8;
   }
+  /* it fades in and out rather than sliding */
   .bag-news {
-    animation: gift-fade var(--dur) var(--ease-out) !important;
+    animation: gift-fade var(--dur) var(--ease-out) both !important;
+  }
+  .bag-news.is-leaving {
+    animation: gift-fade var(--dur) var(--ease-out) reverse both !important;
   }
 }
