@@ -40,8 +40,9 @@ export function statusWords(status: CheckoutStatus, t: (key: TranslationKey, var
     case 'restoring':
       return { text: t('checkout.restoring'), tone: 'wait' };
     case 'done':
-      if (status.answer.kind === 'plus') return { text: t('checkout.plusLanded'), tone: 'done' };
-      return status.answer.granted ? null : { text: t('checkout.held'), tone: 'wait' };
+      // a pack that landed plays its moment instead (CheckoutMoments)
+      if (status.answer.kind === 'zer') return status.answer.granted ? null : { text: t('checkout.held'), tone: 'wait' };
+      return { text: t('checkout.plusLanded'), tone: 'done' };
     case 'pending':
       return { text: t('checkout.pending'), tone: 'wait' };
     case 'kept':

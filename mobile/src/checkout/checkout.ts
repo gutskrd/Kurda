@@ -105,7 +105,8 @@ function refusalOf(error: ApiError): { pending: true } | { trouble: CheckoutTrou
 
 /** Whether a redeemed purchase gives something now: Zêr in the purse, or a membership in force. */
 function gives(answer: RedeemAnswer): boolean {
-  return answer.kind === 'zer' ? answer.granted : answer.membership.member;
+  if (answer.kind === 'zer') return answer.granted;
+  return answer.kind !== 'plus' || answer.membership.member;
 }
 
 export interface CheckoutDeps {
