@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CHEST_HOP_LAND, CHEST_HOP_MS, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
+import { CHEST_BOX, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
@@ -14,7 +14,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { useCountUp } from '../theme/animate';
-import { SoftGlow, useCelebration } from '../theme/CelebrationParts';
+import { useCelebration } from '../theme/CelebrationParts';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -35,14 +35,12 @@ const STAGE_RATIO = 1.25;
 const BUTTON_HEIGHT = 50;
 /** When the opening chest lands from its hop (shared CHEST_HOP): the haptic, the ring and the thrown gold start here. */
 const LAND_MS = CHEST_HOP_MS * CHEST_HOP_LAND;
-/** How far the open chest's rays reach relative to the drawing's own: across most of the screen. */
-const RAYS_REACH = 2.4;
 
 /**
- * A quest's chest on its own screen, in the colour of what it holds: its name, the chest standing in a soft light
- * and knocking now and then with light at its seam (ChestArt's `shine`), and "Tap to open". A tap asks the server
- * to open it while the chest strains; then it hops open, the beams sway, gold is thrown, and the contents rise as a
- * tile with a count while the Zêr balance counts up, with one haptic and sound on landing.
+ * A quest's chest on its own screen, in the colour of what it holds: its name, the chest standing on the ground and
+ * knocking now and then with light at its seam (ChestArt's `shine`), and "Tap to open". A tap asks the server to
+ * open it while the chest strains; then it hops open, light rises out of it, gold is thrown, and the contents rise
+ * as a tile with a count while the Zêr balance counts up, with one haptic and sound on landing.
  *
  * Problems are said plainly with a way on: offline, the chest stays shut and waits on Learn; already opened,
  * nothing is lost. Nothing to buy or watch: one chest, its contents, and Continue.
@@ -64,7 +62,9 @@ export function ChestScreen({
   const bottom = useScreenBottomInset(spacing.lg);
   const width = usePageWidth();
   const tone = TONES[scheme][CHEST_TONE[tier]];
-  const size = Math.min(220, width * 0.55);
+  // About two thirds of the page's width, so the chest is the moment; its stage never wider than the page.
+  const size = Math.min(300, width * 0.72);
+  const stageWidth = Math.min(size * 1.6, width - 2 * spacing.lg);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState<ChestOpening | null>(null);
   const [problem, setProblem] = useState<ClaimProblem | null>(null);
@@ -89,7 +89,7 @@ export function ChestScreen({
       {/* The tier's colour, deepening a little towards the foot. */}
       <LinearGradient colors={[tone.fill, mix(tone.fill, tone.lip, 0.35)]} start={{ x: 0, y: 0.3 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
       {opened ? (
-        <Opened opening={opened} tier={tier} size={size} ink={tone.ink} />
+        <Opened opening={opened} tier={tier} size={size} stageWidth={stageWidth} ink={tone.ink} />
       ) : (
         <>
           {/* The balance's corner, kept empty, so the chest stands in the same place shut and open. */}
@@ -104,9 +104,8 @@ export function ChestScreen({
               accessibilityRole="button"
               accessibilityLabel={t('quests.chest.open')}
               accessibilityState={{ busy, disabled: busy }}
-              style={[styles.stage, { width: size * 1.6, height: size * STAGE_RATIO }]}
+              style={[styles.stage, { width: stageWidth, height: size * STAGE_RATIO }]}
             >
-              <SoftGlow colour="#FFFFFF" size={size * 1.25} id="chest-glow" />
               <Straining straining={busy}>
                 <ChestArt tier={tier} size={size} shine={!busy} testID="chest-art" />
               </Straining>
@@ -142,12 +141,13 @@ export function ChestScreen({
 /**
  * The chest just opened: a one-second hop (shared CHEST_HOP), and on landing the celebration
  * (theme/celebration.ts): haptic and sound, the lid lifting ajar with light pouring out of the gap, then thrown open
- * with a flash of bloom and shafts of light rising, the gold thrown, and stars twinkling and motes rising after. Then the contents rise as a tile with a count ("× 40") and "+N Zêr" lands under it while the corner
- * balance counts up to the server's new total. Badges wait for it. Under Reduce Motion the chest stands open and
- * the gold fades in, rays still. For someone who does not earn Zêr it says, once, that Zêr is a members' perk instead
- * of counting none.
+ * as the light floods over the rim and rises out of the mouth as a column, the gold thrown, and glints flaring and
+ * motes rising after. Then the contents rise as a tile with a count ("× 40") and "+N Zêr" lands under it while the
+ * corner balance counts up to the server's new total. Badges wait for it. Under Reduce Motion the chest stands open
+ * and the gold fades in, the column still. For someone who does not earn Zêr it says, once, that Zêr is a members'
+ * perk instead of counting none.
  */
-function Opened({ opening, tier, size, ink }: { opening: ChestOpening; tier: ChestTier; size: number; ink: string }): React.JSX.Element {
+function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpening; tier: ChestTier; size: number; stageWidth: number; ink: string }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   // The balance sits in the far corner from where the reading starts.
@@ -184,6 +184,8 @@ function Opened({ opening, tier, size, ink }: { opening: ChestOpening; tier: Che
   // The tile rises from the chest's mouth to its place over the lid, where the tier's name was.
   const rise = plan.travel ? moment.details.interpolate({ inputRange: [0, 1], outputRange: [size * 0.32, 0] }) : 0;
   const chestHeight = size * CHEST_RATIO;
+  // The open lid stands above the shut chest's box; the tile clears it.
+  const lidAbove = ((CHEST_BOX.y - CHEST_OPEN_TOP) * size) / CHEST_BOX.w;
   const stageHeight = size * STAGE_RATIO;
 
   return (
@@ -207,13 +209,13 @@ function Opened({ opening, tier, size, ink }: { opening: ChestOpening; tier: Che
           accessible={moment.playing}
           accessibilityRole={moment.playing ? 'button' : undefined}
           accessibilityLabel={moment.playing ? t('common.skip') : undefined}
-          style={[styles.stage, { width: size * 1.6, height: stageHeight }]}
+          style={[styles.stage, { width: stageWidth, height: stageHeight }]}
         >
-          {/* The chest's own bloom, shafts and stars are the celebration: no ring, confetti or second glow. */}
-          <ChestArt tier={tier} size={size} open={!plan.travel} motion={motion} rays={plan.travel ? 'swaying' : 'still'} reach={RAYS_REACH} testID="chest-art" />
+          {/* The chest's own light is the celebration: no ring, confetti or second glow. */}
+          <ChestArt tier={tier} size={size} open={!plan.travel} motion={motion} rays={plan.travel ? 'breathing' : 'still'} testID="chest-art" />
           {opening.earnsZer ? (
             <Animated.View
-              style={[styles.tile, { bottom: (stageHeight + chestHeight) / 2 + spacing.sm, backgroundColor: colors.surface, opacity: moment.details, transform: [{ translateY: rise }] }]}
+              style={[styles.tile, { bottom: (stageHeight + chestHeight) / 2 + lidAbove + spacing.sm, backgroundColor: colors.surface, opacity: moment.details, transform: [{ translateY: rise }] }]}
               pointerEvents="none"
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
@@ -271,7 +273,7 @@ const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, gap: spacing.md },
   name: { ...display(typography.sizes.title), textAlign: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
-  // The tile sits over the open lid, its foot a little above the chest's top.
+  // The tile sits over the open lid, its foot a little above the lid's top.
   tile: { position: 'absolute', alignItems: 'center', gap: spacing.xs, borderRadius: radii.lg, paddingHorizontal: spacing.md + 4, paddingVertical: spacing.sm + 4, minWidth: 96 },
   // What is said under the chest ("Tap to open", a problem, or the contents), in one slot tall enough for the largest.
   words: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },

@@ -114,20 +114,27 @@ import {
   CHEST_LAYERS,
   CHEST_LID_AJAR,
   CHEST_LID_AWAY,
+  CHEST_LID_RISE,
   CHEST_MOTES,
   CHEST_MOTE_MS,
+  CHEST_OPEN_TOP,
   CHEST_TINTS,
   CHEST_TWINKLES,
   CHEST_TWINKLE_MS,
   chestDrawing,
   chestGlint,
   chestHopAt,
+  chestKnockPose,
   chestLayerSvg,
+  chestLidAway,
+  chestLidPose,
+  chestLidRise,
   chestMote,
   chestSvg,
   chestTwinkle,
   type ChestHopCurve,
   type ChestLayerId,
+  type ChestPose,
 } from './chest.js';
 import type { ChestTier } from '../quests.js';
 import { SEASON_ICONS } from './icons.js';
@@ -1463,13 +1470,17 @@ describe('the chest', () => {
       expect(m.rise).toBeGreaterThan(0);
       expect(refsResolve(chestLayerSvg(layer))).toBe(true);
     });
-    // two chests on one page keep their stars apart
-    expect(chestLayerSvg(chestTwinkle(0, { idPrefix: 'a' }))).not.toBe(chestLayerSvg(chestTwinkle(0, { idPrefix: 'b' })));
+    // two chests on one page keep their glints and motes apart
+    for (const make of [chestTwinkle, chestMote]) {
+      const ids = (prefix: string): string[] => [...chestLayerSvg(make(0, { idPrefix: prefix })).matchAll(/id="([^"]+)"/g)].map((m) => m[1] ?? '');
+      const a = ids('a');
+      for (const id of ids('b')) expect(a).not.toContain(id);
+    }
     expect(() => chestTwinkle(CHEST_TWINKLES.length)).toThrow(RangeError);
     expect(() => chestMote(-1)).toThrow(RangeError);
   });
 
-  it('wears warm colours only: plain oak in iron, the road’s amber in brass with a kilim strap, pomegranate lacquer in gold with a garnet', () => {
+  it('wears warm colours only: weathered oak in iron, the road’s amber in brass with a kilim strap, pomegranate lacquer in gold with a garnet', () => {
     // each tier its own wood and its own metal, so they tell apart at a glance
     expect(new Set(CHESTS.map((tier) => CHEST_TINTS[tier].wood)).size).toBe(3);
     expect(new Set(CHESTS.map((tier) => CHEST_TINTS[tier].metal)).size).toBe(3);
@@ -1505,6 +1516,48 @@ describe('the chest', () => {
     expect(() => chestSvg({ tier: 'legendary' as ChestTier })).toThrow(RangeError);
     expect(() => chestSvg({ tier: 'rare', size: 0 })).toThrow(RangeError);
     expect(() => chestSvg({ tier: 'rare', idPrefix: 'a b' })).toThrow(RangeError);
+  });
+
+  it('lets the light come out of the box: the column stands on the mouth and rises, and the spill over the rim lies flat', () => {
+    const drawing = chestDrawing('epic');
+    const [mx, my] = drawing.mouth;
+    // what the column draws, leaving out the outlines it is clipped by
+    const drawn = drawing.layers.rays.markup.replace(/<clipPath[\s\S]*?<\/clipPath>/g, '');
+    const points = [...drawn.matchAll(/d="([^"]+)"/g)].flatMap((m) => [...(m[1] ?? '').matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((p) => [Number(p[1]), Number(p[2])] as const));
+    expect(points.length).toBeGreaterThan(20);
+    // nothing of the column is below the rim, and where it starts it lies within the box, over its mouth
+    for (const [, y] of points) expect(y).toBeLessThanOrEqual(my + 3);
+    const feet = points.filter(([, y]) => y > my - 1);
+    expect(feet.length).toBeGreaterThan(4);
+    const { body } = drawing.layers;
+    for (const [x] of feet) expect(x > body.box.x + 4 && x < body.box.x + body.box.w - 4, `foot at ${x}`).toBe(true);
+    // it rises well above the open lid, as a column, never out to the sides
+    expect(Math.min(...points.map(([, y]) => y))).toBeLessThan(drawing.layers.lidOpen.box.y);
+    for (const [x] of points) expect(Math.abs(x - mx)).toBeLessThan(60);
+    // its haze is kept off the open lid, which stands solid behind it, and what stands over an open chest clears the lid
+    expect(drawing.layers.rays.markup).toMatch(/<clipPath[^>]*><path d="[^"]+" clip-rule="evenodd"\/><\/clipPath>/);
+    expect(CHEST_OPEN_TOP).toBeLessThan(CHEST_BOX.y);
+    expect(CHEST_OPEN_TOP).toBeLessThanOrEqual(drawing.layers.lidOpen.box.y + 1.5);
+    // the light over the rim is a flat glow lying across the mouth, not a halo round the chest
+    const bloom = /<ellipse[^>]*rx="([\d.]+)" ry="([\d.]+)"/.exec(drawing.layers.bloom.markup);
+    expect(Number(bloom?.[2])).toBeLessThan(Number(bloom?.[1]) / 3);
+    // a shut chest shows no light but its seam, and the light inside is drawn over the box, in its mouth
+    expect(chestSvg({ tier: 'epic' })).not.toMatch(/data-part="(rays|bloom|light)"/);
+    const { light } = drawing.layers;
+    expect(light.box.y).toBeLessThan(my);
+    expect(light.box.y + light.box.h).toBeLessThanOrEqual(body.box.y + body.box.h);
+  });
+
+  it('is seen as a solid from one side: the shut lid’s shading follows one light, and the tiers differ in their metal and wood', () => {
+    // each tier’s chest is its own picture at every size, and a larger drawing has the finer shading a small one leaves out
+    for (const tier of CHESTS) expect(chestSvg({ tier, size: 96 }).match(/<linearGradient/g)?.length ?? 0).toBeGreaterThan(chestSvg({ tier, size: 46 }).match(/<linearGradient/g)?.length ?? 0);
+    // iron is matte and gold polished, and only the lacquered chest shines
+    expect(CHEST_TINTS.common.metal.gloss).toBeLessThan(CHEST_TINTS.rare.metal.gloss);
+    expect(CHEST_TINTS.rare.metal.gloss).toBeLessThan(CHEST_TINTS.epic.metal.gloss);
+    expect(CHESTS.filter((tier) => CHEST_TINTS[tier].lacquer)).toEqual(['epic']);
+    // a waiting chest glows at its seam more the finer it is
+    expect(CHEST_TINTS.common.seam).toBeLessThan(CHEST_TINTS.rare.seam);
+    expect(CHEST_TINTS.rare.seam).toBeLessThanOrEqual(CHEST_TINTS.epic.seam);
   });
 
   it('labels itself, and escapes a caller’s label', () => {
@@ -1615,6 +1668,50 @@ describe('the chest’s hop', () => {
     const lidOff = CHEST_HOP_LID.find(([, v]) => v >= 1)?.[0] ?? 1;
     expect(chestHopAt(CHEST_HOP_SEAM, 0.2)).toBeGreaterThan(chestHopAt(CHEST_HOP_SEAM, 0));
     expect(chestHopAt(CHEST_HOP_SEAM, lidOff)).toBe(0);
+  });
+});
+
+describe('the chest’s lid', () => {
+  /** Where a point of the picture goes under a pose about the hinge, as CSS and the phone apply `translate rotate skewX scale`. */
+  function posed([x, y]: readonly [number, number], pose: ChestPose, hinge: readonly [number, number]): [number, number] {
+    const [sx, sy] = [(x - hinge[0]) * pose.scaleX, (y - hinge[1]) * pose.scaleY];
+    const kx = sx + Math.tan((pose.skew * Math.PI) / 180) * sy;
+    const r = (pose.rotate * Math.PI) / 180;
+    return [hinge[0] + pose.x + kx * Math.cos(r) - sy * Math.sin(r), hinge[1] + pose.y + kx * Math.sin(r) + sy * Math.cos(r)];
+  }
+
+  it('lifts on its hinge without sinking any part of it into the box', () => {
+    const drawing = chestDrawing('rare');
+    // the flat faces of the shut lid: its boards, bands and lip
+    const corners = [...drawing.layers.lid.markup.matchAll(/d="(M[\d. -]+(?:L[\d. -]+)+Z)"/g)].flatMap((m) => [...(m[1] ?? '').matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((p) => [Number(p[1]), Number(p[2])] as const));
+    expect(corners.length).toBeGreaterThan(40);
+    expect(chestLidPose(0)).toEqual({ x: 0, y: 0, rotate: 0, skew: 0, scaleX: 1, scaleY: 1 });
+    for (const deg of [CHEST_KNOCK_LIFT.deg, CHEST_LID_AJAR.deg, CHEST_LID_AWAY.deg]) {
+      const pose = chestLidPose(deg);
+      // the lid goes up as it opens, and looks shorter as its front turns away from us
+      expect(pose.y).toBeLessThan(0);
+      expect(pose.scaleY).toBeLessThan(1);
+      for (const c of corners) expect(posed(c, pose, drawing.hinge)[1], `${deg}° at ${c.join(' ')}`).toBeLessThan(c[1] + 0.5);
+    }
+    // a bigger lift goes further
+    expect(chestLidPose(CHEST_LID_AWAY.deg).y).toBeLessThan(chestLidPose(CHEST_LID_AJAR.deg).y);
+    expect(() => chestLidPose(Number.NaN)).toThrow(RangeError);
+  });
+
+  it('knocks and swings away through the same poses, and the open lid stands up off the hinge and rocks back', () => {
+    expect(chestKnockPose(0)).toEqual(chestLidPose(0));
+    expect(chestKnockPose(1).y).toBeCloseTo(chestLidPose(CHEST_KNOCK_LIFT.deg).y - CHEST_KNOCK_LIFT.rise, 2);
+    expect(chestLidAway(0)).toEqual({ pose: chestLidPose(0), opacity: 1 });
+    expect(chestLidAway(CHEST_LID_AJAR.at).pose.rotate).toBeCloseTo(chestLidPose(CHEST_LID_AJAR.deg).rotate, 2);
+    expect(chestLidAway(CHEST_LID_AJAR.at).opacity).toBe(1);
+    expect(chestLidAway(CHEST_LID_AWAY.at).opacity).toBe(0);
+    // the open lid comes in squashed flat on its hinge, stands whole at 1, and past it leans back a little shorter
+    expect(chestLidRise(CHEST_LID_RISE.from)).toEqual({ opacity: 0, tall: CHEST_LID_RISE.squash, lean: 0 });
+    expect(chestLidRise(CHEST_LID_RISE.full).opacity).toBe(1);
+    expect(chestLidRise(1)).toEqual({ opacity: 1, tall: 1, lean: 0 });
+    const past = chestLidRise(Math.max(...CHEST_HOP_LID.map(([, v]) => v)));
+    expect(past.lean).toBeGreaterThan(0);
+    expect(past.tall).toBeLessThan(1);
   });
 });
 
