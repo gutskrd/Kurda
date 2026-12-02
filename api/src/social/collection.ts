@@ -7,6 +7,7 @@ import {
   type CollectionList,
   type CollectionPerson,
   type CollectionResponse,
+  type GiftStanding,
 } from '@kurda/shared';
 import { cosmeticAssetUrl, isPremiumActive, premiumUntilSql, resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { notBlockedSql } from '../friends/blocked.js';
@@ -42,6 +43,19 @@ interface PersonRow extends PersonColumns {
   at: Date;
 }
 
+interface StandingRow {
+  given: number;
+  given_to: number;
+  plus_given: number;
+  received_from: number;
+}
+
+/** SQL: the gift `g` still counts, which a Hevalo+ gift its giver had refunded does not. */
+const COUNTED = `NOT EXISTS (SELECT 1 FROM plus_gifts pg WHERE pg.gift_id = g.id AND pg.state = 'refunded')`;
+
+/** Most givers a profile's standing names. */
+const TOP_GIVERS = 3;
+
 interface IconRow extends PersonColumns {
   sku: string;
   name: string;
@@ -72,7 +86,8 @@ function personOf(row: PersonColumns, publicUrl: PublicUrl): CollectionPerson | 
  * each viewer only as people are named anywhere: not across a block with the viewer, not once their account is gone or
  * not available, and a minor or an account of unknown age only to themselves and their friends; otherwise the gift is
  * from a member, unnamed. Only the owner sees what they sent. Lists are cut at `COLLECTION_LIST_MAX` items and
- * `COLLECTION_PEOPLE_MAX` people.
+ * `COLLECTION_PEOPLE_MAX` people. Their standing as a giver and receiver comes with it, as counts of gifts and of people,
+ * never of money, and names among their top givers only those the viewer may see.
  */
 export class CollectionService {
   constructor(
@@ -84,12 +99,47 @@ export class CollectionService {
     const { private: kept } = await this.social.access(viewerId, targetId);
     if (kept) return KEPT;
     const own = viewerId !== null && viewerId === targetId;
-    const [icons, received, sent] = await Promise.all([
+    const [icons, received, sent, standing] = await Promise.all([
       this.icons(targetId, viewerId, publicUrl),
       this.gifts('to', targetId, viewerId, publicUrl),
       own ? this.gifts('from', targetId, viewerId, publicUrl) : Promise.resolve(undefined),
+      this.standing(targetId, viewerId, publicUrl),
     ]);
-    return { private: false, icons, received, ...(sent ? { sent } : {}) };
+    return { private: false, icons, received, ...(sent ? { sent } : {}), standing };
+  }
+
+  /** How much they gave and to how many people, Hevalo+ among it, how many gave to them, and who gave them most. */
+  private async standing(userId: string, viewer: string | null, publicUrl: PublicUrl): Promise<GiftStanding> {
+    const [counts, top] = await Promise.all([
+      this.pool.query<StandingRow>(
+        `SELECT (SELECT COALESCE(sum(g.quantity), 0)::int FROM gifts g WHERE g.from_user_id = $1 AND ${COUNTED}) AS given,
+                (SELECT count(DISTINCT g.to_user_id)::int FROM gifts g WHERE g.from_user_id = $1 AND ${COUNTED}) AS given_to,
+                (SELECT count(*)::int FROM gifts g JOIN plus_gifts pg ON pg.gift_id = g.id WHERE g.from_user_id = $1 AND pg.state = 'given') AS plus_given,
+                (SELECT count(DISTINCT g.from_user_id)::int FROM gifts g WHERE g.to_user_id = $1 AND ${COUNTED}) AS received_from`,
+        [userId],
+      ),
+      this.pool.query<PersonColumns & { n: number }>(
+        `SELECT p.id, p.username, p.display_name, p.profile_photo_key, p.selected_avatar_key, ${premiumUntilSql('p')} AS premium_until, x.n
+           FROM (SELECT g.from_user_id, sum(g.quantity)::int AS n, max(g.created_at) AS last FROM gifts g
+                  WHERE g.to_user_id = $1 AND g.from_user_id IS NOT NULL AND ${COUNTED}
+                  GROUP BY g.from_user_id) x
+           JOIN users p ON p.id = x.from_user_id AND ${namedToSql('$2::uuid')}
+          ORDER BY x.n DESC, x.last DESC, p.id
+          LIMIT $3`,
+        [userId, viewer, TOP_GIVERS],
+      ),
+    ]);
+    const row = counts.rows[0]!;
+    return {
+      given: row.given,
+      givenTo: row.given_to,
+      plusGiven: row.plus_given,
+      receivedFrom: row.received_from,
+      topGivers: top.rows.flatMap((r) => {
+        const person = personOf(r, publicUrl);
+        return person ? [{ person, count: r.n }] : [];
+      }),
+    };
   }
 
   /** The icons they own, the one worn first, then the newest, each with who gave it where it came as a gift. */
