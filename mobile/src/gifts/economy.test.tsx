@@ -307,7 +307,7 @@ describe('the gift spending limit page', () => {
   it('shows the fixed limits under 18, with nothing to change', async () => {
     testAuth.client = fakeClient({ 'GET /me/gift-limit': ok({ limit: null, pending: null, spent: 450, left: null, minor: true }) });
     renderWithProviders(<GiftLimitPage />);
-    expect((await screen.findByTestId('gift-limit-minor')).textContent).toMatch(/Under 18, a gift can be up to 500 Zêr/);
+    expect((await screen.findByTestId('gift-limit-minor')).textContent).toMatch(/Under 18, a gift can be up to 1,000 Zêr/);
     expect(screen.queryByTestId('gift-limit-save')).toBeNull();
   });
 });

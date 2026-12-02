@@ -90,7 +90,7 @@ export interface GiftDayCaps {
  */
 export const GIFT_DAY_CAPS: Readonly<Record<'adult' | 'young', GiftDayCaps>> = {
   adult: { sent: 2000, perFriend: 999, received: 5000 },
-  young: { sent: 10, perFriend: 3, received: 10 },
+  young: { sent: 50, perFriend: 20, received: 50 },
 };
 
 /** A sender's cap on all their gifts in a day, by whether they are a known adult. */

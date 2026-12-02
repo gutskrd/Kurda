@@ -4,12 +4,12 @@
  * gift, and the spending limit an adult may set themself, which may be lowered at once but only raised a day later.
  */
 
-/** Someone under 18 gives gifts of at most this many Zêr each (€5)... */
-export const MINOR_GIFT_MAX_PRICE = 500;
-/** ...and spends at most this many Zêr on gifts in a calendar month (€20), counted from the 1st at midnight UTC. */
-export const MINOR_GIFT_MONTHLY_ZER = 2_000;
+/** Someone under 18 gives gifts of at most this many Zêr each (€10)... */
+export const MINOR_GIFT_MAX_PRICE = 1_000;
+/** ...and spends at most this many Zêr on gifts in a calendar month (€50), counted from the 1st at midnight UTC. */
+export const MINOR_GIFT_MONTHLY_ZER = 5_000;
 /** A gift to someone under 18 is at most this many Zêr, from anyone, and only from a friend. */
-export const TO_MINOR_GIFT_MAX_PRICE = 500;
+export const TO_MINOR_GIFT_MAX_PRICE = 1_000;
 
 /** A send of this many Zêr or more, all its recipients together, asks a second time with the money amount shown. */
 export const BIG_GIFT_CONFIRM_ZER = 2_000;

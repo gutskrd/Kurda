@@ -11,7 +11,9 @@ import {
   BAG_MAX_EACH,
   BIG_GIFT_CONFIRM_TTL_MS,
   GIFTS,
+  MINOR_GIFT_MAX_PRICE,
   MINOR_GIFT_MONTHLY_ZER,
+  TO_MINOR_GIFT_MAX_PRICE,
   drawnGiftArtKey,
   giftInSeason,
   giftSku,
@@ -346,20 +348,20 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
 
     it('is shown what is within reach and no suggestion to buy', async () => {
       const catalog = (await call('GET', `/gifts/catalog?to=${teenPal.id}`, teen)).json();
-      expect(catalog).toMatchObject({ nudges: false, limits: { maxPrice: 500, left: MINOR_GIFT_MONTHLY_ZER, confirmFrom: 2_000 } });
+      expect(catalog).toMatchObject({ nudges: false, limits: { maxPrice: MINOR_GIFT_MAX_PRICE, left: MINOR_GIFT_MONTHLY_ZER, confirmFrom: 2_000 } });
     });
 
-    it('gives gifts of at most 500 Zêr', async () => {
+    it('gives gifts of at most 1,000 Zêr', async () => {
       const res = await gift(teen, adultPal, BELEM);
       expect(res.statusCode).toBe(409);
-      expect(res.json()).toMatchObject({ code: 'GIFT_OVER_LIMIT', details: { maxPrice: 500 } });
+      expect(res.json()).toMatchObject({ code: 'GIFT_OVER_LIMIT', details: { maxPrice: MINOR_GIFT_MAX_PRICE } });
       expect(await zer(teen)).toBe(10_000);
       expect((await gift(teen, adultPal, PISIK)).statusCode).toBe(200);
     });
 
-    it('spends at most 2,000 Zêr a calendar month on gifts, a gift from the bag counted at what it costs in the shop', async () => {
+    it('spends at most 5,000 Zêr a calendar month on gifts, a gift from the bag counted at what it costs in the shop', async () => {
       await spentBefore(teen, teenPal, MINOR_GIFT_MONTHLY_ZER - 150 - 100);
-      // 150 sent above and 1,750 before: 100 left
+      // 150 sent above and the rest of the month before it: 100 left
       const over = await gift(teen, teenPal, PISIK);
       expect(over.json()).toMatchObject({ code: 'GIFT_SPEND_LIMIT', details: { left: 100, by: 'minor_month' } });
       expect((await gift(teen, teenPal, GUL)).statusCode).toBe(200);
@@ -395,7 +397,7 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
   });
 
   describe('an adult giving to someone under 18', () => {
-    it('gives only a friend, and only up to 500 Zêr', async () => {
+    it('gives only a friend, and only up to 1,000 Zêr', async () => {
       const adult = await person('toTeen');
       const teen = await person('toTeenKid', 16);
       const notFriend = await person('toTeenStranger', 16);
@@ -403,8 +405,8 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       await befriend(adult, teen);
       await befriend(adult, grown);
       await fund(adult);
-      expect((await call('GET', `/gifts/catalog?to=${teen.id}`, adult)).json()).toMatchObject({ nudges: true, limits: { maxPrice: 500 } });
-      expect((await gift(adult, teen, BELEM)).json()).toMatchObject({ code: 'GIFT_OVER_LIMIT', details: { maxPrice: 500 } });
+      expect((await call('GET', `/gifts/catalog?to=${teen.id}`, adult)).json()).toMatchObject({ nudges: true, limits: { maxPrice: TO_MINOR_GIFT_MAX_PRICE } });
+      expect((await gift(adult, teen, BELEM)).json()).toMatchObject({ code: 'GIFT_OVER_LIMIT', details: { maxPrice: TO_MINOR_GIFT_MAX_PRICE } });
       expect((await gift(adult, teen, PISIK)).statusCode).toBe(200);
       expect((await gift(adult, notFriend, PISIK)).json().code).toBe('NOT_FRIENDS');
       // and to an adult friend, the dear gifts are there

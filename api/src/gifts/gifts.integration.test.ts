@@ -865,11 +865,13 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       await fund(ola);
       await fund(teen);
       expect(await dayLeft(ola, teen)).toEqual([{ userId: teen.id, left: YOUNG.perFriend, moreAt: null }]);
-      for (let i = 0; i < YOUNG.perFriend; i++) expect((await giftDm(ola, teen, POWER)).json().sent).toEqual([teen.id]);
+      await pastGifts(ola, teen, YOUNG.perFriend - 1);
+      expect((await giftDm(ola, teen, POWER)).json().sent).toEqual([teen.id]);
       expect((await giftDm(ola, teen, POWER)).json().skipped).toEqual([{ userId: teen.id, reason: 'daily_limit' }]);
       expect((await dayLeft(ola, teen))[0]!.left).toBe(0);
       // the other way the young caps hold too
-      for (let i = 0; i < YOUNG.perFriend; i++) expect((await giftDm(teen, ola, POWER)).json().sent).toEqual([ola.id]);
+      await pastGifts(teen, ola, YOUNG.perFriend - 1);
+      expect((await giftDm(teen, ola, POWER)).json().sent).toEqual([ola.id]);
       expect((await giftDm(teen, ola, POWER)).json().skipped).toEqual([{ userId: ola.id, reason: 'daily_limit' }]);
     });
 
