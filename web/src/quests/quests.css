@@ -1,5 +1,5 @@
 /*
- * Daily quests: the rows (QuestList.tsx), the card on Learn and its sheet (QuestsCard.tsx), and the chest screen
+ * Daily quests: the rows (QuestList.tsx), the sheet Home's quests tile opens (QuestsTile.tsx), and the chest screen
  * (ChestScreen.tsx). Phone first; motion uses transform and opacity only, and lands at its end under Reduce Motion.
  */
 
@@ -784,114 +784,7 @@
   text-align: center;
 }
 
-/* ---- The card on Home, under the daily card and spaced as it is ---------------------- */
-.quests-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  max-width: var(--container-narrow);
-  min-height: 64px;
-  margin: 0 auto 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  text-align: start;
-}
-button.quests-card {
-  cursor: pointer;
-  transition:
-    background var(--dur-fast) ease,
-    transform var(--dur) var(--ease-spring);
-}
-button.quests-card:hover {
-  background: var(--surface-2);
-}
-button.quests-card:active {
-  transform: scale(var(--press-scale));
-}
-.quests-card.has-chest {
-  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
-}
-.quests-card-chest {
-  position: relative;
-  flex: none;
-  line-height: 0;
-}
-/* A chest is waiting: a gold dot, ringed in the page's colour. */
-.quests-card-dot {
-  position: absolute;
-  top: -1px;
-  inset-inline-end: -2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 2px var(--app-bg);
-}
-.quests-card-text {
-  display: grid;
-  flex: 1;
-  gap: 7px;
-  min-width: 0;
-}
-.quests-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 10px;
-}
-.quests-card-title {
-  font-size: var(--text);
-  font-weight: 700;
-}
-.quests-card-sub {
-  color: var(--ink-3);
-  font-size: var(--text);
-  font-weight: 600;
-}
-.quests-card.has-chest .quests-card-sub {
-  color: var(--gold-ink);
-}
-.quests-card-bars {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.quests-mini {
-  position: relative;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: var(--surface-3);
-}
-.quests-mini > span {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: #f3a23a;
-  transform: translateX(calc((var(--to, 0) - 1) * 100%));
-}
-[dir='rtl'] .quests-mini > span {
-  transform: translateX(calc((1 - var(--to, 0)) * 100%));
-}
-.quests-mini.is-done > span {
-  background: var(--gold);
-}
-.quests-card-go {
-  flex: none;
-  color: var(--ink-3);
-}
-[dir='rtl'] .quests-card-go {
-  scale: -1 1;
-}
-.quests-card.is-quiet .quests-card-text {
-  gap: 4px;
-}
+/* ---- The sheet Home's quests tile opens (QuestsTile.tsx) ---------------------- */
 .quests-sheet {
   display: grid;
   gap: 16px;

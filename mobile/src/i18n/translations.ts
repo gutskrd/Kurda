@@ -733,6 +733,11 @@ export type TranslationKey =
   | 'leagues.personal.now'
   | 'leagues.home.place'
   | 'leagues.home.personal'
+  | 'home.tile.quests'
+  | 'home.tile.place'
+  | 'home.tile.placeOne'
+  | 'home.tile.movedUp'
+  | 'home.tile.movedDown'
   | 'leagues.home.join'
   | 'leagues.home.joinHint'
   // league ceremony, profile and feed alive
@@ -6773,6 +6778,11 @@ const en: Catalog = {
   'leagues.personal.now': 'Now',
   'leagues.home.place': '{tier} League · #{rank}',
   'leagues.home.personal': 'Your week',
+  'home.tile.quests': 'quests',
+  'home.tile.place': '#{rank}',
+  'home.tile.placeOne': '#{rank}',
+  'home.tile.movedUp': 'Up since your last visit',
+  'home.tile.movedDown': 'Down since your last visit',
   'leagues.home.join': 'Leagues',
   'leagues.home.joinHint': 'Earn XP to join this week’s group',
   // league ceremony, profile and feed alive
@@ -11077,6 +11087,11 @@ const ku: Catalog = {
   'leagues.personal.now': 'Niha',
   'leagues.home.place': 'Lîga {tier} · #{rank}',
   'leagues.home.personal': 'Hefteya te',
+  'home.tile.quests': 'erk',
+  'home.tile.place': '#{rank}',
+  'home.tile.placeOne': '#{rank}',
+  'home.tile.movedUp': 'Cihê te ji serdana te ya dawî ve bilind bû',
+  'home.tile.movedDown': 'Cihê te ji serdana te ya dawî ve daket',
   'leagues.home.join': 'Lîg',
   'leagues.home.joinHint': 'XP bi dest bixe da ku tevlî koma vê hefteyê bibî',
   // league ceremony, profile and feed alive
@@ -15388,6 +15403,11 @@ const de: Catalog = {
   'leagues.personal.now': 'Jetzt',
   'leagues.home.place': '{tier}-Liga · Platz {rank}',
   'leagues.home.personal': 'Deine Woche',
+  'home.tile.quests': 'Aufgaben',
+  'home.tile.place': '{rank}.',
+  'home.tile.placeOne': '{rank}.',
+  'home.tile.movedUp': 'Seit deinem letzten Besuch Plätze gutgemacht',
+  'home.tile.movedDown': 'Seit deinem letzten Besuch Plätze verloren',
   'leagues.home.join': 'Ligen',
   'leagues.home.joinHint': 'Sammle XP, um in die Gruppe dieser Woche zu kommen',
   // league ceremony, profile and feed alive
@@ -19697,6 +19717,11 @@ const es: Catalog = {
   'leagues.personal.now': 'Ahora',
   'leagues.home.place': 'Liga {tier} · n.º {rank}',
   'leagues.home.personal': 'Tu semana',
+  'home.tile.quests': 'misiones',
+  'home.tile.place': '{rank}.º',
+  'home.tile.placeOne': '{rank}.º',
+  'home.tile.movedUp': 'Has subido desde tu última visita',
+  'home.tile.movedDown': 'Has bajado desde tu última visita',
   'leagues.home.join': 'Ligas',
   'leagues.home.joinHint': 'Gana XP para entrar en el grupo de esta semana',
   // league ceremony, profile and feed alive
@@ -24002,6 +24027,11 @@ const tr: Catalog = {
   'leagues.personal.now': 'Şimdi',
   'leagues.home.place': '{tier} Ligi · #{rank}',
   'leagues.home.personal': 'Haftan',
+  'home.tile.quests': 'görev',
+  'home.tile.place': '{rank}.',
+  'home.tile.placeOne': '{rank}.',
+  'home.tile.movedUp': 'Son ziyaretinden beri yükseldin',
+  'home.tile.movedDown': 'Son ziyaretinden beri düştün',
   'leagues.home.join': 'Ligler',
   'leagues.home.joinHint': 'Bu haftanın grubuna katılmak için XP kazan',
   // league ceremony, profile and feed alive
@@ -28304,6 +28334,11 @@ const ar: Catalog = {
   'leagues.personal.now': 'الآن',
   'leagues.home.place': 'دوري {tier} · المركز {rank}',
   'leagues.home.personal': 'أسبوعك',
+  'home.tile.quests': 'مهام',
+  'home.tile.place': '#{rank}',
+  'home.tile.placeOne': '#{rank}',
+  'home.tile.movedUp': 'تقدّمتَ منذ زيارتك الأخيرة',
+  'home.tile.movedDown': 'تراجعتَ منذ زيارتك الأخيرة',
   'leagues.home.join': 'الدوريات',
   'leagues.home.joinHint': 'اكسب XP لتنضم إلى مجموعة هذا الأسبوع',
   // league ceremony, profile and feed alive
@@ -32607,6 +32642,11 @@ const fr: Catalog = {
   'leagues.personal.now': 'Maintenant',
   'leagues.home.place': 'Ligue {tier} · n° {rank}',
   'leagues.home.personal': 'Ta semaine',
+  'home.tile.quests': 'quêtes',
+  'home.tile.place': '{rank}e',
+  'home.tile.placeOne': '{rank}er',
+  'home.tile.movedUp': 'Tu as gagné des places depuis ta dernière visite',
+  'home.tile.movedDown': 'Tu as perdu des places depuis ta dernière visite',
   'leagues.home.join': 'Ligues',
   'leagues.home.joinHint': 'Gagne des XP pour rejoindre le groupe de la semaine',
   // league ceremony, profile and feed alive
@@ -36910,6 +36950,11 @@ const nl: Catalog = {
   'leagues.personal.now': 'Nu',
   'leagues.home.place': 'Competitie {tier} · #{rank}',
   'leagues.home.personal': 'Jouw week',
+  'home.tile.quests': 'opdrachten',
+  'home.tile.place': '{rank}e',
+  'home.tile.placeOne': '{rank}e',
+  'home.tile.movedUp': 'Gestegen sinds je laatste bezoek',
+  'home.tile.movedDown': 'Gezakt sinds je laatste bezoek',
   'leagues.home.join': 'Competities',
   'leagues.home.joinHint': 'Verdien XP om in de groep van deze week te komen',
   // league ceremony, profile and feed alive
@@ -41222,6 +41267,11 @@ const ckb: Catalog = {
   'leagues.personal.now': 'ئێستا',
   'leagues.home.place': 'لیگی {tier} · #{rank}',
   'leagues.home.personal': 'هەفتەکەت',
+  'home.tile.quests': 'ئەرک',
+  'home.tile.place': '#{rank}',
+  'home.tile.placeOne': '#{rank}',
+  'home.tile.movedUp': 'شوێنەکەت لە دوایین سەردانتەوە بەرز بووەتەوە',
+  'home.tile.movedDown': 'شوێنەکەت لە دوایین سەردانتەوە دابەزیوە',
   'leagues.home.join': 'لیگەکان',
   'leagues.home.joinHint': 'XP بەدەست بهێنە بۆ چوونە ناو گرووپی ئەم هەفتەیە',
   // league ceremony, profile and feed alive

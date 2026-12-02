@@ -19,20 +19,11 @@ export function thisWeek(days: readonly TodayDay[], today: string, startsOn: num
 
 /**
  * The week in reading order: each day's initial over a circle, filled with a check once learned, with a snowflake when a
- * freeze kept it, today ringed, the rest empty. `mini` is the home card's: the circles alone, the card saying the rest.
+ * freeze kept it, today ringed, the rest empty.
  */
-export function WeekRow({ week, mini = false }: { week: readonly WeekDay[]; mini?: boolean }): React.JSX.Element {
+export function WeekRow({ week }: { week: readonly WeekDay[] }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  if (mini) {
-    return (
-      <span className="week-row is-mini" aria-hidden="true">
-        {week.map((day) => (
-          <span key={day.date} className={`week-dot is-${day.state}${day.isToday ? ' is-today' : ''}${day.state === 'frozen' ? ' hue-blue' : ''}`} />
-        ))}
-      </span>
-    );
-  }
   return (
     <ol className="week-row" aria-label={t('lesson.streak.week')}>
       {week.map((day) => {

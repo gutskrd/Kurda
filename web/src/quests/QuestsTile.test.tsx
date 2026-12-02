@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { jsonResponse, renderApp } from '../test/utils';
-import { QuestsCard } from './QuestsCard';
+import { QuestsTile } from './QuestsTile';
 import type { QuestDay } from '@kurda/shared';
 
-/* Today's quests on Learn: the card loading, loaded and failed, and the sheet it opens with a chest opened from it. */
+/* Today's quests on Home: the tile loading, loaded and failed, and the sheet it opens with a chest opened from it. */
 
 const day: QuestDay = {
   date: '2026-10-29',
@@ -44,32 +44,44 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
-describe('the quests card on Learn', () => {
-  it('holds its place while the day is read, then shows a bar for each quest and a chest waiting', async () => {
+/** The ring's arcs that have filled, as how far each reaches: one arc per quest, drawn only once it has begun. */
+const filled = (tile: HTMLElement): number => tile.querySelectorAll('.home-tile-ring-fill').length;
+
+describe('the quests tile on Home', () => {
+  it('holds its place while the day is read, then shows how many are done, an arc for each quest and a chest waiting', async () => {
     let arrive: (r: Response) => void = () => undefined;
     serve(() => new Promise<Response>((resolve) => (arrive = resolve)));
-    renderApp(<QuestsCard />);
-    expect(screen.getByText('Daily quests').closest('section')).toHaveAttribute('aria-busy', 'true');
+    const { container } = renderApp(<QuestsTile />);
+    expect(container.querySelector('.home-tile.is-quests.is-loading')).not.toBeNull();
 
     arrive(jsonResponse(200, day));
-    const card = await screen.findByRole('button', { name: /Daily quests/ });
-    expect(card).toHaveAccessibleName('Daily quests A chest to open! 1 of 3 done');
-    expect(card.querySelectorAll('.quests-mini')).toHaveLength(3);
-    expect(card.querySelector('.quests-card-dot')).not.toBeNull();
+    const tile = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done, A chest to open!' });
+    expect(tile).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(tile.querySelector('.home-tile-number')).toHaveTextContent('1/3');
+    expect(tile.querySelector('.home-tile-label')).toHaveTextContent('quests');
+    expect(tile.querySelectorAll('.home-tile-ring-track')).toHaveLength(3);
+    // The first quest is done and the second a third of the way; the third has not begun.
+    expect(filled(tile)).toBe(2);
+    expect(tile.querySelectorAll('.home-tile-ring-fill.is-done')).toHaveLength(1);
+    // A chest waits: it glows, and the tile is rimmed in gold.
+    expect(tile.querySelector('.home-tile-glow')).not.toBeNull();
+    expect(tile).toHaveClass('is-reward');
   });
 
-  it('says how many are done when no chest is waiting', async () => {
+  it('says how many are done when no chest is waiting, without a glow', async () => {
     serve(() => jsonResponse(200, { ...day, quests: day.quests.map((q) => ({ ...q, claimable: false, claimed: q.id === 'q1' })) }));
-    renderApp(<QuestsCard />);
-    expect(await screen.findByRole('button', { name: 'Daily quests 1 of 3 done' })).toBeInTheDocument();
-    expect(document.querySelector('.quests-card-dot')).toBeNull();
+    renderApp(<QuestsTile />);
+    const tile = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done' });
+    expect(tile.querySelector('.home-tile-glow')).toBeNull();
+    expect(tile).not.toHaveClass('is-reward');
   });
 
   it('opens the three in a sheet, with the month so far, and a chest from there', async () => {
     serve(() => jsonResponse(200, day));
-    renderApp(<QuestsCard />);
+    renderApp(<QuestsTile />);
     await userEvent.click(await screen.findByRole('button', { name: /Daily quests/ }));
     const sheet = screen.getByRole('dialog', { name: 'Daily quests' });
     expect(within(sheet).getByRole('progressbar', { name: 'Finish 3 lessons' })).toHaveAttribute('aria-valuetext', '1 of 3');
@@ -92,10 +104,10 @@ describe('the quests card on Learn', () => {
     serve(() =>
       jsonResponse(200, { ...day, waiting: [{ id: 'old', kind: 'lessons', target: 2, progress: 2, chest: 'rare', claimable: true, claimed: false }] }),
     );
-    renderApp(<QuestsCard />);
-    const card = await screen.findByRole('button', { name: /Daily quests/ });
-    expect(card).toHaveAccessibleName('Daily quests 2 chests to open! 1 of 3 done');
-    await userEvent.click(card);
+    renderApp(<QuestsTile />);
+    const tile = await screen.findByRole('button', { name: /Daily quests/ });
+    expect(tile).toHaveAccessibleName('Daily quests, 1 of 3 done, 2 chests to open!');
+    await userEvent.click(tile);
 
     const sheet = screen.getByRole('dialog', { name: 'Daily quests' });
     const earlier = within(sheet).getByRole('region', { name: 'Earlier' });
@@ -112,21 +124,24 @@ describe('the quests card on Learn', () => {
     expect(within(screen.getByRole('region', { name: 'Earlier' })).getByText('Its chest is open')).toBeInTheDocument();
   });
 
-  it('says plainly when the day cannot be read, and reads it again on Retry', async () => {
+  it('keeps its place when the day cannot be read, and reads it again on a press', async () => {
     let fail = true;
     serve(() => (fail ? jsonResponse(500, { code: 'INTERNAL', message: 'down' }) : jsonResponse(200, day)));
-    renderApp(<QuestsCard />);
-    const retry = await screen.findByRole('button', { name: 'Try again' });
+    renderApp(<QuestsTile />);
+    const retry = await screen.findByRole('button', { name: /Try again$/ });
+    expect(retry).toHaveClass('is-failed');
     fail = false;
     await userEvent.click(retry);
-    expect(await screen.findByRole('button', { name: /Daily quests/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Daily quests/ })).toBeInTheDocument();
     expect(reads).toBe(2);
   });
 
-  it('says there are none on a day without quests', async () => {
+  it('says there are none on a day without quests, and its sheet says so too', async () => {
     serve(() => jsonResponse(200, { ...day, quests: [] }));
-    renderApp(<QuestsCard />);
-    expect(await screen.findByText('No quests today. Come back tomorrow.')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    renderApp(<QuestsTile />);
+    const tile = await screen.findByRole('button', { name: 'Daily quests, No quests today. Come back tomorrow.' });
+    expect(tile.querySelector('.home-tile-number')).toHaveTextContent('–');
+    await userEvent.click(tile);
+    expect(within(screen.getByRole('dialog', { name: 'Daily quests' })).getAllByText('No quests today. Come back tomorrow.')).not.toHaveLength(0);
   });
 });

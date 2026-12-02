@@ -1488,48 +1488,6 @@ a.league-card-mini:focus-visible {
   font-size: var(--text);
 }
 
-/* Home: one line about the week */
-.home-league {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 18px;
-  padding: 10px 14px;
-  border-radius: var(--r-lg);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--glass-rim);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color var(--dur-fast) var(--ease-out);
-}
-.home-league:hover {
-  border-color: var(--border-strong);
-}
-.home-league-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  line-height: 1.3;
-}
-.home-league-title {
-  font-weight: 650;
-}
-.home-league-detail {
-  color: var(--ink-3);
-  font-size: var(--text);
-}
-.home-league.is-safe .home-league-detail {
-  color: var(--success);
-}
-.home-league-go {
-  flex: none;
-  color: var(--ink-3);
-}
-[dir='rtl'] .home-league-go {
-  transform: scaleX(-1);
-}
-
 /* the ladder's rungs carry the water emblems */
 .ladder-art {
   position: relative;

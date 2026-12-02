@@ -1,6 +1,6 @@
 /*
- * The daily view (DailySheet.tsx) and its card on Home (DailyCard.tsx): one centred column with the fire's gold as its
- * only accent, cards one step off the sheet, mirrored right to left with the page.
+ * The daily view (DailySheet.tsx), which Home's streak tile opens (StreakTile.tsx): one centred column with the fire's
+ * gold as its only accent, cards one step off the sheet, mirrored right to left with the page.
  */
 .daily-sheet {
   --daily-gold-ink: #3a2400;
@@ -119,17 +119,6 @@
 .week-dot.is-today,
 .week-day.is-today:not(.is-learned) .week-dot {
   box-shadow: inset 0 0 0 2.5px var(--gold);
-}
-.week-row.is-mini {
-  display: inline-flex;
-  gap: 4px;
-}
-.week-row.is-mini .week-dot {
-  width: 9px;
-  height: 9px;
-}
-.week-row.is-mini .week-dot.is-today:not(.is-learned) {
-  box-shadow: inset 0 0 0 2px var(--gold);
 }
 
 /* ---- cards and rows: one step off the sheet ------------------------------------------------------------------------ */
@@ -328,8 +317,7 @@
   flex: none;
   color: var(--ink-3);
 }
-[dir='rtl'] .daily-row-go,
-[dir='rtl'] .daily-home-go {
+[dir='rtl'] .daily-row-go {
   transform: scaleX(-1);
 }
 .daily-badge-art {
@@ -672,90 +660,4 @@
 }
 .insights-tip-row.is-then::before {
   background: var(--chart-then);
-}
-
-/* ---- the card on Home ----------------------------------------------------------------------------------------------- */
-/* Drawn as the league's line under it (styles/ranks.css `.home-league`), so the two read as one pair. */
-.daily-home {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--glass-rim);
-  color: var(--ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-out);
-}
-.daily-home:hover {
-  border-color: var(--border-strong);
-}
-.daily-home-skeleton {
-  margin-bottom: 12px;
-}
-.daily-home-fire {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-}
-.daily-home-words {
-  display: grid;
-  min-width: 0;
-}
-.daily-home-number {
-  font-size: var(--text-title);
-  font-weight: 800;
-  line-height: 1.05;
-}
-.daily-home-unit {
-  color: var(--ink-3);
-  font-size: var(--text);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.daily-home .week-row.is-mini {
-  margin-inline-start: auto;
-}
-.daily-home-zer {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  min-height: 28px;
-  padding: 0 10px 0 6px;
-  border-radius: var(--r-pill);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--ink-2);
-  font-size: var(--text);
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-/* Today's Zêr waiting: the one warm mark on the card. */
-.daily-home-zer.is-claim {
-  background: var(--gold);
-  box-shadow: none;
-  color: #3a2400;
-}
-.daily-home-zer.is-claimed {
-  color: var(--success);
-}
-.daily-home-go {
-  flex: none;
-  color: var(--ink-3);
-}
-@media (max-width: 360px) {
-  .daily-home .week-row.is-mini {
-    display: none;
-  }
-  .daily-home-zer {
-    margin-inline-start: auto;
-  }
 }

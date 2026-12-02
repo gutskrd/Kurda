@@ -5,9 +5,6 @@
 .container-feed {
   max-width: 640px;
 }
-.feed-filters {
-  margin-bottom: 18px;
-}
 .feed {
   display: flex;
   flex-direction: column;
@@ -386,12 +383,30 @@
   20%, 50% { opacity: 1; }
 }
 
-/* The row above the posts: the current narrowing at the start, the filter and + at the end. */
+/* The page's name with the wall's funnel and + at the end of its line. */
+.civak-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.civak-head .page-title {
+  flex: 1;
+  min-width: 0;
+}
+.civak-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The chips over the posts while the wall is narrowed; empty, it takes no room. */
 .feed-filters {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
+}
+.feed-filters:not(:empty) {
   margin-bottom: 18px;
 }
 

@@ -1,0 +1,275 @@
+/*
+ * Home's three tiles (home/HomeTiles.tsx): the streak, today's quests and the week's league as equal squares in one row
+ * at every width, on the cards' own surface, corner and rim. Each holds a drawing, one number and a short label; gold
+ * rims a tile only while a reward waits. One small moment per visit plays once (home/moments.tsx), and base.css stills
+ * it under reduced motion.
+ */
+.home-tiles {
+  /* The drawings' box: 34px on the narrowest phone, 44px from about 420px wide. */
+  --home-art: clamp(34px, 10.5vw, 44px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+@media (min-width: 400px) {
+  .home-tiles {
+    gap: var(--space-3);
+  }
+}
+
+.home-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* Square from its column's width, growing taller only where the words need it on the narrowest phones. */
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--glass-rim);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur) var(--ease-spring);
+}
+/* Past a phone's width a square would be mostly air, so the tiles stay about as tall as on the widest phone. */
+@media (min-width: 480px) {
+  .home-tile {
+    max-height: 132px;
+  }
+}
+.home-tile:hover {
+  border-color: var(--border-strong);
+}
+.home-tile:active {
+  transform: scale(var(--press-scale));
+}
+/* A chest to open or today's Zêr to claim: the one warm edge on the row. */
+.home-tile.is-reward {
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+}
+/*
+ * A label on two lines in one tile would make it taller than its neighbours and lift its number above theirs, so the
+ * three take the row's height and start from the top.
+ */
+.home-tiles[data-wrap] {
+  align-items: stretch;
+}
+.home-tiles[data-wrap] .home-tile {
+  justify-content: flex-start;
+  aspect-ratio: auto;
+}
+
+.home-tile-art {
+  position: relative;
+  display: grid;
+  /* One cell the square's size, so a layer's percentage size is a share of the square. */
+  grid-template: 100% / 100%;
+  place-items: center;
+  flex: none;
+  width: var(--home-art);
+  height: var(--home-art);
+  margin-bottom: var(--space-1);
+}
+/* Every layer of a drawing sits in the same square: the glow, the ring, the chest. */
+.home-tile-art > * {
+  grid-area: 1 / 1;
+}
+.home-tile-art > .fire,
+.home-tile-art > .art,
+.home-tile-art > .art > svg,
+.home-tile-art > .goal-ring,
+.home-tile-art > .goal-ring > svg,
+.home-tile-fire > .fire {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* A fire is wider than it is tall, so it may reach past the square's sides to stand as large as its neighbours. */
+.home-tile-fire {
+  display: block;
+  width: 124%;
+  height: 100%;
+}
+
+.home-tile-number {
+  font-size: var(--text-title);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.home-tile-label {
+  max-width: 100%;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: calc(var(--text) * var(--home-tile-fit, 1));
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.home-tiles[data-wrap] .home-tile-label {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+/* ---- the quests' ring, chest and glow ---------------------------------------------------------------------------- */
+/* A little past the square, so the chest inside it is drawn as large as the other tiles' drawings. */
+.home-tile-ring {
+  display: block;
+  width: 112%;
+  height: 112%;
+  overflow: visible;
+}
+/* Clockwise from the top in the reading direction. */
+[dir='rtl'] .home-tile-ring {
+  transform: scaleX(-1);
+}
+.home-tile-ring-track,
+.home-tile-ring-fill {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.home-tile-ring-track {
+  stroke: var(--surface-3);
+}
+.home-tile-ring-fill {
+  stroke: var(--gold);
+}
+.home-tile-chest {
+  display: grid;
+  place-items: center;
+  width: 70%;
+}
+.home-tile-chest > .chest {
+  width: 100%;
+  height: auto;
+}
+.home-tile-glow {
+  width: 140%;
+  height: 140%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 34%, transparent), transparent);
+  pointer-events: none;
+}
+
+/* ---- a mark on the drawing's corner: a coin to claim, the league's move, safe this week -------------------------- */
+.home-tile-mark {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface-solid);
+  box-shadow: 0 0 0 2px var(--surface);
+  color: var(--ink-3);
+}
+.home-tile-mark.is-up,
+.home-tile-mark.is-safe {
+  color: var(--success);
+}
+.home-tile-mark.is-coin {
+  background: none;
+  box-shadow: none;
+}
+
+/* ---- loading and failed -------------------------------------------------------------------------------------------- */
+.home-tile.is-loading {
+  cursor: default;
+}
+.home-tile.is-loading .home-tile-art > .skeleton {
+  width: 100%;
+  height: 100%;
+}
+.home-tile.is-failed .home-tile-art {
+  opacity: 0.45;
+}
+.home-tile.is-failed .home-tile-number {
+  color: var(--ink-3);
+}
+
+/* ---- the one moment a visit plays ---------------------------------------------------------------------------------- */
+/* The fire on a new day's first visit: one flicker from its base. */
+.home-tile.is-moment .home-tile-fire {
+  transform-origin: 50% 88%;
+  animation: home-fire-flicker 1100ms var(--ease-out) 400ms 1 both;
+}
+@keyframes home-fire-flicker {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.06, 1.12);
+  }
+  36% {
+    transform: scale(0.97, 0.95);
+  }
+  56% {
+    transform: scale(1.03, 1.06);
+  }
+  76% {
+    transform: scale(0.99, 0.98);
+  }
+}
+/* A chest newly ready: its glow swells in once and stays. */
+.home-tile.is-moment .home-tile-glow {
+  animation: home-chest-glow 1600ms var(--ease-out) 400ms 1 both;
+}
+@keyframes home-chest-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The league's arrow rises in, or sinks in, the way the place went. */
+.home-tile.is-moment .home-tile-mark {
+  animation: home-mark-up 700ms var(--ease-spring) 400ms 1 both;
+}
+.home-tile.is-moment .home-tile-mark.is-down {
+  animation-name: home-mark-down;
+}
+@keyframes home-mark-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes home-mark-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
 /** A canvas to measure words on: off-screen where there is one, a detached element otherwise, none in a test DOM. */
-function measuringPen(): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null {
+export function measuringPen(): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(1, 1).getContext('2d');
   if (typeof document === 'undefined' || /jsdom/i.test(navigator.userAgent)) return null;
   return document.createElement('canvas').getContext('2d');

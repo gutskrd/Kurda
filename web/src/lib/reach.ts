@@ -149,9 +149,10 @@ export const LARGE_ENOUGH = [
   '.learn-tool-link',
   // The event card on Home, 64px tall across the column (events/events.css).
   '.event-card',
-  // The daily view's card on Home, its rows, its way back from the insights, and the profile figures that open a page
-  // or the daily view (daily/daily.css, styles/pages.css): each at least 48px tall and wider still.
-  '.daily-home',
+  // Home's three tiles, squares a third of the column wide, 90px or more each way (home/home.css).
+  '.home-tile',
+  // The daily view's rows, its way back from the insights, and the profile figures that open a page or the daily view
+  // (daily/daily.css, styles/pages.css): each at least 48px tall and wider still.
   '.daily-row',
   '.daily-back',
   '.mkp-fact--link',
