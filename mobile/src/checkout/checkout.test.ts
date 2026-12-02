@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 import type { PlusMembershipView } from '@kurda/shared';
 import { fakeClient, fail, ok } from '../reports/testing/auth';
-import { Checkout, PACK_IDS, PLAN_IDS, periodEnd } from './checkout';
+import { Checkout, GIFT_IDS, PACK_IDS, PLAN_IDS, periodEnd } from './checkout';
 import type { PhoneStore, StoreFailure, StorePurchase, StoreProduct } from './store';
 
 const TOKEN = '11111111-2222-4333-8444-555555555555';
@@ -14,7 +14,15 @@ const MEMBER: PlusMembershipView = {
   subscription: { plan: 'yearly', productId: 'app.hevalo.plus.yearly', platform: 'apple', state: 'active', autoRenews: true, expiresAt: '2027-12-01T00:00:00.000Z' },
 };
 
-const product = (id: string, price: string): StoreProduct => ({ id, price, amount: null, currency: 'EUR', kind: id.includes('.zer.') ? 'pack' : 'plan', intro: null, offerToken: null });
+const product = (id: string, price: string): StoreProduct => ({
+  id,
+  price,
+  amount: null,
+  currency: 'EUR',
+  kind: id.includes('.zer.') ? 'pack' : id.includes('.gift.') ? 'gift' : 'plan',
+  intro: null,
+  offerToken: null,
+});
 const purchase = (productId: string, token = `tok-${productId}`, pending = false, settled = false): StorePurchase => ({ productId, token, pending, settled, raw: { productId } });
 
 /** A phone store that lists every product, records what it is asked, and hands purchases to the checkout on cue. */
@@ -25,7 +33,7 @@ function fakeStore(held: StorePurchase[] = []) {
     platform: 'apple' as const,
     codes: true,
     connect: vi.fn(async () => true),
-    products: vi.fn(async (packs: readonly string[], plans: readonly string[]) => [...packs, ...plans].map((id) => product(id, `€${id.length}`))),
+    products: vi.fn(async (packs: readonly string[], plans: readonly string[], gifts: readonly string[]) => [...packs, ...plans, ...gifts].map((id) => product(id, `€${id.length}`))),
     buy: vi.fn(async () => undefined),
     listen: vi.fn((onPurchase: (p: StorePurchase) => void, onFailure: (f: StoreFailure, id: string | null) => void) => {
       deliver = onPurchase;
@@ -44,6 +52,8 @@ function fakeStore(held: StorePurchase[] = []) {
 
 const zerAnswer = (zer: number, balance: number) => ok({ kind: 'zer', granted: true, duplicate: false, held: false, zer, balance });
 const plusAnswer = () => ok({ kind: 'plus', plan: 'yearly', duplicate: false, membership: MEMBER });
+const giftAnswer = (gift: 'month' | 'year', duplicate = false) =>
+  ok({ kind: 'plus_gift', gift, duplicate, bag: [{ sku: `plus-gift-${gift}`, name: gift === 'year' ? 'Hevalo+ · Salek' : 'Hevalo+ · Mehek', assetUrl: null, count: 1 }] });
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('the phone checkout', () => {
@@ -65,14 +75,16 @@ describe('the phone checkout', () => {
     expect(store.buy).not.toHaveBeenCalled();
   });
 
-  it('lists every pack and plan with the store’s own prices', async () => {
+  it('lists every pack, plan and gift with the store’s own prices', async () => {
     const { store } = fakeStore();
     const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     expect(checkout.get().availability).toBe('open');
-    expect(store.products).toHaveBeenCalledWith(PACK_IDS, PLAN_IDS);
-    expect(Object.keys(checkout.get().products).sort()).toEqual([...PACK_IDS, ...PLAN_IDS].sort());
+    expect(store.products).toHaveBeenCalledWith(PACK_IDS, PLAN_IDS, GIFT_IDS);
+    expect(GIFT_IDS).toEqual(['app.hevalo.gift.plus.month', 'app.hevalo.gift.plus.year']);
+    expect(Object.keys(checkout.get().products).sort()).toEqual([...PACK_IDS, ...PLAN_IDS, ...GIFT_IDS].sort());
+    expect(checkout.get().products['app.hevalo.gift.plus.year']).toMatchObject({ kind: 'gift' });
   });
 
   it('buys a pack through the store’s sheet with the account’s token, and finishes it only once the server has it', async () => {
@@ -219,6 +231,70 @@ describe('the phone checkout', () => {
     expect(store.finish).toHaveBeenCalledWith(expect.objectContaining({ productId: 'app.hevalo.plus.yearly' }), false);
     expect(checkout.get().membership).toEqual(MEMBER);
     expect(onMembership).toHaveBeenCalled();
+  });
+
+  it('buys Hevalo+ for a friend like a pack, finishing it as used up only once it is in the gift bag', async () => {
+    const { store, deliver } = fakeStore();
+    let answer: (v: unknown) => void = () => undefined;
+    const onMembership = vi.fn();
+    const client = fakeClient({
+      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /me/plus': ok(NOT_MEMBER),
+      'POST /iap/redeem': () => new Promise((resolve) => (answer = resolve)) as never,
+    });
+    const checkout = new Checkout({ client, store, onMembership });
+    await checkout.start();
+    await checkout.buy('app.hevalo.gift.plus.month');
+    expect(store.buy).toHaveBeenCalledWith(expect.objectContaining({ id: 'app.hevalo.gift.plus.month', kind: 'gift' }), TOKEN);
+
+    deliver(purchase('app.hevalo.gift.plus.month'));
+    await settle();
+    expect(checkout.get().status.phase).toBe('confirming');
+    expect(store.finish).not.toHaveBeenCalled();
+
+    answer(giftAnswer('month'));
+    await settle();
+    expect(store.finish).toHaveBeenCalledWith(expect.objectContaining({ productId: 'app.hevalo.gift.plus.month' }), true);
+    expect(checkout.get()).toMatchObject({ status: { phase: 'done', answer: { kind: 'plus_gift', gift: 'month' } }, giftsLanded: ['month'] });
+    // the buyer's own membership is not what changed
+    expect(onMembership).not.toHaveBeenCalled();
+    checkout.giftsTold();
+    expect(checkout.get().giftsLanded).toEqual([]);
+  });
+
+  it('lands a gift bought while the app was away as it starts, quietly, to be told of with the bag’s news', async () => {
+    const { store } = fakeStore([purchase('app.hevalo.gift.plus.year')]);
+    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': giftAnswer('year') });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    expect(store.finish).toHaveBeenCalledWith(expect.objectContaining({ productId: 'app.hevalo.gift.plus.year' }), true);
+    expect(checkout.get()).toMatchObject({ status: { phase: 'idle' }, giftsLanded: ['year'] });
+  });
+
+  it('keeps a gift with the store while Hevalo cannot be reached, and tells of it once, however often it is redeemed', async () => {
+    const { store, deliver } = fakeStore();
+    let answer: 'offline' | 'new' | 'repeat' = 'offline';
+    const client = fakeClient({
+      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /me/plus': ok(NOT_MEMBER),
+      'POST /iap/redeem': () => (answer === 'offline' ? { ok: false, error: { kind: 'network', message: 'offline' } } : giftAnswer('month', answer === 'repeat')),
+    });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    await checkout.buy('app.hevalo.gift.plus.month');
+    deliver(purchase('app.hevalo.gift.plus.month'));
+    await settle();
+    expect(checkout.get().status).toEqual({ phase: 'kept', productId: 'app.hevalo.gift.plus.month' });
+    expect(store.finish).not.toHaveBeenCalled();
+    answer = 'new';
+    deliver(purchase('app.hevalo.gift.plus.month'));
+    await settle();
+    expect(store.finish).toHaveBeenCalledTimes(1);
+    expect(checkout.get()).toMatchObject({ status: { phase: 'done' }, giftsLanded: ['month'] });
+    answer = 'repeat';
+    deliver(purchase('app.hevalo.gift.plus.month'));
+    await settle();
+    expect(checkout.get().giftsLanded).toEqual(['month']);
   });
 
   it('lands a purchase kept for later as soon as the app is back online, and says so where it was told', async () => {

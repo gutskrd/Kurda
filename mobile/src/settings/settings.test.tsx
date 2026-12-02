@@ -207,6 +207,7 @@ describe('Settings pages', () => {
       wake: none,
       dismiss: none,
       refreshMembership: none,
+      giftsTold: none,
     };
     renderWithProviders(
       <CheckoutContextProvider value={api}>

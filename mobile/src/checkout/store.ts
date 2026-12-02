@@ -34,7 +34,8 @@ export interface StoreProduct {
   /** the same price as a number, in `currency` */
   amount: number | null;
   currency: string | null;
-  kind: 'pack' | 'plan';
+  /** a pack of Zêr or Hevalo+ for a friend, both bought again and again, or a plan, which renews */
+  kind: 'pack' | 'plan' | 'gift';
   /** a plan's cheaper start, where the store offers this account one */
   intro: StoreIntro | null;
   /** Play's token for the plan offer its purchase must name */
@@ -60,7 +61,7 @@ export interface PhoneStore {
   /** the store has its own sheet for offer codes (the App Store) */
   codes: boolean;
   connect(): Promise<boolean>;
-  products(packs: readonly string[], plans: readonly string[]): Promise<StoreProduct[]>;
+  products(packs: readonly string[], plans: readonly string[], gifts: readonly string[]): Promise<StoreProduct[]>;
   /** Opens the store's purchase sheet; what comes of it arrives through `listen`. */
   buy(product: StoreProduct, accountToken: string): Promise<void>;
   listen(onPurchase: (purchase: StorePurchase) => void, onFailure: (failure: StoreFailure, productId: string | null) => void): () => void;
@@ -223,15 +224,17 @@ export function phoneStore(): PhoneStore | null {
         return false;
       }
     },
-    products: async (packs, plans) => {
+    products: async (packs, plans, gifts) => {
+      // a gift is a one-off purchase like a pack, listed and bought the same way
+      const once = [...packs, ...gifts];
       const [inApp, subs] = await Promise.all([
-        packs.length > 0 ? lib.fetchProducts({ skus: [...packs], type: 'in-app' }) : Promise.resolve([]),
+        once.length > 0 ? lib.fetchProducts({ skus: once, type: 'in-app' }) : Promise.resolve([]),
         plans.length > 0 ? lib.fetchProducts({ skus: [...plans], type: 'subs' }) : Promise.resolve([]),
       ]);
       const listed = subs as Iap.ProductSubscription[];
       const eligible = await introEligibility(lib, listed);
       return [
-        ...(inApp as Iap.Product[]).map((p) => productOf(p, 'pack', false)),
+        ...(inApp as Iap.Product[]).map((p) => productOf(p, gifts.includes(p.id) ? 'gift' : 'pack', false)),
         ...listed.map((p) => productOf(p, 'plan', p.platform === 'ios' && eligible.has(p.subscriptionGroupIdIOS ?? ''))),
       ];
     },

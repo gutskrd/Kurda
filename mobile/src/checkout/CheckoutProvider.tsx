@@ -25,6 +25,8 @@ export interface CheckoutApi {
   wake: () => void;
   dismiss: () => void;
   refreshMembership: () => void;
+  /** the Hevalo+ gifts that landed in the bag have been told of (`CheckoutState.giftsLanded`) */
+  giftsTold: () => void;
 }
 
 const NOTHING: CheckoutApi = {
@@ -37,6 +39,7 @@ const NOTHING: CheckoutApi = {
   wake: () => undefined,
   dismiss: () => undefined,
   refreshMembership: () => undefined,
+  giftsTold: () => undefined,
 };
 
 const CheckoutContext = createContext<CheckoutApi>(NOTHING);
@@ -80,6 +83,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }): React.J
             wake: () => void checkout.wake(),
             dismiss: () => checkout.dismiss(),
             refreshMembership: () => void checkout.refreshMembership(),
+            giftsTold: () => checkout.giftsTold(),
           }
         : NOTHING,
     [checkout],

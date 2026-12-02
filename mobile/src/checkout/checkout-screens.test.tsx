@@ -75,6 +75,7 @@ function checkoutOf(state: Partial<CheckoutState> = {}): CheckoutApi {
     wake: vi.fn(),
     dismiss: vi.fn(),
     refreshMembership: vi.fn(),
+    giftsTold: vi.fn(),
   };
 }
 
