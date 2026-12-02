@@ -602,7 +602,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
         app.log.warn('IAP_ALLOW_STUB is the old name for IAP_PURCHASES_OFF and is read as it: rename it in the dashboard.');
       }
     }
-    const iap = new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService);
+    const iap = new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService, (k) => (app.storage ? app.storage.publicUrl(k) : null));
     registerIapRoutes(app, iap, config, receiptVerifier);
     // subscriptions at their end are asked about again, so a renewal or lapse whose store notice was lost still counts
     if (receiptVerifier.refreshSubscription) {

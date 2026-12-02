@@ -1,11 +1,13 @@
 import type pg from 'pg';
 import { plusPlanForProduct, SUBSCRIPTION_ACCESS_STATES, type PlusMembershipView, type PlusPlanId, type SubscriptionState } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
-import { premiumUntilSql } from '../cosmetics/access.js';
+import { premiumUntilSql, type PublicUrl } from '../cosmetics/access.js';
 import { createFamilyIfNone, membershipOf } from '../family/common.js';
 import { lockPersonFor } from '../limits/limits.js';
 import type { Executor } from '../moderation/tx.js';
 import { mayBeParent, parentalAccount } from '../parental/service.js';
+import { settleAfterSubscription } from '../plus/gift-time.js';
+import { plusGiftTime } from '../plus/plus-gifts.js';
 import { ACCESS_STATES_SQL, familyPlanUntilSql } from './plan-sql.js';
 import type { IapPlatform, VerifiedReceipt } from './verifier.js';
 
@@ -13,6 +15,7 @@ import type { IapPlatform, VerifiedReceipt } from './verifier.js';
  * Hevalo+ from the stores: each subscription as its store last confirmed it, and the membership that follows. A plan
  * makes its buyer a member; a family plan also covers the family its buyer owns. Every change works both out again
  * from the rows, so a purchase, a renewal, a refund and a lapse are the same step, and repeating one changes nothing.
+ * Gifted Hevalo+ (plus/gift-time.ts) waits while a plan renews and runs once it stops, so it is laid out again with them.
  */
 
 interface SubscriptionRow {
@@ -34,7 +37,10 @@ export interface KeptSubscription {
 }
 
 export class SubscriptionService {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly publicUrl: PublicUrl = () => null,
+  ) {}
 
   /**
    * Keeps a subscription as its store confirmed it. With `buyer`, the app redeemed it for that account: one already
@@ -88,7 +94,7 @@ export class SubscriptionService {
         );
       }
       if (plan === 'family' && buyer && SUBSCRIPTION_ACCESS_STATES.includes(sub.state)) await this.startFamily(client, owner, now);
-      await this.settle(client, owner);
+      await this.settle(client, owner, now);
       await client.query('COMMIT');
       return { userId: owner, plan, duplicate };
     } catch (err) {
@@ -106,8 +112,11 @@ export class SubscriptionService {
     if (account && mayBeParent(account, now)) await createFamilyIfNone(db, owner, now);
   }
 
-  /** The account's own access and its family's, worked out again from every subscription it holds. */
-  private async settle(db: Executor, userId: string): Promise<void> {
+  /**
+   * The account's own access and its family's, worked out again from every subscription it holds, then the gifted time
+   * of everyone those cover.
+   */
+  private async settle(db: Executor, userId: string, now: Date = new Date()): Promise<void> {
     await db.query(
       `UPDATE users SET plus_store_until = (
          SELECT max(s.expires_at) FROM plus_subscriptions s WHERE s.user_id = $1 AND s.state IN (${ACCESS_STATES_SQL})
@@ -115,11 +124,15 @@ export class SubscriptionService {
       [userId],
     );
     await db.query(`UPDATE families SET plus_until = ${familyPlanUntilSql('$1::uuid')} WHERE owner_id = $1`, [userId]);
+    await settleAfterSubscription(db, userId, now);
   }
 
-  /** Where the account's membership stands, and its own store subscription that matters most: one in use, else the latest. */
+  /**
+   * Where the account's membership stands, its own store subscription that matters most (one in use, else the latest),
+   * and the gifted time it has still to come.
+   */
   async membership(userId: string, now: Date = new Date()): Promise<PlusMembershipView> {
-    const [account, subs] = await Promise.all([
+    const [account, subs, gifts] = await Promise.all([
       this.pool.query<{ premium_until: Date | null; plus_store_until: Date | null; until: Date | null }>(
         `SELECT u.premium_until, u.plus_store_until, ${premiumUntilSql('u')} AS until FROM users u WHERE u.id = $1`,
         [userId],
@@ -130,12 +143,15 @@ export class SubscriptionService {
           ORDER BY state IN (${ACCESS_STATES_SQL}) DESC, expires_at DESC NULLS LAST LIMIT 1`,
         [userId],
       ),
+      plusGiftTime(this.pool, userId, this.publicUrl, now),
     ]);
     const row = account.rows[0];
     const until = row?.until ?? null;
     const member = until !== null && until.getTime() > now.getTime();
     const same = (a: Date | null | undefined) => a != null && until != null && a.getTime() === until.getTime();
-    const via = !member ? null : same(row?.plus_store_until) ? 'store' : same(row?.premium_until) ? 'grant' : 'family';
+    // premium_until holds a grant and gifted time alike; it is the gift's when the gifted time laid on it ends there
+    const gifted = gifts.runningUntil !== null && same(new Date(gifts.runningUntil));
+    const via = !member ? null : same(row?.plus_store_until) ? 'store' : same(row?.premium_until) ? (gifted ? 'gift' : 'grant') : 'family';
     const sub = subs.rows[0];
     return {
       member,
@@ -151,6 +167,7 @@ export class SubscriptionService {
             expiresAt: sub.expires_at ? sub.expires_at.toISOString() : null,
           }
         : null,
+      gifts,
     };
   }
 
@@ -180,7 +197,7 @@ export class SubscriptionService {
           WHERE platform = $1 AND subscription_key = $2 RETURNING user_id`,
         [platform, key, now],
       );
-      if (r.rows[0]) await this.settle(client, r.rows[0].user_id);
+      if (r.rows[0]) await this.settle(client, r.rows[0].user_id, now);
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);

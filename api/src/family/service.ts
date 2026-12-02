@@ -2,7 +2,8 @@
  * Families (shared/src/family.ts): an adult owner and up to five more people, adults who came with the owner's code,
  * teens the owner already supervises, and child profiles. Everything a membership depends on is read again under the
  * owner's lock when it changes, so two people racing for the last place make one member. The family sees one board
- * of everyone's XP this week, and nobody outside it does.
+ * of everyone's XP this week, and nobody outside it does. Whoever comes into or leaves a family's plan has their gifted
+ * Hevalo+ laid out again in the same transaction (plus/gift-time.ts), since a plan that renews keeps it waiting.
  */
 import { randomInt } from 'node:crypto';
 import type pg from 'pg';
@@ -26,6 +27,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { minorSql } from '../users/age.js';
 import { mayBeParent, parentalAccount } from '../parental/service.js';
 import { tellParental } from '../parental/notices.js';
+import { familyPeople, settleEach } from '../plus/gift-time.js';
 import {
   avatarOf,
   codeInvalid,
@@ -241,7 +243,9 @@ export class FamilyService {
         [membership.familyId, userId],
       );
       const owner = await this.person(client, userId);
+      const covered = await familyPeople(client, membership.familyId);
       await client.query(`DELETE FROM families WHERE id = $1`, [membership.familyId]);
+      await settleEach(client, covered);
       await tellParental(client, others.rows.map((r) => ({ userId: r.user_id, notification: removedNotice(owner, true) })));
     });
     return { ended: true };
@@ -305,6 +309,7 @@ export class FamilyService {
       if (await membershipOf(client, userId)) throw inAnotherFamily();
       if ((await familySize(client, invite.family_id)) >= MAX_FAMILY_SIZE) throw familyFull();
       await client.query(`INSERT INTO family_members (user_id, family_id, role, joined_at) VALUES ($1, $2, 'adult', $3)`, [userId, invite.family_id, now]);
+      await settleEach(client, [userId], now);
       const joined = await this.person(client, userId);
       await tellParental(client, [{ userId: invite.owner_id, notification: joinedNotice(joined) }]);
     });
@@ -328,6 +333,7 @@ export class FamilyService {
       if (await membershipOf(client, teenId)) throw inAnotherFamily();
       if ((await familySize(client, membership.familyId)) >= MAX_FAMILY_SIZE) throw familyFull();
       await client.query(`INSERT INTO family_members (user_id, family_id, role, joined_at) VALUES ($1, $2, 'teen', $3)`, [teenId, membership.familyId, now]);
+      await settleEach(client, [teenId], now);
       await tellParental(client, [{ userId: teenId, notification: teenAddedNotice(await this.person(client, ownerId)) }]);
     });
     return this.overview(ownerId, now);
@@ -341,6 +347,7 @@ export class FamilyService {
       if (!membership) throw notFound();
       if (membership.role === 'owner') throw new AppError('FAMILY_OWNER_LEAVES', 409, 'the person who started the family ends it instead of leaving');
       await takeOut(client, membership.familyId, userId);
+      await settleEach(client, [userId]);
       await tellParental(client, [{ userId: membership.ownerId, notification: leftNotice(await this.person(client, userId)) }]);
     });
     return { left: true };
@@ -357,6 +364,7 @@ export class FamilyService {
       const theirs = await membershipOf(client, memberId);
       if (!theirs || theirs.familyId !== membership.familyId) throw notFound();
       await takeOut(client, membership.familyId, memberId);
+      await settleEach(client, [memberId]);
       if (theirs.role !== 'child') await tellParental(client, [{ userId: memberId, notification: removedNotice(await this.person(client, ownerId), false) }]);
     });
     return { removed: true };

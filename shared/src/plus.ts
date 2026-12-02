@@ -117,3 +117,64 @@ export interface MembersBoxView {
   box: MembersBox | null;
   freeGifts: number;
 }
+
+// ─────────────────────────────────────────────────────────────── Hevalo+ as a gift
+
+/** The lengths of Hevalo+ one person can buy for another. */
+export type PlusGiftId = 'month' | 'year';
+
+/**
+ * Hevalo+ bought as a gift in the phone app: a store purchase of its own (a consumable, one gift a purchase), never paid
+ * with Zêr. It lands in the buyer's gift bag and is given from there like any gift in the bag. Offered while
+ * `PLUS_ON_SALE` allows, through the same checkout as the plans (GET /iap/checkout).
+ */
+export interface PlusGift {
+  id: PlusGiftId;
+  /** the phone stores' product id */
+  storeId: string;
+  /** its row in the shop's catalogue, which the gift bag and the gift records name */
+  sku: string;
+  /** euro cents: the price of the plan of the same length */
+  priceCents: number;
+  months: number;
+  /** the membership it gives, in days of 24 hours */
+  days: number;
+}
+
+const planPrice = (id: PlusPlanId): number => PLUS_PLANS.find((plan) => plan.id === id)!.priceCents;
+
+/** The two gifts, the month first. */
+export const PLUS_GIFTS: readonly PlusGift[] = [
+  { id: 'month', storeId: 'app.hevalo.gift.plus.month', sku: 'plus-gift-month', priceCents: planPrice('monthly'), months: 1, days: 30 },
+  { id: 'year', storeId: 'app.hevalo.gift.plus.year', sku: 'plus-gift-year', priceCents: planPrice('yearly'), months: 12, days: 365 },
+];
+
+/** The shop category of the two gifts, which nothing sells for Zêr. */
+export const PLUS_GIFT_CATEGORY = 'plus_gift';
+
+/** At most this many Hevalo+ gifts given by one person in a UTC day. */
+export const PLUS_GIFTS_PER_DAY = 5;
+
+/** At most this much gifted time waits for one person, banked and still to run together: 24 months, two years of days. */
+export const PLUS_GIFT_MAX_DAYS = 2 * 365;
+
+/** The Hevalo+ gift a catalogue sku is, or null. */
+export function plusGiftForSku(sku: string): PlusGift | null {
+  return PLUS_GIFTS.find((gift) => gift.sku === sku) ?? null;
+}
+
+/**
+ * Where a Hevalo+ gift stands on its recipient's membership: kept for them while a plan of theirs renews (`banked`),
+ * laid after what covers them now and waiting its turn (`waiting`), or running now (`running`).
+ */
+export type PlusGiftTimeState = 'banked' | 'waiting' | 'running';
+
+/** What a Hevalo+ gift did on arrival, for the recipient's notice and the unwrap. */
+export interface PlusGiftLanding {
+  gift: PlusGiftId;
+  days: number;
+  state: PlusGiftTimeState;
+  /** when it starts or started; null while banked */
+  startsAt: string | null;
+  endsAt: string | null;
+}
