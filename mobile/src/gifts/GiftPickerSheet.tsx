@@ -8,6 +8,7 @@ import {
   giftQuantityMax,
   isGiftOnly,
   MAX_GIFT_RECIPIENTS,
+  ZER_PACKS,
   giftLockFor,
   giftMeaning,
   giftShelves,
@@ -385,8 +386,8 @@ function WhatStep({
   const total = picked && count !== null ? picked.item.price * giving(picked.item) * count : 0;
   // What the send costs beyond the purse; the bag and the free gifts are weighed by the server when it is sent.
   const missing = picked && !picked.fromBag && !free && catalog ? Math.max(0, total - catalog.balance.zer) : 0;
-  // Buying is offered only to whom the server calls a known adult, with the checkout open.
-  const canBuy = checkoutOpen && catalog?.nudges === true;
+  // Buying is offered only to whom the server calls a known adult, with the checkout open and a pack in the store.
+  const canBuy = checkoutOpen && catalog?.nudges === true && ZER_PACKS.some((pack) => checkout.products[pack.productId]);
   // One key per choice and count, so a retry of the same send replays it and never pays twice (a fresh key only if the
   // server says this one already named another request).
   const key = useMemo(() => newGiftKey(), [picked?.item.sku, picked?.fromBag, idKey, keyRound, count]);
