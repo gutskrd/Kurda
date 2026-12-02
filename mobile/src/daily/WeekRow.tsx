@@ -13,38 +13,27 @@ export function thisWeek(days: readonly TodayDay[], today: string, startsOn: num
 }
 
 const DOT = 36;
-const MINI = 9;
 
 /**
  * The week in reading order, as on the website: each day's initial over a circle, filled with a check once learned,
  * with a snowflake when a freeze kept it, today ringed, the rest empty. Read out as one line: the days learned and
- * kept. `mini` is the home card's: the circles alone, the card saying the rest.
+ * kept.
  */
-export function WeekRow({ week, mini = false }: { week: readonly WeekDay[]; mini?: boolean }): React.JSX.Element {
+export function WeekRow({ week }: { week: readonly WeekDay[] }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const ice = hueSteps(scheme, 'blue');
-  const size = mini ? MINI : DOT;
   const dot = (day: WeekDay) => [
-    { width: size, height: size, borderRadius: radii.pill },
+    { width: DOT, height: DOT, borderRadius: radii.pill },
     day.state === 'learned'
       ? { backgroundColor: colors.gold }
       : day.state === 'frozen'
         ? { backgroundColor: ice.wash }
         : day.state === 'missed'
           ? { backgroundColor: colors.controlTrack }
-          : { borderWidth: day.state === 'today' ? (mini ? 2 : 2.5) : 1.5, borderColor: day.state === 'today' ? colors.gold : colors.lockedMark },
+          : { borderWidth: day.state === 'today' ? 2.5 : 1.5, borderColor: day.state === 'today' ? colors.gold : colors.lockedMark },
   ];
-  if (mini) {
-    return (
-      <View style={[styles.mini, { flexDirection: dir.row }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {week.map((day) => (
-          <View key={day.date} style={dot(day)} testID={`mini-${day.state}`} />
-        ))}
-      </View>
-    );
-  }
   const learned = week.filter((d) => d.state === 'learned').length;
   const frozen = week.filter((d) => d.state === 'frozen').length;
   const label = [
@@ -79,5 +68,4 @@ const styles = StyleSheet.create({
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   today: { fontWeight: typography.weights.bold },
   dot: { alignItems: 'center', justifyContent: 'center' },
-  mini: { gap: 4, alignItems: 'center' },
 });

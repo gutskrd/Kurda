@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+vi.mock('../components/Fire', () => import('../test/fireProbe'));
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { TodayCard } from '../home/TodayCard';
+import { fourDayView } from '../test/today';
 import { jsonResponse, renderApp } from '../test/utils';
-import { QuestsCard } from './QuestsCard';
 import type { QuestDay } from '@kurda/shared';
 
-/* Today's quests on Learn: the card loading, loaded and failed, and the sheet it opens with a chest opened from it. */
+/* Today's quests on Home: the column loading, loaded and failed, and the sheet it opens with a chest opened from it. */
 
 const day: QuestDay = {
   date: '2026-10-29',
-  monthDone: 3, waiting: [],
+  monthDone: 3,
+  waiting: [],
   quests: [
     { id: 'q1', kind: 'streak', target: 1, progress: 1, chest: 'common', claimable: true, claimed: false },
     { id: 'q2', kind: 'lessons', target: 3, progress: 1, chest: 'rare', claimable: false, claimed: false },
@@ -19,12 +22,14 @@ const day: QuestDay = {
 
 let reads = 0;
 
+/** The quests as `answer` says, beside a day that loads and a league that does not, so only the quests are in question. */
 function serve(answer: () => Response | Promise<Response>): void {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const path = new URL(url).pathname;
       if (path === '/me') return jsonResponse(200, { user: { id: 'me', username: 'me', emailVerified: true } });
+      if (path === '/me/today') return jsonResponse(200, fourDayView());
       if (path === '/me/quests') {
         reads += 1;
         return answer();
@@ -44,33 +49,44 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
-describe('the quests card on Learn', () => {
-  it('holds its place while the day is read, then shows a bar for each quest and a chest waiting', async () => {
+/** The ring's arcs that have filled: one arc per quest, drawn only once it has begun. */
+const filled = (stat: HTMLElement): number => stat.querySelectorAll('.today-stat-ring-fill').length;
+const column = (): HTMLElement | null => document.querySelector<HTMLElement>('.today-stat.is-quests');
+
+describe('the quests’ column on Home', () => {
+  it('holds its place while the day is read, then shows how many are done, an arc for each quest and a chest waiting', async () => {
     let arrive: (r: Response) => void = () => undefined;
     serve(() => new Promise<Response>((resolve) => (arrive = resolve)));
-    renderApp(<QuestsCard />);
-    expect(screen.getByText('Daily quests').closest('section')).toHaveAttribute('aria-busy', 'true');
+    renderApp(<TodayCard />);
+    await waitFor(() => expect(column()).toHaveClass('is-loading'));
 
     arrive(jsonResponse(200, day));
-    const card = await screen.findByRole('button', { name: /Daily quests/ });
-    expect(card).toHaveAccessibleName('Daily quests A chest to open! 1 of 3 done');
-    expect(card.querySelectorAll('.quests-mini')).toHaveLength(3);
-    expect(card.querySelector('.quests-card-dot')).not.toBeNull();
+    const stat = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done, A chest to open!' });
+    expect(stat).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(stat.querySelector('.today-stat-number')).toHaveTextContent('1/3');
+    expect(stat.querySelector('.today-stat-label')).toHaveTextContent('quests');
+    expect(stat.querySelectorAll('.today-stat-ring-track')).toHaveLength(3);
+    // The first quest is done and the second a third of the way; the third has not begun.
+    expect(filled(stat)).toBe(2);
+    expect(stat.querySelectorAll('.today-stat-ring-fill.is-done')).toHaveLength(1);
+    // A chest waits, so it glows.
+    expect(stat.querySelector('.today-stat-glow')).not.toBeNull();
   });
 
-  it('says how many are done when no chest is waiting', async () => {
+  it('says how many are done when no chest is waiting, without a glow', async () => {
     serve(() => jsonResponse(200, { ...day, quests: day.quests.map((q) => ({ ...q, claimable: false, claimed: q.id === 'q1' })) }));
-    renderApp(<QuestsCard />);
-    expect(await screen.findByRole('button', { name: 'Daily quests 1 of 3 done' })).toBeInTheDocument();
-    expect(document.querySelector('.quests-card-dot')).toBeNull();
+    renderApp(<TodayCard />);
+    const stat = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done' });
+    expect(stat.querySelector('.today-stat-glow')).toBeNull();
   });
 
   it('opens the three in a sheet, with the month so far, and a chest from there', async () => {
     serve(() => jsonResponse(200, day));
-    renderApp(<QuestsCard />);
-    await userEvent.click(await screen.findByRole('button', { name: /Daily quests/ }));
+    renderApp(<TodayCard />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Daily quests/ }));
     const sheet = screen.getByRole('dialog', { name: 'Daily quests' });
     expect(within(sheet).getByRole('progressbar', { name: 'Finish 3 lessons' })).toHaveAttribute('aria-valuetext', '1 of 3');
     expect(within(sheet).getByRole('progressbar', { name: 'Finish a lesson with no mistakes' })).toHaveAttribute('aria-valuenow', '0');
@@ -92,10 +108,10 @@ describe('the quests card on Learn', () => {
     serve(() =>
       jsonResponse(200, { ...day, waiting: [{ id: 'old', kind: 'lessons', target: 2, progress: 2, chest: 'rare', claimable: true, claimed: false }] }),
     );
-    renderApp(<QuestsCard />);
-    const card = await screen.findByRole('button', { name: /Daily quests/ });
-    expect(card).toHaveAccessibleName('Daily quests 2 chests to open! 1 of 3 done');
-    await userEvent.click(card);
+    renderApp(<TodayCard />);
+    const stat = await screen.findByRole('button', { name: /^Daily quests/ });
+    expect(stat).toHaveAccessibleName('Daily quests, 1 of 3 done, 2 chests to open!');
+    await userEvent.click(stat);
 
     const sheet = screen.getByRole('dialog', { name: 'Daily quests' });
     const earlier = within(sheet).getByRole('region', { name: 'Earlier' });
@@ -112,21 +128,23 @@ describe('the quests card on Learn', () => {
     expect(within(screen.getByRole('region', { name: 'Earlier' })).getByText('Its chest is open')).toBeInTheDocument();
   });
 
-  it('says plainly when the day cannot be read, and reads it again on Retry', async () => {
+  it('keeps its place when the day cannot be read, and reads it again on a press', async () => {
     let fail = true;
     serve(() => (fail ? jsonResponse(500, { code: 'INTERNAL', message: 'down' }) : jsonResponse(200, day)));
-    renderApp(<QuestsCard />);
-    const retry = await screen.findByRole('button', { name: 'Try again' });
+    renderApp(<TodayCard />);
+    await waitFor(() => expect(column()).toHaveClass('is-failed'));
     fail = false;
-    await userEvent.click(retry);
-    expect(await screen.findByRole('button', { name: /Daily quests/ })).toBeInTheDocument();
+    await userEvent.click(column()!);
+    expect(await screen.findByRole('button', { name: /^Daily quests/ })).toBeInTheDocument();
     expect(reads).toBe(2);
   });
 
-  it('says there are none on a day without quests', async () => {
+  it('says there are none on a day without quests, and its sheet says so too', async () => {
     serve(() => jsonResponse(200, { ...day, quests: [] }));
-    renderApp(<QuestsCard />);
-    expect(await screen.findByText('No quests today. Come back tomorrow.')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    renderApp(<TodayCard />);
+    const stat = await screen.findByRole('button', { name: 'Daily quests, No quests today. Come back tomorrow.' });
+    expect(stat.querySelector('.today-stat-number')).toHaveTextContent('–');
+    await userEvent.click(stat);
+    expect(within(screen.getByRole('dialog', { name: 'Daily quests' })).getAllByText('No quests today. Come back tomorrow.')).not.toHaveLength(0);
   });
 });

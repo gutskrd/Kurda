@@ -147,6 +147,7 @@ import { TREE_FOOT, TREE_TOP, TREE_WATER_LANDS, hasTreeArt, treeColour, treeSeas
 import { SKIES, TREE_SKIES, treeAir, treeCloudSvg, treeSceneSvg, treeSkyAt, treeStudioSvg } from './tree-scene.js';
 import { TREE_SEASONS, treeSeasonAt } from '../tree.js';
 import { horizonSky, horizonSvg } from './horizon.js';
+import { TODAY_SCENE_LIFE, todaySceneSvg } from './today.js';
 import {
   LETTER_BIRD_FEET,
   LETTER_FLIGHT,
@@ -2460,6 +2461,59 @@ describe('the horizon over a profile', () => {
     const a = checkSvg(horizonSvg({ seed: 'dilan', title: 'A horizon', idPrefix: 'a' }), 360);
     for (const id of checkSvg(horizonSvg({ seed: 'dilan', title: 'A horizon', idPrefix: 'b' }), 360)) expect(a.has(id)).toBe(false);
     expect(() => horizonSvg({ seed: 'dilan', size: 0 })).toThrow(RangeError);
+  });
+});
+
+/** The scene behind Home's "Today" card: the road's valley under the sky of the learner's hour. */
+describe('the scene behind the Today card', () => {
+  it('is drawn the same every time for every sky, on a light and a dark screen, and passes as a drawing', () => {
+    for (const sky of TREE_SKIES) {
+      for (const dark of [false, true]) {
+        const svg = todaySceneSvg({ sky, dark, size: 360, title: 'Today' });
+        checkSvg(svg, 360);
+        expect(todaySceneSvg({ sky, dark, size: 360, title: 'Today' })).toBe(svg);
+        // light enough to sit behind a card on every visit
+        expect(svg.length).toBeLessThan(8_000);
+      }
+    }
+  });
+
+  it('follows the hour, with a moon only at night, and is calmer on a dark screen', () => {
+    expect(new Set(TREE_SKIES.map((sky) => todaySceneSvg({ sky }))).size).toBe(TREE_SKIES.length);
+    const horn = /A3\.4 3\.4 0 1 0 /;
+    expect(todaySceneSvg({ sky: 'night' })).toMatch(horn);
+    for (const sky of ['dawn', 'day', 'dusk'] as const) expect(todaySceneSvg({ sky })).not.toMatch(horn);
+    // By day the sky is the day's own; on a dark screen the same sky is blended toward the app's dusk.
+    expect(todaySceneSvg({ sky: 'day' })).toContain(SKIES.day.air[0]);
+    expect(todaySceneSvg({ sky: 'day', dark: true })).not.toContain(SKIES.day.air[0]);
+  });
+
+  it('has its slow life in the places the apps know, twinkling stars at night and motes of light by day, unless left out', () => {
+    const at = (svg: string, kind: string): string[] => [...svg.matchAll(new RegExp(`class="${kind}" cx="([\\d.]+)" cy="([\\d.]+)"`, 'g'))].map((m) => `${m[1]} ${m[2]}`);
+    expect(at(todaySceneSvg({ sky: 'night' }), 'today-twinkle')).toEqual(TODAY_SCENE_LIFE.stars.map(([x, y]) => `${x} ${y}`));
+    expect(at(todaySceneSvg({ sky: 'day' }), 'today-mote')).toEqual(TODAY_SCENE_LIFE.motes.map(([x, y]) => `${x} ${y}`));
+    expect(todaySceneSvg({ sky: 'day' })).not.toContain('today-twinkle');
+    for (const sky of TREE_SKIES) expect(todaySceneSvg({ sky, life: false })).not.toMatch(/today-(twinkle|mote)/);
+  });
+
+  it('draws its land and its light as two layers that together are the whole scene, with no id in both', () => {
+    for (const sky of TREE_SKIES) {
+      const land = todaySceneSvg({ sky, layer: 'land', title: 'Today', idPrefix: 'td' });
+      const light = todaySceneSvg({ sky, layer: 'light', title: 'Today', idPrefix: 'td' });
+      const landIds = checkSvg(land, 360);
+      for (const id of checkSvg(light, 360)) if (!id.endsWith('t')) expect(landIds.has(id), `${sky} ${id}`).toBe(false);
+      // The sky's air is the land's; the sun or moon is the light's.
+      expect(land).toContain(SKIES[sky].air[0]);
+      expect(light).not.toContain(SKIES[sky].air[0]);
+      expect(light).toContain(SKIES[sky].orb[3]);
+      expect(land).not.toContain(SKIES[sky].orb[3]);
+    }
+  });
+
+  it('keeps its ids its own, and refuses a size that is not one', () => {
+    const a = checkSvg(todaySceneSvg({ sky: 'day', title: 'Today', idPrefix: 'a' }), 360);
+    for (const id of checkSvg(todaySceneSvg({ sky: 'day', title: 'Today', idPrefix: 'b' }), 360)) expect(a.has(id)).toBe(false);
+    expect(() => todaySceneSvg({ sky: 'day', size: -1 })).toThrow(RangeError);
   });
 });
 

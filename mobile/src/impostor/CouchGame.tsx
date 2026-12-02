@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, AppState, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
@@ -51,6 +51,7 @@ import {
 } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useScreenReader } from '../a11y/useScreenReader';
 import { useAuth } from '../auth/AuthContext';
 import type { ApiError } from '../api/types';
 import { newDeviceId } from '../auth/deviceId';
@@ -120,23 +121,6 @@ async function writeKept(kept: CouchKept): Promise<void> {
 
 /** A seed for one round's draws, from the phone's own random generator (the one a new device id comes from). */
 const freshSeed = (): string => newDeviceId();
-
-/** Whether a screen reader is on: its user cannot press and hold, so the card turns on a tap instead. */
-function useScreenReader(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void AccessibilityInfo.isScreenReaderEnabled().then((v) => {
-      if (alive) setOn(v);
-    });
-    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
-  return on;
-}
 
 interface Evening {
   dialect: GameDialect;
@@ -743,6 +727,7 @@ function PassTo({ name, title, onMine }: { name: string; title?: string; onMine:
 function Deal({ game, seat, onSeen }: { game: CouchState; seat: number; onSeen: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  // A screen reader's user cannot press and hold, so the card turns on a tap instead.
   const reader = useScreenReader();
   const name = game.players[seat]!;
   const [mine, setMine] = useState(false);

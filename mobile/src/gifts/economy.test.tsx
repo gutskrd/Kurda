@@ -7,7 +7,12 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-vi.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: vi.fn(), goBack: vi.fn(), isFocused: () => true, addListener: () => () => undefined }) }));
+// A stack's actions as plain records, so a test can read back what was dispatched.
+const nav = vi.hoisted(() => ({ navigate: vi.fn(), goBack: vi.fn(), dispatch: vi.fn(), isFocused: () => true, addListener: () => () => undefined }));
+vi.mock('@react-navigation/native', () => ({
+  useNavigation: () => nav,
+  StackActions: { popTo: (name: string, params?: object) => ({ type: 'POP_TO', payload: { name, params } }) },
+}));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { GIFT_MOMENT_LOOK, GIFT_REDUCED_MOTION_MS, type GiftCard } from '@kurda/shared';
@@ -17,10 +22,12 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { GiftBubble } from './GiftBubble';
 import { GiftUnwrap, PostGiftOpen } from './GiftUnwrap';
 import { GiftSendAnimation } from './GiftSendAnimation';
-import { BagNews } from './BagNews';
+import { BAG_NEWS_SHOWN_MS, BagNews } from './BagNews';
 import { GiftLimitPage } from './GiftLimitPage';
 import { isKnownAdult, plusOfferAllowed, plusPitchAllowed } from './nudges';
 import { DailyZer } from '../daily/DailyZer';
+import { noteCurrentRoute } from '../navigation/currentRoute';
+import { useQuietInvites } from '../play/quietInvites';
 
 patchReactNativeWeb();
 afterEach(cleanup);
@@ -128,23 +135,139 @@ describe('a grand gift on the phone', () => {
   });
 });
 
-describe('the line when a gift lands in the bag', () => {
-  it('says what landed, and marks it told when closed', async () => {
+describe('the strip when a gift lands in the bag', () => {
+  const arrival = (id: string, sku: string, name: string) => ({ id, sku, name, assetUrl: null, source: 'streak', at: '2030-01-01T00:00:00Z' });
+  const qehwe = arrival('a1', 'gift-qehwe', 'Qehwe');
+
+  /** The bag holding `arrivals`, for a free adult the server would let be told about Hevalo+. */
+  function bag(arrivals = [qehwe]): ReturnType<typeof fakeClient> {
     const client = fakeClient({
-      'GET /gifts/bag': ok({
-        items: [{ sku: 'gift-qehwe', name: 'Qehwe', assetUrl: null, count: 1 }],
-        arrivals: [{ id: 'a1', sku: 'gift-qehwe', name: 'Qehwe', assetUrl: null, source: 'streak', at: '2030-01-01T00:00:00Z' }],
-        earnsZer: false,
-      }),
-      'POST /gifts/bag/seen': ok({ seen: 1 }),
+      'GET /gifts/bag': ok({ items: [], arrivals, earnsZer: false, nudges: true }),
+      'POST /gifts/bag/seen': ok({ seen: arrivals.length }),
     });
     testAuth.client = client;
+    return client;
+  }
+  const seen = (client: ReturnType<typeof fakeClient>): boolean => client.calls.some((c) => c.method === 'POST' && c.path === '/gifts/bag/seen');
+  /** The first line, whose gift name is a nested piece of text. */
+  const firstLine = (words: string) => (_: string, el: Element | null) => el?.textContent === words && el.children.length > 0;
+
+  beforeEach(() => {
+    nav.dispatch.mockClear();
+    noteCurrentRoute({ name: 'Learn' });
+    // React-native-web always says a screen reader is on; a phone without one is the usual case.
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    // React-native-web has no native driver, so the strip arrives and leaves at once here.
+    vi.spyOn(Animated, 'timing').mockImplementation(
+      () => ({ start: (done?: Animated.EndCallback) => done?.({ finished: true }), stop: () => undefined, reset: () => undefined }) as unknown as Animated.CompositeAnimation,
+    );
+  });
+  afterEach(() => {
+    noteCurrentRoute(undefined);
+    vi.restoreAllMocks();
+  });
+
+  it('names the gift, says what it is, and says nothing about Hevalo+', async () => {
+    bag();
     renderWithProviders(<BagNews />);
-    expect(await screen.findByText('Qehwe (Kurdish coffee) is in your gift bag, ready to give.')).toBeTruthy();
-    // Hevalo+ is not on sale yet, so nothing is said about it
-    expect(screen.queryByText('Members also earn Zêr here.')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(client.calls.some((c) => c.path === '/gifts/bag/seen')).toBe(true));
+    expect(await screen.findByText(firstLine('Qehwe is in your gift bag'))).toBeTruthy();
+    expect(screen.getByText('Kurdish coffee · for a friend')).toBeTruthy();
+    // a gift is not the moment to sell anything, whoever the server would let be told
+    expect(screen.queryByText(/Zêr|Hevalo\+|Members/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Give' })).toBeTruthy();
+  });
+
+  it('counts several gifts and asks to give them to friends', async () => {
+    bag([qehwe, arrival('a2', 'gift-cay', 'Çay'), arrival('a3', 'gift-sev', 'Sêv')]);
+    renderWithProviders(<BagNews />);
+    expect(await screen.findByText('3 gifts are in your gift bag')).toBeTruthy();
+    expect(screen.getByText('Give them to friends')).toBeTruthy();
+  });
+
+  it('goes back down to the Messages tab to choose a friend when Give is pressed, and marks the gifts told', async () => {
+    const client = bag();
+    renderWithProviders(<BagNews />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Give' }));
+    expect(nav.dispatch).toHaveBeenCalledWith({ type: 'POP_TO', payload: { name: 'Tabs', params: { screen: 'Messages' } } });
+    await waitFor(() => expect(seen(client)).toBe(true));
+    expect(screen.queryByTestId('bag-news')).toBeNull();
+  });
+
+  it('closes with its small ×, and marks the gifts told', async () => {
+    const client = bag();
+    renderWithProviders(<BagNews />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Close the note about your gift bag' }));
+    await waitFor(() => expect(seen(client)).toBe(true));
+    expect(screen.queryByTestId('bag-news')).toBeNull();
+  });
+
+  it('goes by itself after a few seconds, but not while a finger is on it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const client = bag();
+      renderWithProviders(<BagNews />);
+      const strip = await screen.findByTestId('bag-news');
+      const pass = async (ms: number): Promise<void> => {
+        await act(async () => {
+          vi.advanceTimersByTime(ms);
+        });
+      };
+      const surface = screen.getByText('Kurdish coffee · for a friend');
+      const finger = { identifier: 1, clientX: 0, clientY: 0 };
+      fireEvent.touchStart(surface, { touches: [finger], changedTouches: [finger] });
+      await pass(BAG_NEWS_SHOWN_MS * 2);
+      expect(screen.getByTestId('bag-news')).toBe(strip);
+      expect(seen(client)).toBe(false);
+      fireEvent.touchEnd(surface, { touches: [], changedTouches: [finger] });
+      await pass(BAG_NEWS_SHOWN_MS);
+      expect(screen.queryByTestId('bag-news')).toBeNull();
+      await waitFor(() => expect(seen(client)).toBe(true));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stays while a screen reader is on, since nobody can say where its focus is', async () => {
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const client = bag();
+      renderWithProviders(<BagNews />);
+      await screen.findByTestId('bag-news');
+      await act(async () => {
+        vi.advanceTimersByTime(BAG_NEWS_SHOWN_MS * 3);
+      });
+      expect(screen.getByTestId('bag-news')).toBeTruthy();
+      expect(seen(client)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits out a lesson, and shows once the tabs are back', async () => {
+    noteCurrentRoute({ name: 'Lesson', params: { lessonId: 'l1' } });
+    const client = bag();
+    renderWithProviders(<BagNews />);
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/gifts/bag')).toBe(true));
+    expect(screen.queryByTestId('bag-news')).toBeNull();
+    act(() => noteCurrentRoute({ name: 'Learn' }));
+    expect(await screen.findByText(firstLine('Qehwe is in your gift bag'))).toBeTruthy();
+    expect(seen(client)).toBe(false);
+  });
+
+  it('keeps out of the way of a game being played on a tab', async () => {
+    const client = bag();
+    function Playing(): null {
+      useQuietInvites(true);
+      return null;
+    }
+    renderWithProviders(
+      <>
+        <Playing />
+        <BagNews />
+      </>,
+    );
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/gifts/bag')).toBe(true));
     expect(screen.queryByTestId('bag-news')).toBeNull();
   });
 });

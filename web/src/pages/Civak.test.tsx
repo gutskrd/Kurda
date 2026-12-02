@@ -698,8 +698,8 @@ describe('Civak', () => {
     expect(screen.getByText('axaftin')).toBeInTheDocument();
   });
 
-  // The wall's + is its one filled button; today's Zêr waits in the daily card, which opens the daily view.
-  it('opens the daily view from the card above the wall, and keeps the + as the one filled button', async () => {
+  // The wall's + stays ink; the Today card's one next step is the page's one accent button, and the streak opens the daily view.
+  it('opens the daily view from the streak in the Today card, whose next step is the one accent button', async () => {
     signIn();
     vi.stubGlobal(
       'fetch',
@@ -712,15 +712,30 @@ describe('Civak', () => {
     );
     renderApp(<Civak />, ['/app/civak']);
 
-    const card = await screen.findByRole('button', { name: '4-day streak. +20 Zêr to claim today' });
+    const streak = await screen.findByRole('button', { name: '4-day streak. +20 Zêr to claim today' });
     const plus = await screen.findByRole('button', { name: 'Post something' });
-    expect(plus).not.toHaveClass('is-secondary');
-    expect(document.querySelectorAll('.btn-primary')).toHaveLength(0);
-    await userEvent.click(card);
+    expect(plus).not.toHaveClass('btn-primary');
+    await waitFor(() => expect(document.querySelectorAll('.btn-primary')).toHaveLength(1));
+    expect(document.querySelector('.today-next')).toContainElement(document.querySelector('.btn-primary') as HTMLElement);
+    await userEvent.click(streak);
     expect(screen.getByRole('dialog', { name: 'Streak' })).toBeInTheDocument();
   });
 
-  it('shows today’s quests under the daily card, read once, with a chest waiting', async () => {
+  // The funnel and the + take no row of their own: they end the title's line, and the Today card follows the page's line.
+  it('puts the funnel and the + on the title’s line, with the Today card and its three columns under the page’s line', async () => {
+    signIn();
+    feedFetch([item('library:s1')]);
+    renderApp(<Civak />, ['/app/civak']);
+    const plus = await screen.findByRole('button', { name: 'Post something' });
+    const head = screen.getByRole('heading', { level: 1, name: 'Community' }).parentElement!;
+    expect(within(head).getByRole('button', { name: 'Sort and filter' })).toBeInTheDocument();
+    expect(head).toContainElement(plus);
+    const card = document.querySelector('.today')!;
+    expect(card.querySelectorAll('.today-stat')).toHaveLength(3);
+    expect(screen.getByText('Stories, poems and pictures from everyone.').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows today’s quests beside the streak, read once, with a chest waiting', async () => {
     signIn();
     const quests = vi.fn(() =>
       jsonResponse(200, {
@@ -745,12 +760,12 @@ describe('Civak', () => {
     );
     renderApp(<Civak />, ['/app/civak']);
     const daily = await screen.findByRole('button', { name: '4-day streak. +20 Zêr to claim today' });
-    const chest = await screen.findByRole('button', { name: 'Daily quests A chest to open! 1 of 3 done' });
+    const chest = await screen.findByRole('button', { name: 'Daily quests, 1 of 3 done, A chest to open!' });
     expect(daily.compareDocumentPosition(chest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(quests).toHaveBeenCalledTimes(1);
   });
 
-  it('shows nothing above the wall when the daily view cannot be had', async () => {
+  it('keeps the streak’s place in the card, asking again on a press, when the daily view cannot be had', async () => {
     signIn();
     vi.stubGlobal(
       'fetch',
@@ -763,8 +778,8 @@ describe('Civak', () => {
     );
     renderApp(<Civak />, ['/app/civak']);
 
-    await screen.findByRole('button', { name: 'Post something' });
-    await waitFor(() => expect(document.querySelector('.daily-home, .daily-home-skeleton')).toBeNull());
+    expect(await screen.findByRole('button', { name: 'Streak. Couldn’t load. Try again' })).toHaveClass('is-failed');
+    expect(document.querySelectorAll('.today .today-stat')).toHaveLength(3);
   });
 
   describe('coming back to the wall', () => {

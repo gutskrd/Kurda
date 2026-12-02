@@ -19,6 +19,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../theme/Icon';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useTabBarInset } from '../navigation/tabBarLayout';
+import { useFootRoom } from '../navigation/footRoom';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { useTabFocusLoad } from '../navigation/tabFocusLoad';
 import { LessonPath, LessonPathSkeleton, PinnedUnit, type PathFocus, type UnitPlace } from '../coursemap/LessonPath';
@@ -214,6 +215,8 @@ export function LessonsView({
   // Only once the path is on the screen.
   const onPath = courseTop !== null && scrollY + viewport - tabBarInset > courseTop;
   const away = focusY === null || viewport === 0 || !onPath ? null : awayFrom(focusY, scrollY, viewport, tabBarInset);
+  // The way back floats a fingertip tall over the bar, so a notice over the tabs rises above it.
+  useFootRoom(away ? spacing.md + spacing.sm + MIN_TOUCH_TARGET : 0);
   // Back to the skill to do now, or with none left open, to the furthest point reached.
   const jumpWord = focus?.current ? t('coursemap.path.jump') : t('coursemap.path.jumpEnd');
   const jump = () => {

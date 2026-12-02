@@ -113,7 +113,7 @@ type ClayTone = 'neutral' | 'primary' | 'success' | 'danger';
  * A button pill's drawn height, for its reach: the pill is a view inside the Pressable, whose own style does not
  * say. A regular one reaches 2 past top and bottom to 48; a large one is already taller.
  */
-const CLAY_SIZE = { regular: { height: MIN_TOUCH_TARGET }, large: { height: 50 } } as const;
+const CLAY_SIZE = { regular: { height: MIN_TOUCH_TARGET }, large: { height: 50 }, compact: { height: MIN_TOUCH_TARGET } } as const;
 
 /** How far a button stands above its lip, and so how far a press pushes it down. */
 export const CLAY_LIP = 4;
@@ -152,8 +152,11 @@ export function ClayButton({
   tone?: ClayTone;
   /** Outlined for the quieter of two side-by-side actions: a slate edge and lip, no fill. */
   variant?: 'solid' | 'outline';
-  /** 44 is a fingertip's minimum and right among other controls; a full-width action at a screen's foot gets iOS's 50. */
-  size?: 'regular' | 'large';
+  /**
+   * 44 is a fingertip's minimum and right among other controls; a full-width action at a screen's foot gets iOS's 50;
+   * `compact` is a fingertip tall but a pill hugging its word, for a slim strip with words beside it.
+   */
+  size?: 'regular' | 'large' | 'compact';
   /** An icon before the label. */
   icon?: IconName;
   /** A count worth interrupting for, drawn as a pill at the end. */
@@ -190,7 +193,7 @@ export function ClayButton({
   const reduce = useReducedMotion();
   // The icon leads on the reading side, and the badge closes on the far one.
   const dir = useDirection();
-  const radius = size === 'large' ? radii.lg : radii.md + 2;
+  const radius = size === 'large' ? radii.lg : size === 'compact' ? radii.pill : radii.md + 2;
   return (
     <Pressable
       onPress={onPress}
@@ -211,6 +214,7 @@ export function ClayButton({
           style={[
             styles.clay,
             size === 'large' && styles.clayLargeFace,
+            size === 'compact' && styles.clayCompactFace,
             { flexDirection: dir.row, backgroundColor: fill, borderColor: edge, borderRadius: radius, transform: [{ translateY: press.sink }] },
           ]}
         >
@@ -459,6 +463,7 @@ const styles = StyleSheet.create({
   // 50, which iOS gives a screen's full-width main button.
   clayLarge: { alignSelf: 'stretch' },
   clayLargeFace: { minHeight: CLAY_SIZE.large.height },
+  clayCompactFace: { paddingHorizontal: 14 },
   // A label longer than the button wraps inside it, centred.
   clayText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, flexShrink: 1, textAlign: 'center' },
   // The main button's word is as chunky as the button.

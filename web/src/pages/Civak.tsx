@@ -8,13 +8,11 @@ import { EmptyState, ErrorState } from '../components/states';
 import { Button, LinkButton } from '../components/Button';
 import { FeedSkeleton } from '../components/skeletons';
 import { FeedCard } from '../feed/FeedCard';
-import { DEFAULT_FILTER, FeedFilter, isDefaultFilter, type FeedFilterValue } from '../feed/FeedFilter';
+import { DEFAULT_FILTER, FeedFilter, FeedFilterChips, isDefaultFilter, useFeedFilter, type FeedFilterValue } from '../feed/FeedFilter';
 import { PostButton } from '../feed/PostButton';
 import { asSection, kindWithin } from '../feed/postKinds';
-import { DailyCard } from '../daily/DailyCard';
 import { EventCard } from '../events/EventCard';
-import { QuestsCard } from '../quests/QuestsCard';
-import { HomeLeagueLine } from '../leagues/HomeLeagueLine';
+import { TodayCard } from '../home/TodayCard';
 import { useT } from '../i18n/I18nProvider';
 import { useArrival } from '../lib/motion';
 import { lastAnswer, remember } from '../lib/apiMemory';
@@ -78,6 +76,8 @@ export function Civak(): React.JSX.Element {
     const top = row.current?.getBoundingClientRect().top;
     if (top !== undefined && top < 0) row.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
   };
+  // One panel behind the funnel on the title line and the chips over the wall.
+  const filter = useFeedFilter(value, choose);
 
   /*
    * The wall as last drawn in this tab for this filter and order (lib/apiMemory.ts), shown at once on returning, as far
@@ -187,7 +187,14 @@ export function Civak(): React.JSX.Element {
   return (
     <div className="container container-feed">
       <div className="page-header">
-        <h1 className="page-title">{t('civak.title')}</h1>
+        {/* The funnel and the + on the title's line, at its end, so the wall's tools take no row of their own. */}
+        <div className="civak-head">
+          <h1 className="page-title">{t('civak.title')}</h1>
+          <div className="civak-tools">
+            <FeedFilter control={filter} value={value} />
+            <PostButton onPosted={() => void load(0)} />
+          </div>
+        </div>
         <p className="page-sub">{t('civak.subtitle')}</p>
       </div>
 
@@ -197,17 +204,12 @@ export function Civak(): React.JSX.Element {
       {/* An event while one runs; nothing otherwise. */}
       <EventCard />
 
-      {/* The streak and today's Zêr, opening the daily view, then today's quests; nothing for a visitor. */}
-      <DailyCard />
-      <QuestsCard />
+      {/* One card for the day: a greeting, the streak, today's quests and the week's league, and one next step. */}
+      <TodayCard />
 
-      {/* The week's league in one line with the goal ring, linking to it. */}
-      <HomeLeagueLine />
-
-      {/* How the wall is sorted and narrowed, then the funnel and the +, which belongs with the wall it adds to. */}
+      {/* What the wall is narrowed to, as chips over it; also where a new order or filter scrolls back to. */}
       <div className="feed-filters" ref={row}>
-        <FeedFilter value={value} onChange={choose} />
-        <PostButton onPosted={() => void load(0)} />
+        <FeedFilterChips control={filter} value={value} />
       </div>
 
       {error && <ErrorState message={error} onRetry={() => void load(0)} />}
