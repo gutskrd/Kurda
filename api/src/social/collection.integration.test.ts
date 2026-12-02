@@ -229,21 +229,16 @@ describe.skipIf(!DATABASE_URL)('a profile’s collection (integration)', () => {
     }
   });
 
-  it('puts the giver’s seal on the profile once they have given someone a gift, where the collection may be seen', async () => {
-    const profile = async (who: Account | null, id: string) =>
-      (await app.inject({ method: 'GET', url: `/users/${id}`, headers: who ? { authorization: `Bearer ${who.token}` } : {}, remoteAddress: '10.178.0.2' })).json();
-    // the owner gave the friend a moon: one person, the first seal
-    expect((await profile(stranger, owner.id)).giverSeal).toBe(1);
-    // three different people make the second, however many gifts went to each
+  it('counts the different people given to in the collection, and keeps the giver’s seal off the profile', async () => {
+    const profile = async (who: Account, id: string) =>
+      (await app.inject({ method: 'GET', url: `/users/${id}`, headers: { authorization: `Bearer ${who.token}` }, remoteAddress: '10.178.0.2' })).json();
+    // three different people, however many gifts went to each
     await gift(owner.id, teen.id, sku('moon'), 4);
     await gift(owner.id, stranger.id, sku('moon'), 3);
     await gift(owner.id, stranger.id, sku('moon'), 2);
-    expect((await profile(friend, owner.id)).giverSeal).toBe(2);
     expect((await read(friend, owner.id)).body.standing).toMatchObject({ givenTo: 3 });
-    // nobody they have given to yet: no seal at all
-    expect((await profile(owner, picky.id)).giverSeal).toBeUndefined();
-    // kept with the rest of the profile from a reader it is kept from
-    expect((await profile(null, owner.id)).giverSeal).toBeUndefined();
+    // the seal lives on the gift wall alone
+    expect((await profile(friend, owner.id)).giverSeal).toBeUndefined();
     await pool.query(`DELETE FROM gifts WHERE from_user_id = $1 AND to_user_id = ANY($2::uuid[])`, [owner.id, [teen.id, stranger.id]]);
   });
 

@@ -211,8 +211,6 @@ export interface PublicProfile extends ProfileCosmetics {
   badges?: ShowcaseBadge[];
   /** Every badge they earned, newest first, under the same rule; absent on an older server. */
   earnedBadges?: ProfileBadge[];
-  /** Their giver's seal, 1 to 6, once they have given anyone a gift; absent before, and from an older server. */
-  giverSeal?: number;
   achievements?: number;
   /** Which activity sections this profile shows; null when private. */
   sections?: ProfileSections | null;

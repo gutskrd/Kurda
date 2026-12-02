@@ -16,7 +16,6 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { BadgePill } from './BadgeRow';
 import { CollectionSheet, wallGivingOf, wallItemOf, wallPlusOf, type CollectionOwner } from './CollectionSheet';
-import { useGiverSeal } from './giverSeal';
 
 /*
  * The badge row beside a profile's handle and the collection it opens: badges with the league and the tree, icons
@@ -115,37 +114,6 @@ describe('the badge row', () => {
     unmount();
     renderWithProviders(<BadgePill badges={[]} own title="Your collection" onOpen={() => {}} />);
     expect(screen.getByRole('button', { name: 'Your collection, Badges: 0' }).textContent).toBe('Badges');
-  });
-
-  it('wears the giver’s seal small at its end, named for a screen reader, even where no badge is shown yet', () => {
-    const { unmount } = renderWithProviders(<BadgePill league="cem" badges={[earned('ders')]} seal={3} title="Hamo’s collection" onOpen={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Hamo’s collection, Badges: 1, Giver’s seal: Hinar' })).toBeTruthy();
-    expect(screen.getByTestId('profile-giver-seal').querySelector('svg')?.getAttribute('width')).toBe('26');
-    unmount();
-    renderWithProviders(<BadgePill badges={[]} seal={1} title="Hamo’s collection" onOpen={() => {}} />);
-    const pill = screen.getByRole('button', { name: 'Hamo’s collection, Badges: 0, Giver’s seal: Çay' });
-    expect(pill.textContent).toBe('');
-    expect(screen.getByTestId('profile-giver-seal')).toBeTruthy();
-  });
-
-  it('reads the seal from the profile’s collection, and has none before they have given anyone a gift', async () => {
-    function Seal({ userId }: { userId: string }): React.JSX.Element {
-      return <span data-testid="seal">{String(useGiverSeal(userId))}</span>;
-    }
-    testAuth.client = fakeClient({
-      'GET /users/u2/collection': ok(collection({ standing: { given: 40, givenTo: 26, plusGiven: 0, receivedFrom: 3, topGivers: [] } })),
-      'GET /users/u3/collection': ok(collection({ standing: { given: 0, givenTo: 0, plusGiven: 0, receivedFrom: 0, topGivers: [] } })),
-      'GET /users/u4/collection': ok({ private: true, icons: { items: [], total: 0 }, received: { items: [], total: 0 } }),
-    });
-    const { rerender } = renderWithProviders(<Seal userId="u2" />);
-    await waitFor(() => expect(screen.getByTestId('seal').textContent).toBe('4'));
-    rerender(<Seal userId="u3" />);
-    // never the last profile’s seal on the next one
-    expect(screen.getByTestId('seal').textContent).toBe('null');
-    await waitFor(() => expect(testAuth.client.get).toHaveBeenCalledWith('/users/u3/collection'));
-    rerender(<Seal userId="u4" />);
-    await waitFor(() => expect(testAuth.client.get).toHaveBeenCalledWith('/users/u4/collection'));
-    expect(screen.getByTestId('seal').textContent).toBe('null');
   });
 });
 

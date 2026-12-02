@@ -44,8 +44,6 @@ export interface PublicProfileDto {
   badges?: ShowcaseBadge[];
   /** Every badge earned, newest first, for the profile's badge row; held back where the three are. */
   earnedBadges?: ProfileBadge[];
-  /** Their giver's seal, 1 to 6, beside the badges once they have given anyone a gift; absent before. */
-  giverSeal?: number;
   favoritePoem?: FavoriteDto | null;
   favoriteStory?: FavoriteDto | null;
 }
@@ -98,7 +96,6 @@ export function toPublicProfileDto(
     achievements: profile.achievements,
     badges: profile.badges,
     earnedBadges: profile.earnedBadges,
-    ...(profile.giverSeal ? { giverSeal: profile.giverSeal } : {}),
     favoritePoem: fav(profile.favoritePoem),
     favoriteStory: fav(profile.favoriteStory),
   };
