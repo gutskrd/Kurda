@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { packZer, zerPackForProduct } from '@kurda/shared';
 import { requireAccount, requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import type { AppConfig } from '../config/env.js';
@@ -33,12 +34,20 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
   // Webhooks are authenticated with a constant-time shared secret; store signature verification would plug in here.
   const webhookVerifier = new SharedSecretWebhookVerifier(config.IAP_WEBHOOK_SECRET);
 
-  /** Admin: define a Zêr pack. */
+  /**
+   * Admin: list a Zêr pack, or switch one off or on. A pack lands exactly the Zêr its store product names (shared
+   * `ZER_PACKS`), since a pack paying more would let anyone with this route buy Zêr from themselves at the store's price.
+   */
   app.post(
     '/iap/packs',
     { schema: { body: packBody }, preHandler: requireRoles('admin') },
     async (req) => {
-      await iap.createPack(req.body as z.infer<typeof packBody>);
+      const body = req.body as z.infer<typeof packBody>;
+      const listed = zerPackForProduct(body.productId);
+      if (!listed || packZer(listed) !== body.zer) {
+        throw new AppError('BAD_PACK', 400, 'a pack lands the Zêr its store product names, and only a listed product is a pack');
+      }
+      await iap.createPack(body);
       return { ok: true };
     },
   );

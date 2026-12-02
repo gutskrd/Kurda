@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount, requireRoles } from '../plugins/auth.js';
+import { AppError } from '../plugins/errors.js';
 import { requireParental } from '../parental/supervision.js';
 import type { TournamentService } from './service.js';
 import { MAX_CAPACITY, MIN_CAPACITY } from './service.js';
@@ -18,12 +19,15 @@ const matchParam = z.object({ id: lowerUuid(), matchId: lowerUuid() });
 
 /** Tournaments: admin scheduling, player registration and the bracket view. */
 export function registerTournamentRoutes(app: FastifyInstance, tournaments: TournamentService): void {
-  /** Admin: schedule a tournament. */
+  /** Admin: schedule a tournament. A Zêr prize mints Zêr, so only a superadmin sets one, as only one changes a balance. */
   app.post(
     '/tournaments',
     { schema: { body: createBody }, preHandler: requireRoles('admin') },
     async (req) => {
       const body = req.body as z.infer<typeof createBody>;
+      if ((body.rewardZer ?? 0) > 0 && !req.user!.roles.includes('superadmin')) {
+        throw new AppError('PRIZE_NEEDS_SUPERADMIN', 403, 'a tournament that pays Zêr is scheduled by a superadmin');
+      }
       return tournaments.create(req.user!.id, body);
     },
   );

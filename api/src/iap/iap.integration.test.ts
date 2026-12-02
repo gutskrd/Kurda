@@ -9,6 +9,8 @@ import { StubReceiptVerifier } from './verifier.js';
 import { WalletService } from '../wallet/service.js';
 import { FraudService } from '../fraud/service.js';
 import { isEconomyHeld } from '../economy/standing.js';
+import { pass2fa } from '../test/admin-2fa.js';
+import { activate } from '../test/activate.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -197,6 +199,40 @@ describe.skipIf(!DATABASE_URL)('iap (integration)', () => {
     // a second delivery of the same refund opens nothing more
     await iap.refund('apple', `txn_gone_${suffix}`);
     expect((await pool.query(`SELECT 1 FROM fraud_reviews WHERE user_id = $1`, [uid])).rowCount).toBe(1);
+  });
+
+  it('a pack lands exactly the Zêr its store product names: no admin can make one pay more', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: {
+        email: `iapadm_${suffix}@it.kurda.app`,
+        username: `iapadm_${suffix}`.slice(0, 30),
+        password: 'a-strong-password1',
+        acceptTerms: true,
+        birthYear: 1990,
+        birthMonth: 6,
+      },
+      remoteAddress: '10.72.0.5',
+    });
+    await activate(app, pool, reg);
+    const adminId = reg.json().user.id as string;
+    const token = reg.json().tokens.accessToken as string;
+    await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [adminId]);
+    await pass2fa(app, token, '10.72.0.6');
+    const pack = (body: Record<string, unknown>) =>
+      app.inject({ method: 'POST', url: '/iap/packs', headers: { authorization: `Bearer ${token}` }, payload: body, remoteAddress: '10.72.0.6' });
+    const held = async () =>
+      (await pool.query<{ zer: number }>(`SELECT zer FROM zer_packs WHERE platform = 'apple' AND product_id = 'app.hevalo.zer.100'`)).rows[0]?.zer;
+
+    const raised = await pack({ platform: 'apple', productId: 'app.hevalo.zer.100', zer: 1_000_000 });
+    expect(raised.statusCode).toBe(400);
+    expect(raised.json().code).toBe('BAD_PACK');
+    expect((await pack({ platform: 'google', productId: 'made.up.pack', zer: 500 })).statusCode).toBe(400);
+    expect(await held()).toBe(100);
+    // what the catalogue says, and switching a pack off or on, still go through
+    expect((await pack({ platform: 'apple', productId: 'app.hevalo.zer.100', zer: 100, active: true })).statusCode).toBe(200);
+    expect(await held()).toBe(100);
   });
 
   it('the refund webhook is guarded by the shared secret', async () => {
