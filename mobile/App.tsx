@@ -118,6 +118,7 @@ import { SettingsPageScreen } from './src/settings/SettingsPageScreen';
 import { BlockedUsersScreen } from './src/social/BlockedUsersScreen';
 import { MyReportsScreen } from './src/reports/MyReportsScreen';
 import { AccountStandingScreen } from './src/reports/AccountStandingScreen';
+import { VaultScreen } from './src/vault/VaultScreen';
 import { SuspensionScreen } from './src/reports/SuspensionScreen';
 import { SocialOverlays } from './src/reports/SocialOverlays';
 import { WordleScreen } from './src/wordle/WordleScreen';
@@ -202,6 +203,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       NextLesson: 'app/learn/next',
       // Hevalo+ at the website's address, while there is a page to open (plus/open.ts).
       ...(PLUS_PAGE_OPEN ? { Plus: 'app/plus' } : {}),
+      // The gift vault at the website's address; it leaves at once for anyone it is never for.
+      Vault: 'app/vault',
       // Practice opens on its hub, where every kind is one tap away.
       PracticeHub: 'practice',
       // The two former games, at the lessons' own addresses (the website's too); their old `app/games/…` addresses are
@@ -557,6 +560,10 @@ function SignedInRoot() {
             <MyReportsScreen onExit={backFrom(navigation)} />
           </GuestWall>
         )}
+      </RootStack.Screen>
+      {/* Xezîne, the gift vault: it leaves at once for anyone it is never for (vault/VaultScreen.tsx). */}
+      <RootStack.Screen name="Vault" options={card}>
+        {({ navigation }) => <VaultScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="AccountStanding" options={card}>
         {({ navigation }) => (

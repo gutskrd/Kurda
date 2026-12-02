@@ -54,6 +54,7 @@ import { formatNumber } from '../i18n/format';
 import type { Locale } from '../i18n/translations';
 import { GiftSheet } from './GiftSheet';
 import { ReceivedGifts } from './ReceivedGifts';
+import { VaultEntry } from '../vault/VaultEntry';
 import { EmptyState } from '../theme/EmptyState';
 import type { RootNavigation } from '../navigation/rootStack';
 import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
@@ -363,6 +364,8 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
         >
           <View style={[styles.inbox, styles.column]} onLayout={(e) => setInboxHeight(e.nativeEvent.layout.height)}>
             <ReceivedGifts />
+            {/* Beside what was given to you: the way to sell some of it back, for a member or an adult who could join. */}
+            <VaultEntry />
             {/* Bundles lead the shop: a set that belongs together, priced for you. */}
             <BundleRow
               view={bundles}

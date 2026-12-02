@@ -53,6 +53,7 @@ import { healthName, stageName, treeNamed } from '../tree/names';
 import { Avatar } from './Avatar';
 import { equip } from './cosmetics';
 import { GiftWall } from './GiftWall';
+import { VaultEntry } from '../vault/VaultEntry';
 
 export type CollectionTab = 'badges' | 'icons' | 'gifts';
 const TABS: readonly CollectionTab[] = ['badges', 'icons', 'gifts'];
@@ -726,6 +727,8 @@ function GiftsTab({
         plus={wallPlusOf(items)}
         onPerson={toPerson}
       />
+      {/* your own gifts only: the way to sell some back, for whoever may; the sheet goes first */}
+      {own ? <VaultEntry onOpen={onClose} /> : null}
       {own && collection.sent ? <GiftGrid title={t('collection.sent')} empty={t('collection.noSent')} gifts={collection.sent.items} size={size} onOpen={(g) => onOpen(g, 'sent')} /> : null}
     </View>
   );
