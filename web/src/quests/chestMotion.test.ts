@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHEST_FOOT,
+  CHEST_GLINT,
   CHEST_HOP_BLOOM,
   CHEST_HOP_BLOOM_SIZE,
+  CHEST_HOP_LID,
   CHEST_HOP_LIGHT,
   CHEST_HOP_RAYS,
   CHEST_HOP_RAYS_REACH,
   CHEST_HOP_SEAM,
   CHEST_KNOCK,
-  CHEST_KNOCK_LIFT,
   CHEST_LID_AJAR,
   chestDrawing,
   chestHopAt,
+  chestKnockPose,
+  chestLidAway,
+  chestLidRise,
+  type ChestPose,
 } from '@kurda/shared';
 
 /*
@@ -52,6 +57,20 @@ function keyframes(name: string): { at: number; body: string }[] {
 }
 const number = (body: string, pattern: RegExp): number => Number.parseFloat(pattern.exec(body)?.[1] ?? 'NaN');
 
+/** A frame's transform matches a shared pose: moved, turned, sheared and stretched about the hinge, or left alone. */
+function expectPose(body: string, pose: ChestPose): void {
+  if (pose.x === 0 && pose.y === 0 && pose.rotate === 0 && pose.skew === 0 && pose.scaleX === 1 && pose.scaleY === 1) {
+    expect(body).toContain('transform: none;');
+    return;
+  }
+  expect(number(body, /translate\((-?[\d.]+)px,/)).toBeCloseTo(pose.x, 2);
+  expect(number(body, /translate\(-?[\d.]+px,\s*(-?[\d.]+)px\)/)).toBeCloseTo(pose.y, 2);
+  expect(number(body, /rotate\((-?[\d.]+)deg\)/)).toBeCloseTo(pose.rotate, 2);
+  expect(number(body, /skewX\((-?[\d.]+)deg\)/)).toBeCloseTo(pose.skew, 2);
+  expect(number(body, /scale\(([\d.]+),/)).toBeCloseTo(pose.scaleX, 2);
+  expect(number(body, /scale\([\d.]+,\s*([\d.]+)\)/)).toBeCloseTo(pose.scaleY, 2);
+}
+
 describe('the chest’s motion on the page', () => {
   it('knocks frame for frame as the shared knock: the lid’s lift, the seam’s light and the box’s squat', () => {
     const lid = keyframes('chest-knock-lid');
@@ -59,12 +78,7 @@ describe('the chest’s motion on the page', () => {
     const body = keyframes('chest-knock-body');
     for (const frames of [lid, seam, body]) expect(frames.map((f) => f.at)).toEqual(CHEST_KNOCK.map((f) => f.at).map((at) => Math.round(at * 1000) / 1000));
     CHEST_KNOCK.forEach((f, i) => {
-      const l = lid[i]!.body;
-      if (f.lid === 0) expect(l).toBe('transform: none;');
-      else {
-        expect(number(l, /rotate\((-?[\d.]+)deg\)/)).toBeCloseTo(f.lid * CHEST_KNOCK_LIFT.deg, 2);
-        expect(number(l, /translateY\((-?[\d.]+)px\)/)).toBeCloseTo(-f.lid * CHEST_KNOCK_LIFT.rise, 2);
-      }
+      expectPose(lid[i]!.body, chestKnockPose(f.lid));
       expect(number(seam[i]!.body, /opacity:\s*([\d.]+)/)).toBeCloseTo(f.seam, 2);
       const b = body[i]!.body;
       if (f.wide === 1 && f.tall === 1) expect(b).toBe('transform: none;');
@@ -98,15 +112,30 @@ describe('the chest’s motion on the page', () => {
       expect(number(body, /opacity:\s*([\d.]+)/)).toBeCloseTo(chestHopAt(CHEST_HOP_BLOOM, share), 2);
       expect(number(body, /scale\(([\d.]+)\)/)).toBeCloseTo(chestHopAt(CHEST_HOP_BLOOM_SIZE, share), 2);
     }
-    // the shut lid stands ajar, its front up on the hinge, where the lid's curve reaches the ajar mark
-    const ajar = keyframes('chest-lid-away').find((f) => f.body.includes(`rotate(${CHEST_LID_AJAR.deg}deg)`));
-    expect(ajar?.body).toContain(`translateY(-${CHEST_LID_AJAR.rise}px)`);
+    // the shut lid lifts ajar and swings on as the lid's curve rises, and the open one stands up off the hinge
+    const away = keyframes('chest-lid-away');
+    expect(away.some((f) => Math.abs(chestHopAt(CHEST_HOP_LID, f.at) - CHEST_LID_AJAR.at) < 0.001)).toBe(true);
+    for (const frame of away) {
+      const { pose, opacity } = chestLidAway(chestHopAt(CHEST_HOP_LID, frame.at));
+      expectPose(frame.body, pose);
+      expect(number(frame.body, /opacity:\s*([\d.]+)/)).toBeCloseTo(opacity, 2);
+    }
+    // (the stylesheet's shares are rounded, so these frames are read a hair off where they were written)
+    for (const frame of keyframes('chest-lid-land')) {
+      const { opacity, tall, lean } = chestLidRise(chestHopAt(CHEST_HOP_LID, frame.at));
+      expect(number(frame.body, /opacity:\s*([\d.]+)/)).toBeCloseTo(opacity, 1);
+      if (frame.body.includes('none')) expect(tall).toBeCloseTo(1, 1);
+      else expect(number(frame.body, /scale\(1,\s*([\d.]+)\)/)).toBeCloseTo(tall, 1);
+      expect(Number.isNaN(number(frame.body, /rotate\((-?[\d.]+)deg\)/)) ? 0 : number(frame.body, /rotate\((-?[\d.]+)deg\)/)).toBeCloseTo(lean, 1);
+    }
   });
 
-  it('turns the lid about the drawing’s hinge, sways the beams about its mouth and squats the box on its foot', () => {
+  it('turns the lid about the drawing’s hinge, grows the light from its mouth, squats the box on its foot and runs the glint over the lock', () => {
     const { hinge, mouth } = chestDrawing('rare');
     expect(css).toContain(`transform-origin: ${hinge[0]}px ${hinge[1]}px;`);
     expect(css).toContain(`transform-origin: ${mouth[0]}px ${mouth[1]}px;`);
     expect(css).toContain(`transform-origin: ${CHEST_FOOT[0]}px ${CHEST_FOOT[1]}px;`);
+    expect(css).toContain(`transform: translate(${CHEST_GLINT.from}px, ${CHEST_GLINT.y}px) rotate(24deg);`);
+    expect(css).toContain(`transform: translate(${CHEST_GLINT.to}px, ${CHEST_GLINT.y}px) rotate(24deg);`);
   });
 });
