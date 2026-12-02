@@ -205,7 +205,7 @@ import { registerFeedbackRoutes } from './feedback/routes.js';
 import { EmailService } from './email/service.js';
 import { createEmailProvider } from './email/provider.js';
 import pino from 'pino';
-import { LOG_REDACT } from './observability/redact.js';
+import { LOG_REDACT, LOG_SERIALIZERS } from './observability/redact.js';
 import { registerClientErrorRoutes } from './observability/client-errors.js';
 import { createWorker } from './jobs/worker.js';
 import { makeAnalyticsRollupJob, makeEconomyRollupJob } from './jobs/rollup-jobs.js';
@@ -273,6 +273,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       transport: config.NODE_ENV === 'development' ? { target: 'pino-pretty' } : undefined,
       // Personal data never reaches log storage (observability/redact.ts).
       redact: LOG_REDACT,
+      serializers: LOG_SERIALIZERS,
     },
     // An upstream request id when it looks like one, else a fresh one; read here, not by fastify, which takes any text.
     requestIdHeader: false,

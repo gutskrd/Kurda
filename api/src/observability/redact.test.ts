@@ -4,6 +4,8 @@ import pino from 'pino';
 import { LOG_REDACT, maskEmail } from './redact.js';
 import { makeSendEmailJob, sendEmailJob } from '../jobs/email.js';
 import type { EmailService } from '../email/service.js';
+import { buildApp } from '../app.js';
+import { loadConfig } from '../config/env.js';
 
 /** A logger that writes its lines to an array, so a test can read what would be stored. */
 function capture(redact?: typeof LOG_REDACT): { log: pino.Logger; lines: () => string } {
@@ -42,6 +44,23 @@ describe('log redaction', () => {
     expect(maskEmail('a@b.test')).toBe('a***@b.test');
     expect(maskEmail('not-an-address')).toBe('***');
     expect(maskEmail('@nobody.test')).toBe('***');
+  });
+});
+
+describe('the request log line', () => {
+  /** What the app’s own logger writes for an incoming request, as Fastify hands it the request. */
+  function logged(url: string): string {
+    const app = buildApp(loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'fatal' }));
+    const serialize = (app.log as unknown as Record<symbol, { req: (req: unknown) => unknown }>)[pino.symbols.serializersSym]!.req;
+    return JSON.stringify(serialize({ method: 'POST', url, headers: {}, host: 'api.test', ip: '10.0.0.1', socket: { remotePort: 4000 } }));
+  }
+
+  it('keeps the store notification address’s token out of the log, and the rest of the address in it', () => {
+    const line = logged('/iap/notifications/apple?token=store-secret-0123456789abcdef&x=1');
+    expect(line).not.toContain('store-secret-0123456789abcdef');
+    expect(line).toContain('/iap/notifications/apple?token=[redacted]&x=1');
+    expect(logged('/shop?Token=a1b2c3&secret=s3&page=2')).toContain('/shop?Token=[redacted]&secret=[redacted]&page=2');
+    expect(logged('/health')).toContain('"url":"/health"');
   });
 });
 

@@ -22,6 +22,38 @@ export const LOG_REDACT = {
   censor: '[redacted]',
 };
 
+/** A query parameter named like a secret, up to its value's end, in an address or in a query string on its own. */
+const SECRET_PARAM = new RegExp(`(^|[?&])((?:${SECRET_KEYS.join('|')})=)[^&#]*`, 'gi');
+
+/** An address or query string as a log may keep it: the value of every secret-named parameter replaced, the rest as it was. */
+export function redactUrl(url: string): string {
+  return url.replace(SECRET_PARAM, '$1$2[redacted]');
+}
+
+interface LoggedRequest {
+  method?: string;
+  url?: string;
+  headers?: Record<string, unknown>;
+  host?: string;
+  ip?: string;
+  socket?: { remotePort?: number };
+}
+
+/**
+ * The request logger's serializers: Fastify's own fields for a request, with its address through `redactUrl`, because
+ * the stores' notifications carry their token in the query string (iap/routes.ts) and the request line logs the address.
+ */
+export const LOG_SERIALIZERS = {
+  req: (req: LoggedRequest) => ({
+    method: req.method,
+    url: typeof req.url === 'string' ? redactUrl(req.url) : req.url,
+    version: typeof req.headers?.['accept-version'] === 'string' ? req.headers['accept-version'] : undefined,
+    host: req.host,
+    remoteAddress: req.ip,
+    remotePort: req.socket?.remotePort,
+  }),
+};
+
 /**
  * An address as a log line may show it: enough to tell one provider's bounce from a general problem, not enough to
  * name anyone. `name@example.com` → `n***@example.com`.
