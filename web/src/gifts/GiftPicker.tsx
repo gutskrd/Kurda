@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   MAX_GIFT_RECIPIENTS,
+  ZER_ON_SALE,
   giftDayFull,
   giftDayLine,
   giftLockFor,
@@ -33,6 +35,7 @@ import type { MessageKey } from '../i18n/en';
 import { SendError } from '../reports/SendError';
 import { ZerValue } from '../shop/ZerValue';
 import { GiftItemArt, GiftName, useGiftName } from './GiftArt';
+import { ZerShortSheet } from './ZerShortSheet';
 
 /** The shelf as GET /gifts/catalog sends it; an older server leaves out the bag, the hold and the limits. */
 type Shelf = Omit<GiftCatalog, 'bag' | 'hold' | 'freeGifts' | 'limits' | 'dayLeft' | 'nudges'> &
@@ -130,11 +133,12 @@ interface Choice {
  * author; in a group the sender first picks among the members who are friends (with "Select all"). It opens with the
  * gift bag, the small gifts everyone earns, with how many of each; then the gifts by shelf, cheapest first, each with
  * its Kurmancî name and what it means in the reader's language, its price in Zêr with what that is worth in money, and a
- * lock with the reason where it cannot go: not enough Zêr, or the safeguards (gift-safety.ts). Once a gift is chosen,
- * the footer shows it and who it is for, how many each recipient is given (stepped or typed, up to what the day's caps,
- * the Zêr or bag and the spending limit allow: shared `giftQuantityMax`), what the whole send costs and the Zêr left
- * after it, over one wide button that says what it sends. The website sells nothing, so it never offers to buy Zêr. A
- * big send is confirmed once more with its money amount, by the server's own token. Nothing is preselected.
+ * lock with the reason where the safeguards (gift-safety.ts) rule it out. Once a gift is chosen, the footer shows it and
+ * who it is for, how many each recipient is given (stepped or typed, up to what the day's caps, the Zêr or bag and the
+ * spending limit allow: shared `giftQuantityMax`), what the whole send costs and the Zêr left after it, over one wide
+ * button that says what it sends. A gift beyond the purse looks like the rest and can be chosen; the website sells
+ * nothing, so its Send opens a small sheet on where Zêr comes from (ZerShortSheet). A big send is confirmed once more
+ * with its money amount, by the server's own token. Nothing is preselected.
  */
 export function GiftPicker({
   open,
@@ -179,6 +183,7 @@ function PickerFlow({
   const t = useT();
   const { locale } = useI18n();
   const { client } = useAuth();
+  const navigate = useNavigate();
   const group = chat?.kind === 'group';
   const preset = group && initialChosen && initialChosen.length > 0 ? initialChosen.slice(0, MAX_GIFT_RECIPIENTS) : null;
   const [chosen, setChosen] = useState<string[]>(() => preset ?? (!group && people?.[0] ? [people[0].userId] : []));
@@ -193,6 +198,8 @@ function PickerFlow({
   const [skippedNote, setSkippedNote] = useState<string | null>(null);
   /** The server asked for the second confirmation of a big gift: what to show, and its token. */
   const [confirming, setConfirming] = useState<GiftConfirmDetails | null>(null);
+  /** Send found the gift beyond the purse, and the sheet saying where Zêr comes from is open. */
+  const [short, setShort] = useState(false);
   // One idempotency key per choice, so a retry of the same send never pays twice.
   const [key, setKey] = useState(() => requestId());
   // Pressing the held send button takes the focus from an emptied count, which settles on one and frees the button
@@ -241,8 +248,7 @@ function PickerFlow({
 
   const getting = (item: GiftCatalogItem): string[] => (post ? chosen : chosen.filter((id) => !item.alreadyOwnedBy.includes(id)));
   const cost = (item: GiftCatalogItem): number => item.price * getting(item).length;
-  const lockOf = (item: GiftCatalogItem): GiftLock | 'funds' | null =>
-    giftLockFor(item, getting(item).length, shelf?.limits) ?? (shelf && cost(item) > shelf.balance.zer ? 'funds' : null);
+  const lockOf = (item: GiftCatalogItem): GiftLock | null => giftLockFor(item, getting(item).length, shelf?.limits);
   const bagCount = (sku: string): number => shelf?.bag?.find((b) => b.sku === sku)?.count ?? 0;
   // The day's caps: a send to recipients who can all be given nothing more for now is held before it is tried.
   const dayFull = (item: GiftCatalogItem): boolean => giftDayFull(shelf?.dayLeft ?? [], getting(item));
@@ -265,11 +271,12 @@ function PickerFlow({
   const count = quantity === null ? null : Math.min(quantity, most);
   /** What the whole send costs: the price of each, by how many each recipient is given, by the recipients. */
   const total = picked && count !== null ? cost(picked.item) * count : 0;
-  /** Why the chosen send cannot go for its price: the safeguards, then the Zêr, each on the whole send. */
-  const sendLock: GiftLock | 'funds' | null = !picked
+  /** Why the chosen send cannot go for its price: the safeguards, on the whole send. */
+  const sendLock: GiftLock | null = !picked
     ? null
-    : (giftLockFor(picked.item, getting(picked.item).length, shelf?.limits) ??
-      (shelf?.limits?.left != null && total > shelf.limits.left ? 'spend_limit' : shelf && total > shelf.balance.zer ? 'funds' : null));
+    : (giftLockFor(picked.item, getting(picked.item).length, shelf?.limits) ?? (shelf?.limits?.left != null && total > shelf.limits.left ? 'spend_limit' : null));
+  /** What the send costs beyond the purse; a bag's shortfall is the server's to say when it is sent. */
+  const missing = picked && !picked.fromBag && shelf && count !== null ? Math.max(0, total - shelf.balance.zer) : 0;
 
   // A different choice, or a different number of it, is a different send.
   useEffect(() => setKey(requestId()), [picked?.item.sku, picked?.fromBag, chosen, count]);
@@ -278,6 +285,12 @@ function PickerFlow({
     if (!picked || busy || count === null) return;
     const to = getting(picked.item);
     if (to.length === 0) return;
+    if (missing > 0 && !confirmToken) {
+      setError(null);
+      setSkippedNote(null);
+      setShort(true);
+      return;
+    }
     setBusy(true);
     setError(null);
     setSkippedNote(null);
@@ -301,7 +314,8 @@ function PickerFlow({
         return;
       }
       setConfirming(null);
-      if (res.error.code === 'PRICE_CHANGED' || res.error.code === 'BAG_EMPTY') void loadShelf();
+      // What is on offer or in the purse changed meanwhile: read it again, so the next Send goes by what is there now.
+      if (res.error.code === 'PRICE_CHANGED' || res.error.code === 'BAG_EMPTY' || res.error.code === 'INSUFFICIENT_FUNDS') void loadShelf();
       setError(pickerError(res.error, t, fmt) ?? res.error);
       return;
     }
@@ -404,7 +418,6 @@ function PickerFlow({
                           key={entry.sku}
                           entry={entry}
                           meaning={giftMeaning(entry.sku, locale)}
-                          enough={bagCount(entry.sku) >= getting(item).length}
                           selected={picked?.fromBag === true && picked.item.sku === entry.sku}
                           onChoose={(on) => choose(on ? { item, fromBag: true } : null)}
                         />
@@ -484,7 +497,6 @@ function PickerFlow({
                   )}
                 </p>
               </div>
-              {!picked.fromBag && sendLock === 'funds' && <p className="gift-confirm-short">{t('gift.error.funds')}</p>}
               {!picked.fromBag && sendLock === 'spend_limit' && <p className="gift-confirm-short">{t('gift.lock.spendLimit')}</p>}
               {dayFull(picked.item) && dayNote && <p className="gift-confirm-short">{dayNote}</p>}
               <Button
@@ -503,6 +515,19 @@ function PickerFlow({
           )}
         </>
       )}
+
+      {/* Over this sheet, which keeps the gift as chosen. */}
+      <ZerShortSheet
+        open={short}
+        need={missing}
+        buyable={ZER_ON_SALE && shelf?.nudges === true}
+        onClose={() => setShort(false)}
+        onEarn={() => {
+          setShort(false);
+          onClose();
+          navigate('/app/learn');
+        }}
+      />
     </Sheet>
   );
 }
@@ -530,17 +555,15 @@ function dayLeftNote(
   return t('gift.day.none', { name: nameOf(line.userId), time: whenMore(line.moreAt, locale) });
 }
 
-/** One kind of gift in the bag: free to give, with how many are left. */
+/** One kind of gift in the bag: free to give, with how many are left; Send says when there are too few for everyone. */
 function BagTile({
   entry,
   meaning,
-  enough,
   selected,
   onChoose,
 }: {
   entry: BagEntry;
   meaning: string | null;
-  enough: boolean;
   selected: boolean;
   onChoose: (on: boolean) => void;
 }): React.JSX.Element {
@@ -552,7 +575,6 @@ function BagTile({
         type="button"
         className={`gift-tile gift-tile-bag${selected ? ' is-picked' : ''}`}
         aria-pressed={selected}
-        disabled={!enough}
         onClick={() => onChoose(!selected)}
       >
         <GiftItemArt assetUrl={entry.assetUrl} category="gift" size={64} />
@@ -563,7 +585,6 @@ function BagTile({
         <span className="gift-tile-price">
           <CountWords shown={t('gift.bag.count', { count: short(entry.count) })} said={t('gift.bag.count', { count: whole(entry.count) })} />
         </span>
-        {!enough && <span className="gift-tile-owned">{t('gift.bag.notEnough')}</span>}
         {selected && (
           <span className="gift-tile-check" aria-hidden>
             <CheckIcon size={14} />
@@ -574,7 +595,10 @@ function BagTile({
   );
 }
 
-/** A gift on a shelf: its Kurmancî name and meaning, its price and worth, and a lock with the reason when it cannot go. */
+/**
+ * A gift on a shelf: its Kurmancî name and meaning, its price and worth, and a lock with the reason where the safeguards
+ * rule it out. One beyond the purse looks like the rest; Send says what to do about it.
+ */
 function GiftTile({
   item,
   meaning,
@@ -587,7 +611,7 @@ function GiftTile({
 }: {
   item: GiftCatalogItem;
   meaning: string | null;
-  lock: GiftLock | 'funds' | null;
+  lock: GiftLock | null;
   maxPrice: number | null;
   everyoneHasIt: boolean;
   ownedNote: string | null;
@@ -597,17 +621,8 @@ function GiftTile({
   const t = useT();
   const { locale } = useI18n();
   const fmt = (n: number): string => n.toLocaleString(locale);
-  const why =
-    lock === 'over_limit'
-      ? t('gift.lock.overLimit', { zer: fmt(maxPrice ?? 0) })
-      : lock === 'spend_limit'
-        ? t('gift.lock.spendLimit')
-        : lock === 'funds'
-          ? t('gift.lock.funds')
-          : null;
-  // A gift the safeguards rule out cannot be chosen; one only beyond the balance still can be looked at and chosen,
-  // and says so by the send button.
-  const blocked = everyoneHasIt || lock === 'over_limit' || lock === 'spend_limit';
+  const why = lock === 'over_limit' ? t('gift.lock.overLimit', { zer: fmt(maxPrice ?? 0) }) : lock === 'spend_limit' ? t('gift.lock.spendLimit') : null;
+  const blocked = everyoneHasIt || lock !== null;
   return (
     <li>
       <button
@@ -622,7 +637,7 @@ function GiftTile({
           {item.name}
         </span>
         {meaning && <span className="gift-tile-desc">{meaning}</span>}
-        <span className={`gift-tile-price${lock ? ' is-short' : ''}`}>
+        <span className="gift-tile-price">
           {lock ? <LockIcon size={13} /> : <CoinIcon size={13} />} {fmt(item.price)}
           <span className="sr-only">Zêr</span> <ZerValue zer={item.price} />
         </span>

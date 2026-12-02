@@ -1,12 +1,21 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useEffect, useState } from 'react';
-import { screen, within } from '@testing-library/react';
+import { Route, Routes } from 'react-router-dom';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { BagEntry, GiftCatalogItem, GiftDayLeft, GiftSendLimits } from '@kurda/shared';
 import { renderApp, jsonResponse } from '../test/utils';
 import { GiftPicker } from './GiftPicker';
 
-afterEach(() => vi.restoreAllMocks());
+// Where the phone app is listed: no address until a test gives it one.
+const stores = vi.hoisted(() => ({ ios: null as string | null, android: null as string | null }));
+vi.mock('../lib/appStores', () => ({ APP_STORE_LINKS: stores }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  stores.ios = null;
+  stores.android = null;
+});
 
 const gift = (id: string, name: string, price: number, over: Partial<GiftCatalogItem> = {}): GiftCatalogItem => ({
   sku: `gift-${id}`,
@@ -42,20 +51,28 @@ interface Stub {
   limits?: GiftSendLimits;
   hold?: string | null;
   dayLeft?: GiftDayLeft[];
+  /** the server's word that this is a known adult, who may be told where Zêr is bought */
+  nudges?: boolean;
   /** answers each POST /gifts in turn; the last one repeats */
   sends?: Array<[number, unknown]>;
+  /** the purse the shelf says after the first time it is read */
+  balanceLater?: number;
 }
 
-function stub({ items = SHELF, bag = [], balance = 30_000, limits = OPEN, hold = null, dayLeft = [], sends }: Stub = {}): Call[] {
+function stub({ items = SHELF, bag = [], balance = 30_000, limits = OPEN, hold = null, dayLeft = [], nudges = true, sends, balanceLater }: Stub = {}): Call[] {
   const calls: Call[] = [];
   const answers = sends ?? [[200, { batchId: 'b1', sent: ['u-rojda'], skipped: [], balance: { zer: balance - 25 }, freeGifts: 0, message: null }]];
   let n = 0;
+  let shelves = 0;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(init.body as string) : null;
       calls.push({ url, method: init?.method ?? 'GET', body });
-      if (url.includes('/gifts/catalog')) return jsonResponse(200, { items, bag, balance: { zer: balance }, freeGifts: 0, hold, limits, dayLeft, nudges: true });
+      if (url.includes('/gifts/catalog')) {
+        const zer = shelves++ > 0 && balanceLater !== undefined ? balanceLater : balance;
+        return jsonResponse(200, { items, bag, balance: { zer }, freeGifts: 0, hold, limits, dayLeft, nudges });
+      }
       if (url.endsWith('/gifts')) {
         const [status, answer] = answers[Math.min(n++, answers.length - 1)]!;
         return jsonResponse(status, answer);
@@ -167,15 +184,93 @@ describe('the gift sheet', () => {
     expect(String(sent.idempotencyKey).length).toBeGreaterThanOrEqual(8);
   });
 
-  it('locks what the Zêr cannot cover, and never offers to buy Zêr on the website', async () => {
-    stub({ balance: 100 });
+  it('shows a gift beyond the purse like the rest, and at Send says the app on a phone sells Zêr, never selling it here', async () => {
+    const calls = stub({ balance: 100 });
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     const kitten = (await screen.findByText('Pisîk')).closest('button')!;
-    expect(within(kitten).getByText('Not enough Zêr')).toBeInTheDocument();
+    const rose = screen.getByText('Gul').closest('button')!;
+    expect(kitten.className).toBe(rose.className);
+    expect(kitten.querySelector('.gift-tile-price')!.className).toBe(rose.querySelector('.gift-tile-price')!.className);
+    expect(screen.queryByText('Not enough Zêr')).toBeNull();
+    expect(kitten).toBeEnabled();
     await userEvent.click(kitten);
-    expect(sendButton()).toBeDisabled();
-    expect(screen.queryByRole('button', { name: /Get Zêr/ })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Get Zêr/ })).toBeNull();
+    expect(screen.queryByText('You don’t have enough for this one.')).toBeNull();
+    expect(sendButton()).toBeEnabled();
+    await userEvent.click(sendButton());
+
+    const short = screen.getByRole('dialog', { name: 'This gift needs 50 more Zêr' });
+    expect(within(short).getByText('You can buy Zêr in the Hevalo app on your phone.')).toBeInTheDocument();
+    // no listing is live yet, so each store is said to be coming rather than linked nowhere
+    expect(within(short).getByText('iOS (coming soon)')).toBeInTheDocument();
+    expect(within(short).getByText('Android (coming soon)')).toBeInTheDocument();
+    expect(within(short).queryByRole('link')).toBeNull();
+    expect(within(short).getByRole('button', { name: 'Earn Zêr' })).toBeInTheDocument();
+    expect(within(short).queryByText(/€/)).toBeNull();
+    expect(sends(calls)).toHaveLength(0);
+
+    // Escape closes only the sheet on top, and the gift is still chosen behind it
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'This gift needs 50 more Zêr' })).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'A gift for rojda' })).toBeInTheDocument();
+    expect(sendButton()).toHaveAccessibleName('Send 1 × Pisîk');
+  });
+
+  it('links each store from the sheet once its listing has an address', async () => {
+    stores.ios = 'https://apps.example/hevalo';
+    stores.android = 'https://play.example/hevalo';
+    stub({ balance: 100 });
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+    await userEvent.click((await screen.findByText('Pisîk')).closest('button')!);
+    await userEvent.click(sendButton());
+    const short = screen.getByRole('dialog', { name: 'This gift needs 50 more Zêr' });
+    expect(within(short).getByRole('link', { name: 'Download for iOS' })).toHaveAttribute('href', 'https://apps.example/hevalo');
+    expect(within(short).getByRole('link', { name: 'Download for Android' })).toHaveAttribute('href', 'https://play.example/hevalo');
+  });
+
+  it('offers anyone not known to be an adult only the way to earn Zêr, which opens the lessons', async () => {
+    const calls = stub({ balance: 100, nudges: false });
+    const onClose = vi.fn();
+    renderApp(
+      <Routes>
+        <Route path="/" element={<GiftPicker open onClose={onClose} chat={dm} people={[rojda]} onSent={() => undefined} />} />
+        <Route path="/app/learn" element={<p>The lessons</p>} />
+      </Routes>,
+    );
+    await userEvent.click((await screen.findByText('Pisîk')).closest('button')!);
+    await userEvent.click(sendButton());
+    const short = screen.getByRole('dialog', { name: 'This gift needs 50 more Zêr' });
+    expect(short).not.toHaveTextContent(/buy|app|iOS|Android|€/i);
+    expect(within(short).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Close', 'Earn Zêr']);
+    await userEvent.click(within(short).getByRole('button', { name: 'Earn Zêr' }));
+    expect(onClose).toHaveBeenCalled();
+    expect(await screen.findByText('The lessons')).toBeInTheDocument();
+    expect(sends(calls)).toHaveLength(0);
+  });
+
+  it('lets a bag gift with too few for everyone be chosen like the rest, and says so when it is sent', async () => {
+    stub({
+      bag: [{ sku: CAY.sku, name: 'Çay', assetUrl: CAY.assetUrl, count: 1 }],
+      sends: [[409, { code: 'BAG_EMPTY', message: 'your gift bag does not hold enough of that gift' }]],
+    });
+    const people = [rojda, { userId: 'u-baran', name: 'baran', avatarUrl: null }];
+    renderApp(<GiftPicker open onClose={() => undefined} chat={{ kind: 'group', groupId: 'g1' }} people={people} onSent={() => undefined} />);
+    await userEvent.click(screen.getByLabelText('Select all'));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const tea = within(await screen.findByRole('list', { name: 'Your bag' })).getByRole('button', { name: /Çay/ });
+    expect(tea).toBeEnabled();
+    expect(screen.queryByText('Not enough for everyone chosen')).toBeNull();
+    await userEvent.click(tea);
+    await userEvent.click(sendButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your bag doesn’t have enough of that one now.');
+  });
+
+  it('still says when Zêr spent elsewhere left too few, and reads the purse again', async () => {
+    stub({ balanceLater: 10, sends: [[402, { code: 'INSUFFICIENT_FUNDS', message: 'not enough' }]] });
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
+    await userEvent.click(sendButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have enough for this one.');
+    expect(await screen.findByLabelText('You have 10 Zêr')).toBeInTheDocument();
   });
 
   it('locks what the safeguards rule out for these recipients, and says how far is left to spend', async () => {

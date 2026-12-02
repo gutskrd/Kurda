@@ -1429,9 +1429,6 @@ button.gift-bubble:active {
   color: var(--gold-ink);
   font-variant-numeric: tabular-nums;
 }
-.gift-tile-price.is-short {
-  color: var(--ink-3);
-}
 .gift-tier {
   position: absolute;
   top: 6px;
@@ -1830,6 +1827,9 @@ button.gift-bubble:active {
 .gift-tile.is-locked .gift-item-art {
   opacity: 0.7;
 }
+.gift-tile.is-locked .gift-tile-price {
+  color: var(--ink-3);
+}
 .gift-tile-lock {
   color: var(--ink-2);
 }
@@ -1894,6 +1894,36 @@ button.gift-bubble:active {
 }
 .gift-big-confirm-actions .btn {
   min-height: 44px;
+}
+/* ---- a gift beyond the purse, at Send (gifts/ZerShortSheet.tsx) ---------- */
+/* clear of the close button, which reaches below a one-line title */
+.zer-short-title {
+  margin-bottom: 18px;
+}
+.zer-short-app {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+/* one store a row, so neither name wraps at a phone's width */
+.zer-short-stores {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.zer-store {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+/* a store whose listing is not live yet: said, not offered */
+.zer-store.is-soon {
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--text);
 }
 .night-sky {
   position: absolute;
