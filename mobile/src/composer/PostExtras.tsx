@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, Text, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
 import { Pressable } from '../theme/Pressable';
-import type { FeedImage, PostMediaView } from '@kurda/shared';
+import type { PostMediaView } from '@kurda/shared';
+import type { SlideImage } from './PostPictures';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
 import { deletePost } from '../feed/api';
@@ -25,11 +26,14 @@ import { pressedDim } from '../theme/motion';
  * author's menu to edit or delete it.
  */
 
-/** A post's pictures, as the grid shows them; a picture the server could not address is left out. */
-export function postImages(post: { media?: PostMediaView[] }): FeedImage[] {
+/**
+ * A post's pictures, as its slideshow shows them: a picture the server could not address is left out, except where the
+ * author is told one was taken down, which is shown to them as a gap. Where each stands comes only on the author's copy.
+ */
+export function postImages(post: { media?: PostMediaView[] }): SlideImage[] {
   return (post.media ?? [])
-    .filter((m): m is PostMediaView & { url: string } => !!m.url)
-    .map((m) => ({ url: m.url, alt: m.altText, width: m.width, height: m.height }));
+    .filter((m) => !!m.url || m.state === 'removed')
+    .map((m) => ({ url: m.url, alt: m.altText, width: m.width, height: m.height, ...(m.state && m.state !== 'clear' ? { state: m.state } : {}) }));
 }
 
 /** "Source: …", under the post — where a quote or a picture came from. */

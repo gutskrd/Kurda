@@ -24,6 +24,9 @@ import { onPostSaved } from './postSaved';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { pressBack, resetHardwareBack } from '../navigation/testing/hardwareBack';
 import type { HapticEvent } from '../feedback/hapticPacing';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED } from '../checkout/checkout';
+import { navigation } from '../play/testing/navigation';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -66,7 +69,8 @@ const postButton = () => screen.getByRole('button', { name: 'Post' });
 const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true';
 
 beforeEach(() => {
-  testAuth.user = { ...testAuth.user, id: 'me' };
+  // no Hevalo+ and no known age unless a test says so
+  testAuth.user = { ...testAuth.user, id: 'me', knownAdult: undefined, premiumUntil: null };
 });
 afterEach(() => {
   cleanup();
@@ -90,7 +94,7 @@ describe('writing a post', () => {
 
     fireEvent.click(postButton());
     await waitFor(() => expect(onExit).toHaveBeenCalled());
-    expect(client.calls.find((c) => c.method === 'POST')).toMatchObject({
+    expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')).toMatchObject({
       path: '/library/posts',
       body: { type: 'gotin', body: 'Silav li we!' },
     });
@@ -126,7 +130,7 @@ describe('writing a post', () => {
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…' }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…' }),
     );
   });
 
@@ -177,7 +181,7 @@ describe('pictures', () => {
     await screen.findByLabelText('Your post');
     fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
     await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(2));
-    expect(p.pick).toHaveBeenCalledWith(4);
+    expect(p.pick).toHaveBeenCalledWith(10);
     // The signature goes on unless "I made this" is switched off.
     expect(p.pending.map((x) => x.ownWork)).toEqual([true, true]);
 
@@ -188,7 +192,7 @@ describe('pictures', () => {
     p.done(0);
     p.done(1);
     await waitFor(() => expect(disabled(postButton())).toBe(false));
-    expect(screen.getByText('2/4')).toBeTruthy();
+    expect(screen.getByText('2/10')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Describe picture 2 of 2' }));
     fireEvent.change(screen.getByLabelText('Description (alt text)'), { target: { value: 'Pisîk li ser textê' } });
@@ -198,7 +202,7 @@ describe('pictures', () => {
     // A post may be only its pictures.
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({
         type: 'gotin',
         body: '',
         media: [{ mediaKey: 'images/0.webp' }, { mediaKey: 'images/1.webp', altText: 'Pisîk li ser textê' }],
@@ -259,10 +263,149 @@ describe('pictures', () => {
     expect(screen.getByRole('switch', { name: 'Meme' }).getAttribute('aria-checked')).toBe('true');
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
-    await waitFor(() => expect(client.calls.find((c) => c.method === 'POST')?.body).toMatchObject({ meme: true }));
+    await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toMatchObject({ meme: true }));
     expect(p.pick).toHaveBeenCalledOnce();
   });
 
+});
+
+/** The composer where the checkout may sell (a known adult's phone), or not. */
+function withCheckout(ui: React.ReactElement, open = true): React.ReactElement {
+  const api = {
+    buy: vi.fn(),
+    restore: vi.fn(),
+    manage: vi.fn(),
+    dismiss: vi.fn(),
+    refreshMembership: vi.fn(),
+    retry: vi.fn(),
+    redeemCode: vi.fn(),
+    wake: vi.fn(),
+    state: { ...CLOSED, availability: open ? ('open' as const) : ('age' as const) },
+  } as unknown as CheckoutApi;
+  return <CheckoutContextProvider value={api}>{ui}</CheckoutContextProvider>;
+}
+
+const AHEAD = '2099-01-01T00:00:00.000Z';
+const many = (n: number) => Array.from({ length: n }, (_, i) => `file:///p${i}.jpg`);
+
+describe('a slideshow', () => {
+  it('takes ten pictures, or thirty with Hevalo+, and counts them against that', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /images/checks': ok({ left: 90, limit: 100 }) });
+    const p = pictures(...many(12));
+    const { unmount } = renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(p.pick).toHaveBeenCalledWith(10);
+    await waitFor(() => expect(screen.getByLabelText('Pictures: 10 of 10')).toBeTruthy());
+    expect(screen.getByText('10/10')).toBeTruthy();
+    // the day's checks for all ten were set aside first, in one request
+    expect((testAuth.client as ReturnType<typeof fakeClient>).calls.filter((c) => c.path === '/images/checks').map((c) => c.body)).toEqual([{ count: 10 }]);
+    unmount();
+
+    testAuth.user = { ...testAuth.user, knownAdult: true, premiumUntil: AHEAD };
+    const q = pictures(...many(31));
+    renderWithProviders(withCheckout(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={q.pick} upload={q.upload} />));
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(q.pick).toHaveBeenCalledWith(30);
+    await waitFor(() => expect(screen.getByLabelText('Pictures: 30 of 30')).toBeTruthy());
+    // a member is never told about Hevalo+
+    expect(screen.queryByTestId('composer-plus-more')).toBeNull();
+  });
+
+  it('uploads three at a time, and keeps Post off until every one is up', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const p = pictures(...many(5));
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Pênc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(3));
+    await act(async () => p.done(0));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(4));
+    expect(disabled(postButton())).toBe(true);
+    await act(async () => {
+      p.done(1);
+      p.done(2);
+    });
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(5));
+    await act(async () => {
+      p.done(3);
+      p.done(4);
+    });
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+  });
+
+  it('adds none of them when fewer checks are left today than they need, and says how many are', async () => {
+    const refused = (left: number) => fail({ kind: 'rate_limited', status: 429, code: 'RATE_LIMITED', details: { left, limit: 100 } });
+    let answer = refused(3);
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /images/checks': () => Promise.resolve(answer) });
+    const p = pictures(...many(5));
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(await screen.findByText('Pictures you can still add today: 3. Choose fewer, or add the rest tomorrow.')).toBeTruthy();
+    expect(p.upload).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/^Pictures: /)).toBeNull();
+
+    answer = refused(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(await screen.findByText('That’s all the pictures that can be checked today. You can add more tomorrow.')).toBeTruthy();
+    expect(p.upload).not.toHaveBeenCalled();
+  });
+
+  it('tells a known adult the checkout lets buy, at ten, that Hevalo+ members can add thirty', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true, premiumUntil: null };
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const p = pictures(...many(10));
+    renderWithProviders(withCheckout(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />));
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(await screen.findByText('Hevalo+ members can add up to 30 pictures to a post.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'About Hevalo+' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+  });
+
+  it('never tells someone under 18, of unknown age, or whose phone sells nothing about Hevalo+', async () => {
+    for (const [user, open] of [
+      [{ knownAdult: false }, true],
+      [{ knownAdult: undefined }, true],
+      [{ knownAdult: true }, false],
+    ] as const) {
+      testAuth.user = { ...testAuth.user, ...user, premiumUntil: null };
+      testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+      const p = pictures(...many(10));
+      const { unmount } = renderWithProviders(withCheckout(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />, open));
+      await screen.findByLabelText('Your post');
+      fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+      await waitFor(() => expect(screen.getByLabelText('Pictures: 10 of 10')).toBeTruthy());
+      expect(screen.queryByText(/Hevalo\+/)).toBeNull();
+      unmount();
+    }
+  });
+
+  it('moves a picture from its details, and posts them in that order', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    const p = pictures('file:///a.jpg', 'file:///b.jpg', 'file:///c.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(3));
+    await act(async () => [0, 1, 2].forEach((i) => p.done(i)));
+    expect(screen.getByText('Hold a picture and drag it to change the order')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Describe picture 1 of 3' }));
+    expect(disabled(screen.getByRole('button', { name: 'Move picture 1 earlier' }))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Move picture 1 later' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(client.calls.find((c) => c.path === '/library/posts')?.body).toMatchObject({
+        media: [{ mediaKey: 'images/1.webp' }, { mediaKey: 'images/0.webp' }, { mediaKey: 'images/2.webp' }],
+      }),
+    );
+  });
 });
 
 describe('pictures being checked', () => {
@@ -281,7 +424,7 @@ describe('pictures being checked', () => {
     expect(screen.getByLabelText('Picture 1 of 1 — Checked before others see it')).toBeTruthy();
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
-    await waitFor(() => expect(client.calls.find((c) => c.method === 'POST')?.body).toMatchObject({ media: [{ mediaKey: 'images/held.webp' }] }));
+    await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toMatchObject({ media: [{ mediaKey: 'images/held.webp' }] }));
   });
 
   it('says why a picture was refused, offers a person to look, and posts once it is removed', async () => {
@@ -328,7 +471,7 @@ describe('source and credit', () => {
     fireEvent.change(screen.getByLabelText('Source or credit'), { target: { value: 'Gotina pêşiyan' } });
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan' }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan' }),
     );
   });
 });

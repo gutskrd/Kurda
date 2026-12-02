@@ -290,7 +290,7 @@ function TileSkeletons({ size, width, games = false }: { size: { width: number; 
   );
 }
 
-/** A post as a tile: its first picture, or its title and opening words, with how often it was seen. */
+/** A post as a tile: its first picture (marked when there are several), or its title and opening words, with how often it was seen. */
 function PostTile({ item, size }: { item: FeedItem; size: { width: number; height: number } }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
@@ -302,11 +302,13 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
   const label = labelKey ? t(labelKey) : item.kind;
   const name = item.title || item.excerpt || label;
   const mark = picture ? (pictures.length > 1 ? 'tiles' : null) : (WORDS_MARK[item.kind] ?? null);
+  // a slideshow shows its first picture with a small mark, and says how many it has
+  const count = picture && pictures.length > 1 ? `, ${t('pictures.count', { count: pictures.length })}` : '';
   return (
     <PressableScale
       onPress={() => (item.targetType === 'library' ? navigation.navigate('LibraryPost', { postId: item.id }) : navigation.navigate('MemeDetail', { postId: item.id }))}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${name}`}
+      accessibilityLabel={`${label}: ${name}${count}`}
       style={[styles.tile, size, { backgroundColor: colors.controlTrack }]}
     >
       {picture ? (
