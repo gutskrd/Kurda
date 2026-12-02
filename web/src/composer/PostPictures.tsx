@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { localeDir, type FeedImage } from '@kurda/shared';
-import { ChevronIcon, CloseIcon } from '../components/icons';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { localeDir, type FeedImage, type PostPictureState } from '@kurda/shared';
+import { BlockIcon, ChevronIcon, CloseIcon } from '../components/icons';
+import { HeldChip } from '../pictures/PictureCheck';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import { prefersReducedMotion } from '../lib/motion';
 import { lockPageScroll } from '../lib/scrollLock';
@@ -9,21 +10,37 @@ import './pictures.css';
 /** How long one click on a picture waits for a second before it opens the picture. */
 const DOUBLE_MS = 260;
 
+/** Above this many pictures the dots become a sliding window, smaller toward its ends. */
+export const DOTS_SHOWN = 7;
+
+/** How far either side of the shown picture is loaded; the rest wait until they come near. */
+const LOAD_AROUND = 2;
+
+/** How far a finger must travel in the viewer to move to the next picture. */
+const SWIPE_PX = 48;
+
 /**
- * A post's one to four pictures: one at its own shape (within limits), two side by side, three as one tall and two
- * stacked, four in a square, each opening in the lightbox. On the wall (`strip`) two or more show one at a time. Alt
- * text is the author's description, never the post's text; an undescribed picture is "Picture 2 of 3".
+ * A picture as a slideshow shows it. The author's own copy says where each stands: one waiting for a person is marked,
+ * one moderation took down has no address and is shown as a gap only they see.
+ */
+export interface SlideImage extends Omit<FeedImage, 'url'> {
+  url: string | null;
+  state?: PostPictureState;
+}
+
+/**
+ * A post's pictures: one at its own shape (within limits), several as a slideshow. The slideshow keeps one frame,
+ * sized from the first picture, and fits the others inside it, so a post never changes height as it is swiped. Each
+ * picture opens full screen. Alt text is the author's description, never the post's text; an undescribed picture is
+ * "Picture 2 of 3".
  */
 export function PostPictures({
   images,
   className,
-  strip = false,
   onDoubleActivate,
 }: {
-  images: FeedImage[];
+  images: SlideImage[];
   className?: string;
-  /** One at a time in a swiped row rather than a grid, as on the wall. */
-  strip?: boolean;
   /**
    * A double click or tap on a picture, which likes the post on the wall. When given, a single click waits briefly
    * before opening the picture; Enter or Space opens it at once.
@@ -32,6 +49,8 @@ export function PostPictures({
 }): React.JSX.Element | null {
   const t = useT();
   const [open, setOpen] = useState<number | null>(null);
+  // where the slideshow should be after the viewer closes on another picture
+  const [land, setLand] = useState<{ at: number } | null>(null);
   const pending = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -39,83 +58,117 @@ export function PostPictures({
     },
     [],
   );
-  const shown = images.slice(0, 4);
-  if (shown.length === 0) return null;
+  if (images.length === 0) return null;
+  const total = images.length;
 
-  const single = shown.length === 1 ? shown[0]! : null;
-
-  const cell = (img: FeedImage, i: number, extra = ''): React.JSX.Element => (
-    <button
-      key={`${img.url}-${i}`}
-      type="button"
-      className={`pp-cell${extra}`}
-      onClick={(e) => {
-        if (pending.current !== null) window.clearTimeout(pending.current);
+  /** A picture as a button that opens it, waiting a moment for a second click when a double click likes the post. */
+  const activate = (i: number) => (e: React.MouseEvent) => {
+    if (pending.current !== null) window.clearTimeout(pending.current);
+    pending.current = null;
+    // `detail` counts clicks in a row; a key press is 0.
+    if (!onDoubleActivate || e.detail === 0) setOpen(i);
+    else if (e.detail === 2) onDoubleActivate();
+    else if (e.detail === 1) {
+      pending.current = window.setTimeout(() => {
         pending.current = null;
-        // `detail` counts clicks in a row; a key press is 0.
-        if (!onDoubleActivate || e.detail === 0) setOpen(i);
-        else if (e.detail === 2) onDoubleActivate();
-        else if (e.detail === 1) {
-          pending.current = window.setTimeout(() => {
-            pending.current = null;
-            setOpen(i);
-          }, DOUBLE_MS);
-        }
-      }}
-      aria-label={
-        img.alt
-          ? t('pictures.openDescribed', { n: i + 1, total: shown.length, alt: img.alt })
-          : t('pictures.open', { n: i + 1, total: shown.length })
-      }
-    >
-      <img src={img.url} alt="" loading="lazy" decoding="async" />
+        setOpen(i);
+      }, DOUBLE_MS);
+    }
+  };
+
+  const label = (img: SlideImage, i: number): string =>
+    img.alt ? t('pictures.openDescribed', { n: i + 1, total, alt: img.alt }) : t('pictures.open', { n: i + 1, total });
+
+  return (
+    <div className={className}>
+      {total === 1 ? (
+        <div className="pp-single" style={{ aspectRatio: String(frameRatio(images[0]!)) }} role="group" aria-label={t('pictures.group', { count: 1 })}>
+          <Slide img={images[0]!} label={label(images[0]!, 0)} load onActivate={activate(0)} />
+        </div>
+      ) : (
+        <Slideshow images={images} label={label} onActivate={activate} land={land} />
+      )}
+      {open !== null && (
+        <Lightbox
+          images={images}
+          start={open}
+          onClose={(at) => {
+            setOpen(null);
+            if (at !== open) setLand({ at });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The frame a post's pictures share: the first one's shape, kept between a tall phone photo and a wide screenshot. */
+export function frameRatio(img: Pick<FeedImage, 'width' | 'height'>): number {
+  return img.width && img.height ? Math.min(Math.max(img.width / img.height, 0.8), 1.91) : 16 / 10;
+}
+
+/** One picture in its frame, fitted inside it; a picture not near enough to be seen yet is an empty frame until it is. */
+function Slide({
+  img,
+  label,
+  load,
+  eager = false,
+  onActivate,
+  className = '',
+}: {
+  img: SlideImage;
+  label: string;
+  load: boolean;
+  eager?: boolean;
+  onActivate: (e: React.MouseEvent) => void;
+  className?: string;
+}): React.JSX.Element {
+  const t = useT();
+  if (img.state === 'removed' || !img.url) {
+    // only the author is ever sent a picture moderation took down, and never its address
+    return (
+      <div className={`pp-cell pp-gone${className}`} role="img" aria-label={t('pictureCheck.removed.slide')}>
+        <BlockIcon size={28} />
+        <span>{t('pictureCheck.removed.slide')}</span>
+      </div>
+    );
+  }
+  return (
+    <button type="button" className={`pp-cell${className}`} onClick={onActivate} aria-label={label} aria-haspopup="dialog">
+      {load ? <img src={img.url} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <span className="pp-wait" />}
       {img.alt && (
         <span className="pp-alt" aria-hidden="true">
           {t('composer.alt')}
         </span>
       )}
+      {img.state === 'held' && <HeldChip className="pp-held" />}
     </button>
   );
-
-  return (
-    <div className={className}>
-      {strip && !single ? (
-        <Strip images={shown} cell={cell} />
-      ) : (
-        <div
-          className={`pp-grid pp-n${shown.length}`}
-          style={single ? { aspectRatio: String(singleRatio(single)) } : undefined}
-          role="group"
-          aria-label={t('pictures.group', { count: shown.length })}
-        >
-          {shown.map((img, i) => cell(img, i))}
-        </div>
-      )}
-      {open !== null && <Lightbox images={shown} start={open} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-/** One picture's shape, kept between a tall phone photo and a wide screenshot. */
-function singleRatio(img: FeedImage): number {
-  return img.width && img.height ? Math.min(Math.max(img.width / img.height, 0.8), 1.91) : 16 / 10;
 }
 
 /**
- * A wall post's pictures one at a time, full width, in a row that snaps as it is swiped. All take the first one's
- * shape, so the post's height stays put. A "2/3" counter and dots show the position, hidden from screen readers since
- * each picture names itself. With a mouse, side buttons step through (on hover or focus, not at the ends). In a
- * right-to-left language the row runs from the right.
+ * Several pictures one at a time, full width, in a row that snaps as it is swiped. A "3/12" counter and slim dots show
+ * the position, hidden from screen readers since each picture names itself and a move by key or button is announced.
+ * With a mouse, side buttons step through (on hover or focus, not at the ends), and the arrow keys move while the
+ * slideshow has focus. Only the pictures near the one shown are loaded, the next among them. In a right-to-left language
+ * the row runs from the right.
  */
-function Strip({
+function Slideshow({
   images,
-  cell,
+  label,
+  onActivate,
+  land,
 }: {
-  images: FeedImage[];
-  cell: (img: FeedImage, i: number, extra?: string) => React.JSX.Element;
+  images: SlideImage[];
+  label: (img: SlideImage, i: number) => string;
+  onActivate: (i: number) => (e: React.MouseEvent) => void;
+  /** a picture to show, from the viewer closing on it */
+  land: { at: number } | null;
 }): React.JSX.Element {
   const t = useT();
   const [index, setIndex] = useState(0);
+  const [reached, setReached] = useState(0);
+  const [said, setSaid] = useState('');
   const track = useRef<HTMLDivElement>(null);
   const last = images.length - 1;
 
@@ -123,62 +176,128 @@ function Strip({
   const onScroll = (): void => {
     const el = track.current;
     if (!el || el.clientWidth === 0) return;
-    setIndex(Math.min(last, Math.max(0, Math.round(Math.abs(el.scrollLeft) / el.clientWidth))));
+    const at = Math.min(last, Math.max(0, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)));
+    setIndex(at);
+    setReached((r) => Math.max(r, at));
   };
 
-  const go = (to: number): void => {
-    const el = track.current;
-    if (!el) return;
-    const rtl = getComputedStyle(el).direction === 'rtl';
-    el.scrollTo?.({ left: (rtl ? -1 : 1) * to * el.clientWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-    setIndex(to);
+  const go = useCallback(
+    (to: number, announce: boolean, smooth = true): void => {
+      const el = track.current;
+      const next = Math.min(last, Math.max(0, to));
+      if (el) {
+        const rtl = getComputedStyle(el).direction === 'rtl';
+        el.scrollTo?.({ left: (rtl ? -1 : 1) * next * el.clientWidth, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+      }
+      setIndex(next);
+      setReached((r) => Math.max(r, next));
+      if (announce) setSaid(t('pictures.viewerN', { n: next + 1, total: images.length }));
+    },
+    [last, images.length, t],
+  );
+
+  useEffect(() => {
+    if (land) go(land.at, false, false);
+  }, [land, go]);
+
+  /** A side button's step; at either end that button goes, so focus moves to the picture now shown. */
+  const step = (to: number): void => {
+    go(to, true);
+    if (to === 0 || to === last) track.current?.querySelectorAll<HTMLElement>('.pp-slide')[to]?.focus({ preventScroll: true });
   };
+
+  function onKeyDown(e: React.KeyboardEvent): void {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const rtl = track.current ? getComputedStyle(track.current).direction === 'rtl' : false;
+    const forward = e.key === 'ArrowRight' ? !rtl : rtl;
+    const to = index + (forward ? 1 : -1);
+    if (to < 0 || to > last) return;
+    e.preventDefault();
+    go(to, true);
+    // focus follows, so Enter opens the picture now shown
+    track.current?.querySelectorAll<HTMLElement>('.pp-slide')[to]?.focus({ preventScroll: true });
+  }
 
   return (
     <div
       className="pp-strip"
-      style={{ aspectRatio: String(singleRatio(images[0]!)) }}
+      style={{ aspectRatio: String(frameRatio(images[0]!)) }}
       role="group"
+      aria-roledescription={t('pictures.slideshow')}
       aria-label={t('pictures.group', { count: images.length })}
+      onKeyDown={onKeyDown}
     >
       <div className="pp-track" ref={track} onScroll={onScroll}>
-        {images.map((img, i) => cell(img, i, ' pp-slide'))}
+        {images.map((img, i) => (
+          <Slide
+            key={`${img.url ?? 'gone'}-${i}`}
+            img={img}
+            label={label(img, i)}
+            // the ones up to a little past the furthest seen are loaded; the next is asked for at once
+            load={i <= Math.max(reached, index) + LOAD_AROUND}
+            eager={i === index || i === index + 1}
+            onActivate={onActivate(i)}
+            className=" pp-slide"
+          />
+        ))}
       </div>
       <span className="pp-counter" aria-hidden="true">
         {index + 1}/{images.length}
       </span>
-      <span className="pp-dots" aria-hidden="true">
-        {images.map((img, i) => (
-          <span key={`${img.url}-${i}`} className={`pp-dot${i === index ? ' is-on' : ''}`} />
-        ))}
-      </span>
+      <Dots total={images.length} index={index} />
       {index > 0 && (
-        <button type="button" className="pp-step pp-step-prev" aria-label={t('pictures.previous')} onClick={() => go(index - 1)}>
+        <button type="button" className="pp-step pp-step-prev" aria-label={t('pictures.previous')} onClick={() => step(index - 1)}>
           <ChevronIcon size={16} weight="bold" />
         </button>
       )}
       {index < last && (
-        <button type="button" className="pp-step pp-step-next" aria-label={t('pictures.next')} onClick={() => go(index + 1)}>
+        <button type="button" className="pp-step pp-step-next" aria-label={t('pictures.next')} onClick={() => step(index + 1)}>
           <ChevronIcon size={16} weight="bold" />
         </button>
       )}
+      <span className="sr-only" aria-live="polite">
+        {said}
+      </span>
     </div>
   );
 }
 
 /**
- * One picture at a time, as large as the screen allows, with its description below. Arrow keys and side buttons
- * move between pictures (mirrored right to left); Escape, × or a click outside closes it and focus returns to the
- * picture opened.
+ * Where you are, as slim dots: one each up to `DOTS_SHOWN`, then a window of that many that slides along, its end dots
+ * smaller while there are more beyond them.
  */
-function Lightbox({ images, start, onClose }: { images: FeedImage[]; start: number; onClose: () => void }): React.JSX.Element {
+export function Dots({ total, index }: { total: number; index: number }): React.JSX.Element {
+  const shown = Math.min(total, DOTS_SHOWN);
+  const start = Math.min(Math.max(0, index - Math.floor(DOTS_SHOWN / 2)), total - shown);
+  return (
+    <span className="pp-dots" aria-hidden="true">
+      {Array.from({ length: shown }, (_, k) => {
+        const i = start + k;
+        const edge = (k === 0 && start > 0) || (k === shown - 1 && start + shown < total);
+        const near = (k === 1 && start > 0) || (k === shown - 2 && start + shown < total);
+        return <span key={i} data-i={i} className={`pp-dot${i === index ? ' is-on' : ''}${edge ? ' is-far' : near ? ' is-near' : ''}`} />;
+      })}
+    </span>
+  );
+}
+
+/**
+ * One picture at a time, as large as the screen allows, with its description below. A swipe, the arrow keys and the
+ * side buttons move between pictures (mirrored right to left), stopping at either end; the pictures either side are
+ * loaded ahead. Escape, × or a click outside closes it, on the picture last shown, and focus returns to the picture
+ * opened.
+ */
+function Lightbox({ images, start, onClose }: { images: SlideImage[]; start: number; onClose: (at: number) => void }): React.JSX.Element {
   const t = useT();
   const { locale } = useI18n();
   const rtl = localeDir(locale) === 'rtl';
   const [index, setIndex] = useState(start);
+  const [drag, setDrag] = useState(0);
+  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const many = images.length > 1;
   const img = images[index]!;
+  const close = (): void => onClose(index);
 
   useEffect(() => {
     const restore = document.activeElement as HTMLElement | null;
@@ -190,19 +309,26 @@ function Lightbox({ images, start, onClose }: { images: FeedImage[]; start: numb
     };
   }, []);
 
-  const go = (step: number): void => setIndex((i) => (i + step + images.length) % images.length);
+  // the pictures either side are fetched ahead, so a swipe never waits on the network
+  useEffect(() => {
+    for (const near of [images[index - 1], images[index + 1]]) {
+      if (near?.url && near.state !== 'removed') new Image().src = near.url;
+    }
+  }, [images, index]);
+
+  const go = (step: number): void => setIndex((i) => Math.min(images.length - 1, Math.max(0, i + step)));
 
   function onKeyDown(e: React.KeyboardEvent): void {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      onClose();
+      close();
     } else if (many && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       e.preventDefault();
       const forward = e.key === 'ArrowRight' ? !rtl : rtl;
       go(forward ? 1 : -1);
     } else if (e.key === 'Tab') {
-      // Keep focus among the three buttons.
+      // Keep focus among the viewer's buttons.
       const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button')];
       const first = items[0];
       const last = items[items.length - 1];
@@ -216,6 +342,32 @@ function Lightbox({ images, start, onClose }: { images: FeedImage[]; start: numb
     }
   }
 
+  // A finger drags the picture along with it; let go past SWIPE_PX and the next one (in reading order) comes in.
+  const onPointerDown = (e: React.PointerEvent): void => {
+    if (!many || e.pointerType === 'mouse') return;
+    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  };
+  const onPointerMove = (e: React.PointerEvent): void => {
+    const s = swipe.current;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    if (Math.abs(dx) > Math.abs(e.clientY - s.y)) setDrag(dx);
+  };
+  const onPointerEnd = (e: React.PointerEvent): void => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    setDrag(0);
+    if (Math.abs(dx) < SWIPE_PX) return;
+    // dragged toward the start of the reading direction brings the next picture
+    const forward = rtl ? dx > 0 : dx < 0;
+    go(forward ? 1 : -1);
+  };
+
+  const atStart = index === 0;
+  const atEnd = index === images.length - 1;
+
   return (
     <div
       className="pp-lightbox"
@@ -224,15 +376,36 @@ function Lightbox({ images, start, onClose }: { images: FeedImage[]; start: numb
       aria-label={many ? t('pictures.viewerN', { n: index + 1, total: images.length }) : t('pictures.viewer')}
       onKeyDown={onKeyDown}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) close();
       }}
     >
-      <button ref={closeRef} type="button" className="pp-close" aria-label={t('common.close')} onClick={onClose}>
+      <button ref={closeRef} type="button" className="pp-close" aria-label={t('common.close')} onClick={close}>
         <CloseIcon size={22} />
       </button>
 
-      <figure className="pp-figure" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <img src={img.url} alt={img.alt ?? t('pictures.undescribed', { n: index + 1 })} />
+      <figure
+        className="pp-figure"
+        onMouseDown={(e) => e.target === e.currentTarget && close()}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+      >
+        {img.url && img.state !== 'removed' ? (
+          <img
+            key={index}
+            src={img.url}
+            alt={img.alt ?? t('pictures.undescribed', { n: index + 1 })}
+            draggable={false}
+            className={drag ? 'is-dragged' : undefined}
+            style={drag ? { transform: `translateX(${drag}px)` } : undefined}
+          />
+        ) : (
+          <div className="pp-gone pp-gone-large" role="img" aria-label={t('pictureCheck.removed.slide')}>
+            <BlockIcon size={36} />
+            <span>{t('pictureCheck.removed.slide')}</span>
+          </div>
+        )}
         {(img.alt || many) && (
           <figcaption className="pp-caption">
             {many && <span className="pp-count">{t('pictures.position', { n: index + 1, total: images.length })}</span>}
@@ -247,10 +420,11 @@ function Lightbox({ images, start, onClose }: { images: FeedImage[]; start: numb
 
       {many && (
         <>
-          <button type="button" className="pp-nav pp-prev" aria-label={t('pictures.previous')} onClick={() => go(-1)}>
+          {/* Said to be unavailable at an end rather than disabled, so focus stays on the button just pressed. */}
+          <button type="button" className="pp-nav pp-prev" aria-label={t('pictures.previous')} onClick={() => go(-1)} aria-disabled={atStart}>
             <ChevronIcon size={26} />
           </button>
-          <button type="button" className="pp-nav pp-next" aria-label={t('pictures.next')} onClick={() => go(1)}>
+          <button type="button" className="pp-nav pp-next" aria-label={t('pictures.next')} onClick={() => go(1)} aria-disabled={atEnd}>
             <ChevronIcon size={26} />
           </button>
         </>

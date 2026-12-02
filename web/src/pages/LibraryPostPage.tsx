@@ -9,7 +9,7 @@ import { PostAuthor } from '../library/PostAuthor';
 import { Comments } from '../library/Comments';
 import { ArrowIcon } from '../components/icons';
 import { Composer } from '../composer/Composer';
-import { PostPictures } from '../composer/PostPictures';
+import { PostPictures, type SlideImage } from '../composer/PostPictures';
 import type { ComposedPost } from '../composer/types';
 import { CARD_LABEL_KEY } from '../feed/postKinds';
 import { PostActions, useEngagement } from '../feed/FeedCard';
@@ -29,7 +29,7 @@ const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, like
  * One written post in full (a gotin, çîrok or helbest): its pictures, laid out as on the wall and opening full size, its
  * author, source and comments, and editing for the author. Under it, the wall's action row with counts fetched for the
  * reader, since the post itself is public and cached for everyone. A post held while its picture is checked tells its
- * author that only they can see it. Arriving from a gift's notice (`?gift=<id>`), its author sees that gift open.
+ * author that only they can see it, and the author's slideshow marks a picture still being checked or taken down. Arriving from a gift's notice (`?gift=<id>`), its author sees that gift open.
  */
 export function LibraryPostPage(): React.JSX.Element {
   const t = useT();
@@ -79,9 +79,11 @@ export function LibraryPostPage(): React.JSX.Element {
   // A meme is badged as one, not as the saying it is stored as (feed/postKinds).
   const kindKey = CARD_LABEL_KEY[post.meme ? 'meme' : post.type];
   const mine = user?.id === post.authorId;
+  // What everyone sees, and the author's own slideshow: every picture, marked where one waits or was taken down.
   const pictures = post.media
-    .filter((m) => m.url)
+    .filter((m) => m.url && m.state !== 'removed' && m.state !== 'held')
     .map((m) => ({ url: m.url!, alt: m.altText, width: m.width, height: m.height }));
+  const ownSlides: SlideImage[] = post.media.map((m) => ({ url: m.url, alt: m.altText, width: m.width, height: m.height, state: m.state }));
 
   return (
     <div className="container container-narrow">
@@ -154,7 +156,7 @@ export function LibraryPostPage(): React.JSX.Element {
           </div>
         )}
 
-        <PostPictures className="post-pictures" images={pictures} />
+        <PostPictures className="post-pictures" images={mine ? ownSlides : pictures} />
 
         {post.sourceCredit && (
           <p className="post-source">

@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  PICTURE_CHECKS_PATH,
   POST_BODY_MAX,
   POST_DRAFT_VERSION,
-  POST_PICTURES_MAX,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
+  SLIDESHOW_MAX_PICTURES_PLUS,
   canPost,
+  checksLeftOf,
   cleanPostText,
   derivePostType,
   isEmptyDraft,
   pictureUploadPath,
   postTextLength,
+  slideshowMaxPictures,
   toCreatePostRequest,
+  type PictureCheckAllowance,
   type PostDraft,
   type UpdatePostRequest,
   type WrittenPostType,
 } from '@kurda/shared';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { LinkIcon, PhotoIcon, TextIcon } from '../components/icons';
@@ -30,12 +35,17 @@ import { SendError } from '../reports/SendError';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { textDir } from './textDir';
+import { limitConcurrency } from './uploadQueue';
+import { isPlusMember, plusOfferAllowed } from '../gifts/nudges';
 import type { ComposedPost, UploadedPicture } from './types';
 import type { ApiError } from '../lib/types';
 import './composer.css';
 
 /** How long typing has to pause before the draft is written to the device. */
 const SAVE_DELAY_MS = 400;
+
+/** Pictures uploading at once; the rest of a slideshow waits its turn. */
+const UPLOADS_AT_ONCE = 3;
 
 let seq = 0;
 const localId = (): string => `p${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -49,13 +59,16 @@ interface ComposerProps {
 }
 
 /**
- * Writing a post: one box for words and up to four pictures. A title is optional and makes the post a çîrok (or a
- * helbest when chosen); without one it is a gotin. The posting rules are the API's own (`@kurda/shared`
- * post-composer), so the Post button and the server agree.
+ * Writing a post: one box for words and a slideshow of pictures, ten or, with Hevalo+, thirty. A title is optional and
+ * makes the post a çîrok (or a helbest when chosen); without one it is a gotin. The posting rules are the API's own
+ * (`@kurda/shared` post-composer), so the Post button and the server agree.
  *
- * - Pictures upload as soon as they are added, each with its own progress and error. "I made this" (on by default)
- *   adds the Hevalo signature at upload, so switching it uploads the picture again. A picture the check holds for a
- *   person can still be posted, and only its author sees the post until then; a refused one says why (pictures/).
+ * - Pictures chosen together first set aside the day's checks they need, all or none, so the daily limit never leaves
+ *   a slideshow half uploaded; then they upload a few at a time, each with its own progress and error, and Post waits
+ *   for all of them. They can be dragged into order, or moved with buttons from the keyboard. "I made this" (on by
+ *   default) adds the Hevalo signature at upload, so switching it uploads the picture again. A picture the check holds
+ *   for a person can still be posted, and only its author sees the post until then; a refused one says why (pictures/).
+ * - At everyone's limit, a known adult who may be offered Hevalo+ is told members can add more (gifts/nudges.ts).
  * - The draft is kept on this device as you write (draftStore.ts); closing with something written asks to keep it.
  * - The counter counts as the server does and shows only near the limit.
  * - Ctrl/Cmd+Enter posts. Fields are at least 16px so iOS does not zoom on focus.
@@ -66,6 +79,7 @@ interface ComposerProps {
 export function Composer({ onClose, onPosted, editing = null }: ComposerProps): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
+  const navigate = useNavigate();
   // A held account is told before writing anything, rather than when Post is refused.
   const held = useAccountHeld();
   // A teen whose parent switched posting off is told so before writing anything, as a held account is.
@@ -104,6 +118,13 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     restored ? (restored.droppedPictures > 0 ? t('composer.restoredWithoutPictures') : t('composer.restored')) : null,
   );
   const [oldDrafts, setOldDrafts] = useState<ComposedPost[]>([]);
+  /** While the checks for pictures just chosen are being set aside, so a second choice waits for the first. */
+  const [reserving, setReserving] = useState(false);
+
+  // Hevalo+ now gives the bigger slideshow; a post made with it keeps its pictures if membership has ended since.
+  const member = isPlusMember(user);
+  const kept = target ? target.media.filter((m) => m.state !== 'removed').length : 0;
+  const maxPictures = Math.max(slideshowMaxPictures(member), kept);
 
   // ---- The pictures --------------------------------------------------------
 
@@ -129,11 +150,12 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     }
   };
 
+  const queue = useMemo(() => limitConcurrency(UPLOADS_AT_ONCE), []);
   const upload = useCallback(
     async (id: string, file: File, ownWork: boolean): Promise<void> => {
       patchPicture(id, { status: 'uploading', progress: 0, error: null, mediaKey: null, serverUrl: null, review: null, rejection: null });
-      const res = await client.uploadWithProgress<UploadedPicture>(pictureUploadPath(ownWork), file, (progress) =>
-        patchPicture(id, { progress }),
+      const res = await queue(() =>
+        client.uploadWithProgress<UploadedPicture>(pictureUploadPath(ownWork), file, (progress) => patchPicture(id, { progress })),
       );
       // The picture may have been removed or replaced while it uploaded.
       setPictures((list) =>
@@ -145,18 +167,28 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
         }),
       );
     },
-    [client, patchPicture, t],
+    [client, patchPicture, queue, t],
   );
 
-  function addFiles(files: File[]): void {
-    const room = POST_PICTURES_MAX - pictures.length;
-    if (files.length === 0) return;
+  async function addFiles(files: File[]): Promise<void> {
+    const room = maxPictures - pictures.length;
+    if (files.length === 0 || reserving) return;
     if (room <= 0) {
-      setNote(t('composer.picturesFull', { max: POST_PICTURES_MAX }));
+      setNote(t('composer.picturesFull', { max: maxPictures }));
       return;
     }
     const taking = files.slice(0, room);
-    setNote(files.length > room ? t('composer.picturesFull', { max: POST_PICTURES_MAX }) : null);
+    // The day's checks for all of them, or none are added: a slideshow is never left half uploaded by the limit.
+    setReserving(true);
+    const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: taking.length });
+    setReserving(false);
+    const left = checks.ok ? null : checksLeftOf(checks.error.details);
+    if (!checks.ok && checks.error.status === 429 && left !== null) {
+      setNote(left > 0 ? t('composer.checksLeft', { n: left }) : t('composer.checksNone'));
+      return;
+    }
+    // Any other answer leaves each upload to be counted on its own, as the server does anyway.
+    setNote(files.length > room ? t('composer.picturesFull', { max: maxPictures }) : null);
     const added: ComposerPicture[] = taking.map((file) => ({
       id: localId(),
       file,
@@ -174,6 +206,17 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     }));
     setPictures((list) => [...list, ...added]);
     for (const p of added) void upload(p.id, p.file!, p.ownWork);
+  }
+
+  /** Moves a picture to another place in the slideshow. */
+  function movePicture(from: number, to: number): void {
+    setPictures((list) => {
+      if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
+      const next = [...list];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved!);
+      return next;
+    });
   }
 
   function removePicture(id: string): void {
@@ -220,7 +263,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     meme: meme && pictures.length > 0,
     sourceCredit: showSource ? source : '',
   };
-  const verdict = canPost(content);
+  const verdict = canPost(content, { maxPictures });
   const uploading = pictures.some((p) => p.status === 'uploading');
   const failed = pictures.some((p) => p.status === 'failed');
   const refused = pictures.some((p) => p.rejection);
@@ -344,13 +387,14 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
 
   // ---- Leaving -------------------------------------------------------------
 
+  const before = target ? target.media.filter((m) => m.state !== 'removed') : [];
   const changed = target
     ? cleanPostText(title) !== cleanPostText(target.title) ||
       cleanPostText(body) !== cleanPostText(target.body) ||
       cleanPostText(source) !== cleanPostText(target.sourceCredit) ||
       meme !== target.meme ||
-      pictures.length !== target.media.length ||
-      pictures.some((p, i) => p.mediaKey !== target.media[i]?.mediaKey || cleanPostText(p.altText) !== cleanPostText(target.media[i]?.altText))
+      pictures.length !== before.length ||
+      pictures.some((p, i) => p.mediaKey !== before[i]?.mediaKey || cleanPostText(p.altText) !== cleanPostText(before[i]?.altText))
     : !isEmptyDraft(draft) || pictures.length > 0;
 
   function requestClose(): void {
@@ -388,7 +432,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
     if (files.length === 0) return;
     e.preventDefault();
-    addFiles(files);
+    void addFiles(files);
   }
 
   // The box grows with its text, up to the panel's own scroll.
@@ -474,7 +518,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
             const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith('image/') || f.type === '');
             if (files.length === 0) return;
             e.preventDefault();
-            addFiles(files);
+            void addFiles(files);
           }}
         >
           {mode === 'create' && oldDrafts.length > 0 && (
@@ -568,20 +612,46 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
 
           <PictureTiles
             pictures={pictures}
+            max={maxPictures}
             openId={openPicture}
             onOpen={setOpenPicture}
             onRemove={removePicture}
+            onMove={movePicture}
             onRetry={(id) => {
               const p = pictures.find((x) => x.id === id);
               if (p?.file) void upload(id, p.file, p.ownWork);
             }}
           />
+          {pictures.length >= maxPictures && !member && plusOfferAllowed(user) && (
+            // A calm word at the limit, only to a known adult who may be offered Hevalo+; the draft is kept on the way.
+            <p className="cmp-plus">
+              {t('composer.plusMore', { max: SLIDESHOW_MAX_PICTURES_PLUS })}
+              {mode === 'create' && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => {
+                      if (userId) saveDraft(userId, draft);
+                      onClose();
+                      navigate('/app/plus');
+                    }}
+                  >
+                    {t('composer.plusMoreLink')}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
           <PictureRefusals pictures={pictures} />
 
           {openIndex >= 0 && (
             <PictureDetails
               picture={pictures[openIndex]!}
               index={openIndex}
+              total={pictures.length}
+              onMove={(to) => movePicture(openIndex, to)}
               onAltChange={(text) => patchPicture(pictures[openIndex]!.id, { altText: text })}
               onOwnWorkChange={(own) => setOwnWork(pictures[openIndex]!.id, own)}
               onEdit={pictures[openIndex]!.file ? () => setEditingPicture(pictures[openIndex]!.id) : undefined}
@@ -635,9 +705,9 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
               type="button"
               className="cmp-tool"
               onClick={() => fileRef.current?.click()}
-              disabled={pictures.length >= POST_PICTURES_MAX || busy}
-              aria-label={t('composer.addPicture', { n: pictures.length, max: POST_PICTURES_MAX })}
-              title={t('composer.addPicture', { n: pictures.length, max: POST_PICTURES_MAX })}
+              disabled={pictures.length >= maxPictures || busy || reserving}
+              aria-label={t('composer.addPicture', { n: pictures.length, max: maxPictures })}
+              title={t('composer.addPicture', { n: pictures.length, max: maxPictures })}
             >
               <PhotoIcon size={20} />
             </button>
@@ -685,7 +755,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
                 <SendError error={error} className="cmp-why" />
               ) : (
                 <p className="cmp-why cmp-why-error" role="alert">
-                  {composerErrorText(error, t)}
+                  {composerErrorText(error, t, maxPictures)}
                 </p>
               ))}
           </div>
@@ -706,7 +776,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
             onChange={(e) => {
               const files = [...(e.target.files ?? [])];
               e.target.value = '';
-              addFiles(files);
+              void addFiles(files);
             }}
           />
         </footer>
@@ -722,7 +792,8 @@ function initialType(post: ComposedPost | null | undefined): WrittenPostType | n
 
 function initialPictures(post: ComposedPost | null | undefined, draft: PostDraft | undefined): ComposerPicture[] {
   if (post) {
-    return post.media.map((m) => ({
+    // A picture moderation took down stays with the post on the server, out of sight; it is not edited.
+    return post.media.filter((m) => m.state !== 'removed').map((m) => ({
       id: localId(),
       file: null,
       previewUrl: m.url,
@@ -734,8 +805,8 @@ function initialPictures(post: ComposedPost | null | undefined, draft: PostDraft
       status: 'ready',
       progress: 1,
       error: null,
-      // A held post says so on its own page, so the tiles need not.
-      review: null,
+      // One still waiting for a person is marked as it is on the post's page.
+      review: m.state === 'held' ? 'held' : null,
       rejection: null,
       existing: true,
     }));

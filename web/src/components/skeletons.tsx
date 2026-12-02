@@ -87,7 +87,7 @@ function FeedPostBox({ picture }: { picture: boolean }): React.JSX.Element {
       {picture && (
         <div className="fcard-media">
           <div className="fcard-pics">
-            <Skeleton className="pp-grid" radius="var(--r-lg)" style={{ height: 'auto', aspectRatio: '16 / 10' }} />
+            <Skeleton className="pp-single" radius="var(--r-lg)" style={{ height: 'auto', aspectRatio: '16 / 10' }} />
           </div>
         </div>
       )}

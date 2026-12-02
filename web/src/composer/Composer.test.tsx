@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { postDraftStorageKey } from '@kurda/shared';
@@ -10,6 +10,21 @@ import { Composer } from './Composer';
 import type { ComposedPost } from './types';
 
 const ME = { id: 'me-1', username: 'rojhat', email: 'h@x.test', displayName: null, emailVerified: true };
+/** jsdom has no PointerEvent: a mouse event that says which pointer it was and what kind. */
+class TestPointerEvent extends MouseEvent {
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    Object.defineProperty(this, 'pointerType', { value: init.pointerType ?? 'mouse', configurable: true });
+    Object.defineProperty(this, 'pointerId', { value: init.pointerId ?? 1, configurable: true });
+  }
+}
+beforeAll(() => {
+  if (!('PointerEvent' in window)) Object.defineProperty(window, 'PointerEvent', { value: TestPointerEvent, configurable: true });
+});
+
+/** Who /me says is signed in, for a test that needs an adult or a member. */
+let me: Record<string, unknown> = ME;
+const AHEAD = '2099-01-01T00:00:00Z';
 
 interface Call {
   method: string;
@@ -32,7 +47,7 @@ function stubApi(): void {
       const method = init?.method ?? 'GET';
       const path = url.replace(/^https?:\/\/[^/]+/, '');
       calls.push({ method, url: path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      if (path === '/me') return jsonResponse(200, { user: ME });
+      if (path === '/me') return jsonResponse(200, { user: me });
       const key = Object.keys(answers).find((k) => `${method} ${path}`.startsWith(k));
       if (key) return answers[key]!();
       if (path.startsWith('/me/library/drafts')) return jsonResponse(200, { posts: [] });
@@ -69,6 +84,7 @@ const aPicture = (name = 'cira.png') => new File([new Uint8Array([1, 2, 3])], na
 beforeEach(() => {
   calls = [];
   answers = {};
+  me = ME;
   uploads = [];
   uploadAnswer = () => ({
     ok: true,
@@ -177,17 +193,135 @@ describe('the composer', () => {
     expect(screen.getByRole('switch', { name: 'I made this' })).not.toBeChecked();
   });
 
-  it('takes up to four pictures, and says so when more are chosen', async () => {
+  it('takes a slideshow of up to ten pictures, counts them against ten, and says so when more are chosen', async () => {
     await open();
-    await addPictures(aPicture('1.png'), aPicture('2.png'), aPicture('3.png'), aPicture('4.png'), aPicture('5.png'));
-    expect(uploads).toHaveLength(4);
-    expect(screen.getByText('A post can have up to 4 pictures.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add a picture (4 of 4)' })).toBeDisabled();
+    await addPictures(...Array.from({ length: 12 }, (_, i) => aPicture(`${i}.png`)));
+    await waitFor(() => expect(uploads).toHaveLength(10));
+    // the day's checks for all ten were set aside first, in one request
+    expect(sent('POST', '/images/checks').map((c) => c.body)).toEqual([{ count: 10 }]);
+    expect(screen.getByText('A post can have up to 10 pictures.')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Pictures: 10 of 10' })).toHaveTextContent('10 / 10');
+    expect(screen.getByRole('button', { name: 'Add a picture (10 of 10)' })).toBeDisabled();
 
     // Any picture can be removed at any time.
     await userEvent.click(screen.getByRole('button', { name: 'Remove picture 2' }));
-    expect(screen.getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getByRole('button', { name: 'Add a picture (3 of 4)' })).toBeEnabled();
+    expect(screen.getAllByRole('listitem')).toHaveLength(9);
+    expect(screen.getByRole('button', { name: 'Add a picture (9 of 10)' })).toBeEnabled();
+  });
+
+  it('lets someone with Hevalo+ add thirty', async () => {
+    me = { ...ME, knownAdult: true, premiumUntil: AHEAD };
+    await open();
+    expect(await screen.findByRole('button', { name: 'Add a picture (0 of 30)' })).toBeEnabled();
+    await addPictures(...Array.from({ length: 31 }, (_, i) => aPicture(`${i}.png`)));
+    await waitFor(() => expect(uploads).toHaveLength(30));
+    expect(screen.getByRole('img', { name: 'Pictures: 30 of 30' })).toBeInTheDocument();
+    // a member is never told about Hevalo+
+    expect(screen.queryByText(/Hevalo\+ members can add/)).toBeNull();
+  });
+
+  it('uploads a few at a time, and keeps Post off until every one is up', async () => {
+    const waiting: Array<() => void> = [];
+    vi.spyOn(ApiClient.prototype, 'uploadWithProgress').mockImplementation(
+      (path: string) =>
+        new Promise((resolve) => {
+          uploads.push(path);
+          const n = uploads.length;
+          waiting.push(() => resolve({ ok: true, data: { imageMediaId: `image-post/${n}.webp`, url: null, width: 1, height: 1 } } as never));
+        }),
+    );
+    await open();
+    await userEvent.type(box(), 'Five');
+    await addPictures(...Array.from({ length: 5 }, (_, i) => aPicture(`${i}.png`)));
+    await waitFor(() => expect(uploads).toHaveLength(3));
+    expect(postButton()).toBeDisabled();
+    expect(screen.getByText('Wait for the pictures to finish uploading.')).toBeInTheDocument();
+    await act(async () => waiting.shift()!());
+    await waitFor(() => expect(uploads).toHaveLength(4));
+    while (waiting.length > 0) await act(async () => waiting.shift()!());
+    await waitFor(() => expect(uploads).toHaveLength(5));
+    while (waiting.length > 0) await act(async () => waiting.shift()!());
+    await waitFor(() => expect(postButton()).toBeEnabled());
+  });
+
+  it('adds none of a slideshow when fewer checks are left today than it needs, and says how many are', async () => {
+    answers['POST /images/checks'] = () => jsonResponse(429, { code: 'RATE_LIMITED', message: 'x', details: { left: 3, limit: 100 } });
+    await open();
+    await addPictures(aPicture('1.png'), aPicture('2.png'), aPicture('3.png'), aPicture('4.png'), aPicture('5.png'));
+    expect(await screen.findByText('Pictures you can still add today: 3. Choose fewer, or add the rest tomorrow.')).toBeInTheDocument();
+    expect(uploads).toHaveLength(0);
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+
+    answers['POST /images/checks'] = () => jsonResponse(429, { code: 'RATE_LIMITED', message: 'x', details: { left: 0, limit: 100 } });
+    await addPictures(aPicture());
+    expect(await screen.findByText('That’s all the pictures that can be checked today. You can add more tomorrow.')).toBeInTheDocument();
+    expect(uploads).toHaveLength(0);
+  });
+
+  it('tells a known adult at ten that Hevalo+ members can add thirty, with the way there', async () => {
+    me = { ...ME, knownAdult: true };
+    await open();
+    await addPictures(...Array.from({ length: 9 }, (_, i) => aPicture(`${i}.png`)));
+    await waitFor(() => expect(uploads).toHaveLength(9));
+    expect(screen.queryByText(/Hevalo\+ members can add/)).toBeNull();
+    await addPictures(aPicture('10.png'));
+    expect(await screen.findByText(/Hevalo\+ members can add up to 30 pictures to a post\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About Hevalo+' })).toBeInTheDocument();
+  });
+
+  it('never tells someone under 18 or of unknown age about Hevalo+', async () => {
+    for (const who of [{ ...ME, knownAdult: false }, ME]) {
+      me = who;
+      const { unmount } = renderApp(<PostButton onPosted={() => undefined} />);
+      await userEvent.click(await screen.findByRole('button', { name: 'Post something' }));
+      await addPictures(...Array.from({ length: 10 }, (_, i) => aPicture(`${i}.png`)));
+      await waitFor(() => expect(screen.getByRole('img', { name: 'Pictures: 10 of 10' })).toBeInTheDocument());
+      expect(screen.queryByText(/Hevalo\+/)).toBeNull();
+      unmount();
+      localStorage.removeItem(postDraftStorageKey(ME.id));
+    }
+  });
+
+  it('reorders pictures with their arrows, says where one went, and posts them in that order', async () => {
+    answers['POST /library/posts'] = () => jsonResponse(201, posted({ body: '' }));
+    await open();
+    await addPictures(aPicture('a.png'), aPicture('b.png'), aPicture('c.png'));
+    await waitFor(() => expect(uploads).toHaveLength(3));
+    expect(screen.getByRole('button', { name: 'Move picture 1 earlier' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Move picture 1 later' }));
+    expect(screen.getByText('Picture moved to 2 of 3')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Move picture 3 earlier' }));
+    await waitFor(() => expect(postButton()).toBeEnabled());
+    await userEvent.click(postButton());
+    await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
+    const media = (sent('POST', '/library/posts')[0]!.body as { media: Array<{ mediaKey: string }> }).media;
+    expect(media.map((m) => m.mediaKey)).toEqual(['image-post/2.webp', 'image-post/3.webp', 'image-post/1.webp']);
+  });
+
+  it('moves a picture dragged over another to its place', async () => {
+    await open();
+    await addPictures(aPicture('a.png'), aPicture('b.png'), aPicture('c.png'));
+    await waitFor(() => expect(uploads).toHaveLength(3));
+    const tiles = screen.getAllByRole('listitem');
+    // jsdom has no layout: three tiles side by side, a hundred pixels each
+    tiles.forEach((tile, i) => {
+      tile.getBoundingClientRect = () => ({ left: i * 100, right: i * 100 + 99, top: 0, bottom: 99, width: 99, height: 99, x: i * 100, y: 0, toJSON: () => ({}) });
+    });
+    const first = tiles[0]!.querySelector('img')!;
+    const pointer = (type: string, x: number) => new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: 50, pointerId: 1, pointerType: 'mouse' });
+    act(() => {
+      first.dispatchEvent(pointer('pointerdown', 50));
+    });
+    // each move is drawn before the next, as a browser does
+    for (const [type, x] of [['pointermove', 60], ['pointermove', 250], ['pointerup', 250]] as const) {
+      act(() => {
+        window.dispatchEvent(pointer(type, x));
+      });
+    }
+    const order = screen.getAllByRole('listitem').map((li) => li.querySelector('img')!.getAttribute('alt'));
+    expect(order).toEqual(['Picture 1', 'Picture 2', 'Picture 3']);
+    expect(screen.getAllByRole('listitem')[2]!.querySelector('img')!.getAttribute('src')).toBe(tiles[0]!.querySelector('img')!.getAttribute('src'));
+    expect(screen.getByText('Picture moved to 3 of 3')).toBeInTheDocument();
   });
 
   it('says why an upload failed, keeps Post off, and tries again on request', async () => {
@@ -422,6 +556,44 @@ describe('editing a post', () => {
     });
     // No picture was uploaded for an edit that only removed one.
     expect(uploads).toHaveLength(0);
+  });
+
+  it('leaves out a picture moderation took down, and marks one still being checked', async () => {
+    const post = posted({
+      id: 'p-8',
+      body: 'Three',
+      media: [
+        { mediaKey: 'image-post/a.webp', url: 'https://cdn.test/a.webp', altText: null, width: 1, height: 1, state: 'clear' },
+        { mediaKey: 'image-post/b.webp', url: 'https://signed.test/b.webp', altText: null, width: 1, height: 1, state: 'held' },
+        { mediaKey: 'image-post/c.webp', url: null, altText: null, width: 1, height: 1, state: 'removed' },
+      ],
+    });
+    answers['PATCH /library/posts/p-8'] = () => jsonResponse(200, post);
+    const onPosted = vi.fn();
+    renderApp(<Composer editing={post} onClose={() => undefined} onPosted={onPosted} />);
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('Checked before others see it')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Move picture 2 earlier' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onPosted).toHaveBeenCalled());
+    expect((sent('PATCH', '/library/posts/p-8')[0]!.body as { media: unknown }).media).toEqual([
+      { mediaKey: 'image-post/b.webp' },
+      { mediaKey: 'image-post/a.webp' },
+    ]);
+  });
+
+  it('keeps a slideshow made with Hevalo+ editable after membership ends, up to what it has', async () => {
+    const media = Array.from({ length: 14 }, (_, i) => ({
+      mediaKey: `image-post/${i}.webp`,
+      url: `https://cdn.test/${i}.webp`,
+      altText: null,
+      width: 1,
+      height: 1,
+      state: 'clear' as const,
+    }));
+    renderApp(<Composer editing={posted({ id: 'p-9', media })} onClose={() => undefined} onPosted={() => undefined} />);
+    expect(await screen.findByRole('img', { name: 'Pictures: 14 of 14' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a picture (14 of 14)' })).toBeDisabled();
   });
 
   it('asks before throwing changes away', async () => {

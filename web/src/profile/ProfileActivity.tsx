@@ -200,7 +200,7 @@ function ActivityPanel({ userId, kind }: { userId: string; kind: ProfileSection 
   );
 }
 
-/** A post as a tile: its first picture, or its title and opening words, with how often it was seen. */
+/** A post as a tile: its first picture (marked when there are several), or its title and opening words, with how often it was seen. */
 function PostTile({ item }: { item: FeedItem }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
@@ -209,8 +209,14 @@ function PostTile({ item }: { item: FeedItem }): React.JSX.Element {
   const picture = item.images?.[0]?.url ?? item.imageUrl;
   const several = (item.images?.length ?? 0) > 1;
   const name = item.title || item.excerpt || label;
+  // a slideshow shows its first picture with a small mark, and says how many it has
+  const count = several ? `, ${t('pictures.group', { count: item.images!.length })}` : '';
   return (
-    <Link to={item.href} className={`pg-tile${picture ? '' : ' is-words'}${item.review === 'held' ? ' is-held' : ''}`} aria-label={`${label}: ${name}`}>
+    <Link
+      to={item.href}
+      className={`pg-tile${picture ? '' : ' is-words'}${item.review === 'held' ? ' is-held' : ''}`}
+      aria-label={`${label}: ${name}${count}`}
+    >
       {picture ? (
         <img className="pg-tile-img" src={picture} alt="" loading="lazy" decoding="async" />
       ) : (
