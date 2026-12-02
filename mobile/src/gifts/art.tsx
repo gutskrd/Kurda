@@ -8,9 +8,9 @@ import {
   GIFT_BOX_IDLE,
   GIFT_BOX_LID_PARTS,
   GIFT_BOX_REST,
-  GIFT_BOX_SEND,
   GIFT_BOX_SHUT,
   GIFT_BOX_UNWRAPS,
+  GIFT_SEND,
   giftBoxDrawing,
   giftBoxGlint,
   giftBoxGlintKeys,
@@ -31,8 +31,8 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
  * grand gift opens on. Each part of the box is its own small picture over the same frame, so parts move on the native
  * driver with nothing drawn again: `idle` hops now and then with a glint between (only while its screen is in front),
  * `unwrap` plays the tier's opening and stays open and lit, `exit` lets the open box give way to the gift, and `send`
- * drops it over a gift being sent, ties its bow and flies it off. Under Reduce Motion it stands still. Decorative: the
- * words beside it say what it is.
+ * drops it over a gift being sent, ties its bow and flies it off (shared art/gift-send.ts). Under Reduce Motion it stands
+ * still. Decorative: the words beside it say what it is.
  */
 export type GiftBoxMotion = 'still' | 'idle' | 'unwrap' | 'exit' | 'send';
 
@@ -41,7 +41,7 @@ function playOf(motion: GiftBoxMotion, tier: GiftTier): GiftBoxPlay | null {
   if (motion === 'idle') return GIFT_BOX_IDLE;
   if (motion === 'unwrap') return GIFT_BOX_UNWRAPS[tier];
   if (motion === 'exit') return GIFT_BOX_EXIT;
-  if (motion === 'send') return GIFT_BOX_SEND;
+  if (motion === 'send') return GIFT_SEND;
   return null;
 }
 

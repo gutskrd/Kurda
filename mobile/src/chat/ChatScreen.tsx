@@ -37,7 +37,7 @@ import { useGiftEvents, useOpenChat } from '../gifts/events';
 import { GiftPickerSheet } from '../gifts/GiftPickerSheet';
 import { canGiveGifts } from '../gifts/access';
 import { isKnownAdult } from '../gifts/nudges';
-import { GiftSendAnimation } from '../gifts/GiftSendAnimation';
+import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
 import { ReportSheet } from '../reports/ReportSheet';
 import { SendErrorNotice } from '../reports/SendError';
@@ -459,7 +459,7 @@ export function ChatScreen({
         )}
       </KeyboardAvoidingView>
 
-      {flying ? <GiftSendAnimation key={flying.key} tier={flying.tier} item={flying.item} announce={t('gift.sent', { name })} onDone={() => setFlying(null)} /> : null}
+      {flying ? <GiftSendAnimation key={flying.key} tier={flying.tier} item={flying.item} caption={sendCaption([name], t, locale)} onDone={() => setFlying(null)} /> : null}
 
       <GiftPickerSheet
         visible={picking}
