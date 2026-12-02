@@ -173,10 +173,16 @@ function Slideshow({
   const last = images.length - 1;
 
   // A right-to-left row scrolls into negative numbers, so the position uses the absolute value.
+  // While a button's smooth scroll is on its way, the pictures it passes are not where the reader is.
+  const heading = useRef<{ to: number; until: number } | null>(null);
+
   const onScroll = (): void => {
     const el = track.current;
     if (!el || el.clientWidth === 0) return;
     const at = Math.min(last, Math.max(0, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)));
+    const aim = heading.current;
+    if (aim && aim.to !== at && Date.now() < aim.until) return;
+    heading.current = null;
     setIndex(at);
     setReached((r) => Math.max(r, at));
   };
@@ -187,7 +193,9 @@ function Slideshow({
       const next = Math.min(last, Math.max(0, to));
       if (el) {
         const rtl = getComputedStyle(el).direction === 'rtl';
-        el.scrollTo?.({ left: (rtl ? -1 : 1) * next * el.clientWidth, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+        const glide = smooth && !prefersReducedMotion();
+        heading.current = glide ? { to: next, until: Date.now() + 800 } : null;
+        el.scrollTo?.({ left: (rtl ? -1 : 1) * next * el.clientWidth, behavior: glide ? 'smooth' : 'auto' });
       }
       setIndex(next);
       setReached((r) => Math.max(r, next));
@@ -227,7 +235,15 @@ function Slideshow({
       aria-label={t('pictures.group', { count: images.length })}
       onKeyDown={onKeyDown}
     >
-      <div className="pp-track" ref={track} onScroll={onScroll}>
+      <div
+        className="pp-track"
+        ref={track}
+        onScroll={onScroll}
+        onPointerDown={() => {
+          // a finger takes over from a button's scroll
+          heading.current = null;
+        }}
+      >
         {images.map((img, i) => (
           <Slide
             key={`${img.url ?? 'gone'}-${i}`}
