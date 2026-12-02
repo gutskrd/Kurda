@@ -210,14 +210,21 @@ export function pictureUploadPath(ownWork: boolean): string {
 
 /**
  * `POST /images/checks` with `{ count }`: sets aside that many of today's picture checks before the pictures are
- * uploaded, all or none. Refused with 429 RATE_LIMITED (and Retry-After) when fewer are left, saying how many.
+ * uploaded, all or none. Refused with 429 RATE_LIMITED (and Retry-After) when fewer are left, saying how many in its
+ * `details`.
  */
 export const PICTURE_CHECKS_PATH = '/images/checks';
 
-/** What `POST /images/checks` answers, refused or not: checks still free today after this, and the day's limit. */
+/** What `POST /images/checks` answers, or a refusal's `details`: checks still free today after this, and the day's limit. */
 export interface PictureCheckAllowance {
   left: number;
   limit: number;
+}
+
+/** The checks left today in a refused `POST /images/checks`, or null for any other answer. */
+export function checksLeftOf(details: unknown): number | null {
+  const left = (details as { left?: unknown } | null | undefined)?.left;
+  return typeof left === 'number' && Number.isInteger(left) && left >= 0 ? left : null;
 }
 
 // ---- drafts on the device ---------------------------------------------------

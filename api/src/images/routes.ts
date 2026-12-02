@@ -160,9 +160,7 @@ export function registerImagePostRoutes(
       return reply.code(429).send({
         code: 'RATE_LIMITED',
         message: `only ${res.left} more pictures can be checked today`,
-        retryAfterSec: res.retryAfterSec,
-        left: res.left,
-        limit: res.limit,
+        details: { left: res.left, limit: res.limit, retryAfterSec: res.retryAfterSec },
       });
     },
   );

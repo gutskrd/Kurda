@@ -300,7 +300,7 @@ describe.skipIf(!DATABASE_URL)('slideshows on posts (integration)', () => {
     await checkedToday(free, 97);
     const over = await kit.call('POST', '/images/checks', free.token, { count: 5 });
     expect(over.statusCode).toBe(429);
-    expect(over.json()).toMatchObject({ code: 'RATE_LIMITED', left: 3, limit: 100 });
+    expect(over.json()).toMatchObject({ code: 'RATE_LIMITED', details: { left: 3, limit: 100 } });
     expect(Number(over.headers['retry-after'])).toBeGreaterThan(0);
     expect((await kit.call('POST', '/images/checks', free.token, { count: 3 })).json()).toEqual({ left: 0, limit: 100 });
     // and the uploads themselves stop at the limit
@@ -317,11 +317,11 @@ describe.skipIf(!DATABASE_URL)('slideshows on posts (integration)', () => {
     const member = await person('checksplus');
     await plus(member, true);
     await checkedToday(member, 290);
-    expect((await kit.call('POST', '/images/checks', member.token, { count: 11 })).json()).toMatchObject({ code: 'RATE_LIMITED', left: 10, limit: 300 });
+    expect((await kit.call('POST', '/images/checks', member.token, { count: 11 })).json()).toMatchObject({ code: 'RATE_LIMITED', details: { left: 10, limit: 300 } });
     expect((await kit.call('POST', '/images/checks', member.token, { count: 10 })).json()).toEqual({ left: 0, limit: 300 });
     // Hevalo+ ended: back to everyone's hundred, which this account is far past
     await plus(member, false);
-    expect((await kit.call('POST', '/images/checks', member.token, { count: 1 })).json()).toMatchObject({ code: 'RATE_LIMITED', left: 0, limit: 100 });
+    expect((await kit.call('POST', '/images/checks', member.token, { count: 1 })).json()).toMatchObject({ code: 'RATE_LIMITED', details: { left: 0, limit: 100 } });
 
     // a count outside a slideshow's bounds is not a request
     expect((await kit.call('POST', '/images/checks', free.token, { count: 31 })).statusCode).toBe(400);
@@ -394,7 +394,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('checks set aside for a slideshow, 
     // more than is left takes nothing
     const over = await ask(30);
     expect(over.statusCode).toBe(429);
-    expect(over.json()).toMatchObject({ code: 'RATE_LIMITED', left: 10, limit: 100 });
+    expect(over.json()).toMatchObject({ code: 'RATE_LIMITED', details: { left: 10, limit: 100 } });
     // an upload uses a check already set aside rather than counting another, so all ten are still there
     const up = await app.inject({
       method: 'POST',
@@ -405,6 +405,6 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('checks set aside for a slideshow, 
     });
     expect(up.statusCode, up.body).toBe(201);
     expect((await ask(10)).json()).toEqual({ left: 0, limit: 100 });
-    expect((await ask(1)).json()).toMatchObject({ code: 'RATE_LIMITED', left: 0 });
+    expect((await ask(1)).json()).toMatchObject({ code: 'RATE_LIMITED', details: { left: 0 } });
   });
 });

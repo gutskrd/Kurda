@@ -4,6 +4,7 @@ import {
   POST_BODY_MAX,
   POST_DRAFT_VERSION,
   SLIDESHOW_MAX_PICTURES,
+  checksLeftOf,
   SLIDESHOW_MAX_PICTURES_PLUS,
   slideshowMaxPictures,
   POST_SOURCE_MAX,
@@ -95,6 +96,12 @@ describe('whether a post can be posted', () => {
       ok: false,
       problem: { code: 'TOO_MANY_PICTURES', max: 30 },
     });
+  });
+
+  it('reads how many checks are left from a refused reservation, and nothing else', () => {
+    expect(checksLeftOf({ left: 3, limit: 100 })).toBe(3);
+    expect(checksLeftOf({ left: 0, limit: 100 })).toBe(0);
+    for (const other of [undefined, null, {}, { left: -1 }, { left: '3' }, { left: 1.5 }]) expect(checksLeftOf(other)).toBeNull();
   });
 
   it('makes only a post with pictures a meme', () => {
