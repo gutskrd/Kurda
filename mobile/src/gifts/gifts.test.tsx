@@ -8,9 +8,10 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 const navigate = vi.fn();
+const popTo = vi.fn();
 // A screen's focus as a stack tells it: 'focus' and 'blur' listeners, and whether it is in front now.
 const focus = vi.hoisted(() => ({ listeners: new Map<string, Set<() => void>>(), focused: true }));
-const nav = { navigate, goBack: vi.fn(), isFocused: () => focus.focused, addListener: (type: string, cb: () => void) => {
+const nav = { navigate, popTo, goBack: vi.fn(), isFocused: () => focus.focused, addListener: (type: string, cb: () => void) => {
   const set = focus.listeners.get(type) ?? new Set();
   set.add(cb);
   focus.listeners.set(type, set);
@@ -24,10 +25,22 @@ vi.mock('../realtime/useUserEvents', () => ({
     userEvents.handler = h;
   },
 }));
+import { useState, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
-import { GIFT_BOX_COLOURS, GIFT_BOX_EXIT_MS, GIFT_BOX_SHUT, GIFT_UNWRAP_MS, type GiftCard, type GiftCatalogItem, type GiftChatRef, type GiftUserEvent } from '@kurda/shared';
+import {
+  GIFT_BOX_COLOURS,
+  GIFT_BOX_EXIT_MS,
+  GIFT_BOX_SHUT,
+  GIFT_UNWRAP_MS,
+  ZER_PACKS,
+  packZer,
+  type GiftCard,
+  type GiftCatalogItem,
+  type GiftChatRef,
+  type GiftUserEvent,
+} from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -37,11 +50,15 @@ import { GiftUnwrap } from './GiftUnwrap';
 import { GiftArrivals } from './GiftArrivals';
 import { GiftBox } from './art';
 import { useOpenChat } from './events';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED, type CheckoutState } from '../checkout/checkout';
+import type { StoreProduct } from '../checkout/store';
 
 patchReactNativeWeb();
 
 beforeEach(() => {
   navigate.mockReset();
+  popTo.mockReset();
   focus.listeners.clear();
   focus.focused = true;
 });
@@ -204,6 +221,41 @@ const countField = () => within(screen.getByTestId('gift-quantity')).getByLabelT
 const dmSheet = (onSent = vi.fn(), onClose = vi.fn()) =>
   renderWithProviders(<GiftPickerSheet visible chat={{ kind: 'dm', userId: 'u2' }} friends={[{ userId: 'u2', name: 'Rojda' }]} onClose={onClose} onSent={onSent} />);
 
+/**
+ * An open checkout listing every pack, for an account that may buy, which the test moves on as the store and the
+ * server would: `land` is a pack paid for and redeemed.
+ */
+function packsOnSale() {
+  const products: Record<string, StoreProduct> = Object.fromEntries(
+    ZER_PACKS.map((p) => [p.productId, { id: p.productId, price: `€${(p.priceCents / 100).toFixed(2)}`, amount: null, currency: 'EUR', kind: 'pack', introPrice: null, offerToken: null }]),
+  );
+  let move: (next: Partial<CheckoutState>) => void = () => undefined;
+  const actions: Omit<CheckoutApi, 'state'> = {
+    buy: vi.fn(),
+    restore: vi.fn(),
+    manage: vi.fn(),
+    dismiss: vi.fn(() => move({ status: { phase: 'idle' } })),
+    refreshMembership: vi.fn(),
+  };
+  function Checkout({ children }: { children: ReactNode }): React.JSX.Element {
+    const [state, setState] = useState<CheckoutState>({ ...CLOSED, availability: 'open', products });
+    move = (next) => setState((now) => ({ ...now, ...next }));
+    return <CheckoutContextProvider value={{ ...actions, state }}>{children}</CheckoutContextProvider>;
+  }
+  const land = (productId: string, balance: number): void => {
+    const zer = packZer(ZER_PACKS.find((p) => p.productId === productId)!);
+    act(() => move({ balance, status: { phase: 'done', productId, answer: { kind: 'zer', granted: true, duplicate: false, held: false, zer, balance } } }));
+  };
+  return { actions, Checkout, land };
+}
+
+/** react-native-web takes a closed sheet away once its fade has played, which jsdom never plays: play it out. */
+function fadeOut(testID: string): void {
+  let el: HTMLElement | null = screen.getByTestId(testID);
+  while (el && el.parentElement?.parentElement !== document.body) el = el.parentElement;
+  fireEvent.animationEnd(el!);
+}
+
 describe('GiftBox', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -318,12 +370,104 @@ describe('GiftPickerSheet', () => {
     expect(String(body.idempotencyKey)).toMatch(/^gift-/);
   });
 
-  it('locks what the Zêr cannot cover, and offers no Zêr to buy while none is on sale', async () => {
-    testAuth.client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 100) });
-    dmSheet();
-    fireEvent.click(await screen.findByRole('radio', { name: /^Pisîk, A kitten curled up, 150 Zêr, ≈ €1.50, Not enough Zêr/ }));
-    expect(sendButton().getAttribute('aria-disabled')).toBe('true');
+  it('shows a gift beyond the purse like the rest, and at Send offers only the way to earn Zêr to whom cannot buy', async () => {
+    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 100) });
+    testAuth.client = client;
+    const onClose = vi.fn();
+    dmSheet(vi.fn(), onClose);
+    const kitten = await screen.findByRole('radio', { name: 'Pisîk, A kitten curled up, 150 Zêr, ≈ €1.50' });
+    expect(kitten.getAttribute('aria-disabled')).not.toBe('true');
+    expect(screen.queryByText('Not enough Zêr')).toBeNull();
+    fireEvent.click(kitten);
+    expect(sendButton().getAttribute('aria-disabled')).not.toBe('true');
+    fireEvent.click(sendButton());
+    const earn = await screen.findByTestId('not-enough-zer');
+    expect(earn.textContent).toContain('Not enough Zêr.');
+    expect(screen.queryByTestId('zer-packs')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Get Zêr' })).toBeNull();
+    expect(screen.getByTestId('gift-zer-sheet').textContent).not.toMatch(/€|\d/);
+    expect(client.calls.some((c) => c.path === '/gifts')).toBe(false);
+    fireEvent.click(within(earn).getByRole('button', { name: 'Earn Zêr' }));
+    expect(onClose).toHaveBeenCalled();
+    expect(popTo).toHaveBeenCalledWith('Tabs', { screen: 'Learn', params: { view: 'lessons' } });
+  });
+
+  it('opens the Zêr packs over the sheet at Send, marks the smallest that covers the gift, and has Send ready once one lands', async () => {
+    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 100), 'POST /gifts': SENT });
+    testAuth.client = client;
+    const onSent = vi.fn();
+    const store = packsOnSale();
+    renderWithProviders(
+      <store.Checkout>
+        <GiftPickerSheet visible chat={{ kind: 'dm', userId: 'u2' }} friends={[{ userId: 'u2', name: 'Rojda' }]} onClose={() => undefined} onSent={onSent} />
+      </store.Checkout>,
+    );
+    const boat = await screen.findByRole('radio', { name: 'Belem, A rowing boat, 2,000 Zêr, ≈ €20' });
+    expect(screen.queryByRole('button', { name: 'Get Zêr' })).toBeNull();
+    fireEvent.click(boat);
+    fireEvent.click(sendButton());
+
+    const packs = await screen.findByTestId('zer-packs');
+    expect(within(screen.getByTestId('gift-zer-sheet')).getByRole('heading', { name: 'Get Zêr' })).toBeTruthy();
+    expect(within(packs).getByText('This gift needs 1,900 more Zêr.')).toBeTruthy();
+    // 2,400 is the first pack to reach 1,900
+    expect(screen.getByTestId('zer-pack-app.hevalo.zer.2400').textContent).toContain('Enough for this gift');
+    expect(screen.getByRole('button', { name: '2,400 Zêr for €19.99, +400 bonus, Enough for this gift' })).toBeTruthy();
+    for (const pack of ZER_PACKS.filter((p) => p.productId !== 'app.hevalo.zer.2400')) {
+      expect(screen.getByTestId(`zer-pack-${pack.productId}`).textContent).not.toContain('Enough for this gift');
+    }
+    expect(client.calls.some((c) => c.path === '/gifts')).toBe(false);
+
+    fireEvent.click(screen.getByTestId('zer-pack-app.hevalo.zer.2400'));
+    expect(store.actions.buy).toHaveBeenCalledWith('app.hevalo.zer.2400');
+    store.land('app.hevalo.zer.2400', 2_500);
+
+    // the packs close, and the gift is back as chosen with the new purse, ready but not sent
+    expect(await screen.findByText('2,400 Zêr are yours now.')).toBeTruthy();
+    fadeOut('gift-zer-sheet');
+    expect(screen.queryByTestId('gift-zer-sheet')).toBeNull();
+    expect(store.actions.dismiss).toHaveBeenCalled();
+    expect(screen.getByLabelText('You have 2,500 Zêr')).toBeTruthy();
+    expect(chosen()).toBe('Belem for Rojda');
+    expect(sendButton().getAttribute('aria-disabled')).not.toBe('true');
+    expect(client.calls.some((c) => c.path === '/gifts')).toBe(false);
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: BELEM.sku, expectedPrice: 2_000 });
+  });
+
+  it('lets a bag gift with too few for everyone be chosen like the rest, and says so when it is sent', async () => {
+    testAuth.client = fakeClient({
+      'GET /gifts/catalog?to=u2,u3': shelfOf(SHELF, 30_000, { bag: [{ sku: CAY.sku, name: 'Çay', assetUrl: null, count: 1 }] }),
+      'POST /gifts': fail({ code: 'BAG_EMPTY', status: 409, message: 'your gift bag does not hold enough of that gift' }),
+    });
+    renderWithProviders(
+      <GiftPickerSheet visible chat={{ kind: 'group', groupId: 'g1' }} friends={[{ userId: 'u2', name: 'Rojda' }, { userId: 'u3', name: 'Azad' }]} onClose={() => undefined} onSent={() => undefined} />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'All my friends here' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const tea = within(await screen.findByTestId('gift-bag')).getByRole('radio', { name: /^Çay/ });
+    expect(tea.getAttribute('aria-disabled')).not.toBe('true');
+    expect(screen.queryByText('Not enough for everyone chosen')).toBeNull();
+    fireEvent.click(tea);
+    fireEvent.click(sendButton());
+    expect(await screen.findByText('Your bag doesn’t have enough of that one now.')).toBeTruthy();
+  });
+
+  it('still says when Zêr spent elsewhere left too few, and reads the purse again', async () => {
+    let catalogs = 0;
+    testAuth.client = fakeClient({
+      'GET /gifts/catalog?to=u2': () => {
+        catalogs += 1;
+        return shelfOf(SHELF, catalogs === 1 ? 30_000 : 10);
+      },
+      'POST /gifts': fail({ code: 'INSUFFICIENT_FUNDS', status: 402, message: 'not enough' }),
+    });
+    dmSheet();
+    fireEvent.click(await screen.findByRole('radio', { name: /^Gul/ }));
+    fireEvent.click(sendButton());
+    expect(await screen.findByText('Not enough to give this')).toBeTruthy();
+    expect(await screen.findByLabelText('You have 10 Zêr')).toBeTruthy();
   });
 
   it('locks what the safeguards rule out for these recipients, and says how far is left to spend', async () => {
