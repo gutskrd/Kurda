@@ -9,14 +9,15 @@ import { spacing, typography } from '../theme/tokens';
 import { useCanBuy } from './CheckoutProvider';
 
 /**
- * Not enough Zêr for something in the shop: "Get Zêr" for a known adult who can buy it, with what members earn while
- * Hevalo+ is on sale; for anyone else only the way to learning, and nothing that suggests buying.
+ * Not enough Zêr for something: "Get Zêr" for a known adult who can buy it, where there is somewhere for it to lead
+ * (`onGetZer`), with what members earn while Hevalo+ is on sale; for anyone else only the way to learning, and nothing
+ * that suggests buying.
  */
-export function NotEnoughZer({ onEarnMore, onGetZer }: { onEarnMore: () => void; onGetZer: () => void }): React.JSX.Element {
+export function NotEnoughZer({ onEarnMore, onGetZer }: { onEarnMore: () => void; onGetZer?: () => void }): React.JSX.Element {
   const { user } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
-  const canBuy = useCanBuy('zer');
+  const canBuy = useCanBuy('zer') && onGetZer !== undefined;
   const pitch = PLUS_ON_SALE && isKnownAdult(user);
   return (
     <View style={styles.wrap} testID="not-enough-zer">

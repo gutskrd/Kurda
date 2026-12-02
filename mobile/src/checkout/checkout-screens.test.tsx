@@ -83,6 +83,23 @@ describe('the Zêr packs', () => {
     expect(api.buy).toHaveBeenCalledWith('app.hevalo.zer.2400');
   });
 
+  it('say how many more Zêr a gift needs, and mark the smallest pack that covers them, none when even the biggest falls short', () => {
+    const marked = () => ZER_PACKS.filter((pack) => screen.getByTestId(`zer-pack-${pack.productId}`).textContent?.includes('Enough for this gift')).map((p) => p.productId);
+    show(<ZerPacks need={450} />, checkoutOf());
+    expect(screen.getByText('This gift needs 450 more Zêr.')).toBeTruthy();
+    expect(screen.queryByText('Zêr for gifts and looks. The bigger packs come with bonus Zêr.')).toBeNull();
+    expect(marked()).toEqual(['app.hevalo.zer.500']);
+    cleanup();
+    // a pack the store does not list is never the one marked
+    const listed = Object.fromEntries(Object.entries(products).filter(([id]) => id !== 'app.hevalo.zer.500'));
+    show(<ZerPacks need={450} />, checkoutOf({ products: listed }));
+    expect(screen.getByTestId('zer-pack-app.hevalo.zer.1100').textContent).toContain('Enough for this gift');
+    cleanup();
+    show(<ZerPacks need={9_000} />, checkoutOf());
+    expect(screen.getByText('This gift needs 9,000 more Zêr.')).toBeTruthy();
+    expect(marked()).toEqual([]);
+  });
+
   it('show nothing while the checkout is shut, and no pack the store does not list', () => {
     show(<ZerPacks />, checkoutOf({ availability: 'age' }));
     expect(screen.queryByTestId('zer-packs')).toBeNull();

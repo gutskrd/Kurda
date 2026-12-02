@@ -12,7 +12,8 @@ import { lockPageScroll } from '../lib/scrollLock';
  *
  * It is portalled to the end of <body>, because a backdrop filter on an ancestor (a profile card) would make it the
  * containing block for fixed positioning. Its Escape is caught in the capture phase so closing it does not also close the
- * profile underneath. Closing plays its exit as Modal does (lib/motion.ts `useLeaving`). It has no grip, since it cannot
+ * profile underneath. A sheet laid over another (the gift sheet's word on Zêr) is the only one that answers Escape and
+ * Tab until it goes. Closing plays its exit as Modal does (lib/motion.ts `useLeaving`). It has no grip, since it cannot
  * be dragged.
  */
 const FOCUSABLE =
@@ -35,6 +36,12 @@ export function wrapTab(e: KeyboardEvent, box: HTMLElement): void {
     e.preventDefault();
     first.focus();
   }
+}
+
+/** Whether `panel` is the open sheet on top: the last one laid over the page. */
+function onTop(panel: HTMLElement | null): boolean {
+  const open = document.querySelectorAll('.sheet-panel[role="dialog"]');
+  return open.length === 0 || open[open.length - 1] === panel;
 }
 
 export function Sheet({
@@ -69,6 +76,7 @@ export function Sheet({
     panelRef.current?.focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent): void => {
+      if (!onTop(panelRef.current)) return;
       if (e.key === 'Escape') {
         // A search field's words are cleared first; the next Escape closes.
         if (escapeClearsField(e)) return;
