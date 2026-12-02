@@ -45,6 +45,7 @@ import { ForgotPasswordForm, ForgotPasswordScreen } from './src/screens/auth/For
 import { WelcomeScreen } from './src/screens/auth/WelcomeScreen';
 import { PlusScreen } from './src/plus/PlusScreen';
 import { CheckoutProvider } from './src/checkout/CheckoutProvider';
+import { CheckoutWake } from './src/checkout/CheckoutWake';
 import { PLUS_PAGE_OPEN } from './src/plus/open';
 import { VerifyEmailScreen } from './src/screens/auth/VerifyEmailScreen';
 import { BirthDatePromptScreen } from './src/screens/auth/BirthDatePromptScreen';
@@ -410,6 +411,7 @@ function SignedInRoot() {
       <AccountGateProvider>
       {/* The phone checkout, for a known adult: purchases from the app store, and any left unfinished, land here. */}
       <CheckoutProvider>
+      <CheckoutWake />
       <RootStack.Navigator
         // The options every stack shares (navigation/stackOptions).
         screenOptions={stackOptions(reduceMotion, colors.background)}
