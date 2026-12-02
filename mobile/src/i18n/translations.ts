@@ -4295,6 +4295,23 @@ export type TranslationKey =
   | 'collection.giftToMember'
   | 'collection.andMore'
   | 'collection.times'
+  | 'giftWall.gifts'
+  | 'giftWall.gifts.one'
+  | 'giftWall.fromPeople'
+  | 'giftWall.fromPeople.one'
+  | 'giftWall.plus.month'
+  | 'giftWall.plus.year'
+  | 'giftWall.topGivers'
+  | 'giftWall.seal'
+  | 'giftWall.givenTo'
+  | 'giftWall.givenTo.one'
+  | 'giftWall.pick'
+  | 'giverSeal.meaning.1'
+  | 'giverSeal.meaning.2'
+  | 'giverSeal.meaning.3'
+  | 'giverSeal.meaning.4'
+  | 'giverSeal.meaning.5'
+  | 'giverSeal.meaning.6'
   | 'plus.promise'
   | 'plus.perk.box'
   | 'plus.perk.earn'
@@ -8703,6 +8720,23 @@ const en: Catalog = {
   'collection.giftToMember': 'Gift to a Hevalo member',
   'collection.andMore': 'and {count} more',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} gifts',
+  'giftWall.gifts.one': '1 gift',
+  'giftWall.fromPeople': 'from {count} people',
+  'giftWall.fromPeople.one': 'from 1 person',
+  'giftWall.plus.month': 'Hevalo+ for a month',
+  'giftWall.plus.year': 'Hevalo+ for a year',
+  'giftWall.topGivers': 'Most gifts from',
+  'giftWall.seal': 'Giver’s seal',
+  'giftWall.givenTo': 'Given to {count} people',
+  'giftWall.givenTo.one': 'Given to 1 person',
+  'giftWall.pick': 'Choose a gift to see who gave it.',
+  'giverSeal.meaning.1': 'A glass of tea offered',
+  'giverSeal.meaning.2': 'Bread and salt, shared',
+  'giverSeal.meaning.3': 'A pomegranate split to share',
+  'giverSeal.meaning.4': 'The samovar: tea for the whole house',
+  'giverSeal.meaning.5': 'A lantern lit for a guest still on the road',
+  'giverSeal.meaning.6': '“On my eyes”: you are most welcome',
 };
 
 const ku: Catalog = {
@@ -13046,6 +13080,23 @@ const ku: Catalog = {
   'collection.giftToMember': 'Diyarî ji bo endamekî Hevalo',
   'collection.andMore': 'û {count} yên din',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} diyarî',
+  'giftWall.gifts.one': '1 diyarî',
+  'giftWall.fromPeople': 'ji {count} kesan',
+  'giftWall.fromPeople.one': 'ji 1 kesî',
+  'giftWall.plus.month': 'Hevalo+ ji bo mehekê',
+  'giftWall.plus.year': 'Hevalo+ ji bo salekê',
+  'giftWall.topGivers': 'Herî zêde diyarî ji',
+  'giftWall.seal': 'Mora diyarîdarê',
+  'giftWall.givenTo': 'Diyarî ji {count} kesan re',
+  'giftWall.givenTo.one': 'Diyarî ji 1 kesî re',
+  'giftWall.pick': 'Diyariyekê hilbijêre da ku bibînî kê daye.',
+  'giverSeal.meaning.1': 'Îstîkaneke çayê ya pêşkêşkirî',
+  'giverSeal.meaning.2': 'Nan û xwêya parvekirî',
+  'giverSeal.meaning.3': 'Hinareke ji bo parvekirinê vekirî',
+  'giverSeal.meaning.4': 'Semawer: çay ji bo hemû malê',
+  'giverSeal.meaning.5': 'Çirayek ji bo mêvanê ku hê li rê ye vêxistî',
+  'giverSeal.meaning.6': 'Her dem bi xêr hatî',
 };
 
 const de: Catalog = {
@@ -17395,6 +17446,23 @@ const de: Catalog = {
   'collection.giftToMember': 'Geschenk an ein Hevalo-Mitglied',
   'collection.andMore': 'und {count} weitere',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} Geschenke',
+  'giftWall.gifts.one': '1 Geschenk',
+  'giftWall.fromPeople': 'von {count} Personen',
+  'giftWall.fromPeople.one': 'von 1 Person',
+  'giftWall.plus.month': 'Hevalo+ für einen Monat',
+  'giftWall.plus.year': 'Hevalo+ für ein Jahr',
+  'giftWall.topGivers': 'Die meisten Geschenke von',
+  'giftWall.seal': 'Siegel des Schenkens',
+  'giftWall.givenTo': 'An {count} Personen verschenkt',
+  'giftWall.givenTo.one': 'An 1 Person verschenkt',
+  'giftWall.pick': 'Wähle ein Geschenk, um zu sehen, von wem es ist.',
+  'giverSeal.meaning.1': 'Ein angebotenes Glas Tee',
+  'giverSeal.meaning.2': 'Brot und Salz, geteilt',
+  'giverSeal.meaning.3': 'Ein Granatapfel, zum Teilen aufgebrochen',
+  'giverSeal.meaning.4': 'Der Samowar: Tee für das ganze Haus',
+  'giverSeal.meaning.5': 'Eine Laterne, die für einen Gast unterwegs brennt',
+  'giverSeal.meaning.6': '„Auf meinen Augen“: Du bist herzlich willkommen',
 };
 
 const es: Catalog = {
@@ -21737,6 +21805,23 @@ const es: Catalog = {
   'collection.giftToMember': 'Regalo para un miembro de Hevalo',
   'collection.andMore': 'y {count} más',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} regalos',
+  'giftWall.gifts.one': '1 regalo',
+  'giftWall.fromPeople': 'de {count} personas',
+  'giftWall.fromPeople.one': 'de 1 persona',
+  'giftWall.plus.month': 'Hevalo+ durante un mes',
+  'giftWall.plus.year': 'Hevalo+ durante un año',
+  'giftWall.topGivers': 'Más regalos de',
+  'giftWall.seal': 'Sello de generosidad',
+  'giftWall.givenTo': 'Ha regalado a {count} personas',
+  'giftWall.givenTo.one': 'Ha regalado a 1 persona',
+  'giftWall.pick': 'Elige un regalo para ver quién te lo dio.',
+  'giverSeal.meaning.1': 'Un vaso de té ofrecido',
+  'giverSeal.meaning.2': 'Pan y sal compartidos',
+  'giverSeal.meaning.3': 'Una granada abierta para compartir',
+  'giverSeal.meaning.4': 'El samovar: té para toda la casa',
+  'giverSeal.meaning.5': 'Un farol encendido para un invitado que aún está en camino',
+  'giverSeal.meaning.6': '«Sobre mis ojos»: esta es tu casa',
 };
 
 const tr: Catalog = {
@@ -26077,6 +26162,23 @@ const tr: Catalog = {
   'collection.giftToMember': 'Alıcı: bir Hevalo üyesi',
   'collection.andMore': 've {count} kişi daha',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} hediye',
+  'giftWall.gifts.one': '1 hediye',
+  'giftWall.fromPeople': '{count} kişiden',
+  'giftWall.fromPeople.one': '1 kişiden',
+  'giftWall.plus.month': 'Bir aylık Hevalo+',
+  'giftWall.plus.year': 'Bir yıllık Hevalo+',
+  'giftWall.topGivers': 'En çok hediye verenler',
+  'giftWall.seal': 'Cömertlik mührü',
+  'giftWall.givenTo': '{count} kişiye hediye verdi',
+  'giftWall.givenTo.one': '1 kişiye hediye verdi',
+  'giftWall.pick': 'Kimin verdiğini görmek için bir hediye seç.',
+  'giverSeal.meaning.1': 'İkram edilen bir bardak çay',
+  'giverSeal.meaning.2': 'Paylaşılan ekmek ve tuz',
+  'giverSeal.meaning.3': 'Paylaşmak için açılmış bir nar',
+  'giverSeal.meaning.4': 'Semaver: bütün ev için çay',
+  'giverSeal.meaning.5': 'Yoldaki misafir için yakılmış bir fener',
+  'giverSeal.meaning.6': '“Başım gözüm üstüne”: hoş geldin',
 };
 
 const ar: Catalog = {
@@ -30411,6 +30513,23 @@ const ar: Catalog = {
   'collection.giftToMember': 'هدية إلى عضو في Hevalo',
   'collection.andMore': 'و{count} آخرون',
   'collection.times': '×{count}',
+  'giftWall.gifts': 'الهدايا: {count}',
+  'giftWall.gifts.one': 'هدية واحدة',
+  'giftWall.fromPeople': 'عدد المُهدين: {count}',
+  'giftWall.fromPeople.one': 'من شخص واحد',
+  'giftWall.plus.month': 'Hevalo+ لمدة شهر',
+  'giftWall.plus.year': 'Hevalo+ لمدة سنة',
+  'giftWall.topGivers': 'أكثر من أهدى',
+  'giftWall.seal': 'ختم المُهدي',
+  'giftWall.givenTo': 'المُهدى إليهم: {count}',
+  'giftWall.givenTo.one': 'أهدى شخصًا واحدًا',
+  'giftWall.pick': 'اختر هدية لترى من أهداها.',
+  'giverSeal.meaning.1': 'كأس شاي يُقدَّم للضيف',
+  'giverSeal.meaning.2': 'الخبز والملح بين الأحبة',
+  'giverSeal.meaning.3': 'رمّانة تُفلق لتُقتسم',
+  'giverSeal.meaning.4': 'السماور: شاي لأهل البيت كلهم',
+  'giverSeal.meaning.5': 'فانوس مُضاء لضيف ما زال في الطريق',
+  'giverSeal.meaning.6': '«على عيني»: أهلًا وسهلًا بك',
 };
 
 const fr: Catalog = {
@@ -34752,6 +34871,23 @@ const fr: Catalog = {
   'collection.giftToMember': 'Cadeau pour un membre de Hevalo',
   'collection.andMore': 'et {count} de plus',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} cadeaux',
+  'giftWall.gifts.one': '1 cadeau',
+  'giftWall.fromPeople': 'de {count} personnes',
+  'giftWall.fromPeople.one': 'd’une personne',
+  'giftWall.plus.month': 'Hevalo+ pour un mois',
+  'giftWall.plus.year': 'Hevalo+ pour un an',
+  'giftWall.topGivers': 'Le plus de cadeaux de',
+  'giftWall.seal': 'Sceau de la générosité',
+  'giftWall.givenTo': 'Offert à {count} personnes',
+  'giftWall.givenTo.one': 'Offert à 1 personne',
+  'giftWall.pick': 'Choisis un cadeau pour voir qui l’a offert.',
+  'giverSeal.meaning.1': 'Un verre de thé offert',
+  'giverSeal.meaning.2': 'Le pain et le sel partagés',
+  'giverSeal.meaning.3': 'Une grenade ouverte pour être partagée',
+  'giverSeal.meaning.4': 'Le samovar : du thé pour toute la maison',
+  'giverSeal.meaning.5': 'Une lanterne allumée pour un invité encore en route',
+  'giverSeal.meaning.6': '« Sur mes yeux » : bienvenue chez nous',
 };
 
 const nl: Catalog = {
@@ -39094,6 +39230,23 @@ const nl: Catalog = {
   'collection.giftToMember': 'Cadeau voor een Hevalo-lid',
   'collection.andMore': 'en nog {count}',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} cadeaus',
+  'giftWall.gifts.one': '1 cadeau',
+  'giftWall.fromPeople': 'van {count} mensen',
+  'giftWall.fromPeople.one': 'van 1 persoon',
+  'giftWall.plus.month': 'Hevalo+ voor een maand',
+  'giftWall.plus.year': 'Hevalo+ voor een jaar',
+  'giftWall.topGivers': 'De meeste cadeaus van',
+  'giftWall.seal': 'Geverszegel',
+  'giftWall.givenTo': 'Aan {count} mensen gegeven',
+  'giftWall.givenTo.one': 'Aan 1 persoon gegeven',
+  'giftWall.pick': 'Kies een cadeau om te zien van wie het is.',
+  'giverSeal.meaning.1': 'Een aangeboden glas thee',
+  'giverSeal.meaning.2': 'Brood en zout, gedeeld',
+  'giverSeal.meaning.3': 'Een granaatappel, opengebroken om te delen',
+  'giverSeal.meaning.4': 'De samovar: thee voor het hele huis',
+  'giverSeal.meaning.5': 'Een lantaarn die brandt voor een gast die nog onderweg is',
+  'giverSeal.meaning.6': '‘Op mijn ogen’: je bent van harte welkom',
 };
 
 // Soranî (Central Kurdish) — Arabic script, right-to-left.
@@ -43446,6 +43599,23 @@ const ckb: Catalog = {
   'collection.giftToMember': 'دیاری بۆ ئەندامێکی Hevalo',
   'collection.andMore': 'و {count}ی تر',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} دیاری',
+  'giftWall.gifts.one': '1 دیاری',
+  'giftWall.fromPeople': 'لە {count} کەسەوە',
+  'giftWall.fromPeople.one': 'لە 1 کەسەوە',
+  'giftWall.plus.month': 'Hevalo+ بۆ مانگێک',
+  'giftWall.plus.year': 'Hevalo+ بۆ ساڵێک',
+  'giftWall.topGivers': 'زۆرترین دیاری لەلایەن',
+  'giftWall.seal': 'مۆری دیاریدەر',
+  'giftWall.givenTo': 'دیاری بە {count} کەس دراوە',
+  'giftWall.givenTo.one': 'دیاری بە 1 کەس دراوە',
+  'giftWall.pick': 'دیارییەک هەڵبژێرە بۆ ئەوەی ببینیت کێ دایە.',
+  'giverSeal.meaning.1': 'پیاڵەیەک چای پێشکەشکراو',
+  'giverSeal.meaning.2': 'نان و خوێی بەشکراو',
+  'giverSeal.meaning.3': 'هەنارێک کە بۆ بەشکردن کراوەتەوە',
+  'giverSeal.meaning.4': 'سەماوەر: چا بۆ هەموو ماڵەکە',
+  'giverSeal.meaning.5': 'چرایەک بۆ میوانێک کە هێشتا لە ڕێگایە داگیرساوە',
+  'giverSeal.meaning.6': 'بەسەر چاو، زۆر بەخێربێیت',
 };
 
 export const TRANSLATIONS: Record<Locale, Catalog> = { en, de, es, fr, nl, ku, ckb, ar, tr };
