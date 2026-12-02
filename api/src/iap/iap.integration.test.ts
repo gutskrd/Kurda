@@ -111,6 +111,30 @@ describe.skipIf(!DATABASE_URL)('iap (integration)', () => {
     expect(row.rows[0]?.status).toBe('refunded');
   });
 
+  it('a refund that comes before the purchase is redeemed keeps it from ever paying out', async () => {
+    const t = txn('early-refund');
+    const transactionId = JSON.parse(t).transactionId as string;
+    const before = (await wallet.balances(userId)).zer;
+
+    // the store refunded it while the app was kept from the server
+    expect(await iap.refund('apple', transactionId)).toEqual({ found: false, clawedBack: 0 });
+    await expect(iap.redeem(userId, 'apple', t, product)).rejects.toMatchObject({ code: 'INVALID_RECEIPT' });
+    await expect(iap.redeem(userId, 'apple', t, product)).rejects.toMatchObject({ code: 'INVALID_RECEIPT' });
+    expect((await wallet.balances(userId)).zer).toBe(before);
+    const kept = await pool.query(`SELECT 1 FROM iap_receipts WHERE platform = 'apple' AND transaction_id = $1`, [transactionId]);
+    expect(kept.rowCount).toBe(0);
+  });
+
+  it('a refund racing the redeem of the same purchase never leaves its Zêr behind', async () => {
+    for (let i = 0; i < 5; i++) {
+      const t = txn(`race-refund-${i}`);
+      const transactionId = JSON.parse(t).transactionId as string;
+      const before = (await wallet.balances(userId)).zer;
+      await Promise.allSettled([iap.redeem(userId, 'apple', t, product), iap.refund('apple', transactionId)]);
+      expect((await wallet.balances(userId)).zer).toBe(before);
+    }
+  });
+
   it('refund never drives the balance negative (caps at what remains)', async () => {
     // fresh user with a single pack, most of it spent before the refund
     const reg = await app.inject({

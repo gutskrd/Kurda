@@ -64,6 +64,17 @@ describe('the Google Play client', () => {
     expect((await play({}).store.verify('tok-1', 'app.hevalo.zer.1100')).valid).toBe(false);
   });
 
+  it('marks a pack Play refunded in full as revoked, and counts only what is still paid for', async () => {
+    const answer = (body: unknown) => play({ [PACK]: { status: 200, body } }).store.verify('tok-1', 'app.hevalo.zer.1100');
+    // a refund leaves the purchase as purchased at Play; what is still refundable is what is still paid for
+    expect(await answer({ purchaseState: 0, orderId: 'GPA.9', quantity: 1, refundableQuantity: 0 })).toMatchObject({ valid: true, revoked: true });
+    expect(await answer({ purchaseState: 0, orderId: 'GPA.9', quantity: 3, refundableQuantity: 1 })).toMatchObject({ quantity: 1 });
+    const whole = await answer({ purchaseState: 0, orderId: 'GPA.9', quantity: 2, refundableQuantity: 2 });
+    expect(whole).toMatchObject({ quantity: 2 });
+    expect(whole.revoked).toBeUndefined();
+    expect(await answer({ purchaseState: 0, orderId: 'GPA.9', quantity: 2 })).toMatchObject({ quantity: 2 });
+  });
+
   it('says when Play cannot be asked', async () => {
     await expect(play({ [PACK]: { status: 503 } }).store.verify('tok-1', 'app.hevalo.zer.1100')).rejects.toMatchObject({ code: 'STORE_UNAVAILABLE' });
   });

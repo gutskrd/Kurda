@@ -34,6 +34,11 @@ interface ReceiptRow {
   status: string;
 }
 
+/** One store transaction's redeem and refund, one after the other, so a refund cannot pass a redeem that is committing. */
+async function lockStoreTransaction(client: pg.PoolClient, platform: IapPlatform, transactionId: string): Promise<void> {
+  await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`iap-transaction:${platform}:${transactionId}`]);
+}
+
 /**
  * In-app purchase redemption, for the Zêr packs and Hevalo+ plans the phone app sells through the stores. Only a known
  * adult whose parent has not switched buying off may start a purchase or redeem one. A receipt is validated server to
@@ -152,6 +157,13 @@ export class IapService {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await lockStoreTransaction(client, platform, verified.transactionId);
+      // refunded by the store before it was ever redeemed: it pays nothing
+      const refunded = await client.query(`SELECT 1 FROM iap_unredeemed_refunds WHERE platform = $1 AND transaction_id = $2`, [
+        platform,
+        verified.transactionId,
+      ]);
+      if ((refunded.rowCount ?? 0) > 0) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
       // one grant per store transaction, ever
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO iap_receipts (user_id, platform, transaction_id, product_id, environment, zer)
@@ -234,12 +246,14 @@ export class IapService {
 
   /**
    * Refund clawback from the webhook: marks the receipt refunded and debits the Zêr still in the wallet, capped at the
-   * balance (the shortfall is recorded in `clawed_back`). Idempotent per receipt.
+   * balance (the shortfall is recorded in `clawed_back`). Idempotent per receipt. A refund of a purchase not redeemed yet
+   * is kept, so it is refused when it comes.
    */
   async refund(platform: IapPlatform, transactionId: string): Promise<{ found: boolean; clawedBack: number }> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await lockStoreTransaction(client, platform, transactionId);
       const res = await client.query<ReceiptRow>(
         `SELECT id, user_id, zer, status FROM iap_receipts
            WHERE platform = $1 AND transaction_id = $2 FOR UPDATE`,
@@ -247,6 +261,11 @@ export class IapService {
       );
       const receipt = res.rows[0];
       if (!receipt) {
+        // not redeemed yet: kept, so the purchase is refused if it ever comes
+        await client.query(`INSERT INTO iap_unredeemed_refunds (platform, transaction_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [
+          platform,
+          transactionId,
+        ]);
         await client.query('COMMIT');
         return { found: false, clawedBack: 0 };
       }
