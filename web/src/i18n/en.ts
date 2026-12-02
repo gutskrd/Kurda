@@ -4980,6 +4980,23 @@ export const en = {
   'collection.giftToMember': 'Gift to a Hevalo member',
   'collection.andMore': 'and {count} more',
   'collection.times': '×{count}',
+  'giftWall.gifts': '{count} gifts',
+  'giftWall.gifts.one': '1 gift',
+  'giftWall.fromPeople': 'from {count} people',
+  'giftWall.fromPeople.one': 'from 1 person',
+  'giftWall.plus.month': 'Hevalo+ for a month',
+  'giftWall.plus.year': 'Hevalo+ for a year',
+  'giftWall.topGivers': 'Most gifts from',
+  'giftWall.seal': 'Giver’s seal',
+  'giftWall.givenTo': 'Given to {count} people',
+  'giftWall.givenTo.one': 'Given to 1 person',
+  'giftWall.pick': 'Choose a gift to see who gave it.',
+  'giverSeal.meaning.1': 'A glass of tea offered',
+  'giverSeal.meaning.2': 'Bread and salt, shared',
+  'giverSeal.meaning.3': 'A pomegranate split to share',
+  'giverSeal.meaning.4': 'The samovar: tea for the whole house',
+  'giverSeal.meaning.5': 'A lantern lit for a guest still on the road',
+  'giverSeal.meaning.6': '“On my eyes”: you are most welcome',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -186,7 +186,7 @@ function bowLoop(dr: GiftCanvas, rnd: Rnd, knot: Pt, tip: Pt, width: number): vo
   paint(dr, outline(outer), SATIN.base);
   side(dr, outer, -0.9, -1.2, SATIN.shade);
   side(dr, outer, 0.7, 0.8, SATIN.light, { grow: 0.98 });
-  const hollow = shape(0.62, 0.1);
+  const hollow = shape(0.56, 0.12);
   paint(dr, outline(hollow), SATIN_DEEP);
   side(dr, hollow, 0.6, 0.7, SATIN.shade);
 }
@@ -216,8 +216,8 @@ function paintMonth(dr: GiftCanvas, rnd: Rnd): void {
     }
   });
   layer(dr, 'bow', () => {
-    bowLoop(dr, rnd, KNOT, [35, 15.5], 13);
-    bowLoop(dr, rnd, KNOT, [79, 14.5], 13);
+    bowLoop(dr, rnd, KNOT, [36, 14.5], 15);
+    bowLoop(dr, rnd, KNOT, [78, 13.5], 15);
     const knot = roundish(KNOT[0], KNOT[1], 4.4, 3.8, rnd, { wobble: 0.03, tremor: 0.1, count: 18 });
     paint(dr, outline(knot), SATIN.base);
     side(dr, knot, -0.8, -0.9, SATIN.shade);

@@ -33,14 +33,17 @@ export interface MedalPlace {
 
 const LOBES = 12;
 /** How deep the lobes are, as a share of the radius: the seal's own scallop. */
-const WAVE = 0.042;
+const WAVE = 0.032;
 
-/** The rosette's outline at `grow` times its radius: a smooth scallop per lobe, the first lobe at the top. */
-export function rosettePoints({ cx, cy, r, squash = 1 }: MedalPlace, grow = 1, count = 96): Pt[] {
+/**
+ * The rosette's outline at `grow` times its radius: a round lobe each twelfth of the way, meeting the next in a crisp
+ * notch as a struck scallop does, the first lobe at the top.
+ */
+export function rosettePoints({ cx, cy, r, squash = 1 }: MedalPlace, grow = 1, count = 144): Pt[] {
   const out: Pt[] = [];
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 - Math.PI / 2;
-    const rr = r * grow * (1 + WAVE * Math.cos(LOBES * (a + Math.PI / 2)));
+    const rr = r * grow * (1 - WAVE + 2 * WAVE * Math.pow(Math.abs(Math.cos((LOBES / 2) * (a + Math.PI / 2))), 0.7));
     out.push([cx + Math.cos(a) * rr * squash, cy + Math.sin(a) * rr]);
   }
   return out;
@@ -71,7 +74,7 @@ const CROWN_BALLS: ReadonlyArray<readonly [number, number, number]> = [[-0.45, -
  */
 export function paintMedal(dr: Drawing, rnd: Rnd, place: MedalPlace, { fine = true } = {}): Pt[] {
   const { r, depth = 0 } = place;
-  const face = tremble(rosettePoints(place), rnd, 0.12);
+  const face = tremble(rosettePoints(place), rnd, 0.04);
   if (depth > 0) {
     // the milled edge: the face's outline carried back to the right, one copy over the last, each lobe a ridge
     const t = r * depth;
@@ -101,6 +104,19 @@ export function paintMedal(dr: Drawing, rnd: Rnd, place: MedalPlace, { fine = tr
       within(dr, outline(ring), () => dr.add(`<path d="${outline(lit)}${outline(scaleAbout(lit, place.cx, place.cy, 0.985))}" fill="${PLUS_GOLD.light}" fill-rule="evenodd" fill-opacity="0.8"/>`));
     }
   });
+  if (fine) {
+    // the rim's pearling: a raised dot at every lobe and every notch, lit on its upper left
+    let shade = '';
+    let lit = '';
+    for (let i = 0; i < LOBES * 2; i++) {
+      const [x, y] = lobeTip(place, i / 2, 0.88);
+      const d = r * 0.03;
+      shade += ellipse(x + d * 0.35, y + d * 0.45, d * (place.squash ?? 1), d);
+      lit += ellipse(x, y, d * (place.squash ?? 1), d);
+    }
+    paint(dr, shade, PLUS_GOLD.edge);
+    paint(dr, lit, PLUS_GOLD.light);
+  }
   pressCrown(dr, place, fine);
   // one highlight: a brushed arc of light over the upper left of the face
   const arc: Pt[] = [onFace(place, -0.66, 0.2), onFace(place, -0.6, -0.3), onFace(place, -0.32, -0.62), onFace(place, 0.06, -0.72)];

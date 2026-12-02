@@ -139,16 +139,22 @@ function sparks(dr: Drawing, rnd: Rnd): void {
   paint(dr, pale, '#fff4d0');
 }
 
-/** Twelve stars round the risen seal, one for each month of a year. */
+/**
+ * Twelve stars round the risen seal, one for each month of a year: each cut in deep gold with a bright one laid on it,
+ * so it shows over the lit paper and over the night beyond the card alike.
+ */
 function wreath(dr: Drawing): void {
+  let edge = '';
   let d = '';
   let eyes = '';
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-    const [x, y] = [SEAL.cx + Math.cos(a) * 31, SEAL.cy + RISE.y + Math.sin(a) * 31];
-    d += touch(x, y, 5.6, 1, 0) + touch(x, y, 5.6, 1, 90);
-    eyes += ellipse(x, y, 0.7, 0.7);
+    const [x, y] = [SEAL.cx + Math.cos(a) * 34, SEAL.cy + RISE.y + Math.sin(a) * 34];
+    edge += touch(x, y, 8, 2.2, 0) + touch(x, y, 8, 2.2, 90);
+    d += touch(x, y, 6.4, 1.2, 0) + touch(x, y, 6.4, 1.2, 90);
+    eyes += ellipse(x, y, 0.8, 0.8);
   }
+  paint(dr, edge, FOIL.shade);
   paint(dr, d, '#ffd766');
   paint(dr, eyes, '#ffffff');
 }
@@ -161,7 +167,7 @@ const BOXES: Readonly<Record<PlusUnwrapPart, PlusUnwrapBox>> = {
   doorRight: { x: 58, y: 10, w: 40, h: 100 },
   sealShadow: { x: 40, y: 42, w: 42, h: 40 },
   sparks: { x: 10, y: 2, w: 100, h: 98 },
-  wreath: { x: 22, y: 6, w: 76, h: 76 },
+  wreath: { x: 18, y: 1, w: 84, h: 84 },
   seal: { x: 40, y: 40, w: 40, h: 40 },
 };
 
@@ -238,6 +244,8 @@ export const PLUS_UNWRAP_REDUCED_MS = GIFT_REDUCED_MOTION_MS;
 /** The stage's light for a Hevalo+ gift: the grand gift's rays and sparkles, in the seal's gold rather than the gift's colour. */
 export const PLUS_UNWRAP_LOOK: GiftMomentLook = { glow: 0.85, halo: 2.4, rays: 24, reach: 1, rayStrength: 0.55, sparkles: 14, turnMs: 80_000, burst: BURST.tier, sky: false };
 export const PLUS_UNWRAP_GLOW = '#f6bd2f';
+/** Once the seal has landed the rays sink to this strength, so the name and the words over them read calmly. */
+export const PLUS_UNWRAP_RAYS_REST = 0.35;
 
 /**
  * The unwrap for `term`, the seal settling at `settle`: pressed down and springing back, the leaves swinging open on
