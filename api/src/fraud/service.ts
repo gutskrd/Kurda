@@ -106,7 +106,10 @@ export class FraudService {
     }));
   }
 
-  /** Resolves a review: 'clear' releases the hold and grants any held Zêr; 'confirm' keeps the hold and grants nothing. */
+  /**
+   * Resolves a review: 'clear' releases the hold and grants any held Zêr; 'confirm' keeps the hold and grants nothing.
+   * Never by the account under review.
+   */
   async resolve(
     reviewId: string,
     decision: 'clear' | 'confirm',
@@ -122,6 +125,8 @@ export class FraudService {
       const review = res.rows[0];
       if (!review) throw new AppError('REVIEW_NOT_FOUND', 404, 'no such review');
       if (review.status !== 'open') throw new AppError('REVIEW_RESOLVED', 409, 'review already resolved');
+      // clearing your own review would give you your own held Zêr; someone else decides it
+      if (review.user_id === adminId) throw new AppError('OWN_REVIEW', 403, 'a review of your own account is decided by someone else');
 
       let grantedZer = 0;
       if (decision === 'clear') {
