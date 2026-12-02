@@ -194,6 +194,9 @@ export const LARGE_ENOUGH = [
   '.coll-person',
   // A badge to choose for the profile, its 60px medal and name in a tile (styles/ranks.css).
   '.showcase-pick',
+  // The vault's stepper, 48px each, and its way in, a full-width row 64px tall (vault/vault.css).
+  '.vault-step',
+  '.vault-entry',
 ] as const;
 
 /** Sideways-scrolling rows of controls, padded above and below for their reach. */
