@@ -329,10 +329,10 @@ Set on the **kurda-api** Render service → Environment:
 | Variable | Default | Purpose |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | *(none)* | the key for the vision service that checks pictures (mark as secret). **Without it in production every picture waits for a person** on the Picture checks page, and the boot log says so once. |
-| `IMAGE_SCAN_MODEL` | `claude-opus-5-5` | the model that checks pictures |
+| `IMAGE_SCAN_MODEL` | `claude-haiku-5-5` | the model that checks pictures |
 | `IMAGE_REVIEW_MODE` | `auto` | `people` holds every picture for a person, whatever the check would say |
-| `IMAGE_SCAN_DAILY_LIMIT` | 1000 | **hard** ceiling on automatic checks a day for the whole service (UTC), counted atomically in Redis, in Postgres while Redis is down, and taken as reached if neither can count. Past it, pictures wait for a person until midnight UTC and moderators get one notification that day. |
-| `IMAGE_SCAN_PER_USER_DAILY` | 30 | **hard** ceiling on automatic checks a day for one account. Past it that account's new pictures are refused with `429 RATE_LIMITED` (and `Retry-After`) until midnight UTC, so one account can neither run up the cost nor fill the review queue. |
+| `IMAGE_SCAN_DAILY_LIMIT` | 10000 | **hard** ceiling on automatic checks a day for the whole service (UTC), counted atomically in Redis, in Postgres while Redis is down, and taken as reached if neither can count. Past it, pictures wait for a person until midnight UTC and moderators get one notification that day. |
+| `IMAGE_SCAN_PER_USER_DAILY` | 100 | **hard** ceiling on automatic checks a day for one account. Past it that account's new pictures are refused with `429 RATE_LIMITED` (and `Retry-After`) until midnight UTC, so one account can neither run up the cost nor fill the review queue. |
 | `PICTURE_REPORT_HIDE_THRESHOLD` | 3 | distinct reporters (accounts over a day old) within 24 hours that hide a picture from others until a person decides; one child-safety report hides it at once |
 
 Cost is kept small by design: a request is one picture at most 768 px on its
