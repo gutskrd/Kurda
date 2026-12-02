@@ -84,6 +84,10 @@
 [dir='rtl'] .vault-entry-chevron {
   transform: scaleX(-1);
 }
+/* in the shop it stands between your gifts and the catalogue, spaced as the shop's sections are */
+.vault-entry-shop {
+  margin-block-end: 24px;
+}
 
 /* the page */
 .vault {

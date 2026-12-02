@@ -404,7 +404,7 @@ export function Shop(): React.JSX.Element {
 
       <GiftsReceived onEquipHint={() => setMsg(null)} />
       {/* Beside what was given to you: the way to sell some of it back, for a member or an adult who could join. */}
-      <VaultEntry />
+      <VaultEntry className="vault-entry-shop" />
 
       {/* Bundles lead the shop: a set that belongs together, priced for you. */}
       <BundleRow
