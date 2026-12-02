@@ -9,6 +9,7 @@
  */
 import type { BagEntry } from './gift-catalogue.js';
 import type { GiftSendLimits } from './gift-safety.js';
+import { PLUS_GIFT_CATEGORY, type PlusGiftId, type PlusGiftLanding } from './plus.js';
 
 /** How big the unwrapping moment is; a grand gift takes the whole screen and stays on show where it was given. */
 export const GIFT_TIERS = ['common', 'rare', 'legendary', 'grand'] as const;
@@ -43,9 +44,9 @@ export const GIFT_CATEGORY = 'gift';
  */
 export const GIFT_STICKER_CATEGORY = 'sticker';
 
-/** Whether a shop category is given rather than bought for oneself or worn: a gift, or a retired gift sticker. */
+/** Whether a shop category is given rather than bought for oneself or worn: a gift, a retired gift sticker, or Hevalo+ as a gift. */
 export function isGiftOnly(category: string): boolean {
-  return category === GIFT_CATEGORY || category === GIFT_STICKER_CATEGORY;
+  return category === GIFT_CATEGORY || category === GIFT_STICKER_CATEGORY || category === PLUS_GIFT_CATEGORY;
 }
 
 /**
@@ -201,6 +202,8 @@ export interface GiftCard {
   equippable: EquippableCategory | null;
   /** how many of it each recipient was given; absent from an API older than several at once, which means one */
   quantity?: number;
+  /** set for Hevalo+ given as a gift: which length */
+  plus?: PlusGiftId;
 }
 
 /** How many of a gift a card holds, one for a card from before several could be sent at once. */
@@ -248,6 +251,25 @@ export interface GiftCatalog {
   /** for each recipient, in the order asked, how many more gifts may reach them from this sender now */
   dayLeft: GiftDayLeft[];
   nudges: boolean;
+  /** Hevalo+ gifts in the bag, set when the sender holds any; absent from an older server */
+  plus?: PlusGiftOffer;
+}
+
+/**
+ * Why no Hevalo+ gift from the bag can go to this send now: the recipient is not someone it may go to (a child's profile,
+ * or someone under 18 or of unknown age it does not come from their parent), it would take their gifted time past
+ * `PLUS_GIFT_MAX_DAYS` (`full`), the sender gave `PLUS_GIFTS_PER_DAY` today, or the send is to several people or a post.
+ */
+export type PlusGiftHold = 'not_allowed' | 'full' | 'day_limit' | 'one_person';
+
+/** The Hevalo+ gifts in the sender's bag, and whether one can go to this one recipient. */
+export interface PlusGiftOffer {
+  bag: BagEntry[];
+  hold: PlusGiftHold | null;
+  /** the lengths that fit within what the recipient may be given; empty when `hold` is set */
+  fits: PlusGiftId[];
+  /** how many more the sender may give today */
+  leftToday: number;
 }
 
 /** Whether a shelf item is out of reach for this send by the safeguards (gift-safety.ts), and why. */
@@ -357,7 +379,16 @@ export interface PostGiftSender {
 
 /** Events on a user's own realtime channel. */
 export type GiftUserEvent =
-  | { type: 'gift_received'; giftId: string; batchId: string; from: { name: string; avatarUrl: string | null }; card: GiftCard; chat: GiftChatRef }
+  | {
+      type: 'gift_received';
+      giftId: string;
+      batchId: string;
+      from: { name: string; avatarUrl: string | null };
+      card: GiftCard;
+      chat: GiftChatRef;
+      /** for Hevalo+ given as a gift: how long, and whether it runs now or waits */
+      plus?: PlusGiftLanding;
+    }
   | { type: 'gift_opened'; batchId: string; giftId: string };
 
 /** Which chat a gift message is in, so a client can open it there. */
