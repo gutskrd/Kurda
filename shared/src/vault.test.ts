@@ -13,6 +13,7 @@ import {
   vaultSellableFrom,
   vaultSellableNow,
   vaultUnitZer,
+  vaultEntry,
   type VaultItem,
   type VaultLot,
 } from './vault.js';
@@ -133,5 +134,25 @@ describe('the vault’s order', () => {
     ]);
     expect(order.map((i) => i.sku)).toEqual(['plus-gift-month', 'gift-heyv', 'gift-pet', 'gift-gul', 'gift-cay']);
     expect(order[0]).toMatchObject({ plus: 'month', units: 1 });
+  });
+});
+
+describe('who is shown the way into the vault', () => {
+  const at = Date.parse('2026-12-15T12:00:00.000Z');
+  const member = { kind: 'person' as const, knownAdult: true, premiumUntil: '2027-01-15T00:00:00.000Z' };
+
+  it('opens it for a member known to be an adult, and locks it for an adult who could join', () => {
+    expect(vaultEntry(member, false, at)).toBe('open');
+    expect(vaultEntry({ ...member, premiumUntil: '2026-12-01T00:00:00.000Z' }, true, at)).toBe('locked');
+    expect(vaultEntry({ ...member, premiumUntil: null }, true, at)).toBe('locked');
+  });
+
+  it('shows nothing to a child’s profile, a guest, anyone not known to be an adult, or an adult who could not join', () => {
+    expect(vaultEntry({ ...member, kind: 'child' }, true, at)).toBeNull();
+    expect(vaultEntry({ ...member, guest: true }, true, at)).toBeNull();
+    expect(vaultEntry({ ...member, knownAdult: false }, true, at)).toBeNull();
+    expect(vaultEntry({ ...member, knownAdult: undefined }, true, at)).toBeNull();
+    expect(vaultEntry({ ...member, premiumUntil: null }, false, at)).toBeNull();
+    expect(vaultEntry(null, true, at)).toBeNull();
   });
 });

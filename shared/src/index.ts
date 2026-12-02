@@ -1118,6 +1118,8 @@ export * from './art/plus-unwrap.js';
 export * from './art/gift-send.js';
 export * from './art/giver-seal.js';
 export * from './gift-wall.js';
+/** Xezîne, the gift vault's door: locked, latched or open, its opening, and the coins' moment once a gift is sold. */
+export * from './art/vault-door.js';
 /** How big the fire burns: its stages from cold logs to the Newroz fire, by the streak's days or a run of right answers. */
 export {
   COLD_FIRE,
