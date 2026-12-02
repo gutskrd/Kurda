@@ -24,6 +24,7 @@ import { NotFound } from './pages/NotFound';
  */
 const LibraryPostPage = lazy(() => import('./pages/LibraryPostPage').then((m) => ({ default: m.LibraryPostPage })));
 const PlusPage = lazy(() => import('./plus/PlusPage').then((m) => ({ default: m.PlusPage })));
+const VaultPage = lazy(() => import('./vault/VaultPage').then((m) => ({ default: m.VaultPage })));
 const Saved = lazy(() => import('./pages/Saved').then((m) => ({ default: m.Saved })));
 const DimenPost = lazy(() => import('./pages/DimenPost').then((m) => ({ default: m.DimenPost })));
 const Games = lazy(() => import('./pages/Games').then((m) => ({ default: m.Games })));
@@ -359,6 +360,8 @@ export function AppRoutes(): React.JSX.Element {
         <Route path="letters" element={<RequireAccount what="gate.what.sendMessages"><LettersPage /></RequireAccount>} />
         <Route path="letters/:threadId" element={<RequireAccount what="gate.what.sendMessages"><LetterThreadPage /></RequireAccount>} />
         <Route path="shop" element={<RequireAccount what="gate.what.buy"><Shop /></RequireAccount>} />
+        {/* Xezîne, the gift vault: a member sells gifts back to Hevalo; nobody under 18 or of unknown age reaches it (vault/VaultPage.tsx). */}
+        <Route path="vault" element={<RequireAccount what="gate.what.profile"><VaultPage /></RequireAccount>} />
         <Route path="profile" element={<RequireAccount what="gate.what.profile"><Profile /></RequireAccount>} />
         <Route
           path="profile/edit"

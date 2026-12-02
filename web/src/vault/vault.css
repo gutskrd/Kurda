@@ -1,0 +1,588 @@
+/*
+ * Xezîne, the gift vault (VaultPage.tsx, SellSheet.tsx, VaultEntry.tsx): the door at the head, the month's allowance as
+ * a gold meter, the gifts as rows, the sales, and the sheet a sale is made in. Gold is kept for Zêr and the allowance;
+ * everything else is the page's own surfaces and ink. Logical properties throughout, so Arabic and Soranî mirror it.
+ */
+
+/* the door: a still picture, or its layers placed by their boxes and moved by transform and opacity alone */
+.vault-door {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+.vault-door-still,
+.vault-door-still svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vault-door-part {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.vault-door.is-fading {
+  animation: vault-fade 200ms var(--ease-out) both;
+}
+@keyframes vault-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the way in, beside received gifts: calm, one row */
+.vault-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.vault-entry:hover {
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+.vault-entry:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.vault-entry-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.vault-entry-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.vault-entry-meaning {
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 500;
+}
+.vault-entry-line {
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+.vault-entry.is-locked .vault-entry-line {
+  color: var(--gold-ink);
+}
+.vault-entry-chevron {
+  flex: none;
+  color: var(--ink-3);
+}
+[dir='rtl'] .vault-entry-chevron {
+  transform: scaleX(-1);
+}
+
+/* the page */
+.vault {
+  display: grid;
+  gap: 20px;
+  max-width: 1040px;
+  padding-block: 24px 48px;
+}
+.vault-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+}
+.vault-head-door {
+  width: 152px;
+  height: 152px;
+}
+.vault-head-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.vault-name {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.vault-meaning {
+  margin: 0;
+  color: var(--gold-ink);
+  font-weight: 600;
+}
+.vault-lead {
+  max-width: 52ch;
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.vault-purse {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: start;
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.vault-purse b {
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.vault-purse span:last-child {
+  color: var(--ink-2);
+}
+
+.vault-body {
+  display: grid;
+  grid-template-areas: 'meter' 'main' 'history';
+  gap: 20px;
+}
+.vault-meter-slot {
+  grid-area: meter;
+}
+.vault-main {
+  display: grid;
+  gap: 20px;
+  grid-area: main;
+  align-content: start;
+}
+.vault-history-slot {
+  grid-area: history;
+}
+@media (min-width: 900px) {
+  .vault-body {
+    grid-template-areas: 'main meter' 'main history';
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+}
+
+/* the month's allowance: what is left in gold, and when it starts again */
+.vault-meter {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.vault-meter-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.vault-meter-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+}
+.vault-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  transition: inline-size var(--dur-progress) var(--ease-out);
+}
+.vault-meter-full {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.vault-meter-reset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+
+.vault-section {
+  display: grid;
+  gap: 10px;
+}
+.vault-heading {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.vault-quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-3);
+}
+
+/* the gifts: picture, what they are and how many can go, and on the far side what one brings and Sell */
+.vault-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  list-style: none;
+}
+.vault-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.vault-row + .vault-row {
+  border-top: 1px solid var(--separator);
+}
+.vault-art {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  line-height: 0;
+}
+.vault-art img,
+.vault-art video {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+}
+.vault-row.is-kept .vault-art {
+  width: 44px;
+  height: 44px;
+}
+.vault-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.vault-row-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-row-facts {
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.4;
+}
+.vault-fact {
+  white-space: nowrap;
+}
+.vault-row-side {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.vault-row-zer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-ink);
+  font-size: var(--text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vault-row.is-waiting .vault-row-zer {
+  color: var(--ink-3);
+}
+.vault-row.is-kept b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  /* on a phone the door stands over its name, the page's one ceremony */
+  .vault-head {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+  .vault-head-door {
+    width: 144px;
+    height: 144px;
+  }
+  .vault-head-text {
+    justify-items: center;
+  }
+  .vault-purse {
+    align-self: center;
+  }
+  .vault-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'art text' 'art side';
+    align-items: start;
+    row-gap: 8px;
+  }
+  .vault-row > .vault-art {
+    grid-area: art;
+  }
+  .vault-row-text {
+    grid-area: text;
+  }
+  .vault-row-side {
+    display: flex;
+    grid-area: side;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* the sales: what went, when, and what came */
+.vault-sales {
+  display: grid;
+  margin: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  list-style: none;
+}
+.vault-sale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'what zer' 'when zer';
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 0;
+}
+.vault-sale + .vault-sale {
+  border-top: 1px solid var(--separator);
+}
+.vault-sale-what {
+  grid-area: what;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-sale-when {
+  grid-area: when;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.vault-sale-zer {
+  grid-area: zer;
+  color: var(--gold-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vault-history > .btn {
+  justify-self: start;
+}
+
+/* for an adult who could join: what the vault would let them do, and the way to Hevalo+ */
+.vault-locked {
+  display: grid;
+  gap: 20px;
+}
+.vault-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.vault-offer {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+.vault-offer-title {
+  margin: 0;
+  font-size: var(--text-title);
+}
+.vault-points {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vault-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vault-point-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
+.vault-skeleton {
+  display: block;
+  margin-top: 16px;
+}
+
+/* the sale's sheet: one column, the gift at its head */
+.vault-sell,
+.vault-sold {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 8px 4px 4px;
+  text-align: center;
+}
+.vault-sell .vault-art {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--r-lg);
+}
+.vault-sell-title {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: 1.3;
+}
+.vault-sell-note {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--ink-2);
+}
+.vault-said {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.vault-stepper {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.vault-step {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.vault-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.vault-step:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.vault-step-count {
+  min-width: 3ch;
+  font-size: var(--text-title);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.vault-sell-get {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  font-size: var(--text);
+}
+.vault-sell > .btn,
+.vault-sell-actions,
+.vault-sold > div:last-child {
+  width: 100%;
+}
+.vault-sell-actions {
+  display: grid;
+  gap: 8px;
+}
+.vault-sell-actions .btn {
+  gap: 8px;
+}
+
+/* the coins' moment: the gift on one side, the balance on the other, the coins arcing between */
+.vault-sold-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 104px;
+  padding: 8px;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.vault-sold-gift .vault-art {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-lg);
+}
+.vault-sold-purse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 10px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+}
+.vault-sold-purse-text {
+  display: grid;
+  text-align: start;
+}
+.vault-sold-purse-label {
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.vault-sold-purse b {
+  font-size: var(--text-title);
+  font-variant-numeric: tabular-nums;
+}
+/* placed from the stage's own corner in screen pixels, whichever way the page reads */
+.vault-coin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: -11px 0 0 -11px;
+  line-height: 0;
+  pointer-events: none;
+}
+.vault-sold-zer {
+  margin: 0;
+  color: var(--gold-ink);
+  font-size: var(--text-title);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.vault-sold-line {
+  margin: 0;
+  color: var(--ink-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-meter-fill {
+    transition: none;
+  }
+}
