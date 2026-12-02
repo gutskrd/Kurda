@@ -1104,6 +1104,12 @@ export * from './art/gift-box-motion.js';
 /** How each gift's picture lives: its round of layered parts and where the apps find their pictures. */
 export * from './art/gift-loop.js';
 export * from './art/gift-loops.js';
+/** Hevalo+ given as a gift: its pictures, its gold unwrap, the sender's moment for every gift, and the giver's seal. */
+export * from './art/plus-gift.js';
+export * from './art/plus-unwrap.js';
+export * from './art/gift-send.js';
+export * from './art/giver-seal.js';
+export * from './gift-wall.js';
 /** How big the fire burns: its stages from cold logs to the Newroz fire, by the streak's days or a run of right answers. */
 export {
   COLD_FIRE,
