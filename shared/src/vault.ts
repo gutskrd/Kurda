@@ -251,3 +251,28 @@ export function vaultOrder(items: readonly VaultItem[]): VaultItem[] {
   );
   return shelf.map((wall) => bySku.get(wall.sku)!);
 }
+
+/** What an app holds of the signed-in account: enough to know whether to show the vault at all. */
+export interface VaultAccount {
+  kind?: 'person' | 'child' | null;
+  guest?: boolean | null;
+  knownAdult?: boolean | null;
+  /** the end of Hevalo+ membership, as /me gives it */
+  premiumUntil?: string | null;
+}
+
+/** How the apps show the way into the vault: open for a member, locked for an adult who could join. */
+export type VaultEntry = 'open' | 'locked';
+
+/**
+ * Whether the apps show a way into the vault, and how: `open` for a Hevalo+ member known to be an adult, `locked` for a
+ * known adult who could join (`canJoin`: Hevalo+ is offered to them where they are), and nothing for a child's profile, a
+ * guest, anyone under 18 or of unknown age, or anyone else, so nobody who may not sell is ever told of selling. The
+ * server has the last word (`VaultView.closed`), which also knows an account that is paused.
+ */
+export function vaultEntry(account: VaultAccount | null | undefined, canJoin: boolean, now: number = Date.now()): VaultEntry | null {
+  if (!account || account.kind === 'child' || account.guest === true || account.knownAdult !== true) return null;
+  const until = account.premiumUntil ? Date.parse(account.premiumUntil) : NaN;
+  if (Number.isFinite(until) && until > now) return 'open';
+  return canJoin ? 'locked' : null;
+}

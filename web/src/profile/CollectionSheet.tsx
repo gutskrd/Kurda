@@ -43,6 +43,7 @@ import { TreeArt } from '../tree/TreeArt';
 import { ProfileTree } from '../tree/ProfileTree';
 import { healthName, stageName, treeNamed } from '../tree/names';
 import { GiftWall } from './GiftWall';
+import { VaultEntry } from '../vault/VaultEntry';
 import './collection.css';
 
 export type CollectionTab = 'badges' | 'icons' | 'gifts';
@@ -536,7 +537,8 @@ function IconsTab({ icons, own, onWorn }: { icons: CollectionResponse['icons']['
 /**
  * Gifts received, as their wall (GiftWall.tsx): Hevalo+ given to them in gold at the top, the most precious on the
  * shelf, who gave each on a tap, who gave the most and their own giver's seal, as far as the server tells this viewer.
- * Your own adds what you sent, each opening to whom it went.
+ * Your own adds the way into the vault, for a member or an adult who could join, and what you sent, each opening to
+ * whom it went.
  */
 function GiftsTab({
   collection,
@@ -565,6 +567,8 @@ function GiftsTab({
         plus={giftWallPlus(items)}
         onPerson={onPerson}
       />
+      {/* your own gifts only: the way to sell some back, for whoever may */}
+      {own && <VaultEntry onOpen={onPerson} />}
       {own && collection.sent && <GiftGrid id="coll-sent" heading={t('collection.sent')} empty={t('collection.noSent')} gifts={collection.sent.items} onOpen={onOpen} />}
     </>
   );

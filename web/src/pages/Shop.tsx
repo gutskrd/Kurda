@@ -61,6 +61,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { SendError } from '../reports/SendError';
 import { isKnownAdult } from '../gifts/nudges';
+import { VaultEntry } from '../vault/VaultEntry';
 
 /**
  * Why `POST /shop/gift` refused, in the chat gift picker's words; the generic copy would read the daily limit as "too
@@ -402,6 +403,8 @@ export function Shop(): React.JSX.Element {
       <RefreshedNotice inventory={inventory.data} />
 
       <GiftsReceived onEquipHint={() => setMsg(null)} />
+      {/* Beside what was given to you: the way to sell some of it back, for a member or an adult who could join. */}
+      <VaultEntry className="vault-entry-shop" />
 
       {/* Bundles lead the shop: a set that belongs together, priced for you. */}
       <BundleRow
