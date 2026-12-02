@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { StackActions, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { giftMeaning, type BagArrival } from '@kurda/shared';
+import { PLUS_GIFTS, giftMeaning, type BagArrival } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenReader } from '../a11y/useScreenReader';
 import { useAuth } from '../auth/AuthContext';
@@ -25,8 +25,10 @@ import { duration } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
+import { useCheckout } from '../checkout/CheckoutProvider';
 import { bagSeen, giftBag } from './api';
 import { canGiveGifts } from './access';
+import { PLUS_GIFT_NAMES, PlusGiftArt, plusTermOf } from './plusGift';
 
 /** How often, at most, the bag is asked about as the app comes back to the front. */
 const LOOK_EVERY_MS = 60_000;
@@ -49,6 +51,8 @@ const CLOSE_ROOM = 26;
  * never over a lesson, a game or any screen pushed over the tabs, and sits above a tab's own floating button. It goes
  * by itself after a few seconds unless a finger is on it or a screen reader is running. Going, closing or giving marks
  * the arrivals told. The day's own gift is said by the daily card instead. Announced politely, without taking focus.
+ * Hevalo+ bought for a friend is said first, "Hevalo+ · Mehek is in your gift bag" and "Give it to a friend", when it
+ * landed where no gift sheet said so (picked up as the app came back, or after the sheet was closed).
  */
 export function BagNews(): React.JSX.Element | null {
   const { client, user } = useAuth();
@@ -56,6 +60,11 @@ export function BagNews(): React.JSX.Element | null {
   const route = useCurrentRoute();
   const quiet = useInvitesQuieted();
   const [arrivals, setArrivals] = useState<BagArrival[] | null>(null);
+  const { state: checkout, giftsTold } = useCheckout();
+  const bought = checkout.giftsLanded.flatMap((term) => {
+    const gift = PLUS_GIFTS.find((g) => g.id === term);
+    return gift ? [{ sku: gift.sku, name: PLUS_GIFT_NAMES[term], assetUrl: null }] : [];
+  });
   const lastLook = useRef(0);
   const can = canGiveGifts(user);
   const onTab = TABS.some((tab) => tab.name === route.name);
@@ -79,21 +88,40 @@ export function BagNews(): React.JSX.Element | null {
     void bagSeen(client);
   }, [client]);
 
-  if (!can || !arrivals || !onTab || quiet) return null;
+  if (!can || !onTab || quiet) return null;
+  // Back down to the tabs' own Messages, rather than a second set of tabs over them.
+  const toMessages = (): void => navigation.dispatch(StackActions.popTo('Tabs', { screen: 'Messages' }));
+  if (bought.length > 0) {
+    return (
+      <BagStrip
+        key="plus"
+        arrivals={bought}
+        onTold={giftsTold}
+        onGive={() => {
+          giftsTold();
+          toMessages();
+        }}
+      />
+    );
+  }
+  if (!arrivals) return null;
   return (
     <BagStrip
+      key="bag"
       arrivals={arrivals}
       onTold={told}
       onGive={() => {
         told();
-        // Back down to the tabs' own Messages, rather than a second set of tabs over them.
-        navigation.dispatch(StackActions.popTo('Tabs', { screen: 'Messages' }));
+        toMessages();
       }}
     />
   );
 }
 
-function BagStrip({ arrivals, onTold, onGive }: { arrivals: BagArrival[]; onTold: () => void; onGive: () => void }): React.JSX.Element {
+/** What the strip says of each gift that landed. */
+type Landed = Pick<BagArrival, 'sku' | 'name' | 'assetUrl'>;
+
+function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; onTold: () => void; onGive: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -108,6 +136,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: BagArrival[]; onTold
 
   const first = arrivals[0]!;
   const many = arrivals.length > 1;
+  const term = plusTermOf(first.sku);
   const meaning = many ? null : giftMeaning(first.sku, locale);
   // The gift keeps its Kurdish name, set apart in the sentence around it, whatever the order of words.
   const [before = '', after = ''] = t('bag.news.landed').split('{item}');
@@ -154,7 +183,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: BagArrival[]; onTold
           onTouchCancel={() => setTouching(false)}
         >
           <GlassFill radius={radii.xl} lift="raised" />
-          <ItemArt category="gift" path={first.assetUrl} width={36} />
+          {term ? <PlusGiftArt term={term} path={first.assetUrl} size={36} play={false} testID="bag-news-plus" /> : <ItemArt category="gift" path={first.assetUrl} width={36} />}
           <View style={styles.words}>
             <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>
               {many ? (

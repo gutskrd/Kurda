@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef } from 'react';
 import { Animated, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import { SvgXml } from 'react-native-svg';
-import { badgeSvg, gameEmblemSvg, leagueEmblemSvg, letterEnvelopeSvg, type NoticePicture } from '@kurda/shared';
+import { badgeSvg, gameEmblemSvg, leagueEmblemSvg, letterEnvelopeSvg, plusGiftSvg, type NoticePicture, type PlusGiftId } from '@kurda/shared';
 import MASCOT from '../../assets/mascot-deer.png';
 import { PressableScale, Rise } from '../theme/MotionParts';
 import { useI18n } from '../i18n/I18nContext';
@@ -36,6 +36,8 @@ export interface NoticeRowProps {
   kind: NoticeKind;
   /** What it is about, drawn at the row's end, where it can be drawn. */
   picture: NoticePicture | null;
+  /** A gift that is Hevalo+, drawn as its own medallion rather than a wrapped box. */
+  plusGift?: PlusGiftId | null;
   /** What a screen reader hears for the whole row. */
   label: string;
   onPress: () => void;
@@ -69,7 +71,7 @@ const WASH_FADE_MS = 420;
  * beside the inline one (Join, Open), which it could not otherwise reach.
  */
 export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
-  const { title, body, time, unread, actor, kind, picture, label, onPress, action, open, leaving, enter, onOpen, onRemove, onSettings } = props;
+  const { title, body, time, unread, actor, kind, picture, plusGift, label, onPress, action, open, leaving, enter, onOpen, onRemove, onSettings } = props;
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
@@ -176,7 +178,7 @@ export function NotificationRow(props: NoticeRowProps): React.JSX.Element {
                   </View>
                 ) : null}
               </View>
-              {picture ? <NoticeArt picture={picture} /> : null}
+              {picture ? <NoticeArt picture={picture} plusGift={plusGift} /> : null}
             </Pressable>
           </Animated.View>
         </View>
@@ -279,9 +281,10 @@ function Face({ actor, kind, ring, mirrored }: { actor: NoticeActor | null; kind
 
 /**
  * What it is about, drawn small at the row's end: the website's shared art (drawn at twice the size and fitted, so
- * detail holds), the gift's wrapping, or the streak's still fire. Decoration: the row's words already say it.
+ * detail holds), the gift's wrapping or Hevalo+'s medallion, or the streak's still fire. Decoration: the row's words
+ * already say it.
  */
-export function NoticeArt({ picture }: { picture: NoticePicture }): React.JSX.Element {
+export function NoticeArt({ picture, plusGift }: { picture: NoticePicture; plusGift?: PlusGiftId | null }): React.JSX.Element {
   const { colors } = useTheme();
   const id = `np${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const xml = useMemo(() => {
@@ -295,10 +298,12 @@ export function NoticeArt({ picture }: { picture: NoticePicture }): React.JSX.El
         return gameEmblemSvg({ game: picture.game, size, idPrefix: id });
       case 'letter':
         return letterEnvelopeSvg({ size, idPrefix: id });
+      case 'gift':
+        return plusGift ? plusGiftSvg({ term: plusGift, size, idPrefix: id, title: '' }) : null;
       default:
         return null;
     }
-  }, [picture, id]);
+  }, [picture, plusGift, id]);
   return (
     <View
       testID={`notice-picture-${picture.kind}`}

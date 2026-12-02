@@ -17,6 +17,7 @@ import { refreshGiftBadge } from '../shop/useUnseenGifts';
 import { useDirection } from '../reports/direction';
 import { GiftBox } from './art';
 import { emitGiftEvent, isChatOpen } from './events';
+import { PlusGiftArt, plusTermOf } from './plusGift';
 
 type Received = Extract<GiftUserEvent, { type: 'gift_received' }>;
 
@@ -27,9 +28,10 @@ function isGiftEvent(event: UserEvent): event is GiftUserEvent {
 /**
  * Gifts as they happen, anywhere in the app. Takes `gift_received` and `gift_opened` off your own channel, hands them
  * to the open chat (gifts/events.ts), recounts the badge and, when a gift arrives anywhere but the chat on screen,
- * shows a banner ("Rojda sent you a gift", or "3 gifts" for several, Open or Later); Open goes to that chat and unwraps
- * it there. It is a status, not an alert: it takes no focus and stays until answered. It arrives growing a little and
- * fading in (a fade alone under Reduce Motion), each gift's banner its own, so a second gift is seen to arrive.
+ * shows a banner ("Rojda sent you a gift", or "3 gifts" for several, "Rojda gave you a month of Hevalo+" with its gold
+ * medallion, Open or Later); Open goes to that chat and unwraps it there. It is a status, not an alert: it takes no
+ * focus and stays until answered. It arrives growing a little and fading in (a fade alone under Reduce Motion), each
+ * gift's banner its own, so a second gift is seen to arrive.
  */
 export function GiftArrivals(): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
@@ -68,8 +70,13 @@ function GiftBanner({
   const dir = useDirection();
   const top = useScreenTopInset();
   const count = giftQuantity(event.card);
-  const text =
-    count > 1 ? t('gift.banner.bodyMany', { name: event.from.name, count: formatNumber(count, locale) }) : t('gift.banner.body', { name: event.from.name });
+  // Hevalo+ says how long it is, since its notice already did
+  const term = event.plus?.gift ?? event.card.plus ?? plusTermOf(event.card.sku);
+  const text = term
+    ? t(term === 'year' ? 'gift.banner.plus.year' : 'gift.banner.plus.month', { name: event.from.name })
+    : count > 1
+      ? t('gift.banner.bodyMany', { name: event.from.name, count: formatNumber(count, locale) })
+      : t('gift.banner.body', { name: event.from.name });
   // A live region speaks on Android only; VoiceOver is told in words, once.
   useEffect(() => {
     if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.(text);
@@ -81,7 +88,11 @@ function GiftBanner({
         accessibilityRole="summary"
         accessibilityLiveRegion="polite"
       >
-        <GiftBox size={44} tier={event.card.tier} motion="idle" seed={event.giftId} />
+        {term ? (
+          <PlusGiftArt term={term} path={event.card.assetUrl} size={44} play={false} testID="gift-banner-plus" />
+        ) : (
+          <GiftBox size={44} tier={event.card.tier} motion="idle" seed={event.giftId} />
+        )}
         <Text style={[styles.text, dir.text, { color: colors.textPrimary }]} numberOfLines={2}>
           {text}
         </Text>
