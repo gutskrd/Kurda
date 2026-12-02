@@ -1,41 +1,70 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { StackActions, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { giftMeaning, type BagArrival } from '@kurda/shared';
+import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useScreenReader } from '../a11y/useScreenReader';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
+import { useCurrentRoute } from '../navigation/currentRoute';
+import { useFootRoomTaken } from '../navigation/footRoom';
+import type { RootNavigation } from '../navigation/rootStack';
+import { TAB_BAR_HEIGHT, TAB_BAR_SIDE, tabBarLift } from '../navigation/tabBarLayout';
+import { TABS } from '../navigation/tabs';
+import { useInvitesQuieted } from '../play/quietInvites';
 import { useDirection } from '../reports/direction';
 import { ItemArt } from '../shop/ItemFilters';
+import { timing } from '../theme/animate';
 import { ClayButton } from '../theme/glass';
+import { Icon } from '../theme/Icon';
+import { GlassFill, useGlassShape } from '../theme/LiquidGlass';
+import { heldDim } from '../theme/MotionParts';
+import { duration } from '../theme/motion';
+import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { radii, spacing, typography } from '../theme/tokens';
 import { bagSeen, giftBag } from './api';
 import { canGiveGifts } from './access';
-import { plusPitchAllowed } from './nudges';
 
 /** How often, at most, the bag is asked about as the app comes back to the front. */
 const LOOK_EVERY_MS = 60_000;
 
+/** How long the strip stays by itself while no finger is on it and no screen reader is running. */
+export const BAG_NEWS_SHOWN_MS = 8_000;
+
+/** The air between the tab bar (or a tab's own floating button) and the strip. */
+const GAP = 12;
+/** The close button's drawn disc, which sits on the strip's top end corner. */
+const CLOSE = 26;
+/** How far the disc stands out past the strip's corner. */
+const CLOSE_OUT = 10;
+/** Room above the strip for the disc and the fingertip's reach over it, all inside what can be touched. */
+const CLOSE_ROOM = 26;
+
 /**
- * One quiet line when small gifts land in the gift bag (a streak milestone, a win, a harvest): "Çay is in your gift
- * bag", with Close. To a free account the server knows is an adult it adds that members also earn Zêr there, while
- * Hevalo+ is on sale; never to anyone under 18 or of unknown age. The day's own gift is said by the daily card instead.
- * Announced politely.
+ * A slim strip over the tab bar when small gifts land in the gift bag (a streak milestone, a win, a harvest): "Qehwe is
+ * in your gift bag", what it is, and Give, which opens Messages to choose whom to give it to. It shows only on a tab,
+ * never over a lesson, a game or any screen pushed over the tabs, and sits above a tab's own floating button. It goes
+ * by itself after a few seconds unless a finger is on it or a screen reader is running. Going, closing or giving marks
+ * the arrivals told. The day's own gift is said by the daily card instead. Announced politely, without taking focus.
  */
 export function BagNews(): React.JSX.Element | null {
   const { client, user } = useAuth();
-  const { colors } = useTheme();
-  const { t, locale } = useI18n();
-  const dir = useDirection();
-  const [news, setNews] = useState<{ arrivals: BagArrival[]; earnsZer: boolean; nudges: boolean } | null>(null);
+  const navigation = useNavigation<RootNavigation>();
+  const route = useCurrentRoute();
+  const quiet = useInvitesQuieted();
+  const [arrivals, setArrivals] = useState<BagArrival[] | null>(null);
   const lastLook = useRef(0);
   const can = canGiveGifts(user);
+  const onTab = TABS.some((tab) => tab.name === route.name);
 
   const look = useCallback(() => {
     if (!can || Date.now() - lastLook.current < LOOK_EVERY_MS) return;
     lastLook.current = Date.now();
     void giftBag(client).then((res) => {
-      if (res.ok && res.data.arrivals.length > 0) setNews({ arrivals: res.data.arrivals, earnsZer: res.data.earnsZer, nudges: res.data.nudges === true });
+      if (res.ok && res.data.arrivals.length > 0) setArrivals(res.data.arrivals);
     });
   }, [client, can]);
 
@@ -45,41 +74,156 @@ export function BagNews(): React.JSX.Element | null {
     return () => sub.remove();
   }, [look]);
 
-  if (!can || !news) return null;
-  const first = news.arrivals[0]!;
-  const meaning = giftMeaning(first.sku, locale);
-  const words =
-    news.arrivals.length === 1
-      ? t('bag.news.landed', { item: meaning ? `${first.name} (${meaning})` : first.name })
-      : t('bag.news.many', { count: formatNumber(news.arrivals.length, locale) });
-  const done = (): void => {
-    setNews(null);
+  const told = useCallback(() => {
+    setArrivals(null);
     void bagSeen(client);
-  };
+  }, [client]);
+
+  if (!can || !arrivals || !onTab || quiet) return null;
   return (
-    <View style={[styles.card, { flexDirection: dir.row, backgroundColor: colors.surface, borderColor: colors.separator }]} accessibilityLiveRegion="polite" testID="bag-news">
-      <ItemArt category="gift" path={first.assetUrl} width={44} />
-      <View style={styles.words}>
-        <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>{words}</Text>
-        {!news.earnsZer && plusPitchAllowed(news.nudges) ? <Text style={[styles.text, dir.text, { color: colors.textSecondary }]}>{t('gift.membersEarnZer')}</Text> : null}
+    <BagStrip
+      arrivals={arrivals}
+      onTold={told}
+      onGive={() => {
+        told();
+        // Back down to the tabs' own Messages, rather than a second set of tabs over them.
+        navigation.dispatch(StackActions.popTo('Tabs', { screen: 'Messages' }));
+      }}
+    />
+  );
+}
+
+function BagStrip({ arrivals, onTold, onGive }: { arrivals: BagArrival[]; onTold: () => void; onGive: () => void }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  const dir = useDirection();
+  const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
+  const reader = useScreenReader();
+  const footRoom = useFootRoomTaken();
+  const glass = useGlassShape('raised');
+  const [touching, setTouching] = useState(false);
+  const shown = useRef(new Animated.Value(0)).current;
+  const leaving = useRef(false);
+
+  const first = arrivals[0]!;
+  const many = arrivals.length > 1;
+  const meaning = many ? null : giftMeaning(first.sku, locale);
+  // The gift keeps its Kurdish name, set apart in the sentence around it, whatever the order of words.
+  const [before = '', after = ''] = t('bag.news.landed').split('{item}');
+  const title = many ? t('bag.news.many', { count: formatNumber(arrivals.length, locale) }) : `${before}${first.name}${after}`;
+  const hint = many ? t('bag.news.giveMany') : meaning ? t('bag.news.meaning', { meaning }) : t('bag.news.giveOne');
+
+  // Slides up gently, or only fades under Reduce Motion; a live region speaks on Android only, so VoiceOver is told once.
+  useEffect(() => {
+    const run = timing(shown, 1, duration.slow);
+    run.start();
+    if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.(`${title}. ${hint}`);
+    return () => run.stop();
+    // Once, as it arrives.
+  }, []);
+
+  const leave = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    timing(shown, 0, duration.base).start(() => onTold());
+  }, [shown, onTold]);
+
+  // A screen reader's user decides when it goes, since nobody can say where their focus is.
+  useEffect(() => {
+    if (reader || touching) return;
+    const id = setTimeout(leave, BAG_NEWS_SHOWN_MS);
+    return () => clearTimeout(id);
+  }, [reader, touching, leave]);
+
+  const bottom = tabBarLift(insets.bottom) + TAB_BAR_HEIGHT + footRoom + GAP;
+  const rise = reduce ? 0 : shown.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
+  const mirrored = dir.row === 'row-reverse';
+  return (
+    <Animated.View
+      style={[styles.wrap, { bottom, opacity: shown, transform: [{ translateY: rise }] }]}
+      pointerEvents="box-none"
+      testID="bag-news"
+    >
+      <View style={styles.column} pointerEvents="box-none">
+        <View
+          style={[styles.strip, ...glass, mirrored ? styles.stripMirrored : styles.stripEnd, { flexDirection: dir.row }]}
+          accessibilityLiveRegion="polite"
+          onTouchStart={() => setTouching(true)}
+          onTouchEnd={() => setTouching(false)}
+          onTouchCancel={() => setTouching(false)}
+        >
+          <GlassFill radius={radii.xl} lift="raised" />
+          <ItemArt category="gift" path={first.assetUrl} width={36} />
+          <View style={styles.words}>
+            <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>
+              {many ? (
+                title
+              ) : (
+                <>
+                  {before}
+                  <Text style={styles.name}>{first.name}</Text>
+                  {after}
+                </>
+              )}
+            </Text>
+            <Text style={[styles.text, dir.text, { color: colors.textSecondary }]}>{hint}</Text>
+          </View>
+          <ClayButton label={t('bag.news.give')} tone="primary" size="compact" onPress={onGive} style={mirrored ? styles.giveMirrored : styles.give} />
+        </View>
+        <Pressable
+          onPress={onTold}
+          accessibilityRole="button"
+          accessibilityLabel={t('bag.news.close')}
+          // A fingertip round the small disc, reaching up and out from the corner more than in over Give's.
+          hitSlop={{ top: 14, bottom: 2, left: mirrored ? 10 : 8, right: mirrored ? 8 : 10 }}
+          style={({ pressed }) => [
+            styles.close,
+            mirrored ? { left: TAB_BAR_SIDE - CLOSE_OUT } : { right: TAB_BAR_SIDE - CLOSE_OUT },
+            { backgroundColor: colors.barFill, shadowColor: colors.softShadow },
+            pressed && heldDim,
+          ]}
+        >
+          <Icon name="close" size={14} tone="secondary" />
+        </Pressable>
       </View>
-      <ClayButton label={t('bag.news.close')} variant="outline" onPress={done} />
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    position: 'absolute',
-    left: layout.gutter,
-    right: layout.gutter,
-    bottom: spacing.xxl,
+  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  // The strip at the page's gutter, with room above it for the close disc and its reach, all inside the touchable area.
+  column: { width: '100%', maxWidth: 440 + 2 * TAB_BAR_SIDE, paddingHorizontal: TAB_BAR_SIDE, paddingTop: CLOSE_ROOM },
+  // Where the words would be squeezed narrower than a few short words (a narrow phone, a long language), Give moves under them.
+  strip: {
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
     padding: spacing.sm,
-    borderRadius: radii.lg,
-    borderWidth: 1,
+    borderRadius: radii.xl,
   },
-  words: { flex: 1, gap: 2 },
+  // a little more room at the end, so Give stands clear of the close disc's corner
+  stripEnd: { paddingRight: 14 },
+  stripMirrored: { paddingLeft: 14 },
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: 128, minWidth: 0 },
+  // at the row's far end, even when it has moved under the words
+  give: { marginLeft: 'auto' },
+  giveMirrored: { marginRight: 'auto' },
   text: { fontSize: typography.sizes.text },
+  name: { fontWeight: typography.weights.semibold },
+  close: {
+    position: 'absolute',
+    top: CLOSE_ROOM - CLOSE_OUT,
+    width: CLOSE,
+    height: CLOSE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    shadowOpacity: 0.16,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    // Over the strip on Android, whose raised lift is 12 (floating.ts).
+    elevation: 14,
+  },
 });

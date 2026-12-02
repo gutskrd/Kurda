@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { GiftCard } from '@kurda/shared';
 import { renderApp, jsonResponse } from '../test/utils';
 import { GiftBubble } from './GiftBubble';
 import type { GiftActions } from './GiftMoment';
 import { GiftLimitSetting } from './GiftLimitSetting';
-import { BagNews } from './BagNews';
+import { BAG_NEWS_LEAVE_MS, BAG_NEWS_SHOWN_MS, BagNews } from './BagNews';
 import { isKnownAdult, plusOfferAllowed, plusPitchAllowed } from './nudges';
 import { PostGiftsRow } from '../feed/PostGifts';
 
@@ -174,31 +175,145 @@ describe('the gift spending limit in settings', () => {
   });
 });
 
-describe('the line when a gift lands in the bag', () => {
-  it('says what landed and where, and marks it told when closed', async () => {
+describe('the strip when a gift lands in the bag', () => {
+  const arrival = (id: string, sku: string, name: string) => ({ id, sku, name, assetUrl: null, source: 'streak', at: '2030-01-01T00:00:00Z' });
+  const qehwe = arrival('a1', 'gift-qehwe', 'Qehwe');
+
+  /** The bag holding `arrivals`, for a free adult the server would let be told about Hevalo+; returns the paths posted to. */
+  function stubBag(arrivals = [qehwe]): { posts: string[]; looks: () => number } {
     const posts: string[] = [];
+    let looks = 0;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
-        if (init?.method === 'POST') posts.push(url);
+        if (init?.method === 'POST') posts.push(new URL(url).pathname);
         if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'u1', email: 'a@b.c', username: 'baran', displayName: null, emailVerified: true, minor: false } });
         if (url.endsWith('/gifts/bag')) {
-          return jsonResponse(200, {
-            items: [{ sku: 'gift-qehwe', name: 'Qehwe', assetUrl: null, count: 1 }],
-            arrivals: [{ id: 'a1', sku: 'gift-qehwe', name: 'Qehwe', assetUrl: null, source: 'streak', at: '2030-01-01T00:00:00Z' }],
-            earnsZer: false,
-          });
+          looks += 1;
+          return jsonResponse(200, { items: [], arrivals, earnsZer: false, nudges: true });
         }
         return jsonResponse(200, {});
       }),
     );
     localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
-    renderApp(<BagNews />);
-    expect(await screen.findByText('Qehwe (Kurdish coffee) is in your gift bag, ready to give.')).toBeInTheDocument();
-    // Hevalo+ is not on sale yet, so nothing is said about it
-    expect(screen.queryByText('Members also earn Zêr here.')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(posts.some((u) => u.endsWith('/gifts/bag/seen'))).toBe(true);
+    return { posts, looks: () => looks };
+  }
+
+  /** Where the router is, and a way to move it, as the app's own links would. */
+  function Where(): React.JSX.Element {
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
+    return (
+      <>
+        <span data-testid="where">{pathname}</span>
+        <button type="button" onClick={() => navigate('/app/learn')}>
+          Back to Learn
+        </button>
+      </>
+    );
+  }
+
+  const seen = (posts: string[]): boolean => posts.includes('/gifts/bag/seen');
+
+  it('names the gift in Kurdish, says what it is, and says nothing about Hevalo+', async () => {
+    stubBag();
+    renderApp(<BagNews />, ['/app/learn']);
+    const strip = await screen.findByRole('status');
+    expect(strip).toHaveClass('bag-news');
+    expect(within(strip).getByText('Qehwe', { selector: 'b' })).toHaveAttribute('lang', 'ku');
+    expect(strip.querySelector('.bag-news-title')).toHaveTextContent(/^Qehwe is in your gift bag$/);
+    expect(within(strip).getByText('Kurdish coffee · for a friend')).toBeInTheDocument();
+    // a gift is not the moment to sell anything, whoever the server would let be told
+    expect(within(strip).queryByText(/Zêr|Hevalo\+|Members/)).toBeNull();
+    expect(within(strip).getByRole('button', { name: 'Give' })).toBeInTheDocument();
+  });
+
+  it('counts several gifts and asks to give them to friends', async () => {
+    stubBag([qehwe, arrival('a2', 'gift-cay', 'Çay'), arrival('a3', 'gift-sev', 'Sêv')]);
+    renderApp(<BagNews />, ['/app/learn']);
+    const strip = await screen.findByRole('status');
+    expect(within(strip).getByText('3 gifts are in your gift bag')).toBeInTheDocument();
+    expect(within(strip).getByText('Give them to friends')).toBeInTheDocument();
+  });
+
+  it('opens Messages to choose a friend when Give is pressed, and marks the gifts told', async () => {
+    const { posts } = stubBag();
+    renderApp(
+      <>
+        <BagNews />
+        <Where />
+      </>,
+      ['/app/learn'],
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Give' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/app/messages');
+    await waitFor(() => expect(seen(posts)).toBe(true));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('closes with its small ×, and marks the gifts told', async () => {
+    const { posts } = stubBag();
+    renderApp(<BagNews />, ['/app/learn']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Close the note about your gift bag' }));
+    expect(screen.queryByRole('status')).toBeNull();
+    await waitFor(() => expect(seen(posts)).toBe(true));
+  });
+
+  it('goes by itself after a few seconds, but stays while the pointer or keyboard is on it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { posts } = stubBag();
+      renderApp(<BagNews />, ['/app/learn']);
+      const strip = await screen.findByRole('status');
+      const pass = async (ms: number): Promise<void> => {
+        await act(async () => {
+          vi.advanceTimersByTime(ms);
+        });
+      };
+
+      fireEvent.pointerOver(strip);
+      await pass(BAG_NEWS_SHOWN_MS * 2);
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      fireEvent.pointerOut(strip);
+
+      act(() => within(strip).getByRole('button', { name: 'Give' }).focus());
+      await pass(BAG_NEWS_SHOWN_MS * 2);
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(seen(posts)).toBe(false);
+      act(() => within(strip).getByRole('button', { name: 'Give' }).blur());
+
+      // on its own it slips away, then is gone
+      await pass(BAG_NEWS_SHOWN_MS);
+      expect(screen.getByRole('status')).toHaveClass('is-leaving');
+      await pass(BAG_NEWS_LEAVE_MS);
+      expect(screen.queryByRole('status')).toBeNull();
+      await waitFor(() => expect(seen(posts)).toBe(true));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits out a lesson, and shows once back on Learn', async () => {
+    const { posts, looks } = stubBag();
+    renderApp(
+      <>
+        <BagNews />
+        <Where />
+      </>,
+      ['/app/learn/lesson/l1'],
+    );
+    await waitFor(() => expect(looks()).toBe(1));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(seen(posts)).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Back to Learn' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Qehwe is in your gift bag');
+  });
+
+  it('waits out a game too, which has the screen to itself', async () => {
+    const { looks } = stubBag();
+    renderApp(<BagNews />, ['/app/games/peyvok']);
+    await waitFor(() => expect(looks()).toBe(1));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
 
