@@ -78,6 +78,8 @@ export const REACH_CONTROLS = [
   '.soon-which-btn',
   // The gift sheet's fewer and more, 44px each at the ends of the quantity pill (styles/social.css).
   '.gift-qty-step',
+  // A picture's chips in the composer: try again, and its details' move, alt text and remove (composer/composer.css).
+  '.cmp-chip',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -103,6 +105,9 @@ export const HAND_TUNED = [
   '.story-gloss',
   // The gift wall's most generous givers, 44px faces overlapping by 10px, each its own link (profile/gift-wall.css).
   '.gwall-face',
+  // A slideshow tile's move buttons, shown on hover and focus at its two sides; a finger drags the tile instead.
+  '.cmp-move-earlier',
+  '.cmp-move-later',
 ] as const;
 
 /** Reviewed, and at least 48px each way already. */
