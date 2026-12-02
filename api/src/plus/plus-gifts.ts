@@ -317,7 +317,9 @@ export async function plusGiftTime(db: Executor, userId: string, publicUrl: Publ
 
 /**
  * What the gift sheet says about Hevalo+ for one send: the Hevalo+ gifts in the sender's bag, and why none can go now.
- * Read without locks; the send decides again under them. Null when the bag holds none.
+ * Read without locks; the send decides again under them. Null when the bag holds none, unless the sender may be told
+ * where Hevalo+ gifts are bought (`buyable`: a known adult while Hevalo+ is on sale), who is given the offer with an
+ * empty bag, so the sheet knows whether one bought could go to this friend.
  */
 export async function plusGiftOffer(
   db: Executor,
@@ -326,9 +328,10 @@ export async function plusGiftOffer(
   onPost: boolean,
   bag: readonly BagEntry[],
   now: Date = new Date(),
+  buyable = false,
 ): Promise<{ bag: BagEntry[]; hold: PlusGiftHold | null; fits: PlusGiftId[]; leftToday: number } | null> {
   const held = bag.filter((b) => plusGiftForSku(b.sku));
-  if (held.length === 0) return null;
+  if (held.length === 0 && !buyable) return null;
   const today = await db.query<{ n: number }>(
     `SELECT count(*)::int AS n FROM gifts WHERE from_user_id = $1 AND sku = ANY($2::text[]) AND created_at >= ${UTC_DAY_START}`,
     [fromId, PLUS_SKUS],

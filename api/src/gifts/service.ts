@@ -8,6 +8,7 @@ import {
   MAX_GIFT_QUANTITY,
   MAX_GIFT_RECIPIENTS,
   PLUS_GIFT_CATEGORY,
+  PLUS_ON_SALE,
   giftForAdultsOnly,
   giftTierFor,
   giftsPerFriendCap,
@@ -920,8 +921,11 @@ export class GiftService {
     const bounds = await sendBounds(this.pool, fromId, hold ? [] : ids, now);
     const dayLeft = hold ? [] : await giftsLeftToday(this.pool, lowerId(fromId), ids);
     const bag = await bagEntries(this.pool, fromId, this.publicUrl);
-    // Hevalo+ in the bag is not on the shelf, so it is offered on its own line with what would stop it now
-    const plus = await plusGiftOffer(this.pool, lowerId(fromId), ids, onPost, bag, now);
+    // only a known adult, never a guest or anyone of unknown age, is ever shown a suggestion to buy
+    const nudges = await isKnownAdultAccount(this.pool, fromId);
+    // Hevalo+ in the bag is not on the shelf, so it is offered on its own line with what would stop it now; a known adult
+    // with none is told whether one bought in the app could go here
+    const plus = await plusGiftOffer(this.pool, lowerId(fromId), ids, onPost, bag, now, nudges && PLUS_ON_SALE);
 
     return {
       items: items.map((i) => ({
@@ -941,8 +945,7 @@ export class GiftService {
       hold,
       limits: { maxPrice: bounds.maxPrice, left: bounds.left, confirmFrom: bounds.confirmFrom },
       dayLeft,
-      // only a known adult, never a guest or anyone of unknown age, is ever shown a suggestion to buy
-      nudges: await isKnownAdultAccount(this.pool, fromId),
+      nudges,
       ...(plus ? { plus } : {}),
     };
   }
