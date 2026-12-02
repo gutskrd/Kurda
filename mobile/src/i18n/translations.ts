@@ -2524,7 +2524,6 @@ export type TranslationKey =
   | 'gift.fromMember'
   | 'gift.someone'
   | 'gift.post.titleFor'
-  | 'gift.post.sent'
   | 'gift.post.gone'
   | 'gift.hold.newFriend'
   | 'gift.hold.friendsOnly'
@@ -4312,6 +4311,30 @@ export type TranslationKey =
   | 'giverSeal.meaning.4'
   | 'giverSeal.meaning.5'
   | 'giverSeal.meaning.6'
+  | 'gift.onItsWay'
+  | 'gift.plus.buyFor'
+  | 'gift.plus.foot.month'
+  | 'gift.plus.foot.year'
+  | 'gift.plus.hold.notAllowed'
+  | 'gift.plus.hold.full'
+  | 'gift.plus.hold.dayLimit'
+  | 'gift.plus.hold.onePerson'
+  | 'gift.plus.hold.tooLong'
+  | 'gift.plus.hold.fromBag'
+  | 'gift.plus.state.running'
+  | 'gift.plus.state.runningUntil'
+  | 'gift.plus.state.waiting'
+  | 'gift.plus.state.banked'
+  | 'gift.banner.plus.month'
+  | 'gift.banner.plus.year'
+  | 'plus.gifted.title'
+  | 'plus.gifted.month'
+  | 'plus.gifted.year'
+  | 'plus.gifted.monthMember'
+  | 'plus.gifted.yearMember'
+  | 'plus.gifted.running'
+  | 'plus.gifted.waiting'
+  | 'plus.gifted.banked'
   | 'plus.promise'
   | 'plus.perk.box'
   | 'plus.perk.earn'
@@ -6441,7 +6464,6 @@ const en: Catalog = {
   'gift.fromMember': 'Gift from a Hevalo member',
   'gift.someone': 'a Hevalo member',
   'gift.post.titleFor': 'A gift on {name}’s post',
-  'gift.post.sent': 'Your gift is on {name}’s post',
   'gift.post.gone': 'This post can’t take gifts any more.',
   'gift.hold.newFriend': 'You can give {name} a gift once you’ve been friends for a day.',
   'gift.hold.friendsOnly': 'Gifts on this post come from {name}’s friends.',
@@ -8737,6 +8759,30 @@ const en: Catalog = {
   'giverSeal.meaning.4': 'The samovar: tea for the whole house',
   'giverSeal.meaning.5': 'A lantern lit for a guest still on the road',
   'giverSeal.meaning.6': '“On my eyes”: you are most welcome',
+  'gift.onItsWay': 'On its way to {name}',
+  'gift.plus.buyFor': 'Buy for {price}',
+  'gift.plus.foot.month': 'A month of Hevalo+. It starts now, or when their own plan stops.',
+  'gift.plus.foot.year': 'A year of Hevalo+. It starts now, or when their own plan stops.',
+  'gift.plus.hold.notAllowed': 'Hevalo+ can’t be given to {name}.',
+  'gift.plus.hold.full': '{name} already has as much Hevalo+ waiting as can be given.',
+  'gift.plus.hold.dayLimit': 'That’s all the Hevalo+ that can be given today. More can go tomorrow.',
+  'gift.plus.hold.onePerson': 'Hevalo+ goes to one friend at a time, in a chat.',
+  'gift.plus.hold.tooLong': 'This is more Hevalo+ than {name} can be given right now.',
+  'gift.plus.hold.fromBag': 'Hevalo+ is given from your gift bag.',
+  'gift.plus.state.running': 'It has started.',
+  'gift.plus.state.runningUntil': 'It’s yours now, until {date}.',
+  'gift.plus.state.waiting': 'It starts when your current Hevalo+ ends.',
+  'gift.plus.state.banked': 'It starts when your own plan stops.',
+  'gift.banner.plus.month': '{name} gave you a month of Hevalo+',
+  'gift.banner.plus.year': '{name} gave you a year of Hevalo+',
+  'plus.gifted.title': 'Gifted to you',
+  'plus.gifted.month': '1 month from {name}',
+  'plus.gifted.year': '1 year from {name}',
+  'plus.gifted.monthMember': '1 month from a Hevalo member',
+  'plus.gifted.yearMember': '1 year from a Hevalo member',
+  'plus.gifted.running': 'Running until {date}',
+  'plus.gifted.waiting': 'Starts on {date}',
+  'plus.gifted.banked': 'Starts when your subscription stops',
 };
 
 const ku: Catalog = {
@@ -10795,7 +10841,6 @@ const ku: Catalog = {
   'gift.fromMember': 'Diyarî ji endamekî Hevalo',
   'gift.someone': 'endamekî Hevalo',
   'gift.post.titleFor': 'Diyariyek li ser şandiya {name}',
-  'gift.post.sent': 'Diyariya te li ser şandiya {name} ye',
   'gift.post.gone': 'Êdî nabe ku diyarî li ser vê şandiyê bên dayîn.',
   'gift.hold.newFriend': 'Gava hûn rojekê heval bûn, tu dikarî diyariyekê bidî {name}.',
   'gift.hold.friendsOnly': 'Diyariyên li ser vê şandiyê ji hevalên {name} tên.',
@@ -13097,6 +13142,30 @@ const ku: Catalog = {
   'giverSeal.meaning.4': 'Semawer: çay ji bo hemû malê',
   'giverSeal.meaning.5': 'Çirayek ji bo mêvanê ku hê li rê ye vêxistî',
   'giverSeal.meaning.6': 'Her dem bi xêr hatî',
+  'gift.onItsWay': 'Ber bi {name} ve diçe',
+  'gift.plus.buyFor': 'Bi {price} bikire',
+  'gift.plus.foot.month': 'Hevalo+ ji bo mehekê. Niha dest pê dike, an jî gava plana wan a xwe raweste.',
+  'gift.plus.foot.year': 'Hevalo+ ji bo salekê. Niha dest pê dike, an jî gava plana wan a xwe raweste.',
+  'gift.plus.hold.notAllowed': 'Hevalo+ wekî diyarî ji {name} re nayê dayîn.',
+  'gift.plus.hold.full': 'Ji bo {name} jixwe herî zêde Hevalo+ ya ku dikare bê dayîn li bendê ye.',
+  'gift.plus.hold.dayLimit': 'Ji bo îro, hemû Hevalo+ ya ku dikare bê dayîn hat dayîn. Sibê dîsa dibe.',
+  'gift.plus.hold.onePerson': 'Hevalo+ her carê ji hevalekî re tê dayîn, di axaftinekê de.',
+  'gift.plus.hold.tooLong': 'Ev ji Hevalo+ ya ku niha dikare ji {name} re bê dayîn zêdetir e.',
+  'gift.plus.hold.fromBag': 'Hevalo+ ji tûrê diyariyan tê dayîn.',
+  'gift.plus.state.running': 'Dest pê kir.',
+  'gift.plus.state.runningUntil': 'Êdî yê te ye, heta {date}.',
+  'gift.plus.state.waiting': 'Gava Hevalo+ ya te ya niha biqede, dest pê dike.',
+  'gift.plus.state.banked': 'Gava plana te ya xwe raweste, dest pê dike.',
+  'gift.banner.plus.month': '{name} Hevalo+ ji bo mehekê da te',
+  'gift.banner.plus.year': '{name} Hevalo+ ji bo salekê da te',
+  'plus.gifted.title': 'Wekî diyarî ji te re',
+  'plus.gifted.month': '1 meh ji {name}',
+  'plus.gifted.year': '1 sal ji {name}',
+  'plus.gifted.monthMember': '1 meh ji endamekî Hevalo',
+  'plus.gifted.yearMember': '1 sal ji endamekî Hevalo',
+  'plus.gifted.running': 'Heta {date} didome',
+  'plus.gifted.waiting': 'Di {date} de dest pê dike',
+  'plus.gifted.banked': 'Gava endametiya te raweste, dest pê dike',
 };
 
 const de: Catalog = {
@@ -15156,7 +15225,6 @@ const de: Catalog = {
   'gift.fromMember': 'Geschenk von einem Hevalo-Mitglied',
   'gift.someone': 'ein Hevalo-Mitglied',
   'gift.post.titleFor': 'Ein Geschenk für den Beitrag von {name}',
-  'gift.post.sent': 'Dein Geschenk ist beim Beitrag von {name}',
   'gift.post.gone': 'Zu diesem Beitrag kann man nichts mehr schenken.',
   'gift.hold.newFriend': 'Sobald ihr einen Tag befreundet seid, kannst du {name} etwas schenken.',
   'gift.hold.friendsOnly': 'Zu diesem Beitrag können nur Freunde von {name} etwas schenken.',
@@ -17463,6 +17531,30 @@ const de: Catalog = {
   'giverSeal.meaning.4': 'Der Samowar: Tee für das ganze Haus',
   'giverSeal.meaning.5': 'Eine Laterne, die für einen Gast unterwegs brennt',
   'giverSeal.meaning.6': '„Auf meinen Augen“: Du bist herzlich willkommen',
+  'gift.onItsWay': 'Unterwegs zu {name}',
+  'gift.plus.buyFor': 'Für {price} kaufen',
+  'gift.plus.foot.month': 'Ein Monat Hevalo+. Er beginnt sofort – oder wenn das eigene Abo endet.',
+  'gift.plus.foot.year': 'Ein Jahr Hevalo+. Es beginnt sofort – oder wenn das eigene Abo endet.',
+  'gift.plus.hold.notAllowed': 'Hevalo+ kann {name} nicht geschenkt werden.',
+  'gift.plus.hold.full': 'Für {name} wartet schon so viel Hevalo+, wie man verschenken kann.',
+  'gift.plus.hold.dayLimit': 'Für heute ist alles Hevalo+ verschenkt, was geht. Morgen geht wieder mehr.',
+  'gift.plus.hold.onePerson': 'Hevalo+ geht immer an eine Person, in einem Chat.',
+  'gift.plus.hold.tooLong': 'Das ist mehr Hevalo+, als {name} gerade geschenkt werden kann.',
+  'gift.plus.hold.fromBag': 'Hevalo+ wird aus deinem Geschenkbeutel verschenkt.',
+  'gift.plus.state.running': 'Es hat schon begonnen.',
+  'gift.plus.state.runningUntil': 'Es gehört jetzt dir, bis {date}.',
+  'gift.plus.state.waiting': 'Es beginnt, wenn dein jetziges Hevalo+ endet.',
+  'gift.plus.state.banked': 'Es beginnt, wenn dein eigenes Abo endet.',
+  'gift.banner.plus.month': '{name} hat dir einen Monat Hevalo+ geschenkt',
+  'gift.banner.plus.year': '{name} hat dir ein Jahr Hevalo+ geschenkt',
+  'plus.gifted.title': 'Dir geschenkt',
+  'plus.gifted.month': '1 Monat von {name}',
+  'plus.gifted.year': '1 Jahr von {name}',
+  'plus.gifted.monthMember': '1 Monat von einem Hevalo-Mitglied',
+  'plus.gifted.yearMember': '1 Jahr von einem Hevalo-Mitglied',
+  'plus.gifted.running': 'Läuft bis {date}',
+  'plus.gifted.waiting': 'Beginnt am {date}',
+  'plus.gifted.banked': 'Beginnt, wenn dein Abo endet',
 };
 
 const es: Catalog = {
@@ -19520,7 +19612,6 @@ const es: Catalog = {
   'gift.fromMember': 'Regalo de un miembro de Hevalo',
   'gift.someone': 'un miembro de Hevalo',
   'gift.post.titleFor': 'Un regalo para la publicación de {name}',
-  'gift.post.sent': 'Tu regalo está en la publicación de {name}',
   'gift.post.gone': 'Ya no se pueden hacer regalos a esta publicación.',
   'gift.hold.newFriend': 'Podrás hacerle un regalo a {name} cuando la amistad cumpla un día.',
   'gift.hold.friendsOnly': 'Los regalos en esta publicación vienen de los amigos de {name}.',
@@ -21822,6 +21913,30 @@ const es: Catalog = {
   'giverSeal.meaning.4': 'El samovar: té para toda la casa',
   'giverSeal.meaning.5': 'Un farol encendido para un invitado que aún está en camino',
   'giverSeal.meaning.6': '«Sobre mis ojos»: esta es tu casa',
+  'gift.onItsWay': 'De camino a {name}',
+  'gift.plus.buyFor': 'Comprar por {price}',
+  'gift.plus.foot.month': 'Un mes de Hevalo+. Empieza ahora o cuando termine su propio plan.',
+  'gift.plus.foot.year': 'Un año de Hevalo+. Empieza ahora o cuando termine su propio plan.',
+  'gift.plus.hold.notAllowed': 'No se puede regalar Hevalo+ a {name}.',
+  'gift.plus.hold.full': '{name} ya tiene en espera todo el Hevalo+ que se puede regalar.',
+  'gift.plus.hold.dayLimit': 'Por hoy ya no se puede regalar más Hevalo+. Mañana podrás regalar más.',
+  'gift.plus.hold.onePerson': 'Hevalo+ se regala a una persona cada vez, en un chat.',
+  'gift.plus.hold.tooLong': 'Es más Hevalo+ del que se le puede regalar a {name} ahora.',
+  'gift.plus.hold.fromBag': 'Hevalo+ se regala desde tu bolsa de regalos.',
+  'gift.plus.state.running': 'Ya ha empezado.',
+  'gift.plus.state.runningUntil': 'Ya es tuyo, hasta el {date}.',
+  'gift.plus.state.waiting': 'Empieza cuando termine tu Hevalo+ actual.',
+  'gift.plus.state.banked': 'Empieza cuando termine tu propio plan.',
+  'gift.banner.plus.month': '{name} te ha regalado un mes de Hevalo+',
+  'gift.banner.plus.year': '{name} te ha regalado un año de Hevalo+',
+  'plus.gifted.title': 'Te lo regalaron',
+  'plus.gifted.month': '1 mes de {name}',
+  'plus.gifted.year': '1 año de {name}',
+  'plus.gifted.monthMember': '1 mes de un miembro de Hevalo',
+  'plus.gifted.yearMember': '1 año de un miembro de Hevalo',
+  'plus.gifted.running': 'Activo hasta el {date}',
+  'plus.gifted.waiting': 'Empieza el {date}',
+  'plus.gifted.banked': 'Empieza cuando termine tu suscripción',
 };
 
 const tr: Catalog = {
@@ -23876,7 +23991,6 @@ const tr: Catalog = {
   'gift.fromMember': 'Bir Hevalo üyesinden hediye',
   'gift.someone': 'bir Hevalo üyesi',
   'gift.post.titleFor': '{name} adlı kişinin gönderisine hediye',
-  'gift.post.sent': 'Hediyen {name} adlı kişinin gönderisinde',
   'gift.post.gone': 'Bu gönderiye artık hediye verilemiyor.',
   'gift.hold.newFriend': 'Bir gündür arkadaş olduğunuzda {name} adlı kişiye hediye verebilirsin.',
   'gift.hold.friendsOnly': 'Bu gönderiye hediyeler {name} adlı kişinin arkadaşlarından gelir.',
@@ -26179,6 +26293,30 @@ const tr: Catalog = {
   'giverSeal.meaning.4': 'Semaver: bütün ev için çay',
   'giverSeal.meaning.5': 'Yoldaki misafir için yakılmış bir fener',
   'giverSeal.meaning.6': '“Başım gözüm üstüne”: hoş geldin',
+  'gift.onItsWay': '{name} için yolda',
+  'gift.plus.buyFor': '{price} karşılığında satın al',
+  'gift.plus.foot.month': 'Bir aylık Hevalo+. Hemen başlar ya da kendi planı sona erdiğinde.',
+  'gift.plus.foot.year': 'Bir yıllık Hevalo+. Hemen başlar ya da kendi planı sona erdiğinde.',
+  'gift.plus.hold.notAllowed': 'Hevalo+, {name} kişisine hediye edilemiyor.',
+  'gift.plus.hold.full': '{name} için bekleyen Hevalo+ zaten verilebilecek en uzun süreye ulaştı.',
+  'gift.plus.hold.dayLimit': 'Bugün verilebilecek tüm Hevalo+ verildi. Yarın yine verebilirsin.',
+  'gift.plus.hold.onePerson': 'Hevalo+ her seferinde tek bir arkadaşa, bir sohbette verilir.',
+  'gift.plus.hold.tooLong': 'Bu, {name} kişisine şu an verilebilecekten daha fazla Hevalo+.',
+  'gift.plus.hold.fromBag': 'Hevalo+ hediye çantandan verilir.',
+  'gift.plus.state.running': 'Başladı bile.',
+  'gift.plus.state.runningUntil': '{date} tarihine kadar artık senin.',
+  'gift.plus.state.waiting': 'Şu anki Hevalo+ süren bittiğinde başlar.',
+  'gift.plus.state.banked': 'Kendi planın sona erdiğinde başlar.',
+  'gift.banner.plus.month': '{name} sana bir aylık Hevalo+ hediye etti',
+  'gift.banner.plus.year': '{name} sana bir yıllık Hevalo+ hediye etti',
+  'plus.gifted.title': 'Sana hediye edilen',
+  'plus.gifted.month': '{name} kişisinden 1 ay',
+  'plus.gifted.year': '{name} kişisinden 1 yıl',
+  'plus.gifted.monthMember': 'Bir Hevalo üyesinden 1 ay',
+  'plus.gifted.yearMember': 'Bir Hevalo üyesinden 1 yıl',
+  'plus.gifted.running': '{date} tarihine kadar sürüyor',
+  'plus.gifted.waiting': '{date} tarihinde başlar',
+  'plus.gifted.banked': 'Aboneliğin sona erdiğinde başlar',
 };
 
 const ar: Catalog = {
@@ -28232,7 +28370,6 @@ const ar: Catalog = {
   'gift.fromMember': 'هدية من أحد أعضاء Hevalo',
   'gift.someone': 'أحد أعضاء Hevalo',
   'gift.post.titleFor': 'هدية على منشور {name}',
-  'gift.post.sent': 'هديتك على منشور {name}',
   'gift.post.gone': 'لم يعد بالإمكان تقديم هدايا لهذا المنشور.',
   'gift.hold.newFriend': 'يمكنك إهداء {name} بعد أن يمرّ يوم على صداقتكما.',
   'gift.hold.friendsOnly': 'الهدايا على هذا المنشور تأتي من أصدقاء {name}.',
@@ -30530,6 +30667,30 @@ const ar: Catalog = {
   'giverSeal.meaning.4': 'السماور: شاي لأهل البيت كلهم',
   'giverSeal.meaning.5': 'فانوس مُضاء لضيف ما زال في الطريق',
   'giverSeal.meaning.6': '«على عيني»: أهلًا وسهلًا بك',
+  'gift.onItsWay': 'في الطريق إلى {name}',
+  'gift.plus.buyFor': 'اشترِ مقابل {price}',
+  'gift.plus.foot.month': 'شهر من Hevalo+. يبدأ الآن، أو حين يتوقف اشتراكه الخاص.',
+  'gift.plus.foot.year': 'سنة من Hevalo+. تبدأ الآن، أو حين يتوقف اشتراكه الخاص.',
+  'gift.plus.hold.notAllowed': 'لا يمكن إهداء Hevalo+ إلى {name}.',
+  'gift.plus.hold.full': 'لدى {name} بالفعل أقصى ما يمكن إهداؤه من Hevalo+ بانتظاره.',
+  'gift.plus.hold.dayLimit': 'هذا كل ما يمكن إهداؤه من Hevalo+ اليوم. يمكنك إهداء المزيد غدًا.',
+  'gift.plus.hold.onePerson': 'يُهدى Hevalo+ إلى صديق واحد في كل مرة، داخل محادثة.',
+  'gift.plus.hold.tooLong': 'هذا أكثر مما يمكن إهداؤه إلى {name} من Hevalo+ الآن.',
+  'gift.plus.hold.fromBag': 'يُهدى Hevalo+ من حقيبة هداياك.',
+  'gift.plus.state.running': 'لقد بدأ.',
+  'gift.plus.state.runningUntil': 'أصبح لك الآن، حتى {date}.',
+  'gift.plus.state.waiting': 'يبدأ عند انتهاء Hevalo+ الحالي لديك.',
+  'gift.plus.state.banked': 'يبدأ عندما يتوقف اشتراكك الخاص.',
+  'gift.banner.plus.month': 'أهداك {name} شهرًا من Hevalo+',
+  'gift.banner.plus.year': 'أهداك {name} سنة من Hevalo+',
+  'plus.gifted.title': 'أُهدي إليك',
+  'plus.gifted.month': 'شهر واحد من {name}',
+  'plus.gifted.year': 'سنة واحدة من {name}',
+  'plus.gifted.monthMember': 'شهر واحد من أحد أعضاء Hevalo',
+  'plus.gifted.yearMember': 'سنة واحدة من أحد أعضاء Hevalo',
+  'plus.gifted.running': 'ساري حتى {date}',
+  'plus.gifted.waiting': 'يبدأ في {date}',
+  'plus.gifted.banked': 'يبدأ عندما يتوقف اشتراكك',
 };
 
 const fr: Catalog = {
@@ -32585,7 +32746,6 @@ const fr: Catalog = {
   'gift.fromMember': 'Cadeau d’un membre de Hevalo',
   'gift.someone': 'un membre de Hevalo',
   'gift.post.titleFor': 'Un cadeau sur la publication de {name}',
-  'gift.post.sent': 'Ton cadeau est sur la publication de {name}',
   'gift.post.gone': 'On ne peut plus offrir de cadeau à cette publication.',
   'gift.hold.newFriend': 'Tu pourras offrir un cadeau à {name} une fois amis depuis un jour.',
   'gift.hold.friendsOnly': 'Les cadeaux sur cette publication viennent des amis de {name}.',
@@ -34888,6 +35048,30 @@ const fr: Catalog = {
   'giverSeal.meaning.4': 'Le samovar : du thé pour toute la maison',
   'giverSeal.meaning.5': 'Une lanterne allumée pour un invité encore en route',
   'giverSeal.meaning.6': '« Sur mes yeux » : bienvenue chez nous',
+  'gift.onItsWay': 'En route vers {name}',
+  'gift.plus.buyFor': 'Acheter pour {price}',
+  'gift.plus.foot.month': 'Un mois de Hevalo+. Il commence maintenant, ou quand son propre abonnement s’arrête.',
+  'gift.plus.foot.year': 'Un an de Hevalo+. Il commence maintenant, ou quand son propre abonnement s’arrête.',
+  'gift.plus.hold.notAllowed': 'Hevalo+ ne peut pas être offert à {name}.',
+  'gift.plus.hold.full': '{name} a déjà autant de Hevalo+ en attente qu’on peut en offrir.',
+  'gift.plus.hold.dayLimit': 'C’est tout le Hevalo+ qu’on peut offrir aujourd’hui. Tu pourras en offrir d’autres demain.',
+  'gift.plus.hold.onePerson': 'Hevalo+ s’offre à un ami à la fois, dans une discussion.',
+  'gift.plus.hold.tooLong': 'C’est plus de Hevalo+ qu’on ne peut en offrir à {name} pour l’instant.',
+  'gift.plus.hold.fromBag': 'Hevalo+ s’offre depuis ton sac à cadeaux.',
+  'gift.plus.state.running': 'C’est déjà commencé.',
+  'gift.plus.state.runningUntil': 'Il est à toi dès maintenant, jusqu’au {date}.',
+  'gift.plus.state.waiting': 'Il commence quand ton Hevalo+ actuel se termine.',
+  'gift.plus.state.banked': 'Il commence quand ton propre abonnement s’arrête.',
+  'gift.banner.plus.month': '{name} t’a offert un mois de Hevalo+',
+  'gift.banner.plus.year': '{name} t’a offert un an de Hevalo+',
+  'plus.gifted.title': 'Offert à toi',
+  'plus.gifted.month': '1 mois de la part de {name}',
+  'plus.gifted.year': '1 an de la part de {name}',
+  'plus.gifted.monthMember': '1 mois de la part d’un membre de Hevalo',
+  'plus.gifted.yearMember': '1 an de la part d’un membre de Hevalo',
+  'plus.gifted.running': 'En cours jusqu’au {date}',
+  'plus.gifted.waiting': 'Commence le {date}',
+  'plus.gifted.banked': 'Commence quand ton abonnement s’arrête',
 };
 
 const nl: Catalog = {
@@ -36942,7 +37126,6 @@ const nl: Catalog = {
   'gift.fromMember': 'Cadeau van een Hevalo-lid',
   'gift.someone': 'een Hevalo-lid',
   'gift.post.titleFor': 'Een cadeau op het bericht van {name}',
-  'gift.post.sent': 'Je cadeau staat op het bericht van {name}',
   'gift.post.gone': 'Op dit bericht kun je geen cadeaus meer geven.',
   'gift.hold.newFriend': 'Je kunt {name} een cadeau geven zodra jullie een dag vrienden zijn.',
   'gift.hold.friendsOnly': 'Cadeaus op dit bericht komen van de vrienden van {name}.',
@@ -39247,6 +39430,30 @@ const nl: Catalog = {
   'giverSeal.meaning.4': 'De samovar: thee voor het hele huis',
   'giverSeal.meaning.5': 'Een lantaarn die brandt voor een gast die nog onderweg is',
   'giverSeal.meaning.6': '‘Op mijn ogen’: je bent van harte welkom',
+  'gift.onItsWay': 'Onderweg naar {name}',
+  'gift.plus.buyFor': 'Kopen voor {price}',
+  'gift.plus.foot.month': 'Een maand Hevalo+. Gaat nu in, of zodra het eigen abonnement stopt.',
+  'gift.plus.foot.year': 'Een jaar Hevalo+. Gaat nu in, of zodra het eigen abonnement stopt.',
+  'gift.plus.hold.notAllowed': 'Hevalo+ kan niet aan {name} worden gegeven.',
+  'gift.plus.hold.full': 'Voor {name} staat al zoveel Hevalo+ klaar als er gegeven kan worden.',
+  'gift.plus.hold.dayLimit': 'Meer Hevalo+ kan vandaag niet worden gegeven. Morgen kan het weer.',
+  'gift.plus.hold.onePerson': 'Hevalo+ geef je aan één vriend tegelijk, in een chat.',
+  'gift.plus.hold.tooLong': 'Dat is meer Hevalo+ dan {name} nu kan krijgen.',
+  'gift.plus.hold.fromBag': 'Hevalo+ geef je vanuit je cadeautas.',
+  'gift.plus.state.running': 'Het is al begonnen.',
+  'gift.plus.state.runningUntil': 'Het is nu van jou, tot {date}.',
+  'gift.plus.state.waiting': 'Het begint zodra je huidige Hevalo+ afloopt.',
+  'gift.plus.state.banked': 'Het begint zodra je eigen abonnement stopt.',
+  'gift.banner.plus.month': '{name} heeft je een maand Hevalo+ gegeven',
+  'gift.banner.plus.year': '{name} heeft je een jaar Hevalo+ gegeven',
+  'plus.gifted.title': 'Cadeau gekregen',
+  'plus.gifted.month': '1 maand van {name}',
+  'plus.gifted.year': '1 jaar van {name}',
+  'plus.gifted.monthMember': '1 maand van een Hevalo-lid',
+  'plus.gifted.yearMember': '1 jaar van een Hevalo-lid',
+  'plus.gifted.running': 'Loopt tot {date}',
+  'plus.gifted.waiting': 'Begint op {date}',
+  'plus.gifted.banked': 'Begint zodra je abonnement stopt',
 };
 
 // Soranî (Central Kurdish) — Arabic script, right-to-left.
@@ -41305,7 +41512,6 @@ const ckb: Catalog = {
   'gift.fromMember': 'دیاری لە ئەندامێکی Hevaloوە',
   'gift.someone': 'ئەندامێکی Hevalo',
   'gift.post.titleFor': 'دیارییەک بۆ پۆستەکەی {name}',
-  'gift.post.sent': 'دیارییەکەت لەسەر پۆستەکەی {name}ە',
   'gift.post.gone': 'ئیتر ناتوانرێت دیاری بدرێت بەم پۆستە.',
   'gift.hold.newFriend': 'کاتێک ڕۆژێک بوو هاوڕێن، دەتوانیت دیارییەک بە {name} بدەیت.',
   'gift.hold.friendsOnly': 'دیارییەکانی سەر ئەم پۆستە لە هاوڕێکانی {name}ەوە دێن.',
@@ -43616,6 +43822,30 @@ const ckb: Catalog = {
   'giverSeal.meaning.4': 'سەماوەر: چا بۆ هەموو ماڵەکە',
   'giverSeal.meaning.5': 'چرایەک بۆ میوانێک کە هێشتا لە ڕێگایە داگیرساوە',
   'giverSeal.meaning.6': 'بەسەر چاو، زۆر بەخێربێیت',
+  'gift.onItsWay': 'بەڕێوەیە بۆ {name}',
+  'gift.plus.buyFor': 'بە {price} بیکڕە',
+  'gift.plus.foot.month': 'Hevalo+ بۆ مانگێک. ئێستا دەست پێدەکات، یان کاتێک پلانی خۆیان دەوەستێت.',
+  'gift.plus.foot.year': 'Hevalo+ بۆ ساڵێک. ئێستا دەست پێدەکات، یان کاتێک پلانی خۆیان دەوەستێت.',
+  'gift.plus.hold.notAllowed': 'Hevalo+ ناکرێت وەک دیاری بە {name} بدرێت.',
+  'gift.plus.hold.full': 'بۆ {name} پێشتر ئەوەندە Hevalo+ چاوەڕێیە کە زیاتر نادرێت.',
+  'gift.plus.hold.dayLimit': 'ئەمڕۆ هەموو ئەو Hevalo+ەی دەدرێت دراوە. سبەینێ دەتوانیت دیسان بیدەیت.',
+  'gift.plus.hold.onePerson': 'Hevalo+ هەر جارە بۆ یەک هاوڕێ دەچێت، لە گفتوگۆیەکدا.',
+  'gift.plus.hold.tooLong': 'ئەمە زیاترە لەو Hevalo+ەی ئێستا دەکرێت بە {name} بدرێت.',
+  'gift.plus.hold.fromBag': 'Hevalo+ لە کیسەی دیارییەکانتەوە دەدرێت.',
+  'gift.plus.state.running': 'دەستی پێکرد.',
+  'gift.plus.state.runningUntil': 'ئێستا هی تۆیە، تا {date}.',
+  'gift.plus.state.waiting': 'کاتێک Hevalo+ی ئێستات کۆتایی دێت، دەست پێدەکات.',
+  'gift.plus.state.banked': 'کاتێک پلانی خۆت دەوەستێت، دەست پێدەکات.',
+  'gift.banner.plus.month': '{name} Hevalo+ی بۆ مانگێک پێت بەخشی',
+  'gift.banner.plus.year': '{name} Hevalo+ی بۆ ساڵێک پێت بەخشی',
+  'plus.gifted.title': 'وەک دیاری بۆ تۆ',
+  'plus.gifted.month': '1 مانگ لە {name}ەوە',
+  'plus.gifted.year': '1 ساڵ لە {name}ەوە',
+  'plus.gifted.monthMember': '1 مانگ لە ئەندامێکی Hevaloوە',
+  'plus.gifted.yearMember': '1 ساڵ لە ئەندامێکی Hevaloوە',
+  'plus.gifted.running': 'تا {date} بەردەوامە',
+  'plus.gifted.waiting': 'لە {date} دەست پێدەکات',
+  'plus.gifted.banked': 'کاتێک بەشداریکردنەکەت دەوەستێت، دەست پێدەکات',
 };
 
 export const TRANSLATIONS: Record<Locale, Catalog> = { en, de, es, fr, nl, ku, ckb, ar, tr };

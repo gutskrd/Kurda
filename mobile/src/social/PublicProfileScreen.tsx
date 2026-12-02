@@ -31,6 +31,7 @@ import { PROFILE_FRIENDS_SHOWN, ProfileFriends, ProfileFriendsSkeleton, type Fri
 import { ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
 import { FACE, FRAMED, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
+import { useGiverSeal } from '../profile/giverSeal';
 import { CollectionSheet } from '../profile/CollectionSheet';
 import { Favourites } from '../profile/Favourites';
 import type { LevelInfo } from '../profile/types';
@@ -123,6 +124,8 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const { report } = useUnread();
   const say = useSayNotSaved();
   const blockNow = useBlock();
+  // Their giver's seal beside their badges, once the profile is one whose collection the reader may see.
+  const seal = useGiverSeal(profile && !profile.private ? profile.userId : null);
 
   const load = useCallback(() => {
     const id = encodeURIComponent(userId);
@@ -325,6 +328,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                             tree={profile.tree}
                             badges={badgesInOrder(profile.badges, profile.earnedBadges)}
                             own={profile.friendStatus === 'self'}
+                            seal={seal}
                             title={profile.friendStatus === 'self' ? t('collection.title.own') : t('collection.title.other', { name: shownName })}
                             onOpen={() => setCollecting(true)}
                           />

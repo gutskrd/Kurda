@@ -388,6 +388,25 @@ describe('the notification list’s filters and pictures', () => {
     expect(await screen.findByRole('button', { name: 'Unread. 3 gifts from Berfin. Open them in your chat. just now' })).toBeTruthy();
   });
 
+  it('says Hevalo+ given as a gift, how long it is and when it starts, with its medallion', async () => {
+    const data = { kind: 'gift', giftId: 'g1', chat: 'dm:u-berfin', fromUserId: 'u-berfin', sku: 'plus-gift-year', plus: 'year', plusDays: '365', plusState: 'banked' };
+    serve([notice('n1', { category: 'friends', title: 'Hevalo+ for you', body: 'berfin gave you a year of Hevalo+.', data })], [], {
+      'GET /friends': ok({ total: 1, friends: [{ userId: 'u-berfin', username: 'berfin', displayName: 'Berfin', avatarUrl: null }] }),
+    });
+    const { unmount } = renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    expect(await screen.findByRole('button', { name: 'Unread. Berfin gave you a year of Hevalo+. It starts when your own plan stops. just now' })).toBeTruthy();
+    const art = screen.getByTestId('notice-picture-gift').querySelector('svg');
+    // the year's medallion, ringed with its turquoise beads, rather than a wrapped box
+    expect(art?.getAttribute('data-markup')).toContain('#27b3a5');
+    unmount();
+
+    serve([notice('n1', { category: 'friends', title: 'Hevalo+ for you', body: 'A Hevalo member gave you a month of Hevalo+.', data: { ...data, fromUserId: undefined, plus: 'month', plusState: 'running' } })], [], {
+      'GET /friends': ok({ total: 0, friends: [] }),
+    });
+    renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
+    expect(await screen.findByRole('button', { name: 'Unread. Gift from a Hevalo member. Hevalo+ for a month. It has started. just now' })).toBeTruthy();
+  });
+
   it('says how many came from a member the server no longer names', async () => {
     const data = { kind: 'gift', giftId: 'g1', chat: 'dm:u-berfin', sku: 'gift-cay', quantity: '3' };
     serve([notice('n1', { category: 'friends', title: 'You have a gift', body: 'A Hevalo member sent you a gift.', data })], [], {

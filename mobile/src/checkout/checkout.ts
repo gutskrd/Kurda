@@ -1,4 +1,5 @@
 import {
+  PLUS_GIFTS,
   PLUS_PLANS,
   ZER_PACKS,
   FAMILY_MONTHLY_STORE_ID,
@@ -7,6 +8,7 @@ import {
   zerPackForProduct,
   type CheckoutRefusal,
   type CheckoutView,
+  type PlusGiftId,
   type PlusMembershipView,
   type RedeemAnswer,
 } from '@kurda/shared';
@@ -57,6 +59,11 @@ export interface CheckoutState {
   codes: boolean;
   /** this phone's store, whose subscriptions it can manage; none on the web */
   platform: StorePlatform | null;
+  /**
+   * Hevalo+ bought for a friend that landed in the gift bag and has not been told of yet, oldest first: one landed
+   * quietly (picked up as the app came back) or after its screen was closed is said where the bag's news is
+   */
+  giftsLanded: readonly PlusGiftId[];
 }
 
 /**
@@ -65,8 +72,19 @@ export interface CheckoutState {
  */
 export const PACK_IDS: readonly string[] = ZER_PACKS.map((p) => p.productId);
 export const PLAN_IDS: readonly string[] = [...PLUS_PLANS.map((p) => p.storeId), FAMILY_MONTHLY_STORE_ID];
+/** Hevalo+ for a friend, a month or a year: bought one at a time and given from the gift bag. */
+export const GIFT_IDS: readonly string[] = PLUS_GIFTS.map((g) => g.storeId);
 
-export const CLOSED: CheckoutState = { availability: 'loading', products: {}, status: { phase: 'idle' }, membership: null, balance: null, codes: false, platform: null };
+export const CLOSED: CheckoutState = {
+  availability: 'loading',
+  products: {},
+  status: { phase: 'idle' },
+  membership: null,
+  balance: null,
+  codes: false,
+  platform: null,
+  giftsLanded: [],
+};
 
 /** The day a stretch of time from `from` ends: when a plan's cheaper start gives way to its own price. */
 export function periodEnd(period: StorePeriod, from: Date = new Date()): Date {
@@ -176,7 +194,7 @@ export class Checkout {
       (purchase) => void this.redeem(purchase, !this.expected(purchase)),
       (failure, productId) => this.failed(failure, productId),
     );
-    const listed = await store.products(PACK_IDS, PLAN_IDS).catch(() => [] as StoreProduct[]);
+    const listed = await store.products(PACK_IDS, PLAN_IDS, GIFT_IDS).catch(() => [] as StoreProduct[]);
     if (!live()) return;
     this.set(listed.length > 0 ? { availability: 'open', products: Object.fromEntries(listed.map((p) => [p.id, p])), codes: store.codes } : { availability: 'store' });
     // a purchase paid for while the app or the server was away lands now
@@ -290,7 +308,7 @@ export class Checkout {
         else if (res.data.kind === 'plus') {
           this.set({ membership: res.data.membership });
           this.deps.onMembership?.();
-        }
+        } else if (!res.data.duplicate) this.set({ giftsLanded: [...this.state.giftsLanded, res.data.gift] });
         if (!quiet) this.set({ status: { phase: 'done', productId: purchase.productId, answer: res.data } });
         return res.data;
       }
@@ -378,5 +396,10 @@ export class Checkout {
   /** The screen has said what happened. */
   dismiss(): void {
     if (!this.busy()) this.set({ status: { phase: 'idle' } });
+  }
+
+  /** The Hevalo+ gifts that landed have been told of, in the gift sheet that bought them or in the bag's news. */
+  giftsTold(): void {
+    if (this.state.giftsLanded.length > 0) this.set({ giftsLanded: [] });
   }
 }

@@ -56,7 +56,7 @@ import { GiftSheet } from './GiftSheet';
 import { ReceivedGifts } from './ReceivedGifts';
 import { EmptyState } from '../theme/EmptyState';
 import type { RootNavigation } from '../navigation/rootStack';
-import { GiftSendAnimation } from '../gifts/GiftSendAnimation';
+import { GiftSendAnimation, sendCaption } from '../gifts/GiftSendAnimation';
 import { GiftSentNote } from '../gifts/GiftSentNote';
 import { FrameArt } from './FrameArt';
 import { ItemArt, KindChips, KindHeading, OptionRow, ResultsLine, SEARCH_MAX, SortChip, ToggleChip } from './ItemFilters';
@@ -526,7 +526,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             // unwrap shows its real tier.
             tier={giftTierFor({ price: sentGift.item.price, limited: false })}
             item={sentGift.item}
-            announce={t('gift.sent', { name: sentGift.to.name })}
+            caption={sendCaption([sentGift.to.name], t, locale)}
             onDone={() => setSentGift((g) => (g ? { ...g, flying: false } : g))}
           />
         ) : sentGift ? (

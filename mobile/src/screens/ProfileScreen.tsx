@@ -39,6 +39,7 @@ import {
 import { OnlyYou, ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
 import { FACE, FRAMED, ProfileHead } from '../profile/ProfileHead';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
+import { useGiverSeal } from '../profile/giverSeal';
 import { CollectionSheet } from '../profile/CollectionSheet';
 import { Favourites } from '../profile/Favourites';
 import { Framed, frameTierOf } from '../ranks/art';
@@ -362,6 +363,7 @@ function AccountProfile() {
     </Pressable>
   );
   const seed = me?.id ?? user?.id ?? '';
+  const seal = useGiverSeal(me?.id ?? user?.id);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
     tabScroll(e);
     if (nearEnd(e)) activity.more();
@@ -421,6 +423,7 @@ function AccountProfile() {
                   tree={progress.tree}
                   badges={badgesInOrder(progress.badges, progress.earned)}
                   own
+                  seal={seal}
                   title={t('collection.title.own')}
                   onOpen={() => setCollecting(true)}
                 />

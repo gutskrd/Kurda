@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
-import { plusPlanForProduct, zerPackForProduct } from '@kurda/shared';
+import { plusGiftForProduct, plusPlanForProduct, zerPackForProduct } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { contactSupport } from '../legal/links';
@@ -23,13 +23,19 @@ const TROUBLE: Record<CheckoutTrouble, TranslationKey> = {
   invalid: 'checkout.failed.invalid',
 };
 
-/** Whether a status is about what this screen sells: a pack in the shop, a plan on the Hevalo+ page; a restore on both. */
-function concerns(status: CheckoutStatus, kind: 'zer' | 'plus'): boolean {
+/** What a screen sells: Zêr packs, Hevalo+ plans, or Hevalo+ for a friend in the gift sheet. */
+export type CheckoutNoteKind = 'zer' | 'plus' | 'gift';
+
+/**
+ * Whether a status is about what this screen sells: a pack in the shop, a plan on the Hevalo+ page, a gift in the gift
+ * sheet; a restore on the pages that offer one.
+ */
+function concerns(status: CheckoutStatus, kind: CheckoutNoteKind): boolean {
   if (status.phase === 'idle' || status.phase === 'buying') return false;
-  if (status.phase === 'restoring' || status.phase === 'restored') return true;
+  if (status.phase === 'restoring' || status.phase === 'restored') return kind !== 'gift';
   const id = status.productId;
-  if (!id) return true;
-  return kind === 'zer' ? zerPackForProduct(id) !== null : plusPlanForProduct(id) !== null;
+  if (!id) return kind !== 'gift';
+  return kind === 'zer' ? zerPackForProduct(id) !== null : kind === 'plus' ? plusPlanForProduct(id) !== null : plusGiftForProduct(id) !== null;
 }
 
 /** What a status says, and whether it is good news, news to wait on, or trouble. */
@@ -67,7 +73,7 @@ function retryable(status: CheckoutStatus): boolean {
  * next one starts, with the way to try again where trying again can help. A pack that landed plays its moment instead
  * (CheckoutMoments); a plan's welcome is the Hevalo+ page's own. Read out as it changes.
  */
-export function CheckoutNote({ kind }: { kind: 'zer' | 'plus' }): React.JSX.Element | null {
+export function CheckoutNote({ kind }: { kind: CheckoutNoteKind }): React.JSX.Element | null {
   const { state, dismiss, retry } = useCheckout();
   const { colors } = useTheme();
   const { t } = useI18n();

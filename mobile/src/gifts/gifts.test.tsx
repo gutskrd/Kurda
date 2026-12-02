@@ -239,6 +239,7 @@ function packsOnSale() {
     retry: vi.fn(),
     redeemCode: vi.fn(),
     wake: vi.fn(),
+    giftsTold: vi.fn(),
   };
   function Checkout({ children }: { children: ReactNode }): React.JSX.Element {
     const [state, setState] = useState<CheckoutState>({ ...CLOSED, availability: 'open', products });

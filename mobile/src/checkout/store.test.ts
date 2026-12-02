@@ -97,6 +97,23 @@ describe('a plan’s prices from the App Store', () => {
   });
 });
 
+describe('Hevalo+ for a friend in the store', () => {
+  it('reads a gift as the one-off purchase it is, at the storefront’s own price, with no plan’s offer', () => {
+    const gift = {
+      id: 'app.hevalo.gift.plus.year',
+      platform: 'android',
+      type: 'in-app',
+      title: '',
+      description: '',
+      displayPrice: '29,99 €',
+      price: 29.99,
+      currency: 'EUR',
+      nameAndroid: '',
+    } as unknown as Iap.Product;
+    expect(productOf(gift, 'gift', false)).toEqual({ id: 'app.hevalo.gift.plus.year', price: '29,99 €', amount: 29.99, currency: 'EUR', kind: 'gift', intro: null, offerToken: null });
+  });
+});
+
 describe('the store’s purchases', () => {
   it('takes the newest transaction of each App Store subscription, and everything else as it is', () => {
     const tx = (id: string, original: string | null, date: number) => ({ id, productId: 'p', originalTransactionIdentifierIOS: original, transactionDate: date }) as unknown as Iap.Purchase;

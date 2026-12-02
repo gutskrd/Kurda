@@ -11,6 +11,8 @@ import {
   plusHeroFigure,
   plusHeroSky,
   plusHeroSparkles,
+  type PlusGiftReceived,
+  type PlusGiftTime,
   type PlusMembershipView,
   type PlusPlan,
   type PlusPlanId,
@@ -39,6 +41,7 @@ import { periodEnd, type CheckoutAvailability } from '../checkout/checkout';
 import type { StoreIntro, StoreProduct, StorePlatform } from '../checkout/store';
 import { ClayButton } from '../theme/glass';
 import { Skeleton } from '../theme/Skeleton';
+import { PlusGiftArt } from '../gifts/plusGift';
 
 const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
 const FAMILY_PEOPLE = PLUS_PLANS.find((p) => p.id === 'family')!.people;
@@ -134,9 +137,10 @@ function closedWords(availability: CheckoutAvailability, t: Translate): { text: 
  * the phone's app store gives them (none is made up while it has not), each billed price standing largest with its
  * cheaper start and the day that ends, and the gold button that opens the store's own purchase sheet, with how it
  * renews, restore, offer codes, purchase history and the legal links beneath it. A member sees where their
- * membership stands instead, and how to manage it in their app store, or who manages a family's plan. Where buying is
- * not open nothing suggests it. Only a known adult sees the page: a child's profile and anyone under 18 or of unknown
- * age are taken straight back.
+ * membership stands instead, and how to manage it in their app store, or who manages a family's plan, and Hevalo+ they
+ * were given as a gift, from whom and when it runs ("1 month from @azad", "Starts when your subscription stops"). Where
+ * buying is not open nothing suggests it. Only a known adult sees the page: a child's profile and anyone under 18 or of
+ * unknown age are taken straight back.
  */
 export function PlusScreen({ onClose, onHistory, plan: initial }: { onClose: () => void; onHistory?: () => void; plan?: PlusPlanId }): React.JSX.Element | null {
   const { colors, scheme } = useTheme();
@@ -202,6 +206,7 @@ export function PlusScreen({ onClose, onHistory, plan: initial }: { onClose: () 
           {welcome ? <PlusWelcome onDone={dismiss} /> : null}
 
           {membership && (membership.member || onHold) ? <Membership view={membership} phone={state.platform} onManage={checkout.manage} /> : null}
+          {membership?.gifts && membership.gifts.gifts.length > 0 ? <GiftedTime time={membership.gifts} /> : null}
 
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.separator }]}>
             {perks.map((perk) => (
@@ -331,6 +336,46 @@ function Membership({ view, phone, onManage }: { view: PlusMembershipView; phone
           <Text style={[styles.fineStart, dir.text, { color: colors.textSecondary }]}>{t('plus.manageElsewhere')}</Text>
         ) : null
       ) : null}
+    </View>
+  );
+}
+
+/** Who gave a Hevalo+ gift and how long it is: "1 month from @azad", or from a member the reader may not see. */
+function giftedFrom(gift: PlusGiftReceived, locale: Locale, t: Translate): string {
+  const year = gift.gift === 'year';
+  if (!gift.from) return t(year ? 'plus.gifted.yearMember' : 'plus.gifted.monthMember');
+  return t(year ? 'plus.gifted.year' : 'plus.gifted.month', { name: isolate(`@${gift.from.username}`, locale) });
+}
+
+/**
+ * Hevalo+ given to them as gifts, oldest first, each with who gave it and when it runs: until a day while it runs, from a
+ * day while it waits after what covers them now, or once their own subscription stops while it is kept for them.
+ */
+function GiftedTime({ time }: { time: PlusGiftTime }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  const dir = useDirection();
+  const day = (iso: string | null) => (iso ? isolate(formatDay(new Date(iso), locale), locale) : '');
+  const when = (gift: PlusGiftReceived): string =>
+    gift.state === 'banked'
+      ? t('plus.gifted.banked')
+      : gift.state === 'waiting'
+        ? t('plus.gifted.waiting', { date: day(gift.startsAt) })
+        : t('plus.gifted.running', { date: day(gift.endsAt) });
+  return (
+    <View style={[styles.member, { backgroundColor: colors.surface, borderColor: colors.separator }]} testID="plus-gifted">
+      <Text style={[styles.memberTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+        {t('plus.gifted.title')}
+      </Text>
+      {time.gifts.map((gift, i) => (
+        <View key={gift.giftId ?? `${gift.givenAt}-${i}`} style={[styles.gifted, { flexDirection: dir.row }]} accessible accessibilityLabel={`${giftedFrom(gift, locale, t)}. ${when(gift)}`}>
+          <PlusGiftArt term={gift.gift} size={40} play={false} />
+          <View style={styles.giftedWords}>
+            <Text style={[styles.perkText, dir.text, { color: colors.textPrimary }]}>{giftedFrom(gift, locale, t)}</Text>
+            <Text style={[styles.fineStart, dir.text, { color: colors.textSecondary }]}>{when(gift)}</Text>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -492,6 +537,8 @@ const styles = StyleSheet.create({
   fineStart: { fontSize: typography.sizes.text, lineHeight: 20 },
   member: { borderRadius: radii.xl, borderWidth: 1.5, padding: spacing.md, gap: spacing.sm },
   memberTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  gifted: { alignItems: 'center', gap: spacing.md },
+  giftedWords: { flex: 1, gap: 2 },
   links: { justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs, marginTop: -spacing.lg },
   linkPair: { alignItems: 'center', gap: spacing.xs },
   dot: { fontSize: typography.sizes.text },
