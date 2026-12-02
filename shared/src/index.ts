@@ -113,6 +113,7 @@ export * from './streak-repair.js';
 export * from './plus.js';
 /** One currency: what Zêr is worth in money, and how it is earned. */
 export * from './zer.js';
+export * from './home-today.js';
 /** The phone checkout: which products are packs or plans, who may buy, and what a purchase gave. */
 export * from './checkout.js';
 export * from './earning.js';
@@ -966,6 +967,10 @@ export {
   horizonSky,
   horizonSvg,
   type HorizonOptions,
+  TODAY_SCENE_LIFE,
+  todaySceneSvg,
+  type TodaySceneLayer,
+  type TodaySceneOptions,
   LETTER_BIRD_FEET,
   LETTER_FAR_OFF,
   LETTER_FLIGHT,

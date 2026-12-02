@@ -7,7 +7,16 @@ import {
   type FeedPeriod,
   type FeedSort,
 } from '@kurda/shared';
-import { FilterChip, FilterOption, FilterPill, FilterRadios, FilterSection, FilterSheet, useFilterSheet } from '../components/FilterSheet';
+import {
+  FilterChip,
+  FilterOption,
+  FilterPill,
+  FilterRadios,
+  FilterSection,
+  FilterSheet,
+  useFilterSheet,
+  type FilterSheetControl,
+} from '../components/FilterSheet';
 import { FunnelIcon, SortIcon } from '../components/icons';
 import { useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -85,19 +94,55 @@ function activeParts(t: Translate, value: FeedFilterValue): string[] {
   return parts;
 }
 
+/** One panel's state, shared by the funnel and the chips. */
+export type FeedFilterControl = FilterSheetControl<FeedFilterValue>;
+
+/** The panel's state over what the wall shows: a draft, and the ways to open, apply and undo. */
+export function useFeedFilter(value: FeedFilterValue, onChange: (next: FeedFilterValue) => void): FeedFilterControl {
+  return useFilterSheet({ value, onChange, normalise: normalised, same });
+}
+
+/** What differs from the plain wall, as chips over it: each reopens the panel, and its ✕ undoes that part alone. */
+export function FeedFilterChips({ control, value }: { control: FeedFilterControl; value: FeedFilterValue }): React.JSX.Element | null {
+  const t = useT();
+  const kindText = filterLabel(t, value);
+  const sortText = sortLabel(t, normalised(value));
+  if (!sortText && !kindText) return null;
+  return (
+    <span className="ffilter-chips">
+      {sortText && (
+        <FilterChip
+          control={control}
+          icon={<SortIcon size={15} />}
+          label={sortText}
+          clearLabel={t('feed.sort.clear')}
+          onClear={() => control.undo({ ...value, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD })}
+        />
+      )}
+      {kindText && (
+        <FilterChip
+          control={control}
+          icon={<FunnelIcon size={15} weight="fill" />}
+          label={kindText}
+          clearLabel={t('civak.filter.clear')}
+          onClear={() => control.undo({ ...value, section: 'all', kind: null })}
+        />
+      )}
+    </span>
+  );
+}
+
 /**
  * The wall's sort and filter: a funnel beside the Post button opening one panel for the order, the range of the two
  * ranked orders, and the kinds of post. The panel holds a draft applied only by "Show posts"; "Reset" returns it to
- * the plain wall. While anything differs, the funnel is filled and chips under the heading name the order and kinds,
- * each reopening the panel or clearing its part. The panel itself is components/FilterSheet.tsx.
+ * the plain wall. While anything differs, the funnel is filled and `FeedFilterChips` over the wall name the order and
+ * kinds. The funnel sits on the page's title line, so the two share one panel through `useFeedFilter`; the panel itself
+ * is components/FilterSheet.tsx.
  */
-export function FeedFilter({ value, onChange }: { value: FeedFilterValue; onChange: (next: FeedFilterValue) => void }): React.JSX.Element {
+export function FeedFilter({ control: sheet, value }: { control: FeedFilterControl; value: FeedFilterValue }): React.JSX.Element {
   const t = useT();
-  const sheet = useFilterSheet({ value, onChange, normalise: normalised, same });
   const { id, draft, setDraft } = sheet;
 
-  const kindText = filterLabel(t, value);
-  const sortText = sortLabel(t, normalised(value));
   const parts = activeParts(t, value);
   const filled = parts.length > 0;
   const buttonLabel = filled ? t('feed.sortFilter.buttonOn', { what: parts.join(', ') }) : t('feed.sortFilter.button');
@@ -108,29 +153,6 @@ export function FeedFilter({ value, onChange }: { value: FeedFilterValue; onChan
 
   return (
     <>
-      {(sortText || kindText) && (
-        <span className="ffilter-chips">
-          {sortText && (
-            <FilterChip
-              control={sheet}
-              icon={<SortIcon size={15} />}
-              label={sortText}
-              clearLabel={t('feed.sort.clear')}
-              onClear={() => sheet.undo({ ...value, sort: DEFAULT_FEED_SORT, period: DEFAULT_FEED_PERIOD })}
-            />
-          )}
-          {kindText && (
-            <FilterChip
-              control={sheet}
-              icon={<FunnelIcon size={15} weight="fill" />}
-              label={kindText}
-              clearLabel={t('civak.filter.clear')}
-              onClear={() => sheet.undo({ ...value, section: 'all', kind: null })}
-            />
-          )}
-        </span>
-      )}
-
       <FilterSheet
         control={sheet}
         label={buttonLabel}
