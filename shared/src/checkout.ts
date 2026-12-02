@@ -104,6 +104,28 @@ export interface PlusMembershipView {
   gifts?: PlusGiftTime;
 }
 
+/** A Zêr pack bought through a store, as its buyer's purchase history lists it. */
+export interface ZerReceiptView {
+  transactionId: string;
+  productId: string;
+  platform: StorePlatform;
+  zer: number;
+  /** landed, held for review, or refunded by the store */
+  status: 'granted' | 'held' | 'refunded';
+  createdAt: string;
+}
+
+/** A store subscription to Hevalo+, as its buyer's purchase history lists it. */
+export interface SubscriptionReceiptView extends PlusSubscriptionView {
+  startedAt: string;
+}
+
+/** GET /me/iap/receipts: the account's own store purchases, newest first. */
+export interface PurchaseHistoryView {
+  receipts: ZerReceiptView[];
+  subscriptions: SubscriptionReceiptView[];
+}
+
 /**
  * POST /iap/redeem: a pack's Zêr landed (or held for review), a plan made the account a member, or a Hevalo+ gift
  * landed in the buyer's gift bag, with the bag as it is now.

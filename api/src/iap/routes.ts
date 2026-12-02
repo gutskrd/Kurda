@@ -69,10 +69,8 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
     },
   );
 
-  /** The caller's receipts, for restore-purchases reconciliation. */
-  app.get('/me/iap/receipts', { preHandler: requireAccount }, async (req) => ({
-    receipts: await iap.receipts(req.user!.id),
-  }));
+  /** The caller's purchase history: their Zêr packs and their own subscriptions to Hevalo+, newest first. */
+  app.get('/me/iap/receipts', { preHandler: requireAccount }, async (req) => iap.history(req.user!.id));
 
   /**
    * The stores' own notifications: App Store Server Notifications (version 2) and Play's real-time developer
@@ -102,9 +100,9 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
         const store: GooglePlay | null | undefined = stores?.google;
         if (body.success && body.data.message.data && store) events = await store.notification(body.data.message.data);
       }
-      await iap.apply(events);
+      const applied = await iap.apply(events);
       reply.code(200);
-      return { ok: true, applied: events.length };
+      return { ok: true, applied };
     },
   );
 

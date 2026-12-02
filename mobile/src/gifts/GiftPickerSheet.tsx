@@ -330,7 +330,9 @@ function WhatStep({
     const zer = status.answer.balance;
     setCatalog((c) => (c ? { ...c, balance: { ...c.balance, zer } } : c));
     setTopUp((s) => ({ ...s, open: false }));
-    setNote(statusWords(status, t, (n) => formatNumber(n, locale))?.text ?? null);
+    // the packs sheet that would play the coin moment is gone, so the gift sheet says it plainly
+    const landed = status.answer.granted ? t('checkout.zerLanded', { zer: formatNumber(status.answer.zer, locale) }) : null;
+    setNote(landed ?? statusWords(status, t)?.text ?? null);
     dismiss();
   }, [checkout.status, dismiss, t, locale]);
 

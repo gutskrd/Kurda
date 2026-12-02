@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 import type { PlusMembershipView } from '@kurda/shared';
 import { fakeClient, fail, ok } from '../reports/testing/auth';
-import { Checkout, PACK_IDS, PLAN_IDS } from './checkout';
+import { Checkout, PACK_IDS, PLAN_IDS, periodEnd } from './checkout';
 import type { PhoneStore, StoreFailure, StorePurchase, StoreProduct } from './store';
 
 const TOKEN = '11111111-2222-4333-8444-555555555555';
@@ -14,8 +14,8 @@ const MEMBER: PlusMembershipView = {
   subscription: { plan: 'yearly', productId: 'app.hevalo.plus.yearly', platform: 'apple', state: 'active', autoRenews: true, expiresAt: '2027-12-01T00:00:00.000Z' },
 };
 
-const product = (id: string, price: string): StoreProduct => ({ id, price, amount: null, currency: 'EUR', kind: id.includes('.zer.') ? 'pack' : 'plan', introPrice: null, offerToken: null });
-const purchase = (productId: string, token = `tok-${productId}`, pending = false): StorePurchase => ({ productId, token, pending, raw: { productId } });
+const product = (id: string, price: string): StoreProduct => ({ id, price, amount: null, currency: 'EUR', kind: id.includes('.zer.') ? 'pack' : 'plan', intro: null, offerToken: null });
+const purchase = (productId: string, token = `tok-${productId}`, pending = false, settled = false): StorePurchase => ({ productId, token, pending, settled, raw: { productId } });
 
 /** A phone store that lists every product, records what it is asked, and hands purchases to the checkout on cue. */
 function fakeStore(held: StorePurchase[] = []) {
@@ -23,6 +23,7 @@ function fakeStore(held: StorePurchase[] = []) {
   let refuse: (f: StoreFailure, id: string | null) => void = () => undefined;
   const store = {
     platform: 'apple' as const,
+    codes: true,
     connect: vi.fn(async () => true),
     products: vi.fn(async (packs: readonly string[], plans: readonly string[]) => [...packs, ...plans].map((id) => product(id, `€${id.length}`))),
     buy: vi.fn(async () => undefined),
@@ -34,6 +35,7 @@ function fakeStore(held: StorePurchase[] = []) {
     finish: vi.fn(async () => undefined),
     unfinished: vi.fn(async () => held),
     restore: vi.fn(async () => held),
+    redeemCode: vi.fn(async () => undefined),
     manage: vi.fn(async () => undefined),
     disconnect: vi.fn(async () => undefined),
   } satisfies PhoneStore;
@@ -108,6 +110,7 @@ describe('the phone checkout', () => {
     });
     const checkout = new Checkout({ client, store });
     await checkout.start();
+    await checkout.buy('app.hevalo.zer.500');
     deliver(purchase('app.hevalo.zer.500'));
     await settle();
     expect(checkout.get().status).toEqual({ phase: 'kept', productId: 'app.hevalo.zer.500' });
@@ -123,6 +126,7 @@ describe('the phone checkout', () => {
     });
     const checkout = new Checkout({ client, store });
     await checkout.start();
+    await checkout.buy('app.hevalo.zer.100');
     deliver(purchase('app.hevalo.zer.100', 'waiting', true));
     await settle();
     expect(checkout.get().status).toEqual({ phase: 'pending', productId: 'app.hevalo.zer.100' });
@@ -142,24 +146,65 @@ describe('the phone checkout', () => {
     });
     const checkout = new Checkout({ client, store });
     await checkout.start();
+    await checkout.buy('app.hevalo.zer.100');
     deliver(purchase('app.hevalo.zer.100'));
     await settle();
     expect(checkout.get().status).toMatchObject({ phase: 'failed', why: 'otherAccount' });
     expect(store.finish).not.toHaveBeenCalled();
   });
 
-  it('says nothing was bought when the sheet is closed, and how a failed sheet went', async () => {
+  it('says nothing when the sheet is closed, and how a failed sheet went, with the same pack tried again on request', async () => {
     const { store, refuse } = fakeStore();
     const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     await checkout.buy('app.hevalo.zer.100');
     refuse('cancelled', 'app.hevalo.zer.100');
-    expect(checkout.get().status).toEqual({ phase: 'cancelled', productId: 'app.hevalo.zer.100' });
-    checkout.dismiss();
+    expect(checkout.get().status).toEqual({ phase: 'idle' });
     await checkout.buy('app.hevalo.zer.100');
     refuse('network', 'app.hevalo.zer.100');
-    expect(checkout.get().status).toMatchObject({ phase: 'failed', why: 'network' });
+    expect(checkout.get().status).toMatchObject({ phase: 'failed', why: 'network', productId: 'app.hevalo.zer.100' });
+    await checkout.retry();
+    expect(store.buy).toHaveBeenCalledTimes(3);
+    expect(checkout.get().status).toEqual({ phase: 'buying', productId: 'app.hevalo.zer.100' });
+  });
+
+  it('starts one purchase however quickly the button is pressed twice', async () => {
+    const { store } = fakeStore();
+    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    await Promise.all([checkout.buy('app.hevalo.zer.100'), checkout.buy('app.hevalo.zer.500'), checkout.restore()]);
+    expect(store.buy).toHaveBeenCalledTimes(1);
+    expect(store.restore).not.toHaveBeenCalled();
+  });
+
+  it('pays no heed to a store failure that belongs to no open sheet', async () => {
+    const { store, refuse } = fakeStore();
+    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    refuse('failed', 'app.hevalo.zer.100');
+    expect(checkout.get().status).toEqual({ phase: 'idle' });
+    await checkout.buy('app.hevalo.zer.500');
+    refuse('failed', 'app.hevalo.zer.100');
+    expect(checkout.get().status).toEqual({ phase: 'buying', productId: 'app.hevalo.zer.500' });
+  });
+
+  it('keeps a pack held for review apart from one that landed', async () => {
+    const { store, deliver } = fakeStore();
+    const client = fakeClient({
+      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /me/plus': ok(NOT_MEMBER),
+      'POST /iap/redeem': ok({ kind: 'zer', granted: false, duplicate: false, held: true, zer: 500, balance: 20 }),
+    });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    await checkout.buy('app.hevalo.zer.500');
+    deliver(purchase('app.hevalo.zer.500'));
+    await settle();
+    expect(store.finish).toHaveBeenCalledWith(expect.objectContaining({ productId: 'app.hevalo.zer.500' }), true);
+    expect(checkout.get().status).toMatchObject({ phase: 'done', answer: { held: true, granted: false } });
   });
 
   it('makes a plan’s buyer a member, acknowledging the subscription only after the server', async () => {
@@ -174,6 +219,93 @@ describe('the phone checkout', () => {
     expect(store.finish).toHaveBeenCalledWith(expect.objectContaining({ productId: 'app.hevalo.plus.yearly' }), false);
     expect(checkout.get().membership).toEqual(MEMBER);
     expect(onMembership).toHaveBeenCalled();
+  });
+
+  it('lands a purchase kept for later as soon as the app is back online, and says so where it was told', async () => {
+    const { store, deliver } = fakeStore();
+    let online = false;
+    const client = fakeClient({
+      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /me/plus': ok(NOT_MEMBER),
+      'POST /iap/redeem': () => Promise.resolve(online ? zerAnswer(500, 700) : { ok: false, error: { kind: 'network', message: 'offline' } }) as never,
+    });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    await checkout.buy('app.hevalo.zer.500');
+    const kept = purchase('app.hevalo.zer.500');
+    deliver(kept);
+    await settle();
+    expect(checkout.get().status).toEqual({ phase: 'kept', productId: 'app.hevalo.zer.500' });
+    store.unfinished.mockResolvedValue([kept]);
+    online = true;
+    await checkout.wake();
+    expect(store.finish).toHaveBeenCalledTimes(1);
+    expect(checkout.get()).toMatchObject({ balance: 700, status: { phase: 'done', productId: 'app.hevalo.zer.500' } });
+  });
+
+  it('lands a payment the store was waiting on once it goes through, back in the foreground', async () => {
+    const { store, refuse } = fakeStore();
+    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    await checkout.buy('app.hevalo.plus.yearly');
+    refuse('pending', 'app.hevalo.plus.yearly');
+    expect(checkout.get().status).toEqual({ phase: 'pending', productId: 'app.hevalo.plus.yearly' });
+    store.unfinished.mockResolvedValue([purchase('app.hevalo.plus.yearly')]);
+    await checkout.wake();
+    expect(checkout.get().status).toMatchObject({ phase: 'done', productId: 'app.hevalo.plus.yearly' });
+    expect(checkout.get().membership).toEqual(MEMBER);
+  });
+
+  it('asks Hevalo again once back online when it could not be reached, instead of saying buying is off', async () => {
+    const { store } = fakeStore();
+    let reachable = false;
+    const client = fakeClient({
+      'GET /iap/checkout': () => Promise.resolve(reachable ? ok({ open: true, accountToken: TOKEN }) : { ok: false, error: { kind: 'network', message: 'offline' } }) as never,
+      'GET /me/plus': ok(NOT_MEMBER),
+    });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    expect(checkout.get().availability).toBe('offline');
+    reachable = true;
+    await checkout.wake();
+    expect(checkout.get().availability).toBe('open');
+    expect(store.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it('lands unfinished purchases even while the store lists no products, and leaves the ones it settled alone', async () => {
+    const { store } = fakeStore([purchase('app.hevalo.zer.100'), purchase('app.hevalo.plus.yearly', 'old', false, true)]);
+    store.products.mockResolvedValue([]);
+    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': zerAnswer(100, 100) });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    expect(checkout.get().availability).toBe('store');
+    expect(client.calls.filter((c) => c.path === '/iap/redeem').map((c) => (c.body as { productId: string }).productId)).toEqual(['app.hevalo.zer.100']);
+    expect(store.listen).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the store’s sheet for an offer code, and lands what it gives like any purchase', async () => {
+    const { store, deliver } = fakeStore();
+    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    expect(checkout.get().codes).toBe(true);
+    await checkout.redeemCode();
+    expect(store.redeemCode).toHaveBeenCalled();
+    deliver(purchase('app.hevalo.plus.monthly'));
+    await settle();
+    expect(checkout.get().status).toMatchObject({ phase: 'done', productId: 'app.hevalo.plus.monthly', answer: { kind: 'plus' } });
+  });
+
+  it('lands a renewal the store hands over unasked without speaking over the screen', async () => {
+    const { store, deliver } = fakeStore();
+    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    deliver(purchase('app.hevalo.plus.yearly', 'renewal'));
+    await settle();
+    expect(store.finish).toHaveBeenCalledTimes(1);
+    expect(checkout.get()).toMatchObject({ membership: MEMBER, status: { phase: 'idle' } });
   });
 
   it('lands a purchase left unfinished last time as it starts, without speaking over the screen', async () => {
@@ -195,6 +327,20 @@ describe('the phone checkout', () => {
     await checkout.restore();
     expect(store.restore).toHaveBeenCalled();
     expect(checkout.get().status).toEqual({ phase: 'restored', count: 1 });
+  });
+
+  it('counts as restored only what gives something now, not a plan long ended', async () => {
+    const { store } = fakeStore([purchase('app.hevalo.plus.monthly')]);
+    store.unfinished.mockResolvedValue([]);
+    const client = fakeClient({
+      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /me/plus': ok(NOT_MEMBER),
+      'POST /iap/redeem': ok({ kind: 'plus', plan: 'monthly', duplicate: false, membership: NOT_MEMBER }),
+    });
+    const checkout = new Checkout({ client, store });
+    await checkout.start();
+    await checkout.restore();
+    expect(checkout.get().status).toEqual({ phase: 'restored', count: 0 });
   });
 
   it('restores instead when the store says a plan is already this phone’s', async () => {
@@ -227,5 +373,15 @@ describe('the phone checkout', () => {
     await started;
     expect(store.listen).not.toHaveBeenCalled();
     expect(store.disconnect).toHaveBeenCalled();
+  });
+});
+
+describe('when a cheaper start ends', () => {
+  it('counts days, weeks, months and years from the day it begins', () => {
+    const from = new Date(2026, 11, 2);
+    expect(periodEnd({ unit: 'day', count: 3 }, from)).toEqual(new Date(2026, 11, 5));
+    expect(periodEnd({ unit: 'week', count: 1 }, from)).toEqual(new Date(2026, 11, 9));
+    expect(periodEnd({ unit: 'month', count: 1 }, from)).toEqual(new Date(2027, 0, 2));
+    expect(periodEnd({ unit: 'year', count: 1 }, from)).toEqual(new Date(2027, 11, 2));
   });
 });

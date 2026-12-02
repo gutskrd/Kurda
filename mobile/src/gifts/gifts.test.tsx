@@ -227,7 +227,7 @@ const dmSheet = (onSent = vi.fn(), onClose = vi.fn()) =>
  */
 function packsOnSale() {
   const products: Record<string, StoreProduct> = Object.fromEntries(
-    ZER_PACKS.map((p) => [p.productId, { id: p.productId, price: `€${(p.priceCents / 100).toFixed(2)}`, amount: null, currency: 'EUR', kind: 'pack', introPrice: null, offerToken: null }]),
+    ZER_PACKS.map((p) => [p.productId, { id: p.productId, price: `€${(p.priceCents / 100).toFixed(2)}`, amount: null, currency: 'EUR', kind: 'pack', introPrice: null, intro: null, offerToken: null }]),
   );
   let move: (next: Partial<CheckoutState>) => void = () => undefined;
   const actions: Omit<CheckoutApi, 'state'> = {
@@ -236,6 +236,9 @@ function packsOnSale() {
     manage: vi.fn(),
     dismiss: vi.fn(() => move({ status: { phase: 'idle' } })),
     refreshMembership: vi.fn(),
+    retry: vi.fn(),
+    redeemCode: vi.fn(),
+    wake: vi.fn(),
   };
   function Checkout({ children }: { children: ReactNode }): React.JSX.Element {
     const [state, setState] = useState<CheckoutState>({ ...CLOSED, availability: 'open', products });

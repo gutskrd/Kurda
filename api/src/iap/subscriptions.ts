@@ -1,5 +1,12 @@
 import type pg from 'pg';
-import { plusPlanForProduct, SUBSCRIPTION_ACCESS_STATES, type PlusMembershipView, type PlusPlanId, type SubscriptionState } from '@kurda/shared';
+import {
+  plusPlanForProduct,
+  SUBSCRIPTION_ACCESS_STATES,
+  type PlusMembershipView,
+  type PlusPlanId,
+  type SubscriptionReceiptView,
+  type SubscriptionState,
+} from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { premiumUntilSql, type PublicUrl } from '../cosmetics/access.js';
 import { createFamilyIfNone, membershipOf } from '../family/common.js';
@@ -169,6 +176,24 @@ export class SubscriptionService {
         : null,
       gifts,
     };
+  }
+
+  /** The account's own subscriptions, newest first, for its purchase history. */
+  async history(userId: string): Promise<SubscriptionReceiptView[]> {
+    const r = await this.pool.query<SubscriptionRow & { created_at: Date }>(
+      `SELECT user_id, platform, product_id, plan, state, auto_renews, expires_at, latest_transaction_id, created_at
+         FROM plus_subscriptions WHERE user_id = $1 ORDER BY created_at DESC`,
+      [userId],
+    );
+    return r.rows.map((sub) => ({
+      plan: sub.plan,
+      productId: sub.product_id,
+      platform: sub.platform,
+      state: sub.state,
+      autoRenews: sub.auto_renews,
+      expiresAt: sub.expires_at ? sub.expires_at.toISOString() : null,
+      startedAt: sub.created_at.toISOString(),
+    }));
   }
 
   /**

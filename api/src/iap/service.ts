@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { plusGiftForProduct, plusPlanForProduct, type CheckoutRefusal, type PlusMembershipView, type RedeemAnswer } from '@kurda/shared';
+import { plusGiftForProduct, plusPlanForProduct, type CheckoutRefusal, type PlusMembershipView, type PurchaseHistoryView, type RedeemAnswer, type ZerReceiptView } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { WalletService } from '../wallet/service.js';
 import type { AppConfig } from '../config/env.js';
@@ -317,12 +317,23 @@ export class IapService {
     return this.subscriptions.membership(userId);
   }
 
-  /** Carries out what store notifications asked, each already confirmed with its store. */
-  async apply(events: StoreEvent[]): Promise<void> {
+  /**
+   * Carries out what store notifications asked, each already confirmed with its store, and returns how many it did. A
+   * notice the server can never act on (a product that is no Hevalo+ plan) is passed over, since a store sends again
+   * whatever is not answered 2xx; trouble that may pass, such as the database, still fails the call for a retry.
+   */
+  async apply(events: StoreEvent[]): Promise<number> {
+    let applied = 0;
     for (const event of events) {
-      if (event.kind === 'refund') await this.refund(event.platform, event.transactionId);
-      else await this.subscriptions.keep(event.platform, event.receipt, null);
+      try {
+        if (event.kind === 'refund') await this.refund(event.platform, event.transactionId);
+        else await this.subscriptions.keep(event.platform, event.receipt, null);
+        applied++;
+      } catch (err) {
+        if (!(err instanceof AppError) || err.statusCode >= 500) throw err;
+      }
     }
+    return applied;
   }
 
   /**
@@ -342,27 +353,33 @@ export class IapService {
     return moved;
   }
 
-  /** The caller's receipts — the client reconciles restore-purchases against this. */
-  async receipts(userId: string): Promise<
-    Array<{ transactionId: string; productId: string; zer: number; status: string; createdAt: Date }>
-  > {
+  /** The caller's Zêr packs bought through the stores, newest first. */
+  async receipts(userId: string): Promise<ZerReceiptView[]> {
     const rows = await this.pool.query<{
       transaction_id: string;
       product_id: string;
+      platform: IapPlatform;
       zer: number;
-      status: string;
+      status: ZerReceiptView['status'];
       created_at: Date;
     }>(
-      `SELECT transaction_id, product_id, zer, status, created_at
+      `SELECT transaction_id, product_id, platform, zer, status, created_at
          FROM iap_receipts WHERE user_id = $1 ORDER BY created_at DESC`,
       [userId],
     );
     return rows.rows.map((r) => ({
       transactionId: r.transaction_id,
       productId: r.product_id,
+      platform: r.platform,
       zer: r.zer,
       status: r.status,
-      createdAt: r.created_at,
+      createdAt: r.created_at.toISOString(),
     }));
+  }
+
+  /** The caller's purchase history: their packs and their own subscriptions to Hevalo+ (GET /me/iap/receipts). */
+  async history(userId: string): Promise<PurchaseHistoryView> {
+    const [receipts, subscriptions] = await Promise.all([this.receipts(userId), this.subscriptions.history(userId)]);
+    return { receipts, subscriptions };
   }
 }

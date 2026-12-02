@@ -10,6 +10,8 @@ import { SettingsPageScreen } from './SettingsPageScreen';
 import { titleRoom } from './list';
 import { DARK, LIGHT } from '../theme/palette';
 import { autoplayOn, loadAutoplayPref, resetAutoplayPref } from '../feedback/autoplayPref';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED, type CheckoutState } from '../checkout/checkout';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -192,6 +194,53 @@ describe('Settings', () => {
 });
 
 describe('Settings pages', () => {
+  /** The account page with a checkout of the given standing. */
+  const withCheckout = (state: Partial<CheckoutState>) => {
+    const none = () => undefined;
+    const api: CheckoutApi = {
+      state: { ...CLOSED, membership: { member: false, until: null, via: null, subscription: null }, ...state },
+      buy: none,
+      restore: none,
+      manage: none,
+      redeemCode: none,
+      retry: none,
+      wake: none,
+      dismiss: none,
+      refreshMembership: none,
+    };
+    renderWithProviders(
+      <CheckoutContextProvider value={api}>
+        <SettingsPageScreen page="account" onExit={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+  };
+
+  it('keeps Hevalo+ for a member even while buying is off, and the purchase history for anyone with a checkout', async () => {
+    testAuth.client = fakeClient({ 'GET /me': ME() });
+    withCheckout({ availability: 'open' });
+    expect(await screen.findByTestId('settings-plus')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Purchase history' }));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('SettingsPage', { page: 'purchases' });
+    cleanup();
+
+    const subscription = { plan: 'yearly', productId: 'app.hevalo.plus.yearly', platform: 'apple', state: 'active', autoRenews: true, expiresAt: '2027-03-04T12:00:00.000Z' } as const;
+    withCheckout({ availability: 'off', membership: { member: true, until: '2027-03-04T12:00:00.000Z', via: 'store', subscription } });
+    expect((await screen.findByTestId('settings-plus')).textContent).toContain('Manage subscription');
+    cleanup();
+
+    withCheckout({ availability: 'off' });
+    await screen.findByRole('button', { name: 'Purchase history' });
+    expect(screen.queryByTestId('settings-plus')).toBeNull();
+  });
+
+  it('lists nothing bought for anyone without a checkout of their own', async () => {
+    testAuth.client = fakeClient({ 'GET /me': ME() });
+    renderWithProviders(<SettingsPageScreen page="account" onExit={() => undefined} />);
+    await screen.findByRole('button', { name: 'Username, @rojda' });
+    expect(screen.queryByTestId('settings-plus')).toBeNull();
+    expect(screen.queryByTestId('settings-purchases')).toBeNull();
+  });
+
   it('shows the birth month on record, given once, and whom to write to if it is wrong', async () => {
     testAuth.client = fakeClient({ 'GET /me': ME({ birthYear: 2001, birthMonth: 3 }) });
     renderWithProviders(<SettingsPageScreen page="account" onExit={() => undefined} />);
