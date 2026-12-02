@@ -435,20 +435,20 @@ export class ShopService {
     }
   }
 
-  /** Gifts the caller has been given, newest first. */
+  /** Gifts the caller has been given and still holds, newest first: units sold back in the gift vault are gone. */
   async giftsReceived(userId: string, limit = 50): Promise<ReceivedGift[]> {
     const rows = await this.pool.query<{
       id: string; sku: string; name: string; category: string; asset_key: string | null; quantity: number;
       from_id: string | null; from_username: string | null; from_display_name: string | null; created_at: Date; seen_at: Date | null;
     }>(
-      `SELECT g.id, g.sku, i.name, i.category, i.asset_key, g.quantity,
+      `SELECT g.id, g.sku, i.name, i.category, i.asset_key, g.quantity - g.sold AS quantity,
               u.id AS from_id, u.username AS from_username, u.display_name AS from_display_name, g.created_at, g.seen_at
          FROM gifts g
          JOIN shop_items i ON i.sku = g.sku
          -- a deleted account's name is "deleted_…", which is no one's name, and a block hides who either is: such a
          -- gift is from "a Hevalo member"
          LEFT JOIN users u ON u.id = g.from_user_id AND u.deleted_at IS NULL AND ${notBlockedSql('u.id', '$1::uuid')}
-        WHERE g.to_user_id = $1
+        WHERE g.to_user_id = $1 AND g.sold < g.quantity
         ORDER BY g.created_at DESC
         LIMIT $2`,
       [userId, limit],

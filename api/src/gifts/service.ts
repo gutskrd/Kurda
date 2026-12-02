@@ -152,7 +152,8 @@ interface GiftViews {
  *   accounts cannot pour items into one account: wide between two known adults, narrow wherever someone under 18 is
  *   involved (`GIFT_DAY_CAPS`). Several of one gift at once count as that many gifts.
  * - Not from an account paused from moving value (economy/standing.ts): 403 GIFTS_PAUSED.
- * - Never currency: a gift is an item, and purchases are final, so it cannot move currency between accounts.
+ * - Never currency: a gift is an item, and purchases are final, so it cannot move currency between accounts. The one way
+ *   back is the gift vault (vault/service.ts), where Hevalo buys a gift from its recipient for part of its price.
  * - Not a unique item the recipient owns, decided under `lockEntitlement` so two friends gifting it cannot both win, and
  *   never more than one of it at once.
  * - Never free of cost, or it would be an unlimited free way to put a notification in front of someone; a member's free
