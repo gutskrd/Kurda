@@ -34,6 +34,8 @@ import { leaveDueSql } from '../parental/supervision.js';
 import { bagEntries, lockZerRow, takeFromBagWithin } from '../gifts/bag.js';
 import { giftSenderShownSql, SENDER_COLUMNS, toSender, type SenderRow } from '../gifts/cards.js';
 import type { IapPlatform, VerifiedReceipt } from '../iap/verifier.js';
+import { lockStoreTransaction } from '../iap/locks.js';
+import type { FraudService } from '../fraud/service.js';
 import { DAY_MS, giftedTimeAhead, lockPlusGiftTime, settlePlusGiftTime } from './gift-time.js';
 
 const PLUS_SKUS = PLUS_GIFTS.map((g) => g.sku);
@@ -57,6 +59,7 @@ async function record(db: Executor, plusGiftId: string, kind: EventKind, userId:
  */
 export async function redeemPlusGift(
   pool: pg.Pool,
+  fraud: FraudService,
   userId: string,
   platform: IapPlatform,
   verified: VerifiedReceipt,
@@ -68,6 +71,13 @@ export async function redeemPlusGift(
   let duplicate = false;
   try {
     await client.query('BEGIN');
+    await lockStoreTransaction(client, platform, verified.transactionId);
+    // refunded by the store before it was ever redeemed: it gives nothing
+    const refunded = await client.query(`SELECT 1 FROM iap_unredeemed_refunds WHERE platform = $1 AND transaction_id = $2`, [
+      platform,
+      verified.transactionId,
+    ]);
+    if ((refunded.rowCount ?? 0) > 0) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
     const receipt = await client.query<{ id: string }>(
       `INSERT INTO iap_receipts (user_id, platform, transaction_id, product_id, environment, zer)
        VALUES ($1, $2, $3, $4, $5, 0)
@@ -106,6 +116,12 @@ export async function redeemPlusGift(
         [userId, gift.sku, `${platform}:${verified.transactionId}`],
       );
       await record(client, made.rows[0]!.id, 'bought', userId, gift.days * DAY_MS);
+      // The same fraud rules as a pack's. A gift still lands in the bag, since a held account can give nothing, and its
+      // receipt stays granted: it holds no Zêr for a review's release to pay.
+      const { verdict, signals } = await fraud.assess(client, userId, { receiptReusedAcrossAccounts: false, familyShared: false });
+      if (verdict.hold) {
+        await fraud.hold(client, { userId, receiptId: null, flags: verdict.flags, evidence: { ...signals, transactionId: verified.transactionId, plusGift: gift.sku } });
+      }
     }
     await client.query('COMMIT');
   } catch (err) {
@@ -210,15 +226,20 @@ function timeState(row: { banked_ms: string; starts_at: Date | null }, now: Date
  * The store refunded or revoked the purchase of a Hevalo+ gift, inside the refund's transaction with its receipt held:
  * still in the bag, it leaves the bag; given, whatever of it is unused is taken back from its recipient, banked time
  * first, then the stretch still to come on their membership, never time already used. Zêr is never taken. Each is
- * recorded; a gift already refunded changes nothing.
+ * recorded; a gift already refunded changes nothing. Says where the gift was: still in the bag, or given.
  */
-export async function refundPlusGiftWithin(client: pg.PoolClient, platform: IapPlatform, transactionId: string, now: Date = new Date()): Promise<void> {
+export async function refundPlusGiftWithin(
+  client: pg.PoolClient,
+  platform: IapPlatform,
+  transactionId: string,
+  now: Date = new Date(),
+): Promise<'bag' | 'given' | null> {
   const found = await client.query<{ id: string; buyer_id: string | null }>(`SELECT id, buyer_id FROM plus_gifts WHERE platform = $1 AND transaction_id = $2`, [
     platform,
     transactionId,
   ]);
   const ref = found.rows[0];
-  if (!ref) return;
+  if (!ref) return null;
   // The buyer's Zêr row and bag first, as a send from that bag takes them, so the two cannot cross: the gift is either
   // still in the bag here or already given, never moving while this looks.
   if (ref.buyer_id) {
@@ -229,7 +250,7 @@ export async function refundPlusGiftWithin(client: pg.PoolClient, platform: IapP
     ref.id,
   ]);
   const gift = current.rows[0]!;
-  if (gift.state === 'refunded') return;
+  if (gift.state === 'refunded') return null;
   if (gift.state === 'bag') {
     await client.query(`SELECT 1 FROM plus_gifts WHERE id = $1 FOR UPDATE`, [ref.id]);
     if (ref.buyer_id) {
@@ -241,6 +262,7 @@ export async function refundPlusGiftWithin(client: pg.PoolClient, platform: IapP
     await record(client, ref.id, 'taken_back', gift.recipient_id, taken);
   }
   await client.query(`UPDATE plus_gifts SET state = 'refunded', refunded_at = $2 WHERE id = $1`, [ref.id, now]);
+  return gift.state === 'bag' ? 'bag' : 'given';
 }
 
 // ─────────────────────────────────────────────────────────────── seen

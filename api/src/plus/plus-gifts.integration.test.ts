@@ -443,6 +443,29 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ as a gift (integration)', () => {
       expect(standing).toMatchObject({ plusGiven: 1, given: 1 });
     });
 
+    it('is refused when the store refunded it before it was ever redeemed', async () => {
+      const buyer = await person();
+      const tag = `early${bought++}`;
+      expect(await iap.refund('apple', `pg_${tag}_${suffix}`)).toEqual({ found: false, clawedBack: 0 });
+      const res = await buy(buyer, MONTH, tag);
+      expect(res.json()).toMatchObject({ code: 'INVALID_RECEIPT' });
+      expect(await bagOf(buyer)).toEqual({});
+    });
+
+    it('pauses the buyer for a review when it is refunded after it was given', async () => {
+      const giver = await giverWith([MONTH, MONTH]);
+      const friend = await friends(giver);
+      expect((await give(giver, friend)).statusCode).toBe(200);
+      const held = async () => (await pool.query(`SELECT 1 FROM account_holds WHERE user_id = $1`, [giver.id])).rowCount;
+      // one still in the bag comes back without a review
+      const txs = (await pool.query<{ transaction_id: string; state: string }>(`SELECT transaction_id, state FROM plus_gifts WHERE buyer_id = $1`, [giver.id])).rows;
+      await iap.refund('apple', txs.find((g) => g.state === 'bag')!.transaction_id);
+      expect(await held()).toBe(0);
+      await iap.refund('apple', txs.find((g) => g.state !== 'bag')!.transaction_id);
+      expect(await held()).toBe(1);
+      expect((await give(giver, friend)).statusCode).not.toBe(200);
+    });
+
     it('takes back a gift still banked under a renewing plan from the bank', async () => {
       const giver = await giverWith([YEAR]);
       const friend = await friends(giver);

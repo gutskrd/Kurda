@@ -33,12 +33,32 @@ describe.skipIf(!DATABASE_URL)('the Zêr board (integration)', () => {
   const people: Record<string, TestLearner> = {};
   const learner = (opts: LearnerOptions = {}) => makeLearner(pool, `lbz${suffix}${++n}`, { country: COUNTRY, ...opts });
   const boards = () => new LeaderboardService(pool, redis, { publicUrl: PHOTO_URL });
+  /**
+   * A balance set outright, far past what one ledger row may move, with its difference from the ledger kept as a known one
+   * (`wallet_drift`), so the wallet still pays and charges it afterwards.
+   */
   const hold = async (who: TestLearner, currency: 'zer', balance: number) => {
-    await pool.query(
-      `INSERT INTO wallet_balances (user_id, currency, balance) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, currency) DO UPDATE SET balance = EXCLUDED.balance`,
-      [who.id, currency, balance],
-    );
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `INSERT INTO wallet_balances (user_id, currency, balance) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, currency) DO UPDATE SET balance = EXCLUDED.balance`,
+        [who.id, currency, balance],
+      );
+      await client.query(
+        `INSERT INTO wallet_drift (user_id, currency, drift)
+         SELECT $1, $2, $3 - COALESCE((SELECT SUM(amount) FROM wallet_ledger WHERE user_id = $1 AND currency = $2), 0)
+         ON CONFLICT (user_id, currency) DO UPDATE SET drift = EXCLUDED.drift`,
+        [who.id, currency, balance],
+      );
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
   };
   const ours = (board: Board) => board.top.filter((e) => Object.values(people).some((p) => p.id === e.userId));
   const listed = (board: Board, who: TestLearner) => board.top.some((e) => e.userId === who.id);

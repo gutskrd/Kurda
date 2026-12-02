@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { Badge, Button, Drawer, PageHeader, Section, Table, Time, UserLink, errorLine, useDialogs, useLoad, useToast, type Column } from '../ui';
 
-type FraudFlag = 'VELOCITY' | 'REFUND_ABUSE' | 'RECEIPT_REUSE';
+type FraudFlag = 'VELOCITY' | 'REFUND_ABUSE' | 'RECEIPT_REUSE' | 'REFUNDED_AFTER_SPEND';
 
 interface FraudReview {
   id: string;
@@ -20,6 +20,10 @@ const FLAG: Record<FraudFlag, { label: string; meaning: string }> = {
   VELOCITY: { label: 'Many purchases fast', meaning: 'More than 6 purchases on this account in the last hour.' },
   REFUND_ABUSE: { label: 'Refunds after spending', meaning: 'At least 2 earlier purchases were refunded after their Zêr was spent.' },
   RECEIPT_REUSE: { label: 'Receipt used by another account', meaning: 'The store receipt was already used on a different account, and not through family sharing.' },
+  REFUNDED_AFTER_SPEND: {
+    label: 'Refunded after spending',
+    meaning: 'The store refunded a purchase after its Zêr was spent or given away; only what was left was taken back. Gifts and rewards are paused.',
+  },
 };
 
 /** "maxPerHour" → "Max per hour". */

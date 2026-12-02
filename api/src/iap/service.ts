@@ -8,6 +8,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { parentalAllows } from '../parental/supervision.js';
 import { isKnownAdultAccount } from '../users/age.js';
 import { redeemPlusGift, refundPlusGiftWithin } from '../plus/plus-gifts.js';
+import { lockStoreTransaction } from './locks.js';
 import { SubscriptionService } from './subscriptions.js';
 import { purchasesOff, type IapPlatform, type ReceiptVerifier, type StoreEvent, type VerifiedReceipt } from './verifier.js';
 
@@ -132,7 +133,7 @@ export class IapService {
     await this.assertEnvironment(userId, verified);
     await this.assertOwnPurchase(userId, verified.accountToken);
     const gift = verified.subscription ? null : plusGiftForProduct(verified.productId);
-    if (gift) return redeemPlusGift(this.pool, userId, platform, verified, gift);
+    if (gift) return redeemPlusGift(this.pool, this.fraud, userId, platform, verified, gift);
     if (plusPlanForProduct(verified.productId) || verified.subscription) return this.redeemPlan(userId, platform, verified);
     return { kind: 'zer', ...(await this.redeemPack(userId, platform, verified)) };
   }
@@ -159,6 +160,13 @@ export class IapService {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await lockStoreTransaction(client, platform, verified.transactionId);
+      // refunded by the store before it was ever redeemed: it pays nothing
+      const refunded = await client.query(`SELECT 1 FROM iap_unredeemed_refunds WHERE platform = $1 AND transaction_id = $2`, [
+        platform,
+        verified.transactionId,
+      ]);
+      if ((refunded.rowCount ?? 0) > 0) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
       // one grant per store transaction, ever
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO iap_receipts (user_id, platform, transaction_id, product_id, environment, zer)
@@ -241,13 +249,15 @@ export class IapService {
 
   /**
    * Refund clawback from the webhook: marks the receipt refunded and debits the Zêr still in the wallet, capped at the
-   * balance (the shortfall is recorded in `clawed_back`); a Hevalo+ gift's refund takes the gift back instead, and never
-   * Zêr. Idempotent per receipt.
+   * balance (the shortfall is recorded in `clawed_back`, and the account is held for a fraud review); a Hevalo+ gift's
+   * refund takes the gift back instead, and never Zêr. Idempotent per receipt. A refund of a purchase not redeemed yet
+   * is kept, so it is refused when it comes.
    */
   async refund(platform: IapPlatform, transactionId: string, now: Date = new Date()): Promise<{ found: boolean; clawedBack: number }> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await lockStoreTransaction(client, platform, transactionId);
       const res = await client.query<ReceiptRow>(
         `SELECT id, user_id, product_id, zer, status FROM iap_receipts
            WHERE platform = $1 AND transaction_id = $2 FOR UPDATE`,
@@ -255,6 +265,11 @@ export class IapService {
       );
       const receipt = res.rows[0];
       if (!receipt) {
+        // not redeemed yet: kept, so the purchase is refused if it ever comes
+        await client.query(`INSERT INTO iap_unredeemed_refunds (platform, transaction_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [
+          platform,
+          transactionId,
+        ]);
         await client.query('COMMIT');
         return { found: false, clawedBack: 0 };
       }
@@ -264,8 +279,18 @@ export class IapService {
       }
 
       if (plusGiftForProduct(receipt.product_id)) {
-        await refundPlusGiftWithin(client, platform, transactionId, now);
+        const was = await refundPlusGiftWithin(client, platform, transactionId, now);
         await client.query(`UPDATE iap_receipts SET status = 'refunded', refunded_at = $2, clawed_back = 0 WHERE id = $1`, [receipt.id, now]);
+        // refunded after it was given: the membership time is taken back, but what it opened meanwhile is not, so the
+        // buyer's account pauses for a review as a pack's does
+        if (was === 'given') {
+          await this.fraud.hold(client, {
+            userId: receipt.user_id,
+            receiptId: receipt.id,
+            flags: ['REFUNDED_AFTER_SPEND'],
+            evidence: { platform, transactionId, plusGift: receipt.product_id },
+          });
+        }
         await client.query('COMMIT');
         return { found: true, clawedBack: 0 };
       }
@@ -302,6 +327,15 @@ export class IapService {
         `UPDATE iap_receipts SET status = 'refunded', refunded_at = now(), clawed_back = $2 WHERE id = $1`,
         [receipt.id, clawback],
       );
+      // Zêr refunded after it was spent or given away: the account's gifts, rewards and purchases pause until someone looks
+      if (clawback < receipt.zer) {
+        await this.fraud.hold(client, {
+          userId: receipt.user_id,
+          receiptId: receipt.id,
+          flags: ['REFUNDED_AFTER_SPEND'],
+          evidence: { platform, transactionId, refunded: receipt.zer, clawedBack: clawback, shortfall: receipt.zer - clawback },
+        });
+      }
       await client.query('COMMIT');
       return { found: true, clawedBack: clawback };
     } catch (err) {

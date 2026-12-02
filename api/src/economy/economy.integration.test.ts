@@ -27,12 +27,24 @@ describe.skipIf(!DATABASE_URL)('economy monitoring (integration)', () => {
   const suffix = Date.now().toString(36);
   let userId = '';
 
+  /** A ledger row on a past day, for the rollup alone: no balance moves with it, so it goes past the balance check. */
   const ledger = async (day: string, amount: number, reason: string, currency = 'zer'): Promise<void> => {
-    await pool.query(
-      `INSERT INTO wallet_ledger (user_id, currency, amount, reason, created_at)
-       VALUES ($1, $5, $2, $3, ($4 || 'T12:00:00Z')::timestamptz)`,
-      [userId, amount, reason, day, currency],
-    );
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL kurda.ledger_admin = 'on'`);
+      await client.query(
+        `INSERT INTO wallet_ledger (user_id, currency, amount, reason, created_at)
+         VALUES ($1, $5, $2, $3, ($4 || 'T12:00:00Z')::timestamptz)`,
+        [userId, amount, reason, day, currency],
+      );
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
   };
 
   beforeAll(async () => {

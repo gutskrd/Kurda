@@ -83,4 +83,12 @@ describe('scrubEvent (Sentry beforeSend)', () => {
     expect(JSON.stringify(scrubbed)).not.toContain('session=1');
     expect(scrubbed.extra.safe).toBe('keep-me');
   });
+
+  it('scrubs a secret carried in a request’s address or query string', () => {
+    const event = { request: { url: 'https://api.test/iap/notifications/google?token=store-secret-1', query_string: 'token=store-secret-2&x=1' } };
+    const scrubbed = scrubEvent(event);
+    expect(JSON.stringify(scrubbed)).not.toMatch(/store-secret/);
+    expect(scrubbed.request.url).toBe('https://api.test/iap/notifications/google?token=[redacted]');
+    expect(scrubbed.request.query_string).toBe('token=[redacted]&x=1');
+  });
 });

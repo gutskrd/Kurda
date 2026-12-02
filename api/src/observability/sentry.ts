@@ -1,7 +1,10 @@
 import * as Sentry from '@sentry/node';
 import type { AppConfig } from '../config/env.js';
+import { redactUrl } from './redact.js';
 
 const SCRUB_KEYS = /password|token|secret|authorization|cookie|email/i;
+/** Keys whose text is an address or its query, which can carry a secret in a parameter (redact.ts `redactUrl`). */
+const URL_KEYS = /^(url|query_string)$/;
 
 /** Removes PII-ish values anywhere in an event's extra/request data. */
 export function scrubEvent<T>(value: T): T {
@@ -10,7 +13,7 @@ export function scrubEvent<T>(value: T): T {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>).map(([k, v]) => [
         k,
-        SCRUB_KEYS.test(k) ? '[scrubbed]' : scrubEvent(v),
+        SCRUB_KEYS.test(k) ? '[scrubbed]' : URL_KEYS.test(k) && typeof v === 'string' ? redactUrl(v) : scrubEvent(v),
       ]),
     ) as T;
   }

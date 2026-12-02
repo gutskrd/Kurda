@@ -244,10 +244,11 @@ export class TournamentService {
     const client = await this.pool.connect();
     let championId: string | null = null;
     let reward = { zer: 0 };
+    let scheduledBy: string | null = null;
     try {
       await client.query('BEGIN');
-      const t = await client.query<{ rounds: number; status: string; reward_zer: number }>(
-        `SELECT rounds, status, reward_zer FROM tournaments WHERE id = $1 FOR UPDATE`,
+      const t = await client.query<{ rounds: number; status: string; reward_zer: number; created_by: string | null }>(
+        `SELECT rounds, status, reward_zer, created_by FROM tournaments WHERE id = $1 FOR UPDATE`,
         [tournamentId],
       );
       const tourn = t.rows[0];
@@ -267,6 +268,7 @@ export class TournamentService {
       if (match.round >= tourn.rounds) {
         championId = winnerId;
         reward = { zer: tourn.reward_zer };
+        scheduledBy = tourn.created_by;
       }
       await client.query('COMMIT');
     } catch (err) {
@@ -276,7 +278,7 @@ export class TournamentService {
       client.release();
     }
 
-    if (championId) await this.payChampion(tournamentId, championId, reward);
+    if (championId) await this.payChampion(tournamentId, championId, reward, scheduledBy);
     return { champion: championId !== null };
   }
 
@@ -339,12 +341,14 @@ export class TournamentService {
     tournamentId: string,
     userId: string,
     reward: { zer: number },
+    scheduledBy: string | null,
   ): Promise<void> {
     // Nobody the economy does not pay gets a prize (economy/standing.ts); the bracket still names the winner, and an admin
     // can pay by hand once a review clears them.
     if (await isEconomyBlocked(this.pool, userId)) return;
-    // idempotent: the (idempotencyKey) guard makes a retry a no-op; a prize is Zêr won, so only a member is paid it
-    if (reward.zer > 0 && (await earnsZer(this.pool, userId))) {
+    // idempotent: the (idempotencyKey) guard makes a retry a no-op; a prize is Zêr won, so only a member is paid it, and
+    // never the one who scheduled it, who would be paying themselves, as staff never may (admin/user-admin-service.ts)
+    if (reward.zer > 0 && userId !== scheduledBy && (await earnsZer(this.pool, userId))) {
       await this.wallet.credit({
         userId,
         currency: 'zer',

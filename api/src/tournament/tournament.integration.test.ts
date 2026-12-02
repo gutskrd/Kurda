@@ -21,8 +21,10 @@ describe.skipIf(!DATABASE_URL)('tournament (integration)', () => {
   const suffix = Date.now().toString(36);
   const players: Array<{ id: string; token: string }> = [];
   let adminToken = '';
+  /** an admin who is not a superadmin */
+  let staffToken = '';
 
-  const register = async (tag: string): Promise<{ id: string; token: string }> => {
+  const register = async (tag: string, ip = '10.60.0.1'): Promise<{ id: string; token: string }> => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/register',
@@ -34,7 +36,7 @@ describe.skipIf(!DATABASE_URL)('tournament (integration)', () => {
         birthYear: 1990,
         birthMonth: 6,
       },
-      remoteAddress: '10.60.0.1',
+      remoteAddress: ip,
     });
     await activate(app, pool, res);
     return { id: res.json().user.id, token: res.json().tokens.accessToken };
@@ -49,9 +51,14 @@ describe.skipIf(!DATABASE_URL)('tournament (integration)', () => {
 
     const admin = await register('admin');
     adminToken = admin.token;
-    await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [admin.id]);
+    // a Zêr prize mints Zêr, which is a superadmin's to do, as a balance change is
+    await pool.query(`UPDATE users SET roles = '{admin,superadmin}' WHERE id = $1`, [admin.id]);
     // Scheduling a tournament and declaring a winner are staff surface and need the second factor.
     await pass2fa(app, adminToken);
+    const staff = await register('staff', '10.60.0.8');
+    staffToken = staff.token;
+    await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [staff.id]);
+    await pass2fa(app, staffToken, '10.60.0.9');
     for (const tag of ['p1', 'p2', 'p3', 'p4']) players.push(await register(tag));
     // a prize is Zêr won, which only members are paid
     await pool.query(`UPDATE users SET premium_until = '2030-01-01T00:00:00Z' WHERE id = ANY($1)`, [players.map((p) => p.id)]);
@@ -136,6 +143,35 @@ describe.skipIf(!DATABASE_URL)('tournament (integration)', () => {
       [players.map((p) => p.id)],
     );
     expect(holders.rows.map((r) => r.user_id)).toEqual([view.winnerId]);
+  });
+
+  it('leaves a Zêr prize to a superadmin: another admin may schedule a tournament, but not one that pays', async () => {
+    const schedule = (rewardZer?: number) =>
+      app.inject({
+        method: 'POST',
+        url: '/tournaments',
+        headers: { authorization: `Bearer ${staffToken}` },
+        payload: { name: `Staff cup ${suffix}`, capacity: 8, startsAt: new Date(Date.now() + 3.6e6).toISOString(), ...(rewardZer !== undefined ? { rewardZer } : {}) },
+        remoteAddress: '10.60.0.9',
+      });
+    const paying = await schedule(1_000_000);
+    expect(paying.statusCode).toBe(403);
+    expect(paying.json().code).toBe('PRIZE_NEEDS_SUPERADMIN');
+    expect((await schedule(0)).statusCode).toBe(200);
+    expect((await schedule()).statusCode).toBe(200);
+  });
+
+  it('never pays its prize to the one who scheduled the tournament', async () => {
+    const [host, rival] = [players[2]!, players[3]!];
+    const { id } = await svc.create(host.id, { name: `Own cup ${suffix}`, capacity: 8, startsAt: new Date(Date.now() + 3.6e6), rewardZer: 700 });
+    await svc.register(id, host.id);
+    await svc.register(id, rival.id);
+    await svc.start(id);
+    const before = (await wallet.balances(host.id)).zer;
+    const final = (await svc.bracket(id)).matches.find((m) => m.status === 'ready')!;
+    expect(await svc.reportResult(id, final.id, host.id)).toEqual({ champion: true });
+    expect((await svc.bracket(id)).winnerId).toBe(host.id);
+    expect((await wallet.balances(host.id)).zer).toBe(before);
   });
 
   it('gives the top seed a bye when the field is not a power of two', async () => {
