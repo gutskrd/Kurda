@@ -6,8 +6,8 @@ import {
   GIFT_BOX_IDLE,
   GIFT_BOX_LID_PARTS,
   GIFT_BOX_REST,
-  GIFT_BOX_SEND,
   GIFT_BOX_SHUT,
+  GIFT_SEND,
   GIFT_BOX_UNWRAPS,
   giftBoxDrawing,
   giftBoxGlint,
@@ -27,7 +27,8 @@ import './gift-box.css';
  * The wrapped gift (shared art/gift-box.ts), drawn and moved as on the phone. Each part is its own small picture over
  * the same frame, so the browser moves them by transform and opacity alone and nothing is drawn again: `idle` hops now
  * and then with a glint between, `unwrap` plays the tier's opening and stays open and lit, `exit` lets the open box
- * give way to the gift, and `send` drops it over a gift being sent, ties its bow and flies it off. Under Reduce Motion,
+ * give way to the gift, and `send` drops it over a gift being sent, ties its bow and flies it off (shared gift-send.ts).
+ * Under Reduce Motion,
  * or where the browser cannot animate, it stands still. Decorative (aria-hidden); the words beside it say what it is.
  */
 export type GiftBoxMotion = 'still' | 'idle' | 'unwrap' | 'exit' | 'send';
@@ -37,7 +38,7 @@ function playOf(motion: GiftBoxMotion, tier: GiftTier): GiftBoxPlay | null {
   if (motion === 'idle') return GIFT_BOX_IDLE;
   if (motion === 'unwrap') return GIFT_BOX_UNWRAPS[tier];
   if (motion === 'exit') return GIFT_BOX_EXIT;
-  if (motion === 'send') return GIFT_BOX_SEND;
+  if (motion === 'send') return GIFT_SEND;
   return null;
 }
 
@@ -56,7 +57,8 @@ function placeOf(layer: GiftBoxLayer, view: number): CSSProperties {
   return { left: pct(x, view), top: pct(y, view), width: pct(w, view), height: pct(h, view) };
 }
 
-const frame = (k: GiftBoxKey, unit: number): Keyframe => ({
+/** One key of a part's track as a keyframe, its moves in pixels at `unit` pixels to the canvas's unit. */
+export const boxKeyframe = (k: GiftBoxKey, unit: number): Keyframe => ({
   offset: k.at,
   transform: `translate(${Math.round(k.x * unit * 100) / 100}px, ${Math.round(k.y * unit * 100) / 100}px) rotate(${k.rot}deg) scale(${k.sx}, ${k.sy})`,
   opacity: k.o,
@@ -101,7 +103,7 @@ export function GiftBox({
     const runs: Animation[] = [];
     for (const [name, keys] of Object.entries(play.tracks) as [GiftBoxTrack, readonly GiftBoxKey[]][]) {
       const el = parts.current[name];
-      if (el && typeof el.animate === 'function') runs.push(el.animate(keys.map((k) => frame(k, unit)), timing));
+      if (el && typeof el.animate === 'function') runs.push(el.animate(keys.map((k) => boxKeyframe(k, unit)), timing));
     }
     giftBoxGlintKeys(play).forEach((keys, i) => {
       const el = glintRefs.current[i];

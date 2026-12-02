@@ -101,6 +101,8 @@ export const HAND_TUNED = [
   // A story's replay and glossed words, in running text where every word is a target.
   '.story-replay',
   '.story-gloss',
+  // The gift wall's most generous givers, 44px faces overlapping by 10px, each its own link (profile/gift-wall.css).
+  '.gwall-face',
 ] as const;
 
 /** Reviewed, and at least 48px each way already. */
@@ -158,6 +160,11 @@ export const LARGE_ENOUGH = [
   '.mkp-fact--link',
   // A Hevalo+ plan, a card the column wide and over 90px tall (plus/plus.css).
   '.plus-plan',
+  // The gift wall's gold ribbon and its rows of givers, the column wide and at least 48px tall, and its tiles, square and
+  // a quarter of the column or more (profile/gift-wall.css).
+  '.gwall-plus',
+  '.gwall-person',
+  '.gwall-tile',
   // A full profile's icon tabs and its grid's tiles, and the line of who they know (styles/profile.css): each at least
   // 48px tall and wider still.
   // The front page's Hevalo (a figure 180px tall or more), its quiz answers, scene tabs and store buttons (each 48px

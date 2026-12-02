@@ -31,13 +31,14 @@ import {
   noticeFiltersFor,
   noticePicture,
   noticeShows,
+  plusGiftSvg,
   type FireLevel,
   type NoticeFilter,
   type NoticePicture,
 } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
-import { giftNoticeCount, socialNotification, type NoteView } from '../reports/notifications';
+import { giftNoticeCount, plusNoticeOf, plusNoticeTitle, socialNotification, type NoteView } from '../reports/notifications';
 import { playNotification } from '../play/notifications';
 import { progressNotification } from '../ranks/notifications';
 import { groupNotification } from '../groups/notifications';
@@ -241,8 +242,10 @@ export function NotificationList({
               // A gift says who it is from, or that a member sent it when the server no longer names them here, and how
               // many when there are several.
               const gifts = n.data?.kind === 'gift' ? giftNoticeCount(n.data) : 1;
-              const title =
-                n.data?.kind === 'gift'
+              const plus = n.data?.kind === 'gift' ? plusNoticeOf(n.data) : null;
+              const title = plus
+                ? plusNoticeTitle(plus, actor?.name ?? null, t)
+                : n.data?.kind === 'gift'
                   ? gifts > 1
                     ? actor
                       ? t('gift.fromLabelMany', { name: actor.name, count: gifts.toLocaleString(locale) })
@@ -456,6 +459,9 @@ export function NotePicture({ picture }: { picture: NoticePicture }): React.JSX.
         return gameEmblemSvg({ game: picture.game, size: 88, idPrefix: id });
       case 'letter':
         return letterEnvelopeSvg({ size: 88, idPrefix: id });
+      case 'gift':
+        // Hevalo+ shows itself; any other gift stays wrapped until it is opened
+        return picture.plus ? plusGiftSvg({ term: picture.plus, size: 88, idPrefix: id, title: '' }) : null;
       default:
         return null;
     }

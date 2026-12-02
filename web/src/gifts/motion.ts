@@ -1,4 +1,4 @@
-import { GIFT_REDUCED_MOTION_MS, GIFT_UNWRAP_MS, type GiftTier } from '@kurda/shared';
+import { GIFT_REDUCED_MOTION_MS, GIFT_UNWRAP_MS, plusUnwrapPlay, type GiftTier, type PlusGiftId } from '@kurda/shared';
 import { prefersReducedMotion } from '../lib/motion';
 
 /** Timing and sound for the gift moments, kept out of the components so they can be tested without animation. */
@@ -6,6 +6,11 @@ import { prefersReducedMotion } from '../lib/motion';
 /** How long an unwrap plays before the item is shown (shared GIFT_UNWRAP_MS), or the reduced-motion fade. */
 export function unwrapMs(tier: GiftTier, reduced: boolean = prefersReducedMotion()): number {
   return reduced ? GIFT_REDUCED_MOTION_MS : GIFT_UNWRAP_MS[tier];
+}
+
+/** How long Hevalo+ unwraps before its words show (shared plus-unwrap.ts): until its seal has landed by the name. */
+export function plusUnwrapMs(term: PlusGiftId, reduced: boolean = prefersReducedMotion()): number {
+  return reduced ? GIFT_REDUCED_MOTION_MS : plusUnwrapPlay(term).settleMs + 160;
 }
 
 /** The send (wrap, tie, fly into the chat), or the reduced-motion fade. */

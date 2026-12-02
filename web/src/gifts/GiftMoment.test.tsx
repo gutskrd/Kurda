@@ -2,7 +2,20 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useState } from 'react';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { GIFT_BOX_EXIT_MS, GIFT_BOX_SEND_MS, GIFT_BOX_UNWRAPS, GIFT_SENT_FADE_MS, GIFT_SENT_LOOK, GIFT_SENT_MS, type GiftCard } from '@kurda/shared';
+import {
+  GIFT_BOX_EXIT_MS,
+  GIFT_BOX_UNWRAPS,
+  GIFT_SEND_FADE_MS,
+  GIFT_SEND_MS,
+  GIFT_SEND_REDUCED_FADE_MS,
+  GIFT_SEND_REDUCED_HOLD_MS,
+  GIFT_SENT_FADE_MS,
+  GIFT_SENT_LOOK,
+  GIFT_SENT_MS,
+  PLUS_UNWRAP_GLOW,
+  giftSendTrail,
+  type GiftCard,
+} from '@kurda/shared';
 import { jsonResponse, renderApp } from '../test/utils';
 import { GiftMoment, GiftSentMoment, PostGiftOpen } from './GiftMoment';
 
@@ -33,26 +46,56 @@ describe('the sender’s moment', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('wraps the gift in its tier’s box, ties it and sends it off, and simply shows the gift under Reduce Motion', () => {
+  it('drops its tier’s box over the gift, ties it and sends it off with a trail of gold, under where it is going', () => {
     vi.useFakeTimers();
-    const { unmount } = renderApp(<GiftSentMoment item={{ ...tea, tier: 'rare' }} line="Sent to rojda." onDone={() => undefined} />);
+    const onDone = vi.fn();
+    renderApp(<GiftSentMoment item={{ ...tea, tier: 'rare' }} line="On its way to Rojda" onDone={onDone} />);
     expect(document.querySelector('.gift-sent .gift-box')).toHaveAttribute('data-motion', 'send');
     expect(document.querySelector('.gift-sent .gift-box')).toHaveClass('gift-box-rare');
     expect(document.querySelector('.gift-sent .gift-item-art')).not.toBeNull();
-    // it stays until its box has flown, then fades
+    expect(document.querySelectorAll('.gift-sent .gift-send-fleck')).toHaveLength(giftSendTrail().length);
+    expect(document.querySelector('.gift-sent-line')).toHaveTextContent('On its way to Rojda');
+    // over, fade and all, within a second and a bit
     act(() => {
-      vi.advanceTimersByTime(GIFT_SENT_MS);
+      vi.advanceTimersByTime(GIFT_SEND_MS - 1);
     });
     expect(document.querySelector('.gift-sent')).not.toHaveClass('is-leaving');
     act(() => {
-      vi.advanceTimersByTime(GIFT_BOX_SEND_MS - GIFT_SENT_MS);
+      vi.advanceTimersByTime(1);
     });
     expect(document.querySelector('.gift-sent')).toHaveClass('is-leaving');
-    unmount();
+    act(() => {
+      vi.advanceTimersByTime(GIFT_SEND_FADE_MS);
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(GIFT_SEND_MS + GIFT_SEND_FADE_MS).toBeLessThanOrEqual(1200);
+  });
+
+  it('shows the box tied and still with its line under Reduce Motion, held a moment, then fades', () => {
+    vi.useFakeTimers();
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
-    renderApp(<GiftSentMoment item={{ ...tea, tier: 'rare' }} line="Sent to rojda." onDone={() => undefined} />);
-    expect(document.querySelector('.gift-sent .gift-box')).toBeNull();
-    expect(document.querySelector('.gift-sent .gift-item-art')).not.toBeNull();
+    const onDone = vi.fn();
+    renderApp(<GiftSentMoment item={{ ...tea, tier: 'rare' }} line="On its way to Rojda" onDone={onDone} />);
+    expect(document.querySelector('.gift-sent .gift-box')).toHaveAttribute('data-motion', 'still');
+    expect(document.querySelector('.gift-sent .gift-item-art')).toBeNull();
+    expect(document.querySelectorAll('.gift-send-fleck')).toHaveLength(0);
+    expect(document.querySelector('.gift-sent-line')).toHaveTextContent('On its way to Rojda');
+    act(() => {
+      vi.advanceTimersByTime(GIFT_SEND_REDUCED_HOLD_MS);
+    });
+    expect(document.querySelector('.gift-sent')).toHaveClass('is-leaving');
+    act(() => {
+      vi.advanceTimersByTime(GIFT_SEND_REDUCED_FADE_MS);
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends Hevalo+ in the grand box, in its own gold, with its own picture', () => {
+    const plus = { sku: 'plus-gift-year', assetUrl: '/cosmetics/gifts/made-36-plus-year.png', category: 'plus_gift', tier: 'legendary' as const, plus: 'year' as const };
+    renderApp(<GiftSentMoment item={plus} line="On its way to Rojda" onDone={() => undefined} />);
+    expect(document.querySelector('.gift-sent .gift-box')).toHaveClass('gift-box-grand');
+    expect((document.querySelector('.gift-sent .gift-light') as HTMLElement).style.getPropertyValue('--glow')).toBe(PLUS_UNWRAP_GLOW);
+    expect(document.querySelector('.gift-sent .gift-item-art img, .gift-sent .gift-item-art .gift-loop')).not.toBeNull();
   });
 
   it('says nothing to a screen reader in a chat, which announces the send itself', () => {

@@ -157,6 +157,7 @@ export function UserProfile(): React.JSX.Element {
         badges: profile.badges,
         earned: profile.earnedBadges,
         league: profile.league ?? (profile.tier ? { tier: profile.tier } : null),
+        giverSeal: profile.giverSeal,
       }}
       people={<ProfileFriends userId={profile.userId} initial={friends} />}
       activity={<ProfileActivity userId={profile.userId} sections={profile.sections} />}

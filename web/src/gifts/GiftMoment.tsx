@@ -10,30 +10,39 @@
  * transform, so nothing is drawn again frame by frame; under Reduce Motion the box and the light stand still and the
  * gift fades in.
  *
- * The sender's own (`GiftSentMoment`) is the same light, smaller and brief, as a gift goes.
+ * The sender's own (`GiftSentMoment`) is the same light, smaller and brief, as the gift is boxed and sent on its way.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   GIFT_BOX_EXIT_MS,
-  GIFT_BOX_SEND_ITEM,
-  GIFT_BOX_SEND_MS,
   GIFT_BOX_UNWRAPS,
   GIFT_MOMENT_LOOK,
   GIFT_MOMENT_MS,
   GIFT_SENT_FADE_MS,
   GIFT_SENT_LOOK,
   GIFT_SENT_MS,
+  GIFT_SEND_CAPTION,
+  GIFT_SEND_FADE_MS,
+  GIFT_SEND_ITEM,
+  GIFT_SEND_MS,
+  GIFT_SEND_REDUCED_FADE_MS,
+  GIFT_SEND_REDUCED_HOLD_MS,
+  PLUS_UNWRAP_GLOW,
   giftGlow,
   giftMeaning,
   giftQuantity,
   giftSenderName,
   giftRaysPath,
   giftSeed,
+  giftSendTrail,
   giftSparkles,
   type GiftCard,
   type GiftMomentLook,
+  type GiftSendFleck,
   type GiftTier,
+  type PlusGiftId,
+  type PlusMembershipView,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -48,6 +57,8 @@ import { SendError } from '../reports/SendError';
 import { CelebrationArt } from '../ranks/Celebration';
 import { giftsWereOpened } from '../shop/useUnseenGifts';
 import { GiftBox, GiftCount, GiftItemArt, GiftName, NightSky, useGiftName, useSvgId } from './GiftArt';
+import { PlusUnwrap } from './PlusUnwrap';
+import { boxKeyframe } from './GiftBox';
 import { unwrapMs } from './motion';
 
 /** What a thread lets a gift do: open it, say thanks in the chat, or wear it. */
@@ -167,6 +178,10 @@ export function GiftMoment({
   const count = giftQuantity(card);
   const giftName = useGiftName();
   const title = from ? t('gift.from', { name: from }) : t('gift.fromMember');
+  // Hevalo+ given as a gift opens in its own gold, to the person's own name, saying how long it is and when it starts
+  const plus = card.plus ?? null;
+  const { client, user } = useAuth();
+  const plusWhen = usePlusWhen(plus ? card.myGiftId : null, client, t, locale);
   const restore = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
@@ -240,7 +255,7 @@ export function GiftMoment({
   return createPortal(
     <div
       ref={stageRef}
-      className={`gift-moment scheme-night gift-moment-${card.tier}${revealed ? ' is-revealed' : ''}`}
+      className={`gift-moment scheme-night gift-moment-${card.tier}${plus ? ' gift-moment-plus' : ''}${revealed ? ' is-revealed' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={from ? t('gift.fromLabel', { name: from }) : t('gift.fromMember')}
@@ -251,6 +266,9 @@ export function GiftMoment({
         <h2 className="gift-moment-title" ref={titleRef} tabIndex={-1}>
           {title}
         </h2>
+        {plus ? (
+          <PlusUnwrap term={plus} name={user?.displayName?.trim() || user?.username || ''} when={plusWhen} revealed={revealed} still={still} />
+        ) : (
         <GiftLight sku={card.sku} look={look} art={art} lit={revealed || burst} still={still}>
           {revealed ? (
             <div className="celebrate is-playing gift-moment-art">
@@ -265,14 +283,20 @@ export function GiftMoment({
             <GiftBox tier={card.tier} size={Math.round(art * 1.05)} motion={still ? 'still' : revealed ? 'exit' : 'unwrap'} className="gift-moment-box" />
           ) : null}
         </GiftLight>
+        )}
         {revealed ? (
           <div className="gift-moment-words">
-            <p className="gift-moment-name">
-              <GiftName as="b" name={card.name} count={count} />
-              {meaning ? ` · ${meaning}` : ''}
-            </p>
+            {!plus && (
+              <p className="gift-moment-name">
+                <GiftName as="b" name={card.name} count={count} />
+                {meaning ? ` · ${meaning}` : ''}
+              </p>
+            )}
             <p className="sr-only" role="status">
-              {t('gift.revealed', { item: giftName(card.name, count), name: from || t('gift.someone') })}
+              {t('gift.revealed', {
+                item: plus ? t(plus === 'year' ? 'giftWall.plus.year' : 'giftWall.plus.month') : giftName(card.name, count),
+                name: from || t('gift.someone'),
+              })}
             </p>
             <div className="gift-moment-actions">
               {!actions ? null : thanked ? (
@@ -294,7 +318,7 @@ export function GiftMoment({
                     {t('gift.wear')}
                   </Button>
                 ))}
-              {actions?.sendBack && card.from && (
+              {actions?.sendBack && card.from && !plus && (
                 <Button
                   variant="secondary"
                   onClick={() => {
@@ -337,10 +361,44 @@ export function GiftMoment({
 }
 
 /**
- * The sender's moment as a gift goes: the gift in the same light, smaller, with who it went to, then wrapped in its
- * tier's box, tied and sent off (shared `GIFT_BOX_SEND`), gone after a moment or a tap. Under Reduce Motion the gift is
- * shown still and goes as soon. A chat announces its sends itself, so there this says nothing to a screen reader;
- * elsewhere (`announce`) its line is said once.
+ * When a Hevalo+ gift's time starts, from the recipient's own Hevalo+ (GET /me/plus): running now until a date, waiting
+ * for what covers them now to end, or kept while their own plan renews. Null until known, or for a gift with no time
+ * left to say anything about.
+ */
+function usePlusWhen(giftId: string | null, client: ReturnType<typeof useAuth>['client'], t: ReturnType<typeof useT>, locale: string): string | null {
+  const [when, setWhen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!giftId) return;
+    let live = true;
+    void client.get<PlusMembershipView>('/me/plus').then((res) => {
+      const gift = res.ok ? res.data.gifts?.gifts.find((g) => g.giftId === giftId) : undefined;
+      if (!live || !gift) return;
+      const day = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' }) : '');
+      setWhen(
+        gift.state === 'running'
+          ? t('gift.plus.running', { date: day(gift.endsAt) })
+          : gift.state === 'waiting'
+            ? t('gift.plus.waiting', { date: day(gift.startsAt) })
+            : t('gift.plus.banked'),
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [giftId, client, t, locale]);
+  return when;
+}
+
+/** The send's box and the gift it drops over, in pixels: the box a little larger than the gift. */
+const SENT_BOX = 140;
+const SENT_ART = 96;
+
+/**
+ * The sender's moment as a gift goes (shared gift-send.ts): the gift shows in its light, its tier's box drops over it
+ * and is tied, then flies up and away leaving a short trail of gold, under "On its way to Rojda", gone in about a second
+ * or at a tap. Hevalo+ goes in the grand box, in its own gold. Under Reduce Motion the box is shown tied and still with
+ * its line, and fades. A chat announces its sends itself, so there this says nothing to a screen reader; elsewhere
+ * (`announce`) its line is said once.
  */
 export function GiftSentMoment({
   item,
@@ -348,8 +406,8 @@ export function GiftSentMoment({
   announce = false,
   onDone,
 }: {
-  item: { sku: string; assetUrl: string | null; category: string; tier?: GiftTier };
-  /** "Sent to Rojda." */
+  item: { sku: string; assetUrl: string | null; category: string; tier?: GiftTier; plus?: PlusGiftId | null };
+  /** "On its way to Rojda" */
   line: string;
   announce?: boolean;
   onDone: () => void;
@@ -358,52 +416,99 @@ export function GiftSentMoment({
   const done = useRef(onDone);
   done.current = onDone;
   const [leaving, setLeaving] = useState(false);
-  const wrapped = !still && item.tier !== undefined;
+  const tier: GiftTier | undefined = item.plus ? 'grand' : item.tier;
+  // an older card without its tier has no box to go in: the gift shows on its own, as it did
+  const wrapped = tier !== undefined;
+  const moving = wrapped && !still;
+  const id = useSvgId('send');
+  const trail = useMemo(() => (moving ? giftSendTrail({ idPrefix: id }) : []), [moving, id]);
   const art = useRef<HTMLSpanElement>(null);
+  const caption = useRef<HTMLParagraphElement>(null);
+  const flecks = useRef<Array<HTMLSpanElement | null>>([]);
 
-  // The gift goes into its box as the box lands over it, on the box's own clock.
+  // The gift, the trail and the line move on the box's own clock, started before the first paint.
   useLayoutEffect(() => {
-    const el = art.current;
-    if (!wrapped || !el || typeof el.animate !== 'function') return;
-    const run = el.animate(
-      GIFT_BOX_SEND_ITEM.map((k) => ({ offset: k.at, opacity: k.o, transform: `scale(${k.sx}, ${k.sy})` })),
-      { duration: GIFT_BOX_SEND_MS, fill: 'both' },
+    if (!moving) return;
+    const timing: KeyframeAnimationOptions = { duration: GIFT_SEND_MS, fill: 'both' };
+    const runs: Animation[] = [];
+    const run = (el: HTMLElement | null, frames: Keyframe[]): void => {
+      if (el && typeof el.animate === 'function') runs.push(el.animate(frames, timing));
+    };
+    run(
+      art.current,
+      GIFT_SEND_ITEM.map((k) => ({ offset: k.at, opacity: k.o, transform: `scale(${k.sx}, ${k.sy})` })),
     );
-    return () => run.cancel();
-  }, [wrapped]);
+    trail.forEach((fleck, i) => run(flecks.current[i] ?? null, fleck.keys.map((k) => boxKeyframe(k, SENT_BOX / 120))));
+    const { inMs, riseMs, rise } = GIFT_SEND_CAPTION;
+    run(caption.current, [
+      { offset: 0, opacity: 0, transform: `translateY(${rise}px)` },
+      { offset: inMs / GIFT_SEND_MS, opacity: 0, transform: `translateY(${rise}px)`, easing: 'ease-out' },
+      { offset: Math.min(1, (inMs + riseMs) / GIFT_SEND_MS), opacity: 1, transform: 'translateY(0)' },
+      { offset: 1, opacity: 1, transform: 'translateY(0)' },
+    ]);
+    return () => runs.forEach((r) => r.cancel());
+  }, [moving, trail]);
 
+  const fade = moving ? GIFT_SEND_FADE_MS : still ? GIFT_SEND_REDUCED_FADE_MS : GIFT_SENT_FADE_MS;
   useEffect(() => {
-    // A wrapped gift stays until its box has flown, as on the phone, which fades in first.
-    const stay = wrapped ? GIFT_BOX_SEND_MS : GIFT_SENT_MS;
+    // Gone once the box has flown; held still a moment under Reduce Motion, so the line can be read.
+    const stay = moving ? GIFT_SEND_MS : wrapped ? GIFT_SEND_REDUCED_HOLD_MS : GIFT_SENT_MS;
     const leave = window.setTimeout(() => setLeaving(true), stay);
-    const gone = window.setTimeout(() => done.current(), stay + (still ? 0 : GIFT_SENT_FADE_MS));
+    const gone = window.setTimeout(() => done.current(), stay + fade);
     return () => {
       window.clearTimeout(leave);
       window.clearTimeout(gone);
     };
-  }, [still, wrapped]);
+  }, [moving, wrapped, fade]);
 
+  const gift = <GiftItemArt assetUrl={item.assetUrl} category={item.category} size={SENT_ART} loop={!still} plus={item.plus} />;
   return createPortal(
     <div
       className={`gift-sent scheme-night${leaving ? ' is-leaving' : ''}`}
-      style={{ '--sent-fade': `${GIFT_SENT_FADE_MS}ms` } as CSSProperties}
+      style={{ '--sent-fade': `${fade}ms` } as CSSProperties}
       onClick={() => done.current()}
       aria-hidden={announce ? undefined : true}
     >
-      <GiftLight sku={item.sku} look={GIFT_SENT_LOOK} art={96} lit still={still}>
-        <span className="gift-sent-art">
+      <GiftLight sku={item.sku} look={GIFT_SENT_LOOK} art={SENT_ART} lit still={still} glow={item.plus ? PLUS_UNWRAP_GLOW : undefined}>
+        {moving ? (
           <span className="gift-sent-item" ref={art}>
-            <GiftItemArt assetUrl={item.assetUrl} category={item.category} size={96} loop />
+            {gift}
           </span>
-        </span>
-        {wrapped && item.tier ? <GiftBox tier={item.tier} size={120} motion="send" /> : null}
+        ) : !wrapped ? (
+          <span className="gift-sent-art">{gift}</span>
+        ) : null}
+        {wrapped && tier ? <GiftBox tier={tier} size={SENT_BOX} motion={moving ? 'send' : 'still'} /> : null}
+        {moving && (
+          <span className="gift-send-trail" style={{ width: SENT_BOX, height: SENT_BOX }} aria-hidden="true">
+            {trail.map((fleck, i) => (
+              <span
+                key={i}
+                ref={(el) => void (flecks.current[i] = el)}
+                className="gift-send-fleck"
+                style={{
+                  left: `${(fleck.box.x / 120) * 100}%`,
+                  top: `${(fleck.box.y / 120) * 100}%`,
+                  width: `${(fleck.box.w / 120) * 100}%`,
+                  height: `${(fleck.box.h / 120) * 100}%`,
+                }}
+                dangerouslySetInnerHTML={{ __html: fleckSvg(fleck) }}
+              />
+            ))}
+          </span>
+        )}
       </GiftLight>
-      <p className="gift-sent-line" role={announce ? 'status' : undefined}>
+      <p ref={caption} className="gift-sent-line" role={announce ? 'status' : undefined}>
         {line}
       </p>
     </div>,
     document.body,
   );
+}
+
+/** A fleck of the trail as its own picture, filling its box. */
+function fleckSvg(fleck: GiftSendFleck): string {
+  const { x, y, w, h } = fleck.box;
+  return `<svg viewBox="${x} ${y} ${w} ${h}" width="100%" height="100%" focusable="false">${fleck.markup}</svg>`;
 }
 
 /**

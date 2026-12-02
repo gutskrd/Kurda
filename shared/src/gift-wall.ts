@@ -4,8 +4,10 @@
  * apps put the shelf in the same order. It shows only what the server sends: a profile that keeps its detail, a giver a
  * viewer may not see, or stats left out simply leave their part of the wall empty.
  */
-import type { CollectionPerson } from './collection.js';
-import { GIFT_TIERS, type GiftTier } from './gifts.js';
+import { giverSealLevel, type CollectionGift, type CollectionPerson, type GiftStanding } from './collection.js';
+import { giftOfSku } from './gift-catalogue.js';
+import { GIFT_TIERS, giftTierFor, type GiftTier } from './gifts.js';
+import { plusGiftForSku } from './plus.js';
 import type { PlusGiftTerm } from './art/plus-gift.js';
 import type { GiverSealLevel } from './art/giver-seal.js';
 
@@ -68,4 +70,29 @@ export function giftWallOrder(items: readonly GiftWallItem[]): GiftWallItem[] {
 /** How many gifts came in all, every one counted. */
 export function giftWallCount(items: readonly GiftWallItem[]): number {
   return items.reduce((sum, g) => sum + Math.max(0, g.count), 0);
+}
+
+/**
+ * The wall's gifts from a collection's gifts received (`GET /users/:id/collection`): each gift's tier and price from the
+ * gift catalogue, Hevalo+ tagged with its length and given the tier it unwraps as, anything else common.
+ */
+export function giftWallItems(received: readonly CollectionGift[]): GiftWallItem[] {
+  return received.map((g) => {
+    const plus = plusGiftForSku(g.sku);
+    const def = plus ? null : giftOfSku(g.sku);
+    const tier: GiftTier = plus ? 'legendary' : def ? giftTierFor({ price: def.price, limited: def.limited }) : 'common';
+    return { ...g, tier, plus: plus?.id ?? null, price: def?.price ?? null };
+  });
+}
+
+/** The ribbon at the wall's top: the Hevalo+ most lately given, with its newest giver as the viewer may see them. */
+export function giftWallPlus(items: readonly GiftWallItem[]): GiftWallPlus | null {
+  const latest = items.filter((g) => g.plus).sort((a, b) => b.lastAt.localeCompare(a.lastAt))[0];
+  return latest?.plus ? { term: latest.plus, from: latest.people[0]?.person ?? null } : null;
+}
+
+/** Their giver's seal, from the standing the server sends; null before they have given anyone a gift. */
+export function giftWallGiving(standing: Pick<GiftStanding, 'givenTo'> | null | undefined): GiftWallGiving | null {
+  const level = standing ? giverSealLevel(standing.givenTo) : 0;
+  return level > 0 ? { level: level as GiverSealLevel, givenTo: standing!.givenTo } : null;
 }

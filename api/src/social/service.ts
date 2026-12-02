@@ -19,6 +19,7 @@ import { isOnline } from './presence.js';
 import { escapeLike } from '../db/like.js';
 import { inLeaguesSql } from '../leagues/service.js';
 import { profileBadges } from '../badges/service.js';
+import { giverSealOf } from './collection.js';
 import { birthDateRequired, isKnownAdultRow, isMinorRow, notKnownAdultSql, shownToSql, writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { unseenByOthersSql } from '../users/kind.js';
@@ -87,6 +88,8 @@ export interface PublicProfile {
   badges?: ShowcaseBadge[];
   /** every badge they earned, newest first, under the same rule as the three */
   earnedBadges?: ProfileBadge[];
+  /** their giver's seal, 1 to 6, once they have given anyone a gift (shared `giverSealLevel`) */
+  giverSeal?: number;
   /** presence — only populated for the user themselves or their friends */
   online?: boolean;
 }
@@ -395,7 +398,8 @@ export class SocialService {
         ? { id: u.favorite_story_id, title: u.fs_title, type: u.fs_type ?? '', status: u.fs_status ?? '' }
         : null;
     // a minor's badges only to themselves and their friends
-    const shown = opts.badges === false ? undefined : await profileBadges(this.pool, targetId, viewerId);
+    const [shown, seal] =
+      opts.badges === false ? [undefined, 0] : await Promise.all([profileBadges(this.pool, targetId, viewerId), giverSealOf(this.pool, targetId)]);
     return {
       ...base,
       bio: u.bio,
@@ -418,6 +422,7 @@ export class SocialService {
       achievements: u.achievements,
       badges: shown?.showcase,
       earnedBadges: shown?.earned,
+      ...(seal > 0 ? { giverSeal: seal } : {}),
       // presence is private: only the user themselves and their friends see it
       online: isSelf || friendStatus === 'friends' ? isOnline(u.last_seen_at) : undefined,
     };

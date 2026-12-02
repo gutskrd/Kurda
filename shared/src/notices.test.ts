@@ -33,6 +33,8 @@ describe('a notification in the list', () => {
     expect(noticePicture({ category: 'games', data: { kind: 'play_invite', game: 'chess' } })).toBeNull();
     expect(noticePicture({ category: 'friends', data: { kind: 'letter' } })).toEqual({ kind: 'letter' });
     expect(noticePicture({ category: 'friends', data: { kind: 'gift' } })).toEqual({ kind: 'gift' });
+    expect(noticePicture({ category: 'friends', data: { kind: 'gift', plus: 'year', plusState: 'banked' } })).toEqual({ kind: 'gift', plus: 'year' });
+    expect(noticePicture({ category: 'friends', data: { kind: 'gift', plus: 'week' } })).toEqual({ kind: 'gift' });
     expect(noticePicture({ category: 'streak' })).toEqual({ kind: 'streak' });
     expect(noticePicture({ category: 'events' })).toBeNull();
   });

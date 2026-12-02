@@ -12,6 +12,7 @@ import { ANIMALS_LOOPS } from './gift-loop-animals.js';
 import { FLOWERS_LOOPS } from './gift-loop-flowers.js';
 import { HOMES_LOOPS } from './gift-loop-homes.js';
 import { LORE_LOOPS } from './gift-loop-lore.js';
+import { PLUS_GIFT_LOOPS } from './plus-gift.js';
 
 export const GIFT_LOOPS: Readonly<Partial<Record<GiftArtId, GiftLoop>>> = {
   ...SKY_LOOPS,
@@ -20,6 +21,8 @@ export const GIFT_LOOPS: Readonly<Partial<Record<GiftArtId, GiftLoop>>> = {
   ...FLOWERS_LOOPS,
   ...HOMES_LOOPS,
   ...LORE_LOOPS,
+  'plus-month': PLUS_GIFT_LOOPS.month,
+  'plus-year': PLUS_GIFT_LOOPS.year,
 };
 
 export function giftLoopOf(id: string): GiftLoop | null {

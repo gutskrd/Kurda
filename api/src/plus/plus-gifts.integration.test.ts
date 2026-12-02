@@ -351,6 +351,28 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ as a gift (integration)', () => {
       expect(sheet.plus).toMatchObject({ hold: 'not_allowed' });
     });
 
+    it('is offered on the gift sheet with its picture, and to a known adult with none in the bag as well', async () => {
+      const giver = await giverWith([MONTH]);
+      const friend = await friends(giver);
+      const sheet = (await call('GET', `/gifts/catalog?to=${friend.id}`, giver)).json();
+      expect(sheet.plus).toMatchObject({ bag: [{ sku: MONTH.sku, name: MONTH.name, count: 1, assetUrl: '/cosmetics/gifts/made-35-plus-month.png' }], hold: null, fits: ['month', 'year'] });
+      // a known adult with an empty bag learns whether one bought in the app could go to this friend
+      const adult = await person();
+      await befriend(adult, friend);
+      expect((await call('GET', `/gifts/catalog?to=${friend.id}`, adult)).json().plus).toEqual({ bag: [], hold: null, fits: ['month', 'year'], leftToday: PLUS_GIFTS_PER_DAY });
+      const young = await friends(adult, 15);
+      expect((await call('GET', `/gifts/catalog?to=${young.id}`, adult)).json().plus).toMatchObject({ bag: [], hold: 'not_allowed', fits: [] });
+      // someone who is not known to be an adult is told nothing about Hevalo+ they do not hold
+      const teen = await person(16);
+      await befriend(teen, friend);
+      expect((await call('GET', `/gifts/catalog?to=${friend.id}`, teen)).json().plus).toBeUndefined();
+      // once given, the card shows the same picture
+      const res = await give(giver, friend);
+      expect(res.statusCode).toBe(200);
+      const card = (await call('GET', `/gifts/batches/${res.json().batchId}`, friend)).json().card;
+      expect(card).toMatchObject({ plus: 'month', assetUrl: '/cosmetics/gifts/made-35-plus-month.png' });
+    });
+
     it('goes from a parent to their teen', async () => {
       const parent = await giverWith([MONTH]);
       const teen = await friends(parent, 15);
