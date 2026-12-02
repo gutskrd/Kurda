@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { LeagueView } from '@kurda/shared';
+import { ART_LEAGUE_METAL, type LeagueView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { CheckIcon, DownIcon, UpIcon } from '../components/icons';
 import { TodayStat, TodayStatSkeleton } from '../home/TodayStat';
@@ -9,8 +9,8 @@ import { LeagueEmblem } from '../ranks/art';
 import { leagueName, leagueNamed, withMeaning } from '../ranks/names';
 import { GoalRing } from './GoalRing';
 
-/** The emblem's and the ring's size before the card scales them to its drawing's box. */
-const STAT_ART = 44;
+/** The emblem's and the ring's size: the card's largest drawing box, so the stylesheet only ever scales them down. */
+const STAT_ART = 72;
 
 /** Which way the place moved since this browser last showed it, in the same week; null when it did not or cannot say. */
 export function movement(seen: Seen, league: LeagueView): 'up' | 'down' | null {
@@ -100,6 +100,7 @@ export function LeagueStat(): React.JSX.Element {
       kind="league"
       to="/app/rankings"
       art={<LeagueEmblem tier={tier} size={STAT_ART} title={withMeaning(t, leagueNamed(t, tier))} />}
+      glow={ART_LEAGUE_METAL[tier].mid}
       mark={
         move ? (
           <span className={`today-stat-mark is-${move}`}>{move === 'up' ? <UpIcon size={12} /> : <DownIcon size={12} />}</span>

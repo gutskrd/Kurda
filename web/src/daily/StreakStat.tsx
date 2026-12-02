@@ -1,17 +1,18 @@
 import { useEffect, useMemo } from 'react';
-import { fireLevel, fireSizeToFit } from '@kurda/shared';
+import { fireColours, fireLevel, fireSizeToFit } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Fire } from '../components/Fire';
 import { CoinIcon } from '../components/icons';
 import { TodayStat, TodayStatSkeleton } from '../home/TodayStat';
 import { readSeen, useMoment, writeSeen } from '../home/moments';
 import { useLocale, useT } from '../i18n/I18nProvider';
+import { useDarkPage } from '../theme/useDarkPage';
 import { hasDailyZer } from './DailyZer';
 import { dailyAction, type Today } from './today';
 import './daily.css';
 
-/** The square the fire is drawn to fit; the card's stylesheet scales it to the drawing's box. */
-const STAT_FIRE = 44;
+/** The square the fire is drawn to fit, the card's largest drawing box, so the stylesheet only ever scales it down. */
+const STAT_FIRE = 72;
 
 /**
  * The streak's column on Home's "Today" card: the fire at its stage, the days in a row and "day streak", with a coin on
@@ -23,6 +24,7 @@ export function StreakStat({ today, onOpen }: { today: Today; onOpen: () => void
   const { user } = useAuth();
   const t = useT();
   const locale = useLocale();
+  const dark = useDarkPage();
   const view = today.view;
   const who = user?.id ?? null;
   // Whether the fire has a new day to greet, settled once per answer so marking the day does not take it back.
@@ -75,6 +77,7 @@ export function StreakStat({ today, onOpen }: { today: Today; onOpen: () => void
           </span>
         ) : null
       }
+      glow={fireColours({ stage: level.stage, scheme: dark ? 'dark' : 'light' }).glow?.colour}
       moment={moment}
       number={number(days)}
       label={days === 1 ? t('daily.view.unitOne') : t('daily.view.unit')}

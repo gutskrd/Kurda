@@ -8,8 +8,8 @@ import { Chest } from './Chest';
 import type { QuestBoard } from './useQuestDay';
 import './quests.css';
 
-/** The chest's width before the card scales it into the ring. */
-const STAT_CHEST = 30;
+/** The chest's width at the card's largest drawing box, so its full drawing is used and the stylesheet only scales it down. */
+const STAT_CHEST = 50;
 
 /**
  * Today's quests as the middle column of Home's "Today" card: the next chest inside a ring of one arc per quest, each
@@ -66,6 +66,7 @@ export function QuestsStat({ board, onOpen }: { board: QuestBoard; onOpen: () =>
           </span>
         </>
       }
+      glow="var(--gold)"
       moment={moment}
       number={rows.length > 0 ? `${number(done)}/${number(rows.length)}` : '–'}
       label={t('home.tile.quests')}
@@ -93,7 +94,9 @@ function QuestRing({ rows }: { rows: readonly QuestRow[] }): React.JSX.Element {
         return (
           <g key={row?.id ?? 'none'} transform={`rotate(${turn} 24 24)`}>
             <circle className="today-stat-ring-track" cx="24" cy="24" r={r} strokeDasharray={`${arc} ${around}`} />
-            {share > 0 && <circle className={`today-stat-ring-fill${share >= 1 ? ' is-done' : ''}`} cx="24" cy="24" r={r} strokeDasharray={`${arc * share} ${around}`} />}
+            {share > 0 && (
+              <circle className={`today-stat-ring-fill${share >= 1 ? ' is-done' : ''}`} cx="24" cy="24" r={r} strokeDasharray={`${arc * share} ${around}`} />
+            )}
           </g>
         );
       })}

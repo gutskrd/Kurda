@@ -4,8 +4,9 @@ import type { TileKind } from './moments';
 
 /**
  * One of the three columns of Home's "Today" card: a drawing, one big number and a short label, the column one press
- * that opens what its feature has. The words are drawn for the eye and `name` is what a screen reader hears. `mark`
- * sits on the drawing's corner, and `moment` plays the column's one small motion (home.css).
+ * that opens what its feature has. The drawing stands on a soft contact shadow in a faint glow of its own colour
+ * (`glow`), so it sits on the scene rather than floats. The words are drawn for the eye and `name` is what a screen
+ * reader hears. `mark` sits on the drawing's corner, and `moment` plays the column's one small motion (home.css).
  */
 export function TodayStat({
   kind,
@@ -14,6 +15,7 @@ export function TodayStat({
   label,
   name,
   mark,
+  glow,
   moment = false,
   failed = false,
   to,
@@ -26,6 +28,8 @@ export function TodayStat({
   label: string;
   name: string;
   mark?: React.ReactNode;
+  /** The colour of the drawing's own light: the fire's amber, the chest's gold, the league's metal. */
+  glow?: string;
   moment?: boolean;
   /** Its data did not load: the drawing is quieter and a press asks again. */
   failed?: boolean;
@@ -38,6 +42,8 @@ export function TodayStat({
   const inside = (
     <>
       <span className="today-stat-art" aria-hidden="true">
+        {glow && !failed ? <span className="today-stat-halo" style={{ '--halo': glow } as React.CSSProperties} /> : null}
+        <span className="today-stat-shadow" />
         {art}
         {mark}
       </span>

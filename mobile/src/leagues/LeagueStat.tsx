@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet } from 'react-native';
-import type { LeagueView } from '@kurda/shared';
+import { ART_LEAGUE_METAL, type LeagueView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { TodayStat, TodayStatSkeleton, useStatArt } from '../home/TodayStat';
 import { useMoment, usePlayOnce, useSeen, type Seen } from '../home/moments';
@@ -119,6 +119,7 @@ export function LeagueStat(): React.JSX.Element {
     <TodayStat
       kind="league"
       art={<LeagueEmblem tier={tier} size={art} label={leagueLabel(t, tier)} />}
+      glow={ART_LEAGUE_METAL[tier].mid}
       mark={
         move ? (
           <Animated.View

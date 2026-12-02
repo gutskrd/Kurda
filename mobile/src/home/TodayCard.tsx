@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { homeGreetingAt, homeStep, todaySceneSvg, treeSkyAt, type HomeGreeting, type HomeStep } from '@kurda/shared';
+import { TODAY_SCENE_LIFE, homeGreetingAt, homeStep, todaySceneSvg, treeSkyAt, type HomeGreeting, type HomeStep, type TreeSky } from '@kurda/shared';
+import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { DailySheet } from '../daily/DailySheet';
 import { StreakStat } from '../daily/StreakStat';
@@ -14,6 +15,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { QuestsStat, useQuestToday } from '../quests/QuestsStat';
 import { useDirection } from '../reports/direction';
 import { dailyAction, hasDailyZer } from '../rewards/daily';
+import { floating } from '../theme/floating';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Skeleton } from '../theme/Skeleton';
@@ -23,12 +25,19 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { StatArtContext } from './TodayStat';
 import { MomentsProvider } from './moments';
 
-/** The drawings' square: 34 on the narrowest phone, 44 from about 420 wide, as on the website. */
-const ART_MIN = 34;
-const ART_MAX = 44;
+/** The drawings' square: 56 on the narrowest phone, 68 at 390 wide, 72 from about 410, as on the website. */
+const ART_MIN = 56;
+const ART_MAX = 72;
 
-/** How strongly the painting shows through the card's surface, so the words over it read. */
-const SCENE_SHOWS = { dark: 0.42, light: 0.5 } as const;
+/** How strongly the painting's land shows through the card's surface, so the words over it read. */
+const LAND_SHOWS = { dark: 0.5, light: 0.55 } as const;
+/** The sun or moon and its glow, over the land and nearly at full strength, so the sky is lit. */
+const LIGHT_SHOWS = 0.92;
+/** How far below the card's top the sun or moon sits: the middle of the greeting's line. */
+const ORB_LINE = 26;
+/** How long a star takes to brighten and dim, and a mote to drift up and back: slow enough to go unnoticed. */
+const TWINKLE_MS = 5200;
+const DRIFT_MS = 16000;
 
 const GREETING: Record<HomeGreeting, TranslationKey> = {
   morning: 'home.today.morning',
@@ -45,7 +54,7 @@ const GREETING: Record<HomeGreeting, TranslationKey> = {
 export function TodayCard({ onLearn }: { onLearn?: () => void }): React.JSX.Element | null {
   const { isGuest } = useAuth();
   const width = usePageWidth();
-  const art = Math.round(Math.min(ART_MAX, Math.max(ART_MIN, width * 0.105)));
+  const art = Math.round(Math.min(ART_MAX, Math.max(ART_MIN, width * 0.175)));
   if (isGuest) return null;
   return (
     <MomentsProvider>
@@ -97,29 +106,39 @@ function Today({ onLearn }: { onLearn?: () => void }): React.JSX.Element {
 
   return (
     <>
-      <View
-        style={[styles.card, { backgroundColor: colors.surface }]}
-        onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-        testID="today-card"
-      >
-        <TodayScene width={box.width} height={box.height} hour={hour} />
-        <Text accessibilityRole="header" style={[styles.hello, dir.text, { color: colors.textPrimary }]}>
-          {t(GREETING[homeGreetingAt(hour)])}
-        </Text>
-        <View style={[styles.stats, { flexDirection: dir.row }]}>
-          <StreakStat today={today} onOpen={() => setDaily(true)} />
-          <View style={[styles.divider, { backgroundColor: colors.separator }]} />
-          <QuestsStat quests={quests} onOpen={() => navigation.navigate('Quests')} />
-          <View style={[styles.divider, { backgroundColor: colors.separator }]} />
-          <LeagueStat />
-        </View>
-        {step ? (
-          <NextStep step={step} onChest={() => navigation.navigate('Quests')} onZer={() => setDaily(true)} onLesson={() => navigation.navigate('NextLesson')} />
-        ) : waiting ? (
-          <View style={[styles.next, { borderTopColor: colors.separator }]} testID="today-next-loading">
-            <Skeleton width="58%" height={typography.sizes.text} radius={radii.sm} />
+      {/* The card rests a little above the page: the lift is on a frame round it, since the card clips its painting. */}
+      <View style={[styles.lift, floating.control, { shadowColor: colors.softShadow }]}>
+        <View
+          style={[styles.card, { backgroundColor: colors.surface }]}
+          onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+          testID="today-card"
+        >
+          <TodayScene width={box.width} height={box.height} hour={hour} />
+          {/* A highlight along the top edge, as light catches a raised card. */}
+          <View pointerEvents="none" style={[styles.rim, { backgroundColor: colors.glassRim }]} />
+          <Text accessibilityRole="header" style={[styles.hello, dir.text, { color: colors.textSecondary }]}>
+            {t(GREETING[homeGreetingAt(hour)])}
+          </Text>
+          <View style={[styles.stats, { flexDirection: dir.row }]}>
+            <StreakStat today={today} onOpen={() => setDaily(true)} />
+            <View style={[styles.divider, { backgroundColor: colors.separator }]} />
+            <QuestsStat quests={quests} onOpen={() => navigation.navigate('Quests')} />
+            <View style={[styles.divider, { backgroundColor: colors.separator }]} />
+            <LeagueStat />
           </View>
-        ) : null}
+          {step ? (
+            <NextStep
+              step={step}
+              onChest={() => navigation.navigate('Quests')}
+              onZer={() => setDaily(true)}
+              onLesson={() => navigation.navigate('NextLesson')}
+            />
+          ) : waiting ? (
+            <View style={[styles.next, { borderTopColor: colors.separator }]} testID="today-next-loading">
+              <Skeleton width="58%" height={typography.sizes.text} radius={radii.sm} />
+            </View>
+          ) : null}
+        </View>
       </View>
       <DailySheet visible={daily} onClose={() => setDaily(false)} today={today} onLearn={onLearn} />
     </>
@@ -174,37 +193,112 @@ function useSceneId(): string {
 
 /**
  * The painting behind the card under the reader's hour, in the screen's own light, laid across the card's width and
- * seen through its middle; mirrored with the page so the sun keeps to the far end of the greeting. Decorative.
+ * seen through its middle: its land dimmed under the card's words, its sun or moon over that, lit, and its slow life.
+ * Mirrored with the page so the sun keeps to the far end of the greeting. Decorative.
  */
 function TodayScene({ width, height, hour }: { width: number; height: number; hour: number }): React.JSX.Element | null {
   const { scheme } = useTheme();
   const dir = useDirection();
   const id = useSceneId();
   const sky = treeSkyAt(hour);
+  const dark = scheme === 'dark';
   // A card not laid out yet has no width: it is painted once it has one.
-  const xml = useMemo(() => (width > 0 ? todaySceneSvg({ sky, dark: scheme === 'dark', size: width, idPrefix: id }) : null), [sky, scheme, width, id]);
-  if (!xml) return null;
+  const land = useMemo(
+    () => (width > 0 ? todaySceneSvg({ sky, dark, layer: 'land', life: false, size: width, idPrefix: `${id}l` }) : null),
+    [sky, dark, width, id],
+  );
+  const light = useMemo(
+    () => (width > 0 ? todaySceneSvg({ sky, dark, layer: 'light', life: false, size: width, idPrefix: `${id}s` }) : null),
+    [sky, dark, width, id],
+  );
+  if (!land || !light) return null;
+  // The land is seen through the card's middle; the light is pinned to its top, so the sun or moon (a quarter of the
+  // way down the drawing) sits on the greeting's line whatever the card's height.
+  const top = (height - width) / 2;
+  const lightTop = ORB_LINE - width * 0.25;
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[StyleSheet.absoluteFill, { opacity: SCENE_SHOWS[scheme] }, dir.rtl ? styles.mirrored : null]}
+      style={[StyleSheet.absoluteFill, dir.rtl ? styles.mirrored : null]}
       testID="today-scene"
     >
-      <View style={{ position: 'absolute', left: 0, top: (height - width) / 2 }}>
-        <SvgXml xml={xml} width={width} height={width} />
+      <View style={{ position: 'absolute', left: 0, top, opacity: LAND_SHOWS[scheme] }}>
+        <SvgXml xml={land} width={width} height={width} />
       </View>
+      <View style={{ position: 'absolute', left: 0, top: lightTop, opacity: LIGHT_SHOWS }}>
+        <SvgXml xml={light} width={width} height={width} />
+      </View>
+      {/* The stars are the light's and the motes the land's, so each keeps to its own layer's place. */}
+      <SceneLife sky={sky} width={width} top={sky === 'night' ? lightTop : top} />
     </View>
   );
 }
 
+/**
+ * The scene's slow life where the shared drawing puts it (`TODAY_SCENE_LIFE`): three stars that brighten and dim at night,
+ * three motes of light that drift up off the land by day, each on its own slow clock. Under Reduce Motion they are still.
+ */
+function SceneLife({ sky, width, top }: { sky: TreeSky; width: number; top: number }): React.JSX.Element {
+  const { colors } = useTheme();
+  const reduce = useReducedMotion();
+  const night = sky === 'night';
+  const clocks = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
+  useEffect(() => {
+    if (reduce) return;
+    const runs = clocks.map((clock, i) => {
+      const ms = (night ? TWINKLE_MS : DRIFT_MS) * (1 + i * 0.37);
+      const run = Animated.loop(
+        Animated.sequence([
+          Animated.timing(clock, { toValue: 1, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(clock, { toValue: 0, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        ]),
+      );
+      run.start();
+      return run;
+    });
+    return () => runs.forEach((run) => run.stop());
+  }, [reduce, night, clocks]);
+  const unit = width / 120;
+  const points = night ? TODAY_SCENE_LIFE.stars : TODAY_SCENE_LIFE.motes;
+  return (
+    <>
+      {points.map(([x, y], i) => {
+        const clock = clocks[i]!;
+        const motion = night
+          ? { opacity: clock.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }) }
+          : {
+              opacity: clock.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0.25] }),
+              transform: [{ translateY: clock.interpolate({ inputRange: [0, 1], outputRange: [0, -4 * unit] }) }],
+            };
+        const size = Math.max(2, unit * (night ? 1 : 0.9));
+        return (
+          <Animated.View
+            key={`${x}-${y}`}
+            style={[
+              styles.dot,
+              { left: x * unit - size / 2, top: top + y * unit - size / 2, width: size, height: size, backgroundColor: colors.textOnScrim },
+              motion,
+            ]}
+            testID={night ? 'today-scene-star' : 'today-scene-mote'}
+          />
+        );
+      })}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { overflow: 'hidden', borderRadius: radii.xl, paddingTop: spacing.sm + 4, paddingBottom: spacing.sm + 4, paddingHorizontal: spacing.sm },
-  hello: { paddingHorizontal: spacing.sm, marginBottom: spacing.xs, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  lift: { borderRadius: radii.xl },
+  card: { overflow: 'hidden', borderRadius: radii.xl, paddingTop: spacing.md, paddingBottom: spacing.md, paddingHorizontal: spacing.sm + 4 },
+  rim: { position: 'absolute', top: 0, left: spacing.lg, right: spacing.lg, height: StyleSheet.hairlineWidth },
+  // Quiet beside the drawings and numbers: the base size, the secondary ink, a lighter weight.
+  hello: { paddingHorizontal: spacing.xs, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   stats: { alignItems: 'stretch' },
-  // The hairline between two columns, short of the card's edges so the three read as one row.
-  divider: { width: StyleSheet.hairlineWidth, marginVertical: spacing.md },
+  // The hairline between two columns: shorter than the columns and centred on them, so the three read as one row.
+  divider: { width: StyleSheet.hairlineWidth, marginVertical: spacing.xl },
+  dot: { position: 'absolute', borderRadius: radii.pill },
   // The words and their button on one line; where the words would be left too narrow a column, the button goes under them.
   next: {
     flexWrap: 'wrap',
@@ -212,8 +306,8 @@ const styles = StyleSheet.create({
     columnGap: spacing.sm + 4,
     rowGap: spacing.sm,
     minHeight: 52,
-    marginTop: spacing.xs,
-    marginHorizontal: spacing.sm,
+    marginTop: spacing.sm,
+    marginHorizontal: spacing.xs,
     paddingTop: spacing.sm + 4,
     borderTopWidth: StyleSheet.hairlineWidth,
   },

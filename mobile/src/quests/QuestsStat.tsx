@@ -64,6 +64,7 @@ export function useQuestToday(): QuestToday {
  * (QuestsScreen), where chests are opened. A failed read keeps the column, and a tap reads again.
  */
 export function QuestsStat({ quests, onOpen }: { quests: QuestToday; onOpen: () => void }): React.JSX.Element {
+  const { colors } = useTheme();
   const { t, locale } = useI18n();
   const art = useStatArt();
   const { day, status, chests, done } = quests;
@@ -122,6 +123,7 @@ export function QuestsStat({ quests, onOpen }: { quests: QuestToday; onOpen: () 
           <ChestArt tier={chest?.chest ?? 'common'} size={art * CHEST_SHARE} open={chest?.claimed ?? false} testID="quests-stat-chest" />
         </>
       }
+      glow={colors.gold}
       number={day.quests.length > 0 ? `${n(done)}/${n(day.quests.length)}` : '–'}
       label={t('home.tile.quests')}
       name={[t('quests.title'), summary, ready ? t('quests.ready') : null].filter(Boolean).join(', ')}

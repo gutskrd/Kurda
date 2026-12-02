@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../components/Fire', () => import('../test/fireProbe'));
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { LeagueView, QuestDay } from '@kurda/shared';
+import { ART_LEAGUE_METAL, type LeagueView, type QuestDay } from '@kurda/shared';
 import { fourDayView, todayView } from '../test/today';
 import { jsonResponse, renderApp } from '../test/utils';
 import type { TodayView } from '../daily/today';
@@ -43,7 +43,8 @@ const league = (rank: number): LeagueView => ({
 });
 
 /** Today learned, with its Zêr already taken: nothing waits in the daily view. */
-const learned = (): TodayView => fourDayView({ daily: { canClaim: false, learnedToday: true, alreadyClaimedToday: true, claimableDay: 3, reward: 20, cycleDay: 3 } });
+const learned = (): TodayView =>
+  fourDayView({ daily: { canClaim: false, learnedToday: true, alreadyClaimedToday: true, claimableDay: 3, reward: 20, cycleDay: 3 } });
 
 function serve({ today = learned(), day = quests(), rank = 2 }: { today?: TodayView; day?: QuestDay; rank?: number } = {}): void {
   vi.stubGlobal(
@@ -104,6 +105,33 @@ describe('the Today card on Home', () => {
     await userEvent.click(within(card()).getByRole('button', { name: /^Daily quests/ }));
     expect(screen.getByRole('dialog', { name: 'Daily quests' })).toBeInTheDocument();
     expect(within(card()).getByRole('link', { name: /^Kanî League/ })).toHaveAttribute('href', '/app/rankings');
+  });
+
+  it('stands each drawing in a glow of its own colour: the fire’s amber, the chest’s gold, the league’s metal', async () => {
+    signIn();
+    serve();
+    renderApp(<TodayCard />);
+    await waitFor(() => expect(stats()).toHaveLength(3));
+    const halo = (kind: string): string | undefined =>
+      document.querySelector<HTMLElement>(`.today-stat.is-${kind} .today-stat-halo`)?.style.getPropertyValue('--halo');
+    expect(halo('streak')).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(halo('quests')).toBe('var(--gold)');
+    expect(halo('league')).toBe(ART_LEAGUE_METAL.kani.mid);
+    expect(document.querySelectorAll('.today-stat .today-stat-shadow')).toHaveLength(3);
+  });
+
+  it('paints the hour’s sky as its land and its light, with stars that twinkle at night', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 18, 23, 0));
+    signIn();
+    serve();
+    renderApp(<TodayCard />);
+    await screen.findByRole('heading', { name: 'Good evening' });
+    const [land, light] = [...document.querySelectorAll('.today .today-scene')];
+    expect(light).toHaveClass('is-light');
+    expect(land!.querySelector('rect')).not.toBeNull();
+    expect(light!.querySelectorAll('.today-twinkle')).toHaveLength(3);
+    expect(land!.querySelector('.today-twinkle')).toBeNull();
   });
 
   it('shows nothing to a visitor and asks the server nothing', async () => {
@@ -182,7 +210,8 @@ describe('the Today card on Home', () => {
       const first = renderApp(<TodayCard />);
       await waitFor(() => expect(playing()).toEqual(['quests']));
       // The move still shows as a mark; only its rising in waits.
-      expect(within(card()).getByRole('link', { name: 'Kanî League. Place 2 of 3 · 20/150 XP. Up since your last visit' }).querySelector('.today-stat-mark.is-up')).not.toBeNull();
+      const moved = within(card()).getByRole('link', { name: 'Kanî League. Place 2 of 3 · 20/150 XP. Up since your last visit' });
+      expect(moved.querySelector('.today-stat-mark.is-up')).not.toBeNull();
       expect(readSeen('me')).toMatchObject({ chests: ['q1'], day: '2026-11-17', rank: 2 });
       first.unmount();
 

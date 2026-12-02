@@ -140,7 +140,7 @@ import { TREE_FOOT, TREE_TOP, TREE_WATER_LANDS, hasTreeArt, treeColour, treeSeas
 import { SKIES, TREE_SKIES, treeAir, treeCloudSvg, treeSceneSvg, treeSkyAt, treeStudioSvg } from './tree-scene.js';
 import { TREE_SEASONS, treeSeasonAt } from '../tree.js';
 import { horizonSky, horizonSvg } from './horizon.js';
-import { todaySceneSvg } from './today.js';
+import { TODAY_SCENE_LIFE, todaySceneSvg } from './today.js';
 import {
   LETTER_BIRD_FEET,
   LETTER_FLIGHT,
@@ -2389,6 +2389,28 @@ describe('the scene behind the Today card', () => {
     // By day the sky is the day's own; on a dark screen the same sky is blended toward the app's dusk.
     expect(todaySceneSvg({ sky: 'day' })).toContain(SKIES.day.air[0]);
     expect(todaySceneSvg({ sky: 'day', dark: true })).not.toContain(SKIES.day.air[0]);
+  });
+
+  it('has its slow life in the places the apps know, twinkling stars at night and motes of light by day, unless left out', () => {
+    const at = (svg: string, kind: string): string[] => [...svg.matchAll(new RegExp(`class="${kind}" cx="([\\d.]+)" cy="([\\d.]+)"`, 'g'))].map((m) => `${m[1]} ${m[2]}`);
+    expect(at(todaySceneSvg({ sky: 'night' }), 'today-twinkle')).toEqual(TODAY_SCENE_LIFE.stars.map(([x, y]) => `${x} ${y}`));
+    expect(at(todaySceneSvg({ sky: 'day' }), 'today-mote')).toEqual(TODAY_SCENE_LIFE.motes.map(([x, y]) => `${x} ${y}`));
+    expect(todaySceneSvg({ sky: 'day' })).not.toContain('today-twinkle');
+    for (const sky of TREE_SKIES) expect(todaySceneSvg({ sky, life: false })).not.toMatch(/today-(twinkle|mote)/);
+  });
+
+  it('draws its land and its light as two layers that together are the whole scene, with no id in both', () => {
+    for (const sky of TREE_SKIES) {
+      const land = todaySceneSvg({ sky, layer: 'land', title: 'Today', idPrefix: 'td' });
+      const light = todaySceneSvg({ sky, layer: 'light', title: 'Today', idPrefix: 'td' });
+      const landIds = checkSvg(land, 360);
+      for (const id of checkSvg(light, 360)) if (!id.endsWith('t')) expect(landIds.has(id), `${sky} ${id}`).toBe(false);
+      // The sky's air is the land's; the sun or moon is the light's.
+      expect(land).toContain(SKIES[sky].air[0]);
+      expect(light).not.toContain(SKIES[sky].air[0]);
+      expect(light).toContain(SKIES[sky].orb[3]);
+      expect(land).not.toContain(SKIES[sky].orb[3]);
+    }
   });
 
   it('keeps its ids its own, and refuses a size that is not one', () => {

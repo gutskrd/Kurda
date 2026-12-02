@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Animated, StyleSheet } from 'react-native';
-import { fireLevel, fireSizeToFit } from '@kurda/shared';
+import { fireColours, fireLevel, fireSizeToFit } from '@kurda/shared';
 import { TodayStat, TodayStatSkeleton, useStatArt } from '../home/TodayStat';
 import { useMoment, usePlayOnce, useSeen } from '../home/moments';
 import { formatNumber } from '../i18n/format';
@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { dailyAction, hasDailyZer } from '../rewards/daily';
 import { Fire } from '../theme/Fire';
 import { Icon } from '../theme/Icon';
+import { useTheme } from '../theme/ThemeProvider';
 import type { Today } from './today';
 
 /** How long the new day's flicker takes. */
@@ -23,6 +24,7 @@ const FIRE_REACH = 1.24;
  */
 export function StreakStat({ today, onOpen }: { today: Today; onOpen: () => void }): React.JSX.Element {
   const { t, locale } = useI18n();
+  const { scheme } = useTheme();
   const art = useStatArt();
   const view = today.view;
   const kept = useSeen();
@@ -78,6 +80,7 @@ export function StreakStat({ today, onOpen }: { today: Today; onOpen: () => void
         </Animated.View>
       }
       mark={zer && action === 'claim' ? <Icon name="coin" size={18} /> : null}
+      glow={fireColours({ stage: level.stage, scheme }).glow?.colour}
       number={n(days)}
       label={days === 1 ? t('daily.view.unitOne') : t('daily.view.unit')}
       name={zerWords ? `${streakWords}. ${zerWords}` : streakWords}

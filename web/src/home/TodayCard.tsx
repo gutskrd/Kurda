@@ -166,13 +166,22 @@ function NextStep({ step, onChest, onZer }: { step: HomeStep; onChest: () => voi
   );
 }
 
-/** The painting behind the card, under the sky of the reader's hour and in the page's own light. Decorative. */
+/**
+ * The painting behind the card, under the sky of the reader's hour and in the page's own light: its land dimmed under
+ * the card's words, and its sun or moon over that, lit. Decorative.
+ */
 function TodayScene({ hour }: { hour: number }): React.JSX.Element {
   const dark = useDarkPage();
   const id = `td${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const sky = treeSkyAt(hour);
-  const art = useMemo(() => ({ __html: todaySceneSvg({ sky, dark, size: 480, idPrefix: id }) }), [sky, dark, id]);
-  return <span className="today-scene" aria-hidden="true" dangerouslySetInnerHTML={art} />;
+  const land = useMemo(() => ({ __html: todaySceneSvg({ sky, dark, layer: 'land', size: 480, idPrefix: `${id}l` }) }), [sky, dark, id]);
+  const light = useMemo(() => ({ __html: todaySceneSvg({ sky, dark, layer: 'light', size: 480, idPrefix: `${id}s` }) }), [sky, dark, id]);
+  return (
+    <>
+      <span className="today-scene" aria-hidden="true" dangerouslySetInnerHTML={land} />
+      <span className="today-scene is-light" aria-hidden="true" dangerouslySetInnerHTML={light} />
+    </>
+  );
 }
 
 /**
