@@ -59,9 +59,11 @@ describe('gift tiers', () => {
     for (const caps of Object.values(GIFT_DAY_CAPS)) {
       // more than one friend’s share, so a few friends can still all give on a birthday
       expect(caps.received).toBeGreaterThan(caps.perFriend);
-      // and no more than one sender’s whole day, so many senders cannot multiply it
-      expect(caps.received).toBeLessThanOrEqual(caps.sent);
     }
+    // between adults, more can be given to one person than any one person gives
+    expect(GIFT_DAY_CAPS.adult.received).toBeGreaterThan(GIFT_DAY_CAPS.adult.sent);
+    // wherever someone young is involved, many senders cannot multiply it
+    expect(GIFT_DAY_CAPS.young.received).toBeLessThanOrEqual(GIFT_DAY_CAPS.young.sent);
   });
 
   it('opens the caps only between two known adults, and keeps them narrow wherever a child is involved', () => {

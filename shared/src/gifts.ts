@@ -70,7 +70,7 @@ export const MAX_GIFT_RECIPIENTS = 7;
  * The most of one gift a single send may give each recipient ("5 × Çay"): the widest day's cap to one friend, so the
  * caps, not this, are what usually stop a send.
  */
-export const MAX_GIFT_QUANTITY = 99;
+export const MAX_GIFT_QUANTITY = 999;
 
 /**
  * A rolling day's caps on gifts, every gift counted (a send of 3 to two friends is 6): what one person may send in all
@@ -84,12 +84,12 @@ export interface GiftDayCaps {
 }
 
 /**
- * The caps by who is involved. Between two known adults they are wide: a gift is an item that cannot be sold or passed
- * on, and a glass of tea a day is not abuse. Wherever someone under 18 or of unknown age sends or receives, they stay
- * narrow, so a gift never becomes a stream to or from a child.
+ * The caps by who is involved. Between two known adults they are wide, and what one person may be given wider still,
+ * so someone many friends celebrate at once is never turned away. Wherever someone under 18 or of unknown age sends or
+ * receives, they stay narrow, so a gift never becomes a stream to or from a child.
  */
 export const GIFT_DAY_CAPS: Readonly<Record<'adult' | 'young', GiftDayCaps>> = {
-  adult: { sent: 500, perFriend: 99, received: 500 },
+  adult: { sent: 2000, perFriend: 999, received: 5000 },
   young: { sent: 10, perFriend: 3, received: 10 },
 };
 
