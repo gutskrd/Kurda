@@ -209,7 +209,7 @@ export function FullProfile({
   /** what can be done here: edit and share, or the friend buttons */
   headerAction?: React.ReactNode;
   /** what the badge row and the collection show: the league, the tree, the three chosen badges and every earned one */
-  showcase?: { tree?: TreeGlimpse | null; badges?: readonly ShowcaseBadge[]; earned?: readonly ProfileBadge[]; league?: ProfileLeague | null };
+  showcase?: { tree?: TreeGlimpse | null; badges?: readonly ShowcaseBadge[]; earned?: readonly ProfileBadge[]; league?: ProfileLeague | null; giverSeal?: number | null };
   /** your own profile: the three badges shown first were chosen again in the collection */
   onShowcase?: (keys: string[]) => void;
   /** your own profile: another icon is worn, chosen in the collection */
@@ -278,6 +278,7 @@ export function FullProfile({
                 league={toLeagueTier(showcase.league?.tier ?? null)}
                 tree={showcase.tree}
                 badges={badges}
+                giverSeal={showcase.giverSeal}
                 own={own}
                 title={collectionTitle}
                 onOpen={() => setCollecting(true)}

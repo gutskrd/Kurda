@@ -2,6 +2,7 @@ import type pg from 'pg';
 import {
   COLLECTION_LIST_MAX,
   COLLECTION_PEOPLE_MAX,
+  giverSealLevel,
   type CollectionGift,
   type CollectionIcon,
   type CollectionList,
@@ -52,6 +53,15 @@ interface StandingRow {
 
 /** SQL: the gift `g` still counts, which a Hevalo+ gift its giver had refunded does not. */
 const COUNTED = `NOT EXISTS (SELECT 1 FROM plus_gifts pg WHERE pg.gift_id = g.id AND pg.state = 'refunded')`;
+
+/**
+ * The giver's seal a profile wears beside its badges (shared `giverSealLevel`): by the different people they have given a
+ * gift to, as their gift wall counts them; 0 before they have given any. Shown wherever the collection itself is.
+ */
+export async function giverSealOf(db: Pick<pg.Pool, 'query'>, userId: string): Promise<number> {
+  const r = await db.query<{ n: number }>(`SELECT count(DISTINCT g.to_user_id)::int AS n FROM gifts g WHERE g.from_user_id = $1 AND ${COUNTED}`, [userId]);
+  return giverSealLevel(r.rows[0]?.n ?? 0);
+}
 
 /** Most givers a profile's standing names. */
 const TOP_GIVERS = 3;

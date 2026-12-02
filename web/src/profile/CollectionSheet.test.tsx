@@ -231,17 +231,74 @@ describe('the collection sheet', () => {
     [3400, '×3.4K', '×3,400'],
     [5_600_000, '×5.6M', '×5,600,000'],
   ])('shows %i of one gift short on its tile, and says it whole', async (count, shown, said) => {
-    const cay = { ...collection().received.items[0]!, sku: 'gift-cay', name: 'Çay', count };
+    const cay = { ...collection().received.items[0]!, sku: 'gift-cay', name: 'Çay', category: 'gift', count };
     serve([['/users/u2/collection', collection({ received: { items: [cay], total: 1 } })]]);
     renderApp(<CollectionSheet open onClose={() => {}} owner={theirs} />);
     const sheet = screen.getByRole('dialog', { name: 'Hamo’s collection' });
     await userEvent.click(within(sheet).getByRole('radio', { name: 'Gifts' }));
     const tile = await within(sheet).findByRole('button', { name: `Çay, ${said}` });
-    expect(tile.querySelector('.coll-count')?.textContent).toBe(shown);
-    // Its own page says it the same way, with the whole number for a screen reader.
+    expect(tile.querySelector('.gwall-count')?.textContent).toBe(shown);
+    // Who gave it says the count whole, under its name.
     await userEvent.click(tile);
-    expect(within(sheet).getByText(shown).closest('.coll-muted')).not.toBeNull();
-    expect(within(sheet).getByText(said).closest('.coll-muted')).not.toBeNull();
+    expect(within(sheet.querySelector('.gwall-from') as HTMLElement).getByText(said)).toBeInTheDocument();
+  });
+
+  it('lays their gifts out as a wall from the server’s answer: Hevalo+ in gold, the most precious first, their top givers and their seal', async () => {
+    const azad = person('u-azad', 'Azad');
+    const zana = person('u3', 'Zana');
+    const received: CollectionResponse['received'] = {
+      items: [
+        { sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: '/cosmetics/gifts/made-01-cay.png', count: 12, lastAt: '2026-11-20T00:00:00.000Z', people: [{ person: zana, at: '2026-11-20T00:00:00.000Z' }] },
+        { sku: 'gift-heyv', name: 'Heyv', category: 'gift', assetUrl: '/cosmetics/gifts/made-07-heyv.png', count: 1, lastAt: '2026-11-14T00:00:00.000Z', people: [{ person: azad, at: '2026-11-14T00:00:00.000Z' }] },
+        {
+          sku: 'plus-gift-year',
+          name: 'Hevalo+ · Salek',
+          category: 'plus_gift',
+          assetUrl: '/cosmetics/gifts/made-36-plus-year.png',
+          count: 1,
+          lastAt: '2026-11-02T00:00:00.000Z',
+          people: [{ person: azad, at: '2026-11-02T00:00:00.000Z' }],
+        },
+      ],
+      total: 3,
+    };
+    const standing = { given: 40, givenTo: 31, plusGiven: 1, receivedFrom: 9, topGivers: [{ person: azad, count: 6 }, { person: zana, count: 4 }] };
+    serve([['/users/u2/collection', collection({ received, standing })]]);
+    const onClose = vi.fn();
+    renderApp(<CollectionSheet open onClose={onClose} owner={theirs} />);
+    const sheet = screen.getByRole('dialog', { name: 'Hamo’s collection' });
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Gifts' }));
+    // the gold ribbon names the length and who gave it, and leads to them
+    const ribbon = await within(sheet).findByRole('link', { name: /Hevalo\+ for a year/ });
+    expect(ribbon).toHaveTextContent('Gift from Azad');
+    expect(ribbon).toHaveAttribute('href', '/app/users/u-azad');
+    // fourteen gifts from nine people, Hevalo+ first on the shelf, then the grand moon, then the tea
+    expect(within(sheet).getByText('14 gifts')).toBeInTheDocument();
+    expect(within(sheet).getByText('from 9 people')).toBeInTheDocument();
+    const shelf = within(sheet).getAllByRole('button').filter((b) => b.classList.contains('gwall-tile'));
+    expect(shelf.map((b) => b.getAttribute('aria-label'))).toEqual(['Hevalo+ · Salek', 'Heyv', 'Çay, ×12']);
+    expect(shelf[0]).toHaveClass('is-plus');
+    expect(shelf[1]).toHaveAttribute('data-tier', 'grand');
+    // who gave the most, and their own seal: the samovar, for giving to 31 people
+    expect(within(sheet).getByText('Most gifts from')).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: 'Azad' })).toHaveAttribute('href', '/app/users/u-azad');
+    expect(within(sheet).getByText('Semawer')).toBeInTheDocument();
+    expect(within(sheet).getByText('Given to 31 people')).toBeInTheDocument();
+    // a gift opens who gave it in place, and a giver's profile closes the sheet on the way
+    await userEvent.click(shelf[1]!);
+    await userEvent.click(within(sheet.querySelector('.gwall-people') as HTMLElement).getByRole('link', { name: /Gift from Azad/ }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps the wall to what the server sends: no seal before any giving, no stats from an older server', async () => {
+    serve([['/users/u2/collection', collection()]]);
+    renderApp(<CollectionSheet open onClose={() => {}} owner={theirs} />);
+    const sheet = screen.getByRole('dialog', { name: 'Hamo’s collection' });
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Gifts' }));
+    expect(await within(sheet).findByText('2 gifts')).toBeInTheDocument();
+    expect(within(sheet).queryByText(/from \d+ people/)).toBeNull();
+    expect(within(sheet).queryByText('Giver’s seal')).toBeNull();
+    expect(within(sheet).queryByRole('link', { name: /Hevalo\+/ })).toBeNull();
   });
 
   it('adds what you sent to your own gifts, with calm words where there is none', async () => {

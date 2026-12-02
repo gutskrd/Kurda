@@ -177,8 +177,9 @@ function GiftTile({ gift, big = false, on, onPick }: { gift: GiftWallItem; big?:
         {plusArt ? <span dangerouslySetInnerHTML={{ __html: plusArt }} /> : gift.assetUrl ? <ItemPicture src={gift.assetUrl} /> : <ItemGlyph category={gift.category} />}
       </span>
       {big && (
+        // Hevalo+ by its own name, as its gold says the rest
         <span className="gwall-name" dir="auto" aria-hidden="true">
-          {gift.name}
+          {gift.plus ? t('profile.premium') : gift.name}
         </span>
       )}
       {gift.count > 1 && (
