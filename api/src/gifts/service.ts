@@ -7,17 +7,20 @@ import {
   GIFT_MIN_FRIENDSHIP_HOURS,
   MAX_GIFT_QUANTITY,
   MAX_GIFT_RECIPIENTS,
+  PLUS_GIFT_CATEGORY,
   giftForAdultsOnly,
   giftTierFor,
   giftsPerFriendCap,
   giftsReceivedCap,
   giftsSentCap,
   isLimitedItem,
+  plusGiftForSku,
   type EquippableCategory,
   type GiftCard,
   type GiftCatalog,
   type GiftChatRef,
   type GiftUserEvent,
+  type PlusGiftLanding,
   type SendGiftResult,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
@@ -41,6 +44,7 @@ import { freeGiftsLeft, spendFreeGifts } from '../plus/members-box.js';
 import { bagEntries, lockZerRow, takeFromBagWithin } from './bag.js';
 import { giftsLeftToday } from './day-caps.js';
 import { assertWithinBounds, notAdults, confirmToken, confirmTokenValid, sendBounds, type ConfirmSubject } from './safety.js';
+import { assertPlusGiftFits, givePlusGiftWithin, plusGiftOffer, plusGiftRefusal, plusGiftRefused } from '../plus/plus-gifts.js';
 
 export type SkipReason = SendGiftResult['skipped'][number]['reason'];
 
@@ -126,6 +130,8 @@ interface Settled {
   given: Array<{ toId: string; giftId: string }>;
   skipped: SendGiftResult['skipped'];
   posted: Posted | null;
+  /** for Hevalo+ given as a gift: what it did on each recipient's membership */
+  plus: Map<string, PlusGiftLanding>;
 }
 
 /** Who sent a batch, and its card as each person told of it sees it: the sender, the group room (null), each recipient. */
@@ -156,6 +162,9 @@ interface GiftViews {
  *   them (gifts from their bag counted at their price), an adult's own limit, and a second confirmation for a send of 2,000 Zêr or more, all decided under the
  *   sender's lock with their Zêr row locked, so two quick sends cannot both pass.
  * - From the gift bag as from Zêr, under every rule above; the bag is the only thing a bag's gifts can leave by.
+ * - Hevalo+ bought as a gift (plus/plus-gifts.ts) only from the bag, one at a time to one person in a chat, and under its
+ *   own rules besides: never to a child's profile, to someone under 18 only from their parent, five a day, and no more
+ *   gifted time waiting for anyone than two years. Its time lands on their membership in the send's transaction.
  *
  * A friend a rule turns away is skipped and the answer says why; the rest still get it. The debits, items, gift
  * rows and chat message are one transaction. Notifying happens after the commit, and its failure never undoes a gift.
@@ -180,6 +189,12 @@ export class GiftService {
     const quantity = input.quantity ?? 1;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_GIFT_QUANTITY) {
       throw new AppError('BAD_QUANTITY', 400, `a gift is 1–${MAX_GIFT_QUANTITY} of one thing`);
+    }
+    if (plusGiftForSku(input.sku)) {
+      // bought with money in the store, so never paid for again here, and given whole to one person where they can thank
+      if (!input.fromBag) throw new AppError('PLUS_GIFT_FROM_BAG', 409, 'Hevalo+ is given from the gift bag it was bought into');
+      if (quantity !== 1) throw new AppError('BAD_QUANTITY', 400, 'Hevalo+ is given one at a time');
+      if (input.post || input.toIds.length !== 1) throw new AppError('BAD_RECIPIENTS', 400, 'Hevalo+ is given to one friend at a time, in a chat');
     }
     if (input.post) return this.sendToPost({ ...input, post: input.post }, now);
     const { fromId, chat } = input;
@@ -312,15 +327,20 @@ export class GiftService {
       // A full replay: the stored result, whatever the catalogue says now.
       if (toIds.every((to) => had.has(to))) {
         await client.query('COMMIT');
-        return { replay: true, batchId, item: summary, quantity, sent: toIds, given: [], skipped: [], posted: null };
+        return { replay: true, batchId, item: summary, quantity, sent: toIds, given: [], skipped: [], posted: null, plus: new Map() };
       }
 
-      if (!isPurchasable(item, now)) throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
-      // a gift the sheet does not offer (not drawn yet, or out of its season) cannot be sent around it either
-      if (!giftOnOffer({ sku: item.sku, category: item.category, assetKey: item.asset_key }, now)) {
-        throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
+      // Hevalo+ bought as a gift was paid for in the store, so it stays giftable whatever the catalogue row says.
+      const plus = item.category === PLUS_GIFT_CATEGORY ? plusGiftForSku(item.sku) : null;
+      if (item.category === PLUS_GIFT_CATEGORY && !plus) throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
+      if (!plus) {
+        if (!isPurchasable(item, now)) throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
+        // a gift the sheet does not offer (not drawn yet, or out of its season) cannot be sent around it either
+        if (!giftOnOffer({ sku: item.sku, category: item.category, assetKey: item.asset_key }, now)) {
+          throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
+        }
+        if (item.price <= 0) throw new AppError('NOT_GIFTABLE', 409, 'this item cannot be given as a gift');
       }
-      if (item.price <= 0) throw new AppError('NOT_GIFTABLE', 409, 'this item cannot be given as a gift');
       // there is only ever one of a unique item
       if (item.is_unique && quantity > 1) throw new AppError('BAD_QUANTITY', 400, 'only one of this can be given');
       if (expectedPrice != null && item.price !== expectedPrice) {
@@ -335,7 +355,12 @@ export class GiftService {
         throw new AppError('NOT_A_FREE_GIFT', 409, 'a free gift pays only for a smaller gift');
       }
       // A bag only ever holds gifts.
-      if (input.fromBag && item.category !== GIFT_CATEGORY) throw bagEmpty();
+      if (input.fromBag && item.category !== GIFT_CATEGORY && !plus) throw bagEmpty();
+      // Who may be given Hevalo+ at all, and the giver's day, said plainly rather than skipped.
+      if (plus && candidates.length > 0) {
+        const refusal = await plusGiftRefusal(client, fromId, candidates[0]!, now);
+        if (refusal) throw plusGiftRefused(refusal);
+      }
 
       // a member of the group the gift is posted in, a friendship old enough (onto a post, the post's own rule), and never
       // a child's profile, which is given nothing
@@ -429,6 +454,8 @@ export class GiftService {
       if (candidates.length > 0) {
         // the Zêr row before the bag, the one order every path takes (bag.ts)
         await lockZerRow(client, fromId);
+        // and then the recipient's gifted time, as a refund of this giver's gift takes them
+        if (plus) await assertPlusGiftFits(client, candidates[0]!, plus, now);
         await assertWithinBounds(client, fromId, candidates, item.price, total, input.fromBag ? each * candidates.length : 0);
         if (paying && total >= BIG_GIFT_CONFIRM_ZER) {
           // never ask someone to confirm what they cannot pay for
@@ -454,6 +481,7 @@ export class GiftService {
       if (input.fromBag && candidates.length > 0 && !(await takeFromBagWithin(client, fromId, sku, units))) throw bagEmpty();
 
       const given: Settled['given'] = [];
+      const landed = new Map<string, PlusGiftLanding>();
       for (const to of candidates) {
         const giftId = randomUUID();
         if (paying) {
@@ -468,12 +496,15 @@ export class GiftService {
           });
           if (debit.duplicate) throw reused();
         }
-        await client.query(
-          `INSERT INTO user_entitlements (user_id, sku, source, quantity)
-           VALUES ($1, $2, 'gift', $3)
-           ON CONFLICT (user_id, sku) DO UPDATE SET quantity = user_entitlements.quantity + EXCLUDED.quantity`,
-          [to, sku, quantity],
-        );
+        // Hevalo+ is time on their membership, not an item they own
+        if (!plus) {
+          await client.query(
+            `INSERT INTO user_entitlements (user_id, sku, source, quantity)
+             VALUES ($1, $2, 'gift', $3)
+             ON CONFLICT (user_id, sku) DO UPDATE SET quantity = user_entitlements.quantity + EXCLUDED.quantity`,
+            [to, sku, quantity],
+          );
+        }
         // clock_timestamp, not now(), keeps recipients in the order given, which is the order the card lists them.
         await client.query(
           `INSERT INTO gifts (id, from_user_id, to_user_id, sku, price, currency, idempotency_key, batch_id, post_type, post_id, paid_with, quantity, created_at)
@@ -492,6 +523,11 @@ export class GiftService {
             quantity,
           ],
         );
+        if (plus) {
+          const landing = await givePlusGiftWithin(client, { fromId, toId: to, gift: plus, giftId, now });
+          if (!landing) throw bagEmpty();
+          landed.set(to, landing);
+        }
         given.push({ toId: to, giftId });
       }
 
@@ -511,6 +547,7 @@ export class GiftService {
         given,
         skipped,
         posted,
+        plus: landed,
       };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -666,6 +703,7 @@ export class GiftService {
             .notifyUser(toId, { type: 'dm', from: fromId, fromUsername: sender.username, message })
             .catch(warn('gift message not pushed'));
         }
+        const landing = settled.plus.get(toId);
         const event: GiftUserEvent = {
           type: 'gift_received',
           giftId,
@@ -673,6 +711,7 @@ export class GiftService {
           from: { name: sender.name, avatarUrl: sender.avatarUrl },
           card,
           chat: where,
+          ...(landing ? { plus: landing } : {}),
         };
         await realtime.notifyUser(toId, event).catch(warn('gift_received not pushed'));
       }),
@@ -685,8 +724,7 @@ export class GiftService {
           userId: toId,
           notification: {
             category: 'friends' as const,
-            title: 'You have a gift',
-            body: `${sender.name || 'Someone'} sent you ${what}.`,
+            ...giftWords(sender.name || 'Someone', what, settled.plus.get(toId)),
             data: {
               kind: 'gift',
               giftId,
@@ -697,6 +735,7 @@ export class GiftService {
               fromUserId: fromId,
               // a friend or a member of the same group, whose name the recipient sees already
               fromName: sender.name,
+              ...plusData(settled.plus.get(toId)),
             },
           },
         })),
@@ -880,6 +919,9 @@ export class GiftService {
     for (const r of owned.rows) owners.set(r.sku, [...(owners.get(r.sku) ?? []), r.user_id]);
     const bounds = await sendBounds(this.pool, fromId, hold ? [] : ids, now);
     const dayLeft = hold ? [] : await giftsLeftToday(this.pool, lowerId(fromId), ids);
+    const bag = await bagEntries(this.pool, fromId, this.publicUrl);
+    // Hevalo+ in the bag is not on the shelf, so it is offered on its own line with what would stop it now
+    const plus = await plusGiftOffer(this.pool, lowerId(fromId), ids, onPost, bag, now);
 
     return {
       items: items.map((i) => ({
@@ -893,7 +935,7 @@ export class GiftService {
         alreadyOwnedBy: ids.filter((id) => owners.get(i.sku)?.includes(id)),
         freeGiftEligible: i.price <= FREE_GIFT_MAX_PRICE,
       })),
-      bag: (await bagEntries(this.pool, fromId, this.publicUrl)).filter((b) => items.some((i) => i.sku === b.sku)),
+      bag: bag.filter((b) => items.some((i) => i.sku === b.sku)),
       balance: await this.deps.wallet.balances(fromId),
       freeGifts: await freeGiftsLeft(this.pool, fromId),
       hold,
@@ -901,6 +943,7 @@ export class GiftService {
       dayLeft,
       // only a known adult, never a guest or anyone of unknown age, is ever shown a suggestion to buy
       nudges: await isKnownAdultAccount(this.pool, fromId),
+      ...(plus ? { plus } : {}),
     };
   }
 
@@ -911,6 +954,33 @@ export class GiftService {
 }
 
 const lowerId = (id: string): string => id.toLowerCase();
+
+/**
+ * A gift's notice in English for the notification list: what came, and for Hevalo+, how long and whether it runs now,
+ * after what covers them now, or once their plan stops renewing. The apps word their own from `data`.
+ */
+function giftWords(name: string, what: string, plus: PlusGiftLanding | undefined): { title: string; body: string } {
+  if (!plus) return { title: 'You have a gift', body: `${name} sent you ${what}.` };
+  const length = plus.gift === 'year' ? 'a year' : 'a month';
+  const when =
+    plus.state === 'running'
+      ? 'It has started.'
+      : plus.state === 'waiting'
+        ? 'It starts when your current membership ends.'
+        : 'It is kept for you and starts when your plan stops renewing.';
+  return { title: 'Hevalo+ for you', body: `${name} gave you ${length} of Hevalo+. ${when}` };
+}
+
+/** The notice's data for Hevalo+ given as a gift, marking it so. */
+function plusData(plus: PlusGiftLanding | undefined): Record<string, string> {
+  if (!plus) return {};
+  return {
+    plus: plus.gift,
+    plusDays: String(plus.days),
+    plusState: plus.state,
+    ...(plus.startsAt ? { plusStartsAt: plus.startsAt } : {}),
+  };
+}
 
 /** A send with every id lower-cased and the recipients counted once each. */
 function canonicalSend(input: SendGiftInput): SendGiftInput {

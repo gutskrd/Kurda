@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type pg from 'pg';
 import { scheduleMaintenance } from './maintenance.js';
 import type { JobQueue } from './queue.js';
+import { PLUS_GIFT_SETTLE_JOB_NAME } from './plus-gift-jobs.js';
 import { ANALYTICS_ROLLUP_JOB, ECONOMY_ROLLUP_JOB, ROLLUP_INTERVAL_MS, ROLLUP_WINDOW_DAYS } from './rollup-jobs.js';
 
 /** A queue that records the schedules asked of it. */
@@ -25,5 +26,11 @@ describe('scheduleMaintenance', () => {
     }
     // each schedule once
     expect(new Set(schedules.map((s) => s.name)).size).toBe(schedules.length);
+  });
+
+  it('lays gifted Hevalo+ out again once a day, as a safety net under the store’s notices', async () => {
+    const { queue, schedules } = recordingQueue();
+    expect(await scheduleMaintenance(queue, {} as pg.Pool, null)).toContain(PLUS_GIFT_SETTLE_JOB_NAME);
+    expect(schedules).toContainEqual({ name: PLUS_GIFT_SETTLE_JOB_NAME, everyMs: 24 * 3_600_000, payload: {} });
   });
 });
