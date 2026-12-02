@@ -1,5 +1,5 @@
-import { useCallback, type CSSProperties, type ReactNode } from 'react';
-import { compactCount } from '@kurda/shared';
+import { useCallback, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { PLUS_GIFT_ART, compactCount, giftArtKey, plusGiftSvg, type PlusGiftId } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { ItemGlyph } from '../shop/ItemGlyph';
 import { ItemPicture } from '../shop/ItemPicture';
@@ -44,9 +44,15 @@ export function NightSky({ className }: { className?: string }): React.JSX.Eleme
   );
 }
 
+/** A Hevalo+ gift's picture as the website ships it among the gifts' (shared `PLUS_GIFT_ART`), for where no server named it. */
+export function plusGiftArtUrl(gift: PlusGiftId): string {
+  return `/cosmetics/${giftArtKey(PLUS_GIFT_ART[gift])}`;
+}
+
 /**
  * The item: its picture when it has one, otherwise its kind's glyph. With `loop`, a gift that has a living round plays
  * it while it is on screen (GiftLoop.tsx); a grid of gifts asks it only of the one picked, so a page never moves many.
+ * Hevalo+ given as a gift (`plus`) is drawn from its own picture where an older server names none.
  */
 export function GiftItemArt({
   assetUrl,
@@ -54,20 +60,34 @@ export function GiftItemArt({
   size = 96,
   className,
   loop = false,
+  plus,
 }: {
   assetUrl: string | null;
   category: string;
   size?: number;
   className?: string;
   loop?: boolean;
+  plus?: PlusGiftId | null;
 }): React.JSX.Element {
+  const id = useSvgId('gplus');
+  const drawn = useMemo(() => (!assetUrl && plus ? { __html: plusGiftSvg({ term: plus, size, idPrefix: id, title: '' }) } : null), [assetUrl, plus, size, id]);
   return (
     <span
       className={`gift-item-art gift-item-${category}${className ? ` ${className}` : ''}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {assetUrl ? loop ? <GiftLoopArt src={assetUrl} /> : <ItemPicture src={assetUrl} /> : <ItemGlyph category={category} size={Math.round(size * 0.45)} />}
+      {assetUrl ? (
+        loop ? (
+          <GiftLoopArt src={assetUrl} />
+        ) : (
+          <ItemPicture src={assetUrl} />
+        )
+      ) : drawn ? (
+        <span className="gift-item-drawn" dangerouslySetInnerHTML={drawn} />
+      ) : (
+        <ItemGlyph category={category} size={Math.round(size * 0.45)} />
+      )}
     </span>
   );
 }

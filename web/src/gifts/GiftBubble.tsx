@@ -5,7 +5,7 @@ import { CheckIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import { GiftBox, GiftCount, GiftItemArt, GiftName, useGiftName } from './GiftArt';
 import { GiftMoment, type GiftActions } from './GiftMoment';
-import { playChime, unwrapMs } from './motion';
+import { playChime, plusUnwrapMs, unwrapMs } from './motion';
 import { haptic } from '../lib/haptics';
 
 type Phase = 'idle' | 'unwrapping' | 'revealed';
@@ -55,6 +55,8 @@ export function GiftBubble({
   const fromName = senderName || t('gift.someone');
   const giftName = useGiftName();
   const count = giftQuantity(card);
+  // Hevalo+ is no surprise: its picture and how long it is show from the start
+  const plusLength = card.plus ? t(card.plus === 'year' ? 'giftWall.plus.year' : 'giftWall.plus.month') : null;
 
   const finish = useCallback(async () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -83,7 +85,7 @@ export function GiftBubble({
     playChime(card.tier);
     pending.current = actions.open(card.myGiftId);
     setPhase('unwrapping');
-    timer.current = window.setTimeout(() => void finish(), unwrapMs(card.tier));
+    timer.current = window.setTimeout(() => void finish(), card.plus ? plusUnwrapMs(card.plus) : unwrapMs(card.tier));
   }, [actions, card, finish, phase]);
 
   useEffect(() => () => {
@@ -115,6 +117,20 @@ export function GiftBubble({
   // ---- The sender's view, and a group member's who was not given one ----
   if (!recipient) {
     const anyOpened = card.recipients.some((r) => r.opened);
+    if (card.plus && plusLength) {
+      return (
+        <div className={`gift-bubble is-sent gift-bubble-plus${anyOpened ? ' is-opened' : ''}`}>
+          <span className="gift-bubble-art">
+            <GiftItemArt assetUrl={card.assetUrl} category={card.category} size={72} loop plus={card.plus} />
+          </span>
+          <span className="gift-bubble-text">
+            <span className="gift-bubble-title">{mine ? t('gift.youSent', { item: plusLength }) : plusLength}</span>
+            {!mine && <span className="gift-bubble-sub">{fromLine}</span>}
+            <Recipients recipients={card.recipients} named={inGroup} />
+          </span>
+        </div>
+      );
+    }
     if (card.tier === 'grand' && anyOpened) {
       return (
         <div className="gift-bubble is-sent is-opened gift-showpiece">
@@ -159,12 +175,14 @@ export function GiftBubble({
       <button
         ref={bubbleRef}
         type="button"
-        className={`gift-bubble is-mine-to-open${shown.myOpened ? ' is-opened' : ' is-wrapped'} gift-bubble-${card.tier}${shown.myOpened && card.tier === 'grand' ? ' gift-showpiece' : ''}`}
+        className={`gift-bubble is-mine-to-open${shown.myOpened ? ' is-opened' : ' is-wrapped'} gift-bubble-${card.tier}${card.plus ? ' gift-bubble-plus' : ''}${shown.myOpened && card.tier === 'grand' ? ' gift-showpiece' : ''}`}
         onClick={unwrap}
-        aria-label={shown.myOpened ? t('gift.seeAgain', { item: giftName(shown.name, shownCount) }) : t('gift.openFrom', { name: fromName })}
+        aria-label={shown.myOpened ? t('gift.seeAgain', { item: plusLength ?? giftName(shown.name, shownCount) }) : t('gift.openFrom', { name: fromName })}
       >
         <span className="gift-bubble-art">
-          {shown.myOpened ? (
+          {card.plus ? (
+            <GiftItemArt assetUrl={shown.assetUrl} category={shown.category} size={72} loop plus={card.plus} />
+          ) : shown.myOpened ? (
             <GiftCount count={shownCount}>
               <GiftItemArt assetUrl={shown.assetUrl} category={shown.category} size={card.tier === 'grand' ? 132 : 64} loop />
             </GiftCount>
@@ -173,8 +191,9 @@ export function GiftBubble({
           )}
         </span>
         <span className="gift-bubble-text">
-          <span className="gift-bubble-title">{shown.myOpened ? giftName(shown.name, shownCount) : fromLine}</span>
-          <span className="gift-bubble-sub">{shown.myOpened ? fromLine : t('gift.tapToOpen')}</span>
+          <span className="gift-bubble-title">{plusLength ?? (shown.myOpened ? giftName(shown.name, shownCount) : fromLine)}</span>
+          <span className="gift-bubble-sub">{shown.myOpened || plusLength ? fromLine : t('gift.tapToOpen')}</span>
+          {plusLength && !shown.myOpened && <span className="gift-bubble-sub">{t('gift.tapToOpen')}</span>}
         </span>
       </button>
       {failed && (

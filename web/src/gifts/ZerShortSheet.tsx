@@ -33,16 +33,23 @@ export function ZerShortSheet({
       {buyable && (
         <>
           <p className="zer-short-app">{t('gift.short.app')}</p>
-          <div className="zer-short-stores">
-            <StoreLink platform="ios" />
-            <StoreLink platform="android" />
-          </div>
+          <AppStoreLinks />
         </>
       )}
       <Button block size="lg" variant={buyable ? 'secondary' : 'primary'} onClick={onEarn}>
         {t('gift.short.earn')}
       </Button>
     </Sheet>
+  );
+}
+
+/** The way to the Hevalo app in each store, side by side: for a known adult only, where something is bought there. */
+export function AppStoreLinks(): React.JSX.Element {
+  return (
+    <div className="zer-short-stores">
+      <StoreLink platform="ios" />
+      <StoreLink platform="android" />
+    </div>
   );
 }
 

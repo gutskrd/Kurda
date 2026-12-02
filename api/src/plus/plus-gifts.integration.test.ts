@@ -355,7 +355,7 @@ describe.skipIf(!DATABASE_URL)('Hevalo+ as a gift (integration)', () => {
       const giver = await giverWith([MONTH]);
       const friend = await friends(giver);
       const sheet = (await call('GET', `/gifts/catalog?to=${friend.id}`, giver)).json();
-      expect(sheet.plus).toMatchObject({ bag: [{ sku: MONTH.sku, count: 1, assetUrl: '/cosmetics/gifts/made-35-plus-month.png' }], hold: null, fits: ['month', 'year'] });
+      expect(sheet.plus).toMatchObject({ bag: [{ sku: MONTH.sku, name: MONTH.name, count: 1, assetUrl: '/cosmetics/gifts/made-35-plus-month.png' }], hold: null, fits: ['month', 'year'] });
       // a known adult with an empty bag learns whether one bought in the app could go to this friend
       const adult = await person();
       await befriend(adult, friend);

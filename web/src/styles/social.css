@@ -1318,6 +1318,28 @@ button.gift-bubble:active {
   font-size: var(--text);
   font-weight: 700;
 }
+/* the gold the box leaves on its way out, on the box's own canvas (shared gift-send.ts) */
+.gift-send-trail {
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+.gift-send-fleck {
+  position: absolute;
+  line-height: 0;
+  opacity: 0;
+}
+/* Hevalo+ drawn in place, where no server named its picture */
+.gift-item-drawn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  line-height: 0;
+}
+.gift-item-drawn svg {
+  width: 100%;
+  height: 100%;
+}
 
 /* ---- the picker ------------------------------------------------------------ */
 .gift-picker-title {
@@ -1577,9 +1599,9 @@ button.gift-bubble:active {
   color: var(--ink-4);
   cursor: default;
 }
-/* wide enough for two figures and a finger, with a field's edge so it reads as somewhere to type */
+/* wide enough for three figures and a finger, with a field's edge so it reads as somewhere to type */
 .gift-qty-count {
-  width: 48px;
+  width: 56px;
   height: 36px;
   padding: 0;
   border: 1px solid var(--border);
@@ -1837,6 +1859,28 @@ button.gift-bubble:active {
   background: var(--gold-soft);
   color: var(--gold-ink);
   border: 1px solid color-mix(in srgb, var(--stage-gold) 55%, transparent);
+}
+/* Hevalo+ as a gift: its own row first under a gold title, each tile edged in the member's gold until it is chosen */
+.gift-plus .gift-shelf-title {
+  color: var(--gold-ink);
+}
+.gift-limit-line.gift-plus-hold {
+  margin-bottom: 8px;
+}
+.gift-tile-plus:not(.is-picked) {
+  border-color: color-mix(in srgb, var(--gold) 40%, var(--border));
+}
+.gift-tile-plus .gift-tile-price {
+  color: var(--gold-ink);
+}
+.gift-tile-plus.is-locked .gift-tile-price {
+  color: var(--ink-3);
+}
+/* how long a Hevalo+ gift lasts, and when it starts, in place of a price */
+.gift-confirm-plus {
+  margin: 0;
+  font-size: var(--text);
+  color: var(--ink-2);
 }
 .gift-limit-line {
   margin: 0;

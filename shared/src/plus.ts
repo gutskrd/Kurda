@@ -134,6 +134,8 @@ export interface PlusGift {
   storeId: string;
   /** its row in the shop's catalogue, which the gift bag and the gift records name */
   sku: string;
+  /** its Kurmancî name, as its catalogue row carries it */
+  name: string;
   /** euro cents: the price of the plan of the same length */
   priceCents: number;
   months: number;
@@ -145,8 +147,8 @@ const planPrice = (id: PlusPlanId): number => PLUS_PLANS.find((plan) => plan.id 
 
 /** The two gifts, the month first. */
 export const PLUS_GIFTS: readonly PlusGift[] = [
-  { id: 'month', storeId: 'app.hevalo.gift.plus.month', sku: 'plus-gift-month', priceCents: planPrice('monthly'), months: 1, days: 30 },
-  { id: 'year', storeId: 'app.hevalo.gift.plus.year', sku: 'plus-gift-year', priceCents: planPrice('yearly'), months: 12, days: 365 },
+  { id: 'month', storeId: 'app.hevalo.gift.plus.month', sku: 'plus-gift-month', name: 'Hevalo+ · Mehek', priceCents: planPrice('monthly'), months: 1, days: 30 },
+  { id: 'year', storeId: 'app.hevalo.gift.plus.year', sku: 'plus-gift-year', name: 'Hevalo+ · Salek', priceCents: planPrice('yearly'), months: 12, days: 365 },
 ];
 
 /** The shop category of the two gifts, which nothing sells for Zêr. */

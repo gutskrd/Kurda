@@ -7,6 +7,7 @@
 import { isBadgeKey } from './art/keys.js';
 import { isGameEmblem, type GameEmblem } from './art/games.js';
 import { toLeagueTier, type LeagueTier } from './leagues.js';
+import type { PlusGiftId } from './plus.js';
 
 /** The filters the list offers, in the order it offers them; `all` shows everything. */
 export const NOTICE_FILTERS = ['all', 'people', 'games', 'progress', 'hevalo'] as const;
@@ -82,7 +83,7 @@ export type NoticePicture =
   | { kind: 'league'; tier: LeagueTier }
   | { kind: 'game'; game: GameEmblem }
   | { kind: 'letter' }
-  | { kind: 'gift' }
+  | { kind: 'gift'; plus?: PlusGiftId }
   | { kind: 'streak' };
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
@@ -107,8 +108,11 @@ export function noticePicture(n: NoticeLike): NoticePicture | null {
       return isGameEmblem(data.game) ? { kind: 'game', game: data.game } : null;
     case 'letter':
       return { kind: 'letter' };
-    case 'gift':
-      return { kind: 'gift' };
+    case 'gift': {
+      // Hevalo+ given as a gift is no surprise: its notice says so, and shows it
+      const plus = str(data.plus);
+      return plus === 'month' || plus === 'year' ? { kind: 'gift', plus } : { kind: 'gift' };
+    }
     default:
       return n.category === 'streak' ? { kind: 'streak' } : null;
   }

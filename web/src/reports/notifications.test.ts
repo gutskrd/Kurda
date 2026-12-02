@@ -85,6 +85,22 @@ describe('socialNotification', () => {
     expect(socialNotification(note({ ...post, fromName: 'Hamo', quantity: 'lots' }), t)?.title).toBe('Hamo gave your post a gift');
   });
 
+  it('says Hevalo+ given as a gift outright: how long, from whom, and when it starts', () => {
+    const plus = { kind: 'gift', giftId: 'g1', chat: 'dm:u2', plus: 'year', plusDays: '365', fromName: 'Azad' };
+    expect(socialNotification(note({ ...plus, plusState: 'running' }), t)).toEqual({
+      title: 'Azad gave you a year of Hevalo+',
+      body: 'It has started.',
+      to: '/app/messages?to=u2&gift=g1',
+    });
+    expect(socialNotification(note({ ...plus, plusState: 'waiting' }), t)?.body).toBe('It starts when your current membership ends.');
+    expect(socialNotification(note({ ...plus, plusState: 'banked' }), t)?.body).toBe('It starts when your own plan stops renewing.');
+    expect(socialNotification(note({ ...plus, plus: 'month', fromName: undefined, plusState: 'running' }), t)?.title).toBe('You were given a month of Hevalo+');
+    expect(socialNotification(note({ ...plus, plusState: 'banked' }), translator(ku))).toMatchObject({
+      title: 'Azad salek Hevalo+ da te',
+      body: 'Gava plana te êdî nû nebe, dest pê dike.',
+    });
+  });
+
   it('opens a gift in the chat it is in', () => {
     expect(socialNotification(note({ kind: 'gift', giftId: 'g1', chat: 'dm:u2' }), t)).toMatchObject({
       title: 'You have a gift',
