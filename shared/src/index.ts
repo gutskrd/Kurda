@@ -630,6 +630,8 @@ export * from './gift-catalogue.js';
 /** The moment a gift is opened (and the sender's, as it goes): its glow, rays, sparkles and timing. */
 export * from './gift-moment.js';
 export * from './gift-safety.js';
+/** The gift vault: who may sell gifts back to Hevalo, for what, how much a month, and the shapes of its answers. */
+export * from './vault.js';
 
 /** The learning games: the registry, the two varieties as 'kmr' | 'ckb' with their script rules, content schemas and round shapes. */
 export * from './games/index.js';
