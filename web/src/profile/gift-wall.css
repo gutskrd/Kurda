@@ -253,7 +253,7 @@ a.gwall-person:focus-visible {
 /* the two cards: the top givers and the giver's seal, side by side where there is room */
 .gwall-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
 .gwall-card {
