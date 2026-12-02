@@ -1,7 +1,8 @@
 /**
  * The wallet's guarantees against real Postgres: reconciliation reporting a balance that differs from its ledger, the
  * admin route asking it, and the database's own limits (migration 1751000214000) refusing an amount over ten million,
- * a row without a reason, a balance over a billion, and TRUNCATE.
+ * a row without a reason, a balance over a billion, and TRUNCATE, and (migration 1751000904000) a commit that leaves a
+ * balance apart from its ledger.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -40,6 +41,38 @@ describe.skipIf(!DATABASE_URL)('wallet reconciliation and limits (integration)',
     }
   };
 
+  /** Run `sql` as a deliberate repair would, past the check that a balance equals its ledger, and commit it. */
+  const repair = async (sql: string, params: unknown[] = []): Promise<void> => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL kurda.ledger_admin = 'on'`);
+      await client.query(sql, params);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  };
+
+  /** Run `sql` and commit it, and say how the commit failed (or null). */
+  const commitRefusal = async (sql: string, params: unknown[] = []): Promise<string | null> => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(sql, params);
+      await client.query('COMMIT');
+      return null;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      return (err as Error).message;
+    } finally {
+      client.release();
+    }
+  };
+
   beforeAll(async () => {
     app = buildApp(config);
     await app.ready();
@@ -68,9 +101,9 @@ describe.skipIf(!DATABASE_URL)('wallet reconciliation and limits (integration)',
 
   it('reports a balance written around the ledger, with both numbers, and an empty scope as nothing to check', async () => {
     // a hand edit: the balance moves and no ledger row says why
-    await pool.query(`UPDATE wallet_balances SET balance = balance + 5 WHERE user_id = $1 AND currency = 'zer'`, [ann.id]);
+    await repair(`UPDATE wallet_balances SET balance = balance + 5 WHERE user_id = $1 AND currency = 'zer'`, [ann.id]);
     // and a balance row with nothing at all behind it
-    await pool.query(`INSERT INTO wallet_balances (user_id, currency, balance) VALUES ($1, 'zer', 40)`, [bea.id]);
+    await repair(`INSERT INTO wallet_balances (user_id, currency, balance) VALUES ($1, 'zer', 40)`, [bea.id]);
     try {
       const report = await reconciler.check({ userIds: [ann.id, bea.id] });
       expect(report.mismatched).toBe(2);
@@ -85,7 +118,7 @@ describe.skipIf(!DATABASE_URL)('wallet reconciliation and limits (integration)',
       const all = await reconciler.check({ limit: 200 });
       expect(all.mismatched).toBeGreaterThanOrEqual(2);
     } finally {
-      await pool.query(`UPDATE wallet_balances SET balance = balance - 5 WHERE user_id = $1 AND currency = 'zer'`, [ann.id]);
+      await repair(`UPDATE wallet_balances SET balance = balance - 5 WHERE user_id = $1 AND currency = 'zer'`, [ann.id]);
       await pool.query(`DELETE FROM wallet_balances WHERE user_id = $1 AND currency = 'zer'`, [bea.id]);
     }
     expect((await reconciler.check({ userIds: [ann.id, bea.id] })).mismatched).toBe(0);
@@ -133,7 +166,7 @@ describe.skipIf(!DATABASE_URL)('wallet reconciliation and limits (integration)',
     expect(
       await refusal(`INSERT INTO wallet_balances (user_id, currency, balance) VALUES ($1, 'zer', $2)`, [bea.id, MAX_BALANCE + 1]),
     ).toMatch(/wallet_balances_ceiling/);
-    await pool.query(`INSERT INTO wallet_balances (user_id, currency, balance) VALUES ($1, 'zer', $2)`, [bea.id, MAX_BALANCE - 10]);
+    await repair(`INSERT INTO wallet_balances (user_id, currency, balance) VALUES ($1, 'zer', $2)`, [bea.id, MAX_BALANCE - 10]);
     try {
       await expect(wallet.credit({ userId: bea.id, currency: 'zer', amount: 11, reason: 'admin_adjustment' })).rejects.toMatchObject({
         code: 'BALANCE_LIMIT',
@@ -146,5 +179,31 @@ describe.skipIf(!DATABASE_URL)('wallet reconciliation and limits (integration)',
     await expect(wallet.credit({ userId: bea.id, currency: 'zer', amount: MAX_LEDGER_AMOUNT + 1, reason: 'admin_adjustment' })).rejects.toThrow(
       /at most/,
     );
+  });
+
+  it('refuses to commit a balance moved without its ledger, or a ledger row without its balance', async () => {
+    const before = (await wallet.balances(ann.id)).zer;
+    expect(await commitRefusal(`UPDATE wallet_balances SET balance = balance + 1000 WHERE user_id = $1 AND currency = 'zer'`, [ann.id])).toMatch(
+      /differs from its ledger/,
+    );
+    expect(await commitRefusal(`INSERT INTO wallet_balances (user_id, currency, balance) VALUES ($1, 'zer', 500)`, [bea.id])).toMatch(
+      /differs from its ledger/,
+    );
+    expect(await commitRefusal(`INSERT INTO wallet_ledger (user_id, currency, amount, reason) VALUES ($1, 'zer', -50, 'test')`, [ann.id])).toMatch(
+      /differs from its ledger/,
+    );
+    expect((await wallet.balances(ann.id)).zer).toBe(before);
+    expect((await wallet.balances(bea.id)).zer).toBe(0);
+    // both written together is what the wallet does, many times in one transaction too
+    expect(
+      await commitRefusal(
+        `WITH l AS (INSERT INTO wallet_ledger (user_id, currency, amount, reason) VALUES ($1, 'zer', 7, 'test'), ($1, 'zer', -2, 'test') RETURNING 1)
+         UPDATE wallet_balances SET balance = balance + 5 WHERE user_id = $1 AND currency = 'zer' AND EXISTS (SELECT 1 FROM l)`,
+        [ann.id],
+      ),
+    ).toBeNull();
+    await wallet.credit({ userId: ann.id, currency: 'zer', amount: 3, reason: 'admin_adjustment' });
+    expect((await wallet.balances(ann.id)).zer).toBe(before + 8);
+    expect((await reconciler.check({ userIds: [ann.id, bea.id] })).mismatched).toBe(0);
   });
 });
