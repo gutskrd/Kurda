@@ -483,8 +483,61 @@ function appleTrophy(clip: (d: string) => string): string {
   return out + glints;
 }
 
+/** Where the shield stands: its middle, the top of its corners, its height to the point and half its width. */
+const SHIELD = { cx: 700, top: 96, h: 124, w: 46 } as const;
+
+/** A heater shield: a top arched a little, straight sides for half its height, then curves meeting in a point. */
+function shieldPath(cx: number, top: number, w: number, h: number): string {
+  const r = Math.min(7, w * 0.16);
+  const side = top + h * 0.5;
+  const [l, rt, bottom] = [cx - w, cx + w, top + h];
+  return (
+    `M${n(l + r)} ${n(top)}Q${n(cx)} ${n(top - 7)} ${n(rt - r)} ${n(top)}Q${n(rt)} ${n(top)} ${n(rt)} ${n(top + r)}V${n(side)}` +
+    `C${n(rt)} ${n(top + h * 0.78)} ${n(cx + w * 0.45)} ${n(top + h * 0.93)} ${n(cx)} ${n(bottom)}` +
+    `C${n(cx - w * 0.45)} ${n(top + h * 0.93)} ${n(l)} ${n(top + h * 0.78)} ${n(l)} ${n(side)}V${n(top + r)}Q${n(l)} ${n(top)} ${n(l + r)} ${n(top)}Z`
+  );
+}
+
+/**
+ * Hevalo's head on a polished gold shield, its point held in a gold clasp on a wooden plinth.
+ * `enamel` lays a green field under him in his own colours; without it the field is gold and he is struck in relief.
+ */
+function shieldTrophy(p: string, clip: (d: string) => string, enamel: boolean): string {
+  const art = drawHevalo(p);
+  const { cx, top, h, w } = SHIELD;
+  const rim = 6;
+  const outer = shieldPath(cx, top, w, h);
+  const field = shieldPath(cx, top + rim, w - rim, h - rim * 2.1);
+  const plinthTop = top + h + 2;
+  let out = plinth(cx, plinthTop, 86, 30);
+  // The rim, lit along its upper left and shaded down its right.
+  out += fill(outer, CUP.face);
+  out += `<g clip-path="url(#${clip(outer)})">${fill(ellipsePath(cx - w * 0.75, top + h * 0.2, w * 0.7, h * 0.55), CUP.light)}${fill(ellipsePath(cx + w * 0.95, top + h * 0.85, w * 0.8, h * 0.5), CUP.shade)}</g>`;
+  out += stroke(outer, CUP.deep, 0.8);
+  // The field, a slanted sheen across its upper left, with a fine line engraved inside its edge.
+  const [ground, lit, line] = enamel ? [RIBBON.face, '#33664d', CUP.face] : [CUP.shade, CUP.face, CUP.light];
+  const sheen = `M${n(cx - w)} ${n(top + h * 0.62)}L${n(cx - w)} ${n(top + h * 0.38)}L${n(cx - w * 0.12)} ${n(top - 8)}L${n(cx + w * 0.28)} ${n(top - 8)}Z`;
+  out += fill(field, ground) + `<g clip-path="url(#${clip(field)})">${fill(sheen, lit)}</g>`;
+  out += stroke(field, CUP.deep, 0.9) + stroke(shieldPath(cx, top + rim + 4, w - rim - 4, h - (rim + 4) * 2.1), line, 0.7);
+  // His head on the shield's heart, a little above its middle, with the shade he throws on the field.
+  const k = 0.14;
+  const headOf = (a: typeof art): string => a.head + a.eyes.open + a.mouths.rest + a.overlay;
+  const head = headOf(art);
+  const put = (svg: string, d = 0): string => `<g transform="translate(${n(cx - 255 * k + d)} ${n(top + h * 0.45 - 230 * k + d * 1.6)}) scale(${n2(k)})">${svg}</g>`;
+  // The shade is its own copy of him, so its gradients keep ids apart from his.
+  const shade = headOf(drawHevalo(`${p}s-`)).replace(/#[0-9a-fA-F]{6}\b/g, enamel ? RIBBON.shade : CUP.deep);
+  out += `<g clip-path="url(#${clip(field)})">${put(shade, 1)}</g>`;
+  out += put(enamel ? head : head.replace(/#[0-9a-fA-F]{6}\b/g, (c) => goldOf(c, 0.1, 0.9)));
+  // The gold clasp that holds the shield's point on the plinth.
+  const c0 = top + h - 9;
+  out += fill(`M${n(cx - 8)} ${n(c0)}h16l3 ${n(plinthTop - c0)}h-22Z`, CUP.face) + fill(`M${n(cx + 2)} ${n(c0)}h6l3 ${n(plinthTop - c0)}h-7Z`, CUP.shade);
+  out += fill(rect(cx - 10, c0 - 2, 20, 3), CUP.deep) + fill(rect(cx - 6, c0 + 2, 2, plinthTop - c0 - 3), CUP.light);
+  out += fill(glint(cx + w + 12, top + 6, 6) + glint(cx - w - 10, top + h * 0.55, 4) + glint(cx + w + 6, top + h * 0.7, 3), CUP.light);
+  return out;
+}
+
 /** Which emblem heads the sheet, while they are compared. */
-type EmblemStyle = 'cameo' | 'graduate' | 'apple' | 'red' | 'cup' | 'gold' | 'statue' | 'golden-apple';
+type EmblemStyle = 'cameo' | 'graduate' | 'apple' | 'red' | 'cup' | 'gold' | 'statue' | 'golden-apple' | 'shield' | 'relief';
 let emblemStyle: EmblemStyle = 'cup';
 export function setEmblemStyle(style: EmblemStyle): void {
   emblemStyle = style;
@@ -498,6 +551,8 @@ function emblem(p: string, clip: (d: string) => string): string {
   if (emblemStyle === 'gold') return cupTrophy(p, clip, true);
   if (emblemStyle === 'statue') return statueTrophy(p);
   if (emblemStyle === 'golden-apple') return appleTrophy(clip);
+  if (emblemStyle === 'shield') return shieldTrophy(p, clip, true);
+  if (emblemStyle === 'relief') return shieldTrophy(p, clip, false);
   return cameo(p, clip);
 }
 
