@@ -163,6 +163,7 @@ export { SHARE_CARD, SHARE_CARD_KINDS, isShareCardKind, shareCardSvg, type Share
 export {
   CERTIFICATE_INK,
   CERTIFICATE_QR,
+  CERTIFICATE_SCENE,
   CERTIFICATE_SEAL,
   CERTIFICATE_SEAL_ALONE,
   CERTIFICATE_SHEET,
@@ -295,6 +296,7 @@ export {
   PATH_APPLE_AT,
   PATH_TEA_AT,
   pathScenePropSvg,
+  pathSceneStill,
   pathSceneSpriteSvg,
   type PathSceneId,
   type PathScenePropOptions,

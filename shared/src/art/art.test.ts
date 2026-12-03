@@ -89,7 +89,7 @@ import {
 } from './path-land.js';
 import { fireColours } from './fire-colours.js';
 import { CHAPTER_ART, CHAPTER_ART_IDS, CHAPTER_ART_LOOP, CHAPTER_LOOP_KINDS, chapterArtOf, chapterArtSvg } from './chapter-art.js';
-import { PATH_SCENES, PATH_SCENE_BOX, PATH_SCENE_IDS, PATH_SCENE_SPRITES, PATH_SCENE_SPRITE_BOX, PATH_SLATE_LETTERS, pathScenePropSvg, pathSceneSpriteSvg } from './path-scenes.js';
+import { PATH_SCENES, PATH_SCENE_BOX, PATH_SCENE_IDS, PATH_SCENE_SPRITES, PATH_SCENE_SPRITE_BOX, PATH_SLATE_LETTERS, pathScenePropSvg, pathSceneSpriteSvg, pathSceneStill } from './path-scenes.js';
 import { PATH_LANDMARK_LOOP, pathLandmarkSvg, pathLoopSvg } from './path-landmark.js';
 import { PATH_LANDMARKS } from '../path-world.js';
 import { WORD_SET_IDS } from '../word-sets/words.js';
@@ -2147,6 +2147,17 @@ describe('the scenes beside the road', () => {
     // a bitten apple shows its cream flesh where the bites went in; a whole one shows none
     expect(stages[0]).not.toContain('#fbf0d6');
     for (const bitten of stages.slice(1, 5)) expect(bitten).toContain('#fbf0d6');
+  });
+
+  it('draws each character’s scene at rest as one still picture, for a page that cannot move', () => {
+    for (const scene of ['apple', 'tea', 'slate'] as const) {
+      const still = pathSceneStill(scene, { idPrefix: 'st' });
+      checkSvgLike(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PATH_SCENE_BOX.w} ${PATH_SCENE_BOX.h}" aria-hidden="true">${still}</svg>`);
+      expect(pathSceneStill(scene, { idPrefix: 'st' })).toBe(still);
+    }
+    // the apple hangs whole at his mouth, not yet bitten
+    expect(pathSceneStill('apple')).not.toContain('#fbf0d6');
+    expect(() => pathSceneStill('letter' as 'apple')).toThrow(RangeError);
   });
 
   /** The structural rules, for a decorative piece of a scene. */

@@ -6,8 +6,8 @@
  * are their own rigs, which the apps draw between these props (`PATH_SCENES` says where); each prop is its own small
  * picture so the apps can move it.
  */
-import type { CharacterCrop, CharacterId } from '../characters/index.js';
-import { n, n2, prefixFor } from './svg.js';
+import { characterArt, cropBody, cropBox, headGroup, type CharacterCrop, type CharacterId } from '../characters/index.js';
+import { n, n2, n3, prefixFor } from './svg.js';
 import { VALLEY, dusk, ellipsePath, fill, stroke } from './valley.js';
 
 /** Who plays the scene, and what it is. */
@@ -158,6 +158,37 @@ export function pathSceneSpriteSvg(opts: PathSceneSpriteOptions): string {
   const c = (hex: string, amount = 0.14): string => dusk(hex, dark, amount);
   const prefix = prefixFor(opts.idPrefix, 'scene-sprite', sprite, dark);
   return wrap(prefix, opts.width ?? view.w, { x: 0, y: 0, ...view }, SPRITES[sprite](c, dark, prefix));
+}
+
+/**
+ * A character's scene at rest as one still picture, for a page that cannot move: in the scene's own points from its top
+ * left (`PATH_SCENE_BOX`), drawn for the edge at the line's start, its props, the character leaning in from past the edge
+ * and the scene's small things where they rest (the whole apple at his mouth, the steam off the glass, the slate's
+ * letters). Nothing is cut at the edge; whoever lays it down crops it there.
+ */
+export function pathSceneStill(scene: Exclude<PathSceneId, 'letter'>, opts: { dark?: boolean; idPrefix?: string } = {}): string {
+  const layout = PATH_SCENES[scene];
+  if (!layout || layout.who === 'pigeon') throw new RangeError(`art: no character scene ${String(scene)}`);
+  const dark = opts.dark ?? false;
+  const c = (hex: string, amount = 0.14): string => dusk(hex, dark, amount);
+  const prefix = prefixFor(opts.idPrefix, 'scene-still', scene, dark);
+  const props = (shelf: Readonly<Record<string, SceneBox>>): string => Object.keys(shelf).map((p) => PROPS[`${scene}:${p}`]!(c, dark, `${prefix}${p}`)).join('');
+  const sprite = (s: PathSceneSprite, x: number, y: number): string => `<g transform="translate(${n(x)} ${n(y)})">${SPRITES[s](c, dark, `${prefix}${s}`)}</g>`;
+  // The character as the apps lay it: its crop `h` high, the middle of its foot on (ax, ay), leaning in about it, and
+  // nothing of it past the crop, as a picture of that crop shows.
+  const { crop, h, ax, ay, lean } = layout.actor;
+  const art = characterArt(layout.who, `${prefix}w`);
+  const box = cropBox(art, crop);
+  const k = h / box.h;
+  const actor =
+    `<g transform="translate(${n(ax)} ${n(ay)}) rotate(${n(lean)}) scale(${n3(k)}) translate(${n(-box.x - box.w / 2)} ${n(-box.y - box.h)})">` +
+    `<clipPath id="${prefix}crop"><path d="M${n(box.x)} ${n(box.y)}h${n(box.w)}v${n(box.h)}h${n(-box.w)}Z"/></clipPath>` +
+    `<g clip-path="url(#${prefix}crop)">${cropBody(art, crop)}${headGroup(art)}</g></g>`;
+  let small = '';
+  if (scene === 'apple') small = sprite('apple-0', PATH_APPLE_AT.x - PATH_SCENE_SPRITE_BOX['apple-0'].w / 2, PATH_APPLE_AT.y);
+  if (scene === 'tea') small = sprite('steam', PATH_TEA_AT.glass.x - 7, PATH_TEA_AT.glass.y - 26);
+  if (scene === 'slate') small = PATH_SLATE_LETTERS.map((l) => sprite(l.sprite, l.x, l.y)).join('');
+  return props(layout.back) + actor + props(layout.front) + small;
 }
 
 function wrap(prefix: string, width: number, box: SceneBox, body: string): string {

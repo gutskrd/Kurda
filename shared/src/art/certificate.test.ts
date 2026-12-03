@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { qrModules } from '../qr.js';
-import { CERTIFICATE_QR, CERTIFICATE_SEAL_ALONE, CERTIFICATE_SHEET, certificateSealSvg, certificateSvg } from './certificate.js';
+import { CERTIFICATE_QR, CERTIFICATE_SCENE, CERTIFICATE_SEAL_ALONE, CERTIFICATE_SHEET, certificateSealSvg, certificateSvg } from './certificate.js';
 
 const CODE = '7K3M9QXR2D5T8VW0';
 const URL = `https://hevalo.app/c/${CODE}`;
@@ -88,6 +88,17 @@ describe('certificateSvg', () => {
     expect(svg).toContain('Bawername &lt;Rojda &amp; Şêrîn&gt;');
     check(svg);
     expect(certificateSvg({ code: CODE, tier: 2 })).toContain('aria-hidden="true"');
+  });
+
+  it('leans Hevalo in from the band on the left, unless the page lays the moving scene there', () => {
+    const still = certificateSvg({ code: CODE, tier: 3, idPrefix: 'cert' });
+    const bare = certificateSvg({ code: CODE, tier: 3, idPrefix: 'cert', scene: false });
+    check(bare);
+    // the scene is kept inside the band, which crops him as the screen's edge does on the road
+    expect(still).toContain('id="certscrop"');
+    expect(still).toContain(`matrix(${CERTIFICATE_SCENE.scale} 0 0 ${CERTIFICATE_SCENE.scale} ${CERTIFICATE_SCENE.x} ${CERTIFICATE_SCENE.y})`);
+    expect(bare).not.toContain('certs');
+    expect(bare.length).toBeLessThan(still.length);
   });
 
   it('refuses a width it cannot draw at', () => {

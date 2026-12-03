@@ -1,7 +1,8 @@
 /**
  * The road certificate's sheet, drawn as a security printer would: ivory paper; a woven band of fine green lines round
- * it, mitred at each corner; the trophy traced from the owner's picture over the title; a faint lace rosette behind the
- * words whose curves are worked out from the certificate's own number, so no two sheets share one; the signature on its
+ * it, mitred at each corner; Hevalo leaning in from the frame on the left to eat his apple, as on the lesson road, and the
+ * trophy traced from the owner's picture on the right; a faint lace rosette behind the words whose curves are worked out
+ * from the certificate's own number, so no two sheets share one; the signature on its
  * line, signed on Hevalo's behalf; the QR code that opens the page checking it; and the wax seal on its green silk
  * ribbon, pressed with the road's apples (one, two, or three in gold) round a ring of the sun's 21 rays. The words are
  * the apps' (shared `CERTIFICATE_LINES`), laid over the sheet, so every language and name is set in real type. The paper
@@ -11,6 +12,7 @@ import type { CertificateTier } from '../certificate.js';
 import { applePath, sealApples } from '../lesson-rounds.js';
 import { qrModules } from '../qr.js';
 import { PATH_WAX, type PathWaxColours } from './path-land.js';
+import { pathSceneStill } from './path-scenes.js';
 import { escapeXml, mix, n, n2, prefixFor, seeded, type Pt } from './svg.js';
 import { TROPHY_ORIGIN, trophySvg } from './trophy.js';
 import { ellipsePath, fill, smoothPath, stroke } from './valley.js';
@@ -36,8 +38,13 @@ export const CERTIFICATE_INK = {
 /** Where the seal is pressed and how large, and where the QR code sits, on the sheet. */
 export const CERTIFICATE_SEAL = { cx: 700, cy: 758, r: 86 } as const;
 export const CERTIFICATE_QR = { cx: 1070, cy: 772, size: 124 } as const;
-/** Where the trophy stands over the title: the cup's middle across the sheet, the front of its rim down it, and its scale. */
-const TROPHY_AT = { cx: 700, rim: 137.5, scale: 0.24 } as const;
+/** Where the trophy stands, on the right beside the title: the cup's middle across the sheet, the front of its rim down it, and its scale. */
+const TROPHY_AT = { cx: 1180, rim: 205, scale: 0.32 } as const;
+/**
+ * Where the lesson road's apple scene leans in on the left: the scene's edge on the sheet, a little under the band so
+ * the band crops it as the screen's edge does on the road, its top, and its scale. The apps lay the moving scene here.
+ */
+export const CERTIFICATE_SCENE = { x: 64, y: 70, scale: 1.9 } as const;
 
 const BAND = { outer: 30, inner: 74 } as const;
 
@@ -181,10 +188,19 @@ function underprint(code: string): string {
 }
 
 /** The trophy traced from the owner's picture, scaled from its pixels onto the sheet. */
-function emblem(gradient: (make: (id: string) => string) => string): string {
+function trophy(gradient: (make: (id: string) => string) => string): string {
   const { cx, rim, scale } = TROPHY_AT;
   const [dx, dy] = [cx - TROPHY_ORIGIN.x * scale, rim - TROPHY_ORIGIN.y * scale];
   return `<g transform="matrix(${scale} 0 0 ${scale} ${n2(dx)} ${n2(dy)})">${trophySvg(gradient)}</g>`;
+}
+
+/** Hevalo under his apple bough as the road shows him at rest, kept inside the band's heavy rule. */
+function scene(clip: (d: string) => string, idPrefix: string): string {
+  const { width: W, height: H } = CERTIFICATE_SHEET;
+  const { x, y, scale } = CERTIFICATE_SCENE;
+  const inside = BAND.inner + 1;
+  const still = pathSceneStill('apple', { idPrefix });
+  return `<g clip-path="url(#${clip(rect(inside, inside, W - 2 * inside, H - 2 * inside))})"><g transform="matrix(${scale} 0 0 ${scale} ${n(x)} ${n(y)})">${still}</g></g>`;
 }
 
 /** The QR code in a fine frame with its corners marked, on clear paper so it scans. */
@@ -220,7 +236,7 @@ function rules(): string {
   const { green } = CERTIFICATE_INK;
   const line = (x0: number, x1: number, y: number): string =>
     stroke(`M${n(x0)} ${n(y)}H${n(x1)}`, green, 1) + fill(diamond(x0 - 6, y, 4) + diamond(x1 + 6, y, 4), green);
-  return line(370, 1030, 510) + line(220, 440, 812);
+  return line(370, 1030, 446) + line(220, 440, 812);
 }
 
 /** The signature in pen, standing on its line. */
@@ -344,6 +360,8 @@ export interface CertificateArtOptions {
   checkUrl?: string;
   /** Leave the seal and its ribbon off, for the moment they are pressed on. */
   seal?: boolean;
+  /** Leave Hevalo's still scene off, for a page that lays the moving one over it (`CERTIFICATE_SCENE`). */
+  scene?: boolean;
   /** Display width; the height follows the sheet. */
   width?: number;
   /** The accessible label; without one the sheet is decorative and hidden. */
@@ -356,7 +374,7 @@ export function certificateSvg(opts: CertificateArtOptions): string {
   const { width: W, height: H } = CERTIFICATE_SHEET;
   const width = opts.width ?? W;
   if (!(width > 0) || !Number.isFinite(width)) throw new RangeError(`art: width must be a positive number, got ${String(opts.width)}`);
-  const prefix = prefixFor(opts.idPrefix, 'certificate', opts.code, opts.tier, opts.seal !== false, opts.checkUrl);
+  const prefix = prefixFor(opts.idPrefix, 'certificate', opts.code, opts.tier, opts.seal !== false, opts.scene !== false, opts.checkUrl);
   let defs = '';
   let count = 0;
   const def = (make: (id: string) => string): string => {
@@ -367,7 +385,7 @@ export function certificateSvg(opts: CertificateArtOptions): string {
   };
   const clip = (d: string): string => def((id) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`);
   let body = fill(rect(0, 0, W, H), CERTIFICATE_INK.paper);
-  body += underprint(opts.code) + band(clip) + emblem(def) + rules() + signature() + qrBlock(opts.checkUrl);
+  body += underprint(opts.code) + band(clip) + (opts.scene !== false ? scene(clip, `${prefix}s`) : '') + trophy(def) + rules() + signature() + qrBlock(opts.checkUrl);
   if (opts.seal !== false) {
     const { cx, cy, r } = CERTIFICATE_SEAL;
     body += ribbon(cx, cy, r) + sealBody(cx, cy, r, opts.tier, clip);
