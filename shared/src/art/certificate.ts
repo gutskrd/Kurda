@@ -317,9 +317,97 @@ function appleRoundel(gold: boolean): string {
   return out;
 }
 
-/** Which emblem heads the sheet, while the four are compared. */
-let emblemStyle: 'cameo' | 'graduate' | 'apple' | 'red' = 'cameo';
-export function setEmblemStyle(style: 'cameo' | 'graduate' | 'apple' | 'red'): void {
+/** The cup's gold, bright and warm as polished brass: its face, a light and a shine, a shade and the dark inside. */
+const CUP = { face: '#f0b323', light: '#ffd65c', shine: '#fff1b8', shade: '#d18a10', deep: '#a5640a', inside: '#8a520a' } as const;
+
+/** The wooden base under the cup: a lit top, its face and a darker foot, with a gold plate. */
+const BASE = { top: '#9a6239', face: '#6f4122', foot: '#4f2c14', rim: '#c88a1c', plate: '#f4cd5e' } as const;
+
+/** Where the trophy stands on the sheet: its middle, the top of Hevalo's antlers, and its height to the foot of the base. */
+const TROPHY = { cx: 700, top: 92, height: 170 } as const;
+
+/** A colour turned to the cup's bright gold, by how light it is among Hevalo's own colours. */
+function brightGilt(colour: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const t = Math.max(0, Math.min(1, (light - 0.1) / 0.75));
+  const ramp: readonly string[] = ['#8a4f06', '#c27a0c', '#e39f17', '#f3bb2c', '#ffd65c', '#ffe89a', '#fff6d6'];
+  const at = t * (ramp.length - 1);
+  const i = Math.min(ramp.length - 2, Math.floor(at));
+  return mix(ramp[i]!, ramp[i + 1]!, at - i);
+}
+
+/** A four-pointed glint, `r` from its middle to each point. */
+function glint(x: number, y: number, r: number): string {
+  const w = r * 0.22;
+  return `M${n(x)} ${n(y - r)}Q${n(x + w)} ${n(y - w)} ${n(x + r)} ${n(y)}Q${n(x + w)} ${n(y + w)} ${n(x)} ${n(y + r)}Q${n(x - w)} ${n(y + w)} ${n(x - r)} ${n(y)}Q${n(x - w)} ${n(y - w)} ${n(x)} ${n(y - r)}Z`;
+}
+
+/**
+ * Hevalo sitting in a gold trophy cup, his forelegs hooked over its rim, on a wooden base with a blank gold plate; all of
+ * it on his own grid, where his face is 512 across, then set on the sheet. `gold` gilds him as a statue on the cup.
+ */
+function cupTrophy(p: string, clip: (d: string) => string, gold: boolean): string {
+  const art = drawHevalo(p);
+  const paint = (svg: string): string => (gold ? svg.replace(/#[0-9a-fA-F]{6}\b/g, brightGilt) : svg);
+  const ax = 255;
+  // The rim's opening, seen a little from above, and the bowl under it.
+  const [rimY, rimX, rimR] = [478, 232, 34];
+  const bowlFoot = 650;
+  const rimLeft = ax - rimX;
+  const rimRight = ax + rimX;
+  const opening = ellipsePath(ax, rimY, rimX, rimR);
+  const bowl = `M${rimLeft} ${rimY}C${rimLeft} ${rimY + 112} ${ax - 110} ${bowlFoot} ${ax} ${bowlFoot}C${ax + 110} ${bowlFoot} ${rimRight} ${rimY + 112} ${rimRight} ${rimY}A${rimX} ${rimR} 0 0 1 ${rimLeft} ${rimY}Z`;
+  let back = '';
+  // The handles, each a loop from under the rim out and back to the bowl, drawn as a thick gold line with a lit edge.
+  for (const side of [-1, 1]) {
+    const x0 = ax + side * (rimX - 8);
+    const loop = `M${x0} ${rimY + 22}C${x0 + side * 120} ${rimY - 10} ${x0 + side * 120} ${rimY + 120} ${x0 - side * 40} ${rimY + 128}`;
+    back += `<path d="${loop}" fill="none" stroke="${CUP.deep}" stroke-width="30" stroke-linecap="round"/>`;
+    back += `<path d="${loop}" fill="none" stroke="${CUP.face}" stroke-width="20" stroke-linecap="round"/>`;
+    back += `<path d="${loop}" fill="none" stroke="${CUP.light}" stroke-width="6" stroke-linecap="round" transform="translate(${-side * 3} -4)"/>`;
+  }
+  // The inside of the cup, and the back of its rim.
+  back += fill(opening, CUP.inside) + stroke(arc(ax, rimY, rimX, 180, 360).replace(/A(\S+) (\S+)/, `A${rimX} ${rimR}`), CUP.light, 8);
+  // Hevalo in the cup: his neck going down into it, his head over it.
+  const inCup = `<g clip-path="url(#${clip(opening)})">${paint(art.chest ?? art.body)}</g>`;
+  const him = paint(art.head + art.eyes.happy + art.mouths.a + art.overlay);
+  // The bowl, lit down its left and shaded down its right, its rim's lip catching the light.
+  let front = fill(bowl, CUP.face);
+  front += `<g clip-path="url(#${clip(bowl)})">${fill(ellipsePath(ax + 190, rimY + 120, 120, 200), CUP.shade)}${fill(ellipsePath(ax - 120, rimY + 70, 34, 120), CUP.light)}${fill(ellipsePath(ax - 128, rimY + 50, 12, 70), CUP.shine)}</g>`;
+  front += stroke(arc(ax, rimY, rimX, 0, 180).replace(/A(\S+) (\S+)/, `A${rimX} ${rimR}`), CUP.light, 12);
+  const along = (deg: number): string => `${n(ax + Math.cos((deg * Math.PI) / 180) * (rimX - 6))} ${n(rimY + 3 + Math.sin((deg * Math.PI) / 180) * (rimR - 2))}`;
+  front += stroke(`M${along(118)}A${rimX - 6} ${rimR - 2} 0 0 1 ${along(162)}`, CUP.shine, 4);
+  // His forelegs over the rim, each ending in a cloven hoof against the bowl.
+  for (const [x, lean] of [[162, -6], [348, 6]] as const) {
+    const leg = `M${x} ${rimY - 22}L${x + lean} ${rimY + 20}`;
+    front += paint(`<path d="${leg}" fill="none" stroke="#99572b" stroke-width="54" stroke-linecap="round"/>`);
+    front += paint(`<path d="${leg}" fill="none" stroke="#be7b41" stroke-width="44" stroke-linecap="round"/>`);
+    front += paint(fill(ellipsePath(x + lean, rimY + 42, 25, 16), '#73503a'));
+    front += paint(stroke(`M${x + lean} ${rimY + 31}V${rimY + 57}`, '#4e3324', 4));
+  }
+  // The stem with its knop, the foot, and the base with its plate.
+  const base0 = bowlFoot;
+  front += fill(`M${ax - 26} ${base0 - 6}h52l-10 26h-32Z`, CUP.shade);
+  front += fill(ellipsePath(ax, base0 + 28, 30, 14), CUP.face) + fill(ellipsePath(ax - 10, base0 + 24, 10, 5), CUP.light);
+  front += fill(`M${ax - 14} ${base0 + 36}h28l18 30h-64Z`, CUP.shade);
+  front += fill(`M${ax - 96} ${base0 + 66}h192l10 18h-212Z`, CUP.face) + fill(`M${ax - 106} ${base0 + 84}h212v8h-212Z`, CUP.deep);
+  const b = base0 + 92;
+  front += fill(`M${ax - 190} ${b}h380l14 16h-408Z`, BASE.top);
+  front += fill(`M${ax - 204} ${b + 16}h408v108h-408Z`, BASE.face);
+  front += fill(`M${ax - 204} ${b + 108}h408v16h-408Z`, BASE.foot);
+  front += fill(`M${ax - 110} ${b + 40}h220v52h-220Z`, BASE.rim) + fill(`M${ax - 102} ${b + 47}h204v38h-204Z`, BASE.plate);
+  // Glints round him, as on anything newly polished.
+  const glints = fill(glint(-30, 130, 34) + glint(560, 330, 26) + glint(505, 40, 18) + glint(-10, 560, 16), CUP.light);
+  const height = b + 124 + 10;
+  const k = TROPHY.height / height;
+  return `<g transform="translate(${n(TROPHY.cx - ax * k)} ${n(TROPHY.top + 10 * k)}) scale(${n2(k)})">${back}${inCup}${him}${front}${glints}</g>`;
+}
+
+/** Which emblem heads the sheet, while they are compared. */
+type EmblemStyle = 'cameo' | 'graduate' | 'apple' | 'red' | 'cup' | 'gold';
+let emblemStyle: EmblemStyle = 'cup';
+export function setEmblemStyle(style: EmblemStyle): void {
   emblemStyle = style;
 }
 
@@ -327,6 +415,8 @@ function emblem(p: string, clip: (d: string) => string): string {
   if (emblemStyle === 'graduate') return graduate(p, clip);
   if (emblemStyle === 'apple') return appleRoundel(true);
   if (emblemStyle === 'red') return appleRoundel(false);
+  if (emblemStyle === 'cup') return cupTrophy(p, clip, false);
+  if (emblemStyle === 'gold') return cupTrophy(p, clip, true);
   return cameo(p, clip);
 }
 
