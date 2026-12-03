@@ -4,7 +4,7 @@ import { StackActions, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PLUS_GIFTS, giftMeaning, type BagArrival } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { useScreenReader } from '../a11y/useScreenReader';
+import { useScreenReaderAnswer } from '../a11y/useScreenReader';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
@@ -127,7 +127,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
   const dir = useDirection();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
-  const reader = useScreenReader();
+  const reader = useScreenReaderAnswer();
   const footRoom = useFootRoomTaken();
   const glass = useGlassShape('raised');
   const [touching, setTouching] = useState(false);
@@ -158,9 +158,10 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
     timing(shown, 0, duration.base).start(() => onTold());
   }, [shown, onTold]);
 
-  // A screen reader's user decides when it goes, since nobody can say where their focus is.
+  // A screen reader's user decides when it goes, since nobody can say where their focus is; the clock waits for the phone
+  // to say whether one is on.
   useEffect(() => {
-    if (reader || touching) return;
+    if (reader !== false || touching) return;
     const id = setTimeout(leave, BAG_NEWS_SHOWN_MS);
     return () => clearTimeout(id);
   }, [reader, touching, leave]);
