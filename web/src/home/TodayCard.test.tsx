@@ -212,13 +212,14 @@ describe('the Today card on Home', () => {
       // The move still shows as a mark; only its rising in waits.
       const moved = within(card()).getByRole('link', { name: 'Kanî League. Place 2 of 3 · 20/150 XP. Up since your last visit' });
       expect(moved.querySelector('.today-stat-mark.is-up')).not.toBeNull();
-      expect(readSeen('me')).toMatchObject({ chests: ['q1'], day: '2026-11-17', rank: 2 });
+      // The tile is marked as it renders, and the record is written just after, so the record is waited for too.
+      await waitFor(() => expect(readSeen('me')).toMatchObject({ chests: ['q1'], day: '2026-11-17', rank: 2 }));
       first.unmount();
 
       // The next visit: the chest has glowed and the place is as it was, so the fire's new day is the news left.
       renderApp(<TodayCard />);
       await waitFor(() => expect(playing()).toEqual(['streak']));
-      expect(readSeen('me').day).toBe('2026-11-18');
+      await waitFor(() => expect(readSeen('me').day).toBe('2026-11-18'));
       expect(document.querySelector('.today-stat-mark.is-up')).toBeNull();
     });
 
