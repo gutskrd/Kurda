@@ -121,12 +121,12 @@ export type CertificateLineKey = 'title' | 'subtitle' | 'presented' | 'name' | '
  * stamp in the middle and the QR code with the number on the right.
  */
 export const CERTIFICATE_LINES: readonly CertificateLine[] = [
-  { key: 'title', x: 700, y: 262, size: 54, weight: 700, tracking: 0.26, align: 'center', caps: true, max: 900, ink: 'title' },
-  { key: 'subtitle', x: 700, y: 312, size: 19, weight: 600, tracking: 0.22, align: 'center', caps: true, max: 900, ink: 'soft' },
-  { key: 'presented', x: 700, y: 384, size: 22, weight: 400, tracking: 0, align: 'center', caps: false, max: 900, ink: 'soft' },
-  { key: 'name', x: 700, y: 458, size: 62, weight: 700, tracking: 0, align: 'center', caps: false, max: 820, ink: 'text' },
-  { key: 'body', x: 700, y: 548, size: 23, weight: 400, tracking: 0, align: 'center', caps: false, max: 940, ink: 'text' },
-  { key: 'stamp', x: 700, y: 590, size: 19, weight: 600, tracking: 0.12, align: 'center', caps: true, max: 940, ink: 'title' },
+  { key: 'title', x: 700, y: 296, size: 54, weight: 700, tracking: 0.26, align: 'center', caps: true, max: 900, ink: 'title' },
+  { key: 'subtitle', x: 700, y: 342, size: 19, weight: 600, tracking: 0.22, align: 'center', caps: true, max: 900, ink: 'soft' },
+  { key: 'presented', x: 700, y: 404, size: 22, weight: 400, tracking: 0, align: 'center', caps: false, max: 900, ink: 'soft' },
+  { key: 'name', x: 700, y: 474, size: 62, weight: 700, tracking: 0, align: 'center', caps: false, max: 820, ink: 'text' },
+  { key: 'body', x: 700, y: 556, size: 23, weight: 400, tracking: 0, align: 'center', caps: false, max: 940, ink: 'text' },
+  { key: 'stamp', x: 700, y: 597, size: 19, weight: 600, tracking: 0.12, align: 'center', caps: true, max: 940, ink: 'title' },
   { key: 'signer', x: 330, y: 838, size: 13, weight: 600, tracking: 0.2, align: 'center', caps: true, max: 300, ink: 'soft' },
   { key: 'date', x: 330, y: 866, size: 19, weight: 600, tracking: 0, align: 'center', caps: false, max: 300, ink: 'text' },
   { key: 'code', x: 1070, y: 866, size: 15, weight: 600, tracking: 0.12, align: 'center', caps: false, max: 300, ink: 'text' },

@@ -8,9 +8,9 @@
  * is the same by day and by night.
  */
 import type { CertificateTier } from '../certificate.js';
+import { drawHevalo } from '../characters/hevalo.js';
 import { applePath, sealApples } from '../lesson-rounds.js';
 import { qrModules } from '../qr.js';
-import { DEER_MARK_VIEW, deerMarkPath } from './deer-mark.js';
 import { PATH_WAX, type PathWaxColours } from './path-land.js';
 import { escapeXml, mix, n, n2, prefixFor, seeded, type Pt } from './svg.js';
 import { ellipsePath, fill, smoothPath, stroke } from './valley.js';
@@ -36,7 +36,23 @@ export const CERTIFICATE_INK = {
 /** Where the seal is pressed and how large, and where the QR code sits, on the sheet. */
 export const CERTIFICATE_SEAL = { cx: 700, cy: 758, r: 86 } as const;
 export const CERTIFICATE_QR = { cx: 1070, cy: 772, size: 124 } as const;
-const EMBLEM = { cx: 700, cy: 152, r: 62 } as const;
+/** Where the trophy stands: its middle, the top of its antlers and its height down to the foot of the plinth. */
+const TROPHY = { cx: 700, top: 90, height: 168 } as const;
+
+/** The statue's gold, by how light each of Hevalo's own colours is: his lines in bronze, his fur and cream in bands of gold. */
+const GILT: readonly (readonly [number, string])[] = [
+  [0.17, '#5a370c'],
+  [0.3, '#a87420'],
+  [0.4, '#b98429'],
+  [0.5, '#cc9632'],
+  [0.6, '#ddaa40'],
+  [0.7, '#ebbf55'],
+  [0.8, '#f4d379'],
+  [Infinity, '#fbe8ac'],
+];
+
+/** The plinth: walnut, each tier with a lit bevel on top and a darker foot, and a blank gold plate. */
+const PLINTH = { top: '#7a4a24', face: '#5b3418', foot: '#43240f', rim: '#c8922c', plate: '#e3b85a' } as const;
 const BAND = { outer: 30, inner: 74 } as const;
 
 /**
@@ -178,19 +194,34 @@ function underprint(code: string): string {
   );
 }
 
-/** Hevalo's deer in green inside a corded roundel. */
-function emblem(): string {
-  const { cx, cy, r } = EMBLEM;
-  const { green, paper } = CERTIFICATE_INK;
-  const deer = r * 1.2;
-  const s = deer / DEER_MARK_VIEW;
-  return (
-    fill(ellipsePath(cx, cy, r + 6, r + 6), paper) +
-    `<path d="${lace(cx, cy, r, 3.2, 44, 3)}" fill="none" stroke="${green}" stroke-width="0.8"/>` +
-    stroke(ellipsePath(cx, cy, r + 6, r + 6), green, 1.2) +
-    stroke(ellipsePath(cx, cy, r - 6, r - 6), green, 1.6) +
-    `<g transform="translate(${n(cx - deer / 2)} ${n(cy - deer / 2 + 2)}) scale(${n2(s)})"><path d="${deerMarkPath()}" fill="${green}"/></g>`
-  );
+/** A colour turned to the statue's gold of the same lightness. */
+function gilt(colour: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return GILT.find(([edge]) => light < edge)?.[1] ?? colour;
+}
+
+/**
+ * Hevalo as a gold statue from the antlers to the chest, his eyes shut with joy, on a walnut plinth: his own drawing with
+ * every colour gilded, so he is the same deer as in the app. The plinth hides the cut under his chest.
+ */
+function trophy(p: string): string {
+  const { cx, top, height } = TROPHY;
+  const art = drawHevalo(p);
+  const statue = ((art.chest ?? art.body) + art.head + art.eyes.happy + art.mouths.grin + art.overlay).replace(/#[0-9a-fA-F]{6}\b/g, gilt);
+  // on Hevalo's own grid, where he stands 510 across and the plinth's top is under his chest
+  const [mid, base] = [255, 960];
+  // a narrow collar on a broad block, each with a lit bevel on top, and a gold plate on the block's face
+  const tier = (half: number, y: number, bevel: number, face: number): string =>
+    `<path d="M${mid - half + bevel} ${y}h${2 * (half - bevel)}l${bevel} ${bevel}h${-2 * half}z" fill="${PLINTH.top}"/>` +
+    `<path d="M${mid - half} ${y + bevel}h${2 * half}v${face}h${-2 * half}z" fill="${PLINTH.face}"/>` +
+    `<path d="M${mid - half} ${y + bevel + face - 14}h${2 * half}v14h${-2 * half}z" fill="${PLINTH.foot}"/>`;
+  const block =
+    tier(210, base, 16, 34) +
+    tier(290, base + 50, 22, 110) +
+    `<path d="M${mid - 140} ${base + 96}h280v52h-280z" fill="${PLINTH.rim}"/><path d="M${mid - 132} ${base + 103}h264v38h-264z" fill="${PLINTH.plate}"/>`;
+  const k = height / (base + 182);
+  return `<g transform="translate(${n(cx - mid * k)} ${n(top)}) scale(${n2(k)})">${statue}${block}</g>`;
 }
 
 /** The QR code in a fine frame with its corners marked, on clear paper so it scans. */
@@ -226,7 +257,7 @@ function rules(): string {
   const { green } = CERTIFICATE_INK;
   const line = (x0: number, x1: number, y: number): string =>
     stroke(`M${n(x0)} ${n(y)}H${n(x1)}`, green, 1) + fill(diamond(x0 - 6, y, 4) + diamond(x1 + 6, y, 4), green);
-  return line(370, 1030, 500) + line(220, 440, 812);
+  return line(370, 1030, 510) + line(220, 440, 812);
 }
 
 /** The signature in pen, standing on its line. */
@@ -372,7 +403,7 @@ export function certificateSvg(opts: CertificateArtOptions): string {
     return id;
   };
   let body = fill(rect(0, 0, W, H), CERTIFICATE_INK.paper);
-  body += underprint(opts.code) + band(clip) + emblem() + rules() + signature() + qrBlock(opts.checkUrl);
+  body += underprint(opts.code) + band(clip) + trophy(`${prefix}h-`) + rules() + signature() + qrBlock(opts.checkUrl);
   if (opts.seal !== false) {
     const { cx, cy, r } = CERTIFICATE_SEAL;
     body += ribbon(cx, cy, r) + sealBody(cx, cy, r, opts.tier, clip);
