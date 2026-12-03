@@ -12,7 +12,8 @@ import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { bornYearsAgo } from '../test/age.js';
 import { befriend, block } from '../test/social.js';
-import { countQueries } from '../test/query-count.js';
+import { countQueries, poolQuiet } from '../test/query-count.js';
+import { PLAY_CHANGED_COALESCE_MS } from '../play/events.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const REDIS_URL = process.env.REDIS_URL;
@@ -402,6 +403,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('multiplayer learning games (integr
   it('reads a game in a fixed number of statements', async () => {
     const { host, id } = await started('budget');
     await view(host, id);
+    // The start's lobby-changed message goes out a moment later, on its own; let it pass so only the read is counted.
+    await poolQuiet(app.db, PLAY_CHANGED_COALESCE_MS * 2);
     const log = countQueries(app.db);
     try {
       await view(host, id);
