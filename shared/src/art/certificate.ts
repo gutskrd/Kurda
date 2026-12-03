@@ -10,6 +10,8 @@
 import type { CertificateTier } from '../certificate.js';
 import { drawHevalo } from '../characters/hevalo.js';
 import { giftLoopParts } from './gift-art.js';
+import { laurel } from './paint.js';
+import type { Metal } from './palette.js';
 import { applePath, sealApples } from '../lesson-rounds.js';
 import { qrModules } from '../qr.js';
 import { PATH_WAX, type PathWaxColours } from './path-land.js';
@@ -404,8 +406,85 @@ function cupTrophy(p: string, clip: (d: string) => string, gold: boolean): strin
   return `<g transform="translate(${n(TROPHY.cx - ax * k)} ${n(TROPHY.top + 10 * k)}) scale(${n2(k)})">${back}${inCup}${him}${front}${glints}</g>`;
 }
 
+/** The cup's gold as a metal, for the laurel. */
+const LEAF_GOLD: Metal = { hi: CUP.shine, light: CUP.light, mid: CUP.face, dark: CUP.shade, deep: CUP.deep };
+
+/** A colour turned to polished gold by its lightness; `lo` and `span` pick which of a drawing's lights fill the ramp. */
+function goldOf(colour: string, lo: number, span: number): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const t = Math.max(0, Math.min(1, (0.2126 * r + 0.7152 * g + 0.0722 * b - lo) / span));
+  const ramp: readonly string[] = ['#8a4f06', '#c27a0c', '#e39f17', '#f3bb2c', '#ffd65c', '#ffe89a', '#fff6d6'];
+  const at = t * (ramp.length - 1);
+  const i = Math.min(ramp.length - 2, Math.floor(at));
+  return mix(ramp[i]!, ramp[i + 1]!, at - i);
+}
+
+/** A wooden plinth with a blank gold plate on its face, `top` its upper edge, seen a little from above. */
+function plinth(cx: number, top: number, w: number, h: number): string {
+  const lip = h * 0.16;
+  const foot = h * 0.14;
+  let out = fill(`M${n(cx - w / 2 + 3)} ${n(top)}h${n(w - 6)}l3 ${n(lip)}h${n(-w)}Z`, BASE.top);
+  out += fill(rect(cx - w / 2, top + lip, w, h - lip), BASE.face) + fill(rect(cx - w / 2, top + h - foot, w, foot), BASE.foot);
+  const [pw, ph] = [w * 0.56, (h - lip - foot) * 0.56];
+  const py = top + lip + (h - lip - foot - ph) / 2;
+  return out + fill(rect(cx - pw / 2, py, pw, ph), BASE.rim) + fill(rect(cx - pw / 2 + 1.2, py + 1.2, pw - 2.4, ph - 2.4), BASE.plate);
+}
+
+/** Where the trophies stand: their middle, the top of the figure, the line it stands on and the plinth's height. */
+const STAND = { cx: 700, top: 88, foot: 214, plinth: 34 } as const;
+
+/** The laurel round a trophy, and the glints of new polish about it. */
+function award(cy: number): { laurel: string; glints: string } {
+  const { cx } = STAND;
+  return {
+    laurel: laurel({ cx, cy, r: 64, from: 72, to: -36, leaves: 5, len: 18, width: 6.5, m: LEAF_GOLD, edged: false }),
+    glints: fill(glint(cx - 50, 100, 7) + glint(cx + 46, 94, 4) + glint(cx + 92, 186, 4.5) + glint(cx - 92, 206, 3.5), CUP.light),
+  };
+}
+
+/** Hevalo himself as the trophy: cast standing in polished gold on a round gold foot, on a wooden plinth, in a laurel. */
+function statueTrophy(p: string): string {
+  const art = drawHevalo(p);
+  const { cx, top, foot } = STAND;
+  // His figure runs from his antler tips at y 1 to his hooves at 1522, about his own middle at 255.
+  const k = (foot - top) / 1521;
+  const him = (art.body + art.head + art.eyes.open + art.mouths.rest + art.overlay).replace(/#[0-9a-fA-F]{6}\b/g, (c) => goldOf(c, 0.1, 0.9));
+  const { laurel: wreath, glints } = award(164);
+  let out = wreath + plinth(cx, foot + 9, 86, STAND.plinth);
+  // The round gold foot he is cast on: its rim, its lit top and the light along its front.
+  out += fill(ellipsePath(cx, foot + 5, 27, 5) + rect(cx - 27, foot, 54, 5), CUP.shade) + fill(ellipsePath(cx, foot, 27, 5), CUP.face);
+  out += stroke(`M${n(cx - 22)} ${n(foot + 2.6)}Q${n(cx)} ${n(foot + 6)} ${n(cx + 8)} ${n(foot + 4.6)}`, CUP.light, 1.2);
+  out += `<g transform="translate(${n(cx - 255 * k)} ${n(top - k)}) scale(${n2(k)})">${him}</g>`;
+  return out + glints;
+}
+
+/** The golden apple as the trophy: held in a small gold cup on a stem, on a wooden plinth, in a laurel. */
+function appleTrophy(clip: (d: string) => string): string {
+  const { cx, top, foot } = STAND;
+  // The apple is painted on a square 120 across: its leaf's tip at y 9, its body round (57, 64) with radius 38.
+  const k = 0.95;
+  const [ay, by] = [top + 2, top + 2 + (64 - 9) * k];
+  const { laurel: wreath, glints } = award(156);
+  let out = wreath + plinth(cx, foot + 9, 86, STAND.plinth);
+  // The foot, the stem and its knop, under the cup.
+  out += fill(`M${n(cx - 6)} ${n(by + 42)}h12l14 ${n(foot - by - 42)}h-40Z`, CUP.shade) + fill(ellipsePath(cx, foot, 20, 4), CUP.face);
+  out += fill(`M${n(cx - 4)} ${n(by + 44)}l-9 ${n(foot - by - 46)}h4Z`, CUP.light);
+  out += fill(ellipsePath(cx, by + 42, 9, 4.5), CUP.face) + fill(ellipsePath(cx - 3, by + 41, 3.5, 1.8), CUP.shine);
+  // Its skin is dark red, so its lights are stretched further than the leaf's to land on the same gold.
+  const [skin = '', leaf = '', shine = ''] = giftLoopParts('sev', 1).layers.map((l) => l.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''));
+  const gild = (svg: string, lo: number, span: number): string => svg.replace(/#[0-9a-fA-F]{6}\b/g, (c) => (/^#ff(ffff|f7ec)$/i.test(c) ? c : goldOf(c, lo, span)));
+  const apple = gild(skin, 0.02, 0.42) + gild(leaf, 0.05, 0.8) + shine;
+  out += `<g transform="translate(${n(cx - 57 * k)} ${n(ay - 9 * k)}) scale(${n2(k)})">${apple}</g>`;
+  // The cup round the apple's lower half, its front lip catching the light.
+  const [cw, cyTop, cyFoot] = [26, by + 25, by + 41];
+  const cup = `M${n(cx - cw)} ${n(cyTop)}C${n(cx - cw)} ${n(cyFoot - 6)} ${n(cx - 14)} ${n(cyFoot)} ${n(cx)} ${n(cyFoot)}C${n(cx + 14)} ${n(cyFoot)} ${n(cx + cw)} ${n(cyFoot - 6)} ${n(cx + cw)} ${n(cyTop)}Q${n(cx)} ${n(cyTop + 9)} ${n(cx - cw)} ${n(cyTop)}Z`;
+  out += fill(cup, CUP.face) + `<g clip-path="url(#${clip(cup)})">${fill(ellipsePath(cx + 19, cyFoot - 3, 12, 18), CUP.shade)}${fill(ellipsePath(cx - 15, cyTop + 7, 3, 6), CUP.shine)}</g>`;
+  out += stroke(`M${n(cx - cw)} ${n(cyTop)}Q${n(cx)} ${n(cyTop + 9)} ${n(cx + cw)} ${n(cyTop)}`, CUP.light, 2);
+  return out + glints;
+}
+
 /** Which emblem heads the sheet, while they are compared. */
-type EmblemStyle = 'cameo' | 'graduate' | 'apple' | 'red' | 'cup' | 'gold';
+type EmblemStyle = 'cameo' | 'graduate' | 'apple' | 'red' | 'cup' | 'gold' | 'statue' | 'golden-apple';
 let emblemStyle: EmblemStyle = 'cup';
 export function setEmblemStyle(style: EmblemStyle): void {
   emblemStyle = style;
@@ -417,6 +496,8 @@ function emblem(p: string, clip: (d: string) => string): string {
   if (emblemStyle === 'red') return appleRoundel(false);
   if (emblemStyle === 'cup') return cupTrophy(p, clip, false);
   if (emblemStyle === 'gold') return cupTrophy(p, clip, true);
+  if (emblemStyle === 'statue') return statueTrophy(p);
+  if (emblemStyle === 'golden-apple') return appleTrophy(clip);
   return cameo(p, clip);
 }
 
