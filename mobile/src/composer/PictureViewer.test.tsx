@@ -7,7 +7,7 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
@@ -16,7 +16,10 @@ import { PictureViewer } from './PictureViewer';
 import type { SlideImage } from './PostPictures';
 
 patchReactNativeWeb({ reduceMotion: true });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const img = (n: number, alt: string | null = null): SlideImage => ({ url: `https://cdn.test/${n}.webp`, alt, width: 800, height: 600 });
 
@@ -31,6 +34,7 @@ describe('a post’s pictures full screen', () => {
   });
 
   it('turns page by page with a tick for each new picture, and closes on the one last shown', () => {
+    vi.useFakeTimers();
     resetHaptics();
     const felt: HapticEvent[] = [];
     const stop = onHaptic((e) => felt.push(e));
@@ -43,6 +47,9 @@ describe('a post’s pictures full screen', () => {
     const pager = page.closest('[class*="overflowX"]') as HTMLElement;
     Object.defineProperty(pager, 'scrollLeft', { configurable: true, value: 390 * 2 });
     fireEvent.scroll(pager);
+    // The web scroller reports the scroll once more when it stops; that is settled here, never after the test.
+    act(() => vi.advanceTimersByTime(150));
+    expect(vi.getTimerCount()).toBe(0);
     expect(screen.getByText('3/3')).toBeTruthy();
     expect(felt).toEqual(['select']);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));

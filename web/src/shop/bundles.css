@@ -264,7 +264,7 @@
   overflow: visible;
 }
 .tag-pill-mark-only {
-  padding: 6px 14px;
+  padding: 0 14px;
 }
 .bundle-part-words {
   display: flex;

@@ -1,13 +1,14 @@
 /* A word tag by the name: the page's ink on its own quiet ground, never a colour of its own; the diamond is the
-   kilim's, the one mark it carries. */
+   kilim's, the one mark it carries. Its box is the badge bar's (collection.css): ground, hairline and corners, so the two lines of the head match. */
 .tag-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 1px 10px 1px 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-pill);
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
   background: var(--surface-2);
   color: var(--ink);
   font-size: var(--text);
