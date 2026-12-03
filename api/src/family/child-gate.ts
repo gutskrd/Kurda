@@ -67,6 +67,12 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'GET /me/stories',
   'GET /books/road',
   'GET /books/road.pdf',
+  // the road certificate, under the name the parent gave the profile
+  'GET /me/certificate',
+  'POST /me/certificate',
+  'PATCH /me/certificate',
+  'GET /certificates/:code',
+  'GET /certificates/:code/pdf',
   // riddles and proverbs
   'GET /riddles',
   'GET /riddles/daily',

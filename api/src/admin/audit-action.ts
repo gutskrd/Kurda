@@ -15,13 +15,13 @@ export function isAuditableAdminMutation(method: string, url: string, statusCode
 
 /**
  * The thing a route acts on, from its path parameters: usually `:id`, but `:userId` for a bot score, `:key` for a tag,
- * rule, flag or event, `:sku` for a shop item and `:slug` for a story category. An audit row without a target cannot be
+ * rule, flag or event, `:sku` for a shop item, `:slug` for a story category and `:code` for a certificate. An audit row without a target cannot be
  * found by what it changed.
  */
 export function auditTargetId(params: unknown): string | null {
   if (typeof params !== 'object' || params === null) return null;
   const p = params as Record<string, unknown>;
-  for (const name of ['id', 'userId', 'key', 'sku', 'slot', 'slug']) {
+  for (const name of ['id', 'userId', 'key', 'sku', 'slot', 'slug', 'code']) {
     if (typeof p[name] === 'string' && p[name]) return p[name] as string;
   }
   return null;
@@ -47,6 +47,7 @@ export function auditTargetType(routeUrl: string): string | null {
   if (routeUrl.startsWith('/admin/stories/:id')) return 'story';
   if (routeUrl.startsWith('/admin/story-categories/:slug')) return 'story_category';
   if (routeUrl.startsWith('/admin/art/:slot')) return 'picture';
+  if (routeUrl.startsWith('/admin/certificates/:code')) return 'certificate';
   return null;
 }
 

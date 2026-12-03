@@ -157,6 +157,7 @@ import { StoriesService } from './stories/service.js';
 import { StoryAdminService } from './stories/admin-service.js';
 import { registerStoryRoutes } from './stories/routes.js';
 import { registerBookRoutes } from './books/routes.js';
+import { registerCertificateRoutes } from './certificates/routes.js';
 import { registerStoryAdminRoutes } from './stories/admin-routes.js';
 import { seedStarterStories } from './stories/import.js';
 import type { FerhengSource } from '@kurda/shared';
@@ -707,6 +708,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     registerStoryRoutes(app, new StoriesService(app.db, app.cache));
     // and the Hevalo book: the road's chapters that are online, as a PDF to keep
     registerBookRoutes(app);
+    // and the road certificate: earned from the learner's own records, checked by its number on Hevalo's site
+    registerCertificateRoutes(app, { origin: config.APP_BASE_URL });
     registerStoryAdminRoutes(app, new StoryAdminService(app.db, app.cache));
     if (config.NODE_ENV !== 'test') {
       app.addHook('onReady', async () => {

@@ -24,6 +24,7 @@ import { GUEST_IDLE_DAYS } from '../auth/guest.js';
 import { UNCONFIRMED_SIGNUP, UNCONFIRMED_SIGNUP_DAYS, forgetOldSends } from '../auth/pending-signups.js';
 import { exportGifts } from '../gifts/gdpr.js';
 import { exportVault } from '../vault/gdpr.js';
+import { exportCertificates } from '../certificates/gdpr.js';
 
 export const DELETION_GRACE_DAYS = 14;
 
@@ -575,6 +576,8 @@ export class GdprService {
       gifts: await exportGifts(this.pool, userId),
       // what they sold back in the gift vault, and what each sale paid (vault/gdpr.ts)
       giftVault: await exportVault(this.pool, userId),
+      // their road certificates as printed, replaced and withdrawn ones too (certificates/gdpr.ts)
+      roadCertificates: await exportCertificates(this.pool, userId),
       // XP, leagues, streaks, badges, the story shelf and the saved words (gdpr/progress-export.ts)
       progress: await exportProgress(this.pool, userId),
       // their parents or teens by name, their controls and their minutes (parental/gdpr.ts)
@@ -863,6 +866,8 @@ export async function eraseAccountData(executor: Pick<pg.Pool, 'query'>, userId:
   await executor.query(`SELECT set_config('kurda.gift_bag_erase', 'on', true)`);
   await q(`DELETE FROM gift_bag_grants WHERE user_id = $1`);
   await q(`DELETE FROM gift_spend_limits WHERE user_id = $1`);
+  // Their road certificates carry their name; once the account is closed, no number checks out any more.
+  await q(`DELETE FROM certificates WHERE user_id = $1`);
 
   // groups: hand on the ones they own, then leave them all
   const owned = await executor.query<{ group_id: string }>(

@@ -270,6 +270,36 @@ export {
 } from './lesson-path.js';
 /** A topic's rounds: the ring round its stop and the stars under it, from how often each lesson was finished. */
 export { PATH_BAR, TOPIC_STARS, applePath, barPieces, nextInRound, sealApples, topicRounds, type TopicRounds } from './lesson-rounds.js';
+/** The road certificate: its stamp, number, checking address and where its words sit, and the words in each language. */
+export {
+  CERTIFICATE_CODE_LENGTH,
+  CERTIFICATE_LINES,
+  CERTIFICATE_NAME_CHANGES,
+  CERTIFICATE_NAME_MAX,
+  CERTIFICATE_TIERS,
+  certificateCheckUrl,
+  certificateCodeFrom,
+  certificateName,
+  certificateTier,
+  formatCertificateCode,
+  isCertificateTier,
+  normalizeCertificateCode,
+  type CertificateLine,
+  type CertificateLineKey,
+  type CertificateTier,
+} from './certificate.js';
+export {
+  CERTIFICATE_TITLE,
+  certificateCount,
+  certificateDate,
+  certificateText,
+  certificateWords,
+  countCategory,
+  type CertificateText,
+  type CertificateWords,
+  type Counted,
+} from './certificate-words.js';
+export { qrModules } from './qr.js';
 /** The land the lesson path runs through: each unit's landscape, its landmark and the person who belongs to it. */
 export {
   PATH_GROUNDS,
@@ -769,6 +799,14 @@ export {
   SHARE_CARD_KINDS,
   isShareCardKind,
   shareCardSvg,
+  CERTIFICATE_INK,
+  CERTIFICATE_QR,
+  CERTIFICATE_SEAL,
+  CERTIFICATE_SEAL_ALONE,
+  CERTIFICATE_SHEET,
+  certificateSealSvg,
+  certificateSvg,
+  type CertificateArtOptions,
   type ShareCardKind,
   type ShareCardOptions,
   CHEST_BOX,

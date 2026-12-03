@@ -161,6 +161,16 @@ export {
 } from './stamp.js';
 export { SHARE_CARD, SHARE_CARD_KINDS, isShareCardKind, shareCardSvg, type ShareCardKind, type ShareCardOptions } from './share-card.js';
 export {
+  CERTIFICATE_INK,
+  CERTIFICATE_QR,
+  CERTIFICATE_SEAL,
+  CERTIFICATE_SEAL_ALONE,
+  CERTIFICATE_SHEET,
+  certificateSealSvg,
+  certificateSvg,
+  type CertificateArtOptions,
+} from './certificate.js';
+export {
   CHEST_BOX,
   CHEST_FOOT,
   CHEST_HOP,

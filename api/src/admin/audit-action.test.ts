@@ -30,6 +30,7 @@ describe('auditTargetId', () => {
     expect(auditTargetId({ userId: 'u-1' })).toBe('u-1');
     expect(auditTargetId({ key: 'daily_lesson' })).toBe('daily_lesson');
     expect(auditTargetId({ sku: 'tag_kurdish' })).toBe('tag_kurdish');
+    expect(auditTargetId({ code: '7K3M9QXR2D5T8VW0' })).toBe('7K3M9QXR2D5T8VW0');
     expect(auditTargetId({ id: 'x', sku: 'y' })).toBe('x');
     expect(auditTargetId({})).toBeNull();
     expect(auditTargetId(undefined)).toBeNull();
@@ -64,5 +65,6 @@ describe('auditTargetType', () => {
     expect(auditTargetType('/admin/antibot/:userId/clear')).toBe('user');
     expect(auditTargetType('/admin/earn-rules/:key')).toBe('earn_rule');
     expect(auditTargetType('/admin/tags/:key')).toBe('tag');
+    expect(auditTargetType('/admin/certificates/:code/withdraw')).toBe('certificate');
   });
 });
