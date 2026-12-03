@@ -13,8 +13,8 @@ import { TreeArt } from '../tree/TreeArt';
 
 /** The pictures in the row: small, so the row stays lighter than the name, and still easy to tell apart. */
 const ICON = 26;
-/** The row's drawn height; it answers a fingertip past it (theme/Pressable). */
-const PILL = 32;
+/** The bar's drawn height; it answers a fingertip past it (theme/Pressable). */
+const PILL = 36;
 
 /** One picture of the row, unnamed: the pill's own name says what it holds. */
 function RowArt({ item }: { item: BadgeRowItem }): React.JSX.Element | null {
@@ -24,7 +24,7 @@ function RowArt({ item }: { item: BadgeRowItem }): React.JSX.Element | null {
 }
 
 /**
- * The badge row beside a profile's handle, as on the website (web/src/profile/BadgeRow.tsx): one small pill with the
+ * The badge row beside a profile's handle, as on the website (web/src/profile/BadgeRow.tsx): one rounded bar with the
  * league, the tree and the badges and "+N" for the rest, opening the profile's collection. Somebody with nothing to show
  * has none; your own shows a quiet one, since the collection also shows what there is to earn.
  */
@@ -56,8 +56,13 @@ export function BadgePill({
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${t('profile.badges')}: ${formatNumber(badges.length, locale)}`}
       testID="profile-badge-row"
-      // No box of its own: it sits on the handle's line, lighter than the name, with a ground only while held.
-      style={({ pressed }) => [styles.pill, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
+      // One contained bar, so the pictures read as a set: a step off the page, a hairline and the medium corner of the
+      // app's small buttons.
+      style={({ pressed }) => [
+        styles.pill,
+        shown.length === 0 ? styles.quiet : more > 0 && styles.withMore,
+        { flexDirection: dir.row, backgroundColor: pressed ? colors.controlTrack : colors.surfaceRaised, borderColor: colors.separator },
+      ]}
     >
       {shown.length === 0 ? (
         <>
@@ -82,13 +87,15 @@ export function BadgePill({
   );
 }
 
-/** The row while a profile loads: a pill of the usual length. */
+/** The row while a profile loads: a bar of the usual length. */
 export function BadgePillSkeleton(): React.JSX.Element {
   return <Skeleton width={104} height={PILL} radius={radii.md} />;
 }
 
 const styles = StyleSheet.create({
-  pill: { alignSelf: 'flex-start', alignItems: 'center', gap: spacing.xs, height: PILL, paddingStart: spacing.xs, paddingEnd: spacing.sm - 2, borderRadius: radii.pill },
+  pill: { alignSelf: 'flex-start', alignItems: 'center', gap: spacing.xs, height: PILL, paddingHorizontal: 5, borderWidth: 1, borderRadius: radii.md },
+  withMore: { paddingEnd: spacing.sm + 2 },
+  quiet: { gap: 6, paddingStart: spacing.sm + 4, paddingEnd: spacing.sm + 6 },
   icon: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   word: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   // "+7" reads the same way round in every direction.
