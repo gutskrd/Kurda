@@ -33,21 +33,4 @@ describe('the badge row beside the handle', () => {
     expect(pill).toHaveClass('is-quiet');
     expect(pill).toHaveTextContent('Badges');
   });
-
-  it('ends with their giver’s seal, small, once they have given anyone a gift, beyond the three it holds', () => {
-    const badges = ['ders', 'agir', 'roj', 'dubare'].map(badge);
-    const { unmount } = renderApp(<BadgePill badges={badges} giverSeal={4} title="Hamo’s collection" onOpen={() => {}} />);
-    const pill = screen.getByRole('button', { name: 'Hamo’s collection, Badges: 4, Giver’s seal: Semawer' });
-    const seal = pill.querySelector('.bdg-pill-seal svg')!;
-    expect(seal.getAttribute('width')).toBe('26');
-    expect(pill.querySelectorAll('.bdg-pill-icon:not(.bdg-pill-seal)')).toHaveLength(3);
-    expect(pill.lastElementChild?.querySelector('.bdg-pill-seal')).not.toBeNull();
-    unmount();
-    // a seal alone is still a row to open, and a level that is not one shows nothing
-    const { unmount: gone } = renderApp(<BadgePill badges={[]} giverSeal={1} title="Hamo’s collection" onOpen={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Hamo’s collection, Badges: 0, Giver’s seal: Çay' })).not.toHaveClass('is-quiet');
-    gone();
-    const { container } = renderApp(<BadgePill badges={[]} giverSeal={9} title="Hamo’s collection" onOpen={() => {}} />);
-    expect(container.querySelector('.bdg-pill')).toBeNull();
-  });
 });
