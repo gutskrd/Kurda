@@ -242,6 +242,14 @@ export interface Stamp {
 
 type Doc = InstanceType<typeof PDFDocument>;
 
+/** What a press prints other than the book: its page size, the language tag and subject in the file's details, and whether pages are mirrored. */
+export interface PressOptions {
+  size?: { w: number; h: number };
+  lang?: string;
+  subject?: string;
+  mirror?: boolean;
+}
+
 /** The parts of the PDF writer the press reaches into: the page being written, and the matrix the writer keeps beside it. */
 interface Raw {
   _ctm: number[];
@@ -266,30 +274,38 @@ export class Press {
   pages = 0;
   /** the language the book explains the Kurdish in, and its words */
   readonly words: Wording;
-  /** whether the book is printed as its mirror image, for a language written right to left */
+  /** whether the edition's language is written right to left */
   readonly rtl: boolean;
+  /** whether each page is printed as its mirror image: a book in a language written right to left, not a single sheet */
+  private readonly mirror: boolean;
+  /** the size of every page, in points */
+  readonly size: { readonly w: number; readonly h: number };
   /** whether what is drawn now lands mirrored: on a mirrored page, outside an upright stretch */
   private mirrored = false;
 
   /**
    * `author` is who the file's details name as its author: the book's own author where the book has one, and Hevalo
    * where not. `words` is the edition's language: what the pages say about the Kurdish, and which way they read.
+   * `options` print something other than the book (a certificate): its own page size, language tag and subject, and
+   * pages that are never mirrored.
    */
-  constructor(title: string, author = 'Hevalo', words: Wording = ENGLISH) {
+  constructor(title: string, author = 'Hevalo', words: Wording = ENGLISH, options: PressOptions = {}) {
     this.words = words;
     this.rtl = words.dir === 'rtl';
+    this.mirror = options.mirror ?? this.rtl;
+    this.size = options.size ?? PAGE;
     this.doc = new PDFDocument({
-      size: [PAGE.w, PAGE.h],
+      size: [this.size.w, this.size.h],
       autoFirstPage: false,
       margin: 0,
-      lang: words.lang,
-      info: { Title: title, Author: author, Subject: words.say('subject') },
+      lang: options.lang ?? words.lang,
+      info: { Title: title, Author: author, Subject: options.subject ?? words.say('subject') },
     });
     this.raw = this.doc as unknown as Raw;
     for (const [name, file] of Object.entries(FONTS)) this.doc.registerFont(name, file);
     for (const [name, file] of Object.entries(ARABIC_FONTS)) this.doc.registerFont(arabicFace(name as FontKey), file);
     // a reader shows the spreads of a book written right to left from the right
-    if (this.rtl) (this.raw as unknown as { _root: { data: Record<string, unknown> } })._root.data.ViewerPreferences = this.raw.ref({ Direction: 'R2L' });
+    if (this.mirror) (this.raw as unknown as { _root: { data: Record<string, unknown> } })._root.data.ViewerPreferences = this.raw.ref({ Direction: 'R2L' });
     // the drawings' dotted lines are dashes of no length with round caps, which the PDF writer refuses: a hair of length draws the same dot
     const dash = this.doc.dash.bind(this.doc);
     const hair = (v: number): number => (v > 0 ? v : 0.01);
@@ -301,9 +317,9 @@ export class Press {
   page(paper: string = INK.paper): void {
     this.doc.addPage();
     this.pages += 1;
-    this.doc.save().rect(0, 0, PAGE.w, PAGE.h).fill(paper).restore();
-    this.mirrored = this.rtl;
-    if (this.rtl) this.doc.transform(-1, 0, 0, 1, PAGE.w, 0);
+    this.doc.save().rect(0, 0, this.size.w, this.size.h).fill(paper).restore();
+    this.mirrored = this.mirror;
+    if (this.mirror) this.doc.transform(-1, 0, 0, 1, this.size.w, 0);
   }
 
   /**
@@ -677,14 +693,14 @@ export class Press {
   private oneText(draw: () => void): void {
     const doc = this.doc;
     const add = doc.addContent.bind(doc);
-    if (this.mirrored) doc.save().transform(-1, 0, 0, 1, PAGE.w, 0);
+    if (this.mirrored) doc.save().transform(-1, 0, 0, 1, this.size.w, 0);
     let shift = 0;
     let flip: string | null = null;
     let begun = false;
     doc.addContent = ((data: string) => {
       if (data === 'q' || data === 'Q' || data === 'ET') return doc;
       const turn = /^-1 0 0 1 (\S+) 0 cm$/.exec(data);
-      if (turn) shift = PAGE.w - Number(turn[1]);
+      if (turn) shift = this.size.w - Number(turn[1]);
       else if (data.endsWith(' cm')) flip ??= data;
       else if (data === 'BT') {
         // the first run opens the text, and each after it starts with no spacing between its letters, as its own would
