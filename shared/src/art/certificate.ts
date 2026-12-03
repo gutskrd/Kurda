@@ -1,10 +1,11 @@
 /**
  * The road certificate's sheet, drawn as a security printer would: ivory paper; a woven band of fine green lines round
- * it with a kilim star in each corner; Hevalo's deer in a corded roundel above the title; a faint lace rosette behind
- * the words whose curves are worked out from the certificate's own number, so no two sheets share one; the QR code that
- * opens the page checking it; and the wax seal on its green silk ribbon, pressed with the road's apples (one,
- * two, or three in gold) round a ring of the sun's 21 rays. The words are the apps' (shared `CERTIFICATE_LINES`), laid
- * over the sheet, so every language and name is set in real type. The paper is the same by day and by night.
+ * it, mitred at each corner; Hevalo's deer in a corded roundel above the title; a faint lace rosette
+ * behind the words whose curves are worked out from the certificate's own number, so no two sheets share one; the
+ * signature on its line, signed on Hevalo's behalf; the QR code that opens the page checking it; and the wax seal on its green silk
+ * ribbon, pressed with the road's apples (one, two, or three in gold) round a ring of the sun's 21 rays. The words are
+ * the apps' (shared `CERTIFICATE_LINES`), laid over the sheet, so every language and name is set in real type. The paper
+ * is the same by day and by night.
  */
 import type { CertificateTier } from '../certificate.js';
 import { applePath, sealApples } from '../lesson-rounds.js';
@@ -28,6 +29,8 @@ export const CERTIFICATE_INK = {
   text: '#2b241b',
   title: '#24493a',
   soft: '#6b604f',
+  /** the signature's blue-black, as a fountain pen writes */
+  pen: '#1f2d4a',
 } as const;
 
 /** Where the seal is pressed and how large, and where the QR code sits, on the sheet. */
@@ -35,6 +38,20 @@ export const CERTIFICATE_SEAL = { cx: 700, cy: 758, r: 86 } as const;
 export const CERTIFICATE_QR = { cx: 1070, cy: 772, size: 124 } as const;
 const EMBLEM = { cx: 700, cy: 152, r: 62 } as const;
 const BAND = { outer: 30, inner: 74 } as const;
+
+/**
+ * The signature, a deer in one line, traced from the hand-drawn original as the centre of its pen line: drawn
+ * on a box `width` by `height`, with a pen `stroke` wide.
+ */
+const SIGNATURE = {
+  width: 91.0,
+  height: 200,
+  stroke: 2.3,
+  d: 'M9.4 0C9.4 0.3 9.4 1.1 9.5 1.7C9.6 2.2 8.9 0.6 10 3.1C11.2 5.6 14.6 12.9 16.4 16.6C18.3 20.4 19.2 22.3 21.1 25.7C23.1 29.1 25.6 33.4 27.9 36.9C30.2 40.5 33.6 44.9 35 47.2C36.4 49.5 35.3 48.8 36.2 50.6C37.2 52.3 39.4 55.7 40.6 57.7C41.8 59.6 41.5 59.2 43.7 62.3C46 65.4 51.1 72.3 54.1 76.3C57.1 80.3 59.6 83.4 61.9 86.3C64.2 89.1 65.9 91.2 68 93.5C70.1 95.8 71 97 74.4 100.3C77.9 103.6 86 111 88.6 113.3C91.1 115.6 89.2 113.8 89.5 113.9C89.7 114 89.9 114.1 90.1 114C90.3 113.9 90.6 113.8 90.7 113.4C90.9 113.1 90.9 116 91 111.9C91 107.8 91 92.8 90.8 88.6C90.7 84.4 90.4 87.3 90 86.8C89.6 86.3 89.2 86 88.4 85.7C87.7 85.5 86.5 85.2 85.7 85.3C84.8 85.3 84.1 85.5 83.4 85.9C82.7 86.3 82.7 86.3 81.7 87.6C80.6 88.8 78.1 91.9 77.1 93.3C76.1 94.6 76 94.9 75.6 95.6C75.2 96.4 74.9 96.6 74.6 97.8C74.3 99 73.9 100.9 73.8 102.8C73.7 104.8 73.2 105.8 74 109.5C74.8 113.2 77.3 120.5 78.5 125.1C79.6 129.7 80.4 134.5 80.9 137.3C81.4 140 81.3 139.4 81.4 141.7C81.4 144.1 81.3 149.6 81.3 151.4C81.2 153.3 81.1 152.2 80.9 152.6C80.7 152.9 81.1 152.7 80.2 153.5C79.2 154.2 77.5 155.3 75.3 157C73.1 158.8 69.2 162.1 67.1 163.9C65 165.8 63.9 167 62.9 168.2C61.9 169.3 61.8 169.6 61.1 170.8C60.4 172 59.7 173.3 58.8 175.4C58 177.5 56.8 181.5 56.1 183.2C55.4 184.9 54.9 184.4 54.6 185.9C54.2 187.4 54.1 189.7 54 192C53.9 194.4 54 198.7 54 200M35.7 48.1C36.1 48.2 36.7 48 37.7 48.6C38.7 49.2 40 50.5 41.6 51.5C43.2 52.5 45.8 54.2 47.5 54.8C49.1 55.5 50.3 55.4 51.4 55.5C52.6 55.6 53.7 55.5 54.4 55.4C55.1 55.4 55.6 55.2 55.9 55.1C56.2 54.9 56.2 54.8 56.3 54.6C56.4 54.3 56.6 54.9 56.4 53.5C56.2 52.2 55.7 48.7 55 46.4C54.4 44.2 53 41.2 52.4 39.9C51.8 38.6 51.9 39 51.5 38.6C51.2 38.2 50.8 37.8 50.3 37.5C49.8 37.3 49 37.1 48.5 37.2C48 37.2 47.7 37.6 47.5 38C47.3 38.3 47.2 38.8 47.3 39.5C47.3 40.1 47.5 41 47.8 41.8C48.1 42.5 48 42.5 48.9 43.9C49.8 45.2 51.9 48.4 53.1 49.8C54.2 51.2 55.3 51.7 55.9 52.5C56.6 53.4 55.5 53.1 57.1 54.9C58.8 56.7 63.7 61.5 65.8 63.4C67.8 65.3 68.3 65.5 69.6 66.5C70.9 67.5 72.4 68.7 73.5 69.2C74.7 69.8 75.3 69.9 76.6 70.1C77.9 70.2 80.1 70.2 81.2 70.1C82.4 70.1 83 70 83.7 69.8C84.3 69.7 84.7 69.6 85 69.3C85.4 68.9 85.6 68.6 85.7 68C85.8 67.4 85.9 67.2 85.8 65.5C85.7 63.9 85.3 59.8 85 58.2C84.7 56.7 84.7 57.3 83.8 56.2C83 55.1 80.6 52.4 79.9 51.6M54.6 185C54.5 184.6 54.2 184.4 54 183C53.9 181.6 54 178 54 176.6C53.9 175.3 53.9 175.3 53.7 174.6C53.5 173.9 53.3 173.1 53 172.4C52.6 171.6 53 171.6 51.6 170C50.1 168.4 46.4 164.5 44.2 162.6C42.1 160.8 39.8 159.8 38.5 159.1C37.2 158.3 36.9 158.4 36.3 158.2C35.7 158 36 158 34.7 157.9C33.4 157.9 29.9 157.8 28.4 157.9C26.8 157.9 26.6 158 25.5 158.3C24.4 158.6 23.4 158.9 21.9 159.7C20.3 160.5 17.5 162.1 16.1 163.1C14.6 164.2 14.3 164.6 13.1 165.9C11.9 167.2 10.3 169.2 9 171C7.7 172.8 6.3 175 5.3 176.7C4.3 178.4 3.6 180.3 3 181.2C2.5 182.2 2.1 182.2 1.9 182.3C1.6 182.5 1.5 182.3 1.4 182C1.3 181.7 1.1 181.2 1.1 180.5C1.1 179.8 1.1 178.8 1.4 177.7C1.6 176.5 2.4 175.1 2.8 173.6C3.2 172 3.4 171.5 3.5 168.4C3.7 165.2 3.7 157.5 3.6 154.8C3.5 152.1 3.5 153 3.1 152C2.7 151.1 1.5 149.9 1 149.1C0.5 148.3 0.5 148.2 0.3 147.3C0.1 146.3 -0 144.3 0 143.1C0.1 141.9 0.2 140.8 0.5 139.9C0.8 139.1 1 138.8 1.8 137.9C2.6 137 4.3 135.6 5.4 134.4C6.5 133.2 6.9 132.3 8.5 130.6C10 128.9 13.1 125.8 14.7 124.5C16.2 123.1 16.6 123.1 17.7 122.6C18.9 122 20.4 121.6 21.4 121.3C22.4 121 20.9 120.9 23.8 120.8C26.7 120.6 34.3 120.4 38.9 120.3C43.5 120.2 49.2 120.3 51.6 120.3C54.1 120.3 53.1 120.3 53.7 120.4C54.3 120.5 54.8 120.6 55.2 120.8C55.7 121.1 56.1 121.4 56.5 121.8C57 122.2 57.5 122.9 57.9 123.4C58.2 123.9 58.5 124.3 58.7 124.7C59 125.2 59.1 125.5 59.3 126.2C59.4 126.9 59.5 126.5 59.5 128.7C59.5 130.8 59.5 137.1 59.5 139.3C59.5 141.4 59.4 141 59.2 141.7C59.1 142.4 58.9 142.8 58.5 143.5C58.1 144.2 57.4 145.2 56.9 145.8C56.3 146.5 55.7 146.9 55 147.4C54.3 147.8 54.3 148 52.5 148.5C50.7 149.1 46.9 150 44.1 150.8C41.3 151.7 37.4 152.8 35.5 153.6C33.6 154.3 33.7 154.5 32.8 155.3C31.9 156.1 30.9 157 29.9 158.3C29 159.6 28.1 161.6 27.2 163.2C26.2 164.7 24.9 166.2 24.2 167.5C23.5 168.7 23.1 169.8 22.8 170.7C22.5 171.7 22.6 170.2 22.5 173.1C22.5 176.1 22.5 185.8 22.5 188.3',
+} as const;
+
+/** Where the signature stands on its line: its middle, its foot and its height. */
+const SIGNED = { cx: 330, foot: 806, height: 168 } as const;
 
 /** The ribbon: deep green silk with a fine gold line near each edge, a step darker where it turns under the seal. */
 const RIBBON = { face: '#2b5c45', shade: '#1d4232', edge: '#d3a53e' } as const;
@@ -48,28 +65,28 @@ function rel(from: Pt, to: Pt): string {
 }
 
 /**
- * Waves along a straight run, as security printers lay them: `strands` sines a quarter turn apart, each written as one
- * cubic per quarter wave so a long band stays small. The run holds a whole number of waves, so both ends meet the
- * corner stars at the same phase.
+ * Waves along one side of the band, as security printers lay them: `strands` sines a quarter wave apart, each one cubic
+ * per quarter wave. The side holds a whole number of quarter waves, so its weave reads the same from either corner and
+ * meets the next side's as a mirror image on the mitre; it runs on `over` past each end, to be cut there.
  */
-function waves(from: Pt, to: Pt, amp: number, wave: number, strands: number): string {
+function run(from: Pt, to: Pt, amp: number, wave: number, strands: number, over: number): string {
   const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
   const len = Math.hypot(dx, dy);
   const u: Pt = [dx / len, dy / len];
   const v: Pt = [-u[1], u[0]];
-  const count = Math.max(1, Math.round(len / wave));
-  const w = len / count;
-  const q = w / 4;
-  const k = (2 * Math.PI) / w;
+  const count = Math.max(1, Math.round((4 * len) / wave));
+  const q = len / count;
+  const k = (2 * Math.PI) / (4 * q);
+  const extra = Math.ceil(over / q);
   const at = (s: number, t: number): Pt => [from[0] + u[0] * s + v[0] * t, from[1] + u[1] * s + v[1] * t];
   let d = '';
   for (let i = 0; i < strands; i++) {
     const phase = (i * 2 * Math.PI) / strands;
     const y = (s: number): number => amp * Math.sin(k * s + phase);
     const slope = (s: number): number => amp * k * Math.cos(k * s + phase);
-    let here = at(0, y(0));
+    let here = at(-extra * q, y(-extra * q));
     d += `M${n(here[0])} ${n(here[1])}`;
-    for (let j = 0; j < count * 4; j++) {
+    for (let j = -extra; j < count + extra; j++) {
       const [s0, s1] = [j * q, (j + 1) * q];
       const c1 = at(s0 + q / 3, y(s0) + (slope(s0) * q) / 3);
       const c2 = at(s1 - q / 3, y(s1) - (slope(s1) * q) / 3);
@@ -113,68 +130,34 @@ function lace(cx: number, cy: number, r: number, amp: number, lobes: number, str
 /** A rectangle's outline as a path, for the rules round the sheet. */
 const rect = (x: number, y: number, w: number, h: number): string => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
 
-/**
- * A kilim's stepped diamond: flat at its four tips, `step` wide, and climbing in square steps between them, as a
- * weaver's diamond does. Its half-width is `r`, a whole number of steps and a half.
- */
-function stepped(cx: number, cy: number, r: number, step: number): string {
-  const k = Math.max(0, Math.round((r - step / 2) / step));
-  const half = step / 2;
-  const quarter: Pt[] = [[half, -(half + k * step)]];
-  for (let i = 0; i < k; i++) {
-    const [x, y] = quarter[quarter.length - 1]!;
-    quarter.push([x, y + step], [x + step, y + step]);
-  }
-  // One quarter, from the top tip's right corner round to the right tip's top corner, turned four times.
-  const pts: Pt[] = [];
-  for (let turn = 0; turn < 4; turn++) {
-    for (const [x, y] of quarter) {
-      const [rx, ry] = turn === 0 ? [x, y] : turn === 1 ? [-y, x] : turn === 2 ? [-x, -y] : [y, -x];
-      pts.push([cx + rx, cy + ry]);
-    }
-  }
-  return `M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}Z`;
-}
+/** A diamond standing on its tip, `r` from its middle to each point. */
+const diamond = (cx: number, cy: number, r: number): string => `M${n(cx)} ${n(cy - r)}L${n(cx + r)} ${n(cy)}L${n(cx)} ${n(cy + r)}L${n(cx - r)} ${n(cy)}Z`;
 
 // ─────────────────────────────────────────────────────────── parts
 
-/** A corner's kilim star: red, ivory and green diamonds stepped inside each other round a gold heart. */
-function kilimStar(cx: number, cy: number): string {
-  const { paper, green, red, gold } = CERTIFICATE_INK;
-  return (
-    fill(stepped(cx, cy, 30, 4), paper) +
-    fill(stepped(cx, cy, 26, 4), red) +
-    fill(stepped(cx, cy, 18, 4), paper) +
-    fill(stepped(cx, cy, 14, 4), green) +
-    fill(stepped(cx, cy, 6, 4), gold)
-  );
-}
-
 /**
- * The band round the sheet: a margin a shade deeper than the paper, a fine rule, a woven run of green lines, and a
- * heavier rule with a fine one inside it; a kilim star at each corner and a small diamond at the middle of each side.
+ * The band round the sheet: a margin a shade deeper than the paper, a fine rule, the weave, and a heavier rule with a
+ * fine one inside it. Each side's weave is cut on the corner's mitre, where it meets its neighbour's mirror image, as a
+ * framer joins a moulding.
  */
-function band(): string {
+function band(clip: (d: string) => string): string {
   const { width: W, height: H } = CERTIFICATE_SHEET;
-  const { green, paper, red, gold } = CERTIFICATE_INK;
-  const mid = (BAND.outer + BAND.inner) / 2;
-  const amp = (BAND.inner - BAND.outer) / 2 - 5;
-  const gap = 34;
-  const runs: [Pt, Pt][] = [
-    [[mid + gap, mid], [W - mid - gap, mid]],
-    [[W - mid, mid + gap], [W - mid, H - mid - gap]],
-    [[W - mid - gap, H - mid], [mid + gap, H - mid]],
-    [[mid, H - mid - gap], [mid, mid + gap]],
-  ];
-  let out = `<path d="${rect(0, 0, W, H)}${rect(BAND.outer, BAND.outer, W - 2 * BAND.outer, H - 2 * BAND.outer)}" fill="${CERTIFICATE_INK.margin}" fill-rule="evenodd"/>`;
-  out += `<path d="${runs.map(([a, b]) => waves(a, b, amp, 44, 4)).join('')}" fill="none" stroke="${green}" stroke-width="0.9"/>`;
-  out += `<path d="${rect(BAND.outer, BAND.outer, W - 2 * BAND.outer, H - 2 * BAND.outer)}" fill="none" stroke="${green}" stroke-width="1.2"/>`;
-  out += `<path d="${rect(BAND.inner, BAND.inner, W - 2 * BAND.inner, H - 2 * BAND.inner)}" fill="none" stroke="${green}" stroke-width="2"/>`;
-  out += `<path d="${rect(BAND.inner + 7, BAND.inner + 7, W - 2 * (BAND.inner + 7), H - 2 * (BAND.inner + 7))}" fill="none" stroke="${green}" stroke-width="0.7"/>`;
-  for (const [x, y] of [[mid, mid], [W - mid, mid], [W - mid, H - mid], [mid, H - mid]] as const) out += kilimStar(x, y);
-  for (const [x, y] of [[W / 2, mid], [W - mid, H / 2], [W / 2, H - mid], [mid, H / 2]] as const) {
-    out += fill(stepped(x, y, 14, 4), paper) + fill(stepped(x, y, 10, 4), red) + fill(stepped(x, y, 2, 4), gold);
+  const { green } = CERTIFICATE_INK;
+  const { outer: o, inner: i } = BAND;
+  const half = (i - o) / 2;
+  // corner k of the sheet (clockwise from the top left), `inset` in from both its edges
+  const at = (k: number, inset: number): Pt => [k === 1 || k === 2 ? W - inset : inset, k >= 2 ? H - inset : inset];
+  const xy = (p: Pt): string => `${n(p[0])} ${n(p[1])}`;
+  const frame = (inset: number): string => rect(inset, inset, W - 2 * inset, H - 2 * inset);
+  let out = `<path d="${rect(0, 0, W, H)}${frame(o)}" fill="${CERTIFICATE_INK.margin}" fill-rule="evenodd"/>`;
+  for (let k = 0; k < 4; k++) {
+    const next = (k + 1) % 4;
+    const side = `M${xy(at(k, o))}L${xy(at(next, o))}L${xy(at(next, i))}L${xy(at(k, i))}Z`;
+    const weave = run(at(k, o + half), at(next, o + half), half - 5, 44, 4, half);
+    out += `<g clip-path="url(#${clip(side)})"><path d="${weave}" fill="none" stroke="${green}" stroke-width="0.9"/></g>`;
   }
+  out += stroke([0, 1, 2, 3].map((k) => `M${xy(at(k, o))}L${xy(at(k, i))}`).join(''), green, 0.9);
+  out += stroke(frame(o), green, 1.2) + stroke(frame(i), green, 2) + stroke(frame(i + 7), green, 0.7);
   return out;
 }
 
@@ -238,12 +221,22 @@ function qrBlock(url: string | undefined): string {
   return out + `<path d="${d}" fill="${text}" shape-rendering="crispEdges"/>`;
 }
 
-/** The fine rules the date and the name stand on, each with a small diamond at its ends. */
+/** The fine rules the name and the signature stand on, each with a small diamond at its ends. */
 function rules(): string {
   const { green } = CERTIFICATE_INK;
   const line = (x0: number, x1: number, y: number): string =>
-    stroke(`M${n(x0)} ${n(y)}H${n(x1)}`, green, 1) + fill(stepped(x0 - 6, y, 4, 2) + stepped(x1 + 6, y, 4, 2), green);
+    stroke(`M${n(x0)} ${n(y)}H${n(x1)}`, green, 1) + fill(diamond(x0 - 6, y, 4) + diamond(x1 + 6, y, 4), green);
   return line(370, 1030, 500) + line(220, 440, 812);
+}
+
+/** The signature in pen, standing on its line. */
+function signature(): string {
+  const k = SIGNED.height / SIGNATURE.height;
+  const [x, y] = [SIGNED.cx - (SIGNATURE.width * k) / 2, SIGNED.foot - SIGNED.height];
+  return (
+    `<g transform="translate(${n(x)} ${n(y)}) scale(${n2(k)})"><path d="${SIGNATURE.d}" fill="none" stroke="${CERTIFICATE_INK.pen}" ` +
+    `stroke-width="${SIGNATURE.stroke}" stroke-linecap="round" stroke-linejoin="round"/></g>`
+  );
 }
 
 // ─────────────────────────────────────────────────────────── the seal
@@ -379,7 +372,7 @@ export function certificateSvg(opts: CertificateArtOptions): string {
     return id;
   };
   let body = fill(rect(0, 0, W, H), CERTIFICATE_INK.paper);
-  body += underprint(opts.code) + band() + emblem() + rules() + qrBlock(opts.checkUrl);
+  body += underprint(opts.code) + band(clip) + emblem() + rules() + signature() + qrBlock(opts.checkUrl);
   if (opts.seal !== false) {
     const { cx, cy, r } = CERTIFICATE_SEAL;
     body += ribbon(cx, cy, r) + sealBody(cx, cy, r, opts.tier, clip);

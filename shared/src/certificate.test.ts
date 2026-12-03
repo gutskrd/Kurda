@@ -115,7 +115,7 @@ describe('CERTIFICATE_LINES', () => {
   it('places every line once, inside the sheet', () => {
     const keys = CERTIFICATE_LINES.map((l) => l.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(new Set(keys)).toEqual(new Set(['title', 'subtitle', 'presented', 'name', 'body', 'stamp', 'date', 'dateLabel', 'code', 'codeLabel']));
+    expect(new Set(keys)).toEqual(new Set(['title', 'subtitle', 'presented', 'name', 'body', 'stamp', 'signer', 'date', 'code', 'codeLabel']));
     for (const l of CERTIFICATE_LINES) {
       const left = l.align === 'center' ? l.x - l.max / 2 : l.align === 'end' ? l.x - l.max : l.x;
       expect(left, l.key).toBeGreaterThanOrEqual(0);

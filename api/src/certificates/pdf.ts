@@ -35,8 +35,8 @@ const FACE: Readonly<Record<CertificateLine['key'], FontKey>> = {
   name: 'displayItalic',
   body: 'body',
   stamp: 'semi',
+  signer: 'semi',
   date: 'semi',
-  dateLabel: 'semi',
   code: 'semi',
   codeLabel: 'semi',
 };

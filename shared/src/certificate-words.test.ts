@@ -12,7 +12,7 @@ describe('certificateWords', () => {
     for (const locale of APP_LOCALE_CODES) {
       const w = certificateWords(locale);
       expect(w.dir, locale).toBe(localeDir(locale));
-      for (const line of [w.subtitle, w.presented, w.body, w.dateLabel, w.codeLabel, w.date]) expect(line.trim(), locale).not.toBe('');
+      for (const line of [w.subtitle, w.presented, w.body, w.signer, w.codeLabel, w.date]) expect(line.trim(), locale).not.toBe('');
       expect(w.body, locale).toContain('{chapters}');
       expect(w.body, locale).toContain('{lessons}');
       expect(w.codeLabel, locale).toContain('{site}');

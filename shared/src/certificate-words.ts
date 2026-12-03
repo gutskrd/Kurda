@@ -24,7 +24,8 @@ export interface CertificateWords {
   lessons: Counted;
   /** the stamp in words, under the body, by its apples */
   stamp: Readonly<Record<CertificateTier, string>>;
-  dateLabel: string;
+  /** under the signature: on whose behalf it is signed */
+  signer: string;
   /** under the number: where it is checked, `{site}` the site's name */
   codeLabel: string;
   /** the months, January first */
@@ -46,7 +47,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'Du sêv · her ders du caran qediya',
       3: 'Sê sêvên zêrîn · her ders sê caran qediya',
     },
-    dateLabel: 'Dîroka dayînê',
+    signer: 'Li ser navê Hevalo',
     codeLabel: 'Li {site} kontrol bike',
     months: ['Kanûna paşîn', 'Sibat', 'Adar', 'Nîsan', 'Gulan', 'Hezîran', 'Tîrmeh', 'Tebax', 'Îlon', 'Çiriya pêşîn', 'Çiriya paşîn', 'Kanûna pêşîn'],
     date: '{day} {month} {year}',
@@ -64,7 +65,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'دوو سێو · هەموو وانەیەک دوو جار تەواو کرا',
       3: 'سێ سێوی زێڕین · هەموو وانەیەک سێ جار تەواو کرا',
     },
-    dateLabel: 'ڕێکەوتی پێدان',
+    signer: 'بە ناوی Hevalo',
     codeLabel: 'لە {site} بیپشکنە',
     months: ['کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', 'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم'],
     date: '{day}ی {month}ی {year}',
@@ -81,7 +82,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'Two apples · every lesson finished twice',
       3: 'Three golden apples · every lesson finished three times',
     },
-    dateLabel: 'Date of issue',
+    signer: 'On behalf of Hevalo',
     codeLabel: 'Check it at {site}',
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     date: '{day} {month} {year}',
@@ -98,7 +99,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'Twee appels · elke les twee keer afgerond',
       3: 'Drie gouden appels · elke les drie keer afgerond',
     },
-    dateLabel: 'Datum van uitgifte',
+    signer: 'Namens Hevalo',
     codeLabel: 'Controleer op {site}',
     months: ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'],
     date: '{day} {month} {year}',
@@ -115,7 +116,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'Zwei Äpfel · jede Lektion zweimal abgeschlossen',
       3: 'Drei goldene Äpfel · jede Lektion dreimal abgeschlossen',
     },
-    dateLabel: 'Ausgestellt am',
+    signer: 'Im Namen von Hevalo',
     codeLabel: 'Prüfen auf {site}',
     months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
     date: '{day}. {month} {year}',
@@ -132,7 +133,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'Dos manzanas · cada lección completada dos veces',
       3: 'Tres manzanas de oro · cada lección completada tres veces',
     },
-    dateLabel: 'Fecha de emisión',
+    signer: 'En nombre de Hevalo',
     codeLabel: 'Compruébalo en {site}',
     months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
     date: '{day} de {month} de {year}',
@@ -149,7 +150,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'Deux pommes · chaque leçon terminée deux fois',
       3: 'Trois pommes d’or · chaque leçon terminée trois fois',
     },
-    dateLabel: 'Date de délivrance',
+    signer: 'Au nom de Hevalo',
     codeLabel: 'À vérifier sur {site}',
     months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
     date: '{day} {month} {year}',
@@ -166,7 +167,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'İki elma · her ders iki kez tamamlandı',
       3: 'Üç altın elma · her ders üç kez tamamlandı',
     },
-    dateLabel: 'Veriliş tarihi',
+    signer: 'Hevalo adına',
     codeLabel: '{site} adresinden doğrula',
     months: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
     date: '{day} {month} {year}',
@@ -184,7 +185,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
       2: 'تفاحتان · كل درس أُنجز مرتين',
       3: 'ثلاث تفاحات ذهبية · كل درس أُنجز ثلاث مرات',
     },
-    dateLabel: 'تاريخ الإصدار',
+    signer: 'نيابةً عن Hevalo',
     codeLabel: 'تحقّق منها على {site}',
     months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
     date: '{day} {month} {year}',
@@ -239,8 +240,8 @@ export interface CertificateText {
   name: string;
   body: string;
   stamp: string;
+  signer: string;
   date: string;
-  dateLabel: string;
   code: string;
   codeLabel: string;
 }
@@ -270,8 +271,8 @@ export function certificateText(c: {
       lessons: certificateCount(c.locale, words.lessons, c.lessons),
     }),
     stamp: words.stamp[c.tier],
+    signer: words.signer,
     date: certificateDate(words, c.issuedOn),
-    dateLabel: words.dateLabel,
     code: c.code,
     codeLabel: fill(words.codeLabel, { site: c.site }),
   };

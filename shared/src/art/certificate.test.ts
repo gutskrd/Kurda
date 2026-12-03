@@ -45,6 +45,16 @@ describe('certificateSvg', () => {
     expect(lace('0000000000000000')).not.toBe(lace(CODE));
   });
 
+  it('signs every sheet in pen, on its own line, with or without the seal', () => {
+    for (const seal of [true, false]) {
+      const svg = certificateSvg({ code: CODE, tier: 1, seal });
+      const pen = [...svg.matchAll(/<path d="([^"]+)" fill="none" stroke="#1f2d4a"[^>]*stroke-linecap="round"/g)];
+      expect(pen).toHaveLength(1);
+      // the traced line is a few strokes of smooth curves, not a filled shape
+      expect(pen[0]![1]).toMatch(/^(M[\d. -]+(C[\d. -]+)+)+$/);
+    }
+  });
+
   it('presses a different seal for each stamp', () => {
     const sheets = [1, 2, 3].map((tier) => certificateSvg({ code: CODE, tier: tier as 1 | 2 | 3 }));
     expect(new Set(sheets).size).toBe(3);

@@ -113,7 +113,7 @@ export interface CertificateLine {
   ink: 'title' | 'text' | 'soft';
 }
 
-export type CertificateLineKey = 'title' | 'subtitle' | 'presented' | 'name' | 'body' | 'stamp' | 'date' | 'dateLabel' | 'code' | 'codeLabel';
+export type CertificateLineKey = 'title' | 'subtitle' | 'presented' | 'name' | 'body' | 'stamp' | 'signer' | 'date' | 'code' | 'codeLabel';
 
 /**
  * Where each line sits on the 1400 × 990 sheet (art/certificate.ts `CERTIFICATE_SHEET`): the Kurdish title under the
@@ -127,8 +127,8 @@ export const CERTIFICATE_LINES: readonly CertificateLine[] = [
   { key: 'name', x: 700, y: 458, size: 62, weight: 700, tracking: 0, align: 'center', caps: false, max: 820, ink: 'text' },
   { key: 'body', x: 700, y: 548, size: 23, weight: 400, tracking: 0, align: 'center', caps: false, max: 940, ink: 'text' },
   { key: 'stamp', x: 700, y: 590, size: 19, weight: 600, tracking: 0.12, align: 'center', caps: true, max: 940, ink: 'title' },
-  { key: 'date', x: 330, y: 790, size: 24, weight: 600, tracking: 0, align: 'center', caps: false, max: 300, ink: 'text' },
-  { key: 'dateLabel', x: 330, y: 838, size: 14, weight: 600, tracking: 0.2, align: 'center', caps: true, max: 300, ink: 'soft' },
+  { key: 'signer', x: 330, y: 838, size: 13, weight: 600, tracking: 0.2, align: 'center', caps: true, max: 300, ink: 'soft' },
+  { key: 'date', x: 330, y: 866, size: 19, weight: 600, tracking: 0, align: 'center', caps: false, max: 300, ink: 'text' },
   { key: 'code', x: 1070, y: 866, size: 15, weight: 600, tracking: 0.12, align: 'center', caps: false, max: 300, ink: 'text' },
   { key: 'codeLabel', x: 1070, y: 892, size: 12, weight: 600, tracking: 0.16, align: 'center', caps: true, max: 300, ink: 'soft' },
 ];
