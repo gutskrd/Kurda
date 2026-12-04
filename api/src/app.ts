@@ -63,6 +63,7 @@ import { registerUserRoutes } from './users/routes.js';
 import { registerLessonRoutes } from './content/routes.js';
 import { registerWalletRoutes } from './wallet/routes.js';
 import { registerDailyGoalRoutes } from './goals/routes.js';
+import { registerRoadRoutes } from './road/routes.js';
 import { DailyRewardService } from './rewards/service.js';
 import { registerDailyRewardRoutes } from './rewards/routes.js';
 import { StreakService } from './streaks/service.js';
@@ -632,6 +633,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     }
     registerLessonRoutes(app, earnService, xpService, badges);
     registerDailyGoalRoutes(app);
+    // the road the learner built and named on their first screens
+    registerRoadRoutes(app);
     registerDailyRewardRoutes(app, new DailyRewardService(app.db, new WalletService(app.db), (k) => (app.storage ? app.storage.publicUrl(k) : null)));
     // a Hevalo+ member's monthly box: Zêr, free gifts and that month's members-only item
     registerMembersBoxRoutes(app);
