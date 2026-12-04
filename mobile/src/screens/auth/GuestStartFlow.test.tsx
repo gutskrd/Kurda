@@ -47,8 +47,8 @@ describe('starting as a guest', () => {
     renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={() => undefined} />);
     expect(screen.getByText(en['guide.guest.hello.question'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.guest.hello.says']);
-    for (const line of ['guide.guest.can.lessons', 'guide.guest.can.games', 'guide.guest.can.dictionary', 'guide.guest.can.later'] as const) {
-      expect(screen.getByText(en[line])).toBeTruthy();
+    for (const word of ['learn.view.lessons', 'learn.view.games', 'nav.dictionary'] as const) {
+      expect(screen.getByText(en[word])).toBeTruthy();
     }
     await press(en['common.continue']);
     expect(await screen.findByText(en['guide.guest.goal.question'])).toBeTruthy();
@@ -79,20 +79,34 @@ describe('starting as a guest', () => {
     expect(screen.getByText(en['guide.guest.goal.question'])).toBeTruthy();
   });
 
-  it('offers the account already made when no new one can be started here', async () => {
+  it('asks only for the account already made when no new one can be started here', async () => {
     auth.continueAsGuest.mockResolvedValue({ message: en['error.code.signupRejected'], code: 'SIGNUP_REJECTED' });
     const onSignIn = vi.fn();
     renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={onSignIn} />);
     await press(en['common.continue']);
     await screen.findByText(en['guide.guest.goal.question']);
     await press(en['guide.guest.start']);
-    expect((await screen.findByTestId('guest-refused')).textContent).toContain(en['guide.guest.refused']);
-    // One explanation, not the server's line as well, and Hevalo says why he looks puzzled.
-    expect(screen.queryByTestId('step-error')).toBeNull();
+    // One short line from Hevalo, one question and one button: the picker and the server's own line are gone.
+    expect(await screen.findByText(en['auth.register.haveAccount'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.guest.refused.says']);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: en['welcome.haveAccount'] }));
-    });
+    expect(screen.queryByText(en['guide.guest.goal.question'])).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByTestId('step-error')).toBeNull();
+    expect(screen.queryByRole('button', { name: en['guide.guest.start'] })).toBeNull();
+    await press(en['auth.login.submit']);
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+    expect(auth.continueAsGuest).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns the single step into the same question when a built road meets a refusal', async () => {
+    auth.continueAsGuest.mockResolvedValue({ message: en['error.code.signupRejected'], code: 'SIGNUP_REJECTED' });
+    await keepRoadDraft({ name: 'Rojîn', title: null, for: 'self', level: 'new', goal: 30 });
+    const onSignIn = vi.fn();
+    renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={onSignIn} />);
+    await press(en['guide.guest.start']);
+    expect(await screen.findByText(en['auth.register.haveAccount'])).toBeTruthy();
+    expect(screen.queryByTestId('guest-can-do')).toBeNull();
+    await press(en['auth.login.submit']);
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
 

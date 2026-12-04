@@ -17,12 +17,11 @@ import { spacing, typography } from '../../theme/tokens';
 /** A new guest's daily goal, the server's default. */
 const STARTING_GOAL: GoalOption = 20;
 
-/** What a guest can do straight away, and the promise about later. */
+/** What a guest can do straight away, a picture and a word each: a glance says it, with nothing to read through. */
 const CAN_DO: ReadonlyArray<{ icon: IconName; key: TranslationKey }> = [
-  { icon: 'book', key: 'guide.guest.can.lessons' },
-  { icon: 'play', key: 'guide.guest.can.games' },
-  { icon: 'translate', key: 'guide.guest.can.dictionary' },
-  { icon: 'seal-check', key: 'guide.guest.can.later' },
+  { icon: 'book', key: 'learn.view.lessons' },
+  { icon: 'play', key: 'learn.view.games' },
+  { icon: 'translate', key: 'nav.dictionary' },
 ];
 
 /**
@@ -30,15 +29,15 @@ const CAN_DO: ReadonlyArray<{ icon: IconName; key: TranslationKey }> = [
  * session (`continueAsGuest`) and sets the goal, and the app root then shows the signed-in screens. A refusal shows
  * under the picker, except during maintenance, which the screen over the app shows. Someone who has built their road
  * chose their goal there, so the first step starts learning and the road brings the goal with it (RoadDraftApplier).
- * When the server will not start another account here (too many from this phone or network), the way on is the
- * account already made: the step's button becomes Log in (`onSignIn`).
+ * When the server will not start another account here (too many from this phone or network), the step becomes one
+ * question with one button: Hevalo says why, and Sign in opens the account already made (`onSignIn`).
  */
 export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSignIn: () => void }): React.JSX.Element {
   const { continueAsGuest, client } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const [goal, setGoal] = useState<GoalOption>(STARTING_GOAL);
+  const [goalChoice, setGoal] = useState<GoalOption>(STARTING_GOAL);
   const { draft } = useRoadDraft();
   const [refused, setRefused] = useState(false);
 
@@ -51,65 +50,60 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
     // Maintenance is shown by the screen over the app, not under the picker.
     if (error) return { ok: false, error: currentMaintenance() ? null : error.message };
     // The session is already applied, so the goal is sent while the screens change.
-    if (!draft && goal !== STARTING_GOAL) void client.put('/me/daily-goal', { goal });
+    if (!draft && goalChoice !== STARTING_GOAL) void client.put('/me/daily-goal', { goal: goalChoice });
     return { ok: true };
   };
-
-  // Under the step that starts learning once the server has said no: why. Its button then leads to the account already
-  // made, since asking again would only be refused again.
-  const otherWay = refused ? (
-    <View style={styles.refused} testID="guest-refused">
-      <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]} accessibilityLiveRegion="polite">
-        {t('guide.guest.refused')}
-      </Text>
-    </View>
-  ) : null;
-  const last = refused ? { action: t('welcome.haveAccount'), commit: undefined } : { action: t('guide.guest.start'), commit: start };
 
   const hello: FlowStep = {
     key: 'hello',
     question: t('guide.guest.hello.question'),
     says: t('guide.guest.hello.says'),
     render: () => (
-      <View style={styles.list} testID="guest-can-do">
+      <View style={[styles.canDo, { flexDirection: dir.row }]} testID="guest-can-do">
         {CAN_DO.map(({ icon, key }) => (
-          <View key={key} style={[styles.row, { flexDirection: dir.row }]}>
-            <Icon name={icon} size={22} color={colors.primary} />
-            <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]}>{t(key)}</Text>
+          <View key={key} style={styles.tile}>
+            <View style={[styles.disc, { backgroundColor: colors.controlTrack }]}>
+              <Icon name={icon} size={28} tone="primary" />
+            </View>
+            <Text style={[styles.tileText, { color: colors.textPrimary }]} numberOfLines={2}>
+              {t(key)}
+            </Text>
           </View>
         ))}
-        {draft ? otherWay : null}
       </View>
     ),
   };
 
-  const steps: FlowStep[] = draft
-    ? [{ ...hello, ...last }]
-    : [
-        hello,
-        {
-          key: 'goal',
-          question: t('guide.guest.goal.question'),
-          says: t('guide.guest.goal.says'),
-          render: (tools) => (
-            <View>
-              <GoalPicker value={goal} onChange={setGoal} disabled={tools.busy} />
-              <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('guide.guest.goal.hint')}</Text>
-              {otherWay}
-            </View>
-          ),
-          ...last,
-        },
-      ];
+  const goal: FlowStep = {
+    key: 'goal',
+    question: t('guide.guest.goal.question'),
+    says: t('guide.guest.goal.says'),
+    render: (tools) => (
+      <View>
+        <GoalPicker value={goalChoice} onChange={setGoal} disabled={tools.busy} />
+        <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('guide.guest.goal.hint')}</Text>
+      </View>
+    ),
+  };
+
+  // The last step starts learning. Once the server has said no, it asks only for the account already made: asking
+  // again would only be refused again, and someone just turned away should not have a wall of words to read.
+  const last = draft ? hello : goal;
+  const ending: FlowStep = refused
+    ? { key: last.key, question: t('auth.register.haveAccount'), says: t('guide.guest.refused.says'), render: () => null, action: t('auth.login.submit') }
+    : { ...last, action: t('guide.guest.start'), commit: start };
+  const steps: FlowStep[] = draft ? [ending] : [hello, ending];
 
   // One question has nothing to count.
   return <StepFlow steps={steps} onFinish={refused ? onSignIn : () => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
 }
 
+const DISC = 64;
+
 const styles = StyleSheet.create({
-  list: { gap: spacing.md },
-  row: { alignItems: 'center', gap: spacing.md },
-  rowText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
+  canDo: { justifyContent: 'space-between', gap: spacing.md, marginTop: spacing.sm },
+  tile: { flex: 1, alignItems: 'center', gap: spacing.sm },
+  disc: { width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center' },
+  tileText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22, textAlign: 'center' },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.md },
-  refused: { marginTop: spacing.lg },
 });
