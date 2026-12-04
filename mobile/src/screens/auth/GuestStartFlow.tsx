@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { pathWaxSvg } from '@kurda/shared';
+import { useState } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import type { HueName } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { useAuth } from '../../auth/AuthContext';
 import { StepFlow, type FlowStep, type StepOutcome } from '../../auth/guide/StepFlow';
@@ -9,11 +8,11 @@ import { GoalPicker } from '../../goals/GoalPicker';
 import type { GoalOption } from '../../goals/format';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
-import { DictionaryArt } from '../../dictionary/DictionaryArt';
-import { GameArt } from '../../games/GameArt';
+import { IconStamp } from '../../games/IconStamp';
 import { currentMaintenance } from '../../maintenance/maintenance';
 import { useDirection } from '../../reports/direction';
 import { useRoadDraft } from '../../road/useRoadDraft';
+import type { IconName } from '../../theme/Icon';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
 
@@ -21,16 +20,14 @@ import { spacing, typography } from '../../theme/tokens';
 const STARTING_GOAL: GoalOption = 20;
 
 /**
- * What a guest can do straight away, a picture and a word each: a glance says it, with nothing to read through. Each is
- * drawn with the art they will meet there: the road's wax seal, a game's cover and the dictionary's open book.
+ * What a guest can do straight away, a stamp and a word each: a glance says it, with nothing to read through. They are
+ * the stamps the games are printed on, each turned a little as if stuck on by hand.
  */
-const CAN_DO: ReadonlyArray<{ art: CanDo; key: TranslationKey }> = [
-  { art: 'lessons', key: 'learn.view.lessons' },
-  { art: 'games', key: 'learn.view.games' },
-  { art: 'dictionary', key: 'nav.dictionary' },
+const CAN_DO: ReadonlyArray<{ icon: IconName; hue: HueName; tilt: number; key: TranslationKey }> = [
+  { icon: 'book', hue: 'green', tilt: -3, key: 'learn.view.lessons' },
+  { icon: 'play', hue: 'orange', tilt: 2, key: 'learn.view.games' },
+  { icon: 'translate', hue: 'violet', tilt: -2, key: 'nav.dictionary' },
 ];
-
-type CanDo = 'lessons' | 'games' | 'dictionary';
 
 /**
  * Trying Hevalo as a guest, in two steps: what a guest can do, then the daily goal. Start learning creates the guest
@@ -45,6 +42,11 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  const screen = useWindowDimensions();
+  const [rowWidth, setRowWidth] = useState(0);
+  // Three stamps share the row; until it is measured, the window says how wide it will be.
+  const across = rowWidth > 0 ? rowWidth : screen.width - spacing.lg * 2;
+  const stampWidth = Math.max(STAMP_MIN, Math.min(STAMP_MAX, Math.floor((across - STAMP_GAP * 2) / CAN_DO.length)));
   const [goalChoice, setGoal] = useState<GoalOption>(STARTING_GOAL);
   const { draft } = useRoadDraft();
   const [refused, setRefused] = useState(false);
@@ -67,16 +69,10 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
     question: t('guide.guest.hello.question'),
     says: t('guide.guest.hello.says'),
     render: () => (
-      <View style={[styles.canDo, { flexDirection: dir.row }]} testID="guest-can-do">
-        {CAN_DO.map(({ art, key }) => (
-          <View key={key} style={styles.tile}>
-            <View style={styles.art}>
-              <CanDoArt art={art} />
-            </View>
-            <Text style={[styles.tileText, { color: colors.textPrimary }]} numberOfLines={2}>
-              {t(key)}
-            </Text>
-          </View>
+      <View style={[styles.canDo, { flexDirection: dir.row }]} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)} testID="guest-can-do">
+        {CAN_DO.map(({ icon, hue, tilt, key }, i) => (
+          // They land one after another, as if pressed onto the page.
+          <IconStamp key={key} icon={icon} hue={hue} label={t(key)} width={stampWidth} tilt={dir.rtl ? -tilt : tilt} after={STAMP_LANDS + i * STAMP_STEP} />
         ))}
       </View>
     ),
@@ -106,32 +102,16 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
   return <StepFlow steps={steps} onFinish={refused ? onSignIn : () => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
 }
 
-/** The square each picture stands in: the three read as one row of equals. */
-const ART = 88;
+/** The widest a stamp grows, so on a large screen the three stay a row of stamps rather than posters, and the narrowest. */
+const STAMP_MAX = 128;
+const STAMP_MIN = 88;
+const STAMP_GAP = spacing.md;
 
-/** The road's red seal with its three apples, laid so the seal (not its drawing's square) fills the picture's square. */
-const SEAL = { box: 112, cx: 56, cy: 61, across: 80 } as const;
-
-function CanDoArt({ art }: { art: CanDo }): React.JSX.Element {
-  const { scheme } = useTheme();
-  const dark = scheme === 'dark';
-  const size = (SEAL.box * (ART - spacing.sm)) / SEAL.across;
-  const k = size / SEAL.box;
-  const seal = useMemo(() => (art === 'lessons' ? pathWaxSvg({ apples: 3, seed: 'guest', size, dark, idPrefix: dark ? 'gsd' : 'gsl' }) : null), [art, size, dark]);
-  if (art === 'games') return <GameArt game="rhyme" size={ART - spacing.sm} moving />;
-  if (art === 'dictionary') return <DictionaryArt size={ART + spacing.lg} />;
-  return (
-    <View style={[styles.seal, { left: ART / 2 - SEAL.cx * k, top: ART / 2 - SEAL.cy * k }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <SvgXml xml={seal ?? ''} width={size} height={size} />
-    </View>
-  );
-}
+/** When the first stamp lands, and how far apart the three land, in milliseconds. */
+const STAMP_LANDS = 180;
+const STAMP_STEP = 110;
 
 const styles = StyleSheet.create({
-  canDo: { justifyContent: 'space-between', gap: spacing.md, marginTop: spacing.sm },
-  tile: { flex: 1, alignItems: 'center', gap: spacing.md },
-  art: { width: ART, height: ART, alignItems: 'center', justifyContent: 'center' },
-  seal: { position: 'absolute' },
-  tileText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22, textAlign: 'center' },
+  canDo: { justifyContent: 'center', gap: STAMP_GAP, marginTop: spacing.lg },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.md },
 });

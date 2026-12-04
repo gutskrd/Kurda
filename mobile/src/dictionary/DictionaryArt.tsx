@@ -6,7 +6,7 @@ import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useTheme } from '../theme/ThemeProvider';
 
-/** The picture's size on the dictionary's page. */
+/** The picture's size on the page. */
 const SIZE = 232;
 /** The square each tile is cut out with, in the picture's units: room for the tile turned and its edge. */
 const BOX = 20;
@@ -19,25 +19,25 @@ const RISE = 2.4;
  * website draws it: an open book with the letters Kurmancî adds to the alphabet lifting off it. Each tile floats on its
  * own beat, and they hold still under Reduce Motion and off screen. It is decoration, so screen readers pass it by.
  */
-export function DictionaryArt({ size = SIZE }: { size?: number }): React.JSX.Element {
+export function DictionaryArt(): React.JSX.Element {
   const { scheme } = useTheme();
   const dark = scheme === 'dark';
-  const still = useMemo(() => dictionaryStillSvg({ size, dark, idPrefix: dark ? 'dictd' : 'dictl' }), [size, dark]);
+  const still = useMemo(() => dictionaryStillSvg({ size: SIZE, dark, idPrefix: dark ? 'dictd' : 'dictl' }), [dark]);
   const tiles = useMemo(() => dictionaryTiles(dark), [dark]);
   return (
-    <View style={[styles.art, { width: size, height: size }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="dictionary-art">
-      <SvgXml xml={still} width={size} height={size} />
+    <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="dictionary-art">
+      <SvgXml xml={still} width={SIZE} height={SIZE} />
       {tiles.map((t, i) => (
-        <FloatingTile key={t.ch} tile={t} beat={i} size={size} />
+        <FloatingTile key={t.ch} tile={t} beat={i} />
       ))}
     </View>
   );
 }
 
-function FloatingTile({ tile, beat, size }: { tile: DictionaryTile; beat: number; size: number }): React.JSX.Element {
+function FloatingTile({ tile, beat }: { tile: DictionaryTile; beat: number }): React.JSX.Element {
   const reduce = useReducedMotion();
   const awake = useScreenAwake();
-  const k = size / DICTIONARY_CANVAS;
+  const k = SIZE / DICTIONARY_CANVAS;
   const [cx, cy] = tile.at;
   const xml = useMemo(
     () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${cx - BOX / 2} ${cy - BOX / 2} ${BOX} ${BOX}">${dictionaryTileSvg(tile)}</svg>`,
@@ -73,6 +73,6 @@ function FloatingTile({ tile, beat, size }: { tile: DictionaryTile; beat: number
 }
 
 const styles = StyleSheet.create({
-  art: { alignSelf: 'center' },
+  art: { alignSelf: 'center', width: SIZE, height: SIZE },
   tile: { position: 'absolute' },
 });
