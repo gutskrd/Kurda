@@ -174,7 +174,7 @@ import { NotificationPrefsService } from './notifications/prefs-service.js';
 import { registerNotificationRoutes } from './notifications/routes.js';
 import { InboxService } from './notifications/inbox-service.js';
 import { registerInboxRoutes } from './notifications/inbox-routes.js';
-import { StreakReminderService } from './notifications/streak-reminder-service.js';
+import { StreakReminderService, pruneReminderLog } from './notifications/streak-reminder-service.js';
 import { makePushSendJob, pushRecorded } from './jobs/push-jobs.js';
 import { ContentAdminService } from './content/admin-service.js';
 import { seedStarterLessons } from './content/starter-lessons.js';
@@ -519,6 +519,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       await pruneParental(app.db).catch((err) => app.log.warn({ err }, 'parental controls retention failed'));
       // and sign-in tokens and email links a week past their expiry
       await pruneSpentTokens(app.db).catch((err) => app.log.warn({ err }, 'spent token retention failed'));
+      // and streak-reminder send-log rows once their day can no longer gate a send
+      await pruneReminderLog(app.db).catch((err) => app.log.warn({ err }, 'streak reminder log retention failed'));
     };
     void ensurePartitions();
     const partitionSweep = setInterval(() => void ensurePartitions(), 24 * 60 * 60 * 1000);

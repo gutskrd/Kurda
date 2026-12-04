@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
-import { StreakReminderService, type ReminderEnqueuer } from './streak-reminder-service.js';
+import { REMINDER_LOG_KEPT_DAYS, StreakReminderService, pruneReminderLog, type ReminderEnqueuer } from './streak-reminder-service.js';
 import type { Notification } from '../push/service.js';
 import { bornYearsAgo } from '../test/age.js';
 
@@ -236,6 +236,22 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     expect(sent.filter((s) => s.userId === atRisk)).toHaveLength(1);
     expect(historyReads(statements, atRisk)).toBe(2);
     await pool.query(`UPDATE users SET timezone = 'UTC' WHERE id = $1`, [atRisk]);
+  });
+
+  it('lets send-log rows go once their day can no longer gate a send, and keeps the recent ones', async () => {
+    const ago = (days: number) => `(now() AT TIME ZONE 'UTC')::date - ${days}`;
+    await pool.query(
+      `INSERT INTO streak_reminders_sent (user_id, sent_on, kind)
+       VALUES ($1, ${ago(REMINDER_LOG_KEPT_DAYS + 1)}, 'primary'), ($1, ${ago(REMINDER_LOG_KEPT_DAYS)}, 'primary'), ($1, ${ago(0)}, 'primary')
+       ON CONFLICT DO NOTHING`,
+      [practiced],
+    );
+    expect(await pruneReminderLog(pool)).toBeGreaterThanOrEqual(1);
+    const left = await pool.query<{ age: number }>(
+      `SELECT (now() AT TIME ZONE 'UTC')::date - sent_on AS age FROM streak_reminders_sent WHERE user_id = $1 ORDER BY age`,
+      [practiced],
+    );
+    expect(left.rows.map((r) => r.age)).toEqual([0, REMINDER_LOG_KEPT_DAYS]);
   });
 
   it('does not fire the primary reminder outside the practice hour', async () => {

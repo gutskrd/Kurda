@@ -2,6 +2,15 @@ import type pg from 'pg';
 import type { Notification } from '../push/service.js';
 import { dueReminder, reminderMessage, type ReminderKind } from './streak-reminder.js';
 import { notKnownAdultSql } from '../users/age.js';
+import { deleteInBatches } from '../db/batches.js';
+
+/** Days the send log keeps a row: only a learner's local today gates a send, and that is at most a day either side of UTC's. */
+export const REMINDER_LOG_KEPT_DAYS = 3;
+
+/** Deletes send-log rows older than REMINDER_LOG_KEPT_DAYS, a batch per statement; idempotent, so any instance may run it daily. */
+export function pruneReminderLog(db: Pick<pg.Pool, 'query'>): Promise<number> {
+  return deleteInBatches(db, 'streak_reminders_sent', `sent_on < (now() AT TIME ZONE 'UTC')::date - $1::int`, [REMINDER_LOG_KEPT_DAYS]);
+}
 
 /** Queues a run's pushes, all in one call — injected so the service doesn't know the queue. */
 export interface ReminderEnqueuer {
