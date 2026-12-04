@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../../theme/Text';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAuth } from '../../auth/AuthContext';
 import { AnswerSummary } from '../../auth/guide/AnswerSummary';
@@ -9,9 +8,7 @@ import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
 import { useI18n } from '../../i18n/I18nContext';
 import type { AuthStackParamList } from '../../navigation/authStack';
-import { useDirection } from '../../reports/direction';
-import { useTheme } from '../../theme/ThemeProvider';
-import { spacing, typography } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { LinkText } from './AuthForm';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'ForgotPassword'>;
@@ -44,9 +41,7 @@ export function ForgotPasswordForm({
   onBackToLogin?: (email: string) => void;
 }) {
   const { requestPasswordReset } = useAuth();
-  const { colors } = useTheme();
   const { t } = useI18n();
-  const dir = useDirection();
   const [email, setEmail] = useState(initialEmail ?? '');
 
   const steps: FlowStep[] = [
@@ -81,13 +76,11 @@ export function ForgotPasswordForm({
     {
       key: 'sent',
       question: t('guide.reset.sent.question'),
+      subtitle: t('auth.reset.sent'),
       says: t('guide.reset.sent.says'),
       action: onBackToLogin ? t('auth.reset.backToLogin') : t('common.done'),
       render: () => (
         <View style={styles.sent}>
-          <Text style={[styles.lead, dir.text, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-            {t('auth.reset.sent')}
-          </Text>
           <AnswerSummary rows={[{ label: t('auth.email'), value: cleanEmail(email) }]} testID="reset-sent-to" />
         </View>
       ),
@@ -107,5 +100,4 @@ export function ForgotPasswordForm({
 
 const styles = StyleSheet.create({
   sent: { gap: spacing.md },
-  lead: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: -spacing.sm },
 });

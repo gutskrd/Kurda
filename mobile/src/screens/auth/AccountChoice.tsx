@@ -119,7 +119,7 @@ function ApiCheck(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  choice: { gap: spacing.sm, marginTop: spacing.lg },
+  choice: { gap: spacing.sm },
   methods: { gap: spacing.md, marginTop: spacing.sm, marginBottom: spacing.xs },
   link: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   // Centred on every line: the German label wraps at 320 points.

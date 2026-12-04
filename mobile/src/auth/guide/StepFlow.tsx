@@ -298,10 +298,12 @@ export function StepFlow({
               ) : (
                 <Animated.View style={{ transform: [{ translateX: shake.translateX }] }}>
                   {step.art}
-                  <Text style={[styles.question, { color: colors.textPrimary }]} accessibilityRole="header">
-                    {step.question}
-                  </Text>
-                  {step.subtitle ? <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{step.subtitle}</Text> : null}
+                  <View style={styles.head}>
+                    <Text style={[styles.question, { color: colors.textPrimary }]} accessibilityRole="header">
+                      {step.question}
+                    </Text>
+                    {step.subtitle ? <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{step.subtitle}</Text> : null}
+                  </View>
                   {notice}
                   {step.render(tools)}
                   {error ? (
@@ -356,6 +358,8 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md },
   // A page the step draws itself sits in the middle of the room it has.
   bare: { flex: 1, justifyContent: 'center' },
+  // One gap between the title and whatever the step asks, so no step has to make its own.
+  head: { marginBottom: spacing.lg },
   question: { ...display(typography.sizes.title), textAlign: 'center' },
   subtitle: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm, lineHeight: 22 },
   error: { fontSize: typography.sizes.text, marginTop: spacing.sm, lineHeight: 21 },

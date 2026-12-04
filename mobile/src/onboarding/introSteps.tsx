@@ -243,7 +243,7 @@ function Later(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  langList: { gap: spacing.sm, marginTop: spacing.lg },
+  langList: { gap: spacing.sm },
   langRow: {
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -263,5 +263,5 @@ const styles = StyleSheet.create({
   turning: { minHeight: 2 * PROP_LINE, justifyContent: 'center', alignSelf: 'stretch', paddingHorizontal: spacing.lg },
   prop: { fontSize: typography.sizes.text, lineHeight: PROP_LINE, textAlign: 'center' },
   bell: { alignItems: 'center', marginBottom: spacing.lg },
-  later: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.lg, fontStyle: 'italic' },
+  later: { fontSize: typography.sizes.text, textAlign: 'center', fontStyle: 'italic' },
 });
