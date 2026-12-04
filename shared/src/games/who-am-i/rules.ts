@@ -245,13 +245,32 @@ function readAnswer(a: TableAnswer | { seat: number; yes?: boolean | null; says?
   return { seat: a.seat, says: yes === true ? 'yes' : yes === false ? 'no' : null };
 }
 
+/** When the current wait ends; a game saved under the earlier race rules has no turns, so its wait is the game's own end. */
+function phaseEnd(state: WhoAmITableState): number {
+  return Number.isFinite(state.phaseEndsAt) ? state.phaseEndsAt : state.endsAt;
+}
+
 /** A copy to change, in today's shape: an older saved state (yes-or-no answers, a truth, no answer count) becomes the same game with them, so it carries on. */
 function clone(state: WhoAmITableState): WhoAmITableState {
   const told = state.told;
+  // A race-rules game has no turn or wait: it reads as a table whose clock runs out with the game, so it ends rather than breaks.
+  const race = state.phase === undefined;
   return {
     ...state,
+    open: state.open ?? false,
     answers: state.answers === 4 ? 4 : 2,
-    seats: state.seats.map((s) => ({ ...s, asked: s.asked.map((a) => ({ ...a })), guesses: [...s.guesses] })),
+    turn: race ? null : state.turn,
+    phase: race ? 'ask' : state.phase,
+    phaseEndsAt: phaseEnd(state),
+    turns: state.turns ?? 0,
+    seats: state.seats.map((s) => ({
+      ...s,
+      asked: s.asked.map((a) => ({ ...a })),
+      guesses: [...s.guesses],
+      aloud: s.aloud ?? 0,
+      helped: s.helped ?? 0,
+      answered: s.answered ?? 0,
+    })),
     pending: state.pending ? { question: state.pending.question, answers: state.pending.answers.map(readAnswer) } : null,
     told: told
       ? {
@@ -501,12 +520,14 @@ export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoA
   },
 
   waitingFor(state: WhoAmITableState): number[] {
-    if (state.finishedAt !== null || state.turn === null) return [];
-    return state.phase === 'answer' ? unanswered(state) : [state.turn];
+    // A race-rules game saved before turns has no turn at all, so it waits for nobody.
+    const turn = state.turn ?? null;
+    if (state.finishedAt !== null || turn === null) return [];
+    return state.phase === 'answer' ? unanswered(state) : [turn];
   },
 
   dueAt(state: WhoAmITableState): number | null {
-    return state.finishedAt === null ? Math.min(state.phaseEndsAt, state.endsAt) : null;
+    return state.finishedAt === null ? Math.min(phaseEnd(state), state.endsAt) : null;
   },
 
   timeout(state: WhoAmITableState, seats: readonly number[], now: number): WhoAmITableState {
