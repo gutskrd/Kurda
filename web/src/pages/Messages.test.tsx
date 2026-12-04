@@ -695,6 +695,44 @@ describe('Messages', () => {
       expect(screen.getByRole('link', { name: 'Find people' })).toHaveAttribute('href', '/app/search');
     });
 
+    it('reads only the side of the list a new message changes', async () => {
+      serve();
+      const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+      const reads = (path: string): number => fetchMock.mock.calls.filter(([u]) => new URL(String(u), 'http://x').pathname.endsWith(path)).length;
+      const { client, emit, isConnected } = makeFakeClient();
+      render(
+        <AuthProvider>
+          <RealtimeProvider client={client}>
+            <MemoryRouter initialEntries={['/app/messages']}>
+              <ProfileModalProvider>
+                <Messages />
+              </ProfileModalProvider>
+            </MemoryRouter>
+          </RealtimeProvider>
+        </AuthProvider>,
+      );
+      expect(await screen.findByText('Kurmancî club')).toBeInTheDocument();
+      await waitFor(() => expect(isConnected()).toBe(true));
+      await new Promise((r) => setTimeout(r, 30));
+      const people = reads('/chat/conversations');
+      const mine = reads('/me/groups');
+      const counts = reads('/me/groups/unread');
+
+      emit({
+        room: 'user:me',
+        event: { type: 'dm', from: 'u2', message: { id: 'rt2', senderId: 'u2', body: 'Tu çawa yî?', createdAt: new Date().toISOString(), deliveredAt: null, readAt: null } },
+      });
+      await waitFor(() => expect(reads('/chat/conversations')).toBe(people + 1));
+      emit({
+        room: 'group:g1',
+        event: { type: 'group_msg', groupId: 'g1', message: { id: 'gm2', senderId: 'u9', username: 'zana', body: 'Silav!', createdAt: new Date().toISOString(), deleted: false } },
+      });
+      await waitFor(() => expect(reads('/me/groups/unread')).toBe(counts + 1));
+      await new Promise((r) => setTimeout(r, 30));
+      expect(reads('/chat/conversations')).toBe(people + 1);
+      expect(reads('/me/groups')).toBe(mine);
+    });
+
     it('starts a new conversation with a friend', async () => {
       serve();
       renderApp(<Messages />, ['/app/messages']);

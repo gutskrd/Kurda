@@ -361,14 +361,8 @@ function Conversations({
   const [error, setError] = useState<string | null>(null);
   const loadedOnce = useRef(kept !== null);
 
-  const loadConvos = useCallback(async () => {
-    const [res, mine, unread] = await Promise.all([
-      client.get<{ conversations: Conversation[] }>('/chat/conversations'),
-      client.get<{ groups: MyGroup[] }>('/me/groups'),
-      client.get<{ unread: Array<{ groupId: string; unread: number }> }>('/me/groups/unread'),
-    ]);
-    if (mine.ok) setGroups(mine.data.groups ?? []);
-    if (unread.ok) setGroupUnread(Object.fromEntries((unread.data.unread ?? []).map((g) => [g.groupId, g.unread])));
+  const loadPeople = useCallback(async () => {
+    const res = await client.get<{ conversations: Conversation[] }>('/chat/conversations');
     if (res.ok) {
       setConvos(res.data.conversations ?? []);
       loadedOnce.current = true;
@@ -376,11 +370,31 @@ function Conversations({
       setError(describeError(res.error, t));
     }
   }, [client]);
+  const loadRoomCounts = useCallback(async () => {
+    const res = await client.get<{ unread: Array<{ groupId: string; unread: number }> }>('/me/groups/unread');
+    if (res.ok) setGroupUnread(Object.fromEntries((res.data.unread ?? []).map((g) => [g.groupId, g.unread])));
+  }, [client]);
+  const loadConvos = useCallback(async () => {
+    const mine = client.get<{ groups: MyGroup[] }>('/me/groups').then((res) => {
+      if (res.ok) setGroups(res.data.groups ?? []);
+    });
+    await Promise.all([loadPeople(), mine, loadRoomCounts()]);
+  }, [client, loadPeople, loadRoomCounts]);
 
   useEffect(() => {
     void loadConvos();
-  }, [loadConvos, refreshKey]);
+  }, [loadConvos]);
+  // Your own message moves only its conversation, so a send reads the people list alone.
+  const sentBefore = useRef(refreshKey);
+  useEffect(() => {
+    if (sentBefore.current === refreshKey) return;
+    sentBefore.current = refreshKey;
+    void loadPeople();
+  }, [refreshKey, loadPeople]);
   const reload = useCallback(() => void loadConvos(), [loadConvos]);
+  // A message changes one side of the list: a person's reads the conversations, a group's its unread counts.
+  const reloadPeople = useCallback(() => void loadPeople(), [loadPeople]);
+  const reloadRoomCounts = useCallback(() => void loadRoomCounts(), [loadRoomCounts]);
   useCatchUp(reload, CONVO_POLL_FALLBACK);
   const [, redraw] = useState(0);
   useEffect(() => {
@@ -396,11 +410,11 @@ function Conversations({
   useGroupsChanged(reload);
   // Only a list that arrives rises in, once per tab; one from memory is simply there.
   const arriving = useArrival(convos !== null, 'messages');
-  useRealtimeEvent('dm', reload);
-  useRealtimeEvent('dm_read', reload);
-  useRealtimeEvent('group_msg', reload);
+  useRealtimeEvent('dm', reloadPeople);
+  useRealtimeEvent('dm_read', reloadPeople);
+  useRealtimeEvent('group_msg', reloadRoomCounts);
   // A chat cleared for everyone has nothing unread left.
-  useRealtimeEvent('group_chat_cleared', reload);
+  useRealtimeEvent('group_chat_cleared', reloadRoomCounts);
 
   if (error && convos === null) return <ErrorState message={error} onRetry={() => void loadConvos()} />;
   if (convos === null) return <ConversationsSkeleton />;
