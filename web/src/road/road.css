@@ -128,13 +128,17 @@
 }
 
 /* ---- choosing ------------------------------------------------------------- */
+/* the start page's choices as one rounded list, rows parted by hairlines, a check on the one chosen */
 .road-choices {
   display: grid;
-  gap: var(--space-2);
+  gap: 0;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  overflow: hidden;
 }
 .road-choice {
   position: relative;
@@ -143,27 +147,31 @@
   gap: var(--space-3);
   min-height: 56px;
   padding: 12px var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface-2);
   cursor: pointer;
-  transition:
-    border-color var(--dur-fast) ease,
-    background var(--dur-fast) ease,
-    transform var(--dur-fast) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) ease;
 }
-.road-choice:hover {
-  border-color: var(--border-strong);
+/* the hairline between rows starts where the words do, as a phone's lists draw it */
+.road-choice + .road-choice::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: var(--space-4) 0;
+  height: 1px;
+  background: var(--separator);
+}
+@media (hover: hover) {
+  .road-choice:hover {
+    background: var(--surface-2);
+  }
 }
 .road-choice:active {
-  transform: scale(var(--press-scale));
+  background: var(--surface-3);
 }
 .road-choice.is-on {
-  border-color: var(--chosen-edge);
-  background: var(--chosen-fill);
   color: var(--chosen-ink);
 }
-/* the radio stays in the page for the keyboard and a screen reader; the card shows which */
+/* the radio stays in the page for the keyboard and a screen reader; the row shows which */
 .road-choice-input {
   position: absolute;
   width: 1px;
@@ -174,7 +182,8 @@
 }
 .road-choice:has(.road-choice-input:focus-visible) {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
 }
 .road-choice-text {
   display: grid;
@@ -194,13 +203,18 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 1.5px solid var(--border-strong);
   border-radius: var(--r-pill);
+  transform: scale(0.4);
+  opacity: 0;
+  transition:
+    transform var(--dur-slow) var(--ease-spring),
+    opacity var(--dur-fast) ease;
 }
 .road-choice.is-on .road-choice-mark {
-  border-color: var(--picked-fill);
   background: var(--picked-fill);
   color: var(--picked-ink);
+  transform: none;
+  opacity: 1;
 }
 
 /* as a row of chips, in the sheet */
@@ -208,6 +222,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
 }
 .road-choices-legend {
   width: 100%;
@@ -218,7 +235,15 @@
 .road-choices.is-chips .road-choice {
   min-height: 40px;
   padding: 8px 14px;
+  border: 1px solid var(--border);
   border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.road-choices.is-chips .road-choice::before {
+  content: none;
+}
+.road-choices.is-chips .road-choice:active {
+  transform: scale(var(--press-scale));
 }
 .road-choices.is-chips .road-choice-label {
   font-weight: 500;

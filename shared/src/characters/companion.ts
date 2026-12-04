@@ -1170,6 +1170,8 @@ export interface CompanionTransforms {
   legGate: CompanionGate;
   /** the sill's shadow on him, kept at the sill as he comes up, goes down or hops */
   sill: string;
+  /** the sign over his head, down with him while he keeps low so it stays by his antlers */
+  emotes: string;
   /** each foreleg's forearm from the shoulder round the knee, as path data */
   legLeft: string;
   legRight: string;
@@ -1358,6 +1360,7 @@ export function companionTransforms(frame: CompanionFrame): CompanionTransforms 
     legs: `translate(0 ${n(-up)})`,
     legGate: frame.enter * ENTER_DROP > KNEES_OVER ? 'shut' : 'open',
     sill: `translate(0 ${n(up)})`,
+    emotes: `translate(0 ${n(Math.min(frame.enter, LOW) * ENTER_DROP)})`,
     legLeft: left.outline,
     legRight: right.outline,
     cannonLeft: left.cannon,

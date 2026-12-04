@@ -45,6 +45,7 @@ const PARTS: Record<keyof CompanionTransforms, string> = {
   legs: 'legs',
   legGate: 'leg-gate',
   sill: 'sill',
+  emotes: 'emotes',
   legLeft: 'leg-left',
   legRight: 'leg-right',
   cannonLeft: 'cannon-left',

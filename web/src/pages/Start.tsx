@@ -130,7 +130,7 @@ export function Start(): React.JSX.Element {
 
   return (
     <div className="auth-wrap start-wrap">
-      <AuthCard status={companion} word={sealing ? 'bravo' : 'hello'} compact>
+      <AuthCard status={companion} word={sealing ? 'bravo' : 'hello'}>
         <div className="start-top">
           {index > 0 ? (
             <button type="button" className="icon-btn start-back" onClick={() => go(STEPS[index - 1]!)} aria-label={t('common.back')} disabled={sealing}>
