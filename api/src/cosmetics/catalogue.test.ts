@@ -3,7 +3,8 @@
  * the web app serves, every file in the shop's folders must belong to a row, the made pieces must be the ones
  * scripts/generate-cosmetic-art.mjs draws, every withdrawn item must point at one of them, every price must be a step
  * of the ladder (shared shop-prices.ts), the bundles must be matching sets that save, and every description must have
- * its words in each interface language (shared shop-descriptions.ts).
+ * its words in each interface language (shared shop-descriptions.ts). The members' own pieces, never sold, are the royal
+ * set the generator draws.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -31,6 +32,7 @@ interface Manifest {
   backgrounds: Row[];
   frames: Row[];
   tags: Omit<Row, 'assetKey'>[];
+  members: (Omit<Row, 'assetKey'> & { category: 'icon' | 'frame' | 'background' | 'tag'; assetKey: string | null })[];
   bundles: { id: string; name: string; price: number; displayOrder: number; parts: string[]; gifts: { sku: string; count: number }[] }[];
 }
 interface Piece {
@@ -44,10 +46,16 @@ interface Generator {
   ICONS: Piece[];
   FRAMES: Piece[];
   STICKERS: Piece[];
+  ROYAL_ICONS: Piece[];
+  ROYAL_FRAMES: Piece[];
+  ROYAL_BACKGROUNDS: Piece[];
   backgroundFile(piece: Piece, i: number): string;
   iconFile(piece: Piece, i: number): string;
   frameFile(piece: Piece, i: number): string;
   stickerFile(piece: Piece): string;
+  royalIconFile(piece: Piece): string;
+  royalFrameFile(piece: Piece): string;
+  royalBackgroundFile(piece: Piece): string;
 }
 type MadeRow = [string, 'background' | 'icon', string, string, string, number, boolean, number];
 interface Migration {
@@ -82,6 +90,10 @@ const rows = (): (Row & { category: 'background' | 'icon' })[] => [
 const made = (): (Row & { category: 'background' | 'icon' })[] => rows().filter((r) => r.active !== false);
 const retired = (): (Row & { category: 'background' | 'icon' })[] => rows().filter((r) => r.active === false);
 const files = (dir: string): string[] => readdirSync(join(COSMETICS, dir)).map((f) => `${dir}/${f}`);
+/** The members' pieces' files, which sit in the shop's folders without being sold. */
+const membersArt = (): string[] => manifest.members.flatMap((r) => (r.assetKey ? [r.assetKey] : []));
+/** The skus only members wear (shared PLUS_ONLY_SKUS, once it lands there). */
+const PLUS_ONLY_SKUS = ['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', 'tag-plus'];
 
 describe('the cosmetic catalogue', () => {
   let gen: Generator;
@@ -116,7 +128,7 @@ describe('the cosmetic catalogue', () => {
     const drawn = gen.FRAMES.map((p, i) => ({ sku: `frame-made-${p.key}`, file: gen.frameFile(p, i), ku: p.ku, en: p.en }));
     const selling = manifest.frames.map((r) => ({ sku: r.sku, file: `web/public/cosmetics/${r.assetKey}`, ku: r.name, en: r.description }));
     expect(selling).toEqual(drawn);
-    expect(files('frames').sort()).toEqual(manifest.frames.map((r) => r.assetKey).sort());
+    expect(files('frames').sort()).toEqual([...manifest.frames.map((r) => r.assetKey), ...membersArt().filter((f) => f.startsWith('frames/'))].sort());
     const steps = Object.values(PRICE_LADDER.frame);
     for (const r of manifest.frames) {
       // on the frames' own steps of the ladder, and bought outright: a frame shows only while it is owned
@@ -133,7 +145,7 @@ describe('the cosmetic catalogue', () => {
   });
 
   it('has a row for every background and icon on disk', () => {
-    const named = new Set(rows().map((r) => r.assetKey));
+    const named = new Set([...rows().map((r) => r.assetKey), ...membersArt()]);
     // A legend's own cover (backgrounds/story-<key>.webp) belongs to the library, so no shop row names it.
     const orphans = [...files('backgrounds'), ...files('icons')].filter((f) => !named.has(f) && !f.startsWith('backgrounds/story-'));
     expect(orphans).toEqual([]);
@@ -293,6 +305,28 @@ describe('the cosmetic catalogue', () => {
   it('describes every item it ships in every interface language', () => {
     const items = [...manifest.backgrounds, ...manifest.icons, ...manifest.frames, ...manifest.tags];
     expect(items.filter((r) => r.description && !hasShopDescription(r.description)).map((r) => `${r.sku}: ${r.description}`)).toEqual([]);
+  });
+
+  it('dresses members in the royal set the generator draws', () => {
+    const drawn = [
+      ...gen.ROYAL_ICONS.map((p) => ({ sku: `icon-plus-${p.key}`, file: gen.royalIconFile(p), ku: p.ku, en: p.en })),
+      ...gen.ROYAL_FRAMES.map((p) => ({ sku: `frame-plus-${p.key}`, file: gen.royalFrameFile(p), ku: p.ku, en: p.en })),
+      ...gen.ROYAL_BACKGROUNDS.map((p) => ({ sku: `bg-plus-${p.key}`, file: gen.royalBackgroundFile(p), ku: p.ku, en: p.en })),
+    ];
+    const art = manifest.members.filter((r) => r.category !== 'tag');
+    expect(art.map((r) => ({ sku: r.sku, file: `web/public/cosmetics/${r.assetKey}`, ku: r.name, en: r.description }))).toEqual(drawn);
+    for (const r of art) expect(existsSync(join(COSMETICS, r.assetKey!)), r.sku).toBe(true);
+    // the member's tag is words only
+    expect(manifest.members.filter((r) => r.category === 'tag').map((r) => [r.sku, r.assetKey])).toEqual([['tag-plus', null]]);
+    for (const r of manifest.members) {
+      expect([r.premiumOnly, r.price], r.sku).toEqual([true, 0]);
+      expect(r.sku.startsWith(`${r.category === 'background' ? 'bg' : r.category}-plus`), r.sku).toBe(true);
+    }
+    expect(manifest.members.map((r) => r.displayOrder)).toEqual(manifest.members.map((_, i) => i));
+    expect(manifest.members.map((r) => r.sku)).toEqual(PLUS_ONLY_SKUS);
+    // and none of it is for sale
+    const selling = new Set([...rows(), ...manifest.frames, ...manifest.tags].map((r) => r.sku));
+    expect(manifest.members.filter((r) => selling.has(r.sku)).map((r) => r.sku)).toEqual([]);
   });
 
   it('ships only the stickers the generator draws', () => {

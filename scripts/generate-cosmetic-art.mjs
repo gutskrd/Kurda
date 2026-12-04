@@ -61,6 +61,11 @@
  * numerals, glowing signs, black scrollwork; an inlaid band, gilt leaves, a
  * sight's cross, a photograph; thorns, smoke, an eclipse —
  * each with its middle left for the face.
+ * The royal set (cosmetic-art/royal.mjs), worn by Hevalo+ members and never
+ * sold: a gold crown set with the flag's colours, a gold ring with the same
+ * crown at its head, and royal velvet brocaded in gold under a fringed swag
+ * (cosmetic-art/velvet.mjs) — an icon, a frame and a background like the
+ * others, in files named plus-*.
  * Stickers (512×512 WebP, here): the suns, a Kurdistan flag badge, the Hevalo
  * deer and a few words in a badge.
  *
@@ -117,9 +122,10 @@ import { BACKGROUNDS } from './cosmetic-art/backgrounds.mjs';
 import { renderScene } from './cosmetic-art/render.mjs';
 import { FRAMES } from './cosmetic-art/frames.mjs';
 import { ICONS } from './cosmetic-art/icons.mjs';
+import { ROYAL_BACKGROUNDS, ROYAL_FRAMES, ROYAL_ICONS } from './cosmetic-art/royal.mjs';
 import { renderStill } from './cosmetic-art/still.mjs';
 
-export { BACKGROUNDS, FRAMES, ICONS };
+export { BACKGROUNDS, FRAMES, ICONS, ROYAL_BACKGROUNDS, ROYAL_FRAMES, ROYAL_ICONS };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -365,6 +371,13 @@ export async function renderFrame(piece) {
 export const FRAME_MAX_BYTES = 120 * 1024;
 
 export const frameFile = (piece, i) => `web/public/cosmetics/frames/made-${String(i + 1).padStart(2, '0')}-${piece.key}.png`;
+
+// ─────────────────────────────────────────────────────────── the royal set
+
+/** The members' pieces are named for what they are rather than numbered, as they are not in the shop's order. */
+export const royalIconFile = (piece) => `web/public/cosmetics/icons/plus-${piece.key}.png`;
+export const royalFrameFile = (piece) => `web/public/cosmetics/frames/plus-${piece.key}.png`;
+export const royalBackgroundFile = (piece) => `web/public/cosmetics/backgrounds/plus-${piece.key}.webp`;
 
 // ─────────────────────────────────────────────────────────────── stickers
 
@@ -680,6 +693,9 @@ const DRAW = {
   frame: (i) => renderFrame(FRAMES[i]),
   sticker: (i) => renderSticker(STICKERS[i]),
   overlay: () => renderFlagOverlay(),
+  royalBackground: (i) => renderBackground(ROYAL_BACKGROUNDS[i]),
+  royalIcon: (i) => renderIcon(ROYAL_ICONS[i]),
+  royalFrame: (i) => renderFrame(ROYAL_FRAMES[i]),
 };
 
 /**
@@ -741,6 +757,9 @@ export async function renderAll(outRoot, { only = null, log = () => {} } = {}) {
     ...FRAMES.map((piece, i) => ({ kind: 'frame', i, name: `frame-${piece.key}`, file: frameFile(piece, i) })),
     ...STICKERS.map((piece, i) => ({ kind: 'sticker', i, name: piece.file, file: stickerFile(piece) })),
     { kind: 'overlay', i: 0, name: 'kurdistan', file: OVERLAY_FILE },
+    ...ROYAL_BACKGROUNDS.map((piece, i) => ({ kind: 'royalBackground', i, name: `plus-${piece.key}`, file: royalBackgroundFile(piece) })),
+    ...ROYAL_ICONS.map((piece, i) => ({ kind: 'royalIcon', i, name: `plus-${piece.key}`, file: royalIconFile(piece) })),
+    ...ROYAL_FRAMES.map((piece, i) => ({ kind: 'royalFrame', i, name: `frame-plus-${piece.key}`, file: royalFrameFile(piece) })),
   ].filter((job) => wanted(job.name));
   const files = await drawAll(jobs);
   const written = [];

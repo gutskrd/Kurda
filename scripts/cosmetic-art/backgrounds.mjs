@@ -94,7 +94,7 @@ export class Scene {
     this.steps.push({ ...opts, carpet: { top: pts, seed: this.seed(), ...paint } });
     return this;
   }
-  /** A layer the compositor paints whole (marks.mjs): `kind` is 'nebula', 'wash' or 'pile'. */
+  /** A layer the compositor paints whole: `kind` is 'nebula', 'wash' or 'pile' (marks.mjs), or 'velvet' (velvet.mjs). */
   painted(kind, opts, paint) {
     this.steps.push({ ...opts, [kind]: { seed: this.seed(), ...paint } });
     return this;
