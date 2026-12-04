@@ -44,7 +44,6 @@
     "jose": "^6.2.7",
     "node-pg-migrate": "^9.0.0",
     "nodemailer": "^10.2.1",
-    "openskill": "^5.0.1",
     "pdfkit": "^0.15.2",
     "pg": "^8.22.0",
     "pino": "^10.3.1",
