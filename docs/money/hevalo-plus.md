@@ -137,8 +137,8 @@ this account may still have it; otherwise it shows the plain prices. The price e
 full beside its monthly figure, and the crossed-out figure is what the same months cost at the monthly price.
 
 Members get: Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
-icons and backgrounds to wear; two streak freezes and a free restore a month; bigger quiz rooms (up to 50 players,
-others 8); lessons and audio downloaded for offline use; new culture-library collections first. Paying is through the
+icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; bigger quiz
+rooms (up to 50 players, others 8); lessons and audio downloaded for offline use. Paying is through the
 phone stores (renewal terms, restore and manage links on the paywall). The server checks every store receipt and every
 renewal or refund notice with the store itself (`api/src/iap`); the apps never decide who is a member. A store
 subscription makes its buyer a member until its end; a family plan also covers the family its buyer owns, and starts
@@ -153,6 +153,13 @@ What keeps it paid for:
 - One account is signed in on at most ten devices: an eleventh ends the one used longest ago, and a sign-in from a new
   device is emailed to the account's owner.
 - A family owner brings in at most 10 new adults and teens in any twelve months, so one plan cannot be passed round.
+
+The royal set is four pieces only members wear: a crown icon (Tac), a crown ring round the photo (Xeleka Tacê), a
+royal velvet background (Qedîfeya Şahane) and a gold Hevalo+ word tag (`PLUS_ONLY_SKUS`, @kurda/shared plus.ts). They
+lead each tab of the member's looks and go on only when the member taps one. They are never sold, given or put in a
+bundle, and owning one by any other route counts for nothing: the server lets a member wear them and shows them on a
+profile only while the membership lasts. A member whose membership ends stops showing them at once; what they chose is
+kept, so it is back on when they return.
 
 ## Buying
 
@@ -200,5 +207,4 @@ online, as today.
 ## Culture library
 
 Folk tales read aloud for children, recipes and the history of the dengbêj tradition, written fresh or used with
-permission, in every app language with native review of the Kurdish. Members get new collections first; what is free
-today stays free.
+permission, in every app language with native review of the Kurdish. Every collection is free for everyone.
