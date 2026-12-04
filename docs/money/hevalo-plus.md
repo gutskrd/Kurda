@@ -123,12 +123,18 @@ more needs a second admin's approval.
 
 ## Hevalo+
 
-| Plan | Price | Store id |
-|---|---|---|
-| Monthly | €3.99 (first month €0.99) | `app.hevalo.plus.monthly` |
-| Yearly | €29.99 | `app.hevalo.plus.yearly` |
-| Family monthly, up to 6 people | €6.99 | `app.hevalo.family.monthly` |
-| Family yearly, up to 6 people | €59.99 | `app.hevalo.family.yearly` |
+| Plan | Price | A month | Store id |
+|---|---|---|---|
+| 1 month | €12.49 | €12.49 | `app.hevalo.plus.monthly` |
+| 12 months, shown as popular and chosen first | €77.99 (€149.88 at the monthly price) | €6.50 | `app.hevalo.plus.yearly` |
+| 6 months | €46.99 | €7.83 | `app.hevalo.plus.halfyear` |
+| Family monthly, up to 6 people | €19.99 | | `app.hevalo.family.monthly` |
+| Family yearly, up to 6 people | €119.99 | | `app.hevalo.family.yearly` |
+
+The three plans for one person sit in one store subscription group and each starts with a 7-day free trial, the
+store's introductory offer, which the store gives an account once. The app says "free week" only when the store says
+this account may still have it; otherwise it shows the plain prices. The price each plan bills is always written in
+full beside its monthly figure, and the crossed-out figure is what the same months cost at the monthly price.
 
 Members get: Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
 icons and backgrounds to wear; two streak freezes and a free restore a month; bigger quiz rooms (up to 50 players,
