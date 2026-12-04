@@ -12,7 +12,7 @@ import { IconStamp } from '../../games/IconStamp';
 import { currentMaintenance } from '../../maintenance/maintenance';
 import { useDirection } from '../../reports/direction';
 import { useRoadDraft } from '../../road/useRoadDraft';
-import type { IconName } from '../../theme/Icon';
+import type { IconName } from '../../theme/icon-paths';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
 
@@ -21,12 +21,12 @@ const STARTING_GOAL: GoalOption = 20;
 
 /**
  * What a guest can do straight away, a stamp and a word each: a glance says it, with nothing to read through. They are
- * the stamps the games are printed on, each turned a little as if stuck on by hand.
+ * old stamps from a collection, each turned a little as if stuck on by hand and cancelled on its own corner.
  */
-const CAN_DO: ReadonlyArray<{ icon: IconName; hue: HueName; tilt: number; key: TranslationKey }> = [
-  { icon: 'book', hue: 'green', tilt: -3, key: 'learn.view.lessons' },
-  { icon: 'play', hue: 'orange', tilt: 2, key: 'learn.view.games' },
-  { icon: 'translate', hue: 'violet', tilt: -2, key: 'nav.dictionary' },
+const CAN_DO: ReadonlyArray<{ icon: IconName; hue: HueName; tilt: number; postmark: 'left' | 'right'; key: TranslationKey }> = [
+  { icon: 'book', hue: 'green', tilt: -3, postmark: 'right', key: 'learn.view.lessons' },
+  { icon: 'play', hue: 'orange', tilt: 2, postmark: 'left', key: 'learn.view.games' },
+  { icon: 'translate', hue: 'violet', tilt: -2, postmark: 'right', key: 'nav.dictionary' },
 ];
 
 /**
@@ -70,9 +70,18 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
     says: t('guide.guest.hello.says'),
     render: () => (
       <View style={[styles.canDo, { flexDirection: dir.row }]} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)} testID="guest-can-do">
-        {CAN_DO.map(({ icon, hue, tilt, key }, i) => (
+        {CAN_DO.map(({ icon, hue, tilt, postmark, key }, i) => (
           // They land one after another, as if pressed onto the page.
-          <IconStamp key={key} icon={icon} hue={hue} label={t(key)} width={stampWidth} tilt={dir.rtl ? -tilt : tilt} after={STAMP_LANDS + i * STAMP_STEP} />
+          <IconStamp
+            key={key}
+            icon={icon}
+            hue={hue}
+            label={t(key)}
+            width={stampWidth}
+            tilt={dir.rtl ? -tilt : tilt}
+            postmark={postmark}
+            after={STAMP_LANDS + i * STAMP_STEP}
+          />
         ))}
       </View>
     ),

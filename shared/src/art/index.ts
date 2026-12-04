@@ -159,6 +159,7 @@ export {
   type StampOptions,
   type StampShape,
 } from './stamp.js';
+export { fadedInk, oldStampLook, oldStampSvg, type OldStampLook, type OldStampOptions } from './old-stamp.js';
 export { SHARE_CARD, SHARE_CARD_KINDS, isShareCardKind, shareCardSvg, type ShareCardKind, type ShareCardOptions } from './share-card.js';
 export {
   CERTIFICATE_INK,
