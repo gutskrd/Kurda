@@ -113,6 +113,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   const [profile, setProfile] = useState<Profile | null>(null);
   // Who they know, read with the profile so the figures and the line under them arrive together.
   const [circle, setCircle] = useState<{ friends: FriendOf[]; total: number }>({ friends: [], total: 0 });
+  const [circleOpen, setCircleOpen] = useState(false);
   // Gone or hidden from you, or an account that is suspended or banned, which is said as that.
   const [notFound, setNotFound] = useState<false | 'profile' | 'account'>(false);
   const [reporting, setReporting] = useState(false);
@@ -279,6 +280,8 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
       </GradientBackground>
     );
   }
+  const openCircle = circle.friends.length > 0 ? () => setCircleOpen(true) : undefined;
+
   return (
     <GradientBackground>
       <View style={styles.screen}>
@@ -313,7 +316,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       }
                       framed={!!frameTierOf(profile.frameSku) || !!(profile.frameSku && profile.frameUrl)}
                       // The figures as on their own profile and the website, in the reader's own digits.
-                      stats={profile.private ? undefined : <ProfileFacts facts={facts(profile, circle.total)} head />}
+                      stats={profile.private ? undefined : <ProfileFacts facts={facts(profile, circle.total, openCircle)} head />}
                       name={shownName}
                       level={profile.private ? null : level}
                       tag={profile.private ? null : profile.tag}
@@ -390,7 +393,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                           <Text style={[styles.dim, dir.text, { color: colors.textSecondary }]}>{t('profile.private')}</Text>
                         </View>
                       ) : null}
-                      {profile.private ? null : <ProfileFriends friends={circle.friends} total={circle.total} />}
+                      {profile.private ? null : <ProfileFriends friends={circle.friends} total={circle.total} open={circleOpen} onOpenChange={setCircleOpen} />}
                     </ProfileHead>
 
                     {profile.private ? null : (
@@ -478,11 +481,11 @@ function Header({ onExit, right }: { onExit: () => void; right?: React.ReactNode
 }
 /**
  * Their streak, XP and friends, as every profile shows them, 0 included; their league and badges are in the row by the
- * handle.
+ * handle. The friends figure opens who they know where there is anybody to show.
  */
-function useFacts(): (profile: Profile, friends: number) => ProfileFact[] {
+function useFacts(): (profile: Profile, friends: number, onFriends?: () => void) => ProfileFact[] {
   const { t, locale } = useI18n();
-  return (profile, friends) => {
+  return (profile, friends, onFriends) => {
     const streak = profile.streak ?? 0;
     // Shortened (128450 → 128K) so the figures fit beside the face; a screen reader hears the whole number.
     const short = (n: number): string => formatCompact(n, locale);
@@ -498,7 +501,8 @@ function useFacts(): (profile: Profile, friends: number) => ProfileFact[] {
         spoken: t(streak === 1 ? 'profile.stat.streakDay' : 'profile.stat.streakDays', { count: formatNumber(streak, locale) }),
       },
       { key: 'xp', label: t('profile.stat.xp'), value: short(xp), whole: whole(xp) },
-      { key: 'friends', label: t('nav.friends'), value: short(friends), whole: whole(friends) },
+      // Opens who they know, as the line under the bio does.
+      { key: 'friends', label: t('nav.friends'), value: short(friends), whole: whole(friends), onPress: onFriends },
     ];
   };
 }

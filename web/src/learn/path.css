@@ -193,11 +193,30 @@
   gap: var(--space-2);
   min-height: 116px;
   margin-bottom: 6px;
-  padding: var(--space-4) 0 var(--space-4) var(--space-5);
+  padding-block: var(--space-4);
   border-radius: var(--r-lg);
   color: var(--u-ink);
   box-shadow: 0 6px 0 var(--u-lip);
-  transition: box-shadow var(--dur-slow) var(--ease-out);
+  transition:
+    box-shadow var(--dur-slow) var(--ease-out),
+    translate var(--dur-fast) var(--ease-out);
+}
+/* Held under the bar, the strip between them and the cut-outs of its top corners keep the page's own colour, so nothing scrolling under shows there. */
+.lp-pin[data-stuck]::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset-inline: 0;
+  bottom: calc(100% - var(--r-lg));
+  height: calc(var(--space-2) + var(--r-lg) + 4px);
+  background: var(--app-bg);
+  pointer-events: none;
+}
+/* Its name is a button to the lesson to do now: pressed, the banner sinks onto its lip as a key does. */
+.lp-pin:has(> .lp-pin-body:active) {
+  translate: 0 3px;
+  box-shadow: 0 3px 0 var(--u-lip);
+  transition-duration: var(--dur-fast);
 }
 /* The colour itself, a layer of its own so the next unit's can slide in over it. */
 .lp-pin-colour {
@@ -231,7 +250,25 @@
   align-items: flex-start;
   margin-block: calc(-1 * var(--space-4));
   padding-block: var(--space-4);
+  padding-inline: var(--space-5) 0;
   overflow: hidden;
+  border: 0;
+  border-start-start-radius: var(--r-lg);
+  border-end-start-radius: var(--r-lg);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Under a pointer its colour lightens a touch; its own vignette is the picture of where it goes. */
+.lp-pin:has(> .lp-pin-body:hover) .lp-pin-colour {
+  filter: brightness(1.04);
+}
+.lp-pin-body:focus-visible {
+  outline: 3px solid var(--u-ink);
+  outline-offset: -3px;
 }
 .lp-pin-words {
   flex: 1;

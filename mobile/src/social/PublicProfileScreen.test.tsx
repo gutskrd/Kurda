@@ -83,6 +83,10 @@ describe('who somebody is', () => {
     renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
     expect(await screen.findByText('7')).toBeTruthy();
     expect(screen.getByText('Friends · 7')).toBeTruthy();
+    // The figure opens who they know, as the line under the bio does.
+    expect(screen.queryByRole('button', { name: 'lorin' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '7 Friends' }));
+    expect(await screen.findByRole('button', { name: 'lorin' })).toBeTruthy();
   });
 
   it('leads with the name they chose, with the handle under it, their country and their own words', async () => {

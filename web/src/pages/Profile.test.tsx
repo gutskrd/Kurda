@@ -143,9 +143,9 @@ describe('Profile view (full, read-only)', () => {
     const strip = card.querySelector<HTMLElement>('.ph-stats .mkp-facts')!;
     // Three figures beside the face; badges are in the row beside your handle, which opens your collection.
     expect(within(strip).getAllByRole('listitem').map((li) => li.querySelector('.mkp-fact-label')?.textContent)).toEqual(['Streak', 'XP', 'Friends']);
-    // A number with a page of its own is the way into it; the others are only numbers.
+    // A number with a page of its own is the way into it: friends to your friends, XP to where it stands all time.
     expect(within(strip).getByRole('link', { name: /Friends/ })).toHaveAttribute('href', '/app/friends');
-    expect(within(strip).queryByRole('link', { name: /XP/ })).toBeNull();
+    expect(within(strip).getByRole('link', { name: /XP/ })).toHaveAttribute('href', '/app/rankings?span=all');
     const row = await screen.findByRole('button', { name: 'Your collection, Badges: 1' });
     expect(row).toHaveAttribute('aria-haspopup', 'dialog');
     expect(row.closest('.ph-handle')).not.toBeNull();

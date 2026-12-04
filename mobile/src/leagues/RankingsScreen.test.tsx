@@ -115,6 +115,13 @@ describe('rankings by XP', () => {
     expect(await screen.findByTestId('league-card')).toBeTruthy();
   });
 
+  it('opens someone’s profile from their row', async () => {
+    testAuth.client = fakeClient({ 'GET /me/league': ok(week()), [page('weekly_xp', 0)]: ok(XP), [page('all_time_xp', 0)]: ok(ALL_TIME) });
+    renderWithProviders(<RankingsScreen onExit={() => undefined} span="all" />);
+    fireEvent.click(await screen.findByRole('button', { name: '#2, baran, 12,500 XP' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'p2' });
+  });
+
   it('opens where a link says, as the league’s old address opens on XP this week', async () => {
     const client = fakeClient({ 'GET /me/league': ok(week()), [page('zer', 0)]: ok(ZER) });
     testAuth.client = client;

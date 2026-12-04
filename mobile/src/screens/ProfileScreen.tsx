@@ -312,8 +312,8 @@ function AccountProfile() {
   const whole = (n: number | null | undefined): string | undefined => (n == null || short(n) === number(n) ? undefined : (number(n) ?? undefined));
   const streakDays = streak?.current ?? 0;
   const xp = me?.level?.xp ?? me?.xp ?? 0;
-  // The three figures the website shows; badges are in the row beside the handle. The streak opens its sheet and friends
-  // their page.
+  // The three figures the website shows; badges are in the row beside the handle. The streak opens its sheet, XP the
+  // all-time rankings and friends their page.
   const facts: ProfileFact[] = [
     {
       key: 'streak',
@@ -323,7 +323,7 @@ function AccountProfile() {
       spoken: t(streakDays === 1 ? 'profile.stat.streakDay' : 'profile.stat.streakDays', { count: formatNumber(streakDays, locale) }),
       onPress: streak ? () => setStreakOpen(true) : undefined,
     },
-    { key: 'xp', label: t('profile.stat.xp'), value: settled ? short(xp) : null, whole: whole(xp) },
+    { key: 'xp', label: t('profile.stat.xp'), value: settled ? short(xp) : null, whole: whole(xp), onPress: () => navigation.navigate('Rankings', { board: 'xp', span: 'all' }) },
     { key: 'friends', label: t('nav.friends'), value: settled ? (short(friends) ?? '—') : null, whole: whole(friends), onPress: () => navigation.navigate('Friends') },
   ];
   const stats = streak ? learningStats(streak) : null;

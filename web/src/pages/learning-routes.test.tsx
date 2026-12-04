@@ -646,6 +646,26 @@ describe('a course map', () => {
     expect(screen.getByRole('button', { name: /^Topic d, You are here/ })).toBeInTheDocument();
   });
 
+  it('takes a press on the chapter banner to the lesson to do now, with its card open, from any section', async () => {
+    serve({ 'GET /courses/c1/map': sections(), 'GET /practice/due': { due: 0, available: 0 } });
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    try {
+      routes('/app/learn/course/c1');
+      // Away in the finished section first, whose chapter the banner then names.
+      await userEvent.click(await screen.findByTestId('lp-section-1'));
+      const banner = within(screen.getByTestId('lp-pin')).getByRole('button', { name: 'Section 1 · Chapter 1, Hello, Back to your lesson' });
+      await userEvent.click(banner);
+
+      const here = await screen.findByRole('button', { name: /^Topic d, You are here/ });
+      expect(here).toHaveAttribute('aria-expanded', 'true');
+      expect(here).toHaveFocus();
+      expect(within(screen.getByRole('group', { name: 'Topic d' })).getByRole('link', { name: /Continue/ })).toBeInTheDocument();
+      expect(scroll).toHaveBeenCalled();
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
   it('offers a test into a later chapter on its first stop and on its section’s card, saying what the test is', async () => {
     serve({ 'GET /courses/c1/map': sections(), 'GET /practice/due': { due: 0, available: 0 } });
     routes('/app/learn/course/c1');

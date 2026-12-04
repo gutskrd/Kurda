@@ -43,6 +43,8 @@ interface ProfileCardProps {
   wide?: boolean;
   /** Only for the front page's pictures, which are below the fold. */
   lazy?: boolean;
+  /** Opens the whole profile from the face and the name, as the popup's own button does. */
+  onOpen?: () => void;
   children?: ReactNode;
 }
 
@@ -64,6 +66,7 @@ export function ProfileCard({
   aside,
   wide = false,
   lazy = false,
+  onOpen,
   children,
 }: ProfileCardProps): React.JSX.Element {
   const t = useT();
@@ -76,7 +79,8 @@ export function ProfileCard({
       {corner && <div className="pc-corner">{corner}</div>}
       <div className="pc-body">
         <div className="pc-id">
-          <span className="pc-face">
+          {/* The face is a second, larger place to press; the name is the one a keyboard or screen reader uses. */}
+          <span className={`pc-face${onOpen ? ' is-link' : ''}`} onClick={onOpen}>
             {face ? (
               <img
                 className="pc-face-img pcard-photo-img"
@@ -100,9 +104,15 @@ export function ProfileCard({
           <div className="pc-names">
             <div className="pc-name-row">
               <span className="name-mark">
-                <Name className="pc-name" dir="auto">
-                  {name}
-                </Name>
+                {onOpen ? (
+                  <button type="button" className="pc-name pc-name-link" dir="auto" onClick={onOpen}>
+                    {name}
+                  </button>
+                ) : (
+                  <Name className="pc-name" dir="auto">
+                    {name}
+                  </Name>
+                )}
                 {premium && <PremiumSeal />}
               </span>
               {tag && <TagPill tag={tag} />}

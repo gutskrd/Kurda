@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
-import { Pop, PressableScale } from '../theme/MotionParts';
+import { Pop, PressableScale, heldDim } from '../theme/MotionParts';
+import { Pressable } from '../theme/Pressable';
 import { useCountUp } from '../theme/animate';
 import {
   DEFAULT_ITEM_FILTER,
+  ZER_PACKS,
   applyItemFilter,
   categoriesIn,
   countByCategory,
@@ -74,7 +76,7 @@ import { useNarrowPage } from '../theme/pageWidth';
 import { ZerPacks } from '../checkout/ZerPacks';
 import { PlusRow } from '../checkout/PlusRow';
 import { NotEnoughZer } from '../checkout/NotEnoughZer';
-import { useCheckout } from '../checkout/CheckoutProvider';
+import { useCanBuy, useCheckout } from '../checkout/CheckoutProvider';
 
 /** Best-effort unique idempotency key for a purchase attempt. */
 function attemptKey(sku: string): string {
@@ -141,6 +143,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   // The Zêr packs in a sheet of their own, from "Get Zêr" here or elsewhere; a pack that lands sets the purse.
   const [packsOpen, setPacksOpen] = useState(getZer);
   const { state: checkout } = useCheckout();
+  const canBuyZer = useCanBuy('zer') && ZER_PACKS.some((pack) => checkout.products[pack.productId]);
   useEffect(() => {
     if (checkout.balance !== null) setBalances({ zer: checkout.balance });
   }, [checkout.balance]);
@@ -331,7 +334,17 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
           right={
             // The purse names its currency; on the narrowest phones the coin alone names it, leaving the title room.
             <View style={styles.balances}>
-              <View style={styles.balanceChip} accessible accessibilityLabel={`${formatNumber(balances.zer, locale)} Zêr`}>
+              {/* Where Zêr can be bought here, the purse opens the packs, as a wallet's balance does. */}
+              <Pressable
+                onPress={canBuyZer ? () => setPacksOpen(true) : undefined}
+                disabled={!canBuyZer}
+                accessible
+                accessibilityRole={canBuyZer ? 'button' : undefined}
+                accessibilityLabel={`${formatNumber(balances.zer, locale)} Zêr`}
+                accessibilityHint={canBuyZer ? t('gift.getZer') : undefined}
+                testID="shop-purse"
+                style={({ pressed }) => [styles.balanceChip, pressed && heldDim]}
+              >
                 <Icon name="coin" size={18} color={colors.gold} />
                 {loading ? (
                   <SkeletonText size={typography.sizes.text} width={40} />
@@ -339,7 +352,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
                   <Counted value={balances.zer} style={[styles.balance, { color: colors.textPrimary }]} />
                 )}
                 {narrow ? null : <Text style={[styles.balanceUnit, { color: colors.textSecondary }]}>Zêr</Text>}
-              </View>
+              </Pressable>
             </View>
           }
         />

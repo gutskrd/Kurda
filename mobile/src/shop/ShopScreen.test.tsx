@@ -15,11 +15,14 @@ import { Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
-import { DEFAULT_PAPER, TREE_KINDS, TREE_SPECIES, treeView, type LettersHome, type TreeRecord, type TreeView } from '@kurda/shared';
+import { DEFAULT_PAPER, TREE_KINDS, ZER_PACKS, TREE_SPECIES, treeView, type LettersHome, type TreeRecord, type TreeView } from '@kurda/shared';
 import type { MyTree } from '../tree/api';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { ShopItem } from './format';
 import { ShopScreen } from './ShopScreen';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED, type CheckoutState } from '../checkout/checkout';
+import type { StoreProduct } from '../checkout/store';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 
@@ -588,5 +591,51 @@ describe('a member’s box in the Shop', () => {
     await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
     expect(screen.queryByTestId('members-box')).toBeNull();
     expect(screen.queryByText(/Hevalo\+/)).toBeNull();
+  });
+});
+
+describe('the purse in the Shop', () => {
+  const packs: Record<string, StoreProduct> = Object.fromEntries(
+    ZER_PACKS.map((pack) => [pack.productId, { id: pack.productId, price: '1,09 $', amount: null, currency: 'USD', kind: 'pack', intro: null, offerToken: null } satisfies StoreProduct]),
+  );
+  const checkout = (state: Partial<CheckoutState>): CheckoutApi => ({
+    state: { ...CLOSED, availability: 'open', products: packs, ...state },
+    buy: vi.fn(),
+    restore: vi.fn(),
+    manage: vi.fn(),
+    redeemCode: vi.fn(),
+    retry: vi.fn(),
+    wake: vi.fn(),
+    dismiss: vi.fn(),
+    refreshMembership: vi.fn(),
+    giftsTold: vi.fn(),
+  });
+  function shopWith(api: CheckoutApi): void {
+    testAuth.client = fakeClient({
+      'GET /shop': ok({ items: CATALOGUE }),
+      'GET /me/wallet': ok({ balances: { zer: 550 } }),
+      'GET /me/inventory': ok({ items: [], refreshedItems: [] }),
+      'GET /me/gifts': ok({ gifts: [], unseen: 0 }),
+    });
+    renderWithProviders(
+      <CheckoutContextProvider value={api}>
+        <ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+  }
+
+  it('opens the Zêr packs where they can be bought here', async () => {
+    shopWith(checkout({}));
+    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    expect(screen.queryByTestId('zer-packs-sheet')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '550 Zêr' }));
+    expect(await screen.findByTestId('zer-packs-sheet')).toBeTruthy();
+  });
+
+  it('is only a balance where no pack is offered', async () => {
+    shopWith(checkout({ availability: 'off' }));
+    await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
+    expect(screen.queryByRole('button', { name: '550 Zêr' })).toBeNull();
+    expect(screen.getByTestId('shop-purse')).toBeTruthy();
   });
 });
