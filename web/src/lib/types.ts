@@ -1,5 +1,5 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
-import type { AccountHold, FeedImage, LessonLang, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
+import type { AccountHold, FeedImage, LessonLang, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
 
 import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupStanding, PostGifts } from '@kurda/shared';
 
@@ -62,6 +62,8 @@ export interface SessionUser {
   knownAdult?: boolean;
   /** When Hevalo+ ends for this account, by its own subscription, its family's plan or the team's gift (/me only). */
   premiumUntil?: string | null;
+  /** The road this learner built and named on /start, null until they do (/me only; absent right after signing in). */
+  road?: RoadView | null;
 }
 
 export interface AuthPayload {

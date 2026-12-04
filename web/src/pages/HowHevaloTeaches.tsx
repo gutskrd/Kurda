@@ -133,7 +133,7 @@ export function HowHevaloTeaches(): React.JSX.Element {
       sections={sections}
     >
       <div className="lp-actions doc-foot">
-        <LinkButton to="/register" size="lg">
+        <LinkButton to="/start" size="lg">
           {t('landing.hero.start')}
         </LinkButton>
         <LinkButton to="/faq" variant="secondary" size="lg">

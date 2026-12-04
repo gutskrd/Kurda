@@ -28,6 +28,12 @@ const GREETING: Record<HomeGreeting, MessageKey> = {
   afternoon: 'home.today.afternoon',
   evening: 'home.today.evening',
 };
+/** The same, by the name the learner put on their road. */
+const GREETING_NAMED: Record<HomeGreeting, MessageKey> = {
+  morning: 'home.today.morningName',
+  afternoon: 'home.today.afternoonName',
+  evening: 'home.today.eveningName',
+};
 
 /** Where Continue goes: the lesson Learn would open next (pages/NextLesson.tsx). */
 const NEXT_LESSON = '/app/learn/next';
@@ -55,6 +61,7 @@ function learnedToday(view: TodayView): boolean {
 
 function Today(): React.JSX.Element {
   const t = useT();
+  const { user } = useAuth();
   const today = useToday();
   const board = useQuestBoard();
   // Which sheet is open, and for the chest screen, whether it was opened from the quests sheet to go back to.
@@ -83,7 +90,7 @@ function Today(): React.JSX.Element {
       <section className="today" aria-labelledby={heading}>
         <TodayScene hour={hour} />
         <h2 className="today-hello" id={heading}>
-          {t(GREETING[homeGreetingAt(hour)])}
+          {user?.road ? t(GREETING_NAMED[homeGreetingAt(hour)], { name: user.road.name }) : t(GREETING[homeGreetingAt(hour)])}
         </h2>
         <div className="today-stats" ref={stats}>
           <StreakStat today={today} onOpen={() => setOpen('streak')} />

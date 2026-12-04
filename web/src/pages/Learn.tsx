@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { fireLevel, type DailyGoalStatus } from '@kurda/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { fireLevel, isGoalOption, type DailyGoalStatus } from '@kurda/shared';
 import { useApiGet } from '../lib/useApi';
 import { ErrorState, EmptyState } from '../components/states';
 import { CourseMapSkeleton } from '../components/skeletons';
@@ -19,13 +19,15 @@ import { DailySheet } from '../daily/DailySheet';
 import { useToday } from '../daily/today';
 import { GoalRing, GoalSheet } from '../learn/GoalSheet';
 import { publishedDictionary } from '../layouts/navLinks';
+import { RoadCard, RoadInvite } from '../road/RoadCard';
+import { RoadSheet } from '../road/RoadSheet';
 
 /**
  * Today at the head of the road: the streak (opening the daily view) and today's goal as a ring with its XP (opening
  * `GoalSheet` to change it). Nothing counts down or warns. It holds its shape until the answers arrive, and a failed
  * part is left out, since the road is the page.
  */
-function TodayStrip(): React.JSX.Element {
+function TodayStrip({ changed, onChanged }: { changed: DailyGoalStatus | null; onChanged: (g: DailyGoalStatus) => void }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const goal = useApiGet<DailyGoalStatus>('/me/daily-goal');
@@ -35,8 +37,7 @@ function TodayStrip(): React.JSX.Element {
   const [goalOpen, setGoalOpen] = useState(false);
   // A streak restored in the daily view becomes the strip's streak from then on.
   const [restored, setRestored] = useState<StreakSummary | null>(null);
-  // Likewise a goal changed in its sheet, as the server answered the change.
-  const [changed, setChanged] = useState<DailyGoalStatus | null>(null);
+  // A goal changed in its sheet or on the road card (`changed`) is the strip's from then on.
   const g = changed ?? goal.data;
   const summary = restored ?? me.data?.user?.streak;
   const streak = summary?.current;
@@ -87,7 +88,7 @@ function TodayStrip(): React.JSX.Element {
         </>
       )}
       <DailySheet open={streakOpen} onClose={() => setStreakOpen(false)} today={today} onStreak={setRestored} />
-      {goalShown && <GoalSheet status={goalShown} open={goalOpen} onClose={() => setGoalOpen(false)} onSaved={setChanged} />}
+      {goalShown && <GoalSheet status={goalShown} open={goalOpen} onClose={() => setGoalOpen(false)} onSaved={onChanged} />}
     </section>
   );
 }
@@ -130,8 +131,8 @@ function GuestCourses(): React.JSX.Element {
       </h2>
       <p className="learn-guest-body">{t('learn.guest.body')}</p>
       <div className="gate-actions">
-        <Link to="/register" className="btn btn-primary" state={{ from: '/app/learn' }}>
-          {t('auth.login.createAccount')}
+        <Link to="/start" className="btn btn-primary">
+          {t('road.invite.go')}
         </Link>
         <Link to="/login" className="btn btn-secondary" state={{ from: '/app/learn' }}>
           {t('nav.login')}
@@ -149,8 +150,38 @@ function pickCourse(entries: CourseEntry[], asked: string | null): CourseEntry |
   return (withNext.find((e) => e.progress!.done > 0) ?? withNext[0])?.entry ?? entries[0] ?? null;
 }
 
+/**
+ * The road the learner built on /start, with their name and goal on it, heading the page from the first visit; until
+ * they build one, an invitation to. A road just sealed arrives pressing its seal, once.
+ */
+function LearnRoad({ goal, onSaved }: { goal: DailyGoalStatus | null; onSaved: (g: DailyGoalStatus) => void }): React.JSX.Element | null {
+  const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [sealed] = useState(() => (location.state as { sealed?: unknown } | null)?.sealed === true);
+  const [editing, setEditing] = useState(false);
+  // The press plays on arrival only, not again on a reload or on coming back.
+  useEffect(() => {
+    if (sealed) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [sealed, navigate, location.pathname, location.search]);
+  const road = user?.road;
+  // Not known yet (just signed in, /me on its way): nothing, rather than an invitation that then turns into a card.
+  if (road === undefined) return null;
+  if (!road) return <div className="learn-road"><RoadInvite /></div>;
+  const kept = goal && isGoalOption(goal.goal) ? goal.goal : null;
+  return (
+    <div className="learn-road">
+      <RoadCard road={road} goal={kept} sealed={sealed} onEdit={kept !== null ? () => setEditing(true) : undefined} />
+      {kept !== null && <RoadSheet road={road} goal={kept} open={editing} onClose={() => setEditing(false)} onSaved={onSaved} />}
+    </div>
+  );
+}
+
 function Lessons(): React.JSX.Element {
   const t = useT();
+  const goal = useApiGet<DailyGoalStatus>('/me/daily-goal');
+  // A goal changed in the strip's sheet or the road's, as the server answered the change, shown in both.
+  const [changed, setChanged] = useState<DailyGoalStatus | null>(null);
   const [params] = useSearchParams();
   const { entries, error, reload } = useCourses();
   // What review has waiting places its stop on the road.
@@ -163,9 +194,10 @@ function Lessons(): React.JSX.Element {
   return (
     <>
       <div className="learn-top">
-        <TodayStrip />
+        <TodayStrip changed={changed} onChanged={setChanged} />
         <LearnTools />
       </div>
+      <LearnRoad goal={changed ?? goal.data ?? null} onSaved={setChanged} />
       {entries && entries.length > 1 && (
         <nav className="lp-courses learn-courses-switch" aria-label={t('coursemap.courses')}>
           {entries.map(({ course }) => (

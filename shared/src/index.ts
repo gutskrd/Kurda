@@ -282,6 +282,7 @@ export {
   lessonsForGoal,
   offersJump,
   parseRoadPlan,
+  roadInitial,
   roadName,
   roadTitle,
   roadTitleShown,

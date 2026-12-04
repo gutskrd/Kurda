@@ -1,0 +1,285 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  GOAL_OPTIONS,
+  ROAD_FOR,
+  ROAD_LEVELS,
+  ROAD_NAME_MAX,
+  ROAD_TITLE_MAX,
+  defaultRoadTitle,
+  isGoalOption,
+  offersJump,
+  parseRoadPlan,
+  roadName,
+  type CompanionStatus,
+  type DailyGoalStatus,
+  type GoalOption,
+  type RoadFor,
+  type RoadLevel,
+} from '@kurda/shared';
+import { useAuth } from '../auth/AuthProvider';
+import { AuthCard } from '../auth/AuthCard';
+import { Button } from '../components/Button';
+import { ChevronIcon } from '../components/icons';
+import { useLocale, useT } from '../i18n/I18nProvider';
+import { useVisitor } from '../landing/visitor';
+import { useApiGet } from '../lib/useApi';
+import { keepRoadDraft } from '../road/draft';
+import { RoadCard } from '../road/RoadCard';
+import { RoadChoices } from '../road/RoadChoices';
+import { FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS } from '../road/words';
+import '../road/road.css';
+
+type Step = 'for' | 'level' | 'goal' | 'name';
+const STEPS: readonly Step[] = ['for', 'level', 'goal', 'name'];
+
+/** How long the seal takes to press before the page moves on. */
+const SEAL_MS = 1100;
+
+/** The first word of a display name, as a starting point for the name on the road; the learner can change it. */
+function firstName(displayName: string | null | undefined): string {
+  const first = (displayName ?? '').trim().split(/\s+/)[0] ?? '';
+  return roadName(first) ? first : '';
+}
+
+/**
+ * Build your own road (/start), before Hevalo shows anything else: who it is for, how much Kurdish they know, how many
+ * lessons a day, and the name it carries, each chosen on its own screen with the card taking shape on the last. Seal it
+ * and it is theirs: saved to the account at once, or kept in this browser until the account exists
+ * (road/RoadDraftApplier.tsx), and it heads Learn from the first visit.
+ */
+export function Start(): React.JSX.Element {
+  const t = useT();
+  const locale = useLocale();
+  const navigate = useNavigate();
+  const { status, user, client, refreshUser } = useAuth();
+  const visitor = useVisitor();
+  const signedIn = status === 'signedIn';
+  const goalNow = useApiGet<DailyGoalStatus>(signedIn && user?.road ? '/me/daily-goal' : null);
+  const road = user?.road ?? null;
+
+  const [step, setStep] = useState<Step>('for');
+  const [back, setBack] = useState(false);
+  const [whom, setWhom] = useState<RoadFor | null>(road?.for ?? visitor.learningFor);
+  const [level, setLevel] = useState<RoadLevel | null>(road?.level ?? null);
+  const [goal, setGoal] = useState<GoalOption | null>(null);
+  const [name, setName] = useState(road?.name ?? firstName(user?.displayName));
+  const [title, setTitle] = useState(road?.title ?? '');
+  const [naming, setNaming] = useState(Boolean(road?.title));
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sealing, setSealing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const leave = useRef<number | null>(null);
+  useEffect(() => () => window.clearTimeout(leave.current ?? undefined), []);
+
+  // An account still loading when the page opened fills in once it arrives, without undoing what was already chosen.
+  const filledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user || filledFor.current === user.id) return;
+    filledFor.current = user.id;
+    const had = user.road ?? null;
+    setWhom((w) => w ?? had?.for ?? null);
+    setLevel((l) => l ?? had?.level ?? null);
+    setName((n) => n || (had?.name ?? firstName(user.displayName)));
+    setTitle((v) => v || (had?.title ?? ''));
+    if (had?.title) setNaming(true);
+  }, [user]);
+
+  // Someone changing the road they have starts from its goal.
+  const kept = goalNow.data?.goal;
+  useEffect(() => {
+    if (kept !== undefined && isGoalOption(kept)) setGoal((g) => g ?? kept);
+  }, [kept]);
+
+  const index = STEPS.indexOf(step);
+  const go = (to: Step): void => {
+    setBack(STEPS.indexOf(to) < index);
+    setStep(to);
+    setProblem(null);
+  };
+  const shownName = name.trim();
+  const plan = parseRoadPlan({ name, title: title.trim() || null, for: whom, level, goal });
+
+  async function seal(e: React.FormEvent): Promise<void> {
+    e.preventDefault();
+    if (!plan) {
+      setProblem(roadName(name) ? t('start.title.invalid') : t('start.name.invalid'));
+      return;
+    }
+    if (signedIn) {
+      setBusy(true);
+      const res = await client.put('/me/road', plan);
+      setBusy(false);
+      if (!res.ok) {
+        setProblem(t('road.saveFailed'));
+        return;
+      }
+      void refreshUser();
+    } else {
+      keepRoadDraft(plan);
+    }
+    setSealing(true);
+    leave.current = window.setTimeout(() => {
+      if (signedIn) navigate('/app/learn', { state: { sealed: true } });
+      else navigate('/register', { state: { from: '/app/learn' } });
+    }, SEAL_MS);
+  }
+
+  const companion: CompanionStatus = sealing ? 'success' : busy ? 'busy' : problem ? 'error' : 'idle';
+  const heading = `start-${step}-title`;
+
+  return (
+    <div className="auth-wrap start-wrap">
+      <AuthCard status={companion} word={sealing ? 'bravo' : 'hello'} compact>
+        <div className="start-top">
+          {index > 0 ? (
+            <button type="button" className="icon-btn start-back" onClick={() => go(STEPS[index - 1]!)} aria-label={t('common.back')} disabled={sealing}>
+              <ChevronIcon size={20} className="back-chevron" />
+            </button>
+          ) : (
+            <span className="start-back" aria-hidden="true" />
+          )}
+          <ol className="start-steps" aria-label={t('start.step', { step: index + 1, count: STEPS.length })}>
+            {STEPS.map((s, i) => (
+              <li key={s} className={`start-step${i <= index ? ' is-done' : ''}`} aria-current={i === index ? 'step' : undefined} />
+            ))}
+          </ol>
+          <span className="start-back" aria-hidden="true" />
+        </div>
+
+        <div key={step} className={`start-body${back ? ' is-back' : ''}`}>
+          {step === 'for' && (
+            <>
+              <div className="auth-head">
+                <h1 id={heading}>{t('landing.who.title')}</h1>
+              </div>
+              <RoadChoices
+                legend={t('landing.who.title')}
+                value={whom}
+                options={ROAD_FOR.map((k) => ({ value: k, label: t(FOR_CHOICES[k].label) }))}
+                onChange={setWhom}
+              />
+              {/* The front page's own reply, said once a choice is made; its place is kept so nothing jumps. */}
+              <p className="start-reply" aria-live="polite">
+                {whom ? t(FOR_CHOICES[whom].reply) : ' '}
+              </p>
+              <Button block disabled={!whom} onClick={() => go('level')}>
+                {t('start.next')}
+              </Button>
+              {!signedIn && (
+                <p className="start-account">
+                  <Link to="/login" state={{ from: '/app/learn' }}>
+                    {t('start.haveAccount')}
+                  </Link>
+                </p>
+              )}
+            </>
+          )}
+
+          {step === 'level' && (
+            <>
+              <div className="auth-head">
+                <h1 id={heading}>{t('start.level.title')}</h1>
+              </div>
+              <RoadChoices
+                legend={t('start.level.title')}
+                value={level}
+                options={ROAD_LEVELS.map((k) => ({ value: k, label: t(LEVEL_WORDS[k].label), note: t(LEVEL_WORDS[k].note) }))}
+                onChange={setLevel}
+              />
+              <p className="start-reply" aria-live="polite">
+                {level && offersJump(level) ? t('start.level.jump') : ' '}
+              </p>
+              <Button block disabled={!level} onClick={() => go('goal')}>
+                {t('start.next')}
+              </Button>
+            </>
+          )}
+
+          {step === 'goal' && (
+            <>
+              <div className="auth-head">
+                <h1 id={heading}>{t('start.goal.title')}</h1>
+                <p>{t('start.goal.body')}</p>
+              </div>
+              <RoadChoices
+                legend={t('start.goal.title')}
+                value={goal}
+                options={GOAL_OPTIONS.map((g) => ({ value: g, label: t(GOAL_WORDS[g].label), note: t(GOAL_WORDS[g].note) }))}
+                onChange={setGoal}
+              />
+              <Button block disabled={!goal} onClick={() => go('name')}>
+                {t('start.next')}
+              </Button>
+            </>
+          )}
+
+          {step === 'name' && whom && (
+            <form onSubmit={seal} noValidate>
+              <div className="auth-head">
+                <h1 id={heading}>{t('start.name.title')}</h1>
+                <p>{t('start.name.body')}</p>
+              </div>
+              <RoadCard road={{ name: shownName, title: title.trim() || null, for: whom }} goal={goal} sealed={sealing} />
+              <div className="field">
+                <label className="field-label" htmlFor="start-name">
+                  {t('start.name.label')}
+                </label>
+                <input
+                  id="start-name"
+                  className="input"
+                  value={name}
+                  maxLength={ROAD_NAME_MAX}
+                  autoComplete="given-name"
+                  autoFocus
+                  disabled={sealing}
+                  aria-invalid={problem ? true : undefined}
+                  aria-describedby="start-name-hint"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setProblem(null);
+                  }}
+                />
+                <span className="field-hint" id="start-name-hint">
+                  {t('road.private')}
+                </span>
+              </div>
+              {naming ? (
+                <div className="field">
+                  <label className="field-label" htmlFor="start-title">
+                    {t('start.title.label')}
+                  </label>
+                  <input
+                    id="start-title"
+                    className="input"
+                    value={title}
+                    maxLength={ROAD_TITLE_MAX}
+                    placeholder={shownName ? defaultRoadTitle(shownName, locale) : undefined}
+                    autoComplete="off"
+                    disabled={sealing}
+                    onChange={(e) => {
+                      setTitle(e.target.value);
+                      setProblem(null);
+                    }}
+                  />
+                </div>
+              ) : (
+                <button type="button" className="link-btn start-rename" onClick={() => setNaming(true)} disabled={sealing}>
+                  {t('start.title.change')}
+                </button>
+              )}
+              {problem && (
+                <p className="field-problem" role="alert">
+                  {problem}
+                </p>
+              )}
+              <Button type="submit" block disabled={busy || sealing || !shownName}>
+                {sealing ? t('start.sealed') : t('start.seal')}
+              </Button>
+            </form>
+          )}
+        </div>
+      </AuthCard>
+    </div>
+  );
+}

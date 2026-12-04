@@ -390,7 +390,7 @@ describe('TopNav', () => {
     await userEvent.click(menuButton());
     const extras = within(document.querySelector<HTMLElement>('.nav-mobile-actions')!);
     expect(extras.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
-    expect(extras.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/register');
+    expect(extras.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/start');
   });
 
   /** In Arabic and Soranî the bar runs with the page; each word still reads its own way. */
@@ -495,7 +495,7 @@ describe('TopNav on a phone', () => {
     onPhone();
     const { container } = showPhone('/app');
     const bar = within(container.querySelector<HTMLElement>('header.nav')!);
-    expect(bar.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/register');
+    expect(bar.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/start');
     expect(bar.getByRole('link', { name: 'Hevalo home' })).toHaveAttribute('href', '/');
     expect(bar.getByRole('button', { name: 'Search' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Notifications/ })).toBeNull();

@@ -219,7 +219,7 @@ export function AppSoonCard({ platform: tapped, opener, onClose }: { platform: A
           </p>
         </div>
         <div className="soon-actions">
-          <Link to="/register" className="btn btn-primary btn-lg btn-block soon-start" onClick={() => closeRef.current()}>
+          <Link to="/start" className="btn btn-primary btn-lg btn-block soon-start" onClick={() => closeRef.current()}>
             {t('landing.soon.start')}
           </Link>
           <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={() => close()}>

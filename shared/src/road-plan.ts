@@ -146,3 +146,19 @@ export function defaultRoadTitle(name: string, locale: string): string {
 export function roadTitleShown(road: Pick<RoadView, 'name' | 'title'>, locale: string): string {
   return road.title ?? defaultRoadTitle(road.name, locale);
 }
+
+/**
+ * The letter pressed into the learner's seal: the first character of their name as a reader sees it (a letter with
+ * its marks), in capitals where the script has them.
+ */
+export function roadInitial(name: string, locale: string): string {
+  const text = name.trim();
+  if (!text) return '';
+  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  const first = Segmenter ? ([...new Segmenter(locale, { granularity: 'grapheme' }).segment(text)][0]?.segment ?? '') : ([...text][0] ?? '');
+  try {
+    return first.toLocaleUpperCase(locale);
+  } catch {
+    return first.toUpperCase();
+  }
+}

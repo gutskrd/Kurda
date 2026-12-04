@@ -206,7 +206,7 @@ export function TopNav({
                     </span>
                     <span className="nav-link-label" dir="auto">{t('nav.login')}</span>
                   </NavLink>
-                  <NavLink to="/register" className="nav-link nav-cta" onClick={close}>{t('nav.register')}</NavLink>
+                  <NavLink to="/start" className="nav-link nav-cta" onClick={close}>{t('nav.register')}</NavLink>
                 </>
               )}
             </li>
@@ -230,7 +230,7 @@ export function TopNav({
               <LinkButton to="/login" variant="ghost" size="sm" className="nav-desktop-only">
                 {t('nav.login')}
               </LinkButton>
-              <LinkButton to="/register" variant="secondary" size="sm" className={joinOnPhone ? 'nav-register' : 'nav-desktop-only'}>
+              <LinkButton to="/start" variant="secondary" size="sm" className={joinOnPhone ? 'nav-register' : 'nav-desktop-only'}>
                 {t('nav.register')}
               </LinkButton>
             </>
@@ -278,7 +278,7 @@ function PhoneBar({ links }: { links: NavItem[] }): React.JSX.Element {
           </div>
         )}
         {!signedIn && (
-          <LinkButton to="/register" variant="secondary" size="sm" className="nav-register">
+          <LinkButton to="/start" variant="secondary" size="sm" className="nav-register">
             {t('nav.register')}
           </LinkButton>
         )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRoadTitle, lessonsForGoal, offersJump, parseRoadPlan, roadName, roadTitle, roadTitleShown } from './road-plan.js';
+import { defaultRoadTitle, lessonsForGoal, offersJump, parseRoadPlan, roadInitial, roadName, roadTitle, roadTitleShown } from './road-plan.js';
 
 const PLAN = { name: 'Rojda', title: null, for: 'family', level: 'new', goal: 20 };
 
@@ -71,5 +71,16 @@ describe('the learner’s own road', () => {
   it('shows the title the learner wrote, else the road named after them', () => {
     expect(roadTitleShown({ name: 'Rojda', title: null }, 'en')).toBe('Rojda’s road');
     expect(roadTitleShown({ name: 'Rojda', title: 'Road to Amed' }, 'ku')).toBe('Road to Amed');
+  });
+});
+
+describe('roadInitial', () => {
+  it('takes the first letter with its marks, in capitals by the language’s own rules', () => {
+    expect(roadInitial('  rojda', 'ku')).toBe('R');
+    expect(roadInitial('êzdîn', 'ku')).toBe('Ê');
+    expect(roadInitial('êzdîn', 'ku')).toBe('Ê');
+    expect(roadInitial('ilhan', 'tr')).toBe('İ');
+    expect(roadInitial('ئاسۆ', 'ckb')).toBe('ئ');
+    expect(roadInitial('   ', 'en')).toBe('');
   });
 });
