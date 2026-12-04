@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DEFAULT_LOCALE, localeDir, type AppLocale } from '@kurda/shared';
-import { en, type Catalogue, type MessageKey } from './en';
+import type { Catalogue, MessageKey } from './en';
 import { LOCALE_STORAGE_KEY, loadCatalogue, readyCatalogue, resolveLocale } from './catalogues';
 
 /** A message lookup, as `useT` returns; modules without React take one as a parameter. */
@@ -33,12 +33,12 @@ export function useT(): I18n['t'] {
 }
 
 /**
- * A lookup over one catalogue, falling back to English and then to the key itself, so a missing one is obvious.
- * Exported for code outside React, such as tests reading real catalogue text.
+ * A lookup over one catalogue, falling back to English where it has been fetched and then to the key itself, so a
+ * missing one is obvious. Exported for code outside React, such as tests reading real catalogue text.
  */
 export function translator(catalogue: Catalogue): I18n['t'] {
   return (key, vars) => {
-    const template = catalogue[key] ?? en[key] ?? key;
+    const template = catalogue[key] ?? readyCatalogue('en')?.[key] ?? key;
     if (!vars) return template;
     return template.replace(/\{(\w+)\}/g, (whole, name: string) =>
       name in vars ? String(vars[name]) : whole,
@@ -46,8 +46,8 @@ export function translator(catalogue: Catalogue): I18n['t'] {
   };
 }
 
-/** What `useT` answers with outside a provider. */
-export const englishOnly = translator(en);
+/** What `useT` answers with outside a provider: English, or the reader's own language while English is not here. */
+export const englishOnly: I18n['t'] = (key, vars) => translator(readyCatalogue('en') ?? readyCatalogue(resolveLocale()) ?? {})(key, vars);
 
 /**
  * The current language, for `Intl` and `toLocale*` formatting such as month names and clocks. Like `useT`, it works
@@ -62,12 +62,12 @@ export const APP_NAME = 'Hevalo';
 
 /**
  * The interface language: this device's last choice, else the browser's language, else English, with the account's
- * choice applied by `AccountLocale`. Catalogues are fetched (catalogues.ts) and English is bundled, so a language
- * still loading reads in English.
+ * choice applied by `AccountLocale`. Catalogues are fetched (catalogues.ts), and a language chosen in Settings shows
+ * once it has arrived.
  */
 export function I18nProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [locale, setLocaleState] = useState<AppLocale>(resolveLocale);
-  const [catalogue, setCatalogue] = useState<Catalogue>(() => readyCatalogue(resolveLocale()) ?? en);
+  const [catalogue, setCatalogue] = useState<Catalogue>(() => readyCatalogue(resolveLocale()) ?? readyCatalogue('en') ?? {});
 
   /**
    * Keeps the catalogue in step with the choice: synchronous when already loaded, as on first render after `main.tsx`

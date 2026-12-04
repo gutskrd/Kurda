@@ -1,0 +1,42 @@
+/*
+ * Starts fetching the reader's catalogue, and the front page's or the wall's code, alongside the app's own code rather
+ * than after it has run. The build names the files in the data block before this script (vite.config.ts); the language
+ * is chosen as src/i18n/catalogues.ts chooses it. A wrong guess costs one unused download, never a wrong page.
+ */
+(function () {
+  try {
+    var block = document.getElementById('early-files');
+    if (!block) return;
+    var files = JSON.parse(block.textContent);
+    var known = function (code) {
+      return typeof code === 'string' && Object.prototype.hasOwnProperty.call(files.catalogues, code) ? code : null;
+    };
+    var stored = null;
+    try {
+      stored = localStorage.getItem('hevalo_locale') || localStorage.getItem('mykurda_locale');
+    } catch (e) {
+      // Site data is blocked, so there is no stored choice.
+    }
+    // A shared win's link names its sender's language.
+    var sent = /^\/win\//.test(location.pathname) ? new URLSearchParams(location.search).get('l') : null;
+    var browser = (navigator.language || '').toLowerCase().split('-')[0];
+    var locale = known(stored) || known(sent) || known(browser) || 'en';
+    var page = files.pages[location.pathname.replace(/\/$/, '') || '/'] || [];
+    [files.catalogues[locale]].concat(page).forEach(function (href) {
+      if (!href) return;
+      var link = document.createElement('link');
+      // The same request the app makes for it later, so the browser hands over this copy.
+      if (/\.css$/.test(href)) {
+        link.rel = 'preload';
+        link.as = 'style';
+      } else {
+        link.rel = 'modulepreload';
+      }
+      link.crossOrigin = '';
+      link.href = href;
+      document.head.appendChild(link);
+    });
+  } catch (e) {
+    // Nothing is fetched ahead; the app fetches what it needs as it starts.
+  }
+})();

@@ -3,7 +3,11 @@
  * session is still being checked, and the page behind a link as a finger or pointer comes to it. The imports are the
  * routes' own (App.tsx), so each names the same chunk; a page missing here only loads when it is opened, as before.
  */
+import { Civak, Landing } from '../pages/firstPages';
+
 const PAGES: ReadonlyArray<readonly [RegExp, () => Promise<unknown>]> = [
+  [/^\/$/, Landing.load],
+  [/^\/app\/?$/, Civak.load],
   [/^\/app\/learn\/?$/, () => import('../pages/Learn')],
   [/^\/app\/learn\/course\/[^/]+\/?$/, () => import('../pages/CourseMap')],
   [/^\/app\/learn\/stories\/?$/, () => import('../stories/StoriesLibrary')],

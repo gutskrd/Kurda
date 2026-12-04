@@ -30,10 +30,65 @@ function iconWeights(): Plugin {
   };
 }
 
+/**
+ * Names the built files public/early.js fetches ahead: each language's catalogue, and the code and sheets of the front
+ * page and the wall beyond what the shell already loads. They go into the shell as a data block, which is never run.
+ */
+function earlyFiles(): Plugin {
+  const PAGES: Record<string, string> = { '/': '/src/pages/Landing.tsx', '/app': '/src/pages/Civak.tsx' };
+  return {
+    name: 'early-files',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        if (!bundle) return [];
+        const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
+        const named = (end: string) => chunks.find((c) => c.facadeModuleId?.endsWith(end));
+        const entry = chunks.find((c) => c.isEntry);
+        // What the shell already asks for: the entry and the chunks it imports.
+        const shell = new Set([entry?.fileName, ...(entry?.imports ?? [])]);
+        const filesOf = (chunk: (typeof chunks)[number]): string[] => {
+          const seen = new Set<string>();
+          const files: string[] = [];
+          const visit = (name: string): void => {
+            const c = bundle[name];
+            if (seen.has(name) || shell.has(name) || !c || c.type !== 'chunk') return;
+            seen.add(name);
+            files.push('/' + name, ...[...(c.viteMetadata?.importedCss ?? [])].map((css) => '/' + css));
+            c.imports.forEach(visit);
+          };
+          visit(chunk.fileName);
+          return files;
+        };
+        // Each catalogue is its own chunk, named after its module (src/i18n/catalogues.ts).
+        const catalogues = Object.fromEntries(
+          chunks.flatMap((c) => {
+            const locale = /\/src\/i18n\/([a-z]+)\.ts$/.exec(c.facadeModuleId ?? '')?.[1];
+            return locale && !c.isEntry ? [[locale, '/' + c.fileName]] : [];
+          }),
+        );
+        const pages = Object.fromEntries(
+          Object.entries(PAGES).flatMap(([path, source]) => {
+            const c = named(source);
+            return c ? [[path, filesOf(c)]] : [];
+          }),
+        );
+        // `<` is escaped so no file name could ever close the block early.
+        const data = JSON.stringify({ catalogues, pages }).replace(/</g, '\\u003c');
+        return [
+          { tag: 'script', attrs: { type: 'application/json', id: 'early-files' }, children: data, injectTo: 'head' },
+          { tag: 'script', attrs: { src: '/early.js' }, injectTo: 'head' },
+        ];
+      },
+    },
+  };
+}
+
 // The app talks to the API cross-origin via VITE_API_URL (src/lib/config.ts); point it at http://localhost:3000 for a
 // local API. There is no build-time secret.
 export default defineConfig(({ command }) => ({
-  plugins: [react(), iconWeights()],
+  plugins: [react(), iconWeights(), earlyFiles()],
   // Pressed looks only for real presses, hover looks only where something can hover (src/lib/pressStyles.ts).
   css: { postcss: { plugins: [pressStyles()] } },
   server: { port: 5174 },

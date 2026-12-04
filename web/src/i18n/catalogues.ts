@@ -1,12 +1,14 @@
 import { DEFAULT_LOCALE, isAppLocale, localeFromTag, parseWinLink, winLinkLocale, type AppLocale } from '@kurda/shared';
-import { en, type Catalogue } from './en';
+import type { Catalogue } from './en';
 import { readRenamed } from '../lib/renamedKey';
 
 /**
- * The locale catalogues, each loaded on demand since together they are large; `main.tsx` awaits `preloadCatalogue`
- * so the chosen one is there for the first paint. English stays bundled as the fallback for every key.
+ * The locale catalogues, English among them, each loaded on demand since even one is large; `main.tsx` awaits
+ * `preloadCatalogue` so the chosen one is there for the first paint, and public/early.js has usually begun fetching it
+ * before the app's own code arrives. English is the fallback for a catalogue that fails to load.
  */
-const LOADERS: Record<Exclude<AppLocale, 'en'>, () => Promise<Record<string, unknown>>> = {
+const LOADERS: Record<AppLocale, () => Promise<Record<string, unknown>>> = {
+  en: () => import('./en'),
   ku: () => import('./ku'),
   ckb: () => import('./ckb'),
   nl: () => import('./nl'),
@@ -17,7 +19,7 @@ const LOADERS: Record<Exclude<AppLocale, 'en'>, () => Promise<Record<string, unk
   ar: () => import('./ar'),
 };
 
-const cache = new Map<AppLocale, Catalogue>([['en', en]]);
+const cache = new Map<AppLocale, Catalogue>();
 
 /** In-flight loads, so two components asking at once make one request. */
 const pending = new Map<AppLocale, Promise<Catalogue>>();
@@ -27,7 +29,10 @@ export function readyCatalogue(locale: AppLocale): Catalogue | undefined {
   return cache.get(locale);
 }
 
-/** Fetches a catalogue, or returns the cached one; a failed load falls back to English rather than throwing. */
+/**
+ * Fetches a catalogue, or returns the cached one. A failed load falls back to English rather than throwing, and English
+ * that fails to load to no catalogue at all, which shows each message's key.
+ */
 export async function loadCatalogue(locale: AppLocale): Promise<Catalogue> {
   const have = cache.get(locale);
   if (have) return have;
@@ -35,14 +40,14 @@ export async function loadCatalogue(locale: AppLocale): Promise<Catalogue> {
   const inFlight = pending.get(locale);
   if (inFlight) return inFlight;
 
-  const load = LOADERS[locale as Exclude<AppLocale, 'en'>]()
+  const load = LOADERS[locale]()
     .then((mod) => {
       const catalogue = mod[locale] as Catalogue | undefined;
       if (!catalogue) throw new Error(`catalogue ${locale} has no export named ${locale}`);
       cache.set(locale, catalogue);
       return catalogue;
     })
-    .catch(() => en)
+    .catch(() => (locale === 'en' ? {} : loadCatalogue('en')))
     .finally(() => pending.delete(locale));
 
   pending.set(locale, load);
