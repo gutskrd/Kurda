@@ -6,11 +6,35 @@
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * A successful, state-changing admin request that must be audited: anything under /admin, plus any route whose guard
- * asks for a staff role (`staffRoute`), such as the shop's catalogue writes at /shop/items.
+ * A successful, state-changing admin request that must be audited: anything under /admin, any route whose guard asks
+ * for a staff role (`staffRoute`), such as the shop's catalogue writes at /shop/items, and any request marked as staff
+ * acting on someone else's content through a member route (`onOthersContent`, see `markStaffAction`).
  */
-export function isAuditableAdminMutation(method: string, url: string, statusCode: number, staffRoute = false): boolean {
-  return MUTATING.has(method.toUpperCase()) && (url.startsWith('/admin/') || staffRoute) && statusCode < 400;
+export function isAuditableAdminMutation(method: string, url: string, statusCode: number, staffRoute = false, onOthersContent = false): boolean {
+  return MUTATING.has(method.toUpperCase()) && (url.startsWith('/admin/') || staffRoute || onOthersContent) && statusCode < 400;
+}
+
+/** What a staff member acted on through a member route, such as someone else's library post or picture. */
+export interface StaffContentTarget {
+  targetType: 'library_post' | 'image_post' | 'library_comment' | 'image_comment';
+  targetId: string;
+}
+
+/** Requests that used a staff power on someone else's content, keyed by the request so nothing outlives it. */
+const staffActions = new WeakMap<object, StaffContentTarget>();
+
+/**
+ * Marks a request as staff acting on someone else's content. Member routes let staff edit or take down anyone's posts,
+ * pictures and comments, and those routes are neither under /admin nor staff routes, so the mark is what brings them
+ * into the trail. admin-gate.ts `staffActsOn` is the only way they grant that power, and it marks every grant.
+ */
+export function markStaffAction(req: object, target: StaffContentTarget): void {
+  staffActions.set(req, target);
+}
+
+/** The content this request acted on as staff, or null for a member acting on their own. */
+export function staffActionOf(req: object): StaffContentTarget | null {
+  return staffActions.get(req) ?? null;
 }
 
 /**

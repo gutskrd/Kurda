@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ROUTE_NOT_FOUND_MESSAGE } from '@kurda/shared';
 import { routeIsPrivileged } from '../plugins/auth.js';
+import { markStaffAction, type StaffContentTarget } from './audit-action.js';
 import type { AdminAccess } from './owner-access.js';
 import { isPrivileged } from './roles.js';
 import type { AdminTotpService } from './totp-service.js';
@@ -57,12 +58,29 @@ const clearance = new WeakMap<FastifyInstance, { totp: AdminTotpService; access:
  * (owner-access.ts) and this session has entered its code. Without both, the account is an ordinary member. With no
  * gate (no database) nothing is cleared.
  */
-export async function staffCleared(app: FastifyInstance, req: FastifyRequest): Promise<boolean> {
+async function staffCleared(app: FastifyInstance, req: FastifyRequest): Promise<boolean> {
   const gate = clearance.get(app);
   if (!gate || !req.user || !isPrivileged(req.user.roles)) return false;
   if (!(await gate.access.allows(req.user.id))) return false;
   const state = await gate.totp.state(req.user.id, req.user.familyId);
   return state.enrolled && state.verified;
+}
+
+/**
+ * Whether this request acts as staff on `target`, someone else's content (`ownerId`; null when there is no such
+ * content): the account is not its owner and is cleared (`staffCleared`). Every yes marks the request, so the audit
+ * log records it once it succeeds (audit-action.ts `markStaffAction`). The member routes grant staff powers only
+ * through here, so none goes unrecorded; an account acting on its own content needs no staff power and is not marked.
+ */
+export async function staffActsOn(
+  app: FastifyInstance,
+  req: FastifyRequest,
+  target: StaffContentTarget & { ownerId: string | null },
+): Promise<boolean> {
+  if (!req.user || target.ownerId === null || target.ownerId === req.user.id) return false;
+  if (!(await staffCleared(app, req))) return false;
+  markStaffAction(req, { targetType: target.targetType, targetId: target.targetId });
+  return true;
 }
 
 async function refuse(reply: FastifyReply, req: FastifyRequest, code: string, message: string): Promise<void> {

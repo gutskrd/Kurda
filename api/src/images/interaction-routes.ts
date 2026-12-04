@@ -10,7 +10,7 @@ import type { TrustService } from '../trust/service.js';
 import { ImageReactionService, REACTIONS } from './reaction-service.js';
 import { ImageCommentService, type AuthorRole, type CreateCommentInput } from './comment-service.js';
 import { pageQuery, queryWord } from '../http/query.js';
-import { staffCleared } from '../admin/admin-gate.js';
+import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
@@ -39,8 +39,12 @@ export function registerImageInteractionRoutes(
   trust?: TrustService,
 ): void {
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
-  /** Whether this request may edit or remove somebody else's comment (see `actsAsStaff` in images/routes.ts). */
-  const actsAsStaff = async (req: FastifyRequest): Promise<boolean> => authorRole(req) !== 'user' && (await staffCleared(app, req));
+  /** Whether this request edits or removes somebody else's comment as staff (see `actsAsStaff` in images/routes.ts). */
+  const actsAsStaff = async (req: FastifyRequest, id: string): Promise<boolean> => {
+    if (authorRole(req) === 'user') return false;
+    const c = await app.db.query<{ author_id: string }>(`SELECT author_id FROM image_comments WHERE id = $1`, [id]);
+    return staffActsOn(app, req, { targetType: 'image_comment', targetId: id, ownerId: c.rows[0]?.author_id ?? null });
+  };
 
   // ---- reactions ----------------------------------------------------------
 
@@ -144,16 +148,20 @@ export function registerImageInteractionRoutes(
   app.patch(
     '/images/comments/:id',
     { schema: { params: idParam, body: editBody }, preHandler: [requireAccount, requireUnrestricted('post'), requireParental('posts')] },
-    async (req, reply) =>
-      respond(reply, await comments.edit((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req), req.body as CreateCommentInput)),
+    async (req, reply) => {
+      const { id } = req.params as { id: string };
+      return respond(reply, await comments.edit(id, req.user!.id, await actsAsStaff(req, id), req.body as CreateCommentInput));
+    },
   );
 
   /** Soft-delete (author or admin); subtree preserved as a tombstone. */
   app.delete(
     '/images/comments/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req, reply) =>
-      respond(reply, await comments.remove((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req))),
+    async (req, reply) => {
+      const { id } = req.params as { id: string };
+      return respond(reply, await comments.remove(id, req.user!.id, await actsAsStaff(req, id)));
+    },
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditActionName, auditTargetId, auditTargetType, isAuditableAdminMutation } from './audit-action.js';
+import { auditActionName, auditTargetId, auditTargetType, isAuditableAdminMutation, markStaffAction, staffActionOf } from './audit-action.js';
 
 describe('isAuditableAdminMutation', () => {
   it('audits successful admin mutations', () => {
@@ -21,6 +21,28 @@ describe('isAuditableAdminMutation', () => {
     // a player's purchase is not staff surface
     expect(isAuditableAdminMutation('POST', '/shop/purchase', 200, false)).toBe(false);
     expect(isAuditableAdminMutation('GET', '/shop/items', 200, true)).toBe(false);
+  });
+
+  it('audits staff acting on someone else’s content through a member route, and nobody acting on their own', () => {
+    expect(isAuditableAdminMutation('PATCH', '/library/posts/:id', 200, false, true)).toBe(true);
+    expect(isAuditableAdminMutation('POST', '/library/posts/:id/unpublish', 200, false, true)).toBe(true);
+    expect(isAuditableAdminMutation('DELETE', '/library/posts/:id', 200, false, true)).toBe(true);
+    expect(isAuditableAdminMutation('PATCH', '/images/:id', 200, false, true)).toBe(true);
+    // a member, or staff, on their own post
+    expect(isAuditableAdminMutation('PATCH', '/library/posts/:id', 200, false, false)).toBe(false);
+    // refused, as only what succeeded is recorded
+    expect(isAuditableAdminMutation('PATCH', '/library/posts/:id', 403, false, true)).toBe(false);
+    expect(isAuditableAdminMutation('DELETE', '/library/posts/:id', 409, false, true)).toBe(false);
+  });
+});
+
+describe('markStaffAction', () => {
+  it('marks only the request it is given', () => {
+    const marked = {};
+    const other = {};
+    markStaffAction(marked, { targetType: 'library_post', targetId: 'post-1' });
+    expect(staffActionOf(marked)).toEqual({ targetType: 'library_post', targetId: 'post-1' });
+    expect(staffActionOf(other)).toBeNull();
   });
 });
 
