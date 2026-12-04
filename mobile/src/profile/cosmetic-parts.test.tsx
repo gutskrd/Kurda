@@ -12,7 +12,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { CosmeticBackground, IconOverlay, PremiumSeal } from './cosmetic-parts';
+import { CosmeticBackground, Flag, IconOverlay, PremiumSeal } from './cosmetic-parts';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(cleanup);
@@ -58,5 +58,17 @@ describe('a member’s seal', () => {
     renderWithProviders(<PremiumSeal />);
     const seal = screen.getByRole('img', { name: 'Hevalo+ member' });
     expect(seal.textContent).toBe('');
+  });
+});
+
+describe('a country’s flag', () => {
+  it('holds its place while the art loads, then draws the flag, and is left out for a code with none', async () => {
+    const { container } = renderWithProviders(<Flag code="NL" />);
+    expect(container.innerHTML).not.toBe('');
+    expect(container.querySelector('svg')).toBeNull();
+    await waitFor(() => expect(container.querySelector('svg')?.getAttribute('data-markup')).toContain('<svg'));
+    // The art is loaded once; a later flag draws in its first frame.
+    expect(renderWithProviders(<Flag code="DE" />).container.querySelector('svg')).not.toBeNull();
+    expect(renderWithProviders(<Flag code="ZZ" />).container.innerHTML).toBe('');
   });
 });
