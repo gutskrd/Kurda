@@ -1,4 +1,4 @@
-import { Worker } from 'bullmq';
+import { DelayedError, Worker } from 'bullmq';
 import type pino from 'pino';
 import type { AppConfig } from '../config/env.js';
 import { createPool } from '../db/pool.js';
@@ -122,6 +122,18 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
   return registry;
 }
 
+/** How long a worker waits before an unknown job comes round again, or null once it is too old to still be a deploy. */
+export const UNKNOWN_JOB_RETRY_MS = 60_000;
+export const UNKNOWN_JOB_PATIENCE_MS = 30 * 60_000;
+
+/**
+ * During a deploy the new code can schedule a job the old worker has no handler for yet; it is put back for the new
+ * worker to take rather than failed. A job still unknown after half an hour is a real mistake and fails as before.
+ */
+export function unknownJobWait(createdAt: number, now: number): number | null {
+  return now - createdAt < UNKNOWN_JOB_PATIENCE_MS ? UNKNOWN_JOB_RETRY_MS : null;
+}
+
 export function createWorker(
   config: AppConfig,
   log: pino.Logger,
@@ -129,10 +141,14 @@ export function createWorker(
 ): Worker {
   const worker = new Worker(
     QUEUE_NAME,
-    async (job) => {
+    async (job, token) => {
       const def = registry.get(job.name);
       if (!def) {
-        // unknown job names are permanent failures — retrying can't help
+        const wait = unknownJobWait(job.timestamp, Date.now());
+        if (wait !== null && token) {
+          await job.moveToDelayed(Date.now() + wait, token);
+          throw new DelayedError();
+        }
         throw new Error(`no handler registered for job "${job.name}"`);
       }
       const parsed = def.schema.safeParse(job.data);
