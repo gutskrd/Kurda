@@ -148,7 +148,7 @@ describe('the bell', () => {
       ['/app'],
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 new' }));
-    expect(screen.getByText('Your post is now visible.')).toBeInTheDocument();
+    expect(await screen.findByText('Your post is now visible.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Your picture was checked and it’s fine.' }));
     expect(screen.getByTestId('where')).toHaveTextContent(`/app/library/${POST}`);
   });
@@ -165,7 +165,7 @@ describe('the bell', () => {
       ['/app'],
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 new' }));
-    expect(screen.getByText('A person checked your picture. It can’t be shared on Hevalo.')).toBeInTheDocument();
+    expect(await screen.findByText('A person checked your picture. It can’t be shared on Hevalo.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /A person checked your picture/ })).not.toBeInTheDocument();
   });
 });
