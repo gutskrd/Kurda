@@ -1344,7 +1344,8 @@ export class CasesService {
       row.subject_user_id ? this.subjectView(row.subject_user_id, row.id) : Promise.resolve(null),
       this.notesFor(row.id),
       this.auditFor(row.id),
-      this.pool.query<SanctionRow>(`SELECT * FROM sanctions WHERE case_id = $1 ORDER BY created_at`, [row.id]),
+      // One decision's sanctions share a timestamp; the id only makes their order the same on every read.
+      this.pool.query<SanctionRow>(`SELECT * FROM sanctions WHERE case_id = $1 ORDER BY created_at, id`, [row.id]),
       this.pool.query<EscalationRow>(`SELECT * FROM moderation_escalations WHERE case_id = $1 ORDER BY created_at`, [row.id]),
       copyrightCaseInfo(this.pool, row),
     ]);

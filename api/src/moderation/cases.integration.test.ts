@@ -230,7 +230,7 @@ describe.skipIf(!DATABASE_URL)('moderation cases (integration)', () => {
     const d = await detail(decidedCase);
     expect(d.case).toMatchObject({ status: 'actioned', policy: 'hate', contentRemoved: true, resolution: 'actioned' });
     expect(d.notes.map((n) => n.text)).toContain('second line is a slur');
-    expect(d.sanctions.map((s) => s.kind)).toEqual(['content_removal', 'chat_mute']);
+    expect(d.sanctions.map((s) => s.kind).sort()).toEqual(['chat_mute', 'content_removal']);
     expect(d.audit.map((a) => a.action)).toEqual(expect.arrayContaining(['content_removal', 'mute', 'case_decision']));
 
     // the request audit carries the case as its target
