@@ -51,7 +51,7 @@ describe('the rating box', () => {
     renderApp(<RatingBox source="first_game" onClose={onClose} />);
 
     await user.click(screen.getByRole('radio', { name: '2 stars' }));
-    expect(screen.getByText('Thanks for telling us — what could be better?')).toBeInTheDocument();
+    expect(screen.getByText('Thanks for telling us. What could be better?')).toBeInTheDocument();
     // The question is asked once; the box under it is only "tell us more".
     expect(screen.queryByLabelText('What could be better?')).not.toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Games' }));
@@ -59,7 +59,7 @@ describe('the rating box', () => {
     await user.type(screen.getByLabelText('Tell us more (optional)'), '  The race is too fast  ');
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(await screen.findByRole('heading', { name: 'Thank you — we read every message.' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Thank you. We read every message.' })).toHaveFocus();
     expect(posts(calls, '/me/app-feedback')).toEqual([
       {
         stars: 2,
@@ -95,7 +95,7 @@ describe('the rating box', () => {
     await user.click(screen.getByRole('button', { name: 'Done' }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledWith('answered'));
-    expect(screen.queryByText('Thank you — we read every message.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Thank you. We read every message.')).not.toBeInTheDocument();
     expect(posts(calls, '/me/app-feedback')).toEqual([
       { stars: 5, source: 'first_game', locale: 'en', platform: 'web', appVersion: 'web' },
     ]);
@@ -110,7 +110,7 @@ describe('the rating box', () => {
     await user.type(screen.getByLabelText('What do you love?'), 'The deer');
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(await screen.findByRole('heading', { name: 'Thank you — we read every message.' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Thank you. We read every message.' })).toHaveFocus();
     expect(posts(calls, '/me/app-feedback')).toEqual([
       { stars: 4, comment: 'The deer', source: 'first_game', locale: 'en', platform: 'web', appVersion: 'web' },
     ]);
@@ -156,7 +156,7 @@ describe('the rating box', () => {
 
     await user.click(screen.getByRole('radio', { name: '1 star' }));
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    await screen.findByText('Thank you — we read every message.');
+    await screen.findByText('Thank you. We read every message.');
     act(() => leave.current?.());
 
     expect(posts(calls, '/me/app-feedback')).toHaveLength(1);
@@ -188,7 +188,7 @@ describe('the rating box', () => {
     await user.type(screen.getByLabelText('What could be better?'), 'More stories please');
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
-    await screen.findByText('Thank you — we read every message.');
+    await screen.findByText('Thank you. We read every message.');
     expect(posts(calls, '/me/app-feedback')).toEqual([
       { categories: ['stories'], comment: 'More stories please', source: 'settings', locale: 'en', platform: 'web', appVersion: 'web' },
     ]);

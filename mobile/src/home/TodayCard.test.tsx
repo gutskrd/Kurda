@@ -125,7 +125,7 @@ describe('the Today card on Home', () => {
   describe('its league column', () => {
     it('marks a safe week, and shows the week’s XP on its ring out of the leagues', async () => {
       open({ week: league({ weeklyXp: 180, goalMet: true, safe: true }) });
-      expect(await screen.findByRole('button', { name: 'Kanî League · #2. Safe this week ✓' })).toBeTruthy();
+      expect(await screen.findByRole('button', { name: 'Kanî League · #2. Safe this week' })).toBeTruthy();
       expect(screen.getByTestId('league-stat-safe')).toBeTruthy();
       cleanup();
       open({ week: league({ mode: 'personal', optedOut: true, joined: false, tier: null, weeklyXp: 60 }) });

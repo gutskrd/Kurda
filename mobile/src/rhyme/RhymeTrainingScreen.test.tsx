@@ -212,6 +212,6 @@ describe('Rhyme training, once a round is over', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
     fireEvent.change(await screen.findByLabelText('Your rhyme'), { target: { value: 'malan' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText('Not accepted — try another.')).toBeTruthy();
+    expect(await screen.findByText('Not accepted. Try another.')).toBeTruthy();
   });
 });

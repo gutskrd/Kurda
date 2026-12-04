@@ -1012,7 +1012,7 @@ function PictureTile({
           style={styles.tileImage}
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`${t('composer.picture.label', n)}${status ? ` — ${status}` : ''}`}
+          accessibilityLabel={`${t('composer.picture.label', n)}${status ? `: ${status}` : ''}`}
           accessibilityActions={actions}
           onAccessibilityAction={onAction}
         >

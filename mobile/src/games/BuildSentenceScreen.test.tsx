@@ -123,7 +123,7 @@ describe('BuildSentenceScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     await waitFor(() => expect(client.calls.filter((c) => c.path.endsWith('/answers'))).toHaveLength(1));
     expect(client.calls.find((c) => c.path.endsWith('/answers'))!.body).toEqual({ index: 0, answer: { order: [0, 1] }, attempt: 1 });
-    expect(await screen.findByText('Not quite — you have one more try.')).toBeTruthy();
+    expect(await screen.findByText('Not quite. You have one more try.')).toBeTruthy();
     expect(await screen.findByText('Look again from the marked word.')).toBeTruthy();
     expect(within(line).getByRole('button', { name: 'malê, First word out of place' })).toBeTruthy();
 

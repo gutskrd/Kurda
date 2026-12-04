@@ -135,7 +135,7 @@ describe('Build a Sentence', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(sent[0]).toMatchObject({ index: 0, answer: { order: [0, 1] }, attempt: 1 });
-    expect(await screen.findByText('Not quite — you have one more try.')).toBeInTheDocument();
+    expect(await screen.findByText('Not quite. You have one more try.')).toBeInTheDocument();
     expect(screen.getByText('Look again from the marked word.')).toBeInTheDocument();
     expect(within(line).getByRole('button', { name: 'malê, First word out of place' })).toBeInTheDocument();
 

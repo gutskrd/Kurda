@@ -139,7 +139,7 @@ describe('WordleBattle', () => {
     const remove = await screen.findByRole('button', { name: 'Remove Rojda from the game' });
     await userEvent.click(remove);
     // Asked twice: it cannot be taken back.
-    await userEvent.click(screen.getByRole('button', { name: /^Remove Rojda from the game — press again/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Remove Rojda from the game. Press again/ }));
     await waitFor(() => expect(removed).toEqual({ seat: 2 }));
   });
 
@@ -207,7 +207,7 @@ describe('WordleBattle', () => {
     expect(await screen.findByText('Rojda')).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Rematch' }));
     expect(offered).toBe(true);
-    expect(await screen.findByText('Rematch asked — waiting for Rojda.')).toBeInTheDocument();
+    expect(await screen.findByText('Rematch asked. Waiting for Rojda.')).toBeInTheDocument();
   });
 
   it('says under the word everyone raced for what it means, in the reader’s language', async () => {

@@ -117,7 +117,7 @@ describe('Games hub', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Peyvok' });
     expect(within(dialog).getByRole('heading', { name: 'Peyvok' })).toBeInTheDocument();
     // What the game is, said in full, as under the game put forward.
-    expect(within(dialog).getByText('Guess the Kurdish word in six tries — on your own, or racing a friend.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Guess the Kurdish word in six tries, on your own or racing a friend.')).toBeInTheDocument();
     // Each way said with the game's name; the first the app's own button, the second the quiet one.
     const solo = within(dialog).getByRole('link', { name: 'Peyvok, Play solo' });
     const online = within(dialog).getByRole('link', { name: 'Peyvok, Play online' });
@@ -295,7 +295,7 @@ describe('Games hub', () => {
     expect(within(stampOf('Pêşbaziya Nivîsandinê')).getByText('Tipprennen')).toBeInTheDocument();
     // The one put forward is called that, and said in full, in the reader's language.
     const featured = screen.getByRole('region', { name: 'Empfohlen' });
-    const inFull = 'Tippe einen kurdischen Text so schnell und genau wie möglich – die Geschwindigkeit misst der Server.';
+    const inFull = 'Tippe einen kurdischen Text so schnell und genau, wie du kannst.';
     expect(within(featured).getByText(inFull)).toBeInTheDocument();
     // What a stamp says to a screen reader is in it too: who the game is played with, what you do in it, and where a visitor's press leads.
     const said = 'Peyvok, Allein, Mit Freunden. Errate das kurdische Wort in sechs Versuchen. Zum Spielen anmelden';
@@ -317,7 +317,7 @@ describe('Games hub', () => {
     const said = 'Peyvok, Tek başına, Arkadaşlarla. Kürtçe kelimeyi altı denemede bul.';
     await userEvent.click(within(stampOf('Peyvok')).getByRole('button', { name: said }));
     const dialog = await screen.findByRole('dialog', { name: 'Peyvok' });
-    expect(within(dialog).getByText('Kürtçe kelimeyi altı denemede bul — tek başına ya da bir arkadaşınla yarışarak.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Kürtçe kelimeyi altı denemede bul, tek başına ya da bir arkadaşınla yarışarak.')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Peyvok, Tek başına oyna' })).toHaveAttribute('href', '/app/games/peyvok');
     expect(within(dialog).getByRole('link', { name: 'Peyvok, Çevrimiçi oyna' })).toHaveAttribute('href', '/app/games/peyvok-battle');
   });

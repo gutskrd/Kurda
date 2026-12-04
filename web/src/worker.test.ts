@@ -306,7 +306,7 @@ describe('the teaching page, for a search engine', () => {
   it('is a listed page with a head of its own', () => {
     expect(page).toBeDefined();
     const written = head();
-    expect(written).toContain('<title>How Hevalo teaches — and the research behind it</title>');
+    expect(written).toContain('<title>How Hevalo teaches, and the research behind it</title>');
     expect(written).toContain(`<link rel="canonical" href="${URL_}" />`);
     expect(written).toContain('<meta property="og:type" content="article" />');
     expect(written).toContain('what it does not claim, and the studies to read');
@@ -483,7 +483,7 @@ describe('a scanner’s probe', () => {
 /** The built shell carries the front page drawn into it (scripts/prerender.ts), and only `/` may be read with it. */
 describe('the front page drawn into the shell', () => {
   const { withoutFront } = __test;
-  const named = 'Hevalo — Learn Kurdish and Kurmanji with friends';
+  const named = 'Hevalo · Learn Kurdish and Kurmanji with friends';
   const drawn =
     `<!doctype html><html><head><title>${named}</title><meta property="og:title" content="${named}" />` +
     `<meta name="twitter:title" content="${named}" /></head><body>` +

@@ -18,7 +18,7 @@ import { PLUS_LENGTH, PlusGiftArt, plusTermOf } from './plusGift';
 
 /**
  * A gift in the chat. To you, unopened: a wrapped present that hops now and then (still under Reduce Motion) and "Tap
- * to open"; opened: what it was and from whom. To the sender: what they gave and whether it was opened ("Opened ✓", or
+ * to open"; opened: what it was and from whom. To the sender: what they gave and whether it was opened ("Opened", or
  * how many recipients have in a group). To everyone else in a group: the wrapped present and whom it is for. The price
  * is never shown. A grand gift, once opened, stays on show for everyone in the chat, its picture large. The item says
  * how many came ("3 × Gul", "1 × Çay"), with "×3" on the picture of several. Hevalo+ given as a gift shows its gold

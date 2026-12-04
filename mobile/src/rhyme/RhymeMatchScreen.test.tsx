@@ -259,7 +259,7 @@ describe('RhymeMatchScreen', () => {
       renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
       fireEvent.change(await screen.findByLabelText('Your rhyme'), { target: { value: 'malan' } });
       fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-      expect(await screen.findByText('Not accepted — try another.')).toBeTruthy();
+      expect(await screen.findByText('Not accepted. Try another.')).toBeTruthy();
       cleanup();
 
       testAuth.client = fakeClient({ 'GET /rhyme/matches/m1': ok(lobby({ status: 'active', code: null, dialect: 'sorani', prompt: 'باران', remainingMs: 45_000 })) });

@@ -108,7 +108,7 @@ function previewOf(post: Record<string, unknown>, kind: PostRoute['kind']): Prev
 
   const description = rawBody.trim()
     ? trim(rawBody, MAX_DESCRIPTION)
-    : 'Read it on Hevalo — stories, poems and pictures in Kurdish.';
+    : 'Read it on Hevalo: stories, poems and pictures in Kurdish.';
 
   const image = typeof post.imageUrl === 'string' && /^https:\/\//.test(post.imageUrl) ? post.imageUrl : null;
 
@@ -276,7 +276,7 @@ function staticHead(page: StaticPage, url: string): Array<string | ''> {
     `<meta property="og:image" content="${attr(new URL('/og.png', url).toString())}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="Hevalo — Learn Kurdish. Play together." />`,
+    `<meta property="og:image:alt" content="Hevalo: learn Kurdish, play together." />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${attr(page.title)}" />`,
     `<meta name="twitter:description" content="${attr(page.description)}" />`,
@@ -368,7 +368,7 @@ const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   /* The front page's title says more than the name, since it is what someone searching for Kurdish lessons sees (`usePageMeta` matches it). */
   {
     path: '/',
-    title: 'Hevalo — Learn Kurdish and Kurmanji with friends',
+    title: 'Hevalo · Learn Kurdish and Kurmanji with friends',
     description:
       'Learn Kurdish with your friends: Kurmanji word games, head-to-head challenges, a free Kurdish dictionary and a community. Free, in your browser.',
   },
@@ -387,11 +387,11 @@ const STATIC_PAGES: ReadonlyArray<StaticPage> = [
   {
     path: '/app/rankings',
     title: 'Rankings · Hevalo',
-    description: 'Who is furthest along on Hevalo this week — by XP, by streak and by game.',
+    description: 'Who is furthest along on Hevalo this week, by XP, by streak and by game.',
   },
   {
     path: '/about',
-    title: 'About Hevalo — Kurdish, learned together',
+    title: 'About Hevalo',
     description:
       'Why Hevalo exists, what it does today and what comes next: a place to learn Kurdish, Kurmanji first, through games, friends and a community.',
   },
@@ -399,12 +399,12 @@ const STATIC_PAGES: ReadonlyArray<StaticPage> = [
     path: '/faq',
     title: 'Questions about Hevalo · FAQ',
     description:
-      'Is Hevalo free? Which Kurdish does it teach? How do you play with friends, and where are the lessons? Straight answers about learning Kurdish on Hevalo.',
+      'Answers about learning Kurdish on Hevalo: what is free, which Kurdish it teaches, how to play with friends and where to find the lessons.',
   },
   /* The page readers check Hevalo against, with its studies as the Article's citations (`teachingArticle`). */
   {
     path: '/how-hevalo-teaches',
-    title: 'How Hevalo teaches — and the research behind it',
+    title: 'How Hevalo teaches, and the research behind it',
     description:
       'What research on memory and language learning has found, what Hevalo does about each finding, what it does not claim, and the studies to read.',
     structuredData: teachingArticle,
@@ -449,7 +449,7 @@ const STATIC_PAGES: ReadonlyArray<StaticPage> = [
     path: '/copyright',
     title: 'Copyright · Hevalo',
     description:
-      'Tell Hevalo about a post that copies your work — no account needed — and what to do if your own post was taken down.',
+      'Tell Hevalo about a post that copies your work (no account needed), and what to do if your own post was taken down.',
   },
 ];
 

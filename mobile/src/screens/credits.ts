@@ -10,8 +10,8 @@ export const CREDIT_LINES: readonly TranslationKey[] = [
   'settings.credits.emoji',
 ];
 
-/** What a credit line credits, and its licence after the dash, so each can be set as a row's name and the line under it. */
+/** What a credit line credits, and its licence in brackets at the end, so each can be set as a row's name and the line under it. */
 export function splitCredit(line: string): { work: string; licence: string | null } {
-  const at = Math.max(line.lastIndexOf(' — '), line.lastIndexOf(' – '));
-  return at < 0 ? { work: line, licence: null } : { work: line.slice(0, at), licence: line.slice(at + 3) };
+  const m = /^(.*\S)\s*\(([^()]+)\)$/.exec(line);
+  return m ? { work: m[1]!, licence: m[2]! } : { work: line, licence: null };
 }

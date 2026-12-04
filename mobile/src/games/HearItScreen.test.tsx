@@ -169,7 +169,7 @@ describe('HearItScreen', () => {
     expect(screen.getAllByLabelText('not right here')).toHaveLength(1);
     fireEvent.change(field, { target: { value: 'ez dicim male' } });
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('Accepted — mind the marks')).toBeTruthy();
+    expect(await screen.findByText('Accepted, but mind the marks')).toBeTruthy();
     expect(screen.getByText('I am going home.')).toBeTruthy();
   });
 

@@ -79,7 +79,7 @@ describe('a jump-ahead test', () => {
     show();
     expect(await screen.findByText('house')).toBeInTheDocument();
     expect(calls.filter((c) => c.path === '/courses/c1/jump')).toEqual([{ method: 'POST', path: '/courses/c1/jump', body: { unitId: 'r3' } }]);
-    expect(screen.getByRole('link', { name: 'Leave for now — your answers are saved' })).toHaveAttribute('href', '/app/learn/course/c1');
+    expect(screen.getByRole('link', { name: 'Leave for now. Your answers are saved' })).toHaveAttribute('href', '/app/learn/course/c1');
   });
 
   it('ends on the chapter opened, and goes to it', async () => {

@@ -89,7 +89,7 @@ describe('Reveal', () => {
     await waitFor(() => expect(client.calls.find((c) => c.path === '/story-games/g1/continue')?.body).toEqual({ index: 1 }));
     expect(apply).toHaveBeenCalled();
     view.rerender(<Reveal view={revealView({ meContinued: true, continuedCount: 1 })} story={NANE_GERM} apply={apply} announce={() => undefined} />);
-    expect(screen.getByText('Waiting for the others — 1 of 4 ready')).toBeTruthy();
+    expect(screen.getByText('Waiting for the others · 1 of 4 ready')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   });
 

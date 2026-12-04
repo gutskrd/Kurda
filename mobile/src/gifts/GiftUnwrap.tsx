@@ -132,7 +132,7 @@ export function GiftUnwrap({
   const isPlus = useRef(term !== null);
   const refresh = useRef(refreshUser);
   refresh.current = refreshUser;
-  // Open it on the server as the moment starts, so "Opened ✓" reaches the sender.
+  // Open it on the server as the moment starts, so "Opened" reaches the sender.
   useEffect(() => {
     let alive = true;
     // An unopened gift leaves the badge at once; a refusal reads the count again.

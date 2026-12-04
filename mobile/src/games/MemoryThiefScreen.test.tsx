@@ -245,7 +245,7 @@ describe('MemoryThiefScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     await waitFor(() => expect(client.calls.filter((c) => c.path.endsWith('/answers'))).toHaveLength(1));
     expect(client.calls.find((c) => c.path.endsWith('/answers'))!.body).toMatchObject({ answer: { gaps: ['gund', 'ciya'] } });
-    expect(await screen.findByText('Accepted — mind the marks')).toBeTruthy();
+    expect(await screen.findByText('Accepted, but mind the marks')).toBeTruthy();
   });
 
   it('opens a passage whose words already vanished on its gaps, with no study', async () => {

@@ -151,14 +151,14 @@ describe('SocialRail', () => {
     show();
 
     const request = await screen.findByRole('group', { name: 'berfin wants to be friends' });
-    await screen.findByRole('button', { name: 'Social — 1 waiting' });
+    await screen.findByRole('button', { name: 'Social · 1 waiting' });
     await userEvent.click(within(request).getByRole('button', { name: 'Accept' }));
     expect(within(request).getByText('Friends')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Social' })).toBeInTheDocument();
 
     answer(jsonResponse(409, { code: 'FRIENDS_FULL', message: 'friend list is full', details: { limit: 'friends', max: 500 } }));
     expect(await within(request).findByRole('button', { name: 'Accept' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Social — 1 waiting' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Social · 1 waiting' })).toBeInTheDocument();
     expect(notices).toHaveLength(1);
     stop();
   });
@@ -179,7 +179,7 @@ describe('SocialRail', () => {
     show();
 
     // The label carries the real number; the badge is capped.
-    const toggle = await screen.findByRole('button', { name: 'Social — 142 waiting' });
+    const toggle = await screen.findByRole('button', { name: 'Social · 142 waiting' });
     await waitFor(() => expect(toggle.textContent).toContain('99+'));
   });
 

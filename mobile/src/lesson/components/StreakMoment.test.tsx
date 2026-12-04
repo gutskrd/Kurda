@@ -152,7 +152,7 @@ describe('the kept streak', () => {
   it('has Hevalo welcome back somebody who missed days, and cheer a longest run', async () => {
     show({ current: 1, longest: 9 });
     await card();
-    expect(await screen.findByText('Welcome back! A fresh start is still a great start.')).toBeTruthy();
+    expect(await screen.findByText('Welcome back! Your new streak starts today.')).toBeTruthy();
     cleanup();
 
     show({ current: 9, longest: 9 });

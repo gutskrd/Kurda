@@ -60,7 +60,7 @@ describe('the league’s column', () => {
   it('marks the emblem once the week is safe', async () => {
     signIn(view({ weeklyXp: 180, goalMet: true, safe: true }));
     renderApp(<LeagueStat />);
-    const tile = await screen.findByRole('link', { name: 'Çem League. Safe this week ✓' });
+    const tile = await screen.findByRole('link', { name: 'Çem League. Safe this week' });
     expect(tile.querySelector('.today-stat-mark.is-safe')).not.toBeNull();
   });
 

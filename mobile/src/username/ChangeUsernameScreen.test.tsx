@@ -68,7 +68,7 @@ describe('changing the username', () => {
     expect(sent).toEqual([{ method: 'POST', path: '/me/username', body: { username: NAME, currentPassword: 'a-strong-password1' } }]);
     // Never through the profile update, which does not take a username.
     expect(client.calls.some((c) => c.method === 'PATCH')).toBe(false);
-    expect(screen.getByRole('button', { name: 'Saved ✓' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeTruthy();
     expect(testAuth.refreshUser).toHaveBeenCalled();
   });
 

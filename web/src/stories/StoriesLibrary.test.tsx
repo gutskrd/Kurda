@@ -429,7 +429,7 @@ describe('the library’s sort and filter panel', () => {
     expect(where()).toBe('?level=A2&length=short&sort=newest');
     expect(screen.queryByRole('dialog')).toBeNull();
     // The funnel says what is on, and has the keyboard back; a chip says each part.
-    expect(screen.getByRole('button', { name: 'Sort and filter — Newest, Beginner, Short' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Sort and filter: Newest, Beginner, Short' })).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Newest' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Beginner' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Short' })).toBeInTheDocument();
@@ -446,7 +446,7 @@ describe('the library’s sort and filter panel', () => {
   it('changes nothing when it is closed without showing, and Reset puts the draft back', async () => {
     const { calls } = await open('/app/learn/stories?length=short');
     await screen.findByText('Stories found: 7');
-    const funnel = screen.getByRole('button', { name: 'Sort and filter — Short' });
+    const funnel = screen.getByRole('button', { name: 'Sort and filter: Short' });
     for (const close of ['escape', 'cross'] as const) {
       await userEvent.click(funnel);
       await userEvent.click(within(group('Level')).getByRole('radio', { name: 'Starter' }));
@@ -476,12 +476,12 @@ describe('the library’s sort and filter panel', () => {
     const { calls } = await open('/app/learn/stories?sort=title&length=long&audio=1&category=fable');
     await waitFor(() => expect(lists(calls)).toEqual(['/stories?category=fable&dialect=kurmanci&length=long&audio=1&sort=title&limit=24']));
     // The category is named once the library has said what it is called.
-    expect(await screen.findByRole('button', { name: 'Sort and filter — A to Z, Long, Read aloud, Animal fables' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Sort and filter: A to Z, Long, Read aloud, Animal fables' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove Long' }));
     await waitFor(() => expect(where()).toBe('?audio=1&category=fable&sort=title'));
     // The chip went, so the keyboard lands on the funnel rather than nowhere.
-    expect(screen.getByRole('button', { name: 'Sort and filter — A to Z, Read aloud, Animal fables' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Sort and filter: A to Z, Read aloud, Animal fables' })).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Back to easiest first' }));
     await waitFor(() => expect(where()).toBe('?audio=1&category=fable'));
     await userEvent.click(screen.getByRole('button', { name: 'Remove Read aloud' }));
@@ -500,6 +500,6 @@ describe('the library’s sort and filter panel', () => {
   it('passes over what the address does not mean, and still reads an old level link', async () => {
     const { calls } = await open('/app/learn/stories?sort=popular&length=huge&level=b1');
     await waitFor(() => expect(lists(calls)).toEqual(['/stories?level=3&dialect=kurmanci&limit=24']));
-    expect(screen.getByRole('button', { name: 'Sort and filter — Intermediate' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sort and filter: Intermediate' })).toBeInTheDocument();
   });
 });

@@ -219,7 +219,7 @@ describe('a riddle', () => {
   it('says what a solve pays, and that a hint halves it', async () => {
     server();
     pages('/app/learn/riddles/kmr-sih');
-    expect(await screen.findByText('A right guess pays up to 3 XP — 2 after a hint.')).toBeInTheDocument();
+    expect(await screen.findByText('A right guess pays up to 3 XP, or 2 after a hint.')).toBeInTheDocument();
   });
 
   it('shows the answer only after asking once, on its own page', async () => {

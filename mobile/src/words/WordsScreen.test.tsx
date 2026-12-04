@@ -108,7 +108,7 @@ describe('a word set', () => {
     expect(within(card).getByText('sûr')).toBeTruthy();
     expect(within(card).getByText('gula sor')).toBeTruthy();
     expect(within(card).getByText('a red rose')).toBeTruthy();
-    expect(within(card).getByText('Computer voice — a guide, not a native speaker.')).toBeTruthy();
+    expect(within(card).getByText('Computer voice: a guide, not a native speaker.')).toBeTruthy();
     await waitFor(() => expect(FakeAudio.of(synthesised('words:colours:kmr:red'))?.paused).toBe(false));
 
     // Stepping on is a tick, as moving through a picker is, and the next word says itself.
@@ -141,7 +141,7 @@ describe('a word set', () => {
     card = await sheet();
     expect(within(card).getByText('xołemêşî')).toBeTruthy();
     expect(within(card).queryByRole('button', { name: 'Listen' })).toBeNull();
-    expect(within(card).queryByText('Computer voice — a guide, not a native speaker.')).toBeNull();
+    expect(within(card).queryByText('Computer voice: a guide, not a native speaker.')).toBeNull();
   });
 
   it('plays a recording an editor made, said by its character', async () => {
@@ -151,7 +151,7 @@ describe('a word set', () => {
     const card = await sheet();
     await waitFor(() => expect(FakeAudio.of('https://media.test/sor.wav')?.paused).toBe(false));
     expect(await within(card).findByRole('img', { name: 'Said by Hevalo' })).toBeTruthy();
-    expect(within(card).queryByText('Computer voice — a guide, not a native speaker.')).toBeNull();
+    expect(within(card).queryByText('Computer voice: a guide, not a native speaker.')).toBeNull();
   });
 
   it('shows a number in both kinds of digit for Soranî, and spells any number typed', async () => {

@@ -96,7 +96,7 @@ function StandingBody({
                   return (
                     <li key={scope}>
                       <strong>{t(SCOPE_LABEL[scope])}</strong>
-                      {' — '}
+                      {': '}
                       {until ? t('standing.until', { time: formatUntil(until, locale) }) : t('standing.noEnd')}
                     </li>
                   );

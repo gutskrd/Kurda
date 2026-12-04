@@ -155,7 +155,7 @@ describe('AccountStandingScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ask for a review' }));
     fireEvent.change(screen.getByLabelText('Tell us why you think we got it wrong'), { target: { value: 'I was quoting a poem.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(screen.getByText('Review requested — waiting for an answer')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Review requested, waiting for an answer')).toBeTruthy());
     expect(client.calls.find((c) => c.path === '/me/appeals')?.body).toEqual({ sanctionId: 's1', text: 'I was quoting a poem.' });
   });
 

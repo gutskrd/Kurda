@@ -118,7 +118,7 @@ describe('LeaguePanel', () => {
     expect(screen.getAllByText(en['leagues.zone.trophy'])).toHaveLength(3);
   });
 
-  it('says “Safe this week ✓” once the goal is met, and fills the ring', async () => {
+  it('says “Safe this week” once the goal is met, and fills the ring', async () => {
     vi.stubGlobal('fetch', answer(league('cem', 20, 4)));
     renderApp(<LeaguePanel />);
     await screen.findByRole('heading', { name: 'Çem League' });

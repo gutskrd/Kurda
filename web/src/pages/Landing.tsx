@@ -127,9 +127,7 @@ export function Landing(): React.JSX.Element {
       <section id="learn" className="fp-section fp-stories" aria-labelledby="fp-stories-title">
         <div className="fp-wrap fp-stories-grid">
           <header className="fp-head fp-reveal">
-            <h2 id="fp-stories-title" className="fp-h2 fp-contrast">
-              <span className="fp-contrast-them">{t('landing.stories.them')}</span> <span>{t('landing.stories.us')}</span>
-            </h2>
+            <h2 id="fp-stories-title" className="fp-h2">{t('landing.stories.title')}</h2>
             <p className="fp-lead">{t('landing.stories.lead')}</p>
           </header>
           <Later settled={settled} className="fp-player-place fp-reveal">

@@ -8,17 +8,17 @@ import { Ku, useOnScreen } from './parts';
 import { useVisitor, type LearningFor } from './visitor';
 
 /**
- * The front page's second contrast: other courses start at a café counter, the road starts at a Kurdish table. Hamo,
- * who says nearly every line of the road, says its first phrases in turn while the scene is on screen, and any of them
- * again when it is picked. The heading and its line follow who the visitor said they are learning for.
+ * The front page's Kurdish table, where the road starts. Hamo, who says nearly every line of the road, says its first
+ * phrases in turn while the scene is on screen, and any of them again when it is picked. The heading and its line
+ * follow who the visitor said they are learning for.
  */
-const HEADS: Record<LearningFor | 'anyone', { us: MessageKey; lead: MessageKey }> = {
-  family: { us: 'landing.table.us.family', lead: 'landing.table.lead.family' },
-  partner: { us: 'landing.table.us.partner', lead: 'landing.table.lead.partner' },
-  children: { us: 'landing.table.us.children', lead: 'landing.table.lead.children' },
-  self: { us: 'landing.table.us.anyone', lead: 'landing.table.lead.anyone' },
-  curious: { us: 'landing.table.us.anyone', lead: 'landing.table.lead.anyone' },
-  anyone: { us: 'landing.table.us.anyone', lead: 'landing.table.lead.anyone' },
+const HEADS: Record<LearningFor | 'anyone', { title: MessageKey; lead: MessageKey }> = {
+  family: { title: 'landing.table.title.family', lead: 'landing.table.lead.family' },
+  partner: { title: 'landing.table.title.partner', lead: 'landing.table.lead.partner' },
+  children: { title: 'landing.table.title.children', lead: 'landing.table.lead.children' },
+  self: { title: 'landing.table.title.anyone', lead: 'landing.table.lead.anyone' },
+  curious: { title: 'landing.table.title.anyone', lead: 'landing.table.lead.anyone' },
+  anyone: { title: 'landing.table.title.anyone', lead: 'landing.table.lead.anyone' },
 };
 
 /** How long each phrase stays before Hamo says the next. */
@@ -51,9 +51,7 @@ export function Table(): React.JSX.Element {
     <section id="family" className="fp-section fp-table" aria-labelledby="fp-table-title">
       <div className="fp-wrap">
         <header className="fp-head fp-reveal">
-          <h2 id="fp-table-title" className="fp-h2 fp-contrast">
-            <span className="fp-contrast-them">{t('landing.table.them')}</span> <span>{t(head.us)}</span>
-          </h2>
+          <h2 id="fp-table-title" className="fp-h2">{t(head.title)}</h2>
           <p className="fp-lead">{t(head.lead)}</p>
         </header>
         <div className="fp-table-scene fp-reveal" ref={scene}>

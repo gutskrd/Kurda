@@ -9,7 +9,7 @@ describe('a course’s name', () => {
     const road = { slug: 'kurmanji-road', title: 'The Kurmanji Road' };
     expect(courseName(tIn('ckb'), road)).toBe('ڕێگای کورمانجی');
     expect(courseName(tIn('ku'), road)).toBe('Rêya Kurmancî');
-    expect(courseName(tIn('en'), road)).toBe('The Kurmanji Road');
+    expect(courseName(tIn('en'), road)).toBe('The Kurmancî Road');
   });
 
   it('keeps the server’s title for any other course', () => {

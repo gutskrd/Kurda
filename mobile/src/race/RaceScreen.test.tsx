@@ -103,7 +103,7 @@ describe('RaceScreen', () => {
     typeKeys('ez');
     type('ez ji welat');
     expect(field().value).toBe('ez');
-    expect(screen.getByText('Pasting is off in a race — type it out.')).toBeTruthy();
+    expect(screen.getByText('Pasting is off in a race. Type it out.')).toBeTruthy();
   });
 
   it('types the key bar’s letters at the end, and capitals after shift', async () => {

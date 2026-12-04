@@ -250,7 +250,7 @@ describe('Dizê Bîrê', () => {
     expect(screen.getByRole('group', { name: 'Kurdish letters' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(sent[0]).toMatchObject({ answer: { gaps: ['gund', 'ciya'] } });
-    expect(await screen.findByText('Accepted — mind the marks')).toBeInTheDocument();
+    expect(await screen.findByText('Accepted, but mind the marks')).toBeInTheDocument();
     expect(screen.getByText(/your lessons teach/)).toBeInTheDocument();
   });
 

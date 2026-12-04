@@ -31,7 +31,7 @@ describe('ConfirmButton', () => {
     const button = screen.getByRole('button', { name: 'Delete this post' });
     await userEvent.click(button);
     // The icon-only version has no text, so the label carries it.
-    expect(screen.getByRole('button', { name: /press again to confirm/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Press again to confirm/ })).toBeInTheDocument();
   });
 
   it('disarms when you look away, so it cannot catch a stray click later', async () => {

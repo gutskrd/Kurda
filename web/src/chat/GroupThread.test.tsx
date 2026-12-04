@@ -419,7 +419,7 @@ describe('a group from outside', () => {
     expect(sheet.getByText('6/200')).toBeInTheDocument();
     await userEvent.click(sheet.getByRole('button', { name: 'Send request' }));
 
-    expect(await screen.findByText(/^Request sent on .+ — the admins will decide\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Request sent on .+\. The admins will decide\.$/)).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/groups/g1/requests'))?.body).toEqual({ note: 'Bibore' });
     expect(screen.getByRole('button', { name: 'Withdraw request' })).toBeInTheDocument();
   });
@@ -468,7 +468,7 @@ describe('a group from outside', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Ask to come back' });
     await userEvent.type(within(sheet).getByLabelText(/A note to the admins/), 'Bibore');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Send request' }));
-    expect(screen.getByText(/^Request sent on .+ — the admins will decide\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Request sent on .+\. The admins will decide\.$/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Ask to come back' })).not.toBeInTheDocument();
 
     answer(jsonResponse(422, { code: 'GROUP_TEXT_REJECTED', message: 'no' }));

@@ -116,7 +116,7 @@ describe('a comment’s controls', () => {
   it('shares the gap between the picture and the words, and reaches no further up than the line above leaves it', () => {
     show({ top: [comment()], replies: {} });
     const face = slop('comment-face-c1');
-    const name = slop('rojda — open profile');
+    const name = slop('rojda, open profile');
     // A 32pt picture, a fingertip up and down and away from the words; half the gap toward them.
     expect(face).toEqual({ top: 8, bottom: 8, left: 8, right: FACE_GAP / 2 });
     expect(name).toEqual({ top: 4, bottom: 12, left: 4, right: 4 });
@@ -133,7 +133,7 @@ describe('a comment’s controls', () => {
     expect(slop('comment-face-r1')).toEqual({ top: 4, bottom: 12, left: 12, right: FACE_GAP / 2 });
     expect(slop('comment-reply-c1').bottom + slop('comment-face-r1').top).toBe(COMMENT_TOP);
     // The next comment's name, under the reply's last line.
-    expect(slop('comment-reply-r1').bottom + slop('azad — open profile').top).toBe(COMMENT_TOP);
+    expect(slop('comment-reply-r1').bottom + slop('azad, open profile').top).toBe(COMMENT_TOP);
     // A reply's open branch has no “Show replies” of its own.
     expect(() => reachOf('comment-more-c1')).toThrow();
   });

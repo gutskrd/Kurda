@@ -219,7 +219,7 @@ describe('GiftBubble, to everyone else', () => {
   });
 
   it('names the one person a group gift was for', () => {
-    // In a group "Opened ✓" alone would not say whose.
+    // In a group "Opened" alone would not say whose.
     renderApp(
       <GiftBubble
         card={card({ myGiftId: null, recipients: [{ name: 'dilan', avatarUrl: null, isMe: false, opened: true }] })}

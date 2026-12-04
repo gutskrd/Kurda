@@ -63,7 +63,7 @@ describe('the badges on show', () => {
     const tiles = await screen.findAllByRole('button', { name: /^Wane/ });
     fireEvent.click(tiles.at(-1)!);
     fireEvent.click(screen.getByRole('button', { name: 'Show on my profile' }));
-    expect(screen.getByRole('button', { name: 'On your profile — tap to take it off' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'On your profile. Tap to take it off' })).toBeTruthy();
     expect(client.calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ keys: ['ders'] }]);
     await act(async () => answer({ ok: false, error: { kind: 'network', message: 'network request failed' } }));
     expect(screen.getByRole('button', { name: 'Show on my profile' })).toBeTruthy();

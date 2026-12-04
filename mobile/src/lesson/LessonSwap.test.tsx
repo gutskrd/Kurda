@@ -134,7 +134,7 @@ describe('one exercise giving way to the next', () => {
     const heard = { id: 'ls', type: 'listening' as const, audioUrl: 'https://media.test/silav.mp3', position: 1 };
     const written = { id: 'wr', type: 'writing' as const, prompt: 'Write: hello', position: 2 };
     renderWithProviders(<SessionPlayer view={session([heard, written])} paths={paths} onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Can’t listen now — skip' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Can’t listen now' }));
 
     const leaving = await screen.findByTestId('slide-out-start');
     fireEvent.change(within(leaving).getByRole('textbox', { hidden: true }), { target: { value: 'silav' } });

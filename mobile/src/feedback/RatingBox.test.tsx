@@ -73,13 +73,13 @@ describe('RatingBox after a first game', () => {
     expect(screen.getByText('How are you enjoying Hevalo?')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: '2 stars' }));
     expect(screen.getByRole('radio', { name: '2 stars' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByText('Thanks for telling us — what could be better?')).toBeTruthy();
+    expect(screen.getByText('Thanks for telling us. What could be better?')).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bugs' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Too hard' }));
     fireEvent.change(screen.getByLabelText('What could be better?'), { target: { value: '  The race froze  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(await screen.findByText('Thank you — we read every message.')).toBeTruthy();
+    expect(await screen.findByText('Thank you. We read every message.')).toBeTruthy();
     expect(client.calls[0]).toMatchObject({
       method: 'POST',
       path: '/me/app-feedback',
@@ -102,12 +102,12 @@ describe('RatingBox after a first game', () => {
     testAuth.client = client;
     renderWithProviders(<RatingBox source="first_game" onClose={() => undefined} />);
     fireEvent.click(screen.getByRole('radio', { name: '4 stars' }));
-    expect(screen.getByText('Thank you! 💛')).toBeTruthy();
+    expect(screen.getByText('Thank you!')).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: 'Bugs' })).toBeNull();
     expect(screen.getByLabelText('What do you love?')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/store|App Store|Google Play/i);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    await screen.findByText('Thank you — we read every message.');
+    await screen.findByText('Thank you. We read every message.');
     expect(client.calls[0]?.body).toEqual({ stars: 4, source: 'first_game', platform: 'web', appVersion: APP_VERSION, locale: 'en' });
   });
 
@@ -131,7 +131,7 @@ describe('RatingBox after a first game', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Lessons' }));
     fireEvent.click(screen.getByRole('radio', { name: '5 stars' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    await screen.findByText('Thank you — we read every message.');
+    await screen.findByText('Thank you. We read every message.');
     expect(client.calls[0]?.body).not.toHaveProperty('categories');
   });
 
@@ -162,7 +162,7 @@ describe('RatingBox after a first game', () => {
     const { container } = renderWithProviders(<RatingBox source="first_game" onClose={() => undefined} />);
     fireEvent.click(screen.getByRole('radio', { name: '1 star' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await screen.findByText('Thank you — we read every message.');
+    await screen.findByText('Thank you. We read every message.');
     // The deer's board holds up one lit star.
     const board = [...container.querySelectorAll('[data-markup]')].map((el) => el.getAttribute('data-markup')!).find((m) => m.includes('deer-star'))!;
     expect(board.match(/deer-star is-on/g)).toHaveLength(1);
@@ -174,7 +174,7 @@ describe('RatingBox after a first game', () => {
     fireEvent.click(screen.getByRole('radio', { name: '2 stars' }));
     fireEvent.change(screen.getByLabelText('What could be better?'), { target: { value: 'slow' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(screen.queryByText('Thank you — we read every message.')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Thank you. We read every message.')).toBeNull());
     expect((screen.getByLabelText('What could be better?') as HTMLTextAreaElement).value).toBe('slow');
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
   });
@@ -192,7 +192,7 @@ describe('Send feedback from Settings', () => {
     expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Stories' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await screen.findByText('Thank you — we read every message.');
+    await screen.findByText('Thank you. We read every message.');
     expect(client.calls[0]?.body).toMatchObject({ categories: ['stories'], source: 'settings' });
     expect(client.calls[0]?.body).not.toHaveProperty('stars');
   });
