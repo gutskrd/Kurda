@@ -15,7 +15,12 @@ import { SkeletonList } from '../theme/Skeleton';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
-const PLAN_NAME: Record<SubscriptionReceiptView['plan'], TranslationKey> = { yearly: 'plus.plan.yearly', monthly: 'plus.plan.monthly', family: 'plus.plan.family' };
+const PLAN_NAME: Record<SubscriptionReceiptView['plan'], TranslationKey> = {
+  yearly: 'plus.plan.yearly',
+  halfyear: 'plus.plan.halfyear',
+  monthly: 'plus.plan.monthly',
+  family: 'plus.plan.family',
+};
 
 /** Where a subscription stands, in a few words: when it renews or ends, a payment being retried, or how it ended. */
 function subscriptionLine(sub: SubscriptionReceiptView, t: Translate, day: (iso: string | null) => string): string {
