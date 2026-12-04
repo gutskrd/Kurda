@@ -2,8 +2,9 @@ import { lazy, type ComponentType } from 'react';
 
 /**
  * A part of a screen that only a press opens (the composer, a chat docked by the rail, the collection sheet), kept out
- * of the first download. Every part is fetched once the page has loaded and gone quiet (`whenPageSettles`), so it
- * is already here when someone opens it; `preload` fetches one at once, for a press about to land.
+ * of the first download. For a reader with an account, every part is fetched once the page has loaded and gone quiet
+ * (`whenPageSettles`, main.tsx), so it is already here when they open it; `preload` fetches one at once, for a press
+ * about to land.
  */
 export type LazyPart<P> = React.LazyExoticComponent<ComponentType<P>> & { preload: () => void };
 

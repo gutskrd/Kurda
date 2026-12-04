@@ -80,7 +80,7 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('show
 
 /*
  * The page's own code is fetched alongside the session check and the catalogue rather than after them; a link's page as
- * it is reached for; and once the page has settled, the parts behind its buttons and, for an account, the other places.
+ * it is reached for; and once the page has settled, for an account, the parts behind its buttons and the other places.
  */
 const session = (() => {
   try {
@@ -94,10 +94,13 @@ const session = (() => {
 startEarlyAnswers(window.location.pathname, session?.accessToken);
 warmRoute(window.location.pathname);
 warmLinksOnIntent();
-whenPageSettles(() => {
-  preloadParts();
-  if (session) warmPlaces();
-});
+// The composer, chats and the like are for an account, so a visitor fetches one only on opening it.
+if (session) {
+  whenPageSettles(() => {
+    preloadParts();
+    warmPlaces();
+  });
+}
 
 /*
  * Only one catalogue ships in the entry chunk, so the reader's is fetched before the first render; rendering first would
