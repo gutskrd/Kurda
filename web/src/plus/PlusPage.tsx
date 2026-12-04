@@ -4,9 +4,10 @@ import {
   MEMBERS_BOX_FREE_GIFTS,
   MEMBERS_BOX_ZER,
   PLUS_PLANS,
+  POPULAR_PLAN,
   formatEuros,
+  planAtMonthlyCents,
   planMonthlyCents,
-  planSavingPercent,
   plusHeroFigure,
   plusHeroSky,
   plusHeroSparkles,
@@ -26,14 +27,17 @@ import { GiftItemArt, plusGiftArtUrl } from '../gifts/GiftArt';
 import type { MessageKey } from '../i18n/en';
 import './plus.css';
 
-/** The most a family plan covers, the buyer included. */
-const FAMILY_PEOPLE = PLUS_PLANS.find((p) => p.id === 'family')!.people;
 const MONTHLY = PLUS_PLANS.find((p) => p.id === 'monthly')!;
+const FAMILY = PLUS_PLANS.find((p) => p.id === 'family')!;
+/** The plans for one person, listed together; the family plan stands on its own beneath them. */
+const OWN_PLANS = PLUS_PLANS.filter((p) => p.people === 1);
+const PLAN_NAME: Record<PlusPlanId, MessageKey> = { monthly: 'plus.plan.monthly', yearly: 'plus.plan.yearly', halfyear: 'plus.plan.halfyear', family: 'plus.plan.family' };
+const BILLED: Record<PlusPlan['months'], MessageKey> = { 1: 'plus.price.month', 6: 'plus.price.halfyear', 12: 'plus.price.year' };
 
 /**
- * The Hevalo+ page: the deer under a warm sky, what members get today, the three plans with the price each one bills
- * standing largest, and the gold button with the renewal terms, restore and the legal links beneath it. The website
- * sells nothing, so the button says where Hevalo+ is bought. Hevalo+ someone gave them shows first: from whom, and until
+ * The Hevalo+ page, laid out as the phone's: the deer under a warm sky, the plans in one list with the year chosen
+ * first, the gold button with the renewal terms, then what members get and the legal links. The website sells
+ * nothing, so the button says where Hevalo+ is bought. Hevalo+ someone gave them shows first: from whom, and until
  * when it runs or when it starts. Nobody signed in who is not known to be an adult sees it.
  */
 export function PlusPage(): React.JSX.Element {
@@ -54,7 +58,7 @@ export function PlusPage(): React.JSX.Element {
       live = false;
     };
   }, [client, signedIn]);
-  const [chosen, setChosen] = useState<PlusPlanId>('yearly');
+  const [chosen, setChosen] = useState<PlusPlanId>(POPULAR_PLAN);
   const [told, setTold] = useState(false);
   const art = useMemo(
     () => ({
@@ -73,7 +77,7 @@ export function PlusPage(): React.JSX.Element {
     { icon: <SparkleIcon size={22} weight="regular" />, text: t('plus.perk.earn') },
     { icon: <IceIcon size={22} />, text: t('plus.perk.streak') },
     { icon: <PaletteIcon size={22} />, text: t('plus.perk.looks') },
-    { icon: <UsersIcon size={22} />, text: t('plus.perk.family', { count: FAMILY_PEOPLE }) },
+    { icon: <UsersIcon size={22} />, text: t('plus.perk.family', { count: FAMILY.people }) },
   ];
 
   return (
@@ -90,21 +94,18 @@ export function PlusPage(): React.JSX.Element {
             <MembersIcon size={28} />
             {t('profile.premium')}
           </h1>
-          <p className="plus-promise">{t('plus.promise')}</p>
+          <p className="plus-promise">{t('plus.choosePlan')}</p>
         </header>
         {gifted.length > 0 && <GiftedTime gifts={gifted} />}
-        <ul className="plus-perks">
-          {perks.map((perk) => (
-            <li key={perk.text} className="plus-perk">
-              <span className="plus-perk-icon">{perk.icon}</span>
-              <span>{perk.text}</span>
-            </li>
-          ))}
-        </ul>
         <div className="plus-plans" role="radiogroup" aria-label={t('plus.choosePlan')}>
-          {PLUS_PLANS.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} chosen={plan.id === chosen} onChoose={() => setChosen(plan.id)} price={price} t={t} />
-          ))}
+          <div className="plus-plan-list">
+            {OWN_PLANS.map((plan) => (
+              <PlanRow key={plan.id} plan={plan} chosen={plan.id === chosen} onChoose={() => setChosen(plan.id)} price={price} t={t} />
+            ))}
+          </div>
+          <div className="plus-plan-list">
+            <PlanRow plan={FAMILY} chosen={chosen === FAMILY.id} onChoose={() => setChosen(FAMILY.id)} price={price} t={t} />
+          </div>
         </div>
         <PlusButton label={t('plus.cta')} onJoin={() => setTold(true)} />
         {told ? (
@@ -113,6 +114,17 @@ export function PlusPage(): React.JSX.Element {
           </p>
         ) : null}
         <p className="plus-fine">{t('plus.renews')}</p>
+        <div className="plus-perks">
+          <p className="plus-perks-lead">{t('plus.promise')}</p>
+          <ul className="plus-perk-list">
+            {perks.map((perk) => (
+              <li key={perk.text} className="plus-perk">
+                <span className="plus-perk-icon">{perk.icon}</span>
+                <span>{perk.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <p className="plus-links">
           <button type="button" className="plus-link" onClick={() => setTold(true)}>
             {t('plus.restore')}
@@ -168,8 +180,13 @@ function GiftedTime({ gifts }: { gifts: readonly PlusGiftReceived[] }): React.JS
   );
 }
 
-/** One plan to choose: what it bills, standing largest, then what that is a month, its saving or the people it covers. */
-function PlanCard({
+/**
+ * One plan in the list: its name, then for a longer plan the price it bills (the year's beside the twelve months it
+ * would cost at the monthly price, struck through), and what it comes to a month at the end. Chosen, it lifts out of
+ * the list onto paper with a gold edge and a gold tick; the year wears a Popular tab or pill. Screen readers hear the
+ * billed price first and the struck one named for what it is.
+ */
+function PlanRow({
   plan,
   chosen,
   onChoose,
@@ -182,28 +199,50 @@ function PlanCard({
   price: (cents: number) => string;
   t: ReturnType<typeof useT>;
 }): React.JSX.Element {
-  const name: MessageKey = plan.id === 'yearly' ? 'plus.plan.yearly' : plan.id === 'monthly' ? 'plus.plan.monthly' : 'plus.plan.family';
-  const billed = t(plan.period === 'year' ? 'plus.price.year' : 'plus.price.month', { price: price(plan.priceCents) });
-  const saving = plan.id === 'yearly' ? planSavingPercent(plan, MONTHLY) : 0;
-  const lines = [
-    plan.period === 'year' ? t('plus.price.month', { price: price(planMonthlyCents(plan)) }) : null,
-    plan.introCents !== undefined ? t('plus.firstMonth', { price: price(plan.introCents) }) : null,
+  const popular = plan.id === POPULAR_PLAN;
+  const atMonthly = planAtMonthlyCents(plan, MONTHLY);
+  const struck = popular && atMonthly > plan.priceCents ? price(atMonthly) : null;
+  const billed = price(plan.priceCents);
+  const perMonth = price(planMonthlyCents(plan));
+  const label = [
+    t(PLAN_NAME[plan.id]),
+    t(BILLED[plan.months], { price: billed }),
+    plan.months > 1 ? t('plus.price.month', { price: perMonth }) : null,
+    struck ? t('plus.monthlyPrice', { price: struck }) : null,
     plan.people > 1 ? t('plus.people', { count: plan.people }) : null,
-  ].filter((line): line is string => line !== null);
+    popular ? t('plus.popular') : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(', ');
   return (
-    <button type="button" role="radio" aria-checked={chosen} className={`plus-plan${chosen ? ' is-chosen' : ''}`} onClick={onChoose}>
-      <span className="plus-plan-top">
-        <span className="plus-plan-name">{t(name)}</span>
-        {saving > 0 ? <span className="plus-plan-badge">{t('plus.bestValue')}</span> : null}
-        <span className="plus-plan-tick" aria-hidden="true">
-          {chosen ? <CheckIcon size={14} /> : null}
+    <button
+      type="button"
+      role="radio"
+      aria-checked={chosen}
+      aria-label={label}
+      className={`plus-plan${chosen ? ' is-chosen' : ''}${popular && chosen ? ' has-tab' : ''}`}
+      onClick={onChoose}
+    >
+      {popular && chosen ? <span className="plus-plan-tab">{t('plus.popular')}</span> : null}
+      <span className="plus-plan-words">
+        <span className="plus-plan-name">
+          {t(PLAN_NAME[plan.id])}
+          {popular && !chosen ? <span className="plus-plan-pill">{t('plus.popular')}</span> : null}
         </span>
+        {plan.people > 1 ? <span className="plus-plan-people">{t('plus.people', { count: plan.people })}</span> : null}
+        {plan.months > 1 ? (
+          <span className="plus-plan-price">
+            {struck ? <s>{struck}</s> : null}
+            <b>{billed}</b>
+          </span>
+        ) : null}
       </span>
-      <span className="plus-plan-price">{billed}</span>
-      <span className="plus-plan-lines">
-        {lines.join(' · ')}
-        {saving > 0 ? <span className="plus-plan-save">{t('plus.save', { percent: saving })}</span> : null}
-      </span>
+      <span className={`plus-plan-month${plan.months === 1 ? ' is-billed' : ''}`}>{t('plus.perMonth', { price: perMonth })}</span>
+      {chosen ? (
+        <span className="plus-plan-tick" aria-hidden="true">
+          <CheckIcon size={14} />
+        </span>
+      ) : null}
     </button>
   );
 }

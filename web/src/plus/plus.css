@@ -1,6 +1,6 @@
 /*
- * The Hevalo+ page (plus/PlusPage.tsx): a painted hero that fades into the page, a gold wordmark, the perks, the plans
- * and the gold button with its fine print. Warm cream by day and a warm black by night, with a soft gold glow behind
+ * The Hevalo+ page (plus/PlusPage.tsx): a painted hero that fades into the page, a gold wordmark, the plans in one
+ * list with the chosen one lifted onto paper, the gold button with its fine print, then the perks. Warm cream by day and a warm black by night, with a soft gold glow behind
  * the hero. The deer floats a little and the sparkles twinkle; under Reduce Motion nothing moves.
  */
 .plus-page {
@@ -99,12 +99,24 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin: 0;
   padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: var(--card-rim);
+}
+.plus-perks-lead {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.4;
+}
+.plus-perk-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 .plus-perk {
@@ -178,86 +190,136 @@
 .plus-plans {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
-.plus-plan {
+.plus-plan-list {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--r-lg);
+  padding: var(--space-1) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
   background: var(--surface);
   box-shadow: var(--card-rim);
+}
+.plus-plan {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 76px;
+  padding: var(--space-4);
+  border: 2px solid transparent;
+  border-radius: var(--r-lg);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   text-align: start;
   cursor: pointer;
   transition:
-    border-color var(--dur) var(--ease-out),
     background var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
     transform var(--dur-slow) var(--ease-spring);
 }
+/* the chosen plan is laid on the list as a card of warm paper, whatever the theme */
 .plus-plan.is-chosen {
+  --paper-ink: #3a2604;
+  margin: var(--space-1) calc(-1 * var(--space-1));
   border-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 9%, var(--surface-solid));
-  box-shadow:
-    0 0 0 3px var(--gold-soft),
-    var(--card-rim);
-  transform: scale(1.015);
+  background: #fff7e8;
+  color: var(--paper-ink);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  transform: scale(1.02);
+  z-index: 1;
+}
+.plus-plan.has-tab {
+  padding-top: calc(var(--space-5) + var(--space-3));
 }
 .plus-plan:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
-.plus-plan-top {
+.plus-plan-tab {
+  position: absolute;
+  top: -2px;
+  inset-inline-start: -2px;
+  padding: 2px var(--space-4);
+  border-start-start-radius: var(--r-lg);
+  border-end-end-radius: var(--r-md);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: var(--text);
+  font-weight: 700;
+}
+.plus-plan-words {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text);
-  font-weight: 600;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
 }
-.plus-plan-badge {
-  padding: 2px 10px;
-  border-radius: var(--r-pill);
-  background: var(--gold);
-  color: var(--on-gold);
-  font-size: var(--text);
-  font-weight: 700;
-}
-.plus-plan-tick {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-inline-start: auto;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 50%;
-}
-.plus-plan.is-chosen .plus-plan-tick {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: var(--on-gold);
-}
-/* what each renewal bills, the largest words on the card */
-.plus-plan-price {
-  font-size: var(--text-title);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-.plus-plan-lines {
+.plus-plan-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  color: var(--ink-3);
   font-size: var(--text);
+  font-weight: 700;
 }
-.plus-plan-save {
+.plus-plan-pill {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--gold);
+  border-radius: var(--r-pill);
   color: var(--gold-ink);
   font-weight: 600;
+}
+.plus-plan-people {
+  color: var(--ink-3);
+}
+.plus-plan.is-chosen .plus-plan-people {
+  color: #6e5b40;
+}
+.plus-plan-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.plus-plan-price s {
+  color: var(--ink-3);
+}
+.plus-plan.is-chosen .plus-plan-price s {
+  color: #6e5b40;
+}
+/* the month's share stays below the price it bills, except on the one-month plan, where it is that price */
+.plus-plan-month {
+  flex: none;
+  color: var(--ink-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.plus-plan-month.is-billed {
+  color: inherit;
+  font-weight: 700;
+}
+.plus-plan.is-chosen .plus-plan-month {
+  color: #845a0f;
+}
+.plus-plan.is-chosen .plus-plan-month.is-billed {
+  color: var(--paper-ink);
+}
+.plus-plan-tick {
+  position: absolute;
+  top: -10px;
+  inset-inline-end: -4px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--app-bg);
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-gold);
 }
 
 .plus-told {
