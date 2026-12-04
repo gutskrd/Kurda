@@ -171,6 +171,7 @@ export {
   certificateSvg,
   type CertificateArtOptions,
 } from './certificate.js';
+export { ROAD_SEAL_FIELD, roadSealInk, roadSealSvg, type RoadSealOptions } from './road-seal.js';
 export {
   CHEST_BOX,
   CHEST_FOOT,
