@@ -11,6 +11,7 @@ import { dialectName } from '../learn/map';
 import { PROVERBS, PROVERB_ROUND, inVariety, useReaderLanguage } from './api';
 import { THEME_KEY, traditionLine } from './labels';
 import { SourceList, Translated } from './LoreParts';
+import '../styles/stories.css';
 import './lore.css';
 
 type Load = { state: 'loading' } | { state: 'ready'; proverb: ProverbView } | { state: 'gone' } | { state: 'error'; message: string };

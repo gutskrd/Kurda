@@ -25,6 +25,7 @@ import { dialectName } from '../learn/map';
 import { PROVERBS, inVariety, proverbPath, useLoreDialect } from './api';
 // The round uses the solo games' shell: the same stones, verdicts and results.
 import '../games/games.css';
+import '../styles/stories.css';
 import './lore.css';
 
 type Session = SoloSessionView<ProverbRoundItemView>;

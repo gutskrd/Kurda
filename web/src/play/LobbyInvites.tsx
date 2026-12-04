@@ -11,6 +11,7 @@ import { TicketBody, TicketStamp, TicketStub, ticketClass, useFreshStamp } from 
 import { InviteSheet } from './InviteSheet';
 import { playError } from './playApi';
 import { usePlayInvites } from './PlayProvider';
+import '../styles/stories.css';
 
 /** The friends the host asked into this lobby, newest first. */
 function useInvited(game: PlayGame, lobbyId: string): OutgoingInviteState[] {

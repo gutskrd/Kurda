@@ -1,4 +1,5 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import '../styles/stories.css';
 import './start.css';
 import { useEdgeFade } from '../lib/edgeFade';
 

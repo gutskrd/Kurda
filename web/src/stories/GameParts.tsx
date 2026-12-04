@@ -12,6 +12,7 @@ import {
 import type { ApiResult } from '../lib/types';
 import { useT, type Translate } from '../i18n/I18nProvider';
 import { rememberEnglish, rememberExtraTime } from './prefs';
+import '../styles/stories.css';
 
 export type Act = (path: string, body?: unknown) => Promise<ApiResult<StoryGameView>>;
 export type Announce = (text: string) => void;

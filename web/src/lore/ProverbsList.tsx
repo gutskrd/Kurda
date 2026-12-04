@@ -14,6 +14,7 @@ import { PROVERB_ROUND, inReaderLanguage, inVariety, proverbPath, useLoreDialect
 import { THEME_KEY, TRADITION_TAG_KEY } from './labels';
 import { ShelfSwitch, Translated, VarietySwitch } from './LoreParts';
 import { useArrival } from '../lib/motion';
+import '../styles/stories.css';
 import './lore.css';
 
 type Load = { state: 'loading' } | { state: 'ready'; list: ProverbList } | { state: 'error'; message: string };

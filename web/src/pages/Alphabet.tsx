@@ -33,6 +33,7 @@ import type { SpokenClip } from '../characters/clips';
 import { Practice } from '../alphabet/Practice';
 import { Sound } from '../alphabet/Sound';
 import { Meaning } from '../alphabet/Meaning';
+import '../words/sheets';
 
 /**
  * The alphabet for a beginner: every letter, its sound compared with the reader's language, and a word to remember it

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { storyCoverFor } from '@kurda/shared';
+import '../styles/stories.css';
 
 /**
  * A story's cover: the editor's choice from shared `STORY_COVERS` (the same list the admin offers), or one of the seven

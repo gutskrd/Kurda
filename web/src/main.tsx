@@ -12,6 +12,10 @@ import { warmLinksOnIntent, warmPlaces, warmRoute } from './lib/routeWarmup';
 import { firstPageAt } from './pages/firstPages';
 import { createTokenStorage } from './lib/tokenStorage';
 import { startEarlyAnswers } from './lib/earlyAnswers';
+/*
+ * The sheets every page and the shared chrome draw with. A page's own sheet comes with its code: the letters and words
+ * (words/sheets.ts), the stories and games together, the keyboard and the picture editor.
+ */
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/ui.css';
@@ -20,15 +24,10 @@ import './styles/pages.css';
 import './styles/feed.css';
 import './styles/filter.css';
 import './styles/rail.css';
-import './styles/editor.css';
 import './styles/product.css';
 import './styles/profile.css';
-import './styles/alphabet.css';
-// The words after the letters: colours, numbers, days and months.
-import './styles/words.css';
 import './styles/learn.css';
 import './styles/marketing.css';
-import './styles/stories.css';
 // A ticket: the shape every invitation takes (ui/Ticket.tsx).
 import './styles/ticket.css';
 // Playing with friends: invites, the banner, game cards, playing again.
@@ -36,7 +35,6 @@ import './styles/play.css';
 // Gifts in chat, reporting, account standing.
 import './styles/social.css';
 import './styles/settings.css';
-import './styles/keyboard.css';
 import './styles/feedback.css';
 import './styles/ranks.css';
 // How things move: presses, answers, bars, lists arriving, sheets, celebrations.

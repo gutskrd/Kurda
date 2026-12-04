@@ -31,6 +31,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { categoryLabel, categoryTitle, levelHint, levelName } from './labels';
 import { LENGTH_KEY, minutesLabel } from './SetupSheet';
+import '../styles/stories.css';
 
 /** What narrows or orders the library, apart from the search words. */
 export interface LibraryFilters {

@@ -17,6 +17,7 @@ import { StoryText } from './StoryText';
 import type { AnswerOutcome } from './useStoryGame';
 import { useStoryAudio } from './useStoryAudio';
 import { haptic } from '../lib/haptics';
+import '../styles/stories.css';
 
 /** "This question closes soon" shows in the last stretch of an untimed question's cap. */
 const CLOSES_SOON_MS = 30_000;

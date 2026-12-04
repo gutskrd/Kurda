@@ -11,6 +11,7 @@ import type { MessageKey } from '../i18n/en';
 import { dialectName } from '../learn/map';
 import { STORIES_LIBRARY } from '../stories/api';
 import { PROVERBS, RIDDLES } from './api';
+import '../styles/stories.css';
 import './lore.css';
 
 type Shelf = 'stories' | 'riddles' | 'proverbs';

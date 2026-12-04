@@ -4,6 +4,7 @@ import { clockText } from '../lib/clock';
 import { onBuffering, onEnded, onError, onPlaying, onTime, play, position, resume, seek, stop } from '../lib/sound';
 import { PauseIcon, PlayIcon } from './icons';
 import { IconSwap } from './IconSwap';
+import '../styles/stories.css';
 
 /**
  * A voice note's player: play or pause, a seek line and its clock, drawn with the story player's controls. It plays

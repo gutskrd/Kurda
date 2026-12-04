@@ -9,6 +9,7 @@ import { useT } from '../i18n/I18nProvider';
 import type { UserSummary } from '../lib/types';
 import { ticketToneClass } from '../ui/Ticket';
 import { recentFriends } from './playApi';
+import '../styles/stories.css';
 
 /** As many friends as `GET /friends` gives in one page. */
 const FRIENDS_LIMIT = 500;

@@ -5,6 +5,7 @@ import { NEUTRAL } from './adjust';
 import type { CropRect } from './frame';
 import { useT } from '../i18n/I18nProvider';
 import { useEdgeFade } from '../lib/edgeFade';
+import '../styles/editor.css';
 
 /** Drawn size of one thumbnail, in CSS pixels. */
 const THUMB = 62;

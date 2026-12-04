@@ -9,6 +9,7 @@ import { useGrowsInto } from '../lib/viewTransition';
 import { formatNumber, scriptDir, scriptLang } from '../words/parts';
 import { seenCounts } from '../words/seen';
 import { LETTERS_NAME, SET_BODY, SET_NAME, SET_TITLE } from '../words/sets';
+import '../words/sheets';
 
 /**
  * Letters and words: the alphabet first, then colours, numbers, days and months, each a set taught like the alphabet.

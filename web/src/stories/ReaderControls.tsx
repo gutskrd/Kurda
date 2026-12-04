@@ -8,6 +8,7 @@ import { HeadphonesIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from '../
 import { TEXT_SIZES } from './prefs';
 import { nextRate, useNarrationClock, type StoryAudio } from './useStoryAudio';
 import { IconSwap } from '../components/IconSwap';
+import '../styles/stories.css';
 
 /**
  * Who says the story's lines, at the head of the reader's tools: the current line's character with a moving mouth,

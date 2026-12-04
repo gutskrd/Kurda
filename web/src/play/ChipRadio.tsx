@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import '../styles/stories.css';
 
 export interface ChipOption<T extends string | number> {
   value: T;

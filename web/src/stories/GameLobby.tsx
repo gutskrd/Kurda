@@ -11,6 +11,7 @@ import { storyError } from './api';
 import { ExtraTimeToggle, FromMemoryNote, SettingsLine, playerName, type Act } from './GameParts';
 import { rememberedExtraTime } from './prefs';
 import { CodeTicket } from '../play/CodeTicket';
+import '../styles/stories.css';
 
 /**
  * The lobby of a duo or group game: the code ticket, who is in, and for the host the settings, Remove and Start; everyone

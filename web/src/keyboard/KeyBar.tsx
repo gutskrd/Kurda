@@ -1,4 +1,5 @@
 import { useT } from '../i18n/I18nProvider';
+import '../styles/keyboard.css';
 
 /**
  * Keys for the letters a keyboard lacks (ç ê î ş û, or the Soranî set) above a text field. A pointer press never

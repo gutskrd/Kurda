@@ -21,6 +21,7 @@ import { Sound } from '../alphabet/Sound';
 import { CharacterStage, STAGE } from '../characters/CharacterStage';
 import { useT } from '../i18n/I18nProvider';
 import { DayName, Digits, MeaningText, Swatch, WordText, dateIn, formatNumber, meaningOf, scriptDir, scriptLang } from './parts';
+import './sheets';
 
 /**
  * One word opened, like a letter's card on the alphabet page: the word large with its sound and speaker, its meaning,

@@ -14,6 +14,7 @@ import { inReaderLanguage, rememberTranslations, rememberedTranslations, riddleP
 import { CATEGORY_KEY, DIFFICULTY_KEY, STATE_KEY } from './labels';
 import { GuestNote, ShelfSwitch, Translated, VarietySwitch } from './LoreParts';
 import { useArrival } from '../lib/motion';
+import '../styles/stories.css';
 import './lore.css';
 
 type Load = { state: 'loading' } | { state: 'ready'; list: RiddleList } | { state: 'error'; message: string };

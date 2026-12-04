@@ -38,6 +38,7 @@ import { useReadingProgress } from './useReadingProgress';
 import { useStoryAudio } from './useStoryAudio';
 import { AboutStory, ChapterContents, ChapterPicker, Reflections, hasAbout, localeDir, ownLocale, useChapterPosition, useMetaTranslation } from './Legend';
 import { VarietySwitch } from '../lore/LoreParts';
+import '../styles/stories.css';
 
 type Load = { state: 'loading' } | { state: 'ready'; story: StoryDetail } | { state: 'gone' } | { state: 'error'; message: string };
 

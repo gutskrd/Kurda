@@ -50,6 +50,7 @@ import { offeredDialects, useLastLetterAvailability } from '../lastletter/availa
 import { usePartyOffer, type PartyGame } from '../party/offer';
 import { groupDialects, useMpAvailability } from '../games/mpAvailability';
 import { TableChoices, type TableOffer } from '../games/partyChoices';
+import '../styles/stories.css';
 
 /** What the sheet is opened for. */
 export type InviteTarget =

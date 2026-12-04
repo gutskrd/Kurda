@@ -17,6 +17,7 @@ import { useDebouncedValue } from '../dictionary/useDebouncedValue';
 import type { SavedWord, SearchResult } from '../dictionary/types';
 import { WordOfDayTool } from '../learn/WordOfDayTool';
 import { DictionaryArt } from '../dictionary/DictionaryArt';
+import '../words/sheets';
 
 /**
  * The dictionary: search as you type against the phone's endpoints, with the same debounce and closest-match fallback.

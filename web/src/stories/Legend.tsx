@@ -16,6 +16,7 @@ import {
 import { CheckIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
+import '../styles/stories.css';
 
 /** A story's own interface language: `ku` for Kurmancî, `ckb` for Soranî. */
 export function ownLocale(dialect: StoryDetail['dialect']): AppLocale {

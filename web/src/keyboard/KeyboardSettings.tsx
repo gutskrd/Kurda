@@ -3,6 +3,7 @@ import { ACCENT_MODES, type AccentMode } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { useKeyboardPrefs, type WordleLayout } from './prefs';
+import '../styles/keyboard.css';
 
 /** The name of each accent mode, shown on its row in Settings. */
 export const ACCENT_LABEL: Record<AccentMode, MessageKey> = {

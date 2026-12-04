@@ -13,6 +13,7 @@ import {
   type WordDay,
 } from '@kurda/shared';
 import type { Translate } from '../i18n/I18nProvider';
+import './sheets';
 
 /**
  * The small parts the word sets are drawn with on tiles, cards and practice, matching mobile/src/words/parts.tsx:

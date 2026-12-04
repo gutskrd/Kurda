@@ -30,6 +30,7 @@ import { ChipRadio } from '../play/ChipRadio';
 import { createGame, gamePath, storyError } from './api';
 import { levelName } from './labels';
 import { rememberSolo, rememberedExtraTime, rememberedSolo, soloCountFor } from './prefs';
+import '../styles/stories.css';
 
 export const MODE_KEY: Record<StoryGameMode, MessageKey> = {
   solo: 'stories.mode.solo',

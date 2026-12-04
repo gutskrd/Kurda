@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { clamp } from './frame';
 import { SIZE_RANGE, captureIfPossible, layerBox, type PlacedLayer } from './layers';
+import '../styles/editor.css';
 
 /** Pullable corners, named by position so the cursor can match. */
 const CORNERS = ['nw', 'ne', 'se', 'sw'] as const;

@@ -43,6 +43,7 @@ import {
 import { EMOJI_STICKERS, PICTURE_STICKERS, emojiSrc, ensureSticker, ensureStickersFor } from './stickers';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
+import '../styles/editor.css';
 
 type Mode = 'frame' | 'filter' | 'move' | 'draw';
 

@@ -8,6 +8,7 @@ import type { CharacterReaction } from '../characters/SpeakingCharacter';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { DayName, Digits, MeaningText, Swatch, WordText, meaningOf } from './parts';
+import './sheets';
 
 /**
  * "Check yourself" for a word set: a round of short questions from `makeWordRound` in @kurda/shared, played like the

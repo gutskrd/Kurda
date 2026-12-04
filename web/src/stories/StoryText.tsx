@@ -18,6 +18,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { TEXT_SIZES } from './prefs';
 import type { StoryAudio } from './useStoryAudio';
 import { IconSwap } from '../components/IconSwap';
+import '../styles/stories.css';
 
 /** One run of a paragraph: plain text, or a glossary word with the quote or comma touching it, so a line never breaks between them. */
 type Piece = { text: string; gloss?: StoryGlossEntry; lead?: string; trail?: string };

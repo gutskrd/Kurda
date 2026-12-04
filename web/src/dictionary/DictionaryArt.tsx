@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { dictionaryStillSvg, dictionaryTileSvg, dictionaryTiles } from '@kurda/shared';
 import { useDarkPage } from '../theme/useDarkPage';
+import '../words/sheets';
 
 /**
  * The dictionary's picture before anything is searched (shared/src/art/dictionary.ts): an open book with the letters
