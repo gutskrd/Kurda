@@ -4269,6 +4269,7 @@ export const de: Catalog = {
   'family.error.email': 'Wir konnten die Bestätigungs-E-Mail nicht senden, deshalb wurde kein Profil erstellt. Versuch es bald noch einmal.',
   'family.error.full': 'Eine Familie hat höchstens 6 Personen.',
   'family.error.inOne': 'Man kann immer nur in einer Familie sein.',
+  'family.error.joinsSpent': 'Eine Familie kann im Jahr 10 neue Personen aufnehmen, und die 10 für dieses Jahr sind schon dabei. Die nächste Person kann ein Jahr nach der ersten von ihnen beitreten.',
   'family.error.notAdult': 'Eine Familie gründen und ihr beitreten können Erwachsene mit bestätigter E-Mail.',
   'family.error.notSwitched': 'Das ist das eigene Handy des Kindes. Eltern melden sich auf ihrem an.',
   'family.error.ownCode': 'Das ist der Code deiner eigenen Familie. Gib ihn der erwachsenen Person, die du einlädst.',

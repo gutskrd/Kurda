@@ -4261,6 +4261,7 @@ export const tr: Catalog = {
   'family.error.email': 'Onay e-postasını gönderemedik, bu yüzden profil oluşturulmadı. Birazdan tekrar dene.',
   'family.error.full': 'Bir ailede en fazla 6 kişi olur.',
   'family.error.inOne': 'Bir kişi aynı anda yalnızca bir ailede olabilir.',
+  'family.error.joinsSpent': 'Bir aile yılda 10 yeni kişiyi alabilir ve bu yılın 10 kişisi katıldı. Bir sonraki kişi, ilk katılanın üzerinden bir yıl geçince katılabilir.',
   'family.error.notAdult': 'Aileyi, e-postası onaylı bir yetişkin kurar ve ona katılır.',
   'family.error.notSwitched': 'Bu çocuğun kendi telefonu. Ebeveyn kendi telefonunda giriş yapar.',
   'family.error.ownCode': 'Bu kendi ailenin kodu. Davet ettiğin yetişkine ver.',

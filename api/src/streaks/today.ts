@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { TODAY_DAYS, addDays, firstDayOfWeek, membersBoxMonth, type TodayBadge, type TodayDay, type TodayWeek } from '@kurda/shared';
-import { isPremiumActive, memberZerUntilSql } from '../cosmetics/access.js';
+import { isPremiumActive, memberZerUntilSql, paidMemberZerUntilSql } from '../cosmetics/access.js';
 import { dailyRewardView, type DailyRewardView } from '../rewards/daily-cycle.js';
 import { MembersBoxService } from '../plus/members-box.js';
 import { StreakService, type StreakSummary } from './service.js';
@@ -15,6 +15,8 @@ export interface TodayView extends TodayWeek {
 interface AccountRow {
   timezone: string | null;
   premium_until: Date | null;
+  /** the end of membership someone paid for, a free trial left out */
+  paid_until: Date | null;
   cycle_day: number | null;
   last_claim_on: string | null;
   badge_key: string | null;
@@ -50,7 +52,7 @@ export class TodayService {
 
   async view(userId: string, startsOn: number, now: Date = new Date()): Promise<TodayView> {
     const account = await this.pool.query<AccountRow>(
-      `SELECT u.timezone, ${memberZerUntilSql('u')} AS premium_until, d.cycle_day, d.last_claim_on, b.badge_key, b.tier AS badge_tier, b.at AS badge_at,
+      `SELECT u.timezone, ${memberZerUntilSql('u')} AS premium_until, ${paidMemberZerUntilSql('u')} AS paid_until, d.cycle_day, d.last_claim_on, b.badge_key, b.tier AS badge_tier, b.at AS badge_at,
               EXISTS (SELECT 1 FROM members_boxes mb WHERE mb.user_id = u.id AND mb.month = $2::date) AS boxed
          FROM users u
          LEFT JOIN daily_rewards d ON d.user_id = u.id
@@ -66,7 +68,8 @@ export class TodayService {
     );
     const row = account.rows[0];
     const member = isPremiumActive(row?.premium_until ?? null, now);
-    if (member && !row?.boxed) await this.boxes.ensure(userId, now);
+    // the box waits for a paid period, so a free trial is not asked about it on every visit
+    if (!row?.boxed && isPremiumActive(row?.paid_until ?? null, now)) await this.boxes.ensure(userId, now);
     const tz = safeTimeZone(row?.timezone);
     const today = localDate(now, tz);
     const first = addDays(firstDayOfWeek(today, startsOn), -7);

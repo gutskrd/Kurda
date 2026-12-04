@@ -8,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { CHILD_CONSENT_VERSION, MAX_CHILDREN_PER_PARENT, MAX_FAMILY_SIZE, PIN_LOCK_STEPS, PIN_TRIES, formatFamilyCode } from '@kurda/shared';
+import { CHILD_CONSENT_VERSION, FAMILY_JOINS_PER_YEAR, MAX_CHILDREN_PER_PARENT, MAX_FAMILY_SIZE, PIN_LOCK_STEPS, PIN_TRIES, formatFamilyCode } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { issueAccessToken } from '../auth/tokens.js';
@@ -152,6 +152,31 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('families and child profiles (integ
       const overview = (await call(partner, 'GET', '/me/family')).json();
       expect(overview.family.size).toBe(MAX_FAMILY_SIZE);
       expect(overview.family.board.map((r: { role: string }) => r.role).sort()).toEqual(['adult', 'child', 'child', 'child', 'child', 'owner']);
+    });
+
+    it('takes in a limited number of new people a year, so its places cannot be passed round', async () => {
+      const owner = await adult();
+      await call(owner, 'POST', '/me/family');
+      // a year and a day ago no longer counts; the rest of the year's places are used but one
+      await pool.query(`INSERT INTO family_joins (owner_id, joined_at) VALUES ($1, now() - interval '1 year 1 day')`, [owner.id]);
+      await pool.query(`INSERT INTO family_joins (owner_id, joined_at) SELECT $1, now() - interval '30 days' FROM generate_series(1, $2::int)`, [
+        owner.id,
+        FAMILY_JOINS_PER_YEAR - 1,
+      ]);
+      const last = await adult();
+      const joined = await call(last, 'POST', '/me/family/join', { code: (await call(owner, 'POST', '/me/family/invite')).json().code });
+      expect(joined.statusCode, joined.body).toBe(200);
+      await call(last, 'POST', '/me/family/leave');
+      // the place is free again, but the year's newcomers are spent: no code, and no teen either
+      const refused = await call(owner, 'POST', '/me/family/invite');
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json()).toMatchObject({ code: 'FAMILY_JOINS_SPENT', details: { max: FAMILY_JOINS_PER_YEAR } });
+      const teen = await person(15);
+      await pool.query(`INSERT INTO parental_links (parent_id, teen_id) VALUES ($1, $2)`, [owner.id, teen.id]);
+      await pool.query(`INSERT INTO parental_controls (teen_id) VALUES ($1)`, [teen.id]);
+      expect((await call(owner, 'POST', `/me/family/teens/${teen.id}`)).json()).toMatchObject({ code: 'FAMILY_JOINS_SPENT' });
+      // a child's profile is the parent's own, never a newcomer
+      expect((await addChild(owner)).userId).toBeTruthy();
     });
 
     it('refuses a teen and an unconfirmed adult an adult’s part', async () => {

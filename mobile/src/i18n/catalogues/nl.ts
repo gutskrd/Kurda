@@ -4263,6 +4263,7 @@ export const nl: Catalog = {
   'family.error.email': 'We konden de bevestigingsmail niet sturen, dus er is geen profiel gemaakt. Probeer het zo opnieuw.',
   'family.error.full': 'Een gezin heeft hoogstens 6 personen.',
   'family.error.inOne': 'Je kunt maar in één gezin tegelijk zitten.',
+  'family.error.joinsSpent': 'Een gezin kan per jaar 10 nieuwe mensen opnemen, en die 10 zijn er dit jaar al bij. De volgende kan erbij een jaar nadat de eerste van hen erbij kwam.',
   'family.error.notAdult': 'Alleen een volwassene met een bevestigd e-mailadres kan een gezin starten of lid worden.',
   'family.error.notSwitched': 'Dit is de eigen telefoon van het kind. Een ouder logt in op de eigen telefoon.',
   'family.error.ownCode': 'Dat is de code van je eigen gezin. Geef hem aan de volwassene die je uitnodigt.',

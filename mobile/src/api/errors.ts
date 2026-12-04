@@ -106,6 +106,7 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   CHILD_PROFILE: 'family.error.child',
   CHILD_PROFILE_PHONE_ONLY: 'family.error.phoneOnly',
   FAMILY_FULL: 'family.error.full',
+  FAMILY_JOINS_SPENT: 'family.error.joinsSpent',
   FAMILY_CHILDREN_FULL: 'family.error.childrenFull',
   FAMILY_ALREADY_IN_ONE: 'family.error.inOne',
   FAMILY_CODE_INVALID: 'family.error.code',

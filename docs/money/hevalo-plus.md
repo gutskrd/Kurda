@@ -144,6 +144,16 @@ renewal or refund notice with the store itself (`api/src/iap`); the apps never d
 subscription makes its buyer a member until its end; a family plan also covers the family its buyer owns, and starts
 one for a buyer in none.
 
+What keeps it paid for:
+
+- The free week makes someone a member, but the members' box waits for the first paid period, so starting and
+  cancelling trials collects nothing (`plus_subscriptions.trial`, as each store reports it).
+- A refunded plan ends at once, and the boxes given in the period paid back lose their unused free gifts and give back
+  their Zêr as far as the balance allows, as a refunded pack's Zêr does.
+- One account is signed in on at most ten devices: an eleventh ends the one used longest ago, and a sign-in from a new
+  device is emailed to the account's owner.
+- A family owner brings in at most 10 new adults and teens in any twelve months, so one plan cannot be passed round.
+
 ## Buying
 
 - Only a known adult may buy: the server opens the checkout (`GET /iap/checkout`) and redeems a purchase only for an

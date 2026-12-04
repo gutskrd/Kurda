@@ -1,5 +1,7 @@
 import type pg from 'pg';
 import {
+  FAMILY_MONTHLY_STORE_ID,
+  PLUS_PLANS,
   plusPlanForProduct,
   SUBSCRIPTION_ACCESS_STATES,
   type PlusMembershipView,
@@ -14,7 +16,9 @@ import { lockPersonFor } from '../limits/limits.js';
 import type { Executor } from '../moderation/tx.js';
 import { mayBeParent, parentalAccount } from '../parental/service.js';
 import { settleAfterSubscription } from '../plus/gift-time.js';
+import { takeBackBoxes } from '../plus/members-box.js';
 import { plusGiftTime } from '../plus/plus-gifts.js';
+import { WalletService } from '../wallet/service.js';
 import { ACCESS_STATES_SQL, familyPlanUntilSql } from './plan-sql.js';
 import type { IapPlatform, VerifiedReceipt } from './verifier.js';
 
@@ -34,6 +38,22 @@ interface SubscriptionRow {
   auto_renews: boolean;
   expires_at: Date | null;
   latest_transaction_id: string | null;
+  trial?: boolean;
+  created_at?: Date;
+}
+
+/**
+ * Where a refunded subscription's last paid period began: one renewal back from its end, never before it was first kept.
+ * A family plan is sold by the month or the year; every other plan renews as its listing says.
+ */
+function refundedSince(prior: SubscriptionRow, end: Date): Date {
+  const months =
+    prior.product_id === FAMILY_MONTHLY_STORE_ID
+      ? 1
+      : (PLUS_PLANS.find((p) => p.storeId === prior.product_id)?.months ?? PLUS_PLANS.find((p) => p.id === prior.plan)?.months ?? 12);
+  const since = new Date(prior.expires_at ?? end);
+  since.setUTCMonth(since.getUTCMonth() - months);
+  return prior.created_at && prior.created_at > since ? prior.created_at : since;
 }
 
 export interface KeptSubscription {
@@ -62,7 +82,7 @@ export class SubscriptionService {
     try {
       await client.query('BEGIN');
       const found = await client.query<SubscriptionRow>(
-        `SELECT user_id, platform, product_id, plan, state, auto_renews, expires_at, latest_transaction_id
+        `SELECT user_id, platform, product_id, plan, state, auto_renews, expires_at, latest_transaction_id, trial, created_at
            FROM plus_subscriptions WHERE platform = $1 AND subscription_key = $2 FOR UPDATE`,
         [platform, sub.key],
       );
@@ -82,15 +102,16 @@ export class SubscriptionService {
         prior.latest_transaction_id === receipt.transactionId &&
         prior.state === sub.state &&
         prior.auto_renews === sub.autoRenews &&
+        prior.trial === (sub.trial === true) &&
         (prior.expires_at?.getTime() ?? null) === (sub.expiresAt?.getTime() ?? null);
       await client.query(
-        `INSERT INTO plus_subscriptions (user_id, platform, subscription_key, product_id, plan, environment, state, auto_renews, expires_at, latest_transaction_id, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)
+        `INSERT INTO plus_subscriptions (user_id, platform, subscription_key, product_id, plan, environment, state, auto_renews, expires_at, latest_transaction_id, trial, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)
          ON CONFLICT (platform, subscription_key) DO UPDATE SET
            product_id = EXCLUDED.product_id, plan = EXCLUDED.plan, environment = EXCLUDED.environment, state = EXCLUDED.state,
            auto_renews = EXCLUDED.auto_renews, expires_at = EXCLUDED.expires_at, latest_transaction_id = EXCLUDED.latest_transaction_id,
-           updated_at = EXCLUDED.updated_at`,
-        [owner, platform, sub.key, sub.productId, plan, receipt.environment, sub.state, sub.autoRenews, sub.expiresAt, receipt.transactionId, now],
+           trial = EXCLUDED.trial, updated_at = EXCLUDED.updated_at`,
+        [owner, platform, sub.key, sub.productId, plan, receipt.environment, sub.state, sub.autoRenews, sub.expiresAt, receipt.transactionId, sub.trial === true, now],
       );
       // a resubscription or plan change on Play takes over from the token before it, which ends then
       if (sub.replaces && sub.replaces !== sub.key) {
@@ -102,6 +123,10 @@ export class SubscriptionService {
       }
       if (plan === 'family' && buyer && SUBSCRIPTION_ACCESS_STATES.includes(sub.state)) await this.startFamily(client, owner, now);
       await this.settle(client, owner, now);
+      // refunded: the members' boxes of the period paid back go back too, as a refunded pack's Zêr does
+      if (prior && prior.state !== 'revoked' && sub.state === 'revoked') {
+        await takeBackBoxes(client, new WalletService(this.pool), owner, refundedSince(prior, sub.expiresAt ?? now), now);
+      }
       await client.query('COMMIT');
       return { userId: owner, plan, duplicate };
     } catch (err) {

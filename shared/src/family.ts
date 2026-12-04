@@ -12,6 +12,12 @@ import { PARENT_CODE_ALPHABET } from './parental.js';
 /** An owner and up to five more, adults, teens and children together: the family plan's seats. */
 export const MAX_FAMILY_SIZE = 6;
 
+/**
+ * Adults and teens one owner may bring into their family in any twelve months: room to set a family up and replace a
+ * few people, too few to pass one plan's membership around a crowd.
+ */
+export const FAMILY_JOINS_PER_YEAR = 10;
+
 /** The child profiles one parent may look after. */
 export const MAX_CHILDREN_PER_PARENT = 5;
 

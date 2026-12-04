@@ -2,7 +2,7 @@
  * What the family services share: the refusals, who someone is to their family, a child's name as it may be kept,
  * and the family a person is in.
  */
-import { CHILD_NAME_MAX, isReservedUsername, MAX_CHILDREN_PER_PARENT, MAX_FAMILY_SIZE, type FamilyRole } from '@kurda/shared';
+import { CHILD_NAME_MAX, FAMILY_JOINS_PER_YEAR, isReservedUsername, MAX_CHILDREN_PER_PARENT, MAX_FAMILY_SIZE, type FamilyRole } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { Executor } from '../moderation/tx.js';
 import { filterText } from '../moderation/filter.js';
@@ -35,6 +35,8 @@ export function notAdult(account: AccountRow | null): AppError {
 export const familyFull = (): AppError => new AppError('FAMILY_FULL', 409, `a family has ${MAX_FAMILY_SIZE} people at most`, { max: MAX_FAMILY_SIZE });
 export const childrenFull = (): AppError =>
   new AppError('FAMILY_CHILDREN_FULL', 409, `a parent can make ${MAX_CHILDREN_PER_PARENT} child profiles`, { max: MAX_CHILDREN_PER_PARENT });
+export const joinsSpent = (): AppError =>
+  new AppError('FAMILY_JOINS_SPENT', 409, `a family takes in ${FAMILY_JOINS_PER_YEAR} new people a year at most`, { max: FAMILY_JOINS_PER_YEAR });
 export const inAnotherFamily = (): AppError => new AppError('FAMILY_ALREADY_IN_ONE', 409, 'a person is in one family at a time');
 export const ownerOnly = (): AppError => new AppError('FAMILY_OWNER_ONLY', 403, 'only the person who started the family can do this');
 export const codeInvalid = (): AppError => new AppError('FAMILY_CODE_INVALID', 404, 'that code doesn’t work: ask for a new one');
@@ -60,6 +62,21 @@ export async function membershipOf(db: Executor, userId: string, opts: { lock?: 
 export async function familySize(db: Executor, familyId: string): Promise<number> {
   const r = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM family_members WHERE family_id = $1`, [familyId]);
   return r.rows[0]!.n;
+}
+
+/** Refused once an owner has brought `FAMILY_JOINS_PER_YEAR` adults and teens into their family in the last twelve months. */
+export async function assertJoinLeft(db: Executor, ownerId: string, now: Date): Promise<void> {
+  const r = await db.query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM family_joins WHERE owner_id = $1 AND joined_at > $2::timestamptz - interval '1 year'`,
+    [ownerId, now],
+  );
+  if (r.rows[0]!.n >= FAMILY_JOINS_PER_YEAR) throw joinsSpent();
+}
+
+/** Logs an adult or teen brought in, under the owner's family lock, so two joins cannot both take the last place. */
+export async function logJoin(db: Executor, ownerId: string, now: Date): Promise<void> {
+  await assertJoinLeft(db, ownerId, now);
+  await db.query(`INSERT INTO family_joins (owner_id, joined_at) VALUES ($1, $2)`, [ownerId, now]);
 }
 
 /** The columns a person is shown by. */

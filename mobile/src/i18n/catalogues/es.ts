@@ -4263,6 +4263,7 @@ export const es: Catalog = {
   'family.error.email': 'No pudimos enviar el correo de confirmación, así que no se creó ningún perfil. Inténtalo de nuevo pronto.',
   'family.error.full': 'Una familia tiene como máximo 6 personas.',
   'family.error.inOne': 'Cada persona puede estar en una sola familia a la vez.',
+  'family.error.joinsSpent': 'Una familia puede recibir a 10 personas nuevas al año, y las 10 de este año ya se han unido. Otra podrá unirse un año después de que lo hiciera la primera.',
   'family.error.notAdult': 'Solo pueden crear una familia o unirse a ella los adultos con un correo confirmado.',
   'family.error.notSwitched': 'Este es el teléfono del niño. Su padre o madre inicia sesión en el suyo.',
   'family.error.ownCode': 'Ese es el código de tu propia familia. Dáselo al adulto al que invitas.',

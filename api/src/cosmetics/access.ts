@@ -7,6 +7,7 @@
 import { PLUS_GIFT_CATEGORY, drawnGiftArtKey, giftInSeason } from '@kurda/shared';
 import { levelForXp, xpForLevel } from '../tags/level.js';
 import { avatarAssetUrl, effectiveAvatarKey } from './avatars.js';
+import { ACCESS_STATES_SQL } from '../iap/plan-sql.js';
 
 /** Who gave someone the item they are wearing, so a profile can show it was a gift. */
 export interface Gifter {
@@ -176,6 +177,19 @@ export function premiumUntilSql(alias: string): string {
  */
 export function memberZerUntilSql(alias: string): string {
   return `CASE WHEN ${alias}.kind = 'child' THEN NULL ELSE ${premiumUntilSql(alias)} END`;
+}
+
+/**
+ * SQL: like `memberZerUntilSql`, counting only membership that was paid for: a store subscription's free trial or free
+ * offer (`plus_subscriptions.trial`) is left out, so what a member is sent each month waits for a paid period.
+ */
+export function paidMemberZerUntilSql(alias: string): string {
+  return `CASE WHEN ${alias}.kind = 'child' THEN NULL ELSE GREATEST(${alias}.premium_until,
+    (SELECT max(ps.expires_at) FROM plus_subscriptions ps
+      WHERE ps.user_id = ${alias}.id AND ps.state IN (${ACCESS_STATES_SQL}) AND NOT ps.trial),
+    (SELECT pf.plus_until FROM family_members pfm JOIN families pf ON pf.id = pfm.family_id
+      WHERE pfm.user_id = ${alias}.id AND NOT EXISTS (SELECT 1 FROM plus_subscriptions fs WHERE fs.user_id = pf.owner_id AND fs.plan = 'family'
+        AND fs.trial AND fs.state IN (${ACCESS_STATES_SQL}) AND fs.expires_at >= pf.plus_until))) END`;
 }
 
 /**

@@ -4256,6 +4256,7 @@ export const en: Catalog = {
   'family.error.email': 'We couldn’t send the confirmation email, so no profile was made. Try again soon.',
   'family.error.full': 'A family has 6 people at most.',
   'family.error.inOne': 'A person can be in one family at a time.',
+  'family.error.joinsSpent': 'A family can take in 10 new people a year, and this year’s 10 have joined. Another can join a year after the first of them did.',
   'family.error.notAdult': 'Only an adult with a confirmed email can start or join a family.',
   'family.error.notSwitched': 'This is the child’s own phone. A parent signs in on theirs.',
   'family.error.ownCode': 'That’s your own family’s code. Give it to the adult you invite.',

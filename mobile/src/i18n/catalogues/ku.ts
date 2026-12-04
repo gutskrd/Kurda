@@ -4265,6 +4265,7 @@ export const ku: Catalog = {
   'family.error.email': 'E-nameya piştrastkirinê nehat şandin, loma tu profîl nehat çêkirin. Di demeke nêz de dîsa biceribîne.',
   'family.error.full': 'Herî zêde 6 kes di malbatekê de ne.',
   'family.error.inOne': 'Kesek di carekê de dikare tenê di malbatekê de be.',
+  'family.error.joinsSpent': 'Malbatek salê herî zêde 10 kesên nû digire, û 10 kesên îsal hatin. Kesek din dikare salek piştî hatina yê yekem tevlî bibe.',
   'family.error.notAdult': 'Tenê mezinekî bi e-nameyeke piştrastkirî dikare malbatekê dest pê bike an tevlî bibe.',
   'family.error.notSwitched': 'Ev telefona zarok bi xwe ye. Dêûbav li ser telefona xwe têdikeve.',
   'family.error.ownCode': 'Ev koda malbata te bi xwe ye. Wê bide wî mezinê ku tu vedixwînî.',

@@ -89,6 +89,7 @@ describe('the Google Play client', () => {
       state: 'active',
       expiresAt: new Date('2027-01-01T00:00:00Z'),
       autoRenews: true,
+      trial: false,
       replaces: 'sub-0',
     });
   });
@@ -101,6 +102,13 @@ describe('the Google Play client', () => {
     expect(await state('SUBSCRIPTION_STATE_ON_HOLD')).toBe('on_hold');
     expect(await state('SUBSCRIPTION_STATE_PAUSED')).toBe('on_hold');
     expect(await state('SUBSCRIPTION_STATE_EXPIRED')).toBe('expired');
+  });
+
+  it('says when the period running now is a free trial', async () => {
+    const item = { productId: 'app.hevalo.plus.monthly', expiryTime: '2027-01-01T00:00:00Z', autoRenewingPlan: { autoRenewEnabled: true } };
+    const trial = (offerPhase: object) => play({ [SUB]: { status: 200, body: subscription({ lineItems: [{ ...item, offerPhase }] }) } }).store;
+    expect((await trial({ freeTrial: {} }).verify('sub-1', 'app.hevalo.plus.monthly')).subscription?.trial).toBe(true);
+    expect((await trial({ basePrice: {} }).verify('sub-1', 'app.hevalo.plus.monthly')).subscription?.trial).toBe(false);
   });
 
   it('refuses a subscription token for a plan it is not', async () => {

@@ -29,12 +29,14 @@ import { mayBeParent, parentalAccount } from '../parental/service.js';
 import { tellParental } from '../parental/notices.js';
 import { familyPeople, settleEach } from '../plus/gift-time.js';
 import {
+  assertJoinLeft,
   avatarOf,
   codeInvalid,
   createFamilyIfNone,
   familyFull,
   familySize,
   inAnotherFamily,
+  logJoin,
   membershipOf,
   nameOf,
   notAdult,
@@ -266,6 +268,7 @@ export class FamilyService {
       if (!membership) throw notFound();
       if (membership.role !== 'owner') throw ownerOnly();
       if ((await familySize(client, membership.familyId)) >= MAX_FAMILY_SIZE) throw familyFull();
+      await assertJoinLeft(client, userId, now);
       await client.query(`DELETE FROM family_invites WHERE family_id = $1`, [membership.familyId]);
       const expiresAt = new Date(now.getTime() + FAMILY_CODE_TTL_HOURS * 3_600_000);
       // another family's live code with the same letters is vanishingly rare; a fresh draw goes in instead
@@ -308,6 +311,7 @@ export class FamilyService {
       if (!live.rowCount) throw codeInvalid();
       if (await membershipOf(client, userId)) throw inAnotherFamily();
       if ((await familySize(client, invite.family_id)) >= MAX_FAMILY_SIZE) throw familyFull();
+      await logJoin(client, invite.owner_id, now);
       await client.query(`INSERT INTO family_members (user_id, family_id, role, joined_at) VALUES ($1, $2, 'adult', $3)`, [userId, invite.family_id, now]);
       await settleEach(client, [userId], now);
       const joined = await this.person(client, userId);
@@ -332,6 +336,7 @@ export class FamilyService {
       if (!linked.rowCount) throw notFound();
       if (await membershipOf(client, teenId)) throw inAnotherFamily();
       if ((await familySize(client, membership.familyId)) >= MAX_FAMILY_SIZE) throw familyFull();
+      await logJoin(client, ownerId, now);
       await client.query(`INSERT INTO family_members (user_id, family_id, role, joined_at) VALUES ($1, $2, 'teen', $3)`, [teenId, membership.familyId, now]);
       await settleEach(client, [teenId], now);
       await tellParental(client, [{ userId: teenId, notification: teenAddedNotice(await this.person(client, ownerId)) }]);

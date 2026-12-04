@@ -4211,6 +4211,7 @@ export type TranslationKey =
   | 'family.error.email'
   | 'family.error.full'
   | 'family.error.inOne'
+  | 'family.error.joinsSpent'
   | 'family.error.notAdult'
   | 'family.error.notSwitched'
   | 'family.error.ownCode'
