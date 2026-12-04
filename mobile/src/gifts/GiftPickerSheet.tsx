@@ -886,6 +886,7 @@ function BagTile({
       accessibilityLabel={[entry.name, meaning, count, t('gift.bag.free')].filter(Boolean).join(', ')}
       style={({ pressed }) => [
         styles.item,
+        styles.bagItem,
         { backgroundColor: colors.background, borderColor: selected ? colors.gold : 'transparent', opacity: pressed ? pressedDim : 1 },
       ]}
     >
@@ -1271,6 +1272,8 @@ const styles = StyleSheet.create({
   cell: { width: '48.5%', gap: 4 },
   item: { width: '100%', borderRadius: radii.md, borderWidth: 2, padding: spacing.sm, gap: 4, minHeight: 150 },
   bag: { marginHorizontal: layout.gutter, padding: spacing.sm, borderRadius: radii.lg, borderWidth: 1, borderStyle: 'dashed', gap: spacing.sm },
+  // The bag's corner, less its edge and padding, as its tiles reach into that corner.
+  bagItem: { borderRadius: radii.lg - 9 },
   heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   confirm: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
   confirmTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },

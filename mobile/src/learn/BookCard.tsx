@@ -69,7 +69,8 @@ export function BookCard(): React.JSX.Element | null {
 
 const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: spacing.sm + 4, borderRadius: radii.lg, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm + 2 },
-  art: { borderRadius: radii.md, overflow: 'hidden' },
+  // The card's corner less its padding, as the face fills the card's start.
+  art: { borderRadius: radii.lg - 10, overflow: 'hidden' },
   main: { flex: 1, gap: 1 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   sub: { fontSize: typography.sizes.text, lineHeight: 21 },

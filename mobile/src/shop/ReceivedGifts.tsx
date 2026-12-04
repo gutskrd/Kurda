@@ -99,7 +99,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  thumb: { width: 44, height: 44, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  // The row's corner less its padding, as the picture sits in that corner.
+  thumb: { width: 44, height: 44, borderRadius: 4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   art: { width: '100%', height: '100%' },
   main: { flex: 1 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

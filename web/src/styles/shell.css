@@ -967,7 +967,7 @@
   border-top: 1px solid var(--separator);
 }
 .nav-search-group + .nav-search-option {
-  border-radius: 0 0 var(--r-md) var(--r-md);
+  border-radius: 0 0 calc(var(--r-lg) - 7px) calc(var(--r-lg) - 7px);
 }
 .nav-search-note {
   margin: 0;
@@ -989,7 +989,8 @@
   gap: 12px;
   min-height: 52px;
   padding: 6px 10px;
-  border-radius: var(--r-md);
+  /* The panel's corner, less its edge and padding, as the first and last options sit in its corners. */
+  border-radius: calc(var(--r-lg) - 7px);
   color: var(--ink);
   text-decoration: none;
   cursor: pointer;

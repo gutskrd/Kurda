@@ -317,7 +317,8 @@
   justify-items: center;
   gap: 6px;
   padding: 78px 14px 22px;
-  border-radius: 32px;
+  /* The panel's corner, less its padding, as the card fills the panel's lower corners. */
+  border-radius: 30px;
   background: var(--surface-solid);
 }
 /*

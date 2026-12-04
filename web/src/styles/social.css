@@ -967,6 +967,10 @@ button.gift-bubble:active {
   display: inline-grid;
   place-items: center;
 }
+/* The bubble's corner, less its edge and padding, where the picture leads; a showpiece's is centred and keeps its own. */
+.gift-bubble:not(.gift-showpiece) .gift-item-art {
+  border-radius: calc(var(--r-lg) - 11px);
+}
 .gift-bubble-text {
   display: flex;
   flex-direction: column;
@@ -1825,6 +1829,10 @@ button.gift-bubble:active {
   border-radius: var(--r-lg);
   background: var(--surface);
 }
+/* Its tiles reach the bag's lower corners, where its edge, padding and the shelf's margin are about as deep as it is round. */
+.gift-bag .gift-tile {
+  border-radius: 4px;
+}
 .gift-bag-empty {
   margin: 0 0 12px;
   font-size: var(--text);
@@ -2030,6 +2038,10 @@ button.gift-bubble:active {
   border-radius: var(--r-md);
   box-shadow: 0 0 18px color-mix(in srgb, var(--stage-gold) 24%, transparent);
 }
+/* The glow's corner, less its padding. */
+.fcard-gifts-grand .gift-item-art {
+  border-radius: calc(var(--r-md) - 4px);
+}
 .fcard-gift-btn[aria-disabled='true'] {
   opacity: 0.55;
 }
@@ -2080,7 +2092,8 @@ button.gift-bubble:active {
 .bag-news .bag-news-art {
   flex: none;
   border: 0;
-  border-radius: var(--r-md);
+  /* The strip's corner, less its padding, as the picture leads the strip. */
+  border-radius: calc(var(--r-xl) - 10px);
   background: var(--surface-2);
 }
 .bag-news .bag-news-art img {

@@ -651,7 +651,7 @@ function StoryCard({
         style={styles.cardBody}
       >
         <View style={styles.coverBox}>
-          <StoryCover slug={story.slug} cover={story.cover} style={styles.cover} radius={radii.sm} />
+          <StoryCover slug={story.slug} cover={story.cover} style={styles.cover} radius={radii.lg - 8} />
           {share > 0 ? (
             <View style={[styles.hairline, { backgroundColor: colors.scrim }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <View style={[styles.hairlineFill, { width: `${Math.round(share * 100)}%`, backgroundColor: colors.primary }]} />
@@ -720,7 +720,7 @@ function GridSkeleton({ cardWidth, count }: { cardWidth: number; count: number }
       {Array.from({ length: count }, (_, i) => (
         <View key={i} style={[styles.card, { width: cardWidth, backgroundColor: colors.surface }]}>
           <View style={styles.cardBody}>
-            <Skeleton width="100%" height={Math.round((cardWidth - spacing.sm * 2) * COVER_RATIO)} radius={radii.sm} />
+            <Skeleton width="100%" height={Math.round((cardWidth - spacing.sm * 2) * COVER_RATIO)} radius={radii.lg - 8} />
             <SkeletonText size={typography.sizes.text} lineHeight={TITLE_LINE} width={i % 2 ? '70%' : '85%'} />
             <SkeletonText size={typography.sizes.text} lineHeight={18} width="92%" />
             <View style={styles.facts}>
@@ -790,7 +790,17 @@ const styles = StyleSheet.create({
   cardBody: { flexGrow: 1, padding: spacing.sm, gap: spacing.xs },
   coverBox: { position: 'relative' },
   cover: { width: '100%', aspectRatio: 1 / COVER_RATIO },
-  hairline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, borderBottomLeftRadius: radii.sm, borderBottomRightRadius: radii.sm, overflow: 'hidden' },
+  // Round as the cover's foot: the card's corner less its padding, since the cover fills the card's top.
+  hairline: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 4,
+    borderBottomLeftRadius: radii.lg - 8,
+    borderBottomRightRadius: radii.lg - 8,
+    overflow: 'hidden',
+  },
   hairlineFill: { height: 4 },
   title: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.2), marginTop: 2 },
   summary: { fontSize: typography.sizes.text, lineHeight: 23 },

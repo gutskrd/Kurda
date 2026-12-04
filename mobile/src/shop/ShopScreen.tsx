@@ -606,7 +606,7 @@ function CatalogueSkeleton(): React.JSX.Element {
         <View style={[styles.grid, { flexDirection: dir.row }]}>
           {Array.from({ length: cards }, (_, i) => (
             <View key={i} style={[styles.card, { backgroundColor: colors.glassFill }]}>
-              <Skeleton height={ART_HEIGHT} radius={radii.sm} />
+              <Skeleton height={ART_HEIGHT} radius={4} />
               <SkeletonText size={typography.sizes.text} width={i % 2 ? '54%' : '68%'} />
               <SkeletonText size={typography.sizes.text} width="80%" />
               <SkeletonText size={typography.sizes.text} width={48} />
@@ -674,7 +674,7 @@ function ShopCard({ item, balances, onPress }: { item: ShopItem; balances: Balan
         ) : isWordTag(item) ? (
           <TagPill tag={{ label: item.name, meaning: null }} style={styles.tagArt} />
         ) : kind === 'background' ? (
-          <ItemArt category={item.category} path={item.assetUrl} style={styles.stretch} />
+          <ItemArt category={item.category} path={item.assetUrl} style={styles.cardWide} />
         ) : (
           <ItemArt category={item.category} path={item.assetUrl} width={ICON_ART} />
         )}
@@ -861,6 +861,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   stretch: { alignSelf: 'stretch' },
+  // A background spans the card's top corners, so it takes their round less the card's padding.
+  cardWide: { alignSelf: 'stretch', borderRadius: 4 },
   tagArt: { alignSelf: 'center' },
   // At the card's foot, so the prices of a row line up whatever their meanings' length.
   priceRow: { alignItems: 'center', gap: spacing.xs, marginTop: 'auto', paddingTop: spacing.xs },

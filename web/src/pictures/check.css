@@ -91,7 +91,8 @@
   flex: none;
   width: 52px;
   height: 52px;
-  border-radius: var(--r-sm);
+  /* At the box's start, where its edge and padding are about as deep as the corner is round. */
+  border-radius: 4px;
   overflow: hidden;
   background: var(--surface-2);
   display: inline-flex;

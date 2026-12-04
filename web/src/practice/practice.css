@@ -15,7 +15,8 @@
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: var(--r-md);
+  /* The list's corner, less its edge and the row's padding above and below, as the first and last badges sit in it. */
+  border-radius: calc(var(--r-lg) - 11px);
   background: var(--hue-wash);
   color: var(--hue-deep);
 }

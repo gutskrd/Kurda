@@ -365,7 +365,8 @@ const styles = StyleSheet.create({
   section: { marginTop: spacing.lg, marginBottom: spacing.xs },
   rows: { gap: spacing.sm },
   row: { minHeight: ROW_HEIGHT, borderRadius: radii.lg, paddingStart: spacing.md + 4, paddingEnd: spacing.sm + 2, paddingVertical: spacing.sm + 2, alignItems: 'center', gap: spacing.md },
-  rowBadge: { borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center' },
+  // The row's corner less its padding, as the badge fills the row's end.
+  rowBadge: { borderRadius: radii.lg - 10, alignItems: 'center', justifyContent: 'center' },
   rowWords: { flex: 1, gap: 2 },
   rowTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   rowDetail: { fontSize: typography.sizes.text },
