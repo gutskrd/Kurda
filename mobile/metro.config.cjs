@@ -4,6 +4,10 @@
 // sources import each other with '.js' specifiers ("./kurdish-text.js"
 // on disk as kurdish-text.ts). Metro resolves specifiers literally, so
 // we retry without the '.js' suffix before falling back.
+//
+// On a phone, requires are inlined: a module is evaluated where it is first
+// used rather than all at once as the app starts.
+const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
@@ -19,6 +23,16 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     }
   }
   return chain(context, moduleName, platform);
+};
+
+// The entry file keeps its imports at the top, run in the order written: Expo's own setup first, then the app, crash
+// reporting, the letter widget and the vibration switch, each there to run as the app starts. The web preview is unchanged.
+const ENTRY = path.join(__dirname, 'index.ts');
+const priorTransformOptions = config.transformer.getTransformOptions;
+config.transformer.getTransformOptions = async (entryPoints, options, getDependencies) => {
+  const prior = await priorTransformOptions(entryPoints, options, getDependencies);
+  const phone = options.platform === 'ios' || options.platform === 'android';
+  return { ...prior, transform: { ...prior.transform, inlineRequires: phone ? { blockList: { [ENTRY]: true } } : false } };
 };
 
 module.exports = config;
