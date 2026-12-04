@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { hueSteps, storyHeadingTitle, type HueScheme, type StoryDetail, type StoryGlossEntry } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, REACH_OPEN, reachSlop } from '../a11y/a11y';
@@ -14,6 +15,7 @@ import { translatedHeading } from './legend';
 import { ENGLISH_TEXT_PROPS, ENGLISH_TEXT_STYLE, storyRowDirection, storyTextProps, storyTextStyle } from './storyText';
 import { pressedDim } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
+import { IconSwap } from '../theme/IconSwap';
 
 /** The reader's body size before the text-size control and Dynamic Type. */
 export const STORY_BODY_SIZE = typography.sizes.text;
@@ -168,7 +170,7 @@ export function StoryText({
                     { backgroundColor: active ? colors.pickedFill : colors.controlTrack, opacity: pressed ? pressedDim : 1 },
                   ]}
                 >
-                  <Icon name={active && playing ? 'audio-pause' : 'headphones'} size={16} color={active ? colors.pickedInk : colors.primary} />
+                  <IconSwap swapped={active && playing} from="headphones" to="audio-pause" size={16} color={active ? colors.pickedInk : colors.primary} />
                   <Text style={[styles.listenText, { color: active ? colors.pickedInk : colors.primary }]}>
                     {active && playing ? t('stories.reader.pause') : t('stories.reader.listen')}
                   </Text>

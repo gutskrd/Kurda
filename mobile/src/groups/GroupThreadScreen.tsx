@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { canModerateGroup, giftSenderName, type GiftCard, type GiftTier, type GroupChatCleared } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -827,7 +828,7 @@ const styles = StyleSheet.create({
   centred: { flexGrow: 1, justifyContent: 'center', padding: spacing.md },
   welcome: { flexGrow: 1, paddingTop: spacing.sm },
   error: { textAlign: 'center', fontSize: typography.sizes.text, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  giftNote: { textAlign: 'center', fontSize: typography.sizes.text, lineHeight: 20, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  giftNote: { textAlign: 'center', fontSize: typography.sizes.text, lineHeight: 21, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   inputRow: {
     flexDirection: 'row',
     // The buttons stay by the last line as a long message grows the field upwards.

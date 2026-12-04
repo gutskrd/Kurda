@@ -17,6 +17,7 @@ import { play } from '../lib/sound';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { TEXT_SIZES } from './prefs';
 import type { StoryAudio } from './useStoryAudio';
+import { IconSwap } from '../components/IconSwap';
 
 /** One run of a paragraph: plain text, or a glossary word with the quote or comma touching it, so a line never breaks between them. */
 type Piece = { text: string; gloss?: StoryGlossEntry; lead?: string; trail?: string };
@@ -237,7 +238,7 @@ export function StoryText({
                     aria-pressed={thisPlaying}
                     onClick={() => (thisPlaying ? audio.halt() : audio.playParagraph(p))}
                   >
-                    {thisPlaying ? <StopIcon size={14} /> : <PlayIcon size={14} />}
+                    <IconSwap swapped={thisPlaying === true} from={<PlayIcon size={14} />} to={<StopIcon size={14} />} />
                     {thisPlaying ? t('stories.reader.stop') : t('stories.reader.listen')}
                   </button>
                 )}

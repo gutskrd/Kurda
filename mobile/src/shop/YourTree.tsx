@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { TREE_FULL } from '@kurda/shared';
 import { describeError, isMaintenance } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -295,7 +296,7 @@ function KindRow({
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  body: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   price: { alignItems: 'center', justifyContent: 'center', gap: 6 },
   priceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   balance: { fontSize: typography.sizes.text, textAlign: 'center', fontVariant: ['tabular-nums'] },

@@ -8,6 +8,7 @@ import { ReportSheet } from '../reports/ReportSheet';
 import { useBlock } from '../reports/block';
 import { keepInView } from '../reports/keepInView';
 import { shareProfileLink } from './share';
+import { IconSwap } from '../components/IconSwap';
 
 type Panel = null | 'menu' | 'report' | 'block';
 
@@ -116,7 +117,7 @@ export function UserActions({
         <div className="user-menu" role="menu" ref={popRef}>
           {share && (
             <button type="button" role="menuitem" className="user-menu-item" onClick={() => void send()}>
-              {copied ? <CheckIcon size={16} /> : <ShareIcon size={16} />}
+              <IconSwap swapped={copied} from={<ShareIcon size={16} />} to={<CheckIcon size={16} />} />
               <span aria-live="polite">{copied ? t('share.copied') : t('profile.share')}</span>
             </button>
           )}

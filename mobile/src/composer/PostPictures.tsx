@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Image, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, Image, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { slideDots, type FeedImage, type PostPictureState } from '@kurda/shared';
 import { layout, radii, spacing, typography } from '../theme/tokens';

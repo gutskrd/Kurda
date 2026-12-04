@@ -32,6 +32,8 @@ import { onHaptic } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { keptKey } from '../streak/kept';
 import { watchNotices } from '../testing/notices';
+import { noteRoadSealed, takeRoadSealed } from '../road/sealMoment';
+import type { DailyGoalStatus, GoalOption } from '@kurda/shared';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => {
@@ -376,6 +378,27 @@ describe('Learn', () => {
     vi.setSystemTime(Date.now() + TAB_REUSE_MS);
     act(() => refocus());
     await waitFor(() => expect(asked()).toEqual([3, 3, 3, 3, 3, 3]));
+  });
+
+  it('shows the goal a road sealed as Learn opens has set, on its card and in the corner, though the bar read the old one', async () => {
+    const before = testAuth.user;
+    testAuth.user = { ...before, road: { name: 'Rojîn', title: null, for: 'family', level: 'some', sealedAt: '2026-12-04T10:00:00Z' } };
+    let goal: GoalOption = 20;
+    const status = (): DailyGoalStatus => ({ goal, effectiveGoal: goal, earnedXp: 0, progress: 0, completed: false });
+    try {
+      client(STREAK, undefined, { 'GET /me/daily-goal': () => ok(status()) });
+      renderWithProviders(<LearnScreen />);
+      expect((await screen.findByTestId('learn-road')).textContent).toContain('Two lessons a day');
+      expect(screen.getByRole('button', { name: '0 of 20 XP today' })).toBeTruthy();
+      // The kept road is sealed to the new account, and its goal with it.
+      goal = 30;
+      await act(async () => noteRoadSealed(status()));
+      await waitFor(() => expect(screen.getByTestId('learn-road').textContent).toContain('Three lessons a day'));
+      expect(await screen.findByRole('button', { name: '0 of 30 XP today' })).toBeTruthy();
+    } finally {
+      testAuth.user = before;
+      takeRoadSealed();
+    }
   });
 
   it('shows the Zêr a daily reward claimed on Home brings, in the corner at once', async () => {

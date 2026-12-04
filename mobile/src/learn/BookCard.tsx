@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { characterSvg } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -68,8 +69,9 @@ export function BookCard(): React.JSX.Element | null {
 
 const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: spacing.sm + 4, borderRadius: radii.lg, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm + 2 },
-  art: { borderRadius: radii.md, overflow: 'hidden' },
+  // The card's corner less its padding, as the face fills the card's start.
+  art: { borderRadius: radii.lg - 10, overflow: 'hidden' },
   main: { flex: 1, gap: 1 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  sub: { fontSize: typography.sizes.text, lineHeight: 20 },
+  sub: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

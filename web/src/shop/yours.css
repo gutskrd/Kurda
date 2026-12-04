@@ -232,7 +232,8 @@ label.yours-bird:hover {
   display: block;
   aspect-ratio: 1;
   margin-bottom: 8px;
-  border-radius: var(--r-sm);
+  /* In the tile's top corners, where its edge and padding are nearly as deep as the corner is round. */
+  border-radius: 4px;
   overflow: hidden;
 }
 /* The picture's inline size is overridden to fill the tile; it is vector art, so it stays sharp. */

@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
+import {
+  GOAL_OPTIONS,
+  ROAD_FOR,
+  ROAD_LEVELS,
+  ROAD_NAME_MAX,
+  ROAD_TITLE_MAX,
+  defaultRoadTitle,
+  isGoalOption,
+  offersJump,
+  parseRoadPlan,
+  roadName,
+  type DailyGoalStatus,
+  type GoalOption,
+  type RoadFor,
+  type RoadLevel,
+  type RoadView,
+} from '@kurda/shared';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useAuth } from '../auth/AuthContext';
+import { GuideField } from '../auth/guide/GuideField';
+import { StepFlow, type FlowStep, type StepOutcome } from '../auth/guide/StepFlow';
+import { useI18n } from '../i18n/I18nContext';
+import { useDirection } from '../reports/direction';
+import { heldDim } from '../theme/MotionParts';
+import { Pressable } from '../theme/Pressable';
+import { useTheme } from '../theme/ThemeProvider';
+import { spacing, typography } from '../theme/tokens';
+import { keepRoadDraft } from './draft';
+import { RoadCard, SEAL_PRESS_MS } from './RoadCard';
+import { RoadChoices } from './RoadChoices';
+import { noteRoadSealed } from './sealMoment';
+import { useRoadDraft } from './useRoadDraft';
+import { FOR_CHOICES, GOAL_WORDS, LEVEL_WORDS } from './words';
+
+/** How long the sealed card is shown before the builder moves on: the press and a breath after it. */
+export const SEAL_MS = SEAL_PRESS_MS + 380;
+
+/** The first word of a display name, as a starting point for the name on the road; the learner can change it. */
+export function firstName(displayName: string | null | undefined): string {
+  const first = (displayName ?? '').trim().split(/\s+/)[0] ?? '';
+  return roadName(first) ? first : '';
+}
+
+/**
+ * Build your own road, as the website's /start: who it is for, how much Kurdish they know, how many lessons a day, and
+ * the name it carries, one question a screen with Hevalo answering each choice, the card taking shape as the name is
+ * typed. Sealing presses the seal in, and then it is theirs.
+ *
+ * Before there is an account (`draft`) the road is kept on this phone until one exists (RoadDraftApplier); with one
+ * (`account`) it is saved to it at once (PUT /me/road, which sets the daily goal in the same breath) and Learn presses
+ * the seal again as the learner arrives back on it. What was chosen before (a kept draft, the account's road and goal,
+ * the first word of the display name) is filled in, so changing one thing never means choosing everything again.
+ */
+export function RoadBuilder({
+  mode,
+  onSealed,
+  onExit,
+  onHaveAccount,
+}: {
+  mode: 'draft' | 'account';
+  /** After the seal has pressed: on to the sign-up choice, or back to Learn. */
+  onSealed: () => void;
+  /** Back from the first question, or ✕ where the builder is opened over the app. */
+  onExit?: () => void;
+  /** Before there is an account: "I already have an account", under the first question. */
+  onHaveAccount?: () => void;
+}): React.JSX.Element {
+  const { client, user, keepRoad } = useAuth();
+  const { t, locale } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const { draft } = useRoadDraft();
+  const road: RoadView | null = mode === 'account' ? (user?.road ?? null) : null;
+  const was = road ?? draft;
+
+  const [whom, setWhom] = useState<RoadFor | null>(was?.for ?? null);
+  const [level, setLevel] = useState<RoadLevel | null>(was?.level ?? null);
+  const [goal, setGoal] = useState<GoalOption | null>(draft?.goal ?? null);
+  const [name, setName] = useState(was?.name ?? (mode === 'account' ? firstName(user?.displayName) : ''));
+  const [title, setTitle] = useState(was?.title ?? '');
+  const [naming, setNaming] = useState(Boolean(was?.title));
+  const [sealed, setSealed] = useState(false);
+  const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(leave.current ?? undefined), []);
+
+  // A draft read back after the screen opened fills in what is still empty, never undoing a choice already made.
+  useEffect(() => {
+    if (!draft || mode !== 'draft') return;
+    setWhom((w) => w ?? draft.for);
+    setLevel((l) => l ?? draft.level);
+    setGoal((g) => g ?? draft.goal);
+    setName((n) => n || draft.name);
+    setTitle((v) => v || (draft.title ?? ''));
+    if (draft.title) setNaming(true);
+  }, [draft, mode]);
+
+  // Someone changing the road they have starts from the goal they already keep.
+  useEffect(() => {
+    if (mode !== 'account') return;
+    let live = true;
+    void client.get<DailyGoalStatus>('/me/daily-goal').then((res) => {
+      if (live && res.ok && isGoalOption(res.data.goal)) setGoal((g) => g ?? (res.data.goal as GoalOption));
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, mode]);
+
+  const shownName = name.trim();
+  const plan = (): ReturnType<typeof parseRoadPlan> => parseRoadPlan({ name, title: title.trim() || null, for: whom, level, goal });
+
+  const seal = async (): Promise<StepOutcome> => {
+    const next = plan();
+    if (!next) return { ok: false, error: roadName(name) ? t('start.title.invalid') : t('start.name.invalid') };
+    if (mode === 'draft') {
+      // A phone that cannot store it still holds it for this run, which is where the account is usually made.
+      await keepRoadDraft(next);
+      return { ok: true };
+    }
+    const res = await client.put<{ road: RoadView; goal: DailyGoalStatus }>('/me/road', next);
+    if (!res.ok) return { ok: false, error: res.error.kind === 'client' && res.error.status === 400 ? t('road.invalid') : t('road.saveFailed') };
+    keepRoad(res.data.road);
+    noteRoadSealed(res.data.goal ?? null);
+    return { ok: true };
+  };
+
+  const finish = (): void => {
+    setSealed(true);
+    leave.current = setTimeout(onSealed, SEAL_MS);
+  };
+
+  const link = (label: string, onPress: () => void, testID: string): React.JSX.Element => (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.link, pressed && heldDim]} testID={testID}>
+      <Text style={[styles.linkText, { color: colors.primary }]}>{label}</Text>
+    </Pressable>
+  );
+
+  const steps: FlowStep[] = [
+    {
+      key: 'for',
+      question: t('landing.who.title'),
+      // Hevalo answers the choice in the front page's own words.
+      says: whom ? t(FOR_CHOICES[whom].reply) : t('road.build.hello'),
+      ready: whom !== null,
+      render: () => (
+        <RoadChoices
+          legend={t('landing.who.title')}
+          value={whom}
+          options={ROAD_FOR.map((k) => ({ value: k, label: t(FOR_CHOICES[k].label) }))}
+          onChange={setWhom}
+          testID="road-for"
+        />
+      ),
+      footer: onHaveAccount ? link(t('start.haveAccount'), onHaveAccount, 'road-have-account') : undefined,
+    },
+    {
+      key: 'level',
+      question: t('start.level.title'),
+      says: level ? (offersJump(level) ? t('start.level.jump') : t('road.level.newNote')) : t('road.build.level'),
+      ready: level !== null,
+      render: () => (
+        <RoadChoices
+          legend={t('start.level.title')}
+          value={level}
+          options={ROAD_LEVELS.map((k) => ({ value: k, label: t(LEVEL_WORDS[k].label), note: t(LEVEL_WORDS[k].note) }))}
+          onChange={setLevel}
+          testID="road-level"
+        />
+      ),
+    },
+    {
+      key: 'goal',
+      question: t('start.goal.title'),
+      says: t('start.goal.body'),
+      ready: goal !== null,
+      render: () => (
+        <RoadChoices
+          legend={t('start.goal.title')}
+          value={goal}
+          options={GOAL_OPTIONS.map((g) => ({ value: g, label: t(GOAL_WORDS[g].label), note: t(GOAL_WORDS[g].note) }))}
+          onChange={setGoal}
+          testID="road-goal"
+        />
+      ),
+    },
+    {
+      key: 'name',
+      question: t('start.name.title'),
+      says: sealed ? t('start.sealed') : t('start.name.body'),
+      action: sealed ? t('start.sealed') : t('start.seal'),
+      ready: !sealed && shownName !== '',
+      check: () => (roadName(name) ? (plan() ? null : t('start.title.invalid')) : t('start.name.invalid')),
+      commit: seal,
+      render: (tools) => (
+        <View style={styles.naming}>
+          {whom && (
+            <RoadCard
+              // Until it has a name, the card is simply "Your road".
+              road={{ name: shownName, title: title.trim() || (shownName ? null : t('road.label')), for: whom }}
+              goal={goal}
+              sealed={sealed}
+              testID="road-preview"
+            />
+          )}
+          <View style={styles.field}>
+            <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('start.name.label')}</Text>
+            <GuideField
+              tools={sealed ? { ...tools, busy: true } : tools}
+              value={name}
+              onChangeText={setName}
+              label={t('start.name.label')}
+              complete="given-name"
+              capitalize="words"
+              maxLength={ROAD_NAME_MAX}
+              last={!naming}
+              testID="road-name"
+            />
+            <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('road.private')}</Text>
+          </View>
+          {naming ? (
+            <View style={styles.field}>
+              <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('start.title.label')}</Text>
+              <GuideField
+                tools={sealed ? { ...tools, busy: true } : tools}
+                value={title}
+                onChangeText={setTitle}
+                label={t('start.title.label')}
+                capitalize="words"
+                maxLength={ROAD_TITLE_MAX}
+                placeholder={shownName ? defaultRoadTitle(shownName, locale) : undefined}
+                autoFocus={false}
+                last
+                testID="road-title"
+              />
+            </View>
+          ) : (
+            !sealed && link(t('start.title.change'), () => setNaming(true), 'road-rename')
+          )}
+        </View>
+      ),
+    },
+  ];
+
+  return <StepFlow steps={steps} onFinish={finish} onExit={onExit} presented={mode === 'account'} testID="road-builder" />;
+}
+
+const styles = StyleSheet.create({
+  naming: { gap: spacing.md },
+  field: { gap: spacing.xs },
+  label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  hint: { fontSize: typography.sizes.text },
+  link: { marginTop: spacing.sm, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
+  linkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center' },
+});

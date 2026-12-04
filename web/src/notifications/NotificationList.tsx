@@ -54,6 +54,7 @@ import { GiftBox } from '../gifts/GiftArt';
 import { prefersReducedMotion } from '../lib/motion';
 import { ticketToneClass, type TicketTone } from '../ui/Ticket';
 import { useSwipe } from './swipe';
+import { useEdgeFade } from '../lib/edgeFade';
 
 /**
  * Marking notifications read and removing them. Each change shows at once on the rail's copy, so the bell and every
@@ -162,6 +163,7 @@ export function NotificationList({
   /** The notification settings page, for each row's link there. */
   settingsTo: string;
 }): React.JSX.Element {
+  const fade = useEdgeFade<HTMLDivElement>();
   const t = useT();
   const locale = useLocale();
   const base = useId();
@@ -217,7 +219,7 @@ export function NotificationList({
   return (
     <div className="note-groups">
       {filters.length > 2 && (
-        <div className="note-filters" role="group" aria-label={t('notifications.filter.label')}>
+        <div className="note-filters" ref={fade} role="group" aria-label={t('notifications.filter.label')}>
           {filters.map((f) => (
             <button key={f} type="button" className={`note-filter${f === current ? ' is-on' : ''}`} aria-pressed={f === current} onClick={() => setFilter(f)}>
               {t(FILTER_LABEL[f])}

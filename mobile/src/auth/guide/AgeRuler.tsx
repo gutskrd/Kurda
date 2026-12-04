@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../../theme/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { haptic } from '../../feedback/haptics';
 import { formatNumber } from '../../i18n/format';
@@ -7,6 +8,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import type { Locale } from '../../i18n/translations';
 import { display } from '../../theme/fonts';
 import { useTheme } from '../../theme/ThemeProvider';
+import { clearOf } from '../../theme/palette';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { RULER, ageRange, chosenAtOffset, offsetForAge, stepAge } from './age';
 
@@ -139,8 +141,8 @@ export function AgeRuler({
         </View>
         {/* The pointer over the ruler's middle; it takes the brand's colour once an age is chosen. */}
         <View pointerEvents="none" style={[styles.pointer, { backgroundColor: chosen ? colors.primary : colors.textSecondary }]} />
-        <LinearGradient colors={[colors.background, 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fade, styles.fadeStart]} pointerEvents="none" />
-        <LinearGradient colors={['transparent', colors.background]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fade, styles.fadeEnd]} pointerEvents="none" />
+        <LinearGradient colors={[colors.background, clearOf(colors.background)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fade, styles.fadeStart]} pointerEvents="none" />
+        <LinearGradient colors={[clearOf(colors.background), colors.background]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fade, styles.fadeEnd]} pointerEvents="none" />
       </View>
     </View>
   );

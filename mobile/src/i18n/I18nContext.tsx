@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { interpolate, isRTL } from './format.js';
 import { deviceLocale, getSavedLocale, setSavedLocale } from './localePref.js';
 import { TRANSLATIONS, type Locale, type TranslationKey } from './translations.js';
+import { ArabicScript } from '../theme/Text';
 
 interface I18nValue {
   locale: Locale;
@@ -45,7 +46,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<I18nValue>(() => ({ locale, setLocale, rtl: isRTL(locale), t }), [locale, setLocale, t]);
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  // The right-to-left languages here are the Arabic-script ones, which every Text sets larger.
+  return (
+    <I18nContext.Provider value={value}>
+      <ArabicScript.Provider value={value.rtl}>{children}</ArabicScript.Provider>
+    </I18nContext.Provider>
+  );
 }
 
 export function useI18n(): I18nValue {

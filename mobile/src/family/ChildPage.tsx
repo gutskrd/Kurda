@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { AppState, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { formatPairingCode } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError, isMaintenance } from '../api/errors';
@@ -410,7 +411,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   week: { padding: spacing.md, gap: spacing.sm + 4 },
   summary: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   actions: { gap: spacing.sm, marginTop: spacing.md },
   sheet: { gap: spacing.sm + 4, paddingTop: spacing.xs },
   input: { minHeight: MIN_TOUCH_TARGET + 8, borderRadius: radii.md, paddingHorizontal: spacing.md, fontSize: typography.sizes.text },

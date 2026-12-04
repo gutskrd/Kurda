@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import type { RiddleAnswer, RiddleCard } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -176,12 +177,12 @@ const styles = StyleSheet.create({
   momentText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   momentXp: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   riddle: { alignItems: 'center', gap: spacing.xs },
-  question: { fontSize: typography.sizes.text, lineHeight: 24 },
-  questionTranslation: { fontSize: typography.sizes.text, lineHeight: 20 },
+  question: { fontSize: typography.sizes.text, lineHeight: 26 },
+  questionTranslation: { fontSize: typography.sizes.text, lineHeight: 21 },
   answer: { alignItems: 'center', borderRadius: radii.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, gap: spacing.sm },
   answerText: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.2) },
-  answerTranslation: { fontSize: typography.sizes.text, lineHeight: 28 },
-  body: { fontSize: typography.sizes.text, lineHeight: 26 },
-  bodyTranslation: { fontSize: typography.sizes.text, lineHeight: 24 },
+  answerTranslation: { fontSize: typography.sizes.text, lineHeight: 30 },
+  body: { fontSize: typography.sizes.text, lineHeight: 28 },
+  bodyTranslation: { fontSize: typography.sizes.text, lineHeight: 26 },
   actions: { gap: spacing.sm },
 });

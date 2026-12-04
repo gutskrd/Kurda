@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Share, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Share, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import * as Clipboard from 'expo-clipboard';
 import { buildJoinLink, formatJoinCode, type PlayGame } from '@kurda/shared';
@@ -25,6 +26,7 @@ import { InviteSheet } from './InviteSheet';
 import { GAME_NAME_KEY } from './labels';
 import { codePath, codeTone, shareMessage, spelledCode } from './joinCode';
 import { TicketTear } from './Ticket';
+import { IconSwap } from '../theme/IconSwap';
 
 /**
  * A lobby's join code as a ticket, the way in for anyone the host tells in person or elsewhere ("Invite friends"
@@ -281,7 +283,7 @@ function CopyButton({ copied, fired, onPress }: { copied: boolean; fired: number
     >
       <Animated.View style={[styles.copy, { backgroundColor: copied ? colors.successFill : colors.controlTrack, transform: [{ scale: press.scale }] }]}>
         <HeartBurst fired={fired} color={colors.success} size={20}>
-          <Icon name={copied ? 'check' : 'copy'} size={20} color={ink} />
+          <IconSwap swapped={copied} from="copy" to="check" size={20} color={ink} />
         </HeartBurst>
         <Text style={[styles.copyText, { color: ink }]} numberOfLines={2}>
           {label}
@@ -354,5 +356,5 @@ const styles = StyleSheet.create({
   // A long "Copy code" wraps inside the button rather than being cut.
   copyText: { flexShrink: 1, textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

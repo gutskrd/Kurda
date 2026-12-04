@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AppState, Modal, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
 import type { StandingSanction } from '@kurda/shared';
@@ -104,8 +105,8 @@ const styles = StyleSheet.create({
   mark: { alignSelf: 'center', width: 56, height: 56, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   title: { ...display(typography.sizes.text) },
   center: { textAlign: 'center' },
-  body: { fontSize: typography.sizes.text, lineHeight: 22 },
-  statement: { fontSize: typography.sizes.text, lineHeight: 20 },
+  body: { fontSize: typography.sizes.text, lineHeight: 23 },
+  statement: { fontSize: typography.sizes.text, lineHeight: 21 },
   stretch: { alignSelf: 'stretch', marginTop: spacing.xs },
   link: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   linkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

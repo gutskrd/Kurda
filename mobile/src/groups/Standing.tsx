@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { GROUP_REQUEST_NOTE_MAX, type GroupRequestState, type GroupStanding } from '@kurda/shared';
 import { useIntents } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
@@ -232,13 +233,13 @@ function AskSheet({
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', lineHeight: 23 },
-  line: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', lineHeight: 24 },
+  line: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
   state: { marginTop: spacing.sm },
   action: { alignSelf: 'stretch', marginTop: spacing.sm },
   fieldTop: { justifyContent: 'space-between', alignItems: 'baseline' },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   input: { minHeight: 96, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: typography.sizes.text, textAlignVertical: 'top' },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

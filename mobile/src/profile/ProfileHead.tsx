@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import Svg, { Circle } from 'react-native-svg';
 import { SEASON_FRAME_INNER, type ProfileWordTag } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
@@ -85,6 +86,7 @@ export function ProfileHead({
   handleAside,
   children,
   actions,
+  corner,
 }: {
   /** Whose profile it is: the horizon drawn where no background is worn is seeded from it. */
   seed: string;
@@ -110,6 +112,8 @@ export function ProfileHead({
   children?: ReactNode;
   /** Edit and share on your own profile, the friend buttons on somebody else's. */
   actions?: ReactNode;
+  /** In the banner's top far corner, as on the website: your own menu. Kept off the top bar, which runs under the camera. */
+  corner?: ReactNode;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
@@ -149,6 +153,7 @@ export function ProfileHead({
 
       {children}
       {actions ? <View style={styles.actions}>{actions}</View> : null}
+      {corner ? <View style={[styles.corner, dir.row === 'row-reverse' ? styles.cornerLeft : styles.cornerRight]}>{corner}</View> : null}
     </View>
   );
 }
@@ -216,4 +221,7 @@ const styles = StyleSheet.create({
   level: { width: LEVEL, height: LEVEL, alignItems: 'center', justifyContent: 'center' },
   levelN: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   actions: { marginTop: spacing.xs },
+  corner: { position: 'absolute', top: spacing.sm },
+  cornerLeft: { left: 0 },
+  cornerRight: { right: 0 },
 });

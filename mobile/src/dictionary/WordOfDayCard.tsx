@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useModalSlide } from '../a11y/useReducedMotion';
 import { PressableScale } from '../theme/MotionParts';
 import { ReachReset } from '../theme/Pressable';

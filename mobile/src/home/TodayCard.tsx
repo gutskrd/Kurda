@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { TODAY_SCENE_LIFE, homeGreetingAt, homeStep, todaySceneSvg, treeSkyAt, type HomeGreeting, type HomeStep, type TreeSky } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -45,6 +46,13 @@ const GREETING: Record<HomeGreeting, TranslationKey> = {
   evening: 'home.today.evening',
 };
 
+/** The same, by the name the learner put on their road. */
+const GREETING_NAMED: Record<HomeGreeting, TranslationKey> = {
+  morning: 'home.today.morningName',
+  afternoon: 'home.today.afternoonName',
+  evening: 'home.today.eveningName',
+};
+
 /**
  * The top of Home for a signed-in reader, as on the website: one "Today" card over a quiet painting of the road's valley
  * under the hour's sky (shared `todaySceneSvg`), with a greeting, the streak, today's quests and the week's league as
@@ -75,6 +83,7 @@ function Today({ onLearn }: { onLearn?: () => void }): React.JSX.Element {
   const { t } = useI18n();
   const dir = useDirection();
   const navigation = useNavigation<RootNavigation>();
+  const { user } = useAuth();
   const today = useToday();
   const quests = useQuestToday();
   const [daily, setDaily] = useState(false);
@@ -117,7 +126,7 @@ function Today({ onLearn }: { onLearn?: () => void }): React.JSX.Element {
           {/* A highlight along the top edge, as light catches a raised card. */}
           <View pointerEvents="none" style={[styles.rim, { backgroundColor: colors.glassRim }]} />
           <Text accessibilityRole="header" style={[styles.hello, dir.text, { color: colors.textSecondary }]}>
-            {t(GREETING[homeGreetingAt(hour)])}
+            {user?.road ? t(GREETING_NAMED[homeGreetingAt(hour)], { name: user.road.name }) : t(GREETING[homeGreetingAt(hour)])}
           </Text>
           <View style={[styles.stats, { flexDirection: dir.row }]}>
             <StreakStat today={today} onOpen={() => setDaily(true)} />

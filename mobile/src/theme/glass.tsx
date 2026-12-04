@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from './Text';
 import { Pressable, type Reach } from './Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
 import { fontScaleCap, radii, spacing, typography } from './tokens';
@@ -222,7 +223,7 @@ export function ClayButton({
             <ActivityIndicator color={textColor} />
           ) : (
             <>
-              {icon ? <Icon name={icon} size={20} color={textColor} /> : null}
+              {icon ? <Icon name={icon} size={20} color={textColor} weight="bold" /> : null}
               <Text style={[styles.clayText, tone === 'primary' && !outline && styles.clayTextMain, { color: textColor }]}>{label}</Text>
             </>
           )}

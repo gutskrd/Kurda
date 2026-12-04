@@ -36,12 +36,12 @@ describe('a row of kinds', () => {
       />,
     );
     expect(reachOf('All')).toEqual({ top: 2, bottom: 2, left: 0, right: 0 });
-    // The row is padded by the reach and the scroller pulled back by as much, so nothing moves.
+    // The row is padded by the reach and the box around its scroller pulled back by as much, so nothing moves.
     const row = screen.getByRole('radio', { name: 'All' }).parentElement!;
     expect(getComputedStyle(row).paddingTop).toBe('2px');
     expect(getComputedStyle(row).paddingBottom).toBe('2px');
-    const scroller = row.parentElement!;
-    expect(getComputedStyle(scroller).marginTop).toBe('-2px');
-    expect(getComputedStyle(scroller).marginBottom).toBe('-2px');
+    const outer = row.closest('[data-testid="fade-edges"]')!;
+    expect(getComputedStyle(outer).marginTop).toBe('-2px');
+    expect(getComputedStyle(outer).marginBottom).toBe('-2px');
   });
 });

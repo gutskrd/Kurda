@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, PanResponder, Pressable, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
+import { Keyboard, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import {
   DEFAULT_PAPER,
   DRAW_TOOLS,
@@ -861,8 +862,8 @@ const styles = StyleSheet.create({
   group: { alignItems: 'center', gap: 2 },
   fill: { flex: 1 },
   reason: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.xs },
-  quiet: { fontSize: typography.sizes.text, lineHeight: 20 },
-  caption: { fontSize: typography.sizes.text, lineHeight: 22 },
+  quiet: { fontSize: typography.sizes.text, lineHeight: 21 },
+  caption: { fontSize: typography.sizes.text, lineHeight: 23 },
   ask: { gap: spacing.sm },
   askActions: { flexWrap: 'wrap', gap: spacing.sm },
   askAction: { flexGrow: 1 },
@@ -876,9 +877,9 @@ const styles = StyleSheet.create({
   caret: { position: 'absolute', left: 0, right: 0 },
   twin: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 },
   foot: { justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
-  hint: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  hint: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
-  problem: { fontSize: typography.sizes.text, lineHeight: 22 },
+  problem: { fontSize: typography.sizes.text, lineHeight: 23 },
   actions: { alignItems: 'center', gap: spacing.sm },
   send: { flex: 1 },
 });

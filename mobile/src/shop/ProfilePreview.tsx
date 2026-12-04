@@ -3,7 +3,8 @@
  * the item or the bundle laid over it. Nothing is saved and only you see it.
  */
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { itemCategory, isWordTag, type ProfileWordTag } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
@@ -17,6 +18,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { atHandle } from '../profile/handle';
 
 /** What a preview lays over your profile; anything left out stays as you wear it now. */
 export interface PreviewLook {
@@ -97,7 +99,7 @@ export function ProfilePreview({ look }: { look: PreviewLook }): React.JSX.Eleme
         name={name}
         level={mine?.level ?? null}
         tag={look.tag ?? mine?.tag ?? null}
-        handle={`@${user?.username ?? ''}`}
+        handle={atHandle(user?.username ?? '')}
       />
       <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('shop.previewNote')}</Text>
     </View>
@@ -107,5 +109,5 @@ export function ProfilePreview({ look }: { look: PreviewLook }): React.JSX.Eleme
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm, paddingBottom: spacing.md },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  note: { fontSize: typography.sizes.text, lineHeight: 22 },
+  note: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

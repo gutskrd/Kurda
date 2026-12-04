@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import type { MultiGame, MultiResult, MultiSeat, MultiView } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
   verdict: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
   stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
   loading: { marginTop: spacing.xl },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 20 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
   waiting: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
   error: { fontSize: typography.sizes.text, textAlign: 'center' },

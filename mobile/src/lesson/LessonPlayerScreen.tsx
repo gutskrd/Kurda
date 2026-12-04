@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import {
   answerMarkedInPlace,
@@ -982,12 +983,12 @@ const styles = StyleSheet.create({
   progressWrap: { flex: 1 },
   body: { paddingHorizontal: layout.gutter, paddingTop: spacing.md + 6, paddingBottom: spacing.lg, flexGrow: 1 },
   // The lesson's name: small tracked capitals in red, just over the question.
-  kicker: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.bold, letterSpacing: 1.4, textTransform: 'uppercase' },
+  kicker: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.bold, letterSpacing: 1.4, textTransform: 'uppercase' },
   kickerRow: { justifyContent: 'center', marginBottom: spacing.xs },
   // The kicker's line, as tall as the "New word" badge that replaces it on some questions.
   badged: { minHeight: BADGE },
   tallying: { fontSize: typography.sizes.text },
-  leaveBody: { fontSize: typography.sizes.text, lineHeight: 22 },
+  leaveBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   leaveActions: { gap: spacing.sm, marginTop: spacing.sm },
   errorText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   errorDetail: { fontSize: typography.sizes.text, textAlign: 'center' },

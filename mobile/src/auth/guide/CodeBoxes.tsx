@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../theme/Text';
 import { codeDigits } from '@kurda/shared';
 import { useMotionAlive } from '../../a11y/useMotionAlive';
 import { useReducedMotion } from '../../a11y/useReducedMotion';

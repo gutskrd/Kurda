@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { RIDDLE_DIFFICULTIES, type GameDialect, type RiddleCard, type RiddleDifficulty, type RiddleList } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -373,14 +374,14 @@ const styles = StyleSheet.create({
   barFill: { height: 4, borderRadius: radii.pill },
   guest: { alignItems: 'flex-start', gap: spacing.sm, borderRadius: radii.md, paddingLeft: spacing.md, paddingRight: spacing.xs, paddingVertical: spacing.xs },
   guestBody: { flex: 1, gap: 2, paddingVertical: spacing.sm },
-  guestText: { fontSize: typography.sizes.text, lineHeight: 20 },
+  guestText: { fontSize: typography.sizes.text, lineHeight: 21 },
   guestLink: { minHeight: 28, justifyContent: 'center' },
   guestLinkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   guestClose: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   daily: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   dailyKicker: { alignItems: 'center', gap: spacing.xs },
   dailyQuestion: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.35) },
-  dailyTranslation: { fontSize: typography.sizes.text, lineHeight: 24 },
+  dailyTranslation: { fontSize: typography.sizes.text, lineHeight: 26 },
   dailyFoot: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs, minHeight: MIN_TOUCH_TARGET - spacing.sm },
   dailyGo: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   flex: { flex: 1 },
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: spacing.md, minHeight: 60, paddingVertical: spacing.sm + 2 },
   mark: { width: 24, height: 24, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   rowMain: { flex: 1, gap: 2 },
-  question: { fontSize: typography.sizes.text, lineHeight: 24 },
-  rowTranslation: { fontSize: typography.sizes.text, lineHeight: 20 },
+  question: { fontSize: typography.sizes.text, lineHeight: 26 },
+  rowTranslation: { fontSize: typography.sizes.text, lineHeight: 21 },
   skeleton: { gap: spacing.lg },
 });

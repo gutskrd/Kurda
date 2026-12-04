@@ -3,6 +3,7 @@ import { useT } from '../i18n/I18nProvider';
 import { clockText } from '../lib/clock';
 import { onBuffering, onEnded, onError, onPlaying, onTime, play, position, resume, seek, stop } from '../lib/sound';
 import { PauseIcon, PlayIcon } from './icons';
+import { IconSwap } from './IconSwap';
 
 /**
  * A voice note's player: play or pause, a seek line and its clock, drawn with the story player's controls. It plays
@@ -67,7 +68,7 @@ export function VoicePlayer({ src, label }: { src: string; label: string }): Rea
         aria-label={playing ? t('voice.pause') : t('voice.play')}
         aria-busy={waiting && playing ? true : undefined}
       >
-        {waiting && playing ? <span className="spinner story-player-spinner" aria-hidden /> : playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
+        {waiting && playing ? <span className="spinner story-player-spinner" aria-hidden /> : <IconSwap swapped={playing} from={<PlayIcon size={18} />} to={<PauseIcon size={18} />} />}
       </button>
       {length !== null && (
         <input

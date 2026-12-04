@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Animated, AppState, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -909,8 +910,8 @@ const styles = StyleSheet.create({
   centered: { alignItems: 'center', gap: spacing.sm },
   stretch: { alignSelf: 'stretch' },
   heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 22 },
-  note: { fontSize: typography.sizes.text, lineHeight: 20 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
+  note: { fontSize: typography.sizes.text, lineHeight: 21 },
   center: { textAlign: 'center' },
   form: { gap: spacing.md },
   names: { gap: spacing.sm },
@@ -928,16 +929,16 @@ const styles = StyleSheet.create({
   howRow: { alignItems: 'center', gap: spacing.sm },
   howN: { width: 24, height: 24, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE.gold },
   howNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: TABLE.goldInk },
-  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20, color: TABLE.ink },
+  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21, color: TABLE.ink },
   formTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // A turn's banner is kept low, the deer beside its words, so the questions start on the first screen.
   banner: { gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
   bannerRow: { alignItems: 'center', gap: spacing.md },
   bannerText: { flex: 1, gap: 2 },
   bannerKind: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase', color: TABLE.goldSoft },
-  bannerTitle: { fontSize: typography.sizes.text, lineHeight: 28, fontWeight: typography.weights.bold, color: TABLE.ink },
-  bannerStat: { fontSize: typography.sizes.text, lineHeight: 20, fontWeight: typography.weights.semibold, color: TABLE.goldSoft },
-  bannerAdvice: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center', color: TABLE.ink },
+  bannerTitle: { fontSize: typography.sizes.text, lineHeight: 30, fontWeight: typography.weights.bold, color: TABLE.ink },
+  bannerStat: { fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.semibold, color: TABLE.goldSoft },
+  bannerAdvice: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', color: TABLE.ink },
   asking: { gap: spacing.sm },
   stat: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   stage: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
@@ -951,8 +952,8 @@ const styles = StyleSheet.create({
   },
   stageTitle: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
   // A whole sentence on the cloth: smaller than a title, so it still fits a phone held out to a room.
-  stageSay: { fontSize: typography.sizes.text, lineHeight: 30, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
-  stageLine: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', color: TABLE.inkSoft },
+  stageSay: { fontSize: typography.sizes.text, lineHeight: 32, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
+  stageLine: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', color: TABLE.inkSoft },
   solved: { alignItems: 'center', justifyContent: 'center' },
   solvedWords: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.xs },
   solvedPoints: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.goldSoft },

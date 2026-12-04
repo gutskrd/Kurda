@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, type GestureResponderHandlers, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type GestureResponderHandlers, type TextStyle, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import {
   DEFAULT_PAPER,

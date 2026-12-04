@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { InviteSheet } from '../play/InviteSheet';
@@ -99,10 +100,10 @@ const styles = StyleSheet.create({
   stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
   loading: { marginTop: spacing.xl },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 22 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   steps: { alignSelf: 'stretch', gap: spacing.sm },
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   stepN: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   stepNText: { fontWeight: typography.weights.bold },
-  stepText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  stepText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
 });

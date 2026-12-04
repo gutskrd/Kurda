@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { AppState, Share, StyleSheet, Text, View } from 'react-native';
+import { AppState, Share, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import * as Clipboard from 'expo-clipboard';
 import { formatParentCode } from '@kurda/shared';
 import { describeError, isMaintenance } from '../api/errors';
@@ -168,7 +169,7 @@ export function CodePage({ onExit }: { onExit: () => void }): React.JSX.Element 
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.md },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   card: {
     alignItems: 'center',
     gap: spacing.sm,

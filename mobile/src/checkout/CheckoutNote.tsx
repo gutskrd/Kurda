@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { plusGiftForProduct, plusPlanForProduct, zerPackForProduct } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -115,6 +116,6 @@ export function CheckoutNote({ kind }: { kind: CheckoutNoteKind }): React.JSX.El
 const styles = StyleSheet.create({
   note: { borderRadius: radii.md, padding: spacing.md, gap: spacing.sm },
   line: { alignItems: 'center', gap: spacing.sm },
-  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   close: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
 });

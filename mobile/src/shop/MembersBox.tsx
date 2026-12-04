@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import type { MembersBoxView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { formatNumber } from '../i18n/format';
@@ -68,7 +69,8 @@ const styles = StyleSheet.create({
   wrap: { paddingTop: spacing.md, gap: spacing.xs },
   heading: { ...sectionLabel },
   row: { alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radii.md },
-  thumb: { width: 44, height: 44, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  // The row's corner less its padding, as the picture sits in that corner.
+  thumb: { width: 44, height: 44, borderRadius: radii.md - spacing.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   main: { flex: 1, gap: 2 },
   line: { alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
   text: { fontSize: typography.sizes.text },

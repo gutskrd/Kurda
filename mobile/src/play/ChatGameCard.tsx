@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { RETIRED_GAME_IDS, inviteLinkPattern, isPlayGame, isRetiredGame, parseInvite, type LobbyCard, type PlayGame } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';

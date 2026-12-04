@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { describeError } from '../api/errors';
@@ -568,7 +569,7 @@ const styles = StyleSheet.create({
   // Lay out a card's contents on an inner View: a GlassCard's own style only dresses its outside.
   card: { alignItems: 'center', gap: spacing.sm },
   stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 20 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
   // A field's label sits at the start of the line above its control, not centred in the card.
   label: { alignSelf: 'stretch', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.sm },
   who: { gap: spacing.xs },

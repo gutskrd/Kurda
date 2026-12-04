@@ -14,7 +14,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import { inviteRoutePath, isWordSetId } from '@kurda/shared';
+import { inviteRoutePath, isWordSetId, offersJump } from '@kurda/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { layout } from './src/theme/tokens';
@@ -29,6 +29,7 @@ import { cardOptions, stackOptions } from './src/navigation/stackOptions';
 import { TabBar } from './src/navigation/TabBar';
 import { prepareAudioSession } from './src/recording/useMicRecorder';
 import { MenuProvider, SideMenu, type MenuGroup } from './src/navigation/SideMenu';
+import { SafeAreaFloor } from './src/navigation/SafeAreaFloor';
 import { useCloseOnBlur } from './src/navigation/edgePanel';
 import { SlideProvider, SocialSlide } from './src/social/SocialSlide';
 import { Entrance, LaunchScreen } from './src/navigation/LaunchScreen';
@@ -70,6 +71,9 @@ import { PracticeHubScreen } from './src/practice/PracticeHubScreen';
 import { JumpTestScreen } from './src/coursemap/JumpTestScreen';
 import { NextLessonScreen } from './src/learn/NextLessonScreen';
 import { takeFirstLesson } from './src/learn/firstLesson';
+import { heldRoadDraft } from './src/road/draft';
+import { RoadBuilder } from './src/road/RoadBuilder';
+import { RoadDraftApplier } from './src/road/RoadDraftApplier';
 import { ShopScreen } from './src/shop/ShopScreen';
 import { GameFeedbackHost } from './src/feedback/GameFeedbackHost';
 import { ReactionVoices } from './src/characters/ReactionCaption';
@@ -91,7 +95,6 @@ import { WEB_PATH_LINKS } from './src/navigation/webPaths';
 import { LetterWidgetScreen } from './src/widget/LetterWidgetScreen';
 import { LetterWidgetSync } from './src/widget/LetterWidgetSync';
 import { UnreadProvider, useUnread } from './src/messages/unread';
-import { unreadBadge } from './src/notifications/inbox';
 import { PublicProfileScreen } from './src/social/PublicProfileScreen';
 import { ChatScreen } from './src/chat/ChatScreen';
 import { GroupThreadScreen } from './src/groups/GroupThreadScreen';
@@ -251,10 +254,15 @@ const backFrom = (navigation: { isFocused(): boolean; goBack(): void }) => (): v
 /**
  * Opens a link that arrived before sign-in (navigation/heldLink.ts) once the signed-in screens exist; an unplaceable
  * path is dropped, landing on Home as it would anyway. Without one, a new account opens its first lesson over Learn
- * (learn/firstLesson.ts), as on the website.
+ * (learn/firstLesson.ts), as on the website; one whose road says they already know some Kurdish lands on the road
+ * instead, where it offers the test to skip what they know.
  */
 function OpenHeldLink(): null {
   const linkTo = useLinkTo();
+  const { user } = useAuth();
+  const level = heldRoadDraft()?.level ?? user?.road?.level;
+  const knows = level !== undefined && offersJump(level);
+  const [skipsAhead] = useState(knows);
   useEffect(() => {
     const path = takeHeldLink();
     const firstLesson = takeFirstLesson();
@@ -262,24 +270,23 @@ function OpenHeldLink(): null {
       if (path) linkTo(legacyTabPath(path));
       else if (firstLesson) {
         linkTo('/learn?view=lessons');
-        linkTo('/app/learn/next');
+        if (!skipsAhead) linkTo('/app/learn/next');
       }
     } catch {
       // Not a screen this version of the app has.
     }
-  }, [linkTo]);
+  }, [linkTo, skipsAhead]);
   return null;
 }
 
 /**
  * The profile menu: everywhere the five tabs have no room for, such as the shop, settings, saved items and the league,
  * one tap from the profile where people look for their own things. Writing and Pictures open Home on that half of the
- * wall. `giftBadge` counts unopened
- * gifts on the Shop row, as the dot on the Profile tab and the menu button does. Rows needing an account go through
+ * wall. The Shop row counts unopened gifts, as the dot on the Profile tab and the menu button marks them. Rows needing an account go through
  * the gate (auth/AccountGate), so a guest gets the offer to make one rather than a screen that cannot load.
  */
 function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof useAccountGate>['require']): MenuGroup[] {
-  const giftBadge = unreadBadge(useUnread().counts.gifts) ?? undefined;
+  const gifts = useUnread().counts.gifts;
   // The events page only while one runs; between events it could only say "check back soon".
   const { live: eventLive } = useEventTheme();
   return [
@@ -305,7 +312,7 @@ function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof us
         { key: 'badges', labelKey: 'badges.title', icon: 'medal', onPress: () => navigation.navigate('Badges') },
         // Its own glyph, since the star belongs to the events row.
         { key: 'tags', labelKey: 'tags.title', icon: 'tag', onPress: () => require('profile') && navigation.navigate('Tags') },
-        { key: 'shop', labelKey: 'profile.shop', icon: 'cart', badge: giftBadge, onPress: () => require('shop') && navigation.navigate('Shop') },
+        { key: 'shop', labelKey: 'profile.shop', icon: 'cart', badge: gifts || undefined, onPress: () => require('shop') && navigation.navigate('Shop') },
         { key: 'settings', labelKey: 'settings.title', icon: 'gear', onPress: () => navigation.navigate('Settings') },
       ],
     },
@@ -477,6 +484,9 @@ function SignedInRoot() {
             onExit={backFrom(navigation)}
           />
         )}
+      </RootStack.Screen>
+      <RootStack.Screen name="RoadBuilder" options={{ presentation: 'fullScreenModal' }}>
+        {({ navigation }) => <RoadBuilder mode="account" onSealed={backFrom(navigation)} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="PracticeHub" options={card}>
         {({ navigation }) => <PracticeHubScreen onExit={backFrom(navigation)} />}
@@ -907,6 +917,8 @@ function SignedInRoot() {
 function Root() {
   const { status, user, ageStop, suspension, clearSuspension, baseUrl } = useAuth();
   const onboarding = useOnboarding();
+  // Someone who has just been through the intro builds their road next; anyone else starts at the sign-in choice.
+  const [freshStart, setFreshStart] = useState(false);
   const reduceMotion = useReducedMotion();
   const { colors } = useTheme();
 
@@ -950,22 +962,42 @@ function Root() {
     if (onboarding.needsOnboarding) {
       return (
         <Entrance>
-          <OnboardingScreen onComplete={onboarding.complete} initialStep={onboarding.reopenStep} />
+          <OnboardingScreen
+            onComplete={(done) => {
+              // Back into the intro from the builder and forward again returns to the builder; from the choice, to the choice.
+              setFreshStart((was) => (was || onboarding.reopenStep === null) && heldRoadDraft() === null);
+              onboarding.complete(done);
+            }}
+            initialStep={onboarding.reopenStep}
+          />
         </Entrance>
       );
     }
     return (
       <Entrance>
       <AuthStack.Navigator
-        initialRouteName={AUTH_INITIAL_ROUTE}
+        initialRouteName={freshStart ? 'Start' : AUTH_INITIAL_ROUTE}
         // Sign-in screens slide like the rest of the app, except under Reduce Motion.
         screenOptions={stackOptions(reduceMotion, colors.background)}
         // Each form once: "Create account" and "Sign in" go back to the other form rather than stacking it again.
         UNSTABLE_router={authRouter}
       >
-        {/* Welcome's back walks into the intro: choice → notifications → welcome → language. */}
+        {/* Back from the first screen walks into the intro: choice → notifications → welcome → language. */}
         <AuthStack.Screen name="Welcome">
-          {(props) => <WelcomeScreen {...props} onBack={() => onboarding.reopen('notifications')} />}
+          {(props) => (
+            <WelcomeScreen {...props} onBack={() => (props.navigation.canGoBack() ? props.navigation.goBack() : onboarding.reopen('notifications'))} />
+          )}
+        </AuthStack.Screen>
+        {/* Sealed, the road waits on the sign-in choice, which is then the first screen: a back there is not into the builder. */}
+        <AuthStack.Screen name="Start">
+          {({ navigation }) => (
+            <RoadBuilder
+              mode="draft"
+              onSealed={() => navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] })}
+              onExit={() => (navigation.canGoBack() ? navigation.goBack() : onboarding.reopen('notifications'))}
+              onHaveAccount={() => navigation.navigate('Login')}
+            />
+          )}
         </AuthStack.Screen>
         <AuthStack.Screen name="Login" component={LoginScreen} />
         <AuthStack.Screen name="Register" component={RegisterScreen} />
@@ -1008,6 +1040,8 @@ function Root() {
     <Entrance>
       <SignedInRoot />
       <OpenHeldLink />
+      {/* A road built before the account existed is sealed to it. */}
+      <RoadDraftApplier />
       {/* The one-time rating box (and rarely the store's prompt) after a finished game. */}
       <GameFeedbackHost />
       {/* Shown once: owned shop items have new art and can be returned. */}
@@ -1104,6 +1138,8 @@ export default function App() {
   }, []);
   return (
     <SafeAreaProvider>
+      {/* Keeps every screen clear of the camera on a phone that reports no top inset. */}
+      <SafeAreaFloor>
       {/* The characters' eyes follow a finger anywhere in the app; it only listens, taking no touches. */}
       <GazeArea style={rootStyle}>
         <ThemeProvider>
@@ -1123,6 +1159,7 @@ export default function App() {
           </I18nProvider>
         </ThemeProvider>
       </GazeArea>
+      </SafeAreaFloor>
     </SafeAreaProvider>
   );
 }

@@ -4,12 +4,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type NativeSyntheticEvent,
   type TextInputSelectionChangeEventData,
 } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import {
@@ -556,10 +555,10 @@ const styles = StyleSheet.create({
   raceContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   card: { alignItems: 'center', gap: spacing.sm },
   stage: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
   full: { alignSelf: 'stretch' },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 20 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
   label: { alignSelf: 'stretch', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.sm },
   error: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   notice: { fontSize: typography.sizes.text, textAlign: 'center' },
@@ -592,6 +591,6 @@ const styles = StyleSheet.create({
   accents: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
   nudge: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, padding: spacing.md },
   nudgeText: { flex: 1, gap: spacing.xs },
-  nudgeTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
+  nudgeTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22 },
   nudgeAction: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });

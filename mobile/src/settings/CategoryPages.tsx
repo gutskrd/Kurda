@@ -22,6 +22,7 @@ import { PLUS_PAGE_OPEN } from '../plus/open';
 import { useSettingsAttention } from './attention';
 import { SettingsRow, SettingsSection, useOnOff } from './list';
 import type { SettingsPageKey } from './SettingsPageScreen';
+import { atHandle } from '../profile/handle';
 
 /**
  * The pages behind the Settings home's categories. Each is today's rows for that kind of setting, unchanged, with its
@@ -50,7 +51,7 @@ export function AccountPage(): React.JSX.Element {
   const subscriber = PLUS_PAGE_OPEN && (membership?.member === true || membership?.subscription != null);
   // a known adult's own checkout, on the phone: anyone else has bought nothing to list
   const history = availability !== 'age' && availability !== 'web';
-  const username = account.username ? `@${account.username}` : undefined;
+  const username = account.username ? atHandle(account.username) : undefined;
   const birth = account.birth
     ? account.birth.year && account.birth.month
       ? birthMonthLabel(t, account.birth.year, account.birth.month)

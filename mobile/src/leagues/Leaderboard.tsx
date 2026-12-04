@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { FlatList, StyleSheet, Text, View, useWindowDimensions, type ViewToken } from 'react-native';
+import { FlatList, StyleSheet, View, useWindowDimensions, type ViewToken } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { ApiError } from '../api/types';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -462,7 +463,7 @@ const styles = StyleSheet.create({
   amount: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   score: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23 },
   note: { paddingHorizontal: spacing.sm },
   center: { textAlign: 'center' },
   end: { paddingVertical: spacing.md },

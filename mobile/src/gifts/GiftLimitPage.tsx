@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import {
   MINOR_GIFT_MAX_PRICE,
   MINOR_GIFT_MONTHLY_ZER,
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
   loading: { marginVertical: spacing.xl },
   now: { padding: spacing.md, gap: spacing.xs },
   strong: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  text: { fontSize: typography.sizes.text, lineHeight: 21 },
+  text: { fontSize: typography.sizes.text, lineHeight: 22 },
   input: { minHeight: 48, borderRadius: radii.md, paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
   actions: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.sm },
 });

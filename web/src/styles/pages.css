@@ -56,7 +56,7 @@
  * words, not underlines.
  */
 .auth-wrap {
-  min-height: calc(100vh - var(--nav-h));
+  min-height: calc(100dvh - var(--nav-h));
   display: grid;
   place-items: center;
   padding: 48px 20px 72px;
@@ -620,7 +620,8 @@
   gap: 9px;
   padding: 9px 10px;
   border: 0;
-  border-radius: var(--r-sm);
+  /* The menu's corner, less its edge and padding; every menu that holds these has the same. */
+  border-radius: calc(var(--r-md) - 7px);
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -975,7 +976,8 @@ button.feature {
 .cosmetic-thumb {
   position: relative;
   width: 100%;
-  border-radius: var(--r-sm);
+  /* In the tile's top corners, where its edge and padding are nearly as deep as the corner is round. */
+  border-radius: 4px;
   overflow: hidden;
   background: var(--bg);
 }
@@ -1142,7 +1144,8 @@ button.feature {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--r-sm);
+  /* In the tile's corners, where its padding is about as deep as its corner is round. */
+  border-radius: 4px;
   overflow: hidden;
   background: var(--bg);
   color: inherit;
@@ -1369,7 +1372,7 @@ button.feature {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
   gap: 18px;
-  height: min(64vh, 640px);
+  height: min(64dvh, 640px);
 }
 .chat-list {
   overflow-y: auto;
@@ -2478,7 +2481,8 @@ button.mkp-fact {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: var(--r-sm);
+  /* In the card's top corners, where its edge and padding are nearly as deep as the corner is round. */
+  border-radius: 4px;
   overflow: hidden;
   background: var(--surface-2);
 }
@@ -3802,7 +3806,7 @@ button.mkp-fact {
 .picture-drop img {
   display: block;
   width: 100%;
-  max-height: 46vh;
+  max-height: 46dvh;
   object-fit: contain;
   background: var(--surface-2);
 }
@@ -3824,7 +3828,7 @@ button.mkp-fact {
 .picture-canvas {
   display: block;
   width: 100%;
-  max-height: 46vh;
+  max-height: 46dvh;
   object-fit: contain;
   background: var(--surface-2);
 }
@@ -3932,7 +3936,7 @@ button.mkp-fact {
 .editor-canvas {
   display: block;
   width: 100%;
-  max-height: 44vh;
+  max-height: 44dvh;
   object-fit: contain;
   touch-action: none; /* a drag is a drag, not a scroll */
   cursor: grab;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { giftQuantity } from '@kurda/shared';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { assetUrl } from '../api/env';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -98,7 +99,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  thumb: { width: 44, height: 44, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  // The row's corner less its padding, as the picture sits in that corner.
+  thumb: { width: 44, height: 44, borderRadius: radii.md - spacing.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   art: { width: '100%', height: '100%' },
   main: { flex: 1 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

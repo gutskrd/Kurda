@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { ReachGroup } from '../theme/Pressable';
 import { characterName, type DictionaryAudio, type RecordingVoice } from '@kurda/shared';

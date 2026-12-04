@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { COUCH_WAYS, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn, type CouchWay } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
@@ -20,6 +21,7 @@ import { Cloth, GoldButton } from './parts';
 import { TABLE } from './table';
 import { WAY_KEY, WAY_NOTE } from './ways';
 import { pressedDim } from '../theme/motion';
+import { FadeEdges } from '../theme/FadeEdges';
 
 const STEPS = ['games.impostor.how.card', 'games.impostor.how.clues', 'games.impostor.how.vote'] as const;
 
@@ -108,30 +110,32 @@ export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }
           <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
             {t('games.impostor.categories')}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripRow}>
-            {categories.map((c) => {
-              const meaning = meaningIn(c.meanings, locale);
-              return (
-                <Pressable
-                  key={c.slug}
-                  onPress={() => onCouch({ category: c.slug })}
-                  accessibilityRole="button"
-                  accessibilityLabel={meaning ? `${c.ku} · ${meaning}` : c.ku}
-                  style={({ pressed }) => [styles.cat, { backgroundColor: `${impostorCategoryTone(c.slug)}26`, opacity: pressed ? pressedDim : 1 }]}
-                >
-                  <CategoryArt category={c.slug} size={52} />
-                  <Text style={[c.ku.length > 9 ? styles.catNameLong : styles.catName, { color: colors.textPrimary, writingDirection: script.writingDirection }]} numberOfLines={2}>
-                    {c.ku}
-                  </Text>
-                  {meaning ? (
-                    <Text style={[styles.catMeaning, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {meaning}
+          <FadeEdges style={styles.strip}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fill} contentContainerStyle={styles.stripRow}>
+              {categories.map((c) => {
+                const meaning = meaningIn(c.meanings, locale);
+                return (
+                  <Pressable
+                    key={c.slug}
+                    onPress={() => onCouch({ category: c.slug })}
+                    accessibilityRole="button"
+                    accessibilityLabel={meaning ? `${c.ku} · ${meaning}` : c.ku}
+                    style={({ pressed }) => [styles.cat, { backgroundColor: `${impostorCategoryTone(c.slug)}26`, opacity: pressed ? pressedDim : 1 }]}
+                  >
+                    <CategoryArt category={c.slug} size={52} />
+                    <Text style={[c.ku.length > 9 ? styles.catNameLong : styles.catName, { color: colors.textPrimary, writingDirection: script.writingDirection }]} numberOfLines={2}>
+                      {c.ku}
                     </Text>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+                    {meaning ? (
+                      <Text style={[styles.catMeaning, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {meaning}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </FadeEdges>
         </View>
       ) : null}
 
@@ -165,7 +169,7 @@ const styles = StyleSheet.create({
   loading: { marginTop: spacing.xl },
   none: { alignItems: 'center', gap: spacing.sm },
   centre: { textAlign: 'center' },
-  body: { fontSize: typography.sizes.text, lineHeight: 23 },
+  body: { fontSize: typography.sizes.text, lineHeight: 24 },
   hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.lg, paddingBottom: spacing.lg, paddingHorizontal: spacing.md },
   meta: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase', textAlign: 'center', color: TABLE.goldSoft },
   tagline: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink, maxWidth: 280 },
@@ -187,8 +191,9 @@ const styles = StyleSheet.create({
   wayArt: { width: 64, height: 64, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
   wayText: { flex: 1, gap: 2 },
   wayName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  wayNote: { fontSize: typography.sizes.text, lineHeight: 20 },
+  wayNote: { fontSize: typography.sizes.text, lineHeight: 21 },
   strip: { flexGrow: 0, marginHorizontal: -layout.gutter },
+  fill: { flexGrow: 0 },
   stripRow: { gap: spacing.sm, paddingHorizontal: layout.gutter },
   cat: { width: 104, minHeight: 116, alignItems: 'center', gap: 4, paddingTop: 12, paddingBottom: spacing.sm, paddingHorizontal: 4, borderRadius: radii.lg },
   catName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
@@ -198,5 +203,5 @@ const styles = StyleSheet.create({
   howStep: { alignItems: 'flex-start', gap: spacing.sm },
   howN: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   howNText: { fontWeight: typography.weights.bold },
-  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
 });

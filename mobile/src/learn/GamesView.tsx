@@ -1,6 +1,7 @@
 import { useCallback, useState, type Ref } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PressableScale, Rise } from '../theme/MotionParts';
 import { useListEntrance } from '../theme/animate';
 import { gameOfTheDay, type IncomingInvite } from '@kurda/shared';
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
   },
   entryText: { flex: 1, gap: 2 },
   entryTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  entryDetail: { fontSize: typography.sizes.text, lineHeight: 22 },
+  entryDetail: { fontSize: typography.sizes.text, lineHeight: 23 },
 
   section: { gap: spacing.sm },
   heading: { ...sectionLabel },
@@ -404,7 +405,7 @@ const styles = StyleSheet.create({
   // The game put forward: its stamp in the middle of the page, its line and its ways in under it.
   hero: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.xs },
   heroStamp: { marginVertical: spacing.sm },
-  heroLine: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', paddingHorizontal: spacing.md },
+  heroLine: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', paddingHorizontal: spacing.md },
   heroWays: { alignSelf: 'stretch', gap: spacing.sm },
 
   // A collection page: stamps in level rows, with air between for their glow.
@@ -412,7 +413,7 @@ const styles = StyleSheet.create({
 
   ways: { gap: spacing.sm, paddingBottom: spacing.sm },
   waysTop: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm },
-  waysLine: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
+  waysLine: { flex: 1, fontSize: typography.sizes.text, lineHeight: 24 },
 
   // A game not open yet is only named: quieter than a card, and nothing to press.
   soonRow: { flexWrap: 'wrap', gap: spacing.sm },

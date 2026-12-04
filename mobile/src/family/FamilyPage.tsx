@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { FAMILY_CODE_LENGTH, MAX_CHILDREN_PER_PARENT, MAX_FAMILY_SIZE, formatFamilyCode, normalizeFamilyCode, type FamilyRole } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
@@ -433,10 +434,10 @@ function JoinSheet({ visible, onClose, onJoined }: { visible: boolean; onClose: 
 const styles = StyleSheet.create({
   loading: { paddingTop: spacing.xl },
   sheet: { gap: spacing.md, paddingTop: spacing.xs },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   actions: { gap: spacing.sm, marginTop: spacing.md },
   ask: { padding: spacing.sm + 4, gap: spacing.sm },
-  askText: { fontSize: typography.sizes.text, lineHeight: 22 },
+  askText: { fontSize: typography.sizes.text, lineHeight: 23 },
   askButtons: { gap: spacing.sm },
   askButton: { flex: 1 },
   boardRow: { alignItems: 'center', gap: spacing.sm + 4, minHeight: 56, paddingHorizontal: spacing.sm + 4, paddingVertical: spacing.xs },

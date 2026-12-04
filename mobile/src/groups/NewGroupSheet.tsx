@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import type { LimitDetails } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
@@ -111,7 +112,7 @@ export function NewGroupSheet({
 }
 
 const styles = StyleSheet.create({
-  notice: { fontSize: typography.sizes.text, lineHeight: 20 },
+  notice: { fontSize: typography.sizes.text, lineHeight: 21 },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   input: {
     minHeight: MIN_TOUCH_TARGET,
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.text,
   },
   multiline: { minHeight: 70, textAlignVertical: 'top' },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23 },
   error: { textAlign: 'center', fontSize: typography.sizes.text },
   held: { marginBottom: spacing.xs },
   // The sheet already has its own margins.

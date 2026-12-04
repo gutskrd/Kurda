@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
   noticeRow: { alignItems: 'flex-start', gap: spacing.sm },
   noticeWords: { flex: 1, gap: 2 },
   noticeTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  noticeText: { fontSize: typography.sizes.text, lineHeight: 20 },
+  noticeText: { fontSize: typography.sizes.text, lineHeight: 21 },
   eventBlock: { gap: spacing.sm },
   members: { fontSize: typography.sizes.text },
   // A long name or a countdown spelled out in full (Soranî writes the units as words) drops the countdown under the name rather than off the screen.

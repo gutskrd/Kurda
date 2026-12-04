@@ -31,9 +31,13 @@ export const typography = {
   displayWeight: '600',
   displayLineHeight: 1.15,
   displayTracking: -0.01,
-  /** Two sizes and no others: `title` for a screen's title and a hero number or word, `text` for every other word. */
+  /**
+   * Two sizes and no others: `title` for a screen's title and a hero number or word, `text` for every other word. Text is
+   * the phone's reading size, 17, so a word reads comfortably at arm's length at any age; Arabic script is set larger
+   * still (theme/Text).
+   */
   sizes: {
-    text: 16,
+    text: 17,
     title: 28,
   },
   weights: {

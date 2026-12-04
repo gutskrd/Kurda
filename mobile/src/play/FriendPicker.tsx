@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -15,6 +16,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import type { InviteLists } from '@kurda/shared';
 import { listFriends, listInvites, type FriendSummary } from './api';
+import { atHandle } from '../profile/handle';
 
 /** Friends who recently joined your games through an accepted invite, newest first; declined or expired invites do not count. */
 export function recentPlayers(lists: InviteLists): string[] {
@@ -133,7 +135,7 @@ export function FriendPicker({
           </Text>
           {f.displayName ? (
             <Text style={[styles.friendHandle, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
-              @{f.username}
+              {atHandle(f.username)}
             </Text>
           ) : null}
         </View>
@@ -178,7 +180,7 @@ export function togglePick(picked: readonly string[], id: string, single: boolea
 
 const styles = StyleSheet.create({
   picker: { gap: spacing.sm },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23 },
   subhead: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.xs },
   friend: {
     flexDirection: 'row',

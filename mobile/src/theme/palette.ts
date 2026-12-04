@@ -307,7 +307,8 @@ export const DARK: Palette = {
   glassRim: 'rgba(255,255,255,0.14)',
   glassRimFar: 'rgba(255,255,255,0.1)',
   glassTint: 'rgba(42,45,49,0.62)',
-  panel: '#23272B',
+  // A shade lighter than anything in a card, since what floats highest catches the most light.
+  panel: '#282C30',
   tabChosen: NIGHT.text,
   tabCapsule: '#000000',
   lensRim: 'rgba(255,255,255,0.24)',
@@ -320,3 +321,16 @@ export const DARK: Palette = {
 };
 
 export const PALETTES: Record<ColorScheme, Palette> = { light: LIGHT, dark: DARK };
+
+/**
+ * A colour with nothing of it showing. Fading to the same colour rather than to `transparent`, which is clear black,
+ * keeps the middle of the fade from greying.
+ */
+export function clearOf(color: string): string {
+  const hex = /^#([0-9a-f]{3,8})$/i.exec(color)?.[1];
+  if (hex && (hex.length === 3 || hex.length === 4)) return `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}00`;
+  if (hex && (hex.length === 6 || hex.length === 8)) return `#${hex.slice(0, 6)}00`;
+  const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(color);
+  if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, 0)`;
+  return 'transparent';
+}

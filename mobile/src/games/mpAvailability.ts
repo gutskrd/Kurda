@@ -17,16 +17,20 @@ export interface MpDialectOffer {
 
 const cached = new Map<MultiGame, Promise<MpDialectOffer[]>>();
 
+/** A guest's answer: playing online is for accounts, so the server is not asked and it is offered nowhere. */
+const NOWHERE: MpDialectOffer[] = [];
+
 /** Forget what was read, so the next screen asks again (tests, and Settings → Clear cache). */
 export function forgetMpAvailability(): void {
   cached.clear();
 }
 
 export function useMpAvailability(game: MultiGame, enabled = true): MpDialectOffer[] | null {
-  const { client } = useAuth();
+  const { client, isGuest } = useAuth();
   const [answer, setAnswer] = useState<MpDialectOffer[] | null>(null);
+  const on = enabled && !isGuest;
   useEffect(() => {
-    if (!enabled) return;
+    if (!on) return;
     let alive = true;
     let read = cached.get(game);
     if (!read) {
@@ -44,8 +48,8 @@ export function useMpAvailability(game: MultiGame, enabled = true): MpDialectOff
     return () => {
       alive = false;
     };
-  }, [client, enabled, game]);
-  return answer;
+  }, [client, on, game]);
+  return isGuest ? NOWHERE : answer;
 }
 
 /** The dialects a game is offered in with friends. */

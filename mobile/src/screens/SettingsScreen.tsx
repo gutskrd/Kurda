@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { foldForSearch } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { useConfirmDelete } from '../auth/useConfirmDelete';
@@ -228,6 +229,6 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   // The one line on the home: what changes settings above it, leaving below.
   rule: { height: StyleSheet.hairlineWidth, marginHorizontal: layout.gutter, marginVertical: spacing.sm },
-  sheetBody: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sheetBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
 });

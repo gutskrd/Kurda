@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, BackHandler, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, BackHandler, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppUpdate } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -191,8 +192,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   title: { ...display(typography.sizes.title), marginTop: spacing.sm },
-  text: { fontSize: typography.sizes.text, lineHeight: 24 },
-  note: { fontSize: typography.sizes.text, lineHeight: 21 },
+  text: { fontSize: typography.sizes.text, lineHeight: 26 },
+  note: { fontSize: typography.sizes.text, lineHeight: 22 },
   center: { textAlign: 'center' },
   pill: { paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.md, borderRadius: radii.pill },
   pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

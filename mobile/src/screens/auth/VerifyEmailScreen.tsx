@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { UNCONFIRMED_SIGNUP_DAYS } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useAuth } from '../../auth/AuthContext';
@@ -220,7 +221,7 @@ export function VerifyEmailScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   step: { gap: spacing.md },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: -spacing.sm },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: -spacing.sm },
   address: {
     alignItems: 'center',
     gap: spacing.sm,
@@ -231,9 +232,9 @@ const styles = StyleSheet.create({
   },
   addressText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   footer: { marginTop: spacing.lg, gap: spacing.sm },
-  notice: { fontSize: typography.sizes.text, lineHeight: 20 },
+  notice: { fontSize: typography.sizes.text, lineHeight: 21 },
   resendTarget: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
-  resend: { fontSize: typography.sizes.text, lineHeight: 22 },
+  resend: { fontSize: typography.sizes.text, lineHeight: 23 },
   resendLink: { fontWeight: typography.weights.semibold },
-  small: { fontSize: typography.sizes.text, lineHeight: 22 },
+  small: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

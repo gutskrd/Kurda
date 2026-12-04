@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   ADULT_AGE,
   MIN_SIGNUP_AGE,
@@ -43,6 +44,7 @@ import { bedtimeLabel, formatDate, lessonsLabel, limitLabel, minutesLabel, weekd
 import { forgetParentalOverview } from './overview';
 import { SWITCH_ICON } from './ParentalPage';
 import { loosens, useTeen } from './teen';
+import { atHandle } from '../profile/handle';
 
 /**
  * One teen, as a parent sees them: their week of learning, the two times (a daily limit and a bedtime, each chosen
@@ -105,7 +107,7 @@ export function TeenPage({ teenId }: { teenId: string }): React.JSX.Element {
         <Text style={[styles.name, styles.center, { color: colors.textPrimary }]} accessibilityRole="header">
           {name}
         </Text>
-        <Text style={[styles.handle, styles.center, { color: colors.textSecondary }]}>@{detail.teen.username}</Text>
+        <Text style={[styles.handle, styles.center, { color: colors.textSecondary }]}>{atHandle(detail.teen.username)}</Text>
       </View>
 
       <SettingsSection title={t('parental.week')} first>
@@ -522,11 +524,11 @@ const styles = StyleSheet.create({
   limit: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth * 2, opacity: 0.35 },
   day: { fontSize: typography.sizes.text, lineHeight: DAY_LINE },
   today: { fontWeight: typography.weights.semibold },
-  sheetBody: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sheetBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
   leaving: { gap: spacing.sm + 4, marginHorizontal: layout.gutter, marginTop: spacing.md, padding: spacing.md, borderRadius: radii.md },
   leavingLine: { alignItems: 'flex-start', gap: spacing.sm },
-  leavingText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  leavingText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   years: { flexWrap: 'wrap', gap: spacing.sm },
   yearChip: {
     flexGrow: 1,

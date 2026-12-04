@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { StyleSheet, View, type TextStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { dialectDirection, meaningIn } from '@kurda/shared';
 import { Pressable } from '../theme/Pressable';
 import { Icon } from '../theme/Icon';
@@ -172,12 +173,12 @@ const SAVE_LINE = 20;
 const styles = StyleSheet.create({
   answer: { borderRadius: radii.md, padding: spacing.md, gap: spacing.xs, marginTop: spacing.sm, alignItems: 'center' },
   word: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
-  meaning: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
+  meaning: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   saveRow: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs, minHeight: SAVE_LINE },
   // A long label wraps under itself, centred, rather than running past the card.
   saveText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  error: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
-  meaningLine: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
+  error: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
+  meaningLine: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   missed: { gap: spacing.xs, alignSelf: 'stretch', marginTop: spacing.sm },
   missedTitle: { ...sectionLabel, marginBottom: spacing.xs },
   missedRow: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, borderRadius: radii.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },

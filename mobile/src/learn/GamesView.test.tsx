@@ -178,6 +178,22 @@ describe('the games list', () => {
     expect(screen.queryByTestId('game-last-letter')).toBeNull();
   });
 
+  it('lists a guest’s games without asking where The Last Letter is played, since the server keeps that to accounts', async () => {
+    forgetLastLetterAvailability();
+    const before = testAuth.user;
+    testAuth.user = { ...before, guest: true };
+    try {
+      const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': availability([game('memory-thief')]) });
+      testAuth.client = client;
+      renderWithProviders(<GamesView />);
+      expect(await screen.findByTestId('game-memory-thief')).toBeTruthy();
+      expect(screen.queryByTestId('game-last-letter')).toBeNull();
+      expect(client.calls.some((c) => c.path.startsWith('/mp/'))).toBe(false);
+    } finally {
+      testAuth.user = before;
+    }
+  });
+
   /*
    * Retired games (Don't Say the Word!, Kurdish Bluff, The Village, What Would You Say?) get no card, whatever
    * the server says and even with coming-soon cards on.

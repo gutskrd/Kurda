@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import * as ImagePicker from 'expo-image-picker';
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, GROUP_NAME_MIN, canEditGroup, type PendingPicture, type PictureRejection } from '@kurda/shared';
@@ -302,6 +303,6 @@ const styles = StyleSheet.create({
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   input: { minHeight: MIN_TOUCH_TARGET + 4, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: typography.sizes.text },
   multiline: { minHeight: 110, textAlignVertical: 'top' },
-  error: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
-  note: { fontSize: typography.sizes.text, lineHeight: 20 },
+  error: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  note: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

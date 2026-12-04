@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PEEK_VIEW } from '@kurda/shared';
 import SPLASH from '../../assets/splash-icon.png';
 import { useReducedMotion } from '../a11y/useReducedMotion';

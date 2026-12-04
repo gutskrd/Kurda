@@ -1,5 +1,6 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import './start.css';
+import { useEdgeFade } from '../lib/edgeFade';
 
 export interface PictureOption<T extends string> {
   value: T;
@@ -45,6 +46,7 @@ export function PictureRadio<T extends string>({
   moreLabel?: (count: number) => string;
 }): React.JSX.Element {
   const name = useId();
+  const fade = useEdgeFade<HTMLDivElement>();
   const [all, setAll] = useState(false);
   const folded = !all && first !== undefined && moreLabel !== undefined && options.length > first;
   // the chosen one is never folded away: a choice nobody can see is not a choice
@@ -59,7 +61,7 @@ export function PictureRadio<T extends string>({
         ) : null}
         {label}
       </legend>
-      <div className="pic-radio-options">
+      <div className="pic-radio-options" ref={fade}>
         {shown.map((o) => (
           <label key={o.value} className={`pic-option${o.value === value ? ' is-on' : ''}${o.label.length > LONG ? ' is-long' : ''}`} style={{ '--tone': o.tone } as CSSProperties}>
             <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type NativeSyntheticEvent, type TextInputSelectionChangeEventData } from 'react-native';
+import { StyleSheet, View, type NativeSyntheticEvent, type TextInputSelectionChangeEventData } from 'react-native';
+import { TextInput } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useI18n } from '../../i18n/I18nContext';
@@ -10,12 +11,13 @@ import { radii, spacing, typography } from '../../theme/tokens';
 import type { StepTools } from './StepFlow';
 import { heldDim } from '../../theme/MotionParts';
 
-/** iOS wants its own vocabulary for the same four things Android names plainly. */
+/** iOS wants its own vocabulary for the same things Android names plainly. */
 const TEXT_CONTENT_TYPE = {
   email: 'emailAddress',
   username: 'username',
   'current-password': 'password',
   'new-password': 'newPassword',
+  'given-name': 'givenName',
   none: undefined,
 } as const;
 
@@ -25,7 +27,8 @@ const TEXT_CONTENT_TYPE = {
  * is what a screen reader calls it.
  *
  * A secure field gets the eye toggle, since a password you cannot read gets mistyped on a phone. `complete` tells the
- * keychain and password managers what to offer. Nothing typed is capitalised or autocorrected. A field that inserts
+ * keychain and password managers what to offer. Nothing typed is autocorrected, nor capitalised unless it is a name
+ * (`capitalize`). A step with a second field focuses only its first (`autoFocus`). A field that inserts
  * text at the caret (the username's Kurdish keys) passes the caret it wants once (`selection`) and hears where it is
  * (`onSelectionChange`).
  */
@@ -37,8 +40,11 @@ export function GuideField({
   secure = false,
   keyboardType = 'default',
   complete,
+  capitalize = 'none',
   placeholder,
+  maxLength,
   last = false,
+  autoFocus = true,
   selection,
   onSelectionChange,
   testID,
@@ -49,10 +55,13 @@ export function GuideField({
   label: string;
   secure?: boolean;
   keyboardType?: 'default' | 'email-address';
-  complete?: 'email' | 'username' | 'current-password' | 'new-password';
+  complete?: 'email' | 'username' | 'current-password' | 'new-password' | 'given-name';
+  capitalize?: 'none' | 'words';
   placeholder?: string;
+  maxLength?: number;
   /** The flow's last field: the return key says Done rather than Next. */
   last?: boolean;
+  autoFocus?: boolean;
   /** Where the caret goes, once, after the screen inserted text at it. */
   selection?: { start: number; end: number };
   onSelectionChange?: (e: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => void;
@@ -81,7 +90,7 @@ export function GuideField({
         placeholder={placeholder}
         placeholderTextColor={colors.textSecondary}
         secureTextEntry={secure && !reveal}
-        autoCapitalize="none"
+        autoCapitalize={capitalize}
         autoCorrect={false}
         spellCheck={false}
         selection={selection}
@@ -90,7 +99,8 @@ export function GuideField({
         autoComplete={complete}
         textContentType={TEXT_CONTENT_TYPE[complete ?? 'none']}
         accessibilityLabel={label}
-        autoFocus
+        maxLength={maxLength}
+        autoFocus={autoFocus}
         returnKeyType={last ? 'done' : 'next'}
         onSubmitEditing={tools.submit}
         // The keyboard stays up between one step and the next, rather than dropping and coming back.

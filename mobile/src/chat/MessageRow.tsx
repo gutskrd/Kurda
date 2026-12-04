@@ -1,4 +1,5 @@
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useEnter } from '../theme/animate';
 import { duration } from '../theme/motion';

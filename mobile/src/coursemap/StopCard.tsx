@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View, findNodeHandle, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View, findNodeHandle, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { SvgXml } from 'react-native-svg';
 import { TOPIC_STARS, lessonStates, lessonXpRange, pathWaxSvg, type PathStop, type PathUnit } from '@kurda/shared';
@@ -518,7 +519,7 @@ const styles = StyleSheet.create({
   glint: { position: 'absolute', top: -8, bottom: -8, left: 0 },
   eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   title: { ...display(typography.sizes.text) },
-  line: { fontSize: typography.sizes.text, lineHeight: 21 },
+  line: { fontSize: typography.sizes.text, lineHeight: 22 },
   // The tale's Kurdish title, under "Hamo's story".
   tale: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontStyle: 'italic' },
   small: { fontSize: typography.sizes.text },

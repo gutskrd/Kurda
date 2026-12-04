@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import Svg, { Path } from 'react-native-svg';
 import { NavigationContainerRefContext } from '@react-navigation/native';
 import { noticePicture } from '@kurda/shared';
@@ -230,8 +231,8 @@ const styles = StyleSheet.create({
   glyph: { width: ART, height: ART, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   spark: { position: 'absolute' },
   words: { flex: 1, gap: 2 },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 20 },
-  body: { fontSize: typography.sizes.text, lineHeight: 20 },
+  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
+  body: { fontSize: typography.sizes.text, lineHeight: 21 },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginHorizontal: spacing.xs },
   timer: { height: 2, opacity: 0.35 },
 });

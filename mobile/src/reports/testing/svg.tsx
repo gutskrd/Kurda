@@ -37,6 +37,8 @@ export const RadialGradient = element('radialGradient');
 export const Stop = element('stop');
 export const ClipPath = element('clipPath');
 export const Pattern = element('pattern');
+export const Text = element('text');
+export const TSpan = element('tspan');
 
 /**
  * An SVG drawn from a string (the art drawn by code): a box of its size, with the string kept for a test to read, its

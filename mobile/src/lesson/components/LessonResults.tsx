@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import {
   RESULTS_TIMING,
@@ -575,7 +576,7 @@ const styles = StyleSheet.create({
   details: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.md },
   heading: { alignItems: 'center', gap: spacing.xs },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
-  subtitle: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
+  subtitle: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
   cards: { alignSelf: 'stretch', gap: spacing.sm + 2, marginTop: spacing.xs },
   // A coloured band over the framed body; the band's fill is the frame.

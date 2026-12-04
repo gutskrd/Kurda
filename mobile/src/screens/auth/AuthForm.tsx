@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HevaloWindow } from '../../characters/HevaloWindow';
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
   title: { ...display(typography.sizes.text) },
   centred: { textAlign: 'center' },
   titleAlone: { marginBottom: spacing.md },
-  subtitle: { fontSize: typography.sizes.text, marginTop: spacing.xs, marginBottom: spacing.md, lineHeight: 22 },
+  subtitle: { fontSize: typography.sizes.text, marginTop: spacing.xs, marginBottom: spacing.md, lineHeight: 23 },
   field: { marginBottom: spacing.md },
   label: { fontSize: typography.sizes.text, marginBottom: spacing.xs },
   input: {

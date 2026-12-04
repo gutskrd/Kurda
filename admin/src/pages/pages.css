@@ -334,7 +334,7 @@
 .copyright-notice + .copyright-notice { margin-top: 20px; padding-top: 4px; border-top: 1px solid var(--separator); }
 .code-block {
   margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--control);
-  font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow-y: auto;
+  font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50dvh; overflow-y: auto;
 }
 
 /* A checkbox and its label inside a table cell or a toolbar. */

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '../../theme/Text';
 import type { StoryDetail, StoryGameView, StoryGlossEntry } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { describeError } from '../../api/errors';
@@ -111,6 +112,6 @@ const styles = StyleSheet.create({
   title: { ...display(typography.sizes.title) },
   card: { gap: spacing.sm },
   count: { fontSize: typography.sizes.text, textAlign: 'center' },
-  note: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 20 },
+  note: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
   waiting: { fontSize: typography.sizes.text, textAlign: 'center', fontWeight: typography.weights.semibold },
 });

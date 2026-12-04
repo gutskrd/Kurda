@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import type { StoryDetail, StoryGameView } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
   index: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radii.lg, padding: spacing.md },
   verdictText: { ...display(typography.sizes.text) },
-  prompt: { ...display(typography.sizes.text), lineHeight: 30 },
+  prompt: { ...display(typography.sizes.text), lineHeight: 32 },
   options: { gap: spacing.sm },
   // The question's tiles in their shape, laid flat now that nothing is pressable, marking which was right.
   option: {
@@ -231,11 +232,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   optionMain: { flex: 1, gap: 2 },
-  optionText: { fontSize: typography.sizes.text, lineHeight: 22 },
+  optionText: { fontSize: typography.sizes.text, lineHeight: 23 },
   tag: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   explain: { gap: spacing.xs },
-  explanation: { fontSize: typography.sizes.text, lineHeight: 23 },
-  english: { fontSize: typography.sizes.text, lineHeight: 20 },
+  explanation: { fontSize: typography.sizes.text, lineHeight: 24 },
+  english: { fontSize: typography.sizes.text, lineHeight: 21 },
   toggle: { alignSelf: 'flex-start', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   toggleText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   quote: { flexDirection: 'row', borderRadius: radii.md, padding: spacing.md, gap: spacing.md },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
   quoteMain: { flex: 1, gap: spacing.xs },
   iconSpace: { width: 18 },
   quoteLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  quoteText: { fontSize: typography.sizes.text, lineHeight: 24, fontStyle: 'italic' },
+  quoteText: { fontSize: typography.sizes.text, lineHeight: 26, fontStyle: 'italic' },
   count: { fontSize: typography.sizes.text, textAlign: 'center' },
   waiting: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
 });

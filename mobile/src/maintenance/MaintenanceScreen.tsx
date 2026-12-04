@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, BackHandler, Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, BackHandler, Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAINTENANCE_POLL_SECONDS, type MaintenanceNotice } from '@kurda/shared';
 import MASCOT from '../../assets/mascot-deer.png';
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   deer: { height: '78%', aspectRatio: 512 / 480 },
   title: { ...display(24) },
-  message: { fontSize: typography.sizes.text, lineHeight: 23 },
+  message: { fontSize: typography.sizes.text, lineHeight: 24 },
   center: { textAlign: 'center' },
   pill: {
     alignItems: 'center',
@@ -198,5 +199,5 @@ const styles = StyleSheet.create({
   },
   pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   retry: { marginTop: spacing.sm, alignSelf: 'center' },
-  note: { fontSize: typography.sizes.text, lineHeight: 22 },
+  note: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

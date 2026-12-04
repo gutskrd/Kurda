@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
 import { ACCOUNT_CHANGED, type AccountStanding, type AppealView, type PendingPicture, type RestrictionScope, type StandingSanction } from '@kurda/shared';
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
   body: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   summary: { alignItems: 'center', gap: spacing.md },
   badge: { width: 52, height: 52, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  summaryText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22 },
+  summaryText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 23 },
   limits: { marginTop: spacing.md, gap: spacing.xs },
   limitRow: { gap: 2, paddingVertical: spacing.xs },
   limitName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
@@ -312,13 +313,13 @@ const styles = StyleSheet.create({
   section: { ...sectionLabel, marginTop: spacing.sm },
   empty: { fontSize: typography.sizes.text },
   kind: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  meta: { fontSize: typography.sizes.text, lineHeight: 20, marginTop: spacing.xs },
+  meta: { fontSize: typography.sizes.text, lineHeight: 21, marginTop: spacing.xs },
   statement: { marginTop: spacing.sm, paddingVertical: spacing.xs },
   statementLtr: { borderLeftWidth: 3, paddingLeft: spacing.md },
   statementRtl: { borderRightWidth: 3, paddingRight: spacing.md },
-  statementText: { fontSize: typography.sizes.text, lineHeight: 22 },
+  statementText: { fontSize: typography.sizes.text, lineHeight: 23 },
   // A hold's own words, plain rather than quoted: nobody wrote them about something the person did.
-  holdText: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: spacing.xs },
+  holdText: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: spacing.xs },
   picture: { gap: spacing.xs },
   pictureImage: { width: 96, height: 96, borderRadius: radii.md, marginTop: spacing.xs },
   askWrap: { marginTop: spacing.xs },

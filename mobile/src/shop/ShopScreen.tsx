@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
+import { Alert, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pop, PressableScale, heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useCountUp } from '../theme/animate';
@@ -605,7 +606,7 @@ function CatalogueSkeleton(): React.JSX.Element {
         <View style={[styles.grid, { flexDirection: dir.row }]}>
           {Array.from({ length: cards }, (_, i) => (
             <View key={i} style={[styles.card, { backgroundColor: colors.glassFill }]}>
-              <Skeleton height={ART_HEIGHT} radius={radii.sm} />
+              <Skeleton height={ART_HEIGHT} radius={radii.md - spacing.sm} />
               <SkeletonText size={typography.sizes.text} width={i % 2 ? '54%' : '68%'} />
               <SkeletonText size={typography.sizes.text} width="80%" />
               <SkeletonText size={typography.sizes.text} width={48} />
@@ -673,7 +674,7 @@ function ShopCard({ item, balances, onPress }: { item: ShopItem; balances: Balan
         ) : isWordTag(item) ? (
           <TagPill tag={{ label: item.name, meaning: null }} style={styles.tagArt} />
         ) : kind === 'background' ? (
-          <ItemArt category={item.category} path={item.assetUrl} style={styles.stretch} />
+          <ItemArt category={item.category} path={item.assetUrl} style={styles.cardWide} />
         ) : (
           <ItemArt category={item.category} path={item.assetUrl} width={ICON_ART} />
         )}
@@ -849,7 +850,7 @@ const styles = StyleSheet.create({
   cardArt: { height: ART_HEIGHT, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   itemName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // The line keeps its height when an item has no meaning.
-  itemDesc: { fontSize: typography.sizes.text, lineHeight: 22, minHeight: 22 },
+  itemDesc: { fontSize: typography.sizes.text, lineHeight: 23, minHeight: 22 },
   rarityMark: {
     position: 'absolute',
     top: 4,
@@ -860,6 +861,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   stretch: { alignSelf: 'stretch' },
+  // A background spans the card's top corners, so it takes their round less the card's padding.
+  cardWide: { alignSelf: 'stretch', borderRadius: radii.md - spacing.sm },
   tagArt: { alignSelf: 'center' },
   // At the card's foot, so the prices of a row line up whatever their meanings' length.
   priceRow: { alignItems: 'center', gap: spacing.xs, marginTop: 'auto', paddingTop: spacing.xs },
@@ -880,5 +883,5 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   giftText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  finalNote: { textAlign: 'center', fontSize: typography.sizes.text, lineHeight: 20 },
+  finalNote: { textAlign: 'center', fontSize: typography.sizes.text, lineHeight: 21 },
 });

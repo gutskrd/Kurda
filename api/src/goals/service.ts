@@ -112,8 +112,8 @@ export class DailyGoalService {
   }
 
   /**
-   * Changes the goal. Today is judged against the lower of the old and new values, so raising it never takes
-   * progress back; the new value applies fully tomorrow.
+   * Changes the goal. Once anything is earned today, today is judged against the lower of the old and new values, so
+   * raising it never takes progress back and the new value applies fully tomorrow; before that it holds today too.
    */
   async setGoal(
     userId: string,
@@ -144,11 +144,18 @@ export class DailyGoalService {
     const oldGoal = await this.currentGoal(client, userId);
     await this.ensureRow(client, userId, day, oldGoal);
     await client.query(`UPDATE users SET daily_goal = $2 WHERE id = $1`, [userId, newGoal]);
-    // Effective today: the lower of what was in force and the new value.
+    // Effective today: the new value while nothing is earned today (a goal chosen before the first lesson, such as the
+    // road's), else the lower of what was in force and the new value.
     await client.query(
-      `UPDATE daily_goals SET effective_goal = LEAST(effective_goal, $3)
-       WHERE user_id = $1 AND goal_date = $2`,
-      [userId, day, newGoal],
+      `UPDATE daily_goals
+          SET effective_goal = CASE
+                WHEN completed_at IS NULL AND NOT EXISTS (
+                  SELECT 1 FROM xp_ledger WHERE user_id = $1 AND (created_at AT TIME ZONE $4::text)::date = $2::date
+                ) THEN $3
+                ELSE LEAST(effective_goal, $3)
+              END
+        WHERE user_id = $1 AND goal_date = $2`,
+      [userId, day, newGoal, tz],
     );
     return this.evaluate(client, userId, tz, now);
   }

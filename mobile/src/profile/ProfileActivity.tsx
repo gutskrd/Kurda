@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Image, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, Image, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { gameEmblemNamed } from '@kurda/shared';
@@ -406,8 +407,8 @@ const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   held: { opacity: 0.55 },
   words: { position: 'absolute', top: 10, left: 10, right: 10, bottom: 30, overflow: 'hidden', gap: 4 },
-  wordsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 20, paddingEnd: 18 },
-  wordsBody: { fontSize: typography.sizes.text, lineHeight: 21 },
+  wordsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 21, paddingEnd: 18 },
+  wordsBody: { fontSize: typography.sizes.text, lineHeight: 22 },
   mark: { position: 'absolute', top: 8, end: 8 },
   markOnArt: { shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 3, shadowOffset: { width: 0, height: 0 } },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 4, paddingTop: 28, paddingBottom: 6, paddingHorizontal: spacing.sm },

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -11,7 +12,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
 import { display } from '../theme/fonts';
-import { ClayButton, GlassCard, GradientBackground } from '../theme/glass';
+import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -46,10 +47,7 @@ const TITLE: Record<GateReason, TranslationKey> = {
   generic: 'guest.gate.title.generic',
 };
 
-/**
- * What an account keeps and opens, the same four lines wherever the offer is made: progress across phones, friends,
- * your own name and face, and the league and shop.
- */
+/** What an account keeps and opens, listed on a guest's profile: progress across phones, friends, your own name and face, and the league and shop. */
 const BENEFITS: ReadonlyArray<{ icon: IconName; key: TranslationKey }> = [
   { icon: 'devices', key: 'guest.benefit.progress' },
   { icon: 'people', key: 'guest.benefit.friends' },
@@ -175,8 +173,8 @@ function GuestWallScreen({ reason, onBack }: { reason: GateReason; onBack: () =>
 }
 
 /**
- * The offer itself, as the sheet and the wall make it: what this needs, the four things an account keeps, the two ways
- * to one, and a quiet "not now".
+ * The offer itself, as the sheet and the wall make it and as the website asks: what this needs in one heading, one line
+ * on what comes with an account, the two ways to one, and a quiet "not now".
  */
 function Offer({
   reason,
@@ -196,18 +194,12 @@ function Offer({
   const dir = useDirection();
   return (
     <View style={styles.offer}>
-      <View style={[styles.mark, { backgroundColor: colors.controlTrack }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Icon name="sparkle" size={30} tone="primary" />
-      </View>
       <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
         {t(TITLE[reason])}
       </Text>
       <Text style={[styles.line, { color: colors.textSecondary }]}>{t('guest.gate.body')}</Text>
-      <GlassCard style={styles.card}>
-        <GuestBenefits />
-      </GlassCard>
       <ClayButton label={t('guest.createAccount')} tone="primary" size="large" onPress={onCreate} style={styles.primary} />
-      <ClayButton label={t('welcome.haveAccount')} variant="outline" tone="primary" size="large" onPress={onSignIn} />
+      <ClayButton label={t('welcome.haveAccount')} variant="outline" size="large" onPress={onSignIn} />
       <Pressable onPress={onDismiss} accessibilityRole="button" style={({ pressed }) => [styles.dismiss, pressed && styles.pressed]}>
         <Text style={[styles.dismissText, dir.free, { color: colors.textSecondary }]}>{dismissLabel}</Text>
       </Pressable>
@@ -215,7 +207,7 @@ function Offer({
   );
 }
 
-/** The four lines an account keeps, each with its glyph; the guest's profile card lists them too. */
+/** The four lines an account keeps, each with its glyph, for a guest's profile card. */
 export function GuestBenefits(): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -234,21 +226,18 @@ export function GuestBenefits(): React.JSX.Element {
   );
 }
 
-const MARK = 60;
 const BENEFIT_ICON = 36;
 
 const styles = StyleSheet.create({
   wall: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.lg },
   offer: { gap: spacing.sm, paddingBottom: spacing.sm },
-  mark: { alignSelf: 'center', width: MARK, height: MARK, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   title: { ...display(typography.sizes.text), textAlign: 'center' },
-  line: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', paddingHorizontal: spacing.sm },
-  card: { marginTop: spacing.sm },
+  line: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', paddingHorizontal: spacing.sm },
   benefits: { gap: spacing.sm + 4 },
   benefit: { alignItems: 'center', gap: spacing.md - 4 },
   benefitIcon: { width: BENEFIT_ICON, height: BENEFIT_ICON, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  benefitText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 20 },
-  primary: { marginTop: spacing.sm },
+  benefitText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
+  primary: { marginTop: spacing.md },
   dismiss: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   dismissText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   pressed: { opacity: pressedDim },

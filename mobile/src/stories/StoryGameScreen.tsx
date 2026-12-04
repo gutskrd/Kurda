@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { glossFor, type StoryGameView, type StoryGlossEntry } from '@kurda/shared';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -166,5 +167,5 @@ const styles = StyleSheet.create({
   trouble: { fontSize: typography.sizes.text, textAlign: 'center', paddingBottom: spacing.xs },
   gloss: { gap: spacing.sm },
   glossTerm: { ...display(typography.sizes.title) },
-  glossMeaning: { fontSize: typography.sizes.text, lineHeight: 26 },
+  glossMeaning: { fontSize: typography.sizes.text, lineHeight: 28 },
 });

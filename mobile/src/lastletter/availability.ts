@@ -9,16 +9,20 @@ import { useAuth } from '../auth/AuthContext';
  */
 let cached: Promise<LastLetterAvailability[]> | null = null;
 
+/** A guest's answer: the game is for accounts, so the server is not asked and it is offered nowhere. */
+const NOWHERE: LastLetterAvailability[] = [];
+
 /** Forget the answer read earlier, so the next screen asks again (tests, and Settings → Clear cache). */
 export function forgetLastLetterAvailability(): void {
   cached = null;
 }
 
 export function useLastLetterAvailability(enabled = true): LastLetterAvailability[] | null {
-  const { client } = useAuth();
+  const { client, isGuest } = useAuth();
   const [answer, setAnswer] = useState<LastLetterAvailability[] | null>(null);
+  const on = enabled && !isGuest;
   useEffect(() => {
-    if (!enabled) return;
+    if (!on) return;
     let alive = true;
     cached ??= client.get<LastLetterAvailabilityAnswer>('/mp/last-letter/availability').then((r) => {
       if (r.ok && Array.isArray(r.data?.dialects)) return r.data.dialects;
@@ -32,8 +36,8 @@ export function useLastLetterAvailability(enabled = true): LastLetterAvailabilit
     return () => {
       alive = false;
     };
-  }, [client, enabled]);
-  return answer;
+  }, [client, on]);
+  return isGuest ? NOWHERE : answer;
 }
 
 /** The dialects offered for a way of playing. */

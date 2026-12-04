@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { describeError } from '../api/errors';
@@ -547,7 +548,7 @@ const styles = StyleSheet.create({
   stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
   who: { gap: spacing.xs },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 20 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
   error: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   waiting: { fontSize: typography.sizes.text, textAlign: 'center', marginTop: spacing.sm },
   loading: { marginTop: spacing.xxl },

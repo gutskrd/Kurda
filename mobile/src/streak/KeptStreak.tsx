@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PATH_RETURN, fireLevel, fireSizeToFit } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
-  line: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  line: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   slots: { flexDirection: 'row', gap: spacing.sm, marginVertical: spacing.xs },
   slot: { width: SLOT, height: SLOT, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   // An empty place: the outline of a freeze not held.

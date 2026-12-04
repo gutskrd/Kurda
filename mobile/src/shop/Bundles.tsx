@@ -5,7 +5,8 @@
  * shared code and shown only to a known adult (`nudges`); anyone else sees the same bundles and prices plainly.
  */
 import { useRef } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { bestValueBundle, bundleWords, giftMeaning, itemRarity, shopItemDescription, type BundleView, type BundlesView, type Rarity } from '@kurda/shared';
 import { reachRoom } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
@@ -27,6 +28,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { ZER } from './format';
 import { ItemArt } from './ItemFilters';
 import { ZerValue, useZerValue } from './value';
+import { FadeEdges } from '../theme/FadeEdges';
 
 /** The part of a bundle of one kind, if it has one. */
 export function partOf(bundle: BundleView, kind: 'background' | 'frame' | 'icon' | 'tag'): BundleView['parts'][number] | undefined {
@@ -191,21 +193,22 @@ export function BundleRow({ view, onOpen }: { view: BundlesView | null; onOpen: 
         {t('bundle.heading')}
       </Text>
       <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t('bundle.subtitle')}</Text>
-      <ScrollView
-        ref={scroller}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        // Right to left, the first card is on the right, so the row starts there.
-        onContentSizeChange={() => {
-          if (dir.row === 'row-reverse') scroller.current?.scrollToEnd({ animated: false });
-        }}
-        contentContainerStyle={[styles.track, CARD_ROOM.content, { flexDirection: dir.row }]}
-        style={[styles.trackOuter, CARD_ROOM.scroller]}
-      >
-        {bundles.map((b) => (
-          <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} onOpen={() => onOpen(b)} />
-        ))}
-      </ScrollView>
+      <FadeEdges style={[styles.trackOuter, CARD_ROOM.scroller]}>
+        <ScrollView
+          ref={scroller}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          // Right to left, the first card is on the right, so the row starts there.
+          onContentSizeChange={() => {
+            if (dir.row === 'row-reverse') scroller.current?.scrollToEnd({ animated: false });
+          }}
+          contentContainerStyle={[styles.track, CARD_ROOM.content, { flexDirection: dir.row }]}
+        >
+          {bundles.map((b) => (
+            <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} onOpen={() => onOpen(b)} />
+          ))}
+        </ScrollView>
+      </FadeEdges>
     </View>
   );
 }
@@ -343,7 +346,7 @@ export function BundleDetail({
 const styles = StyleSheet.create({
   row: { gap: spacing.xs, paddingTop: spacing.sm },
   heading: { ...display(typography.sizes.title) },
-  sub: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sub: { fontSize: typography.sizes.text, lineHeight: 23 },
   // edge to edge, its first card in line with the page's gutter
   trackOuter: { marginHorizontal: -layout.gutter },
   track: { gap: spacing.sm, paddingHorizontal: layout.gutter },
@@ -360,7 +363,7 @@ const styles = StyleSheet.create({
   worth: { fontSize: typography.sizes.text, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
   price: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   save: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
-  note: { fontSize: typography.sizes.text, lineHeight: 22 },
+  note: { fontSize: typography.sizes.text, lineHeight: 23 },
   show: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, overflow: 'hidden', borderRadius: radii.md },
   wearer: { flex: 1, alignItems: 'center', gap: spacing.xs },
   center: { alignSelf: 'center' },
@@ -372,7 +375,7 @@ const styles = StyleSheet.create({
   giftCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   detail: { gap: spacing.sm, paddingBottom: spacing.md },
   detailName: { ...display(typography.sizes.title), marginTop: spacing.xs },
-  story: { fontSize: typography.sizes.text, lineHeight: 22 },
+  story: { fontSize: typography.sizes.text, lineHeight: 23 },
   section: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.sm },
   part: { alignItems: 'center', gap: spacing.sm, minHeight: 56, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   partArt: { width: 72, alignItems: 'center', justifyContent: 'center' },

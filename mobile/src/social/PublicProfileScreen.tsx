@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, ScrollView, Share, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, ScrollView, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
@@ -47,6 +48,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { Icon } from '../theme/Icon';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
+import { atHandle } from '../profile/handle';
 
 interface Profile {
   userId: string;
@@ -320,7 +322,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       name={shownName}
                       level={profile.private ? null : level}
                       tag={profile.private ? null : profile.tag}
-                      handle={`@${profile.username}`}
+                      handle={atHandle(profile.username)}
                       handleAside={
                         profile.private ? null : (
                           <BadgePill
@@ -516,7 +518,7 @@ const styles = StyleSheet.create({
   // The flag and the name of where they are from, as your own profile draws them.
   country: { alignItems: 'center', gap: spacing.xs },
   countryName: { fontSize: typography.sizes.text },
-  bio: { fontSize: typography.sizes.text, lineHeight: 21 },
+  bio: { fontSize: typography.sizes.text, lineHeight: 22 },
   private: { alignItems: 'center', gap: spacing.xs },
   dim: { fontSize: typography.sizes.text, textAlign: 'center' },
   // Two buttons share the row evenly, as a social app's do.

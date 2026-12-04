@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { FIRE_STAGE_DAYS, fireLevel, type StoryDetail, type StoryGameStanding, type StoryGameView } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { Fire } from '../../theme/Fire';
@@ -295,7 +296,7 @@ const styles = StyleSheet.create({
   stat: { alignItems: 'center', gap: 2 },
   counted: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   countedText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  notCounted: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 20 },
+  notCounted: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 21 },
   card: { gap: spacing.sm },
   duo: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   together: { fontSize: typography.sizes.text, textAlign: 'center' },
@@ -309,8 +310,8 @@ const styles = StyleSheet.create({
   review: { gap: spacing.sm },
   reviewHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   reviewIndex: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  reviewPrompt: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22 },
+  reviewPrompt: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 23 },
   reviewLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.xs },
-  reviewText: { fontSize: typography.sizes.text, lineHeight: 20 },
-  reviewQuote: { fontSize: typography.sizes.text, lineHeight: 20, fontStyle: 'italic' },
+  reviewText: { fontSize: typography.sizes.text, lineHeight: 21 },
+  reviewQuote: { fontSize: typography.sizes.text, lineHeight: 21, fontStyle: 'italic' },
 });

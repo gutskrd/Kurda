@@ -508,6 +508,10 @@
   border-radius: 12px;
   font-size: var(--text);
 }
+/* In the list's box, the box's corner less its edge and padding; a league page's list has no box (ranks.css). */
+.rank-list:not(.league-page *) > .rank-row {
+  border-radius: calc(var(--r-lg) - 7px);
+}
 /* the row and half the 2px between rows, so a row of 46 answers across 48 and the rows' areas meet */
 a.rank-name::after {
   content: '';

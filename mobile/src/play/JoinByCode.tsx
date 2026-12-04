@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Animated, Easing, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 import {
   JOIN_CODE_LENGTH,
@@ -426,7 +427,7 @@ function TicketMotif({ size }: { size: number }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  hint: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   boxesWrap: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm },
   boxes: { direction: 'ltr', flexDirection: 'row' },
   char: { writingDirection: 'ltr', textAlign: 'center', includeFontPadding: false },
@@ -449,7 +450,7 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.text,
   },
   message: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, paddingHorizontal: spacing.md - 4, paddingVertical: spacing.sm + 2 },
-  messageText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 20 },
+  messageText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
 
   card: {
     alignItems: 'center',
@@ -461,5 +462,5 @@ const styles = StyleSheet.create({
   },
   cardText: { flex: 1, gap: 2 },
   cardTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  cardLine: { fontSize: typography.sizes.text, lineHeight: 22 },
+  cardLine: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

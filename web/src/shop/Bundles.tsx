@@ -15,6 +15,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { ItemPicture } from './ItemPicture';
 import { ZerValue, useZerValue } from './ZerValue';
 import './bundles.css';
+import { useEdgeFade } from '../lib/edgeFade';
 
 /** The part of a bundle of one kind, if it has one. */
 export function partOf(bundle: BundleView, kind: 'background' | 'frame' | 'icon' | 'tag'): BundleView['parts'][number] | undefined {
@@ -128,6 +129,7 @@ function BundleCard({ bundle, nudges, best, onOpen }: { bundle: BundleView; nudg
 
 /** The bundles the shop leads with, in a row that scrolls sideways on a phone; nothing while there are none. */
 export function BundleRow({ view, onOpen }: { view: BundlesView | null; onOpen: (bundle: BundleView) => void }): React.JSX.Element | null {
+  const fade = useEdgeFade<HTMLDivElement>();
   const t = useT();
   const bundles = view?.bundles ?? [];
   if (bundles.length === 0) return null;
@@ -138,7 +140,7 @@ export function BundleRow({ view, onOpen }: { view: BundlesView | null; onOpen: 
         {t('bundle.heading')}
       </h2>
       <p className="muted bundle-row-sub">{t('bundle.subtitle')}</p>
-      <div className="bundle-track">
+      <div className="bundle-track" ref={fade}>
         {bundles.map((b) => (
           <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} onOpen={() => onOpen(b)} />
         ))}

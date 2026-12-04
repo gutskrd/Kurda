@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AnimatedText } from '../../theme/Text';
 import type { CharacterPoint } from '@kurda/shared';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { HevaloPeek } from '../../characters/HevaloPeek';
@@ -121,9 +122,9 @@ export function SpeechBubble({
     <View style={[styles.bubbleWrap, style]} testID="speech-bubble">
       <View style={[styles.tail, point]} />
       <View style={[styles.bubbleFace, { backgroundColor: face, shadowColor: colors.softShadow }]}>
-        <Animated.Text style={[styles.words, dir.text, { color: colors.textPrimary, opacity: fade }]} accessibilityLiveRegion="polite">
+        <AnimatedText style={[styles.words, dir.text, { color: colors.textPrimary, opacity: fade }]} accessibilityLiveRegion="polite">
           {text}
-        </Animated.Text>
+        </AnimatedText>
       </View>
     </View>
   );
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 2,
   },
-  words: { fontSize: typography.sizes.text, lineHeight: 23 },
+  words: { fontSize: typography.sizes.text, lineHeight: 24 },
   // A point drawn with borders: the two beside it clear, the one toward the face in its colour.
   tail: { position: 'absolute', width: 0, height: 0, borderStyle: 'solid', borderColor: 'transparent' },
   tailStart: { left: -TAIL + 1, top: '50%', marginTop: -TAIL * 0.7, borderTopWidth: TAIL * 0.7, borderBottomWidth: TAIL * 0.7, borderRightWidth: TAIL },

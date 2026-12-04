@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CHAT_GREETINGS, greetingDialect } from '@kurda/shared';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { scriptLanguage, scriptText } from '../alphabet/parts';
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
   },
   compact: { paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
   name: { ...display(typography.sizes.text), textAlign: 'center', marginTop: spacing.xs },
-  line: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  line: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
   greet: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   // Snug enough that the three greetings share one line on a phone.

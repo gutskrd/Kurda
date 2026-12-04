@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { giftMeaning, reactionDelayMs } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
   stage: { width: COIN_STAGE, height: COIN_STAGE, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, gap: 3 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  line: { fontSize: typography.sizes.text, lineHeight: 21 },
+  line: { fontSize: typography.sizes.text, lineHeight: 22 },
   cycle: { gap: 5, marginTop: 4 },
   cycleDay: { width: 8, height: 8, borderRadius: radii.pill },
   done: { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

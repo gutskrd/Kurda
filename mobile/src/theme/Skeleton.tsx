@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { clearOf } from './palette';
 import { radii, spacing } from './tokens';
 import { useTheme } from './ThemeProvider';
 import { useMotionAlive } from '../a11y/useMotionAlive';
@@ -92,7 +93,8 @@ export function Skeleton({
     >
       {!!alive && w > 0 ? (
         <Animated.View pointerEvents="none" style={[styles.band, { width: band, transform: [{ translateX }] }]}>
-          <LinearGradient colors={['transparent', light, 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+          {/* Faded to its own white at nothing, so the shimmer's edges stay clean rather than grey. */}
+          <LinearGradient colors={[clearOf(light), light, clearOf(light)]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : null}
     </View>

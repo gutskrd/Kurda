@@ -14,7 +14,7 @@ import { createDeviceIdStore, createTokenStorage } from './storage';
 import { loadDeviceId } from './deviceId';
 import { deviceName } from './deviceName';
 import type { AgeStopKind } from './birthMonth';
-import type { AccountHold, LessonLang, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
+import type { AccountHold, LessonLang, RoadView, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
 import { onMaintenanceOver, showMaintenance } from '../maintenance/maintenance';
 import { appVersionTag } from '../feedback/appInfo';
@@ -74,6 +74,8 @@ export interface SessionUser {
    * whether learning reminders are allowed (/me only, for a child).
    */
   child?: { parentName: string; returnable: boolean; remindersAllowed: boolean } | null;
+  /** The road the learner built and sealed (road/), null before they have one (/me only); absent until /me is read. */
+  road?: RoadView | null;
 }
 
 /** A failed request, with the server's code when it sent one. */
@@ -156,6 +158,8 @@ interface AuthContextValue {
   claimAccount(input: ClaimInput): Promise<AuthFailure | null>;
   /** Re-read the signed-in account (after answering the birth month question). */
   refreshUser(): Promise<void>;
+  /** The road the server has just sealed (PUT /me/road), kept on the session so Learn and Home show it at once. */
+  keepRoad(road: RoadView): void;
   /**
    * Set when an answer stopped at age, for as long as the app is open, so the explanation stays rather than inviting a
    * different year. 'closed' also signs out, since the server has just closed the account.
@@ -457,6 +461,7 @@ export function AuthProvider({
       const me = await client.get<{ user: SessionUser }>('/me');
       if (me.ok) setUser(me.data.user);
     },
+    keepRoad: (road) => setUser((u) => (u ? { ...u, road } : u)),
     ageStop,
     suspension,
     clearSuspension: () => setSuspension(null),

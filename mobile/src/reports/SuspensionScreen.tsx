@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import type { AccountStanding, AppealView, StandingSanction, SuspendedErrorDetails } from '@kurda/shared';
 import { ApiClient } from '../api/client';
 import type { ApiError, TokenPair, TokenStorage } from '../api/types';
@@ -181,13 +182,13 @@ const styles = StyleSheet.create({
   body: { padding: spacing.lg, gap: spacing.md, alignItems: 'stretch', paddingBottom: spacing.xxl },
   mark: { alignSelf: 'center', width: 72, height: 72, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   title: { ...display(typography.sizes.title) },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   center: { textAlign: 'center' },
   card: { marginTop: spacing.sm },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   rule: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.xs },
-  statement: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: spacing.sm },
-  note: { fontSize: typography.sizes.text, lineHeight: 20, marginTop: spacing.sm },
+  statement: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: spacing.sm },
+  note: { fontSize: typography.sizes.text, lineHeight: 21, marginTop: spacing.sm },
   ask: { marginTop: spacing.md },
   back: { marginTop: spacing.sm },
   action: { marginTop: spacing.sm },

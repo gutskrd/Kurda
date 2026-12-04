@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from './Text';
 import { Pressable, ReachGroup, useReachLimit } from './Pressable';
 import { MIN_TOUCH_TARGET, reachSlop } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { Text, AnimatedText } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -264,12 +265,12 @@ function FlameMoment({ streak, onDone }: { streak: Streak; onDone: () => void })
         <Animated.View style={{ opacity: bright }}>
           <RollingNumber from={day - 1} to={day} progress={roll} travel={plan.travel} text={display(NUMBER)} colour={ink} />
         </Animated.View>
-        <Animated.Text style={[styles.flameUnit, { color: ink, opacity: moment.details }]}>{t(unitFor(day))}</Animated.Text>
+        <AnimatedText style={[styles.flameUnit, { color: ink, opacity: moment.details }]}>{t(unitFor(day))}</AnimatedText>
         {/* What the fire grew into, laid out from the start so nothing moves when it appears. */}
         {grewWords ? (
-          <Animated.Text style={[styles.grew, { color: ink, opacity: line, transform: [{ translateY: rise }] }]} testID="lesson-streak-grew">
+          <AnimatedText style={[styles.grew, { color: ink, opacity: line, transform: [{ translateY: rise }] }]} testID="lesson-streak-grew">
             {grewWords}
-          </Animated.Text>
+          </AnimatedText>
         ) : null}
       </View>
     </Pressable>
@@ -363,13 +364,13 @@ function RollingNumber({
           </Text>
         ) : (
           <View key={i} style={{ height: line, overflow: 'hidden' }}>
-            <Animated.Text
+            <AnimatedText
               style={[style, { opacity: progress, transform: [{ translateY: travel ? progress.interpolate({ inputRange: [0, 1], outputRange: [line, 0] }) : 0 }] }]}
               maxFontSizeMultiplier={maxScale}
             >
               {digit}
-            </Animated.Text>
-            <Animated.Text
+            </AnimatedText>
+            <AnimatedText
               style={[
                 style,
                 styles.leaving,
@@ -381,7 +382,7 @@ function RollingNumber({
               maxFontSizeMultiplier={maxScale}
             >
               {old[i]!.trim()}
-            </Animated.Text>
+            </AnimatedText>
           </View>
         ),
       )}
@@ -580,7 +581,7 @@ function StreakWeekScreen({
         <Pressable onPress={finish} accessible={false} focusable={false} style={styles.weekTap} testID="streak-card">
           {/* A quiet panel named at the top, holding the card with the medal half over its top edge. */}
           <Animated.View style={[styles.panel, { backgroundColor: colors.controlTrack, opacity: show.open, transform: [{ translateY: risen(show.open) }] }]}>
-            <Animated.Text style={[styles.panelName, { color: colors.textSecondary, opacity: stay }]}>{t('profile.stat.streak')}</Animated.Text>
+            <AnimatedText style={[styles.panelName, { color: colors.textSecondary, opacity: stay }]}>{t('profile.stat.streak')}</AnimatedText>
             <View style={[styles.card, { backgroundColor: colors.surface }]}>
               {/* A picture beside the words that say it, so not read twice. */}
               <View style={styles.medal} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="streak-medal">
@@ -619,9 +620,9 @@ function StreakWeekScreen({
                     {unit}
                   </Text>
                 </Animated.View>
-                <Animated.Text style={[styles.cheer, { color: colors.textSecondary, opacity: show.words, transform: [{ translateY: risen(show.words) }] }]} testID="streak-cheer">
+                <AnimatedText style={[styles.cheer, { color: colors.textSecondary, opacity: show.words, transform: [{ translateY: risen(show.words) }] }]} testID="streak-cheer">
                   {words}
-                </Animated.Text>
+                </AnimatedText>
                 {week ? <WeekRow week={week} names={show.dayNames} day={show.day} /> : null}
               </Animated.View>
             </View>
@@ -713,12 +714,12 @@ function WeekRow({ week, names, day }: { week: WeekDay[]; names: Clocked; day: (
     <View style={[styles.week, { flexDirection: dir.row }]} accessible accessibilityLabel={summary} testID="streak-week">
       {week.map((d, i) => (
         <View key={d.date} style={styles.dayColumn} testID={`week-${d.date}`}>
-          <Animated.Text
+          <AnimatedText
             style={[styles.dayName, { color: d.isToday ? colors.textPrimary : colors.textSecondary, opacity: names }, d.isToday && styles.dayNameToday]}
             maxFontSizeMultiplier={1.3}
           >
             {initials[d.weekday] ?? ''}
-          </Animated.Text>
+          </AnimatedText>
           {/* In order, with today's after the whole week. */}
           <DayMark day={d} arrival={day(d.isToday ? week.length : i, d.isToday)} />
         </View>
@@ -788,7 +789,7 @@ const styles = StyleSheet.create({
   flood: { position: 'absolute' },
   flameUnit: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, marginTop: -spacing.xs },
   // Narrow enough that a sentence wraps into two even lines rather than leaving one word over.
-  grew: { maxWidth: 320, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 26, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: layout.gutter },
+  grew: { maxWidth: 320, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 28, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: layout.gutter },
   rolling: { flexDirection: 'row', justifyContent: 'center' },
   leaving: { position: 'absolute', top: 0, left: 0, right: 0, textAlign: 'center' },
   weekBody: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.md, maxWidth: layout.column, width: '100%', alignSelf: 'center' },
@@ -807,7 +808,7 @@ const styles = StyleSheet.create({
   // The number and its words on one line, a space apart.
   titleRow: { alignItems: 'flex-end', justifyContent: 'center', columnGap: 7, flexWrap: 'wrap' },
   title: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, lineHeight: 34, textAlign: 'center', letterSpacing: -0.4 },
-  cheer: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', paddingHorizontal: spacing.sm },
+  cheer: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', paddingHorizontal: spacing.sm },
   under: { gap: spacing.md },
   stage: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   stageName: { fontWeight: typography.weights.bold },

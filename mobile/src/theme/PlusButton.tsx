@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PLUS_STYLE } from '@kurda/shared';
 import { Pressable } from './Pressable';
@@ -81,7 +82,7 @@ export function PlusButton({
             </Animated.View>
           )}
           <View style={[styles.row, { flexDirection: dir.row }]}>
-            <Icon name="crown" size={22} color={plus.ink} />
+            <Icon name="crown" size={22} color={plus.ink} weight="bold" />
             <Text style={[styles.label, { color: plus.ink }]}>{label}</Text>
           </View>
         </Animated.View>

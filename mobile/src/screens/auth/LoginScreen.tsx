@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { ClayButton } from '../../theme/glass';
@@ -97,5 +98,5 @@ export function LoginScreen({ navigation, route, presented = false }: Props) {
 const styles = StyleSheet.create({
   // The sign-up notice's calm panel (RegisterScreen.tsx).
   notice: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.md, marginBottom: spacing.md },
-  noticeText: { fontSize: typography.sizes.text, lineHeight: 21 },
+  noticeText: { fontSize: typography.sizes.text, lineHeight: 22 },
 });

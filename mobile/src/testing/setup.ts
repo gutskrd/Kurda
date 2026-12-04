@@ -12,3 +12,6 @@ configure({ asyncUtilTimeout: 4000 });
 
 /* The clipboard is a native module; every test gets the stand-in, which records what was copied. */
 vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
+
+/* Gradients are drawn natively; every test gets a plain view in their place. */
+vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));

@@ -931,7 +931,7 @@
   inset-inline-start: 0;
   z-index: 3;
   width: max(100%, 420px);
-  max-height: min(70vh, 560px);
+  max-height: min(70dvh, 560px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
@@ -967,7 +967,7 @@
   border-top: 1px solid var(--separator);
 }
 .nav-search-group + .nav-search-option {
-  border-radius: 0 0 var(--r-md) var(--r-md);
+  border-radius: 0 0 calc(var(--r-lg) - 7px) calc(var(--r-lg) - 7px);
 }
 .nav-search-note {
   margin: 0;
@@ -989,7 +989,8 @@
   gap: 12px;
   min-height: 52px;
   padding: 6px 10px;
-  border-radius: var(--r-md);
+  /* The panel's corner, less its edge and padding, as the first and last options sit in its corners. */
+  border-radius: calc(var(--r-lg) - 7px);
   color: var(--ink);
   text-decoration: none;
   cursor: pointer;
@@ -1767,7 +1768,7 @@
   gap: var(--space-3);
 }
 .new-message-list {
-  max-height: 50vh;
+  max-height: 50dvh;
   overflow-y: auto;
 }
 

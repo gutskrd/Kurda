@@ -943,7 +943,8 @@
 .tree-kind-art {
   display: grid;
   place-items: center;
-  border-radius: var(--r-md);
+  /* The row's corner, less its padding, as the picture fills the row's start. */
+  border-radius: calc(var(--r-lg) - 10px);
   background: radial-gradient(90% 70% at 50% 100%, color-mix(in srgb, var(--tree) 24%, transparent), transparent 72%), color-mix(in srgb, var(--tree) 8%, var(--surface-2));
 }
 .tree-kind-text {
@@ -1055,7 +1056,8 @@
 .tree-card-art {
   display: grid;
   place-items: center;
-  border-radius: var(--r-md);
+  /* The card's corner, less its edge and padding, as the picture fills the card's start. */
+  border-radius: calc(var(--r-lg) - 9px);
   background: color-mix(in srgb, var(--tree, #4fb24f) 12%, var(--surface-2));
 }
 .tree-card-text {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import {
   VAULT_HOLD_DAYS,
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: spacing.xs, paddingTop: spacing.sm },
   name: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, marginTop: spacing.sm },
   meaning: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  lead: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   purse: { alignItems: 'center', gap: spacing.xs + 2, marginTop: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill },
   purseSum: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   meter: { gap: spacing.sm + 2 },
@@ -441,7 +442,7 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: spacing.sm + spacing.xs, paddingVertical: spacing.sm + 2 },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   rowName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  facts: { fontSize: typography.sizes.text, lineHeight: 21 },
+  facts: { fontSize: typography.sizes.text, lineHeight: 22 },
   each: { alignItems: 'center', gap: spacing.xs, marginTop: 2 },
   eachText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   sale: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm + 2 },

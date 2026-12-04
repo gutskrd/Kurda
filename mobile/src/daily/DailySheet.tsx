@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import {
   badgeDef,
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
   rowWords: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   badgeLabel: { fontSize: typography.sizes.text },
   quietRow: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs + 2 },
-  quiet: { fontSize: typography.sizes.text, lineHeight: 22 },
+  quiet: { fontSize: typography.sizes.text, lineHeight: 23 },
   strong: { fontWeight: typography.weights.bold },
   centred: { textAlign: 'center' },
   steps: { gap: spacing.sm + 2, paddingTop: spacing.xs },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { MAX_PARENTS_PER_TEEN, MAX_TEENS_PER_PARENT, OPEN_CONTROLS, PARENTAL_LEAVE_DAYS, PARENTAL_SWITCHES, type ParentalSwitch } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { sayNotSaved } from '../api/optimistic';
@@ -291,7 +292,7 @@ function ParentHome({ overview }: { overview: ParentalOverview }): React.JSX.Ele
 
 const styles = StyleSheet.create({
   loading: { paddingTop: spacing.xl },
-  sheetBody: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sheetBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
   // A row's inset (12), its icon (24) and the gap after it (12): the bar starts where the row's words do.
   used: { paddingLeft: 48, paddingRight: spacing.sm + 4, paddingBottom: spacing.sm + 4, marginTop: -spacing.xs },

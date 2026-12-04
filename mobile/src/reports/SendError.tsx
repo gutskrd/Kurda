@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { Alert, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Alert, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
 import type { ApiError } from '../api/types';
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   dismiss: { padding: 2 },
   link: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

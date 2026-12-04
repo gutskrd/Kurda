@@ -1,6 +1,8 @@
 /** Route params for the pre-login stack. */
 export type AuthStackParamList = {
   Welcome: undefined;
+  /** Building your own road before there is an account (road/RoadBuilder), kept on the phone until one exists. */
+  Start: undefined;
   /** `email`: what was typed on the screen that sent you here, so it is not typed twice. */
   Login: { email?: string } | undefined;
   Register: undefined;

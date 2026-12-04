@@ -543,7 +543,8 @@
 .vault-sold-gift .vault-art {
   width: 72px;
   height: 72px;
-  border-radius: var(--r-lg);
+  /* The stage's corner, less its padding, as the gift stands at the stage's start. */
+  border-radius: calc(var(--r-lg) - 8px);
 }
 .vault-sold-purse {
   display: flex;

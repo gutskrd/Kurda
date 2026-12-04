@@ -25,6 +25,7 @@ import type { ApiResult } from '../lib/types';
 import { describeError } from '../lib/api';
 import { useServerClock } from '../stories/useStoryGame';
 import { multiSeatName } from '../play/MultiRoom';
+import { useEdgeFade } from '../lib/edgeFade';
 
 type LastLetterView = MultiView<LastLetterBoard | null>;
 
@@ -221,6 +222,7 @@ function WordChain({ board, name, mySeat }: { board: LastLetterBoard; name: (sea
   const t = useT();
   const locale = useLocale();
   const list = useRef<HTMLOListElement>(null);
+  const fade = useEdgeFade(list);
   const dir = letterDirection(board.dialect);
   const lang = langOf(board.dialect);
   useEffect(() => {
@@ -241,7 +243,7 @@ function WordChain({ board, name, mySeat }: { board: LastLetterBoard; name: (sea
   return (
     <div className="ll-chain">
       <h3 className="sr-only">{t('games.lastLetter.chain')}</h3>
-      <ol className="ll-cards" ref={list} dir={dir} tabIndex={0} aria-label={t('games.lastLetter.chain')}>
+      <ol className="ll-cards" ref={fade} dir={dir} tabIndex={0} aria-label={t('games.lastLetter.chain')}>
         {board.chain.map((w) => {
           const first = firstLetter(board.dialect, w.word);
           const last = lastLetter(board.dialect, w.word);

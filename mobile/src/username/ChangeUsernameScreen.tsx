@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -300,13 +301,13 @@ const styles = StyleSheet.create({
   card: { gap: spacing.xs },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textTransform: 'uppercase', letterSpacing: 0.6 },
   current: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  wait: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: spacing.md },
+  wait: { fontSize: typography.sizes.text, lineHeight: 24, marginTop: spacing.md },
   inputWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginTop: spacing.xs },
   at: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   input: { minHeight: MIN_TOUCH_TARGET, flex: 1, minWidth: 0, fontSize: typography.sizes.text },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.sm },
   password: { marginTop: spacing.md },
-  note: { fontSize: typography.sizes.text, lineHeight: 21, marginTop: spacing.md },
+  note: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: spacing.md },
   save: { marginTop: spacing.lg },
   saveDisabled: { opacity: 0.4 },
   spinner: { marginTop: spacing.md },

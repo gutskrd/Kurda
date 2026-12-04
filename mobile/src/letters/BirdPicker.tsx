@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useZerValue } from '../shop/value';
@@ -113,7 +114,7 @@ export function BirdPicker({
 
 const styles = StyleSheet.create({
   picker: { alignItems: 'center', gap: spacing.sm, alignSelf: 'stretch' },
-  status: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', maxWidth: 360 },
+  status: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', maxWidth: 360 },
   strong: { fontWeight: typography.weights.bold },
   // Two even rows of four.
   birds: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm, maxWidth: 4 * (48 + 10) + 3 * spacing.sm + 2, marginVertical: spacing.xs },

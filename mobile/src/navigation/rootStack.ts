@@ -43,6 +43,8 @@ export type RootStackParamList = {
   PracticeHub: undefined;
   /** The short test that jumps ahead on the path to `unitId` (coursemap/JumpTestScreen). */
   JumpTest: { courseId: string; unitId: string };
+  /** Building or rebuilding your own road with an account, over the app (road/RoadBuilder). */
+  RoadBuilder: undefined;
   /** `getZer`: open on the Zêr packs, from a "Get Zêr" elsewhere. */
   Shop: { getZer?: boolean } | undefined;
   /** Xezîne, the gift vault, from your own gifts or the shop: a member sells gifts back to Hevalo (vault/VaultScreen). */

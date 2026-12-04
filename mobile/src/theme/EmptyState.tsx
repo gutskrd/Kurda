@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from './Text';
 import { Pressable, ReachGroup } from './Pressable';
 import { PressableScale } from './MotionParts';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.sm },
   art: { marginBottom: spacing.xs },
   title: { ...display(typography.sizes.text), textAlign: 'center' },
-  body: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', maxWidth: 300 },
+  body: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', maxWidth: 300 },
   action: {
     minHeight: MIN_TOUCH_TARGET,
     borderRadius: radii.pill,

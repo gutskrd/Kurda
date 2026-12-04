@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { ActivityIndicator, RefreshControl, ScrollView, Share, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../auth/AuthContext';
@@ -62,6 +63,7 @@ import { heldDim } from '../theme/MotionParts';
 import type { Visibility } from '../social/format';
 import type { ProfileSections } from '../profile/sections';
 import { usePageWidth } from '../theme/pageWidth';
+import { atHandle } from '../profile/handle';
 
 /** A guest's avatar, the size of an account's. */
 const AVATAR = FACE;
@@ -100,13 +102,17 @@ function GuestProfile(): React.JSX.Element {
   const tabBarInset = useTabBarInset();
   const openMenu = useOpenMenu();
   const { t } = useI18n();
+  const dir = useDirection();
   return (
     <GradientBackground>
-      {/* Tab title and menu, as on the account's profile. */}
-      <TabHeader title={t('nav.profile')} action={<HeaderButton icon="menu" label={t('nav.menu')} onPress={openMenu} testID="profile-menu" />} />
+      <TabHeader title={t('nav.profile')} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarInset }]} showsVerticalScrollIndicator={false}>
 
         <GlassCard style={styles.guestCard}>
+          {/* The menu in the card's top far corner, where the account's profile has it in the banner's. */}
+          <View style={[styles.guestCorner, dir.row === 'row-reverse' ? styles.cornerLeft : styles.cornerRight]}>
+            <HeaderButton icon="menu" label={t('nav.menu')} onPress={openMenu} testID="profile-menu" />
+          </View>
           <View style={styles.guestInner}>
             <View style={styles.guestHead}>
               <Avatar name={user?.username ?? ''} size={AVATAR} />
@@ -304,7 +310,7 @@ function AccountProfile() {
   const joined = me?.createdAt ? new Date(me.createdAt) : null;
   const joinedYear = joined && !Number.isNaN(joined.getTime()) ? joined.getFullYear() : null;
   const username = me?.username ?? user?.username ?? '';
-  const handleLine = `@${username}`;
+  const handleLine = atHandle(username);
 
   const number = (n: number | null | undefined): string | null => (n == null ? null : formatNumber(n, locale));
   // The figures beside the face are shortened (5230 → 5.2K) so all three fit; a screen reader hears the whole number.
@@ -369,19 +375,7 @@ function AccountProfile() {
 
   return (
     <GradientBackground>
-      {/* The menu holds the shop, settings, saved items and the rest; an unopened gift puts a dot on it, as on the tab. */}
-      <TabHeader
-        title={t('nav.profile')}
-        action={
-          <HeaderButton
-            icon="menu"
-            label={counts.gifts > 0 ? t('nav.menuWaiting') : t('nav.menu')}
-            dot={counts.gifts > 0}
-            onPress={openMenu}
-            testID="profile-menu"
-          />
-        }
-      />
+      <TabHeader title={t('nav.profile')} />
       <ScrollView
         ref={scrollRef}
         onScroll={onScroll}
@@ -409,6 +403,16 @@ function AccountProfile() {
             face={face}
             framed={!!frameTierOf(progress?.frameSku) || !!(progress?.frameSku && progress.frameUrl)}
             stats={<ProfileFacts facts={facts} head testID="profile-facts" />}
+            // The menu holds the shop, settings, saved items and the rest; an unopened gift puts a dot on it, as on the tab.
+            corner={
+              <HeaderButton
+                icon="menu"
+                label={counts.gifts > 0 ? t('nav.menuWaiting') : t('nav.menu')}
+                dot={counts.gifts > 0}
+                onPress={openMenu}
+                testID="profile-menu"
+              />
+            }
             name={me?.displayName ?? user?.displayName ?? user?.username ?? ''}
             level={me?.level}
             premium={me?.premium}
@@ -586,10 +590,10 @@ const styles = StyleSheet.create({
   aboutRow: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs },
   about: { alignItems: 'center', gap: spacing.xs },
   aboutText: { fontSize: typography.sizes.text },
-  bio: { fontSize: typography.sizes.text, lineHeight: 21 },
+  bio: { fontSize: typography.sizes.text, lineHeight: 22 },
   addBioWrap: { paddingVertical: 2 },
   addBio: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
 
   // The buttons wrap to a second row where they do not fit, and each row's buttons share its width.
   actions: { alignSelf: 'stretch', alignItems: 'stretch', flexWrap: 'wrap', gap: spacing.sm },
@@ -611,10 +615,13 @@ const styles = StyleSheet.create({
 
   // A guest's card: their avatar, the offer, and what an account keeps.
   guestCard: { marginTop: spacing.md },
+  guestCorner: { position: 'absolute', top: spacing.sm, zIndex: 1 },
+  cornerLeft: { left: spacing.sm },
+  cornerRight: { right: spacing.sm },
   guestInner: { gap: spacing.md },
   guestHead: { alignItems: 'center', gap: spacing.sm },
   guestName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   guestTitle: { ...display(typography.sizes.text), textAlign: 'center', marginTop: spacing.xs },
-  guestBody: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  guestBody: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
   guestActions: { gap: spacing.sm },
 });

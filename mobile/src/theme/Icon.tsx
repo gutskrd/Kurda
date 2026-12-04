@@ -24,6 +24,7 @@ export function Icon({
   color,
   tone,
   edge,
+  weight = 'regular',
   style,
 }: {
   name: IconName;
@@ -32,11 +33,14 @@ export function Icon({
   tone?: 'primary' | 'secondary' | 'onPrimary';
   /** A hairline round a filled glyph, where its colour alone is faint on the page (a saved bookmark by day). */
   edge?: string;
+  /** `bold` beside bold words, as on a button: the line thickened by half, the family's bold stroke. */
+  weight?: 'regular' | 'bold';
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const { colors } = useTheme();
   // The currency is a picture in its own colours, not a tinted glyph.
   if (name === 'coin') return <CurrencyIcon size={size} style={style} />;
+  const bold = weight === 'bold';
   const fill =
     color ??
     (tone === 'onPrimary'
@@ -51,7 +55,7 @@ export function Icon({
     <View style={[{ width: size, height: size }, style]}>
       <Svg width={size} height={size} viewBox={`0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}`}>
         {pathsOf(name).map((d) => (
-          <Path key={d} d={d} fill={fill} stroke={edge} strokeWidth={edge ? 10 : undefined} />
+          <Path key={d} d={d} fill={fill} stroke={edge ?? (bold ? fill : undefined)} strokeWidth={edge ? 10 : bold ? 8 : undefined} strokeLinejoin={bold ? 'round' : undefined} />
         ))}
       </Svg>
     </View>

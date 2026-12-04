@@ -104,6 +104,14 @@ describe.skipIf(!DATABASE_URL)('daily goals (integration)', () => {
     expect(raised.json()).toMatchObject({ effectiveGoal: 20, earnedXp: 10, completed: false });
   });
 
+  it('a goal raised before anything is earned today holds today', async () => {
+    const u = await makeUser('7');
+    // Reading the goal first seeds today at the default, as an app opening before the road arrives does.
+    expect((await authed(u.token, 'GET', '/me/daily-goal')).json()).toMatchObject({ effectiveGoal: 20 });
+    const raised = await authed(u.token, 'PUT', '/me/daily-goal', { goal: 30 });
+    expect(raised.json()).toMatchObject({ goal: 30, effectiveGoal: 30, earnedXp: 0, completed: false });
+  });
+
   it('lowering the goal can complete today going forward', async () => {
     const u = await makeUser('5');
     await earn(u.id, 10); // not enough for 20…

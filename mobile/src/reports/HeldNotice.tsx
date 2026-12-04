@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -93,9 +94,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   row: { alignItems: 'flex-start', gap: spacing.sm },
-  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   ways: { flexWrap: 'wrap', columnGap: spacing.lg },
   way: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   wayText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  more: { fontSize: typography.sizes.text, lineHeight: 20, paddingBottom: spacing.xs },
+  more: { fontSize: typography.sizes.text, lineHeight: 21, paddingBottom: spacing.xs },
 });

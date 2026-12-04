@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PATH_JUMP, type RecordedAnswer } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, isRetryable } from '../api/errors';
@@ -125,6 +126,6 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   loading: { flex: 1, gap: spacing.lg, padding: spacing.xl, paddingTop: spacing.xxl },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
-  detail: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  detail: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
 });

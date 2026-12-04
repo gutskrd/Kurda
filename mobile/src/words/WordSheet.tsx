@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   KURDISH_NUMBER_MAX,
@@ -315,7 +316,7 @@ const styles = StyleSheet.create({
   row: { gap: spacing.xs + 2, paddingTop: spacing.md - 2, borderTopWidth: StyleSheet.hairlineWidth },
   meaning: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.3) },
   gloss: { fontSize: typography.sizes.text },
-  note: { fontSize: typography.sizes.text, lineHeight: 21 },
+  note: { fontSize: typography.sizes.text, lineHeight: 22 },
   voiceNote: { fontSize: typography.sizes.text },
   also: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.2) },
 

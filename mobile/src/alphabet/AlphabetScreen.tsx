@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   LATIN_LETTERS,
   SORANI_LETTERS,
@@ -395,7 +396,7 @@ const styles = StyleSheet.create({
   groupHead: { alignItems: 'baseline', gap: spacing.sm },
   groupTitle: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   count: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  groupBody: { fontSize: typography.sizes.text, lineHeight: 21 },
+  groupBody: { fontSize: typography.sizes.text, lineHeight: 22 },
   grid: { flexWrap: 'wrap', gap: TILE_GAP, marginTop: spacing.xs },
 
   tile: { minHeight: TILE_HEIGHT, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: spacing.sm },

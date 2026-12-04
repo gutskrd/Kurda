@@ -7,6 +7,7 @@ import { clockText } from '../lib/clock';
 import { HeadphonesIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from '../components/icons';
 import { TEXT_SIZES } from './prefs';
 import { nextRate, useNarrationClock, type StoryAudio } from './useStoryAudio';
+import { IconSwap } from '../components/IconSwap';
 
 /**
  * Who says the story's lines, at the head of the reader's tools: the current line's character with a moving mouth,
@@ -142,7 +143,11 @@ export function StoryPlayerBar({ audio, docked = false }: { audio: StoryAudio; d
           aria-label={playing ? t('stories.player.pause') : t('stories.player.play')}
           aria-busy={audio.buffering && playing ? true : undefined}
         >
-          {audio.buffering && playing ? <span className="spinner story-player-spinner" aria-hidden /> : playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
+          {audio.buffering && playing ? (
+            <span className="spinner story-player-spinner" aria-hidden />
+          ) : (
+            <IconSwap swapped={playing} from={<PlayIcon size={20} />} to={<PauseIcon size={20} />} />
+          )}
         </button>
         <button
           type="button"

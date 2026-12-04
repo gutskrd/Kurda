@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { assetUrl } from '../api/env';
 import { scaledFontSize } from '../a11y/dynamicType';
 import { useFontScale } from '../a11y/useFontScale';

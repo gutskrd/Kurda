@@ -37,6 +37,7 @@ import { StoryCard } from './StoryCard';
 import { JoinCodeForm } from '../play/JoinCode';
 import { ShelfSwitch, VarietySwitch } from '../lore/LoreParts';
 import { useArrival } from '../lib/motion';
+import { useEdgeFade } from '../lib/edgeFade';
 
 /** How many stories a filtered page brings, and how many more each "More" adds. */
 export const PAGE = 24;
@@ -489,13 +490,14 @@ function Shelf({
   filed?: boolean;
   onBookmarked: (story: StoryListItem, on: boolean) => void;
 }): React.JSX.Element | null {
+  const fade = useEdgeFade<HTMLUListElement>();
   if (stories.length === 0) return null;
   return (
     <section className="story-shelf" aria-labelledby={`story-shelf-${id}`}>
       <h2 className="story-section-title" id={`story-shelf-${id}`}>
         {title}
       </h2>
-      <ul className="story-shelf-row">
+      <ul className="story-shelf-row" ref={fade}>
         {stories.map((s) => (
           <li key={s.id}>
             <StoryCard story={s} category={filed && s.category ? (names.get(s.category) ?? null) : null} onBookmarked={onBookmarked} />

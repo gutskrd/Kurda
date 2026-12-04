@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PATH_JUMP, type PathUnit } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 2 },
   eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   title: { ...display(typography.sizes.text) },
-  line: { fontSize: typography.sizes.text, lineHeight: 22 },
+  line: { fontSize: typography.sizes.text, lineHeight: 23 },
   facts: { gap: spacing.xs },
   fact: { alignItems: 'center', gap: spacing.sm },
   factText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   LAST_LETTER_DEFAULT_TURN_SECONDS,
   LAST_LETTER_TURN_SECONDS,
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
   stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
   loading: { marginTop: spacing.xl },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 22 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   label: { fontSize: typography.sizes.text, marginTop: spacing.sm },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
   error: { fontSize: typography.sizes.text, textAlign: 'center' },

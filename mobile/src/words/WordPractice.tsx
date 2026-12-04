@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   askWordAgain,
@@ -364,7 +365,7 @@ function Explain({ word, dialect, audio, player }: { word: SetWord; dialect: Alp
 const styles = StyleSheet.create({
   card: { borderRadius: radii.lg, padding: spacing.md + 4, gap: spacing.sm + 4 },
   title: { ...display(typography.sizes.text) },
-  body: { fontSize: typography.sizes.text, lineHeight: 21 },
+  body: { fontSize: typography.sizes.text, lineHeight: 22 },
   // At the reading side: the right, in Soranî and Arabic.
   action: { alignSelf: 'flex-start' },
   actionEnd: { alignSelf: 'flex-end' },

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
@@ -17,6 +18,7 @@ import { EmptyState } from '../theme/EmptyState';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { Loading } from '../theme/Loading';
 import { heldDim } from '../theme/MotionParts';
+import { atHandle } from '../profile/handle';
 
 /** "3 Sep" or "3 Sep 2024" (the year only when it is not this one), in the app's language, not the phone's. */
 function when(iso: string, locale: string): string {
@@ -133,7 +135,7 @@ export function BlockedUsersScreen({ onExit }: { onExit: () => void }): React.JS
                     <View style={styles.main}>
                       <Text style={[styles.name, dir.free, { color: colors.textPrimary }]}>{u.displayName || u.username}</Text>
                       <Text style={[styles.meta, dir.text, { color: colors.textSecondary }]}>
-                        @{u.username} · {t('settings.blocked.since', { date: when(u.blockedAt, locale) })}
+                        {atHandle(u.username)} · {t('settings.blocked.since', { date: when(u.blockedAt, locale) })}
                       </Text>
                     </View>
                     <Pressable

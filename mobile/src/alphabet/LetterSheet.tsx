@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   LATIN_LETTERS,
@@ -369,7 +370,7 @@ const styles = StyleSheet.create({
   partner: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.2) },
   partnerArabic: { fontSize: typography.sizes.title, lineHeight: Math.round(typography.sizes.title * 1.5) },
   wordArabic: { fontSize: typography.sizes.title, lineHeight: Math.round(typography.sizes.title * 1.5) },
-  note: { fontSize: typography.sizes.text, lineHeight: 21 },
+  note: { fontSize: typography.sizes.text, lineHeight: 22 },
   voiceNote: { fontSize: typography.sizes.text },
 
   forms: { alignSelf: 'stretch', gap: spacing.sm },

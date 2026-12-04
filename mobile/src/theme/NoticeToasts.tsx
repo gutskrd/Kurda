@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
@@ -133,6 +134,6 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 6,
   },
-  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
+  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
   close: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
 });

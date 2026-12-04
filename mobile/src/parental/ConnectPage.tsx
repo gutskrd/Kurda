@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Animated, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { PARENT_CODE_LENGTH, normalizeParentCode } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError, isMaintenance } from '../api/errors';
@@ -23,6 +24,7 @@ import { shownParentCode, typedParentCode } from './format';
 import { keepParentalOverview } from './overview';
 import { SuccessMoment } from './parts';
 import { useSupervision } from './supervision';
+import { atHandle } from '../profile/handle';
 
 /** What a parent will be able to do and see, and what never, as the confirming sheet lists it. */
 const PROMISES: ReadonlyArray<{ icon: IconName; key: TranslationKey }> = [
@@ -153,7 +155,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
               <Avatar name={nameOf(parent)} photoUrl={parent.avatarUrl} size={72} />
               <View style={styles.who}>
                 <Text style={[styles.name, styles.center, { color: colors.textPrimary }]}>{t('parental.confirm.title', { name: nameOf(parent) })}</Text>
-                <Text style={[styles.handle, styles.center, { color: colors.textSecondary }]}>@{parent.username}</Text>
+                <Text style={[styles.handle, styles.center, { color: colors.textSecondary }]}>{atHandle(parent.username)}</Text>
               </View>
               <View style={styles.promises}>
                 {PROMISES.map((p) => (
@@ -185,7 +187,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
 const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.sm + 4 },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   fieldWrap: { alignSelf: 'stretch' },
   field: {
     minHeight: MIN_TOUCH_TARGET + 20,
@@ -198,7 +200,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   error: { alignItems: 'flex-start', gap: spacing.sm },
-  errorText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  errorText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   continue: { marginTop: spacing.sm },
   sheet: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.sm },
   who: { alignItems: 'center', gap: 2 },
@@ -207,6 +209,6 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   promises: { alignSelf: 'stretch', gap: spacing.sm + 2 },
   promise: { alignItems: 'flex-start', gap: spacing.sm + 4 },
-  promiseText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  promiseText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
 });

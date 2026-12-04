@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Modal, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { Modal, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '../../theme/Text';
 import { Pressable, ReachReset } from '../../theme/Pressable';
 import Svg, { Line } from 'react-native-svg';
 import { scriptDialect, type LessonLang, type NewWord, type PromptToken } from '@kurda/shared';

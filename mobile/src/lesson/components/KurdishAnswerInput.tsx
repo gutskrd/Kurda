@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import {
   StyleSheet,
-  TextInput,
   View,
   type NativeSyntheticEvent,
   type StyleProp,
   type TextInputSelectionChangeEventData,
   type TextStyle,
 } from 'react-native';
+import { TextInput } from '../../theme/Text';
 import { isSoraniDialect, typingKeys, type LessonLang } from '@kurda/shared';
 import { meaningText } from '../meaningText';
 import { KeyBar } from '../../keyboard/KeyBar';

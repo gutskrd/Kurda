@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text, AnimatedText } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   MEMORY_ROUND_PASSAGES,
@@ -220,7 +221,7 @@ function GapSlot({
       >
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glow, { backgroundColor: look === 'again' ? colors.dangerFill : tone.fill, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.3] }) }]} />
         <Text style={[styles.gapN, { color: tone.text }]}>{n + 1}</Text>
-        <Animated.Text
+        <AnimatedText
           style={[
             styles.word,
             styles.gapWord,
@@ -229,7 +230,7 @@ function GapSlot({
           ]}
         >
           {shown || ' '}
-        </Animated.Text>
+        </AnimatedText>
       </Pressable>
       {after ? <Text style={[styles.word, { color: colors.textPrimary }]}>{after}</Text> : null}
     </View>
@@ -578,7 +579,7 @@ const styles = StyleSheet.create({
   kicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   line: { flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2, minHeight: MIN_TOUCH_TARGET },
-  word: { fontSize: typography.sizes.text, lineHeight: 32 },
+  word: { fontSize: typography.sizes.text, lineHeight: 34 },
   speaker: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, borderRadius: radii.pill, paddingHorizontal: spacing.sm, overflow: 'hidden' },
   gapWrap: { alignItems: 'center' },
   gap: {

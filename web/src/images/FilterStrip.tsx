@@ -4,6 +4,7 @@ import { applyGrade, drawOverlay, gradeDoesNothing } from './composition';
 import { NEUTRAL } from './adjust';
 import type { CropRect } from './frame';
 import { useT } from '../i18n/I18nProvider';
+import { useEdgeFade } from '../lib/edgeFade';
 
 /** Drawn size of one thumbnail, in CSS pixels. */
 const THUMB = 62;
@@ -26,13 +27,14 @@ export function FilterStrip({
   onPick: (key: string) => void;
 }): React.JSX.Element {
   const t = useT();
+  const fade = useEdgeFade<HTMLDivElement>();
   // The crop's middle square, so every thumbnail is the same shape.
   const side = Math.min(crop.sw, crop.sh);
   const sx = crop.sx + (crop.sw - side) / 2;
   const sy = crop.sy + (crop.sh - side) / 2;
 
   return (
-    <div className="filter-strip" role="radiogroup" aria-label={t('photo.tab.filter')}>
+    <div className="filter-strip" ref={fade} role="radiogroup" aria-label={t('photo.tab.filter')}>
       {FILTERS.map((preset) => (
         <button
           key={preset.key}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { PIN_MAX_LENGTH, isValidPin, type FamilyPerson } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
@@ -157,5 +158,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   error: { alignItems: 'flex-start', gap: spacing.sm },
-  errorText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  errorText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
 });

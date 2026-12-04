@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { fontScaleCap, radii, typography } from '../../theme/tokens';
 import { Icon } from '../../theme/Icon';
 import { DrawnCheck } from '../../theme/MotionParts';

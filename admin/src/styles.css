@@ -75,7 +75,7 @@ body {
   color: var(--text);
   font-size: 14px;
   line-height: 1.5;
-  min-height: 100vh;
+  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /*
@@ -89,7 +89,7 @@ body::before {
   position: fixed;
   /* The screen's largest height, as the ribbons under it: a keyboard opening does not pull it up off them. */
   top: 0; left: 0; right: 0;
-  height: 100vh;
+  height: 100dvh;
   height: 100lvh;
   z-index: -1;
   background: linear-gradient(var(--scrim-top), var(--scrim-bottom));
@@ -247,7 +247,7 @@ label { font-weight: 500; color: var(--text-2); }
   .topbar { display: none; }
   .sidebar {
     display: flex; flex-direction: column; gap: 10px;
-    position: sticky; top: 0; height: 100vh;
+    position: sticky; top: 0; height: 100dvh;
     padding: 18px 12px 14px;
     background: var(--surface);
     -webkit-backdrop-filter: blur(var(--blur-strong));
@@ -404,7 +404,7 @@ td strong, td .name { color: var(--text); font-weight: 600; }
 .funnel-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; color: var(--text-2); }
 
 /* ---- Login: liquid-glass card on the consistent base color ------------- */
-.login { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 24px; overflow: hidden; }
+.login { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: 24px; overflow: hidden; }
 
 /* Only the card is read on the sign-in, so it has next to no scrim; focus rings follow the white type. */
 .login :focus-visible { outline-color: #fff; }
@@ -803,7 +803,7 @@ button.voice-pick-option.is-on { background: var(--surface-strong); border-color
 .st-main select { max-width: 100%; }
 @media (min-width: 1100px) {
   .st-layout { grid-template-columns: minmax(0, 1fr) 300px; }
-  .st-aside { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; }
+  .st-aside { position: sticky; top: 20px; max-height: calc(100dvh - 40px); overflow-y: auto; scrollbar-width: thin; }
 }
 /* On a narrow screen the buttons and checks come before the long form. */
 @media (max-width: 1099px) { .st-aside { order: -1; } }

@@ -199,7 +199,6 @@ describe('InviteBanner', () => {
       testAuth.client = fakeClient({ 'GET /play/invites': ok({ incoming: [invite], outgoing: [] }) });
       renderWithProviders(<InviteBanner />);
       const headline = await screen.findByText(/^Rojda بانگهێشتی کردیت/);
-      expect(headline.className).toMatch(/textAlign/);
       expect(getComputedStyle(headline).textAlign).toBe('right');
     } finally {
       localStorage.removeItem('kurda_locale_v1');

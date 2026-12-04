@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { RIDDLE_MATCHING, riddleXp, type RiddleAnswer, type RiddleDetail, type RiddleGuessResult, type RiddleHint, type RiddleNear } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { describeError } from '../api/errors';
@@ -345,20 +346,20 @@ const styles = StyleSheet.create({
   facts: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
   questionBlock: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
   question: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.32) },
-  translation: { fontSize: typography.sizes.text, lineHeight: 24 },
+  translation: { fontSize: typography.sizes.text, lineHeight: 26 },
   translationToggle: { alignItems: 'center', gap: spacing.xs, minHeight: 32, paddingHorizontal: spacing.sm },
   translationToggleText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   hints: { gap: spacing.sm },
   hint: { borderRadius: radii.md, padding: spacing.md, gap: spacing.xs },
   hintHead: { alignItems: 'center', gap: spacing.xs },
   hintLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
-  hintText: { fontSize: typography.sizes.text, lineHeight: 24 },
-  hintTranslation: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hintText: { fontSize: typography.sizes.text, lineHeight: 26 },
+  hintTranslation: { fontSize: typography.sizes.text, lineHeight: 21 },
   guess: { gap: spacing.sm },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   input: { minHeight: 52, borderRadius: radii.md, paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
-  wrong: { fontSize: typography.sizes.text, lineHeight: 22 },
-  small: { fontSize: typography.sizes.text, lineHeight: 22 },
+  wrong: { fontSize: typography.sizes.text, lineHeight: 23 },
+  small: { fontSize: typography.sizes.text, lineHeight: 23 },
   helpers: { gap: spacing.sm, marginTop: spacing.sm },
   after: { gap: spacing.sm },
   solved: { alignItems: 'center', borderRadius: radii.lg, padding: spacing.lg, gap: spacing.sm },
@@ -366,5 +367,5 @@ const styles = StyleSheet.create({
   solvedAnswer: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.25) },
   solvedXp: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   stretch: { alignSelf: 'stretch', marginTop: spacing.xs },
-  sheetText: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sheetText: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

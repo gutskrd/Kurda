@@ -26,6 +26,7 @@ import { initialsOf } from '../lib/initials';
 import { RankList, RankRow } from '../ui/RankRow';
 import { GoalRing } from './GoalRing';
 import { LeagueMoment } from './LeagueMoment';
+import { useEdgeFade } from '../lib/edgeFade';
 
 /**
  * This week's league, the page Rankings' league card opens: a group of up to twenty in one of six water tiers. The top quarter
@@ -145,6 +146,7 @@ function Ladder({ tier }: { tier: LeagueTier }): React.JSX.Element {
   const t = useT();
   const here = LEAGUE_TIERS.indexOf(tier);
   const strip = useRef<HTMLOListElement>(null);
+  const fade = useEdgeFade(strip);
   const mine = useRef<HTMLLIElement>(null);
   useEffect(() => {
     const row = strip.current;
@@ -156,7 +158,7 @@ function Ladder({ tier }: { tier: LeagueTier }): React.JSX.Element {
     row.scrollBy({ left: b.left + b.width / 2 - (a.left + a.width / 2) });
   }, [tier]);
   return (
-    <ol className="league-ladder" ref={strip}>
+    <ol className="league-ladder" ref={fade}>
       {LEAGUE_TIERS.map((each, i) => {
         const where = i < here ? 'reached' : i === here ? 'here' : 'ahead';
         const league = withMeaning(t, leagueNamed(t, each));

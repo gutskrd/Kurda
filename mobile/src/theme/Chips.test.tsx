@@ -43,6 +43,14 @@ function scroller(): Record<string, unknown> {
   return last;
 }
 
+/** The margins of the box that holds the row's scroller and its faded edges, found from a chip inside it. */
+function outerOf(name: string): { marginTop: string; marginBottom: string } {
+  const box = screen.getByRole('button', { name }).closest('[data-testid="fade-edges"]');
+  if (!box) throw new Error('no faded row holds this chip');
+  const style = getComputedStyle(box);
+  return { marginTop: style.marginTop, marginBottom: style.marginBottom };
+}
+
 describe('how far a chip answers a finger', () => {
   it('reaches 6 up and down, to a fingertip’s 48, and half the 8pt gap to each side', () => {
     renderWithProviders(<Chips options={OPTIONS} value="all" onChange={() => undefined} labelOf={label} />);
@@ -52,15 +60,14 @@ describe('how far a chip answers a finger', () => {
   it('leaves the row that much room inside its scroller, and pulls the scroller back out by the same, so nothing moves', () => {
     renderWithProviders(<Chips options={OPTIONS} value="all" onChange={() => undefined} labelOf={label} />);
     const content = StyleSheet.flatten(scroller().contentContainerStyle as never) as Record<string, unknown>;
-    const outer = StyleSheet.flatten(scroller().style as never) as Record<string, unknown>;
     expect(content).toMatchObject({ paddingTop: 6, paddingBottom: 6 });
-    expect(outer).toMatchObject({ marginTop: -6, marginBottom: -6 });
+    expect(outerOf('All')).toMatchObject({ marginTop: '-6px', marginBottom: '-6px' });
   });
 
   it('reaches only as far as the room a caller leaves it', () => {
     renderWithProviders(<Chips options={OPTIONS} value="all" onChange={() => undefined} labelOf={label} room={2} />);
     expect(reachOf('Unread')).toEqual({ top: 2, bottom: 2, left: 4, right: 4 });
-    expect(StyleSheet.flatten(scroller().style as never)).toMatchObject({ marginTop: -2, marginBottom: -2 });
+    expect(outerOf('Unread')).toMatchObject({ marginTop: '-2px', marginBottom: '-2px' });
   });
 
   it('is chosen at the first tap while the keyboard is up', () => {

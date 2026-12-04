@@ -672,6 +672,8 @@
   overflow: hidden;
   border-radius: inherit;
   background: linear-gradient(180deg, #ffc65a, #f39a2b);
+  /* Blended through OKLCH so the amber stays bright between its two ends; browsers without it keep the line above. */
+  background: linear-gradient(180deg in oklch, #ffc65a, #f39a2b);
   box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.28);
   transform: translateX(calc((var(--to, 0) - 1) * 100%));
 }

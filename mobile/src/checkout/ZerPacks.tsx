@@ -1,4 +1,5 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { ZER_PACKS, packZer, type ZerPack } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -121,7 +122,7 @@ function PackCard({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm, paddingTop: spacing.md },
   heading: { ...sectionLabel },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   grid: { flexWrap: 'wrap', gap: spacing.sm },
   card: { flexBasis: '31%', flexGrow: 1, minHeight: 104, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing.sm, gap: spacing.xs, alignItems: 'center', justifyContent: 'center' },
   enoughCard: { borderWidth: 2 },
@@ -131,5 +132,5 @@ const styles = StyleSheet.create({
   bonus: { borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   bonusText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   price: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
-  fine: { fontSize: typography.sizes.text, lineHeight: 20 },
+  fine: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

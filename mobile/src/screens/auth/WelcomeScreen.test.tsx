@@ -26,8 +26,10 @@ vi.mock('expo-apple-authentication', async () => {
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Alert } from 'react-native';
 import { TRANSLATIONS } from '../../i18n/translations';
+import { memoryStore } from '../../keyboard/deviceStore';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
+import { keepRoadDraft, setDraftStore } from '../../road/draft';
 import { WelcomeScreen } from './WelcomeScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -39,6 +41,7 @@ beforeEach(() => {
   // A release build has no connection readout, so no health check to stub.
   g.__DEV__ = false;
   auth.oauthSignIn.mockResolvedValue(null);
+  setDraftStore(memoryStore());
 });
 
 afterEach(() => {
@@ -164,5 +167,27 @@ describe('trying Hevalo first', () => {
       fireEvent.click(screen.getByRole('button', { name: en['common.back'] }));
     });
     expect(await screen.findByText(en['welcome.title'])).toBeTruthy();
+  });
+});
+
+describe('with a road built before the account', () => {
+  it('shows the road over the sign-in choice and opens it again to change it', async () => {
+    await keepRoadDraft({ name: 'Rojîn', title: null, for: 'family', level: 'some', goal: 30 });
+    const navigation = renderWelcome();
+    expect(screen.getByText(en['register.road.title'])).toBeTruthy();
+    expect(screen.getByText(en['register.road.body'])).toBeTruthy();
+    expect(screen.queryByText(en['welcome.title'])).toBeNull();
+    const card = screen.getByTestId('welcome-road');
+    expect(card.textContent).toContain('Rojîn');
+    await act(async () => {
+      fireEvent.click(card);
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('Start');
+  });
+
+  it('keeps the usual welcome when no road was built', async () => {
+    renderWelcome();
+    expect(await screen.findByText(en['welcome.title'])).toBeTruthy();
+    expect(screen.queryByTestId('welcome-road')).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { characterName, characterSvg, parseTip, type CharacterId, type LessonLang, type TipCard } from '@kurda/shared';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -148,14 +149,14 @@ const styles = StyleSheet.create({
   rowRtl: { flexDirection: 'row-reverse' },
   container: { gap: spacing.md },
   heading: { fontFamily: typography.fontFamily, fontWeight: typography.weights.bold },
-  paragraph: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, lineHeight: 24 },
+  paragraph: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, lineHeight: 26 },
   bold: { fontWeight: typography.weights.bold },
   italic: { fontStyle: 'italic' },
   code: { fontFamily: typography.fontFamily },
   bullets: { gap: spacing.xs },
   bulletRow: { flexDirection: 'row', gap: spacing.sm },
   bulletDot: { fontSize: typography.sizes.text },
-  bulletText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 24 },
+  bulletText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 26 },
   codeBlock: { borderRadius: radii.sm, padding: spacing.md },
   codeText: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text },
   card: { gap: spacing.sm + 4, padding: spacing.md, borderRadius: radii.lg },
@@ -172,7 +173,7 @@ const styles = StyleSheet.create({
   example: { paddingHorizontal: spacing.sm + 4 },
   exampleLtr: { borderLeftWidth: 3 },
   exampleRtl: { borderRightWidth: 3 },
-  kurdish: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22, writingDirection: 'ltr' },
+  kurdish: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 23, writingDirection: 'ltr' },
   kurdishInRtl: { textAlign: 'right' },
-  meaning: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, lineHeight: 22 },
+  meaning: { fontFamily: typography.fontFamily, fontSize: typography.sizes.text, lineHeight: 23 },
 });

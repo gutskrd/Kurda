@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable } from '../theme/Pressable';
 import {
@@ -885,6 +886,7 @@ function BagTile({
       accessibilityLabel={[entry.name, meaning, count, t('gift.bag.free')].filter(Boolean).join(', ')}
       style={({ pressed }) => [
         styles.item,
+        styles.bagItem,
         { backgroundColor: colors.background, borderColor: selected ? colors.gold : 'transparent', opacity: pressed ? pressedDim : 1 },
       ]}
     >
@@ -1246,7 +1248,7 @@ const styles = StyleSheet.create({
   edge: { paddingHorizontal: 0, gap: 0 },
   body: { paddingHorizontal: layout.gutter, paddingBottom: spacing.md, gap: spacing.sm },
   lead: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  note: { fontSize: typography.sizes.text, lineHeight: 20 },
+  note: { fontSize: typography.sizes.text, lineHeight: 21 },
   center: { textAlign: 'center' },
   checkRow: { alignItems: 'center', gap: spacing.md, minHeight: 52, paddingVertical: spacing.xs },
   checkLabel: { flex: 1, fontSize: typography.sizes.text },
@@ -1270,6 +1272,8 @@ const styles = StyleSheet.create({
   cell: { width: '48.5%', gap: 4 },
   item: { width: '100%', borderRadius: radii.md, borderWidth: 2, padding: spacing.sm, gap: 4, minHeight: 150 },
   bag: { marginHorizontal: layout.gutter, padding: spacing.sm, borderRadius: radii.lg, borderWidth: 1, borderStyle: 'dashed', gap: spacing.sm },
+  // The bag's corner, less its edge and padding, as its tiles reach into that corner.
+  bagItem: { borderRadius: radii.lg - 9 },
   heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   confirm: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
   confirmTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },

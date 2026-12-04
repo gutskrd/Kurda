@@ -1,11 +1,12 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { StyleSheet, Text, View } from 'react-native';
-import { Icon } from '../theme/Icon';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { clock } from './types';
+import { IconSwap } from '../theme/IconSwap';
 
 /**
  * Inline player for a post's audio narration: streams a remote URL with expo-audio, with play/pause, a progress
@@ -39,7 +40,7 @@ export function AudioPlayer({ url }: { url: string }): React.JSX.Element {
         hitSlop={8}
       >
         {/* The player's own glyphs, as the story reader draws them. */}
-        <Icon name={status.playing ? 'audio-pause' : 'audio-play'} size={20} color={colors.textOnPrimary} />
+        <IconSwap swapped={status.playing} from="audio-play" to="audio-pause" size={20} color={colors.textOnPrimary} />
       </PressableScale>
       <View style={styles.track}>
         <View style={[styles.trackBg, { backgroundColor: colors.controlTrack }]}>
