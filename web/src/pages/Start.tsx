@@ -168,7 +168,7 @@ export function Start(): React.JSX.Element {
               </Button>
               {!signedIn && (
                 <p className="start-account">
-                  <Link to="/login" state={{ from: '/app/learn' }}>
+                  <Link to="/login" className="reach-line" state={{ from: '/app/learn' }}>
                     {t('start.haveAccount')}
                   </Link>
                 </p>

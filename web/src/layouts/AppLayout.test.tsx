@@ -182,7 +182,7 @@ describe('the app’s shell on a phone', () => {
     serve();
     width(true);
     const root = visit('/app');
-    expect(await topBar().findByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/register');
+    expect(await topBar().findByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/start');
     expect(within(placesBar()!).getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual(['Home', 'Learn', 'Sign in']);
     expect(within(placesBar()!).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     // no account, so nothing to be notified of: the pill is the search alone

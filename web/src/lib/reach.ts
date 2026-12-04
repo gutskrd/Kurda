@@ -80,6 +80,7 @@ export const REACH_CONTROLS = [
   '.gift-qty-step',
   // A picture's chips in the composer: try again, and its details' move, alt text and remove (composer/composer.css).
   '.cmp-chip',
+  '.pc-name-link',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -197,6 +198,12 @@ export const LARGE_ENOUGH = [
   // The vault's stepper, 48px each, and its way in, a full-width row 64px tall (vault/vault.css).
   '.vault-step',
   '.vault-entry',
+  // The pinned chapter banner's body, its whole 116px height and most of its width (learn/path.css).
+  '.lp-pin-body',
+  // A choice on the road, a 56px row or a 48px chip (road/road.css).
+  '.road-choice',
+  // A face in a profile popup that opens the whole profile, 84px round (styles/product.css).
+  '.pc-face.is-link',
 ] as const;
 
 /** Sideways-scrolling rows of controls, padded above and below for their reach. */
