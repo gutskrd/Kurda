@@ -89,7 +89,7 @@ export function GoldButton({
     >
       {({ pressed }) => (
         <View style={[styles.goldFace, pressed ? styles.goldDown : null]}>
-          {icon ? <Icon name={icon} size={20} color={TABLE.goldInk} /> : null}
+          {icon ? <Icon name={icon} size={20} color={TABLE.goldInk} weight="bold" /> : null}
           <Text style={styles.goldText}>{label}</Text>
         </View>
       )}

@@ -3,11 +3,12 @@ import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { Modal } from '../components/Modal';
 import { PickFriendSkeleton } from '../components/skeletons';
-import { ShareIcon, LinkIcon, SendIcon } from '../components/icons';
+import { CheckIcon, ShareIcon, LinkIcon, SendIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import type { ApiError, FeedItem, UserSummary } from '../lib/types';
 import { SendError } from '../reports/SendError';
 import { useOptimisticSend } from '../lib/optimistic';
+import { IconSwap } from '../components/IconSwap';
 
 /**
  * Passing a post on, behind one button: sending it to a friend as a message, or sharing the link out. The device's
@@ -90,7 +91,7 @@ export function SharePost({ item }: { item: FeedItem }): React.JSX.Element {
                 className={`btn btn-secondary${copied ? ' is-done' : ''}`}
                 onClick={() => void copy()}
               >
-                <LinkIcon size={16} />
+                <IconSwap swapped={copied} from={<LinkIcon size={16} />} to={<CheckIcon size={16} />} />
                 {copied ? t('share.copied') : t('share.copy')}
               </button>
             </div>

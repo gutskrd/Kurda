@@ -11,6 +11,7 @@ import type { ApiError } from '../lib/types';
 import { SettingsFrame } from '../settings/SettingsList';
 import { PARENTAL_PATH, personName, type ParentCode, type ParentalOverview, type PersonRef } from './api';
 import { PARENTAL_HOME, PageSkeleton, type ParentalPageProps } from './ParentalSettings';
+import { IconSwap } from '../components/IconSwap';
 
 /** How often the page asks whether the teen has entered the code yet. */
 const WATCH_MS = 5_000;
@@ -140,7 +141,7 @@ export function AddTeen({ overview, heading, focus }: ParentalPageProps): React.
             {code && (
               <div className="parental-code-actions">
                 <Button variant="secondary" onClick={() => void copy()}>
-                  <CopyIcon size={18} /> {copied ? t('chat.copied') : t('chat.copy')}
+                  <IconSwap swapped={copied} from={<CopyIcon size={18} />} to={<CheckIcon size={18} />} /> {copied ? t('chat.copied') : t('chat.copy')}
                 </Button>
                 {canShare && (
                   <Button variant="secondary" onClick={() => void navigator.share({ text: shareText }).catch(() => undefined)}>

@@ -42,6 +42,12 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* An icon beside a button's bold words is drawn as heavy as they are: its line thickened by half, the bold weight's own stroke. */
+.btn [data-weight='regular'] path {
+  stroke: currentColor;
+  stroke-width: 8;
+  stroke-linejoin: round;
+}
 .btn-sm {
   --lip-h: 3px;
   height: 36px;
@@ -781,5 +787,33 @@ select optgroup {
 @media (prefers-reduced-motion: reduce) {
   [data-edge] {
     transition: none;
+  }
+}
+
+/* Two icons in one place (components/IconSwap.tsx): the leaving one blurs and shrinks away as the other sharpens in. */
+.icon-swap {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.icon-swap-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    filter var(--dur) var(--ease-out),
+    transform var(--dur-slow) var(--ease-emphasis);
+}
+.icon-swap:not([data-swapped]) > .icon-swap-face:last-child,
+.icon-swap[data-swapped] > .icon-swap-face:first-child {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-swap:not([data-swapped]) > .icon-swap-face:last-child,
+  .icon-swap[data-swapped] > .icon-swap-face:first-child {
+    filter: none;
+    transform: none;
   }
 }

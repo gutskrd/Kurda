@@ -13,6 +13,7 @@ import { useT } from '../i18n/I18nProvider';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { BackButton } from '../layouts/BackButton';
 import { PHONE_CHROME, barHasSearch, isPlaceRoot } from '../layouts/roots';
+import { IconSwap } from './IconSwap';
 
 export interface NavItem {
   /** Identifies the place for tests and the menu. */
@@ -244,7 +245,7 @@ export function TopNav({
             aria-controls={menuId}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? <CloseIcon size={22} /> : <MenuIcon size={22} />}
+            <IconSwap swapped={open} from={<MenuIcon size={22} />} to={<CloseIcon size={22} />} />
             {!open && (unread > 0 || waiting) && <span className="nav-toggle-dot" aria-hidden="true" />}
           </button>
         </div>

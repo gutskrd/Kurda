@@ -150,7 +150,8 @@ interface P {
 /** Name an icon for what it means here, so the glyph can change in one place. */
 function named(Glyph: Icon, fallbackSize: number, defaultWeight: IconWeightUsed = ICON_WEIGHT) {
   return function NamedIcon({ size = fallbackSize, className, weight = defaultWeight }: P): React.JSX.Element {
-    return <Glyph size={size} className={className} weight={weight} aria-hidden />;
+    // The weight is marked on the drawing so a bold button can thicken its line to match its words (ui.css).
+    return <Glyph size={size} className={className} weight={weight} data-weight={weight} aria-hidden />;
   };
 }
 
@@ -376,5 +377,5 @@ export const StampIcon = named(Stamp, 96, 'fill');
 /** Show or hide a password: one icon with two states, so it keeps its place. */
 export function EyeIcon({ size = 19, off = false, className }: P & { off?: boolean }): React.JSX.Element {
   const Glyph = off ? EyeSlash : Eye;
-  return <Glyph size={size} className={className} weight={ICON_WEIGHT} aria-hidden />;
+  return <Glyph size={size} className={className} weight={ICON_WEIGHT} data-weight={ICON_WEIGHT} aria-hidden />;
 }

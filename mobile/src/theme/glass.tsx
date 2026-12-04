@@ -223,7 +223,7 @@ export function ClayButton({
             <ActivityIndicator color={textColor} />
           ) : (
             <>
-              {icon ? <Icon name={icon} size={20} color={textColor} /> : null}
+              {icon ? <Icon name={icon} size={20} color={textColor} weight="bold" /> : null}
               <Text style={[styles.clayText, tone === 'primary' && !outline && styles.clayTextMain, { color: textColor }]}>{label}</Text>
             </>
           )}

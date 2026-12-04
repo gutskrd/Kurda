@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ShareIcon } from '../components/icons';
+import { CheckIcon, ShareIcon } from '../components/icons';
 import { APP_NAME, useT } from '../i18n/I18nProvider';
 import './share.css';
+import { IconSwap } from '../components/IconSwap';
 
 /** What became of a share: sent to the device's sheet, copied instead, dismissed, or neither was possible. */
 type ShareOutcome = 'shared' | 'copied' | 'dismissed' | 'failed';
@@ -50,7 +51,7 @@ export function ShareWin({ text, className }: { text: string; className?: string
 
   return (
     <button type="button" className={`btn btn-secondary share-win${copied ? ' is-done' : ''}${className ? ` ${className}` : ''}`} onClick={() => void share()}>
-      <ShareIcon size={18} />
+      <IconSwap swapped={copied} from={<ShareIcon size={18} />} to={<CheckIcon size={18} />} />
       <span aria-live="polite">{copied ? t('share.copied') : t('share.title')}</span>
     </button>
   );

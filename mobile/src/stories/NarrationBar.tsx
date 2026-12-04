@@ -12,6 +12,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { clockText, trackAt, trackLength, type NarrationItem, type NarrationState, type Narrator } from './narration';
 import { nextRate, type NarrationRate } from './prefs';
 import { useNarrationPosition } from './useNarration';
+import { IconSwap } from '../theme/IconSwap';
 
 /** How far a screen reader's step along the line seeks. */
 const SEEK_STEP_MS = 10_000;
@@ -160,7 +161,7 @@ export function NarrationBar({
           {mine && state.buffering && playing ? (
             <ActivityIndicator color={ink} accessibilityLabel={t('stories.player.buffering')} />
           ) : (
-            <Icon name={playing ? 'audio-pause' : 'audio-play'} size={22} color={ink} />
+            <IconSwap swapped={playing} from="audio-play" to="audio-pause" size={22} color={ink} />
           )}
         </PressableScale>
         {step('skip-forward', t('stories.reader.nextSentence'), () => narrator.next(), !mine || state.index >= state.total - 1)}

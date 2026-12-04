@@ -82,7 +82,7 @@ export function PlusButton({
             </Animated.View>
           )}
           <View style={[styles.row, { flexDirection: dir.row }]}>
-            <Icon name="crown" size={22} color={plus.ink} />
+            <Icon name="crown" size={22} color={plus.ink} weight="bold" />
             <Text style={[styles.label, { color: plus.ink }]}>{label}</Text>
           </View>
         </Animated.View>

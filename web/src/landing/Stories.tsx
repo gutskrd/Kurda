@@ -25,6 +25,7 @@ import { useDarkPage } from '../theme/useDarkPage';
 import { prefersReducedMotion } from '../lib/motion';
 import { BATTLE_GUESSES, HEVAL, LETTER, PEOPLE, ROAD_UNIT, WELL_DONE } from './samples';
 import { Ku } from './parts';
+import { IconSwap } from '../components/IconSwap';
 
 /**
  * Three short scenes that play themselves, one after another, under tabs that fill as each plays: a friend's game, a
@@ -125,7 +126,7 @@ export function StoryPlayer(): React.JSX.Element {
             aria-label={t(held ? 'landing.stories.play' : 'landing.stories.pause')}
             onClick={() => setHeld((h) => !h)}
           >
-            {held ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
+            <IconSwap swapped={held} from={<PauseIcon size={16} />} to={<PlayIcon size={16} />} />
           </button>
         )}
       </div>

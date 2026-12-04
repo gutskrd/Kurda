@@ -26,6 +26,7 @@ import { InviteSheet } from './InviteSheet';
 import { GAME_NAME_KEY } from './labels';
 import { codePath, codeTone, shareMessage, spelledCode } from './joinCode';
 import { TicketTear } from './Ticket';
+import { IconSwap } from '../theme/IconSwap';
 
 /**
  * A lobby's join code as a ticket, the way in for anyone the host tells in person or elsewhere ("Invite friends"
@@ -282,7 +283,7 @@ function CopyButton({ copied, fired, onPress }: { copied: boolean; fired: number
     >
       <Animated.View style={[styles.copy, { backgroundColor: copied ? colors.successFill : colors.controlTrack, transform: [{ scale: press.scale }] }]}>
         <HeartBurst fired={fired} color={colors.success} size={20}>
-          <Icon name={copied ? 'check' : 'copy'} size={20} color={ink} />
+          <IconSwap swapped={copied} from="copy" to="check" size={20} color={ink} />
         </HeartBurst>
         <Text style={[styles.copyText, { color: ink }]} numberOfLines={2}>
           {label}
