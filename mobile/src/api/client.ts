@@ -1,4 +1,15 @@
-import { ACCOUNT_HELD, isPictureRejection, isPlainPath, maintenanceNoticeOf, type MaintenanceNotice, type SuspendedErrorDetails } from '@kurda/shared';
+import {
+  ACCOUNT_HELD,
+  APP_VERSION_HEADER,
+  UPDATE_REQUIRED_CODE,
+  appUpdateOf,
+  isPictureRejection,
+  isPlainPath,
+  maintenanceNoticeOf,
+  type AppUpdate,
+  type MaintenanceNotice,
+  type SuspendedErrorDetails,
+} from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
 import { GUEST_ACCOUNT_CODE } from './errors';
 import type { ApiError, ApiResult, TokenPair, TokenStorage } from './types';
@@ -22,6 +33,16 @@ export interface ApiClientOptions {
    * the call returns as a server error.
    */
   onMaintenance?: (notice: MaintenanceNotice) => void;
+  /**
+   * What this app names itself as (`ios/1.4.0`, feedback/appInfo.ts `appVersionTag`), sent on every request so the
+   * server can ask an old one to update. Null sends none, as on the web preview.
+   */
+  appVersion?: string | null;
+  /**
+   * Called when a response says this app is too old to be used (426 UPDATE_REQUIRED, shared app-update.ts), with the
+   * update to show. The session is untouched: the update screen goes up over the app (update/appUpdate.ts).
+   */
+  onUpdateRequired?: (update: AppUpdate) => void;
   /**
    * Called when a guest is refused something only a full account may do (403 GUEST_ACCOUNT). The app gates those
    * places before requesting, so this is the safety net for a route the gate missed or a new server refusal: it
@@ -113,7 +134,8 @@ export function generateRequestId(): string {
  *   so a
  *   call never applies twice.
  * - Network failures and 429s return typed results; nothing throws.
- * - A 503 MAINTENANCE passes its notice to `onMaintenance` and keeps the session.
+ * - A 503 MAINTENANCE passes its notice to `onMaintenance`, and a 426 UPDATE_REQUIRED its update to `onUpdateRequired`;
+ *   both keep the session.
  */
 export class ApiClient {
   private readonly fetchFn: FetchLike;
@@ -131,7 +153,9 @@ export class ApiClient {
   /** Fetch that aborts on timeout, so an unreachable host fails fast as a network error. */
   private async timedFetch(url: string, init: RequestInit): Promise<Response> {
     const device = this.opts.deviceId ? await this.opts.deviceId().catch(() => null) : null;
-    const headers = device ? { ...(init.headers as Record<string, string>), 'x-device-id': device } : init.headers;
+    const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
+    if (device) headers['x-device-id'] = device;
+    if (this.opts.appVersion) headers[APP_VERSION_HEADER] = this.opts.appVersion;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
@@ -306,8 +330,8 @@ export class ApiClient {
       // No network, or a server waking past the timeout: tapping a notification offline must not sign anybody out.
       return 'unreachable';
     }
-    // Hevalo down, busy or rate-limiting has not refused the session; only its answer about the token counts.
-    if (res.status >= 500 || res.status === 429) return 'unreachable';
+    // Hevalo down, busy or rate-limiting has not refused the session, nor has an app too old; only its answer about the token counts.
+    if (res.status >= 500 || res.status === 429 || res.status === 426) return 'unreachable';
     if (!res.ok) {
       if (res.status === 403) {
         const body = (await res.json().catch(() => null)) as { code?: string; details?: unknown } | null;
@@ -337,7 +361,7 @@ export class ApiClient {
       return { ok: true, data };
     }
 
-    let envelope: { code?: string; message?: string; requestId?: string; details?: unknown; maintenance?: unknown } = {};
+    let envelope: { code?: string; message?: string; requestId?: string; details?: unknown; maintenance?: unknown; update?: unknown } = {};
     try {
       envelope = (await res.json()) as typeof envelope;
     } catch {
@@ -348,6 +372,12 @@ export class ApiClient {
     if (res.status === 503) {
       const notice = maintenanceNoticeOf(envelope);
       if (notice) this.opts.onMaintenance?.(notice);
+    }
+
+    // This app too old to be used: the update screen goes up over the app.
+    if (res.status === 426 && envelope.code === UPDATE_REQUIRED_CODE) {
+      const update = appUpdateOf(envelope);
+      if (update?.required) this.opts.onUpdateRequired?.(update);
     }
 
     // A guest at a door only an account opens: the offer to make one goes up (auth/AccountGate).

@@ -3589,6 +3589,14 @@ export type TranslationKey =
   | 'maintenance.body'
   | 'maintenance.backBy'
   | 'maintenance.checkEvery'
+  | 'update.required.title'
+  | 'update.required.body'
+  | 'update.versions'
+  | 'update.yourVersion'
+  | 'update.now'
+  | 'update.offer.title'
+  | 'update.offer.body'
+  | 'update.notNow'
   // --- Learn’s Stories group and the library (learn-mobile) ---
   | 'learn.view.stories'
   | 'stories.library.progressTitle'
@@ -7982,6 +7990,14 @@ const en: Catalog = {
   'maintenance.body': 'We’re working on Hevalo and will be back soon. Your progress, streak and Zêr are safe.',
   'maintenance.backBy': 'Back by {time}',
   'maintenance.checkEvery': 'We check again every {seconds} seconds.',
+  'update.required.title': 'Time to update Hevalo',
+  'update.required.body': 'This version of Hevalo is too old to keep working. Update it from your app store to carry on. Your progress, streak and Zêr are safe.',
+  'update.versions': 'Your version {current} · Newest {latest}',
+  'update.yourVersion': 'Your version {current}',
+  'update.now': 'Update now',
+  'update.offer.title': 'A new Hevalo is here',
+  'update.offer.body': 'A newer version is waiting in your app store, with improvements and fixes.',
+  'update.notNow': 'Not now',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'Play pronunciations automatically',
   'settings.sounds.autoplayHint': 'Hear each Kurdish line as it appears, and again after you answer.',
@@ -12439,6 +12455,14 @@ const ku: Catalog = {
   'maintenance.body': 'Em li ser Hevalo dixebitin û em ê zû vegerin. Pêşketina te, rêzeya te û Zêrê te ewle ne.',
   'maintenance.backBy': 'Heta {time} vedigere',
   'maintenance.checkEvery': 'Em her {seconds} çirkeyan carekê dîsa kontrol dikin.',
+  'update.required.title': 'Wext e ku tu Hevalo nû bikî',
+  'update.required.body': 'Ev guhertoya Hevalo êdî pir kevn e û naxebite. Ji firoşgeha sepanan nû bike û berdewam bike. Pêşketina te, rêzeya te û Zêrê te ewle ne.',
+  'update.versions': 'Guhertoya te {current} · Ya herî nû {latest}',
+  'update.yourVersion': 'Guhertoya te {current}',
+  'update.now': 'Niha nû bike',
+  'update.offer.title': 'Hevaloyê nû hat',
+  'update.offer.body': 'Guhertoyeke nûtir li firoşgeha sepanan li benda te ye, bi baştirkirin û rastkirinan.',
+  'update.notNow': 'Ne niha',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'Bilêvkirinan bixweber lê bide',
   'settings.sounds.autoplayHint': 'Her hevokeke kurdî gava xuya dibe bibihîze, û dîsa piştî bersiva xwe.',
@@ -16900,6 +16924,14 @@ const de: Catalog = {
   'maintenance.body': 'Wir arbeiten an Hevalo und sind bald wieder da. Dein Fortschritt, deine Serie und dein Zêr sind sicher.',
   'maintenance.backBy': 'Bis {time} wieder da',
   'maintenance.checkEvery': 'Wir sehen alle {seconds} Sekunden wieder nach.',
+  'update.required.title': 'Zeit für ein Update',
+  'update.required.body': 'Diese Version von Hevalo ist zu alt und funktioniert nicht mehr. Aktualisiere sie im App-Store, um weiterzumachen. Dein Fortschritt, deine Serie und dein Zêr sind sicher.',
+  'update.versions': 'Deine Version {current} · Neueste {latest}',
+  'update.yourVersion': 'Deine Version {current}',
+  'update.now': 'Jetzt aktualisieren',
+  'update.offer.title': 'Ein neues Hevalo ist da',
+  'update.offer.body': 'Im App-Store wartet eine neuere Version mit Verbesserungen und Fehlerbehebungen auf dich.',
+  'update.notNow': 'Nicht jetzt',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'Aussprache automatisch abspielen',
   'settings.sounds.autoplayHint': 'Hör jeden kurdischen Satz, sobald er erscheint, und noch einmal nach deiner Antwort.',
@@ -21359,6 +21391,14 @@ const es: Catalog = {
   'maintenance.body': 'Estamos trabajando en Hevalo y volveremos pronto. Tu progreso, tu racha y tus Zêr están a salvo.',
   'maintenance.backBy': 'Vuelta prevista: {time}',
   'maintenance.checkEvery': 'Lo volvemos a comprobar cada {seconds} segundos.',
+  'update.required.title': 'Es hora de actualizar Hevalo',
+  'update.required.body': 'Esta versión de Hevalo es demasiado antigua y ya no funciona. Actualízala desde tu tienda de aplicaciones para seguir. Tu progreso, tu racha y tus Zêr están a salvo.',
+  'update.versions': 'Tu versión {current} · La más reciente {latest}',
+  'update.yourVersion': 'Tu versión {current}',
+  'update.now': 'Actualizar ahora',
+  'update.offer.title': 'Hay un Hevalo nuevo',
+  'update.offer.body': 'En tu tienda de aplicaciones te espera una versión más reciente, con mejoras y correcciones.',
+  'update.notNow': 'Ahora no',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'Reproducir las pronunciaciones automáticamente',
   'settings.sounds.autoplayHint': 'Escucha cada frase en kurdo cuando aparece, y otra vez después de responder.',
@@ -25815,6 +25855,14 @@ const tr: Catalog = {
   'maintenance.body': 'Hevalo üzerinde çalışıyoruz, yakında geri döneceğiz. İlerlemen, serin ve Zêr’in güvende.',
   'maintenance.backBy': 'Dönüş: en geç {time}',
   'maintenance.checkEvery': 'Her {seconds} saniyede bir yeniden kontrol ediyoruz.',
+  'update.required.title': 'Hevalo’yu güncelleme zamanı',
+  'update.required.body': 'Hevalo’nun bu sürümü çok eski ve artık çalışmıyor. Devam etmek için uygulama mağazasından güncelle. İlerlemen, serin ve Zêr’in güvende.',
+  'update.versions': 'Senin sürümün {current} · En yeni {latest}',
+  'update.yourVersion': 'Senin sürümün {current}',
+  'update.now': 'Şimdi güncelle',
+  'update.offer.title': 'Yeni Hevalo geldi',
+  'update.offer.body': 'Uygulama mağazasında iyileştirmeler ve düzeltmelerle daha yeni bir sürüm seni bekliyor.',
+  'update.notNow': 'Şimdi değil',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'Telaffuzları otomatik oynat',
   'settings.sounds.autoplayHint': 'Her Kürtçe cümleyi ekrana gelince ve cevabından sonra bir kez daha dinle.',
@@ -30268,6 +30316,14 @@ const ar: Catalog = {
   'maintenance.body': 'نعمل على Hevalo وسنعود قريبًا. تقدّمك وسلسلتك ورصيدك من Zêr في أمان.',
   'maintenance.backBy': 'العودة بحلول {time}',
   'maintenance.checkEvery': 'نتحقق مجددًا كل {seconds} ثانية.',
+  'update.required.title': 'حان وقت تحديث Hevalo',
+  'update.required.body': 'هذا الإصدار من Hevalo قديم جدًا ولم يعد يعمل. حدّثه من متجر التطبيقات لتتابع. تقدّمك وسلسلتك ورصيدك من Zêr في أمان.',
+  'update.versions': 'إصدارك {current} · الأحدث {latest}',
+  'update.yourVersion': 'إصدارك {current}',
+  'update.now': 'حدّث الآن',
+  'update.offer.title': 'إصدار جديد من Hevalo متاح',
+  'update.offer.body': 'ينتظرك في متجر التطبيقات إصدار أحدث فيه تحسينات وإصلاحات.',
+  'update.notNow': 'ليس الآن',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'تشغيل النطق تلقائيًا',
   'settings.sounds.autoplayHint': 'استمع إلى كل جملة كردية عند ظهورها، ومرة أخرى بعد إجابتك.',
@@ -34723,6 +34779,14 @@ const fr: Catalog = {
   'maintenance.body': 'Nous travaillons sur Hevalo et serons bientôt de retour. Ta progression, ta série et tes Zêr sont en sécurité.',
   'maintenance.backBy': 'De retour d’ici {time}',
   'maintenance.checkEvery': 'Nous vérifions à nouveau toutes les {seconds} secondes.',
+  'update.required.title': 'Il est temps de mettre Hevalo à jour',
+  'update.required.body': 'Cette version de Hevalo est trop ancienne et ne fonctionne plus. Mets-la à jour depuis ta boutique d’applications pour continuer. Ta progression, ta série et tes Zêr sont en sécurité.',
+  'update.versions': 'Ta version {current} · La plus récente {latest}',
+  'update.yourVersion': 'Ta version {current}',
+  'update.now': 'Mettre à jour',
+  'update.offer.title': 'Un nouveau Hevalo est arrivé',
+  'update.offer.body': 'Une version plus récente t’attend dans ta boutique d’applications, avec des améliorations et des corrections.',
+  'update.notNow': 'Pas maintenant',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'Lire les prononciations automatiquement',
   'settings.sounds.autoplayHint': 'Écoute chaque phrase en kurde dès qu’elle apparaît, puis de nouveau après ta réponse.',
@@ -39182,6 +39246,14 @@ const nl: Catalog = {
   'maintenance.body': 'We werken aan Hevalo en zijn snel weer terug. Je voortgang, je reeks en je Zêr zijn veilig.',
   'maintenance.backBy': 'Uiterlijk {time} terug',
   'maintenance.checkEvery': 'We kijken elke {seconds} seconden opnieuw.',
+  'update.required.title': 'Tijd om Hevalo bij te werken',
+  'update.required.body': 'Deze versie van Hevalo is te oud en werkt niet meer. Werk de app bij via je appwinkel om verder te gaan. Je voortgang, je reeks en je Zêr zijn veilig.',
+  'update.versions': 'Jouw versie {current} · Nieuwste {latest}',
+  'update.yourVersion': 'Jouw versie {current}',
+  'update.now': 'Nu bijwerken',
+  'update.offer.title': 'Er is een nieuwe Hevalo',
+  'update.offer.body': 'In je appwinkel staat een nieuwere versie voor je klaar, met verbeteringen en oplossingen.',
+  'update.notNow': 'Niet nu',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'Uitspraak automatisch afspelen',
   'settings.sounds.autoplayHint': 'Hoor elke Koerdische zin zodra hij verschijnt, en nog eens na je antwoord.',
@@ -43646,6 +43718,14 @@ const ckb: Catalog = {
   'maintenance.body': 'خەریکی کارکردنین لەسەر Hevalo و بەم زووانە دەگەڕێینەوە. پێشکەوتنت، زنجیرەکەت و Zêrەکەت پارێزراون.',
   'maintenance.backBy': 'تا {time} دەگەڕێتەوە',
   'maintenance.checkEvery': 'هەر {seconds} چرکە جارێک دووبارە دەپشکنین.',
+  'update.required.title': 'کاتی نوێکردنەوەی Hevaloیە',
+  'update.required.body': 'ئەم وەشانەی Hevalo زۆر کۆنە و ئیتر کار ناکات. لە فرۆشگای ئەپەکانەوە نوێی بکەرەوە بۆ ئەوەی بەردەوام بیت. پێشکەوتنت، زنجیرەکەت و Zêrەکەت پارێزراون.',
+  'update.versions': 'وەشانەکەت {current} · نوێترین {latest}',
+  'update.yourVersion': 'وەشانەکەت {current}',
+  'update.now': 'ئێستا نوێی بکەرەوە',
+  'update.offer.title': 'Hevaloی نوێ هات',
+  'update.offer.body': 'وەشانێکی نوێتر لە فرۆشگای ئەپەکاندا چاوەڕێتە، لەگەڵ باشترکردن و چاککردنەوە.',
+  'update.notNow': 'ئێستا نا',
   // --- how a lesson feels: the footer, runs, results, the path (lesson-ux) ---
   'settings.sounds.autoplay': 'دەربڕینەکان بە شێوەی خۆکار لێبدە',
   'settings.sounds.autoplayHint': 'هەر ڕستەیەکی کوردی کاتێک دەردەکەوێت ببیستە، و دووبارە دوای وەڵامدانەوەکەت.',

@@ -159,6 +159,8 @@ import { GazeArea } from './src/characters/gaze';
 import { ArtOverridesLoader } from './src/art/ArtOverridesLoader';
 import { MaintenanceScreen } from './src/maintenance/MaintenanceScreen';
 import { onMaintenanceOver, useMaintenance } from './src/maintenance/maintenance';
+import { UpdateHost } from './src/update/UpdateScreen';
+import { onUpdateLifted, useAppUpdate } from './src/update/appUpdate';
 import { noteCurrentRoute } from './src/navigation/currentRoute';
 import { ParentalWall } from './src/parental/ParentalNote';
 import { PauseHost } from './src/parental/PauseScreen';
@@ -1018,20 +1020,25 @@ function Root() {
 function ThemedNavigation() {
   const { colors, scheme } = useTheme();
   const navigation = useNavigationContainerRef<RootStackParamList>();
+  // While Hevalo is offline or this app must be updated, the screen saying so is all there is.
   const offline = useMaintenance() !== null;
+  const mustUpdate = useAppUpdate()?.required === true;
+  const covered = offline || mustUpdate;
   /*
-   * Back from maintenance (src/maintenance): screens fetch what they show as they open, and those under the notice
-   * kept the refusal, so they are remounted from their navigation state; the person stays where they were with
-   * everything fetched again.
+   * Back from maintenance (src/maintenance), or an update requirement lifted (src/update): screens fetch what they show
+   * as they open, and those underneath kept the refusal, so they are remounted from their navigation state; the person
+   * stays where they were with everything fetched again.
    */
   const [opened, setOpened] = useState<{ round: number; state?: InitialState }>({ round: 0 });
-  useEffect(
-    () =>
-      onMaintenanceOver(() =>
-        setOpened((o) => ({ round: o.round + 1, state: navigation.isReady() ? navigation.getRootState() : undefined })),
-      ),
-    [navigation],
-  );
+  useEffect(() => {
+    const reopen = (): void => setOpened((o) => ({ round: o.round + 1, state: navigation.isReady() ? navigation.getRootState() : undefined }));
+    const stopOffline = onMaintenanceOver(reopen);
+    const stopUpdate = onUpdateLifted(reopen);
+    return () => {
+      stopOffline();
+      stopUpdate();
+    };
+  }, [navigation]);
   // The open screen, for crash reports (the route name only, never its params) and for what is drawn over the stack.
   const onScreen = () => {
     const route = navigation.getCurrentRoute();
@@ -1062,16 +1069,17 @@ function ThemedNavigation() {
         {/*
           Inside the container and around the screens only: the fallback needs the palette and translator, and recovery
           should re-enter the navigator at its initial route, not the screen that threw. The offline banner stays outside to
-          survive the crash screen. During maintenance the notice is all there is, for screen readers too.
+          survive the crash screen. During maintenance or a required update its screen is all there is, for screen readers too.
         */}
-        <View style={{ flex: 1 }} importantForAccessibility={offline ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={offline}>
+        <View style={{ flex: 1 }} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={covered}>
           <AppErrorBoundary>
             <Root />
           </AppErrorBoundary>
         </View>
         {/* A supervised teen's bedtime or used-up day, over the app but never over a lesson under way. */}
         <PauseHost onOpenControls={openParental} />
-        {/* Over every screen, the crash screen included: maintenance. */}
+        {/* Over every screen, the crash screen included: an update the app needs or offers, and above it maintenance. */}
+        <UpdateHost />
         <MaintenanceScreen />
         <OfflineBanner />
         {/* Short notices, such as a change that did not save. */}

@@ -31,6 +31,7 @@ import { SecurityLog } from './pages/SecurityLog';
 import { SafetyReviews } from './pages/SafetyReviews';
 import { AccessLog } from './pages/AccessLog';
 import { Offline } from './pages/Offline';
+import { AppUpdates } from './pages/AppUpdates';
 import { Pictures } from './pages/Pictures';
 import { Security } from './pages/Security';
 import { Games } from './pages/Games';
@@ -84,6 +85,7 @@ const PAGES: Record<string, (route: Route) => ReactNode> = {
   audit: () => <Audit />,
   'access-log': () => <AccessLog />,
   offline: () => <Offline />,
+  'app-updates': () => <AppUpdates />,
   'security-log': (route) => <SecurityLog route={route} />,
   security: () => <Security />,
   system: () => <System />,

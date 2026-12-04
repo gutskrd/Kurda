@@ -6,6 +6,8 @@
  * own, translated.
  */
 
+import type { AppUpdate } from './app-update.js';
+
 export const MAINTENANCE_CODE = 'MAINTENANCE';
 
 export const MAINTENANCE_LIMITS = { title: 80, message: 600 } as const;
@@ -33,6 +35,8 @@ export interface MaintenanceNotice {
 /** `GET /status`: null while Hevalo is open. */
 export interface StatusResponse {
   maintenance: MaintenanceNotice | null;
+  /** for the phone app that named its version: an update it must or may install; absent for everyone else */
+  update?: AppUpdate | null;
 }
 
 /** What an admin sets. */

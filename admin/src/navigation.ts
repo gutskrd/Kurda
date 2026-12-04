@@ -138,6 +138,7 @@ export const NAV: readonly NavEntry[] = [
 
   { id: 'flags', label: 'Feature flags', group: 'settings', icon: 'toggle', page: 'flags', access: LEGACY_ADMIN, keywords: 'experiments a/b tests' },
   { id: 'offline', label: 'Offline mode', group: 'settings', icon: 'pause', page: 'offline', access: SUPERADMINS, keywords: 'maintenance downtime take down closed outage pause message' },
+  { id: 'app-updates', label: 'App updates', group: 'settings', icon: 'download', page: 'app-updates', access: SUPERADMINS, keywords: 'phone version force update minimum latest store outdated old app' },
   { id: 'security-log', label: 'Security log', group: 'settings', icon: 'shield', page: 'security-log', access: SUPERADMINS, keywords: 'hacks attacks sign-ins failed logins lockouts alerts intruders suspicious' },
   { id: 'audit', label: 'Audit log', group: 'settings', icon: 'list', page: 'audit', access: SUPERADMINS, keywords: 'history trail admin changes' },
   { id: 'access-log', label: 'Access log', group: 'settings', icon: 'eye', page: 'access-log', access: ADMINS, keywords: 'who read letters private messages chats safety reviews transparency' },

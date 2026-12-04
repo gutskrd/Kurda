@@ -1,4 +1,4 @@
-import type { AppPlatform } from '@kurda/shared';
+import { appVersionHeader, type AppPlatform } from '@kurda/shared';
 import appJson from '../../app.json';
 
 /**
@@ -7,7 +7,7 @@ import appJson from '../../app.json';
  * version" means once per store release.
  */
 interface AppJson {
-  expo: { version?: string; ios?: { appStoreUrl?: string }; android?: { playStoreUrl?: string } };
+  expo: { version?: string; ios?: { appStoreUrl?: string }; android?: { package?: string; playStoreUrl?: string } };
 }
 
 const config = (appJson as AppJson).expo;
@@ -49,4 +49,28 @@ export function rateUrl(
   if (os === 'ios' && urls.ios?.startsWith('https://')) return add(urls.ios, 'action=write-review');
   if (os === 'android' && urls.android?.startsWith('https://')) return add(urls.android, 'showAllReviews=true');
   return null;
+}
+
+/** What the app names itself as on every request (shared app-update.ts), so the server can ask an old one to update; null on the web preview. */
+export function appVersionTag(os: string, version: string = APP_VERSION): string | null {
+  const platform = appPlatform(os);
+  return platform === 'web' ? null : appVersionHeader(platform, version);
+}
+
+/**
+ * Where "Update" goes: the store page set in app.json, or on Android the page its package names. Null on an iPhone
+ * until `expo.ios.appStoreUrl` is filled in, since the App Store address carries an id only known once the app is listed.
+ */
+export function storeUrl(
+  os: string,
+  urls: { ios?: string; android?: string; androidPackage?: string } = {
+    ios: config.ios?.appStoreUrl,
+    android: config.android?.playStoreUrl,
+    androidPackage: config.android?.package,
+  },
+): string | null {
+  if (os === 'ios') return urls.ios?.startsWith('https://') ? urls.ios : null;
+  if (os !== 'android') return null;
+  if (urls.android?.startsWith('https://')) return urls.android;
+  return urls.androidPackage ? `https://play.google.com/store/apps/details?id=${encodeURIComponent(urls.androidPackage)}` : null;
 }

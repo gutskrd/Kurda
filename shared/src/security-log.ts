@@ -261,6 +261,12 @@ export const SECURITY_EVENTS = {
     title: 'Hevalo opened again',
     meaning: 'A superadmin turned the offline screen off, or called off one that was set for later.',
   },
+  'console.app_update_required': {
+    severity: 'warning',
+    category: 'console',
+    title: 'Phone app update required',
+    meaning: 'A superadmin raised the oldest phone app version that may still be used. Anyone on an older one sees only the update screen until they update.',
+  },
   'access.role_granted': {
     severity: 'warning',
     category: 'access',

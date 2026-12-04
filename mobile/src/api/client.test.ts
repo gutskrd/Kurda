@@ -513,6 +513,62 @@ describe('Hevalo offline for a while', () => {
   });
 });
 
+/**
+ * An app too old to be used: every call but a few is answered 426 UPDATE_REQUIRED. The update screen goes up and the
+ * session is kept, so updating never signs anyone out.
+ */
+describe('an app too old to be used', () => {
+  const update = { required: true, latest: '1.5.0' };
+  const tooOld = (): Response => jsonResponse(426, { code: 'UPDATE_REQUIRED', message: 'This version of Hevalo is too old; update it from the store', update, requestId: 'r-1' });
+
+  function oldClient(fetchFn: ReturnType<typeof vi.fn>, appVersion: string | null = 'ios/1.0.0') {
+    const storage = new MemoryTokenStorage();
+    const onLogout = vi.fn();
+    const onUpdateRequired = vi.fn();
+    const client = new ApiClient({ baseUrl: 'https://api.test', storage, onLogout, onUpdateRequired, appVersion, fetchFn: fetchFn as never });
+    return { client, storage, onLogout, onUpdateRequired, ready: storage.set({ accessToken: 'acc-1', refreshToken: 'ref-1' }) };
+  }
+
+  it('names its version on every request, and the website names none', async () => {
+    const fetchFn = vi.fn().mockImplementation(async () => jsonResponse(200, {}));
+    await oldClient(fetchFn).client.get('/a');
+    await oldClient(fetchFn, null).client.get('/b');
+    expect(fetchFn.mock.calls[0]![1].headers['x-app-version']).toBe('ios/1.0.0');
+    expect(fetchFn.mock.calls[1]![1].headers['x-app-version']).toBeUndefined();
+  });
+
+  it('hands the update on, and keeps the session', async () => {
+    const fetchFn = vi.fn().mockImplementation(async () => tooOld());
+    const { client, storage, onLogout, onUpdateRequired, ready } = oldClient(fetchFn);
+    await ready;
+    const res = await client.get('/me');
+    expect(onUpdateRequired).toHaveBeenCalledWith(update);
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toMatchObject({ kind: 'client', code: 'UPDATE_REQUIRED', status: 426 });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(onLogout).not.toHaveBeenCalled();
+    expect(await storage.get()).toEqual({ accessToken: 'acc-1', refreshToken: 'ref-1' });
+  });
+
+  it('never signs out when the refresh itself is answered 426', async () => {
+    const fetchFn = vi.fn().mockResolvedValueOnce(jsonResponse(401, {})).mockResolvedValueOnce(tooOld());
+    const { client, storage, onLogout, ready } = oldClient(fetchFn);
+    await ready;
+    await client.get('/me');
+    expect(onLogout).not.toHaveBeenCalled();
+    expect(await storage.get()).toEqual({ accessToken: 'acc-1', refreshToken: 'ref-1' });
+  });
+
+  it('takes a 426 that is not about updating for the plain error it is', async () => {
+    const fetchFn = vi.fn().mockImplementation(async () => jsonResponse(426, { code: 'UPGRADE', message: 'use another protocol' }));
+    const { client, onUpdateRequired, ready } = oldClient(fetchFn);
+    await ready;
+    expect((await client.get('/me')).ok).toBe(false);
+    expect(onUpdateRequired).not.toHaveBeenCalled();
+  });
+});
+
 describe('replacing the access token', () => {
   /* What a password change hands back: this session carries on, its refresh token unchanged. */
   it('keeps the refresh token', async () => {

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { maintenanceNoticeOf, type MaintenanceNotice, type StatusResponse } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
+import { noteStatusUpdate } from '../update/appUpdate';
 
 /**
  * The app-wide maintenance notice (shared maintenance.ts). It lives in a module rather than a context because the
@@ -59,12 +60,15 @@ export function useMaintenance(): MaintenanceNotice | null {
 }
 
 /**
- * Ask the public `GET /status` whether Hevalo is back: null clears the notice, a notice updates it. No answer (no
- * connection, a host still starting) changes nothing.
+ * Ask the public `GET /status` whether Hevalo is back: null clears the notice, a notice updates it. The same answer
+ * says whether this app needs updating (update/appUpdate.ts). No answer (no connection, a host still starting) changes
+ * nothing.
  */
 export async function checkStatus(client: Pick<ApiClient, 'get'>): Promise<void> {
   const res = await client.get<StatusResponse>('/status');
-  if (!res.ok || typeof res.data !== 'object' || res.data === null || !('maintenance' in res.data)) return;
+  if (!res.ok || typeof res.data !== 'object' || res.data === null) return;
+  noteStatusUpdate(res.data);
+  if (!('maintenance' in res.data)) return;
   if (res.data.maintenance === null) {
     endMaintenance();
     return;

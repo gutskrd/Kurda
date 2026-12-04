@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { AccountStanding, AppealView, StandingSanction, SuspendedErrorDetails } from '@kurda/shared';
 import { ApiClient } from '../api/client';
 import type { ApiError, TokenPair, TokenStorage } from '../api/types';
@@ -13,6 +13,8 @@ import { display } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useScreenTopInset } from '../navigation/tabBarLayout';
 import { showMaintenance } from '../maintenance/maintenance';
+import { appVersionTag } from '../feedback/appInfo';
+import { noteAppUpdate } from '../update/appUpdate';
 import { accountStanding } from './api';
 import { AppealForm } from './AppealForm';
 import { AppealStatusLine } from './AccountStandingScreen';
@@ -31,8 +33,15 @@ function appealClient(baseUrl: string, appealToken: string): ApiClient {
     set: async () => undefined,
     clear: async () => undefined,
   };
-  // Hevalo offline for a while is said over this screen as over any other.
-  return new ApiClient({ baseUrl, storage, onLogout: () => undefined, onMaintenance: showMaintenance });
+  // Hevalo offline for a while, or this app too old, is said over this screen as over any other.
+  return new ApiClient({
+    baseUrl,
+    storage,
+    onLogout: () => undefined,
+    onMaintenance: showMaintenance,
+    appVersion: appVersionTag(Platform.OS),
+    onUpdateRequired: noteAppUpdate,
+  });
 }
 
 /**
