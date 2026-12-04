@@ -195,7 +195,7 @@ export class AuthService {
       throw new AppError(
         'PASSWORD_BREACHED',
         400,
-        'this password has appeared in a data breach — choose a different one',
+        'this password has appeared in a data breach. Choose a different one',
         { reason: 'breached' },
       );
     }
@@ -340,7 +340,7 @@ export class AuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
       throw err;
@@ -505,7 +505,7 @@ export class AuthService {
     const row = found.rows[0];
     if (!row) throw new AppError('UNAUTHORIZED', 401, 'authentication required');
     if (!row.password_hash) {
-      throw new AppError('NO_PASSWORD', 400, 'this account has no password yet — use “forgot password” to set one');
+      throw new AppError('NO_PASSWORD', 400, 'this account has no password yet. Use “Forgotten your password?” to set one');
     }
     if (!(await verifyPassword(row.password_hash, current))) {
       await this.deps.security?.record('password.change_failed', { userId });
@@ -573,7 +573,7 @@ export class AuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
       throw err;
@@ -667,7 +667,7 @@ export class AuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
       throw err;
@@ -708,7 +708,7 @@ export class AuthService {
   }): Promise<{ user: PublicUser; tokens: IssuedTokens }> {
     const invalid = () => new AppError('INVALID_CREDENTIALS', 401, 'invalid email or password');
     const locked = (seconds: number) =>
-      new AppError('LOCKED', 429, 'too many failed attempts — try again later', {
+      new AppError('LOCKED', 429, 'too many failed attempts. Try again later', {
         retryAfterSec: seconds,
       });
     const burn = async () => {

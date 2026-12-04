@@ -34,7 +34,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       if (trust) {
         const gate = await trust.checkAction(userId, 'message');
         if (!gate.allowed) {
-          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
+          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'messages_per_day', userId, 'too many messages today; try again tomorrow', { prefix: 'group-chat', log: app.log });

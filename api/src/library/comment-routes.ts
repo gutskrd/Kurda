@@ -67,7 +67,7 @@ export function registerLibraryCommentRoutes(
         // Per-trust-level velocity cap: new accounts comment less per hour.
         const gate = await trust.checkAction(req.user!.id, 'comment');
         if (!gate.allowed) {
-          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast — slow down for new accounts' });
+          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast. Slow down while your account is new' });
         }
         // the day's comments, written and picture posts together
         const redis = app.hasDecorator('redis') ? app.redis : undefined;

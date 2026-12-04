@@ -151,7 +151,7 @@ describe('the password, under its email', () => {
   });
 
   it('says how long signing in is paused after too many tries, and counts it down on the button', async () => {
-    show(false, on('POST', '/admin/auth/login', failure(429, 'LOCKED', 'too many failed attempts — try again later', { retryAfterSec: 900 })));
+    show(false, on('POST', '/admin/auth/login', failure(429, 'LOCKED', 'too many failed attempts. Try again later', { retryAfterSec: 900 })));
     await userEvent.type(await toPassword(), 'wrong{Enter}');
     const alert = await said('alert');
     expect(alert).toHaveTextContent('signing in is paused for a while to keep the account safe. You can try again in 15 minutes.');

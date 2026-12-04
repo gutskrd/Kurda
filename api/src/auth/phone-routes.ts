@@ -41,7 +41,7 @@ export function registerPhoneVerificationRoutes(
             .header('retry-after', String(Math.max(1, Math.ceil((res.retryAfterMs ?? 1_000) / 1_000))))
             .send({ code: 'RESEND_COOLDOWN', message: 'please wait before requesting another code', retryAfterMs: res.retryAfterMs });
         case 'max-sends':
-          return reply.code(429).send({ code: 'MAX_SENDS', message: 'too many codes sent — try again later' });
+          return reply.code(429).send({ code: 'MAX_SENDS', message: 'too many codes sent. Try again later' });
         // a number a suspended or banned account holds (auth/phone-verification-service.ts); no code is sent
         case 'unavailable':
           return reply.code(422).send({ code: 'NUMBER_UNAVAILABLE', message: 'this number can’t be used on Hevalo' });

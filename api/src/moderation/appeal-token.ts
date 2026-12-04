@@ -79,7 +79,7 @@ export async function requireAccountCaller(config: AppConfig, req: FastifyReques
   const caller = await accountCaller(config, req);
   if (caller) return caller;
   if (req.authFailure === 'account_disabled') {
-    throw new AppError('ACCOUNT_DISABLED', 403, 'this account is disabled — sign in again to see why');
+    throw new AppError('ACCOUNT_DISABLED', 403, 'this account is disabled. Sign in again to see why');
   }
   throw new AppError('UNAUTHORIZED', 401, 'authentication required');
 }

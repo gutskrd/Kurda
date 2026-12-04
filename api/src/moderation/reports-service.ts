@@ -119,7 +119,7 @@ async function assertReportRoom(executor: Executor, reporterId: string): Promise
     [reporterId],
   );
   if ((recent.rows[0]?.n ?? 0) >= REPORTS_PER_DAY) {
-    throw new AppError('REPORT_LIMIT', 429, 'you have sent a lot of reports today — try again tomorrow', {
+    throw new AppError('REPORT_LIMIT', 429, 'you have sent a lot of reports today. Try again tomorrow', {
       retryAfterSec: 3600,
       ...limitDetails('reports_per_day'),
     });

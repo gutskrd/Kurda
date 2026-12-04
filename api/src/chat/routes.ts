@@ -64,7 +64,7 @@ export function registerChatRoutes(
           return reply
             .code(429)
             .header('retry-after', String(pace.retryAfterSec))
-            .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
+            .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
         const msg = await chat.send(req.user!.id, userId, body, (k) => (app.storage ? app.storage.publicUrl(k) : null), thanksFor);
         if (trust) await trust.recordAction(req.user!.id, 'message');
@@ -77,7 +77,7 @@ export function registerChatRoutes(
           return reply
             .code(429)
             .header('retry-after', String(gate.retryAfterSec))
-            .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
+            .send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'messages_per_day', req.user!.id, 'too many messages today; try again tomorrow', { prefix: 'dm-chat', log: app.log });

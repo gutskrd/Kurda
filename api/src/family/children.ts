@@ -329,7 +329,7 @@ export class ChildService {
     const policy = validatePassword(input.password);
     if (!policy.ok) throw new AppError('WEAK_PASSWORD', 400, PASSWORD_ERROR_MESSAGE[policy.reason], { reason: policy.reason });
     if (breachCheckEnabled(this.deps.config) && (await isBreachedPassword(input.password))) {
-      throw new AppError('PASSWORD_BREACHED', 400, 'this password has appeared in a data breach — choose a different one', { reason: 'breached' });
+      throw new AppError('PASSWORD_BREACHED', 400, 'this password has appeared in a data breach. Choose a different one', { reason: 'breached' });
     }
     if (isDisposableEmail(input.email)) throw new AppError('EMAIL_REFUSED', 422, 'use an address that lasts: a throwaway address cannot hold an account');
     const hash = await hashPassword(input.password);

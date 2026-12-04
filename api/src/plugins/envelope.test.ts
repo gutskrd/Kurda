@@ -164,7 +164,7 @@ describe('retry-after', () => {
   it('sends the header when an AppError carries retryAfterSec', async () => {
     const a = testApp();
     a.get('/locked', async () => {
-      throw new AppError('LOCKED', 429, 'too many failed attempts — try again later', { retryAfterSec: 42 });
+      throw new AppError('LOCKED', 429, 'too many failed attempts. Try again later', { retryAfterSec: 42 });
     });
     const res = await a.inject({ method: 'GET', url: '/locked' });
     expect(res.statusCode).toBe(429);

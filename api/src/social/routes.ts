@@ -161,7 +161,7 @@ export function registerSocialRoutes(
       const res = await reports.report(req.user!.id, id, category, reason);
 
       if (!res.ok && res.reason === 'reason-too-short') {
-        throw new AppError('REASON_TOO_SHORT', 400, `say a little more — at least ${MIN_REASON_LEN} characters`);
+        throw new AppError('REASON_TOO_SHORT', 400, `say a little more: at least ${MIN_REASON_LEN} characters`);
       }
       if (!res.ok && res.reason === 'self') {
         throw new AppError('SELF_REPORT', 400, 'you cannot report yourself');

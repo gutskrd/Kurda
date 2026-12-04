@@ -203,7 +203,7 @@ export class OAuthService {
           throw new AppError(
             'LINK_REQUIRES_VERIFIED_EMAIL',
             409,
-            'an account with this email exists but is not verified — log in with your password and verify your email first',
+            'an account with this email exists but is not verified. Sign in with your password and verify your email first',
           );
         }
         account = undefined;
@@ -229,7 +229,7 @@ export class OAuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
     }
@@ -273,7 +273,7 @@ export class OAuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
       throw err;
@@ -314,7 +314,7 @@ export class OAuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
       throw err;

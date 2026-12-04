@@ -255,7 +255,7 @@ describe('ErrorState', () => {
     expect(code.kind).toBe('rate_limited');
     expect(code.title).toBe('Code entry is paused');
     expect(code.message).toBe('Too many codes didn’t match. To keep this account safe, no more can be tried for a while. You can try again in 5 minutes.');
-    expect(describeError(new ApiError(429, 'LOCKED', 'too many failed attempts — try again later', undefined, {}, 900)).message).toMatch(/try again in 15 minutes\.$/);
+    expect(describeError(new ApiError(429, 'LOCKED', 'too many failed attempts. Try again later', undefined, {}, 900)).message).toMatch(/try again in 15 minutes\.$/);
     expect(describeError(new ApiError(429, 'RATE_LIMITED', 'too many requests', undefined, {}, 3600)).message).toBe('Wait 1 hour, then try again.');
     // No wait given: still a sensible one.
     expect(describeError(new ApiError(429, 'RATE_LIMITED', 'too many requests')).message).toBe('Wait a minute, then try again.');

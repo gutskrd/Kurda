@@ -398,7 +398,7 @@ describe('the sign-in protection refusals', () => {
   const locked = (retryAfterSec?: number, details?: unknown) => ({
     kind: 'rate_limited' as const,
     code: 'LOCKED',
-    message: 'too many failed attempts — try again later',
+    message: 'too many failed attempts. Try again later',
     status: 429,
     ...(retryAfterSec !== undefined ? { retryAfterSec } : {}),
     ...(details !== undefined ? { details } : {}),
