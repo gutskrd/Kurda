@@ -2,13 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { inviteLinkPattern, invitePath, inviteRoutePath, parseInvite } from './game-invites.js';
 
 /**
- * The contract these tests exist for: a link made in one app opens in the other.
- *
- * That is the failure this module was written to prevent — the phone's first
- * draft built `?battle=<id>` while the browser has always read `?id=<id>`, which
- * typechecks, ships, and breaks only for the person who receives the invite.
- * Nothing in either app can catch that; only agreeing on one implementation and
- * pinning its output can.
+ * The contract these tests exist for: a link made in one app opens in the other. A link built with the wrong query
+ * name still typechecks and ships, and breaks only for the person who receives the invite, so both apps share one
+ * implementation and its output is pinned here.
  */
 describe('game invites', () => {
   it('builds the path the browser actually routes', () => {

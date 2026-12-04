@@ -121,7 +121,7 @@ describe.skipIf(!DATABASE_URL)('shop catalog (integration)', () => {
     expect(await catalogSkus()).not.toContain(commonSku);
   });
 
-  it('rejects a purchase whose displayed price no longer matches (KUR-070)', async () => {
+  it('rejects a purchase whose displayed price no longer matches', async () => {
     const sku = `priced_${suffix}`;
     await shop.createItem({ sku, name: 'Priced', category: 'powerup', currency: 'zer', price: 30, isUnique: false });
     // The client thinks it costs 20 but it is 30 now: PRICE_CHANGED, no debit.

@@ -1,4 +1,4 @@
-# Optional Phone (SMS) Verification (KUR-297)
+# Optional Phone (SMS) Verification
 
 A verified phone number is much harder to farm than an email, so it **raises an
 account's trust level (#295)** and lowers its risk (#296). It is **optional** —

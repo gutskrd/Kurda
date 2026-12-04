@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CI security gate (KUR-111): fail on any high/critical npm advisory EXCEPT a
+ * CI security gate: fail on any high/critical npm advisory EXCEPT a
  * small, documented allowlist of advisories that are (a) in build-time-only
  * tooling with no runtime/user exposure and (b) not yet cleanly fixable.
  *

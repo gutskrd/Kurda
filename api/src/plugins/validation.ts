@@ -108,12 +108,12 @@ export function setupValidation(app: FastifyInstance): void {
 
     if (needsBody && !schema?.body) {
       throw new Error(
-        `Route ${methods.join(',')} ${route.url} must declare schema.body (KUR-005). ` +
+        `Route ${methods.join(',')} ${route.url} must declare schema.body. ` +
           'Opt out only via config.skipValidation for raw-body endpoints.',
       );
     }
     if (route.url.includes(':') && !schema?.params) {
-      throw new Error(`Route ${methods.join(',')} ${route.url} must declare schema.params (KUR-005).`);
+      throw new Error(`Route ${methods.join(',')} ${route.url} must declare schema.params.`);
     }
   });
 }

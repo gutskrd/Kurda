@@ -1,6 +1,6 @@
-# Payment Security Review & PCI Scope Minimization (KUR-112)
+# Payment Security Review & PCI Scope Minimization
 
-**Status:** Baseline complete · **Owner:** Platform/Security · **Depends on:** KUR-072 (IAP)
+**Status:** Baseline complete · **Owner:** Platform/Security · **Depends on:** in-app purchases
 **Last reviewed:** 2026-07-10
 
 This document is the security review of Kurda's purchase path. It (1) verifies

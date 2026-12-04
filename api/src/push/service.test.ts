@@ -76,7 +76,7 @@ describe('PushService.deliver', () => {
     expect(prune).toHaveBeenCalledWith(['bad']);
   });
 
-  it('suppresses delivery when the preference gate denies (KUR-095)', async () => {
+  it('suppresses delivery when the preference gate denies', async () => {
     const provider = new StubPushProvider();
     const { svc } = fakeTokens([dev('a1')]);
     const gate = { allows: vi.fn(async () => false) };

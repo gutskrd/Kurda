@@ -1,4 +1,4 @@
-# Accessibility checklist (KUR-266)
+# Accessibility checklist
 
 Run through this when adding or reviewing a mobile screen. The goal is that
 every primary flow is fully operable with VoiceOver, scales with Dynamic Type,

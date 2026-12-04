@@ -1,4 +1,4 @@
-# Threaded Comments on Library Posts (KUR-283)
+# Threaded Comments on Library Posts
 
 Discussion on stories & poems: a comment is **text, audio, or both**, and every
 comment can be replied to **indefinitely deep**. Signed-in users and admins

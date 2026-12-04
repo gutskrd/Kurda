@@ -1,4 +1,4 @@
-# Unified Moderation Queue (KUR-102)
+# Unified Moderation Queue
 
 One severity-sorted queue for **every** moderation source, with claim-locking,
 one-click resolutions, and an SLA metric. It is where the automated tiers
@@ -40,7 +40,7 @@ GET  /admin/moderation/sla              → median time-to-resolution
 - **SLA:** `percentile_cont(0.5)` over `resolved_at − created_at` across resolved
   cases (median seconds + count).
 
-All admin-guarded (`requireRoles('admin')`, KUR-099).
+All admin-guarded (`requireRoles('admin')`).
 
 ## Notes / follow-ups
 

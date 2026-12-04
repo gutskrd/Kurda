@@ -1,4 +1,4 @@
-# Accessibility checklist (KUR-266)
+# Accessibility checklist
 
 Run this checklist for **every new mobile screen** before it ships. Accessibility
 is an App Store review area and a correctness requirement, not a nice-to-have.

@@ -1,4 +1,4 @@
-# New-Account Trust Levels & Spam Auto-Moderation (KUR-295)
+# New-Account Trust Levels & Spam Auto-Moderation
 
 New and suspicious accounts are throttled automatically so spam and bots are
 contained without adding friction for established, genuine users. Limits **lift

@@ -17,11 +17,8 @@ api/.pgdata/
 # a local Redis writes its snapshot where it was started
 dump.rdb
 
-# The demo site is its own standalone repo (preserved separately) — never
-# absorb it into this monorepo. Still Demo-MyKurda on disk and in its own
-# history: the rebrand renamed the product, not a folder somebody else owns,
-# and an ignore rule that does not match the directory is no ignore rule.
-# See Demo-MyKurda/README.md.
+# The demo site is a separate repository. A local copy of it can sit in this
+# folder, and it must never be committed into this monorepo.
 /Demo-MyKurda/
 
 # Old drop folders for cosmetic art. The shop's backgrounds and icons are drawn by

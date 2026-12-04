@@ -1,4 +1,4 @@
-# Render Blueprint for the Kurda API (KUR-008 hosting).
+# Render Blueprint for the Kurda API.
 #
 # One-time setup on render.com (see DEPLOY.md for the full walkthrough):
 #   1. Sign in to Render with your GitHub account.
@@ -145,7 +145,7 @@ services:
       # and set to "false" here so the new name is the one that says so.
       - key: IAP_ALLOW_STUB
         value: "false"
-      # Media storage for profile photos (KUR-177/180). S3-compatible; Cloudflare
+      # Media storage for profile photos. S3-compatible; Cloudflare
       # R2 recommended. Set these in the Render dashboard (secrets), then redeploy.
       # Until they're set the API returns 503 MEDIA_UNAVAILABLE for uploads. See
       # DEPLOY.md → "Media storage" for how to get each value.

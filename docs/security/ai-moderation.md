@@ -1,4 +1,4 @@
-# AI-Assisted Content Moderation (KUR-293)
+# AI-Assisted Content Moderation
 
 The automated moderation tier: it scores user text and auto-flags / auto-actions
 suspicious content, **layered after** the fast wordlist filter (#086). The

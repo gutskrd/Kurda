@@ -4,7 +4,7 @@ import { lowerUuid } from '../http/ids.js';
 import { requireAccount, requireAuth } from '../plugins/auth.js';
 import { requireCapability } from '../admin/routes.js';
 
-/** Moderators, superadmins and the legacy admin role (it used to be only the last). */
+/** Moderators, superadmins and the legacy admin role. */
 const moderators = [requireAuth, requireCapability('moderation.act')];
 import type { ModerationService } from './service.js';
 

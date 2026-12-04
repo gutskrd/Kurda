@@ -1,4 +1,4 @@
-# Personalized review + adaptive difficulty v2 (KUR-121)
+# Personalized review + adaptive difficulty v2
 
 A per-user heuristic that tunes SM-2 from each learner's historical accuracy, so
 review timing matches how *they* forget. Pure and offline-evaluable
@@ -25,7 +25,7 @@ recall**. This is the gate: the model must show improved predicted recall on
 historical data before rollout.
 
 ## Shipping behind an A/B test
-The adapted easiness is applied only for users in the treatment arm of a KUR-107
+The adapted easiness is applied only for users in the treatment arm of an
 experiment (e.g. `adaptive_review`), measuring retention against the stock-SM-2
 control. Wiring `personalEasiness` into `ReviewService` behind that experiment
 flag is the rollout step; the model + its offline gate land here first.

@@ -220,7 +220,7 @@ system grouping like Digital Wellbeing rather than the Play listing.
 
 ## Media storage — profile photos (Cloudflare R2 or S3)
 
-Profile-photo upload (KUR-177/180) needs an S3-compatible bucket. Without it
+Profile-photo upload needs an S3-compatible bucket. Without it
 the API returns `503 MEDIA_UNAVAILABLE` and the app shows an error. Cloudflare
 **R2** is the cheapest fit (no egress fees) and is S3-compatible.
 
@@ -286,7 +286,7 @@ so only Cloudflare can see them.**
 | `MEDIA_AUDIO_ALLOWED_TYPES` | mpeg,mp4,webm | accepted audio types (sniffed, not declared; webm is what a browser records) |
 | `MEDIA_AUDIO_UPLOAD_RATE_MAX` / `_WINDOW_MIN` | 20 / 60 | per-user voice-note upload rate limit |
 
-Pictures on posts (KUR-291) upload the same way as avatars — `POST /images/upload`
+Pictures on posts upload the same way as avatars — `POST /images/upload`
 takes raw bytes, the server sniffs/resizes/WebP-compresses/moderates them, then a
 post (`POST /library/posts`, or `POST /images` from older apps) can only reference
 a media key that cleared that pipeline and that its author uploaded. They share

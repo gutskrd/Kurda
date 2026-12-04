@@ -1,4 +1,4 @@
-# Cultural events (KUR-090)
+# Cultural events
 
 Cultural celebrations (Newroz first) are **config, not code**. This is the
 template for adding new ones — Yalda, Kurdish Language Day (15 May), harvest —
@@ -11,9 +11,9 @@ An event has three data pieces, wired by shared keys:
 1. **Event definition** — a recurring window, theme, quests, and rewards. Lives
    in `api/content/events/<name>.json` as an *annual template*.
 2. **Themed banner** — the `theme` string on the definition. Clients map it to a
-   banner/skin (KUR-092 limited-time UI themes).
+   banner/skin (the limited-time UI themes).
 3. **Cultural mini-lesson** — a normal course authored in the standard content
-   format (KUR-041), imported via `content:import`. The event's `lesson` quest
+   format, imported via `content:import`. The event's `lesson` quest
    references it by course `slug`.
 
 ## Annual template format
@@ -25,12 +25,12 @@ An event has three data pieces, wired by shared keys:
   "key": "newroz",           // stable id; rows are seeded as `newroz-<year>`
   "name": "Newroz",          // display name (banner title)
   "type": "cultural",
-  "theme": "newroz",         // UI theme ref (KUR-092)
+  "theme": "newroz",         // UI theme ref
   "month": 3, "day": 21,     // fixed calendar day (UTC) — recurs every year
   "durationDays": 3,
-  "priority": 10,            // higher wins when events overlap (KUR-089)
+  "priority": 10,            // higher wins when events overlap
   "lessonCourseSlug": "newroz-culture",
-  "quests": [ /* opaque quest config read by KUR-091 */ ],
+  "quests": [ /* quest config, read by api/src/events/quest-service.ts */ ],
   "rewards": { "completionBadge": "newroz", "zer": 250 }
 }
 ```
@@ -72,6 +72,6 @@ npm run -w @kurda/api content:import -- content/events/newroz-lesson.json --publ
 3. `events:seed` to materialize the windows; `content:import --publish` the
    lesson. No code change, no deploy.
 
-The event surfaces automatically through `GET /events/active` (KUR-089), which
+The event surfaces automatically through `GET /events/active`, which
 returns live events priority-ordered with the next boundary (`nextChangeAt`),
 cached to that boundary.

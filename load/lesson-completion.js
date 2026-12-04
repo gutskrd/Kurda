@@ -1,4 +1,4 @@
-// Lesson traffic (KUR-118): steady learners starting + completing lessons —
+// Lesson traffic: steady learners starting + completing lessons —
 // the app's bread-and-butter read/write mix (session start, answers, XP write).
 // Run: k6 run load/lesson-completion.js
 import http from 'k6/http';

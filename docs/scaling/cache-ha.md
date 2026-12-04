@@ -1,4 +1,4 @@
-# Redis HA + cache stampede protection (KUR-116)
+# Redis HA + cache stampede protection
 
 ## High availability / failover
 - **Managed HA or Sentinel** provides a primary with automatic failover. Point
@@ -11,11 +11,10 @@
     re-resolves and follows the promoted node without app restarts.
   - `enableOfflineQueue: false` + `maxRetriesPerRequest: 1` keep the app fast
     while a node is down: the `Cache` layer treats every failure as a miss
-    (graceful degradation, KUR-006), so requests fall through to the origin
+    (graceful degradation), so requests fall through to the origin
     rather than hanging.
 - **Chaos test**: kill the primary under load and assert error rate stays within
-  budget and recovers on promotion (runbook lives with the load-testing suite,
-  KUR-118).
+  budget and recovers on promotion (runbook lives with the load-testing suite).
 
 ## Stampede protection
 When a hot key (shop catalog, active events, leaderboards) expires, a naive
@@ -37,6 +36,6 @@ cross-node/at-expiry herd.
 
 ## Edge case — failover during a live game
 Live game state must **not** depend solely on cache. Game state is snapshotted in
-the realtime KV / state store (KUR-051), so a cache/Redis failover mid-game
+the realtime KV / state store, so a cache/Redis failover mid-game
 recovers from the snapshot rather than losing the match. Treat cache purely as an
 acceleration layer for game state, never the source of truth.

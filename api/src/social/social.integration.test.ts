@@ -78,7 +78,7 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
     await app.close();
   });
 
-  it('prefix search folds Kurdish diacritics (KUR-044 normalization)', async () => {
+  it('prefix search folds Kurdish diacritics', async () => {
     const byFolded = await social.search(id.viewer!, 'sevdar');
     const byDiacritic = await social.search(id.viewer!, 'şev');
     expect(found(byFolded, id.diacritic!)).toBe(true);

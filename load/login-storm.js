@@ -1,4 +1,4 @@
-// Login storm (KUR-118): a spike of concurrent logins — the classic
+// Login storm: a spike of concurrent logins — the classic
 // morning/streak-reminder thundering herd. Validates auth + token issuance
 // under burst load.  Run: k6 run load/login-storm.js
 import http from 'k6/http';

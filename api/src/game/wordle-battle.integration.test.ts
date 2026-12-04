@@ -180,8 +180,8 @@ describe.skipIf(!DATABASE_URL)('wordle battle (integration)', () => {
     expect(start.ok).toBe(false);
     if (!start.ok) expect(start.reason).toBe('need-two');
 
-    // to someone not in it, the battle does not exist at all (it used to say
-    // "not started yet", which told a stranger it was there)
+    // to someone not in it, the battle does not exist at all: "not started yet"
+    // would tell a stranger it was there
     const stranger = await makeUser();
     const g = await svc.guess(created.battle.id, stranger, MEDIUM[0]!);
     expect(g.ok).toBe(false);

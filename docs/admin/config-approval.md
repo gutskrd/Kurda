@@ -1,4 +1,4 @@
-# Shop + Event Config with Dual-Admin Approval (KUR-103)
+# Shop + Event Config with Dual-Admin Approval
 
 Live-ops config — shop items and event definitions — edited by admins **without a
 deploy**, with a second-admin sign-off on the costly stuff.

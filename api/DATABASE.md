@@ -1,6 +1,6 @@
 # Database conventions
 
-Established in KUR-004 (#4); every new table follows these rules.
+Every new table follows these rules.
 
 ## Naming & types
 - `snake_case`, plural table names (`users`, `xp_ledger` reads as a ledger — exception allowed for ledger/log tables).
@@ -9,7 +9,7 @@ Established in KUR-004 (#4); every new table follows these rules.
 - Timestamps: `timestamptz`; every table has `created_at`/`updated_at` (maintained by the shared `set_updated_at` trigger — attach it in the table's migration).
 
 ## Soft delete
-- `deleted_at timestamptz NULL`; application code never hard-deletes (only the GDPR anonymization job, KUR-024, may).
+- `deleted_at timestamptz NULL`; application code never hard-deletes (only the GDPR anonymization job may).
 - Repositories extend `SoftDeleteRepository` ([src/db/base-repository.ts](src/db/base-repository.ts)) and must include `activeWhere()` in every read.
 - Uniqueness that should be freed on deletion uses **partial unique indexes** (`WHERE deleted_at IS NULL`), not column UNIQUE — see `users_username_active_uniq`.
 

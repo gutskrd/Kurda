@@ -1,4 +1,4 @@
-# User Tags & Badges (KUR-286)
+# User Tags & Badges
 
 Identity tags for profiles: exactly **one main tag** (by precedence) plus any
 number of **claimable** tags.

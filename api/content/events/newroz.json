@@ -1,5 +1,5 @@
 {
-  "$comment": "Cultural event template (KUR-090). Consumed by `npm run events:seed`, which materializes one events-table row per upcoming year (key `newroz-<year>`) from month/day/durationDays. Copy this file to add another cultural event (Yalda, Language Day, harvest) — config only, no code. `quests` and `rewards` are opaque config the quest engine (KUR-091) and reward hooks read; `lessonCourseSlug` links the mini-lesson imported via `npm run content:import content/events/newroz-lesson.json --publish`.",
+  "$comment": "Cultural event template. Consumed by `npm run events:seed`, which materializes one events-table row per upcoming year (key `newroz-<year>`) from month/day/durationDays. Copy this file to add another cultural event (Yalda, Language Day, harvest) — config only, no code. `quests` and `rewards` are opaque config the quest engine and reward hooks read; `lessonCourseSlug` links the mini-lesson imported via `npm run content:import content/events/newroz-lesson.json --publish`.",
   "key": "newroz",
   "name": "Newroz",
   "type": "cultural",
