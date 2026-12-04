@@ -501,3 +501,78 @@ describe('replacing the access token', () => {
     expect(storage.get()).toBeNull();
   });
 });
+
+// Tabs share one stored session; a refresh token can be spent once, so two tabs refreshing together must not end it.
+describe('refreshing from several tabs', () => {
+  const expired = (url: string, init?: RequestInit): boolean =>
+    !url.endsWith('/auth/refresh') && (init?.headers as Record<string, string> | undefined)?.authorization === 'Bearer old';
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
+  });
+
+  it('waits its turn and uses the tokens the tab before it got', async () => {
+    persistTokens({ accessToken: 'old', refreshToken: 'r1' }, true);
+    // Another tab holds the lock and rotates the session before this tab is let in.
+    const request = vi.fn(async (_name: string, granted: () => unknown) => {
+      persistTokens({ accessToken: 'new', refreshToken: 'r2' }, true);
+      return granted();
+    });
+    Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => (expired(url, init) ? jsonResponse(401, { code: 'UNAUTHORIZED', message: 'x' }) : jsonResponse(200, { fine: true })));
+    vi.stubGlobal('fetch', fetchMock);
+    const onLogout = vi.fn();
+    const client = new ApiClient('https://api.test', createTokenStorage(), onLogout);
+
+    const res = await client.get('/me');
+    expect(res.ok).toBe(true);
+    expect(request).toHaveBeenCalledWith('hevalo-refresh', expect.any(Function));
+    expect(fetchMock.mock.calls.map(([u]) => u)).not.toContain('https://api.test/auth/refresh');
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when an older tab won the race', async () => {
+    persistTokens({ accessToken: 'old', refreshToken: 'r1' }, true);
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/auth/refresh')) {
+        // The other tab's answer lands in storage a moment after this one is refused.
+        setTimeout(() => persistTokens({ accessToken: 'new', refreshToken: 'r2' }, true), 150);
+        return jsonResponse(401, { code: 'REFRESH_RACED', message: 'refresh token was just rotated' });
+      }
+      return expired(url, init) ? jsonResponse(401, { code: 'UNAUTHORIZED', message: 'x' }) : jsonResponse(200, { fine: true });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const onLogout = vi.fn();
+    const storage = createTokenStorage();
+    const client = new ApiClient('https://api.test', storage, onLogout);
+
+    const res = await client.get('/me');
+    expect(res.ok).toBe(true);
+    expect(onLogout).not.toHaveBeenCalled();
+    expect(storage.get()).toEqual({ accessToken: 'new', refreshToken: 'r2' });
+  });
+
+  it('signs out when no tab got new tokens', async () => {
+    vi.useFakeTimers();
+    try {
+      persistTokens({ accessToken: 'old', refreshToken: 'r1' }, true);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) =>
+          url.endsWith('/auth/refresh')
+            ? jsonResponse(401, { code: 'REFRESH_RACED', message: 'refresh token was just rotated' })
+            : jsonResponse(401, { code: 'UNAUTHORIZED', message: 'x' }),
+        ),
+      );
+      const onLogout = vi.fn();
+      const client = new ApiClient('https://api.test', createTokenStorage(), onLogout);
+      const pending = client.get('/me');
+      await vi.advanceTimersByTimeAsync(3_000);
+      const res = await pending;
+      expect(res.ok).toBe(false);
+      expect(onLogout).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

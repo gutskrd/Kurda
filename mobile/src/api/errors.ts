@@ -69,6 +69,7 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   INVALID_REFRESH: 'error.sessionExpired',
   REFRESH_EXPIRED: 'error.sessionExpired',
   REFRESH_REUSED: 'error.sessionExpired',
+  REFRESH_RACED: 'error.sessionExpired',
   TOO_MANY_ATTEMPTS: 'error.code.tooManyAttempts',
   USERNAME_TAKEN: 'error.code.usernameTaken',
   // Age and the protections that follow from it — the browser says the same.
