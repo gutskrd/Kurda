@@ -216,7 +216,7 @@ async function silentOnPublish(repo: ContentRepository, content: CourseContent):
   const silent = await repo.silentListening(exercises);
   return silent.map((s) => ({
     path: paths[s.index]!,
-    message: `nothing to play: no clip, and “${s.text}” has no audio-studio recording yet — record it, give the item an audioUrl, or import without --publish`,
+    message: `nothing to play: no clip, and “${s.text}” has no audio-studio recording yet. Record it, give the item an audioUrl, or import without --publish`,
   }));
 }
 

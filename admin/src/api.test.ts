@@ -75,7 +75,7 @@ describe('the admin API client', () => {
 
   it('keeps how long a refusal asks to wait: from a lockout’s details, else from Retry-After', async () => {
     fakeApi(
-      on('POST', '/admin/auth/verify', failure(429, 'TOTP_LOCKED', 'too many wrong codes — try again later', { retryAfterSec: 286.4 })),
+      on('POST', '/admin/auth/verify', failure(429, 'TOTP_LOCKED', 'too many wrong codes, try again later', { retryAfterSec: 286.4 })),
       on('POST', '/admin/2fa/confirm', { status: 429, body: { code: 'RATE_LIMITED', message: 'too many requests' }, headers: { 'retry-after': '90' } }),
       on('GET', '/admin/audit', failure(400, 'BAD', 'no')),
     );

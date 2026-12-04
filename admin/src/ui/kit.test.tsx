@@ -251,7 +251,7 @@ describe('ErrorState', () => {
   });
 
   it('says a lockout calmly, with how long it lasts, rather than "try again later"', () => {
-    const code = describeError(new ApiError(429, 'TOTP_LOCKED', 'too many wrong codes — try again later', { retryAfterSec: 287 }, {}, 287));
+    const code = describeError(new ApiError(429, 'TOTP_LOCKED', 'too many wrong codes, try again later', { retryAfterSec: 287 }, {}, 287));
     expect(code.kind).toBe('rate_limited');
     expect(code.title).toBe('Code entry is paused');
     expect(code.message).toBe('Too many codes didn’t match. To keep this account safe, no more can be tried for a while. You can try again in 5 minutes.');

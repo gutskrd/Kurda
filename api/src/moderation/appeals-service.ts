@@ -126,7 +126,7 @@ export class AppealsService {
 
   async decide(appealId: string, adminId: string, input: DecideAppealInput): Promise<AppealView> {
     const note = cleanText(input.note, 2000);
-    if (!note) throw new AppError('NOTE_REQUIRED', 400, 'say why — the person reads this');
+    if (!note) throw new AppError('NOTE_REQUIRED', 400, 'say why, because the person reads this');
     const reopenCase: { id: string | null } = { id: null };
 
     const view = await inTransaction(this.pool, async (client) => {

@@ -789,7 +789,7 @@ describe('the editor', () => {
 
   it('when someone else changed the story, keeps the edits, saves nothing over theirs, and reloads on request', async () => {
     const api = listApi();
-    api.use(on('PUT', AT, failure(409, 'STALE', 'someone else changed this story since you opened it — reload it first')));
+    api.use(on('PUT', AT, failure(409, 'STALE', 'someone else changed this story since you opened it, so reload it first')));
     const c = await open(`#/stories/${STORY_ID}`);
     await type(c.querySelector('#story-summary'), 'Mine.');
     await click(saveButton(c));
@@ -921,11 +921,11 @@ describe('the editor', () => {
 
   it('says a story a game has used cannot be deleted, and goes back to the list after a delete', async () => {
     const api = listApi();
-    api.use(on('DELETE', `${AT}?lockVersion=4`, failure(409, 'IN_USE', 'this story has been played, so it cannot be deleted — archive it instead')));
+    api.use(on('DELETE', `${AT}?lockVersion=4`, failure(409, 'IN_USE', 'this story has been played, so it cannot be deleted. Archive it instead')));
     const c = await open(`#/stories/${STORY_ID}`);
     await click(button(c, 'Delete'));
     expect(text(c.querySelector('.st-notice'))).toBe(
-      'Not deleted: this story has been played, so it cannot be deleted — archive it instead.',
+      'Not deleted: this story has been played, so it cannot be deleted. Archive it instead.',
     );
 
     api.use(on('DELETE', `${AT}?lockVersion=4`, json({ id: STORY_ID, deleted: true })));

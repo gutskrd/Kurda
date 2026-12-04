@@ -1011,7 +1011,7 @@ export class StoryAdminService {
     const row = res.rows[0];
     if (!row) throw new AppError('NOT_FOUND', 404, 'no such story');
     if (row.lock_version !== lockVersion) {
-      throw new AppError('STALE', 409, 'someone else changed this story since you opened it — reload it first');
+      throw new AppError('STALE', 409, 'someone else changed this story since you opened it, so reload it first');
     }
     return row;
   }
@@ -1282,7 +1282,7 @@ export class StoryAdminService {
       });
     } catch (err) {
       if (pgCode(err) === PG_FOREIGN_KEY_VIOLATION) {
-        throw new AppError('IN_USE', 409, 'this story has been played, so it cannot be deleted — archive it instead');
+        throw new AppError('IN_USE', 409, 'this story has been played, so it cannot be deleted. Archive it instead');
       }
       throw err;
     }

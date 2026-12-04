@@ -234,7 +234,7 @@ describe('the code', () => {
 
 describe('after too many wrong codes', () => {
   it('says calmly that code entry is paused and for how long, and counts the wait down on the button', async () => {
-    show(true, on('POST', '/admin/auth/verify', failure(429, 'TOTP_LOCKED', 'too many wrong codes — try again later', { retryAfterSec: 287 })));
+    show(true, on('POST', '/admin/auth/verify', failure(429, 'TOTP_LOCKED', 'too many wrong codes, try again later', { retryAfterSec: 287 })));
     await userEvent.type(await screen.findByLabelText('Six-digit code'), '123456');
     const alert = await said('alert');
     expect(alert).toHaveTextContent('Code entry is paused');
@@ -245,7 +245,7 @@ describe('after too many wrong codes', () => {
   });
 
   it('comes back by itself when the pause is over', async () => {
-    show(true, on('POST', '/admin/auth/verify', failure(429, 'TOTP_LOCKED', 'too many wrong codes — try again later', { retryAfterSec: 1 })));
+    show(true, on('POST', '/admin/auth/verify', failure(429, 'TOTP_LOCKED', 'too many wrong codes, try again later', { retryAfterSec: 1 })));
     const box = await screen.findByLabelText('Six-digit code');
     await userEvent.type(box, '123456');
     expect(await screen.findByRole('button', { name: /Try again in 0:0\d/ })).toBeDisabled();
@@ -268,7 +268,7 @@ describe('after too many wrong codes', () => {
       true,
       session({ needsEnrollment: true, needsVerification: false }),
       on('POST', '/admin/2fa/enroll', json({ secret: 'JBSWY3DPEHPK3PXP', otpauthUri: 'otpauth://totp/Hevalo:rojda?secret=JBSWY3DPEHPK3PXP' })),
-      on('POST', '/admin/2fa/confirm', failure(429, 'TOTP_LOCKED', 'too many wrong codes — try again later', { retryAfterSec: 600 })),
+      on('POST', '/admin/2fa/confirm', failure(429, 'TOTP_LOCKED', 'too many wrong codes, try again later', { retryAfterSec: 600 })),
     );
     expect(await screen.findByText('JBSWY3DPEHPK3PXP')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Six-digit code'), '123456');
