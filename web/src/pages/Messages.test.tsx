@@ -40,6 +40,8 @@ function makeFakeClient(): {
     destroy() {},
     join() {},
     leave() {},
+    // typing goes over HTTP in these tests
+    sendTyping: () => false,
   };
   return {
     client: fake as unknown as RealtimeClient,

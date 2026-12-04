@@ -40,9 +40,10 @@ function stubApi(routes: Route[]): Call[] {
 }
 
 /** A realtime client whose room events and connection state a test sends. */
-function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void; become: (s: RealtimeState) => void } {
+function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void; become: (s: RealtimeState) => void; typed: unknown[] } {
   const listeners = new Set<(env: RealtimeEventEnvelope) => void>();
   const states = new Set<(s: RealtimeState) => void>();
+  const typed: unknown[] = [];
   const fake = {
     state: 'idle' as RealtimeState,
     on(type: string, handler: (arg: unknown) => void) {
@@ -54,12 +55,17 @@ function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnve
     destroy() {},
     join() {},
     leave() {},
+    sendTyping(target: unknown) {
+      if (fake.state !== 'open') return false;
+      typed.push(target);
+      return true;
+    },
   };
   const become = (s: RealtimeState): void => {
     fake.state = s;
     act(() => states.forEach((h) => h(s)));
   };
-  return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)), become };
+  return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)), become, typed };
 }
 
 function mount(props: Partial<React.ComponentProps<typeof GroupThread>> = {}): ReturnType<typeof fakeRealtime> {
@@ -544,6 +550,26 @@ describe('being taken out while the chat is open', () => {
     expect(await screen.findByRole('heading', { name: 'You’re no longer in this group' })).toBeInTheDocument();
     expect(await screen.findByText('You’re banned from this group for good.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask to come back' })).toBeInTheDocument();
+  });
+});
+
+describe('saying you are typing', () => {
+  it('says so over the live connection while it is open, and over HTTP while it is not', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const calls = stubApi([history([message('m1', 'u-rojda', 'rojda', 'Silav')]), group()]);
+    const rt = mount();
+    await screen.findByText('Silav');
+    const overHttp = (): number => calls.filter((c) => c.method === 'POST' && /\/groups\/g1\/chat\/typing$/.test(c.url)).length;
+    await userEvent.type(screen.getByRole('textbox'), 'H');
+    await waitFor(() => expect(overHttp()).toBe(1));
+    expect(rt.typed).toEqual([]);
+
+    rt.become('open');
+    // pings are a few seconds apart, however fast the typing
+    vi.setSystemTime(Date.now() + 3_100);
+    await userEvent.type(screen.getByRole('textbox'), 'e');
+    expect(rt.typed).toEqual([{ group: 'g1' }]);
+    expect(overHttp()).toBe(1);
   });
 });
 

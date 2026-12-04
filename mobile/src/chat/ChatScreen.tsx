@@ -23,6 +23,7 @@ import { useDirection } from '../reports/direction';
 import { MessageField } from './SendButton';
 import { Avatar } from '../profile/Avatar';
 import { useChatSocket } from './useChatSocket';
+import { useRealtime } from '../realtime/RealtimeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { DmWelcome } from './DmWelcome';
@@ -108,7 +109,13 @@ export function ChatScreen({
   const viewport = useGiftLoopViewport();
   const { away, onScroll } = useAwayFromLatest();
   const { typing, note: noteTyping } = useTypingWatch();
-  const signalTyping = useTypingSignal(useCallback(() => void client.post(`/chat/${userId}/typing`), [client, userId]));
+  // over the live connection when it is open, which costs a frame rather than a request
+  const realtime = useRealtime();
+  const signalTyping = useTypingSignal(
+    useCallback(() => {
+      if (!realtime?.sendTyping({ to: userId })) void client.post(`/chat/${userId}/typing`);
+    }, [client, userId, realtime]),
+  );
   // The gift the entry point asked for, once unwrapped, by id, so a second banner for this chat (with a new gift)
   // unwraps that one too.
   const autoOpened = useRef<string | null>(null);

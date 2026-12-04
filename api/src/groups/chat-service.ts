@@ -48,6 +48,12 @@ export interface GroupMessage extends ChatMessageExtras {
  */
 const CLEARED_BEFORE = `COALESCE(GREATEST(g.chat_cleared_at, me.chat_cleared_at), '-infinity'::timestamptz)`;
 
+/**
+ * SQL: member `m` of group $1 is not to see what $2 posts live: a block stands between them, or a parent has switched
+ * their chat off. Shared by `hiddenFrom` and the typing ping's single read.
+ */
+const HIDDEN_FROM_AUTHOR = `(NOT ${notBlockedSql('m.user_id', '$2::uuid')} OR ${switchedOffSql('m.user_id', 'chat')})`;
+
 /** The realtime room a group's chat fans out to. */
 export const groupRoom = (groupId: string): string => `group:${groupId}`;
 const room = groupRoom;
@@ -156,8 +162,7 @@ export class GroupChatService {
    */
   async hiddenFrom(groupId: string, authorId: string): Promise<string[]> {
     const rows = await this.pool.query<{ user_id: string }>(
-      `SELECT m.user_id FROM group_members m
-        WHERE m.group_id = $1 AND (NOT ${notBlockedSql('m.user_id', '$2::uuid')} OR ${switchedOffSql('m.user_id', 'chat')})`,
+      `SELECT m.user_id FROM group_members m WHERE m.group_id = $1 AND ${HIDDEN_FROM_AUTHOR}`,
       [groupId, authorId],
     );
     return rows.rows.map((r) => r.user_id);
@@ -412,12 +417,26 @@ export class GroupChatService {
 
   /**
    * Announces that someone is typing. Nothing is stored; it is published to the room and forgotten. Membership is
-   * re-checked so a removed member cannot keep pinging. The username rides along so receivers need no lookup.
+   * re-checked so a removed member cannot keep pinging. The username rides along so receivers need no lookup. A member's
+   * ping is one read, membership and `hiddenFrom` together, since it comes every few seconds while someone types; anyone
+   * else is told why as `member` tells it.
    */
   async typing(userId: string, groupId: string): Promise<void> {
-    const { username } = await this.member(groupId, userId);
-    if (!username) return;
-    await this.publishFrom(groupId, userId, { type: 'group_typing', groupId, userId, username }).catch(() => undefined);
+    const r = await this.pool.query<{ role: string; username: string; hidden: string[] }>(
+      `SELECT me.role, u.username,
+              ARRAY(SELECT m.user_id FROM group_members m WHERE m.group_id = $1 AND ${HIDDEN_FROM_AUTHOR}) AS hidden
+         FROM group_members me JOIN users u ON u.id = me.user_id
+        WHERE me.group_id = $1 AND me.user_id = $2`,
+      [groupId, userId],
+    );
+    const row = r.rows[0];
+    if (!row || !isRole(row.role)) {
+      await this.member(groupId, userId);
+      return;
+    }
+    if (!row.username) return;
+    const event = { type: 'group_typing', groupId, userId, username: row.username };
+    await this.hub.publish(room(groupId), row.hidden.length > 0 ? { ...event, hiddenFrom: row.hidden } : event).catch(() => undefined);
   }
 
   /**

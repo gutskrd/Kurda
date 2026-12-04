@@ -37,6 +37,12 @@ export function createPool(config: AppConfig, { warm = 0, onIdleError }: { warm?
   return pool;
 }
 
+/** A connection outside the pool, for LISTEN: a pooled one goes back to whoever asks next, and its LISTEN with it. */
+export function createListener(config: AppConfig): pg.Client {
+  const { connectionString, connectionTimeoutMillis, statement_timeout, options } = poolOptions(config);
+  return new pg.Client({ connectionString, connectionTimeoutMillis, statement_timeout, options, keepAlive: true });
+}
+
 /** Minimal query surface so the health check is testable without Postgres. */
 export interface Queryable {
   query(sql: string): Promise<unknown>;

@@ -54,6 +54,14 @@ function limitKey(req: FastifyRequest, route: string, opts: RateLimitOptions): s
   return `ratelimit:${req.method}:${opts.bucket ?? route}:${principal}`;
 }
 
+/**
+ * The key a signed-in person's budget for a route is counted under (`limitKey` with `per: 'user-or-ip'`), for the same
+ * act sent another way, such as a typing ping over the live connection, so either way spends the one budget.
+ */
+export function userLimitKey(method: string, route: string, userId: string): string {
+  return `ratelimit:${method}:${route}:user:${userId}`;
+}
+
 export interface RateLimitHooks {
   /** told of each refusal, without waiting on it (the security log's `request.rate_limited`) */
   onLimited?: (req: FastifyRequest, limit: { max: number; windowSec: number; per: 'ip' | 'user-or-ip' }) => Promise<void> | void;

@@ -12,7 +12,7 @@ import { registerImageUploadParser } from './media/uploadParser.js';
 import { mediaLimits } from './media/mediaLimits.js';
 import { createRedis, redisHealthCheck } from './cache/redis.js';
 import { trustProxyOption, type AppConfig } from './config/env.js';
-import { createPool, dbHealthCheck } from './db/pool.js';
+import { createListener, createPool, dbHealthCheck } from './db/pool.js';
 import { HealthRegistry, notConfigured } from './health/registry.js';
 import { setupMetrics } from './observability/metrics.js';
 import { setupAuth } from './plugins/auth.js';
@@ -95,6 +95,8 @@ import { ActivityService } from './activity/service.js';
 import { registerActivityRoutes } from './activity/routes.js';
 import { ChatService } from './chat/service.js';
 import { registerChatRoutes, registerChatUnreadRoute } from './chat/routes.js';
+import { registerTypingSocket } from './chat/typing.js';
+import { SessionCache } from './auth/session-cache.js';
 import { registerLetterRoutes } from './letters/routes.js';
 import { LetterService } from './letters/service.js';
 import { GroupService } from './groups/service.js';
@@ -260,6 +262,11 @@ export interface BuildAppOptions {
   recordingFiles?: RecordingFileOptions;
   /** Test seam: the clock offline mode reads. The setting is one row every test file shares, so a test runs it days ahead where only its own app sees it on. */
   maintenanceClock?: () => Date;
+  /**
+   * Test seam: keep the sign-in read (auth/session-cache.ts) under test too. It is off there by default, since tests
+   * change accounts by hand and ask at once, before the notice of the change has had its moment to arrive.
+   */
+  sessionCache?: boolean;
 }
 
 export function buildApp(config: AppConfig, options: BuildAppOptions = {}): FastifyInstance {
@@ -382,8 +389,17 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
   // TOTP service is declared here because the 2FA gate must be installed before any route.
   let adminTotp: AdminTotpService | undefined;
   let adminAccess: AdminAccess | undefined;
+  let sessions: SessionCache | null = null;
   if (config.DATABASE_URL) {
-    setupAuth(app, config);
+    // The sign-in read, kept a few seconds while a listener hears of every change to it.
+    if (config.SESSION_CACHE_SECONDS > 0 && (config.NODE_ENV !== 'test' || options.sessionCache === true)) {
+      const cache = new SessionCache(app.db, () => createListener(config), { ttlMs: config.SESSION_CACHE_SECONDS * 1000, log: app.log });
+      app.addHook('onReady', () => cache.start());
+      app.addHook('onClose', () => cache.stop());
+      sessions = cache;
+    }
+    app.decorate('sessions', sessions);
+    setupAuth(app, config, sessions?.read);
     // An unverified account cannot write anything. Installed before every route, since a preHandler hook applies only to
     // routes added after it.
     installActivationGate(app);
@@ -428,7 +444,9 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
   }
 
   // Shares the app's Redis connection; commands fail fast when Redis is down, and the limiter then allows requests.
-  setupRateLimit(app, app.redis ? new RedisRateLimitStore(app.redis) : new MemoryRateLimitStore(), {
+  // one store, so a typing ping over the live connection spends the same budget as its route (chat/typing.ts)
+  const rateLimits = app.redis ? new RedisRateLimitStore(app.redis) : new MemoryRateLimitStore();
+  setupRateLimit(app, rateLimits, {
     onLimited: (req, limit) => app.securityLog.record('request.rate_limited', { userId: req.user?.id ?? null, details: limit }),
   });
 
@@ -930,6 +948,17 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       moderation,
     );
     registerGroupChatRoutes(app, groupChat, trust);
+    // Typing pings over the live connection, under the routes' checks; the routes stay for when it is down.
+    registerTypingSocket(realtime, {
+      db: app.db,
+      ...(sessions ? { readSession: sessions.read } : {}),
+      chat,
+      groupChat,
+      limits: rateLimits,
+      offline: async () => (await maintenance!.notice()) !== null,
+      security: app.securityLog,
+      log: app.log,
+    });
     // The badges' unread counts, direct and group, without the conversation list.
     registerChatUnreadRoute(app, chat, groupChat);
 
@@ -1039,6 +1068,8 @@ declare module 'fastify' {
     storage?: MediaStorage;
     /** Present when DATABASE_URL is configured. */
     realtime: RealtimeGateway;
+    /** The sign-in read's cache, when it is on (auth/session-cache.ts). */
+    sessions: SessionCache | null;
   }
   interface FastifyRequest {
     /** Set by the auth middleware for valid, active sessions. */

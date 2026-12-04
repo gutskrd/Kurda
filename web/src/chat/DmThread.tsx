@@ -16,7 +16,7 @@ import { ReadReceipt } from './ReadReceipt';
 import { useT } from '../i18n/I18nProvider';
 import type { Translate } from '../i18n/I18nProvider';
 
-import { useRealtimeEvent } from '../realtime/RealtimeProvider';
+import { useRealtimeEvent, useRealtimeTyping } from '../realtime/RealtimeProvider';
 import { useCatchUp, type CatchUpReason } from '../realtime/useCatchUp';
 import type { RealtimeEventEnvelope } from '../realtime/events';
 import { ThreadSkeleton } from '../components/skeletons';
@@ -149,8 +149,12 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
   const theirs = useMemo(() => (messages ?? []).find((m) => m.senderId === otherId), [messages, otherId]);
   const name = otherName ?? other?.username ?? theirs?.username;
   const face = other?.avatarUrl ?? theirs?.avatarUrl ?? null;
+  // over the live connection when it is open, which costs a frame rather than a request
+  const sendTyping = useRealtimeTyping();
   const signalTyping = useTypingSignal(
-    useCallback(() => void client.post(`/chat/${otherId}/typing`).catch(() => undefined), [client, otherId]),
+    useCallback(() => {
+      if (!sendTyping({ to: otherId })) void client.post(`/chat/${otherId}/typing`).catch(() => undefined);
+    }, [client, otherId, sendTyping]),
   );
 
   // gifts: the composer's button, the bubbles, and the moments around them
