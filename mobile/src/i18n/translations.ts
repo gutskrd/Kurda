@@ -2964,6 +2964,7 @@ export type TranslationKey =
   | 'edit.itemEquipped'
   | 'edit.hint.wear'
   | 'edit.hint.takeOff'
+  | 'edit.hint.plus'
   | 'edit.noFrames'
   | 'edit.tagOwned'
   | 'edit.openTags'

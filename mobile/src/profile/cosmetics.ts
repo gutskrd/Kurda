@@ -17,6 +17,16 @@ export interface InventoryItem {
 /** The cosmetics worn on a profile through `PUT /me/cosmetics/<slot>`, the word tag among them; avatars and frames have their own. */
 export type CosmeticSlot = 'background' | 'icon' | 'tag';
 
+/**
+ * The royal set (`GET /shop`'s `members`, shared plus.ts): never sold, worn while a member. Read as items to show, as
+ * none when the shop cannot be read, since it only adds to what you own.
+ */
+export async function membersSet(client: ApiClient): Promise<InventoryItem[]> {
+  const res = await client.get<{ members?: Array<Pick<InventoryItem, 'sku' | 'name' | 'category' | 'assetUrl'>> }>('/shop');
+  if (!res.ok) return [];
+  return (res.data.members ?? []).map((i) => ({ sku: i.sku, name: i.name, category: i.category, assetUrl: i.assetUrl, quantity: 1, premiumOnly: true }));
+}
+
 export function inventory(client: ApiClient): Promise<ApiResult<{ items: InventoryItem[] }>> {
   return client.get<{ items: InventoryItem[] }>('/me/inventory');
 }

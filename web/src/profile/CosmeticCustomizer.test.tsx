@@ -379,6 +379,69 @@ describe('CosmeticCustomizer', () => {
     expect(within(kurdish).getByRole('link', { name: 'Manage tags' })).toBeInTheDocument();
   });
 
+  describe('the royal set', () => {
+    const royalFetch = (calls: Array<{ url: string; method: string; body: unknown }>) =>
+      vi.fn(async (url: string, init?: RequestInit): Promise<Response> => {
+        const body = init?.body ? JSON.parse(init.body as string) : null;
+        calls.push({ url, method: init?.method ?? 'GET', body });
+        if (url.includes('/me/cosmetics/')) return jsonResponse(200, {});
+        if (url.includes('/me/inventory')) {
+          return jsonResponse(200, {
+            items: [{ sku: 'bg-hevalo', name: 'Hevalo', category: 'background', quantity: 1, premiumOnly: false, assetUrl: '/cosmetics/backgrounds/hevalo.webp' }],
+          });
+        }
+        if (url.includes('/me/wallet')) return jsonResponse(200, { balances: { zer: 1000 } });
+        if (url.includes('/shop')) {
+          const royal = { currency: 'zer', price: 0, isUnique: true, premiumOnly: true, description: null };
+          return jsonResponse(200, {
+            items: [{ sku: 'bg-mij', name: 'Mij', description: 'Mist', category: 'background', currency: 'zer', price: 400, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/backgrounds/mij.webp' }],
+            members: [
+              { ...royal, sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', category: 'background', assetUrl: '/cosmetics/backgrounds/plus-qedife.webp' },
+              { ...royal, sku: 'tag-plus', name: 'Hevalo+', category: 'tag', assetUrl: null },
+            ],
+          });
+        }
+        return jsonResponse(200, {});
+      });
+
+    it('leads the tab for a member, and is worn only when they choose it', async () => {
+      const calls: Array<{ url: string; method: string; body: unknown }> = [];
+      vi.stubGlobal('fetch', royalFetch(calls));
+      renderApp(<CosmeticCustomizer me={{ ...me, premium: true }} frameSku={null} onChanged={() => {}} />, ['/app/profile/edit']);
+      await screen.findByText('Hevalo');
+
+      expect(names()).toEqual(['Qedîfeya Şahane', 'Hevalo', 'Mij']);
+      const velvet = screen.getByText('Qedîfeya Şahane', { selector: '.cosmetic-name' }).closest('figure')!;
+      expect(velvet).toHaveClass('is-royal');
+      // never put on for them, never sold
+      expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+      expect(within(velvet).queryByRole('button', { name: /Buy/ })).not.toBeInTheDocument();
+      await userEvent.click(within(velvet).getByRole('button', { name: 'Wear' }));
+      expect(await within(velvet).findByText('Wearing')).toBeInTheDocument();
+      expect(calls.find((c) => c.url.includes('/me/cosmetics/background'))).toMatchObject({ method: 'PUT', body: { sku: 'bg-plus-qedife' } });
+
+      await userEvent.click(screen.getByRole('tab', { name: /Tags/ }));
+      const tag = screen.getByText('Hevalo+', { selector: '.cosmetic-name' }).closest('figure')!;
+      expect(tag.querySelector('.tag-pill.is-plus')).not.toBeNull();
+      await userEvent.click(within(tag).getByRole('button', { name: 'Wear' }));
+      expect(calls.find((c) => c.url.includes('/me/cosmetics/tag'))?.body).toEqual({ sku: 'tag-plus' });
+    });
+
+    it('shows someone who is not a member the way to Hevalo+, not a price', async () => {
+      vi.stubGlobal('fetch', royalFetch([]));
+      renderApp(<CosmeticCustomizer me={me} frameSku={null} onChanged={() => {}} />, ['/app/profile/edit']);
+      await screen.findByText('Hevalo');
+
+      const velvet = screen.getByText('Qedîfeya Şahane', { selector: '.cosmetic-name' }).closest('figure')!;
+      expect(within(velvet).queryByRole('button', { name: 'Wear' })).not.toBeInTheDocument();
+      expect(within(velvet).queryByRole('button', { name: /Buy|Free/ })).not.toBeInTheDocument();
+      expect(within(velvet).getByRole('link', { name: 'Hevalo+' })).toHaveAttribute('href', '/app/plus');
+      // the Owned filter leaves it out: it is a member's to wear, not anyone's to own
+      await userEvent.click(screen.getByRole('radio', { name: 'Owned' }));
+      expect(names()).toEqual(['Hevalo']);
+    });
+  });
+
   it('narrows to owned or not owned, searches without the Kurdish letters, sorts, and clears', async () => {
     vi.stubGlobal('fetch', inventoryFetch([]));
     renderApp(<CosmeticCustomizer me={me} frameSku={null} onChanged={() => {}} />, ['/app/profile/edit']);

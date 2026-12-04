@@ -4,7 +4,7 @@
  * still on sale, and their premium is active. Premium is checked against server time on every read, so access
  * ends on expiry with no revocation job and the equipped SKU is kept.
  */
-import { PLUS_GIFT_CATEGORY, drawnGiftArtKey, giftInSeason } from '@kurda/shared';
+import { PLUS_GIFT_CATEGORY, PLUS_ONLY_SKUS, drawnGiftArtKey, giftInSeason, isPlusOnly } from '@kurda/shared';
 import { levelForXp, xpForLevel } from '../tags/level.js';
 import { avatarAssetUrl, effectiveAvatarKey } from './avatars.js';
 import { ACCESS_STATES_SQL } from '../iap/plan-sql.js';
@@ -193,6 +193,16 @@ export function paidMemberZerUntilSql(alias: string): string {
 }
 
 /**
+ * SQL: whether the frame or word tag in `alias.column` is worn: owned, or one of the royal set while `member` (an SQL
+ * boolean for "a member now") holds. `alias` and `member` are always literals from this codebase.
+ */
+export function wornSql(alias: string, column: 'equipped_frame_sku' | 'equipped_tag_sku', member: string): string {
+  const royal = PLUS_ONLY_SKUS.map((sku) => `'${sku}'`).join(', ');
+  return `(CASE WHEN ${alias}.${column} IN (${royal}) THEN coalesce(${member}, false)
+    ELSE EXISTS (SELECT 1 FROM user_entitlements we WHERE we.user_id = ${alias}.id AND we.sku = ${alias}.${column}) END)`;
+}
+
+/**
  * A user's display avatar URL: uploaded photo, else the selected default avatar, else default-01; never null. A
  * premium-gated avatar falls back once premium lapses (`premiumActive` defaults to true for callers that do not
  * track it). Shared by the profile and the social and chat lists so avatars match everywhere.
@@ -212,9 +222,12 @@ export function resolveAvatarUrl(
 
 /**
  * Access is owned, or premium_only with premium active and the item still on sale. Inactive means withdrawn from
- * sale, not taken away: owners keep wearing it, while what premium lends ends with the sale.
+ * sale, not taken away: owners keep wearing it, while what premium lends ends with the sale. The royal set
+ * (`PLUS_ONLY_SKUS`) is never owned: it is worn while a member and not otherwise.
  */
 export function hasAccess(item: EquippedItem, premiumActive: boolean): boolean {
+  // the royal set goes with membership alone, whatever a stray grant says is owned
+  if (isPlusOnly(item.sku)) return item.active && premiumActive;
   if (item.owned) return true;
   return item.active && item.premiumOnly && premiumActive;
 }

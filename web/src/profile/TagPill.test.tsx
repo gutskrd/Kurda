@@ -13,6 +13,15 @@ describe('a word tag', () => {
     expect(screen.getByText(', Hospitable')).toHaveClass('sr-only');
   });
 
+  it('is gold with a crown for the members’ Hevalo+ tag, and not marked as Kurmancî', () => {
+    renderApp(<TagPill tag={{ sku: 'tag-plus', label: 'Hevalo+', meaning: 'Member' }} />);
+    const pill = screen.getByText('Hevalo+').closest('.tag-pill')!;
+    expect(pill).toHaveClass('is-plus');
+    expect(pill.querySelector('.tag-pill-crown')).not.toBeNull();
+    expect(pill.querySelector('.tag-pill-mark')).toBeNull();
+    expect(screen.getByText('Hevalo+')).not.toHaveAttribute('lang');
+  });
+
   it('stands by the name on the mini profile', () => {
     renderApp(<ProfileCard name="Rojda" username="rojda" tag={{ sku: 'tag-dengbej', label: 'Dengbêj', meaning: 'Singer of tales' }} />);
     const row = screen.getByText('Rojda').closest('.pc-name-row')!;

@@ -13,7 +13,7 @@ import {
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import type { FriendService } from '../friends/service.js';
-import { premiumUntilSql, resolveAvatarUrl } from '../cosmetics/access.js';
+import { premiumUntilSql, resolveAvatarUrl, wornSql } from '../cosmetics/access.js';
 import type { EquippedItem, PublicUrl } from '../cosmetics/access.js';
 import { isOnline } from './presence.js';
 import { escapeLike } from '../db/like.js';
@@ -282,7 +282,7 @@ export class SocialService {
       // favourite's author are named to the viewer only as allowed for minors (users/age.ts), and favourites across a
       // block are not shown.
       `SELECT u.username, u.display_name, u.bio, u.profile_photo_key, u.selected_avatar_key,
-              u.last_seen_at, ${premiumUntilSql('u')} AS premium_until, u.xp, u.profile_visibility, u.country,
+              u.last_seen_at, pl.plus_until AS premium_until, u.xp, u.profile_visibility, u.country,
               -- a child's profile is answered as a guest's is: nobody's but its own
               u.birth_year, u.birth_month, ${unseenByOthersSql('u')} AS guest, NOT ${availableSql('u')} AS unavailable,
               u.equipped_background_sku, u.equipped_icon_sku, u.premium_icon_enabled,
@@ -290,17 +290,14 @@ export class SocialService {
               COALESCE(s.current_streak, 0) AS streak,
               -- the league tier only while they take part, and only once they have one
               CASE WHEN ${inLeaguesSql('u')} THEN ul.tier END AS tier,
-              -- a frame is worn only while owned (a grant taken back takes it off)
-              CASE WHEN EXISTS (SELECT 1 FROM user_entitlements ef
-                                 WHERE ef.user_id = u.id AND ef.sku = u.equipped_frame_sku)
-                   THEN u.equipped_frame_sku END AS frame_sku,
+              -- a frame is worn only while owned (a grant taken back takes it off), the crown ring only while a member
+              CASE WHEN ${wornSql('u', 'equipped_frame_sku', 'pl.plus_until > now()')} THEN u.equipped_frame_sku END AS frame_sku,
               -- and its picture, for a frame from the shop (a season frame has none)
-              CASE WHEN EXISTS (SELECT 1 FROM user_entitlements ef
-                                 WHERE ef.user_id = u.id AND ef.sku = u.equipped_frame_sku)
+              CASE WHEN ${wornSql('u', 'equipped_frame_sku', 'pl.plus_until > now()')}
                    THEN (SELECT fr.asset_key FROM shop_items fr WHERE fr.sku = u.equipped_frame_sku AND fr.category = 'frame') END AS frame_asset,
-              -- the word tag by the name, as a frame: worn only while owned, and never the Kurdish tag, a main tag of its own
-              CASE WHEN EXISTS (SELECT 1 FROM user_entitlements et
-                                 WHERE et.user_id = u.id AND et.sku = u.equipped_tag_sku)
+              -- the word tag by the name, as a frame: worn only while owned (the gold Hevalo+ tag while a member), and never
+              -- the Kurdish tag, a main tag of its own
+              CASE WHEN ${wornSql('u', 'equipped_tag_sku', 'pl.plus_until > now()')}
                    THEN (SELECT jsonb_build_object('sku', tg.sku, 'label', tg.name, 'meaning', tg.description) FROM shop_items tg
                           WHERE tg.sku = u.equipped_tag_sku AND tg.category = 'tag' AND tg.sku <> '${KURDISH_TAG_SKU}') END AS tag,
               -- badges earned, and the one old award no badge replaced (the tournament win)
@@ -318,6 +315,7 @@ export class SocialService {
               fp.title AS fp_title, fp.type AS fp_type, fp.status AS fp_status,
               fs.title AS fs_title, fs.type AS fs_type, fs.status AS fs_status
          FROM users u
+         CROSS JOIN LATERAL (SELECT ${premiumUntilSql('u')} AS plus_until) pl
          LEFT JOIN user_streaks s ON s.user_id = u.id
          LEFT JOIN user_league ul ON ul.user_id = u.id
          LEFT JOIN shop_items bg ON bg.sku = u.equipped_background_sku

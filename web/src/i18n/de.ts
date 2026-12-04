@@ -4039,7 +4039,7 @@ export const de: Catalogue = {
   'plus.perk.box': 'Jeden Monat eine Box mit {zer} Zêr und {gifts} Geschenken',
   'plus.perk.earn': 'Verdiene Zêr mit Lektionen, Aufgaben und Serien',
   'plus.perk.streak': 'Zweimal Serienschutz und jeden Monat eine kostenlose Rückholung',
-  'plus.perk.looks': 'Symbole und Hintergründe nur für Mitglieder',
+  'plus.perk.looks': 'Eine Krone, ein königlicher Rahmen und ein goldener Hevalo+-Tag, nur für Mitglieder',
   'plus.perk.family': 'Ein Familien-Abo für bis zu {count} Personen',
   'plus.choosePlan': 'Wähle dein Abo',
   'plus.plan.monthly': '1 Monat',

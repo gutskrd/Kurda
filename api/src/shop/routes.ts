@@ -132,9 +132,16 @@ export function registerShopRoutes(
     },
   );
 
-  /** The live catalogue this user can see and buy, with a resolved `assetUrl` on cosmetic items for thumbnails. */
+  /**
+   * The live catalogue this user can see and buy, with a resolved `assetUrl` on cosmetic items for thumbnails, and the
+   * royal set members wear, which is never sold: the server decides at equip and on every profile read who wears it.
+   */
   app.get('/shop', { preHandler: requireAuth }, async (req) => ({
     items: (await shop.catalog(req.user!.id)).map((i) => ({
+      ...i,
+      assetUrl: cosmeticAssetUrl(i.category, i.assetKey, publicUrl, i.sku),
+    })),
+    members: (await shop.membersItems()).map((i) => ({
       ...i,
       assetUrl: cosmeticAssetUrl(i.category, i.assetKey, publicUrl, i.sku),
     })),

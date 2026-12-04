@@ -104,6 +104,19 @@ export const MEMBERS_BOX_ITEMS: readonly string[] = [
   'icon-made-heyv',
 ];
 
+/** The gold name tag only members wear, reading "Hevalo+". */
+export const PLUS_TAG_SKU = 'tag-plus';
+
+/**
+ * The royal set: a crown, a crown ring, royal velvet and the gold Hevalo+ tag. They are worn only while the wearer is a
+ * member and are never sold, given, boxed or kept, so wherever they are seen they mean "a member now".
+ */
+export const PLUS_ONLY_SKUS: readonly string[] = ['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', PLUS_TAG_SKU];
+
+export function isPlusOnly(sku: string | null | undefined): boolean {
+  return sku != null && PLUS_ONLY_SKUS.includes(sku);
+}
+
 /** The box month a day falls in, 'YYYY-MM', from a 'YYYY-MM-DD' day or an instant (UTC). */
 export function membersBoxMonth(day: string | Date): string {
   return (typeof day === 'string' ? day : day.toISOString()).slice(0, 7);

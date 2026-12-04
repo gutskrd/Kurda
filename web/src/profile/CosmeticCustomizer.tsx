@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { applyItemFilter, countByCategory, DEFAULT_ITEM_FILTER, isFiltered, isWordTag, itemCategory, shopItemDescription, type ItemFilter } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError, requestId } from '../lib/api';
@@ -6,7 +7,8 @@ import type { ApiError, InventoryItem, MeProfile, PurchaseResult, ShopItem } fro
 import { failureText, useOptimistic } from '../lib/optimistic';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
-import { StarIcon } from '../components/icons';
+import { MembersIcon, StarIcon } from '../components/icons';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import {
   ItemSearch,
   ItemSort,
@@ -42,6 +44,8 @@ interface Tile {
   assetUrl: string | null;
   premiumOnly: boolean;
   owned: boolean;
+  /** one of the royal set, never sold: worn while a member and not otherwise (shared plus.ts) */
+  royal: boolean;
   /** the catalogue price while it is buyable; none once owned */
   price?: number;
   currency: Currency;
@@ -56,16 +60,31 @@ const EMPTY: Readonly<Record<Wearable, MessageKey>> = {
 };
 
 /**
- * Owned items (`/me/inventory`) then items for sale (`/shop`), since an owned unique item is not in the shop. Season
- * frames, given while game ranks ran, appear only once owned, and the Kurdish tag only as owned, since it is bought in
- * the Shop; word tags on sale are offered here as frames are.
+ * The royal set first (`/shop`'s `members`, never sold), then owned items (`/me/inventory`), then items for sale
+ * (`/shop`), since an owned unique item is not in the shop. Season frames, given while game ranks ran, appear only once
+ * owned, and the Kurdish tag only as owned, since it is bought in the Shop; word tags on sale are offered here as frames are.
  */
-function mergeTiles(shop: ShopItem[], inventory: Array<InventoryItem & { description?: string | null }>, locale: string): Tile[] {
+function mergeTiles(shop: ShopItem[], members: ShopItem[], inventory: Array<InventoryItem & { description?: string | null }>, locale: string): Tile[] {
   const map = new Map<string, Tile>();
+  for (const it of members) {
+    const kind = itemCategory(it.category);
+    if (!(kind === 'background' || kind === 'icon' || kind === 'frame' || kind === 'tag')) continue;
+    map.set(it.sku, {
+      sku: it.sku,
+      name: it.name,
+      description: shopItemDescription(it, locale),
+      category: kind,
+      assetUrl: it.assetUrl,
+      premiumOnly: true,
+      owned: false,
+      royal: true,
+      currency: 'zer',
+    });
+  }
   for (const inv of inventory) {
     const kind = itemCategory(inv.category);
-    // a gift sticker is kept as a gift, never worn
-    if (kind === 'other' || kind === 'sticker') continue;
+    // a gift sticker is kept as a gift, never worn; a royal piece is never owned, whatever a stray grant says
+    if (kind === 'other' || kind === 'sticker' || map.has(inv.sku)) continue;
     map.set(inv.sku, {
       sku: inv.sku,
       name: inv.name,
@@ -75,6 +94,7 @@ function mergeTiles(shop: ShopItem[], inventory: Array<InventoryItem & { descrip
       assetUrl: inv.assetUrl,
       premiumOnly: inv.premiumOnly,
       owned: true,
+      royal: false,
       currency: 'zer',
     });
   }
@@ -89,6 +109,7 @@ function mergeTiles(shop: ShopItem[], inventory: Array<InventoryItem & { descrip
       assetUrl: it.assetUrl,
       premiumOnly: it.premiumOnly,
       owned: false,
+      royal: false,
       price: it.price,
       currency: it.currency,
     });
@@ -116,6 +137,7 @@ export function CosmeticCustomizer({
   const locale = useLocale();
   const ids = useIdPrefix('cosmetics');
   const [shop, setShop] = useState<ShopItem[]>([]);
+  const [members, setMembers] = useState<ShopItem[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [balances, setBalances] = useState<Partial<Record<Currency, number>>>({});
   const [loading, setLoading] = useState(true);
@@ -128,11 +150,14 @@ export function CosmeticCustomizer({
 
   async function load(): Promise<void> {
     const [s, inv, w] = await Promise.all([
-      client.get<{ items: ShopItem[] }>('/shop'),
+      client.get<{ items: ShopItem[]; members?: ShopItem[] }>('/shop'),
       client.get<{ items: InventoryItem[] }>('/me/inventory'),
       client.get<{ balances: { zer: number } }>('/me/wallet'),
     ]);
-    if (s.ok) setShop(s.data.items ?? []);
+    if (s.ok) {
+      setShop(s.data.items ?? []);
+      setMembers(s.data.members ?? []);
+    }
     if (inv.ok) setInventory(inv.data.items ?? []);
     if (w.ok) setBalances({ zer: w.data.balances?.zer });
     if (!s.ok && !inv.ok) setError(describeError(s.ok ? inv.error : s.error, t));
@@ -216,7 +241,10 @@ export function CosmeticCustomizer({
   if (loading) return <section className="card" style={{ marginTop: 24 }}><p className="muted">{t('edit.loadingCosmetics')}</p></section>;
   if (error) return <section className="card" style={{ marginTop: 24 }}><div className="msg msg-error">{error}</div></section>;
 
-  const tiles = mergeTiles(shop, inventory, locale);
+  const tiles = mergeTiles(shop, members, inventory, locale);
+  const premium = me.premium ?? false;
+  // a member has the royal set to wear as if it were theirs, for as long as they are a member
+  const has = (tile: Tile): boolean => tile.owned || (tile.royal && premium);
   // a frame goes by its tier's name in the reader's language ("Gir season frame"), not its catalogue label
   const named = tiles.map((tile) => {
     const tier = tile.category === 'frame' ? frameTier(tile.sku) : null;
@@ -224,15 +252,17 @@ export function CosmeticCustomizer({
   });
   const kinds: Kind[] = ['background', 'icon', 'frame', ...(named.some((tile) => tile.category === 'tag') ? (['tag'] as const) : [])];
   const active: Kind = kinds.includes(tab) ? tab : 'background';
-  const keep = (tile: Tile): boolean => ownership === 'all' || (ownership === 'owned') === tile.owned;
+  const keep = (tile: Tile): boolean => ownership === 'all' || (ownership === 'owned') === has(tile);
   // every kind, searched and narrowed and sorted: what the tabs count
   const matching = applyItemFilter(named, { ...filter, category: 'all' }, keep, locale);
   const counts = countByCategory(matching);
   const isWorn = (tile: Tile): boolean => worn[tile.category] === tile.sku;
   const inTab = matching.filter((tile) => tile.category === active);
-  // what you own (or wear: a Premium item can be worn unbought) comes first, in the chosen order within each
-  const yours = (tile: Tile): boolean => tile.owned || isWorn(tile);
-  const shown = [...inTab.filter(yours), ...inTab.filter((tile) => !yours(tile))];
+  // the royal set leads every tab, a choice a member makes and never put on for them; then what you own (or wear: a
+  // Premium item can be worn unbought), in the chosen order within each
+  const yours = (tile: Tile): boolean => has(tile) || isWorn(tile);
+  const rest = inTab.filter((tile) => !tile.royal);
+  const shown = [...inTab.filter((tile) => tile.royal), ...rest.filter(yours), ...rest.filter((tile) => !yours(tile))];
   const anyInTab = named.some((tile) => tile.category === active);
   // the tab is where you are, not a narrowing: clearing keeps you on it
   const filtered = isFiltered({ ...filter, category: 'all' }) || ownership !== 'all';
@@ -285,7 +315,7 @@ export function CosmeticCustomizer({
                 key={tile.sku}
                 tile={tile}
                 avatarUrl={me.avatarUrl ?? null}
-                premium={me.premium ?? false}
+                premium={premium}
                 equipped={isWorn(tile)}
                 balance={balances[tile.currency]}
                 busy={busy}
@@ -345,9 +375,10 @@ function CosmeticTile({
   const locale = useLocale();
   // the Kurdish tag is a main tag, shown and hidden under Tags; every other kind is worn from here
   const managed = tile.category === 'tag' && !isWordTag(tile);
-  const equippable = !managed && (tile.owned || (tile.premiumOnly && premium));
-  // A free item goes through the buy path, which the server grants without charging, so no balance is needed.
-  const buyable = !tile.owned && tile.price != null && tile.price >= 0;
+  const equippable = !managed && (tile.royal ? premium : tile.owned || (tile.premiumOnly && premium));
+  // A free item goes through the buy path, which the server grants without charging, so no balance is needed. The
+  // royal set is never bought.
+  const buyable = !tile.royal && !tile.owned && tile.price != null && tile.price >= 0;
   const free = tile.price === 0;
   const canAfford = free || (balance != null && tile.price != null && balance >= tile.price);
   const disabled = busy !== null;
@@ -355,7 +386,7 @@ function CosmeticTile({
   const face = useAvatarSrc(avatarUrl);
 
   return (
-    <figure className={`cosmetic-tile${equipped ? ' is-equipped' : ''}`}>
+    <figure className={`cosmetic-tile${equipped ? ' is-equipped' : ''}${tile.royal ? ' is-royal' : ''}`}>
       <div className={`cosmetic-thumb cosmetic-thumb-${tile.category}`}>
         {tier ? (
           // the frame round your own face, as everyone else will see it
@@ -372,7 +403,7 @@ function CosmeticTile({
             </PictureFrame>
           </span>
         ) : tile.category === 'tag' && !managed ? (
-          <TagPill tag={{ label: tile.name, meaning: tile.description }} />
+          <TagPill tag={{ sku: tile.sku, label: tile.name, meaning: tile.description }} />
         ) : tile.assetUrl ? (
           <ItemPicture src={tile.assetUrl} />
         ) : (
@@ -383,10 +414,16 @@ function CosmeticTile({
         {(equipped || tile.owned) && (
           <span className={`cosmetic-state${equipped ? ' is-equipped' : ''}`}>{equipped ? t('edit.equipped') : t('shop.owned')}</span>
         )}
-        {tile.premiumOnly && (
-          <span className="cosmetic-badge" title={t('profile.premium')}>
-            <StarIcon size={12} weight="fill" />
+        {tile.royal ? (
+          <span className="cosmetic-badge is-royal" title={t('profile.premium')}>
+            <MembersIcon size={12} />
           </span>
+        ) : (
+          tile.premiumOnly && (
+            <span className="cosmetic-badge" title={t('profile.premium')}>
+              <StarIcon size={12} weight="fill" />
+            </span>
+          )
         )}
       </div>
       <figcaption className="cosmetic-caption">
@@ -430,6 +467,12 @@ function CosmeticTile({
           {/* what the price is worth, beside the button rather than in its name */}
           {!free && <ZerValue zer={tile.price!} />}
         </>
+      ) : tile.royal && PLUS_PAGE_OPEN ? (
+        // the royal set is Hevalo+'s alone: the way to wear it is to join, by a plain button so the gold one stays the only one
+        <Link to="/app/plus" className="btn btn-secondary btn-sm cosmetic-action">
+          <MembersIcon size={14} />
+          {t('profile.premium')}
+        </Link>
       ) : (
         <span className="cosmetic-locked">{t('profile.premium')}</span>
       )}

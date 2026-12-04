@@ -4047,7 +4047,7 @@ export const ku: Catalogue = {
   'plus.perk.box': 'Her meh qutiyek bi {zer} Zêr û {gifts} diyariyan',
   'plus.perk.earn': 'Ji wane, erk û rêzeyan Zêr bi dest bixe',
   'plus.perk.streak': 'Du cemidandinên rêzeyê û her meh vegerandineke bêpere',
-  'plus.perk.looks': 'Îkon û paşxaneyên ku tenê endam li xwe dikin',
+  'plus.perk.looks': 'Tacek, xelekeke şahane û etîketeke zêrîn a Hevalo+, tenê endam li xwe dikin',
   'plus.perk.family': 'Plana malbatê ji bo heta {count} kesan',
   'plus.choosePlan': 'Planekê hilbijêre',
   'plus.plan.monthly': '1 meh',

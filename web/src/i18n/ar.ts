@@ -4011,7 +4011,7 @@ export const ar: Catalogue = {
   'plus.perk.box': 'صندوق كل شهر فيه {zer} Zêr و{gifts} هدايا',
   'plus.perk.earn': 'اكسب Zêr من الدروس والمهام والسلاسل',
   'plus.perk.streak': 'تجميدان للسلسلة واستعادة مجانية كل شهر',
-  'plus.perk.looks': 'أيقونات وخلفيات للأعضاء وحدهم',
+  'plus.perk.looks': 'تاج وإطار ملكي ووسم Hevalo+ ذهبي، للأعضاء وحدهم',
   'plus.perk.family': 'خطة عائلية واحدة لما يصل إلى {count} أشخاص',
   'plus.choosePlan': 'اختر خطة',
   'plus.plan.monthly': 'شهر واحد',

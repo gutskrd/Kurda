@@ -4024,7 +4024,7 @@ export const nl: Catalogue = {
   'plus.perk.box': 'Elke maand een doos met {zer} Zêr en {gifts} cadeaus',
   'plus.perk.earn': 'Verdien Zêr met lessen, opdrachten en reeksen',
   'plus.perk.streak': 'Twee reeksbevriezingen en elke maand één gratis herstel',
-  'plus.perk.looks': 'Iconen en achtergronden alleen voor leden',
+  'plus.perk.looks': 'Een kroon, een koninklijke lijst en een gouden Hevalo+-tag, alleen voor leden',
   'plus.perk.family': 'Eén gezinsabonnement voor maximaal {count} personen',
   'plus.choosePlan': 'Kies een abonnement',
   'plus.plan.monthly': '1 maand',

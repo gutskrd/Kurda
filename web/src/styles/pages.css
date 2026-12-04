@@ -1031,6 +1031,14 @@ button.feature {
   background: var(--gold-soft);
   color: var(--gold-ink);
 }
+/* The royal set: Hevalo+'s own gold on its badge and a gold hairline round the tile. */
+.cosmetic-badge.is-royal {
+  background: var(--plus-fill);
+  color: var(--plus-ink);
+}
+.cosmetic-tile.is-royal:not(.is-equipped) {
+  border-color: color-mix(in srgb, var(--plus-edge) 55%, var(--border));
+}
 /* Owned, or Equipped: said on the picture, where the eye already is */
 .cosmetic-state {
   position: absolute;

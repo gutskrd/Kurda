@@ -255,6 +255,16 @@ const DESCRIPTIONS: Record<string, Record<Exclude<AppLocale, 'en'>, string>> = {
     ku: 'Rojgirtin', ckb: 'خۆرگیران', de: 'Sonnenfinsternis', es: 'Eclipse',
     fr: 'Éclipse', nl: 'Zonsverduistering', tr: 'Güneş tutulması', ar: 'كسوف',
   },
+  'Crown': { ku: 'Tac', ckb: 'تاج', de: 'Krone', es: 'Corona', fr: 'Couronne', nl: 'Kroon', tr: 'Taç', ar: 'تاج' },
+  'Crown ring': {
+    ku: 'Xeleka tacê', ckb: 'ئەڵقەی تاج', de: 'Kronenring', es: 'Aro de la corona',
+    fr: 'Anneau couronné', nl: 'Kroonring', tr: 'Taçlı halka', ar: 'حلقة التاج',
+  },
+  'Royal velvet': {
+    ku: 'Qedîfeya şahane', ckb: 'مەخمەری شاهانە', de: 'Königlicher Samt', es: 'Terciopelo real',
+    fr: 'Velours royal', nl: 'Koninklijk fluweel', tr: 'Kraliyet kadifesi', ar: 'مخمل ملكي',
+  },
+  'Member': { ku: 'Endam', ckb: 'ئەندام', de: 'Mitglied', es: 'Miembro', fr: 'Membre', nl: 'Lid', tr: 'Üye', ar: 'عضو' },
   'Friend': { ku: 'Heval', ckb: 'هاوڕێ', de: 'Freund/Freundin', es: 'Amigo/amiga', fr: 'Ami/amie', nl: 'Vriend', tr: 'Arkadaş', ar: 'صديق' },
   'Learner': { ku: 'Xwendekar', ckb: 'فێرخواز', de: 'Lernende', es: 'Aprendiz', fr: 'Élève', nl: 'Leerling', tr: 'Öğrenci', ar: 'متعلّم' },
   'Traveller': { ku: 'Rêwî', ckb: 'ڕێبوار', de: 'Reisende', es: 'Trotamundos', fr: 'Voyageur/voyageuse', nl: 'Reiziger', tr: 'Yolcu', ar: 'مسافر' },

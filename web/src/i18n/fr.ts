@@ -4025,7 +4025,7 @@ export const fr: Catalogue = {
   'plus.perk.box': 'Chaque mois, une boîte avec {zer} Zêr et {gifts} cadeaux',
   'plus.perk.earn': 'Gagne des Zêr avec les leçons, les quêtes et les séries',
   'plus.perk.streak': 'Deux gels de série et une récupération gratuite chaque mois',
-  'plus.perk.looks': 'Des icônes et des arrière-plans réservés aux membres',
+  'plus.perk.looks': 'Une couronne, un cadre royal et un badge Hevalo+ doré, réservés aux membres',
   'plus.perk.family': 'Une formule famille pour {count} personnes maximum',
   'plus.choosePlan': 'Choisis une formule',
   'plus.plan.monthly': '1 mois',

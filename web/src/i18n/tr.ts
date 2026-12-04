@@ -4021,7 +4021,7 @@ export const tr: Catalogue = {
   'plus.perk.box': 'Her ay {zer} Zêr ve {gifts} hediyeli bir kutu',
   'plus.perk.earn': 'Derslerden, görevlerden ve serilerden Zêr kazan',
   'plus.perk.streak': 'Her ay iki seri kalkanı ve serini bir kez ücretsiz geri getirme hakkı',
-  'plus.perk.looks': 'Yalnızca üyelerin kullandığı simgeler ve arka planlar',
+  'plus.perk.looks': 'Yalnızca üyelerin taktığı bir taç, kraliyet çerçevesi ve altın Hevalo+ etiketi',
   'plus.perk.family': '{count} kişiye kadar tek bir aile planı',
   'plus.choosePlan': 'Bir plan seç',
   'plus.plan.monthly': '1 ay',

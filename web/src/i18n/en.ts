@@ -4124,7 +4124,7 @@ export const en = {
   'plus.perk.box': '{zer} Zêr and {gifts} gifts in a box every month',
   'plus.perk.earn': 'Earn Zêr from lessons, quests and streaks',
   'plus.perk.streak': 'Two streak freezes and a free restore each month',
-  'plus.perk.looks': 'Icons and backgrounds only members wear',
+  'plus.perk.looks': 'A crown, a royal frame and a gold Hevalo+ tag, worn only by members',
   'plus.perk.family': 'One family plan for up to {count} people',
   'plus.choosePlan': 'Choose a plan',
   'plus.plan.monthly': '1 month',
