@@ -380,3 +380,15 @@
   gap: 6px;
   margin-bottom: 8px;
 }
+
+/*
+ * Undo and redo and the framer's zoom are small squares with room round them, so on a touch screen they grow. Kept
+ * here, after their own sizes, since this sheet arrives with the editor, after the app's.
+ */
+@media (pointer: coarse) {
+  .editor-history-btn,
+  .framer-zoom-btn {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -70,7 +70,7 @@ describe('Cache', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
-  it('collapses concurrent misses into one computation (single-flight, KUR-116)', async () => {
+  it('collapses concurrent misses into one computation (single-flight)', async () => {
     const cache = new Cache(fakeClient());
     let calls = 0;
     const fn = vi.fn(async () => {

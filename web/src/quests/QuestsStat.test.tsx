@@ -93,7 +93,7 @@ describe('the quests’ column on Home', () => {
     expect(within(sheet).getByText('Quests done this month: 3')).toBeInTheDocument();
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Open chest' }));
-    const chest = screen.getByRole('dialog', { name: 'Common chest' });
+    const chest = await screen.findByRole('dialog', { name: 'Common chest' });
     await userEvent.click(within(chest).getByRole('button', { name: 'Open chest' }));
     expect(await within(chest).findByText('+10 Zêr')).toBeInTheDocument();
     await userEvent.click(within(chest).getByRole('button', { name: 'Done' }));

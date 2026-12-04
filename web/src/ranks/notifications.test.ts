@@ -20,7 +20,7 @@ describe('progressNotification', () => {
 
   it('says the league news calmly, naming the league, and opens the league', () => {
     expect(progressNotification(note({ kind: 'league_safe', weekKey: '2026-10-12', tier: 'cem' }), t)).toEqual({
-      title: 'Safe this week ✓',
+      title: 'Safe this week',
       body: 'You met your weekly goal in Çem League.',
       to: '/app/rankings',
     });

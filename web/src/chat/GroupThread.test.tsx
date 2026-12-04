@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { GroupStanding } from '@kurda/shared';
@@ -8,12 +8,13 @@ import { I18nProvider } from '../i18n/I18nProvider';
 import { ProfileModalProvider } from '../profile/ProfileModal';
 import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import type { RealtimeClient } from '../realtime/RealtimeClient';
-import type { RealtimeEventEnvelope } from '../realtime/events';
+import type { RealtimeEventEnvelope, RealtimeState } from '../realtime/events';
 import { jsonResponse } from '../test/utils';
 import { GroupThread } from './GroupThread';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
   localStorage.clear();
 });
 
@@ -38,20 +39,33 @@ function stubApi(routes: Route[]): Call[] {
   return calls;
 }
 
-/** A realtime client whose room events a test sends. */
-function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void } {
+/** A realtime client whose room events and connection state a test sends. */
+function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void; become: (s: RealtimeState) => void; typed: unknown[] } {
   const listeners = new Set<(env: RealtimeEventEnvelope) => void>();
+  const states = new Set<(s: RealtimeState) => void>();
+  const typed: unknown[] = [];
   const fake = {
+    state: 'idle' as RealtimeState,
     on(type: string, handler: (arg: unknown) => void) {
-      if (type === 'event') listeners.add(handler as (env: RealtimeEventEnvelope) => void);
-      return () => listeners.delete(handler as (env: RealtimeEventEnvelope) => void);
+      const set = (type === 'event' ? listeners : type === 'state' ? states : null) as Set<(arg: unknown) => void> | null;
+      set?.add(handler);
+      return () => set?.delete(handler);
     },
     connect() {},
     destroy() {},
     join() {},
     leave() {},
+    sendTyping(target: unknown) {
+      if (fake.state !== 'open') return false;
+      typed.push(target);
+      return true;
+    },
   };
-  return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)) };
+  const become = (s: RealtimeState): void => {
+    fake.state = s;
+    act(() => states.forEach((h) => h(s)));
+  };
+  return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)), become, typed };
 }
 
 function mount(props: Partial<React.ComponentProps<typeof GroupThread>> = {}): ReturnType<typeof fakeRealtime> {
@@ -411,7 +425,7 @@ describe('a group from outside', () => {
     expect(sheet.getByText('6/200')).toBeInTheDocument();
     await userEvent.click(sheet.getByRole('button', { name: 'Send request' }));
 
-    expect(await screen.findByText(/^Request sent on .+ — the admins will decide\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Request sent on .+\. The admins will decide\.$/)).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/groups/g1/requests'))?.body).toEqual({ note: 'Bibore' });
     expect(screen.getByRole('button', { name: 'Withdraw request' })).toBeInTheDocument();
   });
@@ -460,7 +474,7 @@ describe('a group from outside', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Ask to come back' });
     await userEvent.type(within(sheet).getByLabelText(/A note to the admins/), 'Bibore');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Send request' }));
-    expect(screen.getByText(/^Request sent on .+ — the admins will decide\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Request sent on .+\. The admins will decide\.$/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Ask to come back' })).not.toBeInTheDocument();
 
     answer(jsonResponse(422, { code: 'GROUP_TEXT_REJECTED', message: 'no' }));
@@ -539,6 +553,26 @@ describe('being taken out while the chat is open', () => {
   });
 });
 
+describe('saying you are typing', () => {
+  it('says so over the live connection while it is open, and over HTTP while it is not', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const calls = stubApi([history([message('m1', 'u-rojda', 'rojda', 'Silav')]), group()]);
+    const rt = mount();
+    await screen.findByText('Silav');
+    const overHttp = (): number => calls.filter((c) => c.method === 'POST' && /\/groups\/g1\/chat\/typing$/.test(c.url)).length;
+    await userEvent.type(screen.getByRole('textbox'), 'H');
+    await waitFor(() => expect(overHttp()).toBe(1));
+    expect(rt.typed).toEqual([]);
+
+    rt.become('open');
+    // pings are a few seconds apart, however fast the typing
+    vi.setSystemTime(Date.now() + 3_100);
+    await userEvent.type(screen.getByRole('textbox'), 'e');
+    expect(rt.typed).toEqual([{ group: 'g1' }]);
+    expect(overHttp()).toBe(1);
+  });
+});
+
 describe('a notification about requests to come back', () => {
   it('opens the group on its own page', async () => {
     const waiting = { userId: 'u-berfin', username: 'berfin', avatarUrl: null, note: null, sentAt: '2026-10-28T10:00:00.000Z', declines: 0 };
@@ -546,5 +580,36 @@ describe('a notification about requests to come back', () => {
     mount({ openInfo: true });
     expect(await screen.findByRole('dialog', { name: 'Group info' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /Requests to come back/ })).toBeInTheDocument();
+  });
+});
+
+describe('keeping up with the group', () => {
+  it('reads nothing on a timer while the connection is open, and reads the chat, the group and the receipt again when it comes back', async () => {
+    // only the intervals are fake; findBy waits on one of its own, so the waits below use real timeouts
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const calls = stubApi([history([message('m1', 'u-owen', 'owen', 'Silav hemû')]), group()]);
+    const rt = mount();
+    const asked = (method: string, path: RegExp): number => calls.filter((c) => c.method === method && path.test(c.url)).length;
+    const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; i < 100 && !screen.queryByText('Silav hemû'); i++) await settle();
+    expect(screen.getByText('Silav hemû')).toBeInTheDocument();
+    rt.become('connecting');
+    rt.become('open');
+    await settle();
+    const chats = asked('GET', /\/groups\/g1\/chat$/);
+    const details = asked('GET', /\/groups\/g1$/);
+    const receipts = asked('POST', /\/groups\/g1\/chat\/read$/);
+
+    vi.advanceTimersByTime(10 * 60_000);
+    await settle();
+    expect(asked('GET', /\/groups\/g1\/chat$/)).toBe(chats);
+
+    rt.become('reconnecting');
+    rt.become('open');
+    await settle();
+    expect(asked('GET', /\/groups\/g1\/chat$/)).toBe(chats + 1);
+    expect(asked('GET', /\/groups\/g1$/)).toBe(details + 1);
+    expect(asked('POST', /\/groups\/g1\/chat\/read$/)).toBe(receipts + 1);
+    expect(screen.getByText('Silav hemû')).toBeInTheDocument();
   });
 });

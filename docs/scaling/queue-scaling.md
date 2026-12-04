@@ -1,4 +1,4 @@
-# Queue scaling + backpressure (KUR-119)
+# Queue scaling + backpressure
 
 Jobs run on one BullMQ queue with **priority** and a **load-shedding** policy, so
 a spike degrades gracefully instead of delaying critical work.

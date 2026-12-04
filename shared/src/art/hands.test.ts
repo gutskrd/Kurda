@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HAND_PHONE_SCREEN, HAND_PHONE_VIEW, handPhoneSvg } from './hand-phone.js';
 import { HAND_STAMP_CARD, HAND_STAMP_FLIP, HAND_STAMP_VIEW, handStampBonesAt, handStampCardAt, handStampFlip, handStampPointsAt, handStampShapesAt, handStampSvg } from './hand-stamp.js';
 import type { Pt } from './svg.js';
@@ -468,5 +468,18 @@ describe('the turn of the stamp in the hand', () => {
 
   it('refuses a step that is not a positive time', () => {
     expect(() => handStampFlip(0)).toThrow(RangeError);
+  });
+});
+
+describe('loading the hand holding a stamp', () => {
+  it('builds the turn’s poses only once the hand is first drawn, as most of what loads it never draws it', async () => {
+    vi.resetModules();
+    let started = performance.now();
+    const fresh = await import('./hand-stamp.js');
+    const loading = performance.now() - started;
+    started = performance.now();
+    fresh.handStampShapesAt(0);
+    const drawing = performance.now() - started;
+    expect(loading).toBeLessThan(drawing / 4);
   });
 });

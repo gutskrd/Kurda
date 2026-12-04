@@ -256,7 +256,7 @@ export class CopyrightService {
       [ipHash],
     );
     if ((recent.rows[0]?.n ?? 0) >= COPYRIGHT_NOTICES_PER_HOUR) {
-      throw new AppError('RATE_LIMITED', 429, 'too many notices from this address — try again in an hour', { retryAfterSec: 3600 });
+      throw new AppError('RATE_LIMITED', 429, 'too many notices from this address. Try again in an hour', { retryAfterSec: 3600 });
     }
 
     const now = new Date();

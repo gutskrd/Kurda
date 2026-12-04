@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pollWhileVisible } from './pollWhileVisible';
+import { onReturn, pollWhileVisible } from './pollWhileVisible';
 
 /** Whether the tab is hidden, as the page sees it. */
 function hidden(on: boolean): void {
@@ -11,8 +11,14 @@ function show(): void {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
+function hide(): void {
+  hidden(true);
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   hidden(false);
 });
 
@@ -64,6 +70,52 @@ describe('pollWhileVisible', () => {
     stop();
     show();
     vi.advanceTimersByTime(10_000);
+    expect(tick).not.toHaveBeenCalled();
+  });
+});
+
+describe('onReturn', () => {
+  /** Moves the clock the page reads by `ms`. */
+  function later(ms: number): void {
+    const now = Date.now() + ms;
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+  }
+
+  it('asks once on coming back after a while away, and not after a glance', () => {
+    const tick = vi.fn();
+    const stop = onReturn(tick, 10_000);
+    hide();
+    later(3_000);
+    show();
+    expect(tick).not.toHaveBeenCalled();
+
+    hide();
+    later(10_000);
+    show();
+    expect(tick).toHaveBeenCalledTimes(1);
+    // Being in view again is not another return.
+    show();
+    expect(tick).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('counts the time away from when it began listening in a hidden tab', () => {
+    hidden(true);
+    const tick = vi.fn();
+    const stop = onReturn(tick, 10_000);
+    later(20_000);
+    show();
+    expect(tick).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('stops listening once stopped', () => {
+    const tick = vi.fn();
+    const stop = onReturn(tick, 1_000);
+    hide();
+    later(5_000);
+    stop();
+    show();
     expect(tick).not.toHaveBeenCalled();
   });
 });

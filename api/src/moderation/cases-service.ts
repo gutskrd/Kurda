@@ -50,7 +50,9 @@ import {
 } from './content-removal.js';
 import { readStoredPicture, runHoldMoves, runPicturePublishing } from './picture-release.js';
 import { mediaWhereabouts, requestQuarantine, runQuarantine } from './quarantine.js';
+import { resolveTarget } from './evidence.js';
 import { caringMessage, reportOutcomeNotice, sanctionNotice, type Notice } from './notices.js';
+import { OPEN_CASE_PREDICATE } from './reports-service.js';
 import { isZeroTolerance, permanentBanMode, slaDueAt } from './rules.js';
 import { deliverNotice, deliverNotices, isBanKind, logAdminAction, toSanctionView, type SanctionRow, type SanctionsService } from './sanctions-service.js';
 import type { TakedownCounts } from './takedown.js';
@@ -177,8 +179,10 @@ export const DEFAULT_STATEMENTS = {
 const REPORT_SOURCES: ReadonlySet<CaseSource> = new Set(['report', 'chat_report', 'library_report', 'image_report', 'user_report', 'copyright']);
 
 function originFor(source: CaseSource, evidence?: Record<string, unknown> | null): SanctionOrigin {
+  // a case staff opened by taking a post down came from them, not from a report or an automatic check
+  if (evidence?.staffRemoval === true) return 'moderator';
   // a picture hidden after reports was taken down because people reported it
-  if (source === 'image_flag' && evidence?.origin === 'reported' && evidence.staffRemoval !== true) return 'report';
+  if (source === 'image_flag' && evidence?.origin === 'reported') return 'report';
   return REPORT_SOURCES.has(source) ? 'report' : 'automatic';
 }
 
@@ -507,6 +511,54 @@ export class CasesService {
     });
     if (!result.preview) await this.afterPictureDecision(quarantined, withdrawn);
     return result;
+  }
+
+  /**
+   * `DELETE /library/posts/:id` by staff, for someone else's post: a decision, as a picture takedown is
+   * (pictures-service.ts `staffRemovePost`), so its author gets a removal notice they can appeal and the case history
+   * shows who took it down. It decides the post's open report case if there is one, telling its reporters; otherwise
+   * it opens one holding what the post said. False when there is no such post to take down.
+   */
+  async staffRemoveLibraryPost(postId: string, adminId: string): Promise<boolean> {
+    const ref = `library_post:${postId}`;
+    const caseId = await inTransaction(this.pool, async (client) => {
+      const post = await client.query(`SELECT 1 FROM library_posts WHERE id = $1 AND status <> 'removed'`, [postId]);
+      if (!post.rowCount) return null;
+      // A report filed at the same moment and this meet at the unique index on open cases: whichever comes second finds the other's.
+      const find = () =>
+        client.query<{ id: string }>(
+          `SELECT id FROM moderation_cases WHERE source IN ('report', 'library_report') AND source_ref = $1 AND ${OPEN_CASE_PREDICATE}
+            ORDER BY source = 'report' DESC, created_at LIMIT 1 FOR UPDATE`,
+          [ref],
+        );
+      const open = (await find()).rows[0];
+      if (open) return open.id;
+      const snapshot = await resolveTarget(client, 'library_post', postId, { reporterId: null, now: new Date() });
+      if ('refused' in snapshot) return null;
+      const created = await client.query<{ id: string }>(
+        `INSERT INTO moderation_cases (source, source_ref, subject_user_id, severity, summary, evidence, source_created_at,
+                                       target_type, target_id, first_reported_at, last_reported_at)
+         VALUES ('report', $1, $2, 0, 'Taken down by staff from the post', $3::jsonb, now(), 'library_post', $4, now(), now())
+         ON CONFLICT (source, source_ref) WHERE ${OPEN_CASE_PREDICATE} DO NOTHING
+         RETURNING id`,
+        [ref, snapshot.subjectUserId, JSON.stringify({ ...snapshot.evidence, staffRemoval: true }), postId],
+      );
+      // its pictures and voice note stay with the case for the appeal, as a report's do
+      if (snapshot.evidence.mediaKeys.length > 0) {
+        await client.query(`UPDATE media_uploads SET preserve_evidence = true WHERE key = ANY($1::text[])`, [snapshot.evidence.mediaKeys]);
+      }
+      return created.rows[0]?.id ?? (await find()).rows[0]?.id ?? null;
+    });
+    if (!caseId) return false;
+    await this.decide(caseId, adminId, {
+      outcome: 'actioned',
+      policy: 'other',
+      actions: [{ target: 'subject', kind: 'content_removal', statement: DEFAULT_STATEMENTS.content_removal }],
+      removeContent: true,
+      notifyReporters: true,
+      note: 'taken down by staff from the post',
+    });
+    return true;
   }
 
   /**
@@ -1292,7 +1344,8 @@ export class CasesService {
       row.subject_user_id ? this.subjectView(row.subject_user_id, row.id) : Promise.resolve(null),
       this.notesFor(row.id),
       this.auditFor(row.id),
-      this.pool.query<SanctionRow>(`SELECT * FROM sanctions WHERE case_id = $1 ORDER BY created_at`, [row.id]),
+      // One decision's sanctions share a timestamp; the id only makes their order the same on every read.
+      this.pool.query<SanctionRow>(`SELECT * FROM sanctions WHERE case_id = $1 ORDER BY created_at, id`, [row.id]),
       this.pool.query<EscalationRow>(`SELECT * FROM moderation_escalations WHERE case_id = $1 ORDER BY created_at`, [row.id]),
       copyrightCaseInfo(this.pool, row),
     ]);

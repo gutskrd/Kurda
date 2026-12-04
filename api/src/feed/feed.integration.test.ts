@@ -188,6 +188,34 @@ describe.skipIf(!DATABASE_URL)('community feed (integration)', () => {
     expect(item.excerpt!.endsWith('…')).toBe(true);
   });
 
+  it('gives each card the excerpt its whole body would, though only the start of a long one is read', async () => {
+    const post = async (title: string, body: string): Promise<string> => {
+      const id = (
+        await pool.query<{ id: string }>(
+          `INSERT INTO library_posts (author_id, author_role, type, title, body, language, status, published_at)
+           VALUES ($1, 'user', 'poem', $2, $3, 'kmr', 'published', now()) RETURNING id`,
+          [ids.author!, `${title} ${suffix}`, body],
+        )
+      ).rows[0]!.id;
+      made[title] = id;
+      return id;
+    };
+    const card = (body: string): string => {
+      const clean = body.replace(/\s+/g, ' ').trim();
+      return clean.length > 240 ? `${clean.slice(0, 240).trimEnd()}…` : clean;
+    };
+    // a poem's lines, each set apart by blank lines and indents that collapse to one space on a card
+    const long = 'Çiya bilind in,\n\n      ba sar e 🌬️\n\n'.repeat(80);
+    const short = '  Şev\n\n\n\n\n\n\n\n        dirêj e.\n'.repeat(12);
+    const longId = await post('Lines', long);
+    const shortId = await post('Spaced', short);
+
+    const items = mine((await get('/feed?limit=50')).json());
+    expect(items.find((i) => i.id === longId)!.excerpt).toBe(card(long));
+    expect(items.find((i) => i.id === shortId)!.excerpt).toBe(card(short));
+    expect(card(short).endsWith('…')).toBe(false);
+  });
+
   it('carries your own like state, and a guest gets none', async () => {
     await app.inject({
       method: 'POST',

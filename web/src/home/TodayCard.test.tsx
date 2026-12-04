@@ -151,7 +151,7 @@ describe('the Today card on Home', () => {
       expect(step).toHaveTextContent('A chest is ready to open');
       expect(within(step).getAllByRole('button')).toHaveLength(1);
       await userEvent.click(within(step).getByRole('button', { name: 'Open chest' }));
-      expect(screen.getByRole('dialog', { name: 'Common chest' })).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: 'Common chest' })).toBeInTheDocument();
     });
 
     it('offers today’s Zêr next, in the daily view', async () => {

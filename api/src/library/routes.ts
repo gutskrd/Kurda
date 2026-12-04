@@ -19,12 +19,15 @@ import {
   type LibraryPost,
   type MutateResult,
   type PostRejection,
+  type PostStatus,
 } from './service.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
+import type { CasesService } from '../moderation/cases-service.js';
+import { AppError } from '../plugins/errors.js';
 import type { TrustService } from '../trust/service.js';
 import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
-import { staffCleared } from '../admin/admin-gate.js';
+import { staffActsOn } from '../admin/admin-gate.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new post records as its author's role. */
@@ -79,14 +82,24 @@ export function registerLibraryRoutes(
   library = new LibraryService(app.db),
   aiMod?: AiModerationService,
   trust?: TrustService,
+  cases?: CasesService,
 ): void {
   const gate = new PostGate(trust, aiMod, app.log);
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
   /**
-   * Whether this request may edit, publish or take down someone else's post: a staff role from a session the console
-   * would admit (admin/admin-gate.ts `staffCleared`). A staff password alone counts as a member.
+   * Whether this request edits, publishes or takes down someone else's post as staff: a staff role from a session the
+   * console would admit (admin/admin-gate.ts `staffActsOn`, which also puts it in the audit log). A staff password alone
+   * counts as a member.
    */
-  const actsAsStaff = async (req: FastifyRequest): Promise<boolean> => isAdmin(req) && (await staffCleared(app, req));
+  const actsAsStaff = async (req: FastifyRequest, post: Pick<LibraryPost, 'id' | 'authorId'>): Promise<boolean> =>
+    isAdmin(req) && (await staffActsOn(app, req, { targetType: 'library_post', targetId: post.id, ownerId: post.authorId }));
+
+  /** The post this request acts on as staff, or null. Only staff are looked up, so a member's request costs nothing more. */
+  const staffTarget = async (req: FastifyRequest, id: string): Promise<LibraryPost | null> => {
+    if (!isAdmin(req)) return null;
+    const post = await library.current(id);
+    return post && (await actsAsStaff(req, post)) ? post : null;
+  };
 
   /**
    * Resolve the audio rendition's and the pictures' media keys to public CDN URLs. Anyone but the author is given only
@@ -120,14 +133,14 @@ export function registerLibraryRoutes(
   };
   const audioRefused = { code: 'INVALID_AUDIO', message: 'attach audio uploaded via /media/voice first' };
 
-  /** Whether this person may edit or publish this post, before any gate counts it. */
+  /** Whether this person may edit or publish this post, before any gate counts it. Someone else's comes back only to staff. */
   const editable = async (req: FastifyRequest, reply: FastifyReply): Promise<LibraryPost | null> => {
     const post = await library.current((req.params as { id: string }).id);
     if (!post) {
       reply.code(404).send({ code: 'NOT_FOUND', message: 'no such post' });
       return null;
     }
-    if (post.authorId !== req.user!.id && !(await actsAsStaff(req))) {
+    if (post.authorId !== req.user!.id && !(await actsAsStaff(req, post))) {
       reply.code(403).send({ code: 'FORBIDDEN', message: 'not your post' });
       return null;
     }
@@ -239,7 +252,7 @@ export function registerLibraryRoutes(
         const refused = await gate.check(req.user!.id, words);
         if (refused) return sendRefusal(reply, refused);
       }
-      const res = await library.update(current.id, req.user!.id, await actsAsStaff(req), patch);
+      const res = await library.update(current.id, req.user!.id, !own, patch);
       if (res.ok && gated) await gate.passed(req.user!.id, words ? screened(res.post) : null);
       return respond(reply, res, req.user!.id);
     },
@@ -249,8 +262,10 @@ export function registerLibraryRoutes(
   app.post(
     '/library/posts/:id/unpublish',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req, reply) =>
-      respond(reply, await library.setStatus((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req), 'draft'), req.user!.id),
+    async (req, reply) => {
+      const { id } = req.params as { id: string };
+      return respond(reply, await library.setStatus(id, req.user!.id, (await staffTarget(req, id)) !== null, 'draft'), req.user!.id);
+    },
   );
 
   /** Publish a draft (author or admin). */
@@ -272,7 +287,7 @@ export function registerLibraryRoutes(
         const refused = await gate.check(req.user!.id, postWords(current));
         if (refused) return sendRefusal(reply, refused);
       }
-      const res = await library.setStatus(current.id, req.user!.id, await actsAsStaff(req), 'published');
+      const res = await library.setStatus(current.id, req.user!.id, !own, 'published');
       if (res.ok && goingUp) {
         if (own) await gate.passed(req.user!.id, screened(res.post));
         else await gate.screen(current.authorId, screened(res.post));
@@ -281,12 +296,24 @@ export function registerLibraryRoutes(
     },
   );
 
-  /** Soft removal by author or admin; kept for moderation. */
+  /**
+   * Soft removal by author or admin; kept for moderation. Staff taking down someone else's post make a moderation
+   * decision, as with a picture (images/routes.ts): its author gets a removal notice they can appeal
+   * (moderation/cases-service.ts `staffRemoveLibraryPost`). The answer is the post either way.
+   */
   app.delete(
     '/library/posts/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req, reply) =>
-      respond(reply, await library.setStatus((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req), 'removed'), req.user!.id),
+    async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const target = await staffTarget(req, id);
+      if (!target) return respond(reply, await library.setStatus(id, req.user!.id, false, 'removed'), req.user!.id);
+      // without moderation the author would be told nothing and could not appeal, so it is not done quietly
+      if (!cases) throw new AppError('MODERATION_UNAVAILABLE', 503, 'moderation is not configured');
+      if (!(await cases.staffRemoveLibraryPost(id, req.user!.id))) return respond(reply, { ok: false, reason: 'not-found' }, req.user!.id);
+      const after = await app.db.query<{ status: PostStatus }>(`SELECT status FROM library_posts WHERE id = $1`, [id]);
+      return withAudioUrl({ ...target, status: after.rows[0]?.status ?? 'removed' }, req.user!.id);
+    },
   );
 
   /** Your server drafts, so one saved by an older app can be found, finished and published. */

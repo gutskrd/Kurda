@@ -5,6 +5,7 @@ import { Modal } from '../components/Modal';
 import { useT } from '../i18n/I18nProvider';
 import { badgeNamed } from '../ranks/names';
 import { Medal } from './parts';
+import '../styles/stories.css';
 
 /**
  * The profile's three badges, picked in the order tapped; a fourth is refused with a message rather than replacing one.

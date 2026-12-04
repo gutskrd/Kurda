@@ -204,7 +204,7 @@ describe.skipIf(!DATABASE_URL)('stories that hold a legend (integration)', () =>
   describe('correcting one language', () => {
     it('saves a language of a published story without taking it offline or its approval away, and marks it unreviewed', async () => {
       const { id, story } = await published('fix');
-      // a reader has the list cached before the fix
+      // a reader has the list cached before the correction
       expect((await call('GET', `/stories?length=saga&limit=50`, undefined, null)).statusCode).toBe(200);
 
       const german = storyParagraphs(story.body).map((p, i) => (p.startsWith('## ') ? `## Teil ${i}` : `Deutscher Absatz ${i}.`));

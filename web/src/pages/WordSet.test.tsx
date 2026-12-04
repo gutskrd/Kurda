@@ -81,7 +81,7 @@ describe('a word set', () => {
     expect(within(sheet).getByText('sûr')).toBeInTheDocument();
     expect(within(sheet).getByText('gula sor')).toBeInTheDocument();
     expect(within(sheet).getByText('a red rose')).toBeInTheDocument();
-    expect(within(sheet).getByText('Computer voice — a guide, not a native speaker.')).toBeInTheDocument();
+    expect(within(sheet).getByText('Computer voice: a guide, not a native speaker.')).toBeInTheDocument();
     expect(sheet.querySelector('.speaking-character')).toBeNull();
     expect(heard.at(-1)).toMatch(synthesised('words:colours:kmr:red'));
 
@@ -109,7 +109,7 @@ describe('a word set', () => {
     expect(within(sheet).getByText('In Kurmancî')).toBeInTheDocument();
     expect(within(sheet).getByText('gewr')).toBeInTheDocument();
     expect(within(sheet).queryByRole('button', { name: 'Listen' })).toBeNull();
-    expect(within(sheet).queryByText('Computer voice — a guide, not a native speaker.')).toBeNull();
+    expect(within(sheet).queryByText('Computer voice: a guide, not a native speaker.')).toBeNull();
   });
 
   it('shows a number in both kinds of digit for Soranî, and spells any number typed', async () => {

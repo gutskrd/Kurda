@@ -16,6 +16,7 @@ import { STORIES_LIBRARY, readerPath } from './api';
 import { Evidence, helpDir, playerName, questionHelp, type Announce } from './GameParts';
 import { rememberedEnglish, showEnglishFor } from './prefs';
 import { PlayerReport } from '../reports/PlayerReport';
+import '../styles/stories.css';
 
 /**
  * The end of a game: how it went, the XP and whether it counted (and what a same-day repeat pays), then every question

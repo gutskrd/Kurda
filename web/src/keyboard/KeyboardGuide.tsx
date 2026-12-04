@@ -4,6 +4,7 @@ import { useT } from '../i18n/I18nProvider';
 import { HevaloDeer } from '../feedback/HevaloDeer';
 import { useKeyboardPrefs } from './prefs';
 import { GUIDE_STEP_KEYS, PLATFORM_NAME, browserPlatform, guideSteps, lettersTyped, stepParts, tryLetters } from './guide';
+import '../styles/keyboard.css';
 
 /**
  * "Get the Kurmancî keyboard", guided by Hevalo. Shown before the first Kurmancî race on this device, after a race

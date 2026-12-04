@@ -99,8 +99,9 @@ export class UsersRepository extends SoftDeleteRepository {
     }
   }
 
-  async findById(id: string): Promise<UserRow | null> {
-    const result = await this.pool.query<UserRow>(
+  /** `db` lets a caller already holding a connection (a transaction) read on it instead of asking the pool for another. */
+  async findById(id: string, db: Pick<pg.Pool, 'query'> = this.pool): Promise<UserRow | null> {
+    const result = await db.query<UserRow>(
       `SELECT * FROM users WHERE id = $1 AND ${this.activeWhere()}`,
       [id],
     );

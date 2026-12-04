@@ -5,7 +5,7 @@ import type { GiftChatRef, GiftUserEvent } from '@kurda/shared';
 /**
  * Gift events passed on to whichever screen is open: `gift_received` and `gift_opened` arrive on the person's own
  * channel and one listener takes them off it (GiftArrivals, mounted once). An open chat needs them too (to swap in the
- * recipient's card, or mark the sender's bubble "Opened ✓"), so the listener hands each on here.
+ * recipient's card, or mark the sender's bubble "Opened"), so the listener hands each on here.
  */
 type Listener = (event: GiftUserEvent) => void;
 const listeners = new Set<Listener>();

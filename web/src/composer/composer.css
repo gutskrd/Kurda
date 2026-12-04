@@ -353,6 +353,9 @@
 .cmp-tile-alt {
   bottom: 6px;
   inset-inline-start: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 0 12px;
   font-size: var(--text);
   font-weight: 700;

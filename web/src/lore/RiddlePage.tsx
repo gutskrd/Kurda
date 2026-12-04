@@ -25,6 +25,7 @@ import { haptic } from '../lib/haptics';
 import { RIDDLES, answerPath, inReaderLanguage, inVariety, rememberVisitorRiddle, riddlePath, useReaderLanguage, visitorRiddle } from './api';
 import { CATEGORY_KEY, DIFFICULTY_KEY } from './labels';
 import { ChallengeButton, GuestNote, Translated } from './LoreParts';
+import '../styles/stories.css';
 import './lore.css';
 
 type Load = { state: 'loading' } | { state: 'ready'; riddle: RiddleDetail } | { state: 'gone' } | { state: 'error'; message: string };

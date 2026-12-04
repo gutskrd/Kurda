@@ -53,7 +53,7 @@ export async function gateFreeText(deps: FreeTextDeps, userId: string, raw: stri
   if (deps.trust) {
     const gate = await deps.trust.checkAction(userId, 'message');
     if (!gate.allowed) {
-      throw new AppError('TRUST_VELOCITY', 429, 'you are writing too fast — it slows down for new accounts', { retryAfterSec: gate.retryAfterSec });
+      throw new AppError('TRUST_VELOCITY', 429, 'you are writing too fast. Slow down while your account is new', { retryAfterSec: gate.retryAfterSec });
     }
     const spam = await deps.trust.assessContent(userId, clean);
     if (spam.enforced) throw new AppError('AUTO_MODERATED', 403, 'your account has been restricted for spam-like activity');

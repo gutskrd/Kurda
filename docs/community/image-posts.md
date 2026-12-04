@@ -1,4 +1,4 @@
-# Community Image & Meme Sharing (KUR-290)
+# Community Image & Meme Sharing
 
 A place to share Kurdish **memes** and images — humour teaches slang, idioms, and
 culture a textbook can't. This is the content model + upload API; the feed/UI is

@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { flagSvg } from '@kurda/shared/src/flags';
 import { plusSealSvg } from '@kurda/shared';
 import { assetUrl } from '../api/env';
 import { radii } from '../theme/tokens';
@@ -69,17 +68,43 @@ export function PremiumSeal({ size = SEAL }: { size?: number }): React.JSX.Eleme
   );
 }
 
+type Flags = typeof import('@kurda/shared/src/flags');
+
 /**
- * A country's small flag before its name, drawn by Hevalo (shared/src/flags.ts), so it shows at once, offline too, and
- * no outside service learns who looked. Left out for a code with no flag. Decorative: the name beside it says it.
+ * Every country's flag art, evaluated the first time a screen draws a flag rather than when the app starts. It is in
+ * the bundle either way, so it still shows offline; null once it has failed to load.
+ */
+let flags: Flags | null | undefined;
+let loading: Promise<Flags | null> | undefined;
+function loadFlags(): Promise<Flags | null> {
+  loading ??= import('@kurda/shared/src/flags').then(
+    (m) => (flags = m),
+    () => (flags = null),
+  );
+  return loading;
+}
+
+/**
+ * A country's small flag before its name, drawn by Hevalo (shared/src/flags.ts), so no outside service learns who
+ * looked. It holds its place while the art loads, so the name beside it never shifts, and is left out for a code with
+ * no flag. Decorative: the name beside it says it.
  */
 export function Flag({ code }: { code: string }): React.JSX.Element | null {
   const { colors } = useTheme();
-  const xml = useMemo(() => flagSvg(code), [code]);
-  if (!xml) return null;
+  const [art, setArt] = useState(flags);
+  useEffect(() => {
+    if (art !== undefined) return;
+    let live = true;
+    void loadFlags().then((m) => live && setArt(m));
+    return () => {
+      live = false;
+    };
+  }, [art]);
+  const xml = useMemo(() => (art === undefined ? undefined : (art?.flagSvg(code) ?? null)), [art, code]);
+  if (xml === null) return null;
   return (
     <View style={[styles.flag, { borderColor: colors.separator }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <SvgXml xml={xml} width={FLAG_W} height={FLAG_H} preserveAspectRatio="xMidYMid slice" />
+      {xml ? <SvgXml xml={xml} width={FLAG_W} height={FLAG_H} preserveAspectRatio="xMidYMid slice" /> : null}
     </View>
   );
 }

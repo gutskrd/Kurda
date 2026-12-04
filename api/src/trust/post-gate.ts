@@ -54,7 +54,7 @@ export class PostGate {
     // Per-trust-level velocity cap: new accounts post less per hour.
     const gate = await this.trust.checkAction(userId, 'post');
     if (!gate.allowed) {
-      return { status: 429, code: 'TRUST_VELOCITY', message: 'you are posting too fast — slow down for new accounts', retryAfterSec: gate.retryAfterSec };
+      return { status: 429, code: 'TRUST_VELOCITY', message: 'you are posting too fast. Slow down while your account is new', retryAfterSec: gate.retryAfterSec };
     }
     // duplicate/burst spam → auto-mute/suspend before the words land
     if (words) {

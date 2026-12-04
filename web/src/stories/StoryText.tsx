@@ -18,6 +18,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { TEXT_SIZES } from './prefs';
 import type { StoryAudio } from './useStoryAudio';
 import { IconSwap } from '../components/IconSwap';
+import '../styles/stories.css';
 
 /** One run of a paragraph: plain text, or a glossary word with the quote or comma touching it, so a line never breaks between them. */
 type Piece = { text: string; gloss?: StoryGlossEntry; lead?: string; trail?: string };
@@ -370,12 +371,21 @@ function GlossPopover({
       const top = below + height > window.innerHeight - margin ? Math.max(box.top - height - 8, margin) : below;
       setPos({ top, left });
     };
+    // Measured once a frame, however many scroll events the frame brings; scroll events come just before it is drawn.
+    let frame = 0;
+    const placeSoon = (): void => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        place();
+      });
+    };
     place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', placeSoon);
+    window.addEventListener('scroll', placeSoon, { capture: true, passive: true });
     return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', placeSoon);
+      window.removeEventListener('scroll', placeSoon, { capture: true });
     };
   }, [anchor]);
 

@@ -2,7 +2,7 @@
  * Staff powers outside the console ask what the console asks. Member routes let staff edit and remove anyone's posts,
  * pictures and comments without asking for a role, so the console gate (admin/admin-gate.ts) never saw them. A staff
  * account now acts on others' content only from a session that entered its two-step code; until then it is an
- * ordinary member.
+ * ordinary member. Every such action is in the audit log, as a console change is.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -41,6 +41,16 @@ describe.skipIf(!DATABASE_URL)('staff powers over the content of others (integra
     const id = res.json().user.id as string;
     ids.push(id);
     return { id, token: res.json().tokens.accessToken as string };
+  }
+
+  /** Reads until `ok` holds, for rows an onResponse hook writes after the answer has gone. */
+  async function eventually<T>(read: () => Promise<T>, ok: (v: T) => boolean): Promise<T> {
+    let value = await read();
+    for (let i = 0; i < 40 && !ok(value); i++) {
+      await new Promise((r) => setTimeout(r, 25));
+      value = await read();
+    }
+    return value;
   }
 
   const call = (token: string, method: 'PATCH' | 'POST' | 'DELETE', url: string, payload?: Record<string, unknown>) =>
@@ -129,6 +139,58 @@ describe.skipIf(!DATABASE_URL)('staff powers over the content of others (integra
     expect((await call(staff.token, 'DELETE', `/images/comments/${c.caption}`)).statusCode).toBe(200);
     expect((await call(staff.token, 'DELETE', `/library/posts/${c.post}`)).statusCode).toBe(200);
     expect((await call(staff.token, 'DELETE', `/images/${c.picture}`)).statusCode).toBe(200);
+  });
+
+  it('puts every staff action on a member’s content in the audit log, and none on its own', async () => {
+    const auditor = await register('spaudit', '10.186.0.5');
+    await pool.query(`UPDATE users SET roles = '{admin}' WHERE id = $1`, [auditor.id]);
+    await pass2fa(app, auditor.token, '10.186.0.6');
+    const own = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO library_posts (author_id, author_role, type, title, body, status, published_at)
+         VALUES ($1, 'admin', 'story', 'Ya min', 'Rojek ji rojan', 'published', now()) RETURNING id`,
+        [auditor.id],
+      )
+    ).rows[0]!.id;
+    const ownActs = [
+      await call(auditor.token, 'PATCH', `/library/posts/${own}`, { language: 'ckb' }),
+      await call(auditor.token, 'POST', `/library/posts/${own}/unpublish`),
+      await call(auditor.token, 'POST', `/library/posts/${own}/publish`),
+      await call(auditor.token, 'DELETE', `/library/posts/${own}`),
+    ];
+    expect(ownActs.map((r) => r.statusCode)).toEqual([200, 200, 200, 200]);
+    // a member on their own post is not staff at all
+    const mine = await memberContent();
+    expect((await call(member.token, 'PATCH', `/library/posts/${mine.post}`, { language: 'ckb' })).statusCode).toBe(200);
+
+    const c = await memberContent();
+    const acts: Array<[number, string, string, string]> = [
+      [(await call(auditor.token, 'PATCH', `/library/posts/${c.post}`, { language: 'ckb' })).statusCode, 'PATCH /library/posts/:id', 'library_post', c.post],
+      [(await call(auditor.token, 'POST', `/library/posts/${c.post}/unpublish`)).statusCode, 'POST /library/posts/:id/unpublish', 'library_post', c.post],
+      [(await call(auditor.token, 'POST', `/library/posts/${c.post}/publish`)).statusCode, 'POST /library/posts/:id/publish', 'library_post', c.post],
+      [(await call(auditor.token, 'PATCH', `/library/comments/${c.comment}`, { body: 'Nivîsa nû' })).statusCode, 'PATCH /library/comments/:id', 'library_comment', c.comment],
+      [(await call(auditor.token, 'DELETE', `/library/comments/${c.comment}`)).statusCode, 'DELETE /library/comments/:id', 'library_comment', c.comment],
+      [(await call(auditor.token, 'PATCH', `/images/${c.picture}`, { caption: 'Nivîsa nû' })).statusCode, 'PATCH /images/:id', 'image_post', c.picture],
+      [(await call(auditor.token, 'PATCH', `/images/comments/${c.caption}`, { body: 'Nivîsa nû' })).statusCode, 'PATCH /images/comments/:id', 'image_comment', c.caption],
+      [(await call(auditor.token, 'DELETE', `/images/comments/${c.caption}`)).statusCode, 'DELETE /images/comments/:id', 'image_comment', c.caption],
+      [(await call(auditor.token, 'DELETE', `/library/posts/${c.post}`)).statusCode, 'DELETE /library/posts/:id', 'library_post', c.post],
+      [(await call(auditor.token, 'DELETE', `/images/${c.picture}`)).statusCode, 'DELETE /images/:id', 'image_post', c.picture],
+    ];
+    expect(acts.map(([status]) => status)).toEqual(Array(acts.length).fill(200));
+
+    // The hook writes after the answer has gone, so the trail is read once every row has landed.
+    const touched = [own, mine.post, c.post, c.comment, c.picture, c.caption];
+    const trail = async () =>
+      (
+        await pool.query<{ admin_id: string; action: string; target_type: string; target_id: string }>(
+          `SELECT admin_id, action, target_type, target_id FROM admin_audit_log WHERE target_id = ANY($1::text[])`,
+          [touched],
+        )
+      ).rows;
+    const rows = await eventually(trail, (r) => r.length >= acts.length);
+    const key = (r: { action: string; target_type: string; target_id: string }) => `${r.action} ${r.target_type} ${r.target_id}`;
+    expect(rows.map(key).sort()).toEqual(acts.map(([, action, type, id]) => key({ action, target_type: type, target_id: id })).sort());
+    expect(rows.every((r) => r.admin_id === auditor.id)).toBe(true);
   });
 
   it('never lets a member act on the content of another', async () => {

@@ -15,7 +15,7 @@ import { radii, spacing, typography } from '../../theme/tokens';
 import { useDirection } from '../../reports/direction';
 
 /**
- * Apple and Google sign-in, shared by WelcomeScreen and ClaimAccountScreen so the two never drift apart. Signed in
+ * Apple and Google sign-in, shared by the sign-in choice (AccountChoice) and ClaimAccountScreen so the two never drift apart. Signed in
  * as a guest, the same sign-in claims the guest's account (api/src/auth/oauth.ts), keeping their progress.
  */
 

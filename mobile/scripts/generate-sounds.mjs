@@ -3,13 +3,14 @@
  * app's own. Each starts softly (no click), is short and stays quiet beside speech, since they sit under the
  * lesson audio. A wrong answer is a low, muffled pair of falling notes, never a buzzer.
  *
- * Run from the repo root after changing a sound:
+ * Run from the repo root after changing a sound (it needs ffmpeg on the path):
  *
  *   node mobile/scripts/generate-sounds.mjs
  *
- * Writes 16-bit mono WAV files to mobile/assets/sounds/.
+ * Writes mono AAC files (.m4a) to mobile/assets/sounds/, which both phones play natively at a fifth of a WAV's size.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -122,8 +123,19 @@ const SOUNDS = {
   }, 0.45),
 };
 
+/**
+ * Encodes a WAV to AAC at 128 kbit/s. The fast coder, because the default one smears the first milliseconds of a note
+ * that starts at once, as these do, into a click. Bit-exact, so the same sound always makes the same file.
+ */
+function writeM4a(path, wavData) {
+  const args = ['-v', 'error', '-y', '-f', 'wav', '-i', 'pipe:0', '-c:a', 'aac', '-aac_coder', 'fast', '-b:a', '128k', '-ac', '1'];
+  const done = spawnSync('ffmpeg', [...args, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', path], { input: wavData });
+  if (done.error || done.status !== 0) throw new Error(`could not encode ${path}: ${done.error?.message ?? done.stderr}`);
+}
+
 mkdirSync(OUT, { recursive: true });
 for (const [name, data] of Object.entries(SOUNDS)) {
-  writeFileSync(join(OUT, `${name}.wav`), data);
-  console.log(`${name}.wav  ${(data.length / 1024).toFixed(0)} KB`);
+  const path = join(OUT, `${name}.m4a`);
+  writeM4a(path, data);
+  console.log(`${name}.m4a  ${(statSync(path).size / 1024).toFixed(0)} KB`);
 }

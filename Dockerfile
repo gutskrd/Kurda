@@ -5,7 +5,7 @@
 # to /app/node_modules/.bin — required because these commands run `npx tsx` from
 # /app. As only an api dependency it nests under api/node_modules and a
 # root-level `npx tsx` can't find it (exit 127). TS runs via tsx for now;
-# a compiled/bundled build is a later optimization (tracked under KUR-113).
+# a compiled/bundled build is a later optimization.
 
 FROM node:22-alpine
 

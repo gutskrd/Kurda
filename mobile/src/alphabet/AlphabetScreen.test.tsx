@@ -102,7 +102,7 @@ describe('the alphabet', () => {
     expect(within(card).getByText('neighbour')).toBeTruthy();
     expect(within(card).getByText('ج')).toBeTruthy();
     // A computer's voice says so, under the card.
-    expect(within(card).getByText('Computer voice — a guide, not a native speaker.')).toBeTruthy();
+    expect(within(card).getByText('Computer voice: a guide, not a native speaker.')).toBeTruthy();
 
     // The letter's sound, from the website, the moment it opens.
     await waitFor(() => expect(FakeAudio.of(synthesised('kmr:sound:c'))?.paused).toBe(false));
@@ -145,7 +145,7 @@ describe('the alphabet', () => {
     // One character on the card, who says the word too: nobody squeezed in beside the word's button.
     expect(within(card).queryByRole('img', { name: 'Said by Hamo' })).toBeNull();
     // A recording, not a computer: nothing to own up to.
-    expect(within(card).queryByText('Computer voice — a guide, not a native speaker.')).toBeNull();
+    expect(within(card).queryByText('Computer voice: a guide, not a native speaker.')).toBeNull();
 
     // The word is Hamo's: he takes the stage to say it, and stays there after.
     await press('Listen to the word', { inside: card });
@@ -219,7 +219,7 @@ describe('the alphabet', () => {
     await press('Ç, like ch');
     await waitFor(() => expect(FakeAudio.of(synthesised('kmr:sound:ç'))?.paused).toBe(false));
     const card = await sheet();
-    expect(within(card).getByText('Computer voice — a guide, not a native speaker.')).toBeTruthy();
+    expect(within(card).getByText('Computer voice: a guide, not a native speaker.')).toBeTruthy();
     await press('Listen to the word', { inside: card });
     await waitFor(() => expect(FakeAudio.of(synthesised('kmr:word:ç'))?.paused).toBe(false));
   });

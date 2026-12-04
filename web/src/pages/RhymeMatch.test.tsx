@@ -223,6 +223,6 @@ describe('RhymeMatch', () => {
     renderApp(<RhymeMatch />, ['/app/games/rhyme-match?id=rm1']);
     await userEvent.type(await screen.findByLabelText('Your rhyme'), 'malan');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(await screen.findByText('Not accepted — try another.')).toBeInTheDocument();
+    expect(await screen.findByText('Not accepted. Try another.')).toBeInTheDocument();
   });
 });

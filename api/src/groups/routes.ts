@@ -74,7 +74,7 @@ export function registerGroupRoutes(
           return reply
             .code(429)
             .header('retry-after', String(gate.retryAfterSec))
-            .send({ code: 'TRUST_VELOCITY', message: 'new accounts can create fewer groups — this lifts as your account ages' });
+            .send({ code: 'TRUST_VELOCITY', message: 'new accounts can create fewer groups. This limit goes away as your account gets older' });
         }
       }
       const created = await groups.create(req.user!.id, { name: input.name, description: input.description });

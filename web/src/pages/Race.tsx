@@ -31,6 +31,7 @@ import { RaceText } from '../race/RaceText';
 import { capTyping } from '../race/input';
 import { useRaceCapture } from '../race/useRaceCapture';
 import { reportGameFinished, reportGameStarted } from '../feedback/gameFinished';
+import '../styles/keyboard.css';
 
 /**
  * Typing race: copy a Kurdish text as fast and accurately as you can. The clock here is only for the racer; the server

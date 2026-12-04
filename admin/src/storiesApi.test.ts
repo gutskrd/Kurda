@@ -145,11 +145,11 @@ describe('saving', () => {
 
   it('says so when someone else changed the story first, and overwrites nothing', async () => {
     const story = storyFixture();
-    const api = fakeApi(on('PUT', AT, failure(409, 'STALE', 'someone else changed this story since you opened it — reload it first')));
+    const api = fakeApi(on('PUT', AT, failure(409, 'STALE', 'someone else changed this story since you opened it, so reload it first')));
     const outcome = await runStoryAction('publish', { story, form: edited(story), dirty: true });
     expect(outcome).toEqual({
       ok: false,
-      failure: { kind: 'stale', message: 'someone else changed this story since you opened it — reload it first' },
+      failure: { kind: 'stale', message: 'someone else changed this story since you opened it, so reload it first' },
       story: null,
     });
     // The publish never went out.
@@ -254,10 +254,10 @@ describe('status changes', () => {
     expect(await runStoryAction('delete', { story, form: formFromStory(story), dirty: false })).toEqual({ ok: true, story: null });
     expect(api.calls).toEqual([{ method: 'DELETE', path: `${AT}?lockVersion=4`, body: undefined }]);
 
-    api.use(on('DELETE', `${AT}?lockVersion=4`, failure(409, 'IN_USE', 'this story has been played, so it cannot be deleted — archive it instead')));
+    api.use(on('DELETE', `${AT}?lockVersion=4`, failure(409, 'IN_USE', 'this story has been played, so it cannot be deleted. Archive it instead')));
     expect(await runStoryAction('delete', { story, form: formFromStory(story), dirty: false })).toEqual({
       ok: false,
-      failure: { kind: 'in_use', message: 'this story has been played, so it cannot be deleted — archive it instead' },
+      failure: { kind: 'in_use', message: 'this story has been played, so it cannot be deleted. Archive it instead' },
       story: null,
     });
   });

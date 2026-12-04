@@ -22,6 +22,7 @@ import type { CharacterReaction } from '../characters/SpeakingCharacter';
 import { currentSounds, latinSound, latinWord, pairWord, play, soraniSound, spokenAlphabet, useRecordings } from './audio';
 import { Meaning } from './Meaning';
 import { Sound } from './Sound';
+import '../words/sheets';
 
 /** A question's prompt, with the character who asks it out loud on a stage beside it, reacting to the answer. */
 export function Asked({ clips, reaction, children }: { clips: SpokenClip[]; reaction: CharacterReaction | null; children: React.ReactNode }): React.JSX.Element {

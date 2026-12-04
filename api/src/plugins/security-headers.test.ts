@@ -10,7 +10,7 @@ afterEach(async () => {
   await app?.close();
 });
 
-describe('security headers (KUR-111)', () => {
+describe('security headers', () => {
   it('sets every baseline header on normal responses', async () => {
     app = buildApp(loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'fatal' }));
     const res = await app.inject({ method: 'GET', url: '/health' });

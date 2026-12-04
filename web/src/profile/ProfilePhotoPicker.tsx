@@ -15,6 +15,7 @@ import { SendError } from '../reports/SendError';
 import { useAccountHeld } from '../reports/HeldNotice';
 import { PendingPhoto, PictureRefusal } from '../pictures/PictureCheck';
 import { useAvatarSrc } from '../art/overrides';
+import '../styles/editor.css';
 
 /** An avatar never shows larger than a hero portrait, so it is exported smaller than feed pictures. */
 const AVATAR_MAX_EDGE = 768;

@@ -5,7 +5,7 @@ import { requireAuth } from '../plugins/auth.js';
 import { requireAdmin } from './routes.js';
 import type { AdminTotpService } from './totp-service.js';
 import { AuditService } from './audit-service.js';
-import { auditActionName, auditTargetId, auditTargetType, isAuditableAdminMutation } from './audit-action.js';
+import { auditActionName, auditTargetId, auditTargetType, isAuditableAdminMutation, staffActionOf } from './audit-action.js';
 import { isStaffRoute } from './admin-gate.js';
 
 const searchQuery = z.object({
@@ -17,13 +17,15 @@ const searchQuery = z.object({
 });
 
 /**
- * Automatic audit logging: an onResponse hook records every successful admin mutation (no per-route opt-in), plus a
+ * Automatic audit logging: an onResponse hook records every successful admin mutation (no per-route opt-in), and every
+ * staff action on someone else's content through a member route (audit-action.ts `markStaffAction`), plus a
  * superadmin-only search endpoint. An append-only DB trigger keeps the trail unalterable.
  */
 export function registerAuditLog(app: FastifyInstance, audit: AuditService, totp: AdminTotpService): void {
   app.addHook('onResponse', async (req, reply) => {
     const routeUrl = req.routeOptions?.url ?? req.url;
-    if (!req.user || !isAuditableAdminMutation(req.method, routeUrl, reply.statusCode, isStaffRoute(app, routeUrl))) return;
+    const onContent = staffActionOf(req);
+    if (!req.user || !isAuditableAdminMutation(req.method, routeUrl, reply.statusCode, isStaffRoute(app, routeUrl), onContent !== null)) return;
     const body = req.body as { reason?: unknown; note?: unknown } | undefined;
     // moderation routes say why in `note` as often as in `reason`
     const why = typeof body?.reason === 'string' ? body.reason : typeof body?.note === 'string' ? body.note : null;
@@ -31,8 +33,8 @@ export function registerAuditLog(app: FastifyInstance, audit: AuditService, totp
       await audit.record(app.db, {
         adminId: req.user.id,
         action: auditActionName(req.method, routeUrl, req.body),
-        targetType: auditTargetType(routeUrl),
-        targetId: auditTargetId(req.params),
+        targetType: onContent?.targetType ?? auditTargetType(routeUrl),
+        targetId: onContent?.targetId ?? auditTargetId(req.params),
         reason: why,
         requestId: String(req.id),
       });

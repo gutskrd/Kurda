@@ -1088,3 +1088,26 @@ describe('the facts and kinds a card can have', () => {
     expect(checkGameContent('identity', 'kmr', card({ alive: true, animal: 'sometimes', person: false })).ok).toBe(false);
   });
 });
+
+/** A game as a server from before the table saved it: a race with no turns, waits or table counts. */
+function raceSaved(state: WhoAmITableState): WhoAmITableState {
+  const { turn, phase, phaseEndsAt, turns, pending, told, open, answers, ...rest } = state;
+  void [turn, phase, phaseEndsAt, turns, pending, told, open, answers];
+  const seats = state.seats.map(({ aloud, helped, answered, ...s }) => (void [aloud, helped, answered], s));
+  return { ...rest, seats, firstSolver: null } as unknown as WhoAmITableState;
+}
+
+describe('a game saved under the race rules', () => {
+  it('shows as a table whose time runs out with the game, and ends when that time comes', () => {
+    const old = raceSaved(table());
+    const view = R.viewFor(old, 1);
+    expect(view.phaseEndsAt).toBe(view.endsAt);
+    expect(view.turn).toBeNull();
+    expect(R.waitingFor(old)).toEqual([]);
+    expect(R.dueAt(old)).toBe(old.endsAt);
+    const ended = R.timeout(old, [], old.endsAt);
+    expect(ended.finishedAt).toBe(old.endsAt);
+    expect(ended.endedBy).toBe('time');
+    expect(() => R.viewFor(ended, null)).not.toThrow();
+  });
+});

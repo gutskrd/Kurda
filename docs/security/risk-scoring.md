@@ -1,4 +1,4 @@
-# Signup & Login Risk Scoring (KUR-296)
+# Signup & Login Risk Scoring
 
 The risk engine is the **decision layer** that ties Kurda's anti-abuse controls
 together. It does not replace CAPTCHA (#025), email verification (#017), phone

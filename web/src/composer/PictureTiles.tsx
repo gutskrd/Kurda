@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { POST_ALT_MAX, postTextLength, type PictureRejection, type PictureReviewState } from '@kurda/shared';
-import { BlockIcon, ChevronIcon, CloseIcon, DrawIcon, ShieldIcon } from '../components/icons';
+import { BlockIcon, CheckIcon, ChevronIcon, CloseIcon, DrawIcon, ShieldIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import { PictureRefusal } from '../pictures/PictureCheck';
 import { textDir } from './textDir';
@@ -147,7 +147,7 @@ export function PictureTiles({
                   aria-label={described ? t('composer.editDetailsN', { n }) : t('composer.describeN', { n })}
                   onClick={() => onOpen(openId === p.id ? null : p.id)}
                 >
-                  {described ? '✓ ' : ''}
+                  {described && <CheckIcon size={14} />}
                   {t('composer.alt')}
                 </button>
               )}

@@ -138,6 +138,8 @@ export interface AuthServiceDeps {
 /** Most reset emails one account is sent in an hour, and in a day; more are quietly not sent. */
 export const RESET_EMAILS_PER_HOUR = 3;
 export const RESET_EMAILS_PER_DAY = 5;
+/** How soon after a token is rotated a second refresh with it counts as the app racing itself rather than reuse by someone else. */
+export const REFRESH_RACE_MS = 10_000;
 
 /** Why a sign-in asks for the CAPTCHA: the account's failures, the network's, or a surge everywhere. */
 export type CaptchaReason = 'attempts' | 'network' | 'surge';
@@ -193,7 +195,7 @@ export class AuthService {
       throw new AppError(
         'PASSWORD_BREACHED',
         400,
-        'this password has appeared in a data breach — choose a different one',
+        'this password has appeared in a data breach. Choose a different one',
         { reason: 'breached' },
       );
     }
@@ -338,7 +340,7 @@ export class AuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
       throw err;
@@ -503,7 +505,7 @@ export class AuthService {
     const row = found.rows[0];
     if (!row) throw new AppError('UNAUTHORIZED', 401, 'authentication required');
     if (!row.password_hash) {
-      throw new AppError('NO_PASSWORD', 400, 'this account has no password yet — use “forgot password” to set one');
+      throw new AppError('NO_PASSWORD', 400, 'this account has no password yet. Use “Forgotten your password?” to set one');
     }
     if (!(await verifyPassword(row.password_hash, current))) {
       await this.deps.security?.record('password.change_failed', { userId });
@@ -571,7 +573,7 @@ export class AuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
       throw err;
@@ -665,7 +667,7 @@ export class AuthService {
         throw new AppError(
           'REGISTRATION_FAILED',
           409,
-          'unable to register with these details — if you already have an account, log in or reset your password',
+          'unable to register with these details. If you already have an account, sign in or reset your password',
         );
       }
       throw err;
@@ -706,7 +708,7 @@ export class AuthService {
   }): Promise<{ user: PublicUser; tokens: IssuedTokens }> {
     const invalid = () => new AppError('INVALID_CREDENTIALS', 401, 'invalid email or password');
     const locked = (seconds: number) =>
-      new AppError('LOCKED', 429, 'too many failed attempts — try again later', {
+      new AppError('LOCKED', 429, 'too many failed attempts. Try again later', {
         retryAfterSec: seconds,
       });
     const burn = async () => {
@@ -854,6 +856,13 @@ export class AuthService {
    */
   async refresh(rawToken: string, from: { deviceId?: string | null; deviceName?: string; ip?: string } = {}): Promise<IssuedTokens> {
     const client = await this.pool.connect();
+    // Everything after a COMMIT runs on the pool, so the transaction's connection goes back first: a refresh never holds
+    // one connection while it waits for another, which ran the pool dry when one app sent several refreshes at once.
+    let held = true;
+    const letGo = (): void => {
+      if (held) client.release();
+      held = false;
+    };
     try {
       await client.query('BEGIN');
       const found = await client.query<{
@@ -883,7 +892,7 @@ export class AuthService {
       // screen; any token still live is revoked too. Only for a token the account could still have used (unexpired,
       // live or revoked by the ban itself); rotated, stolen or expired tokens get the usual answer, since the appeal
       // token files the person's one appeal per decision.
-      const owner = await this.users.findById(row.user_id);
+      const owner = await this.users.findById(row.user_id, client);
       const ban = owner ? await currentBan(client, owner.id) : null;
       if (owner && ban) {
         const unexpired = new Date(row.expires_at).getTime() >= Date.now();
@@ -891,9 +900,19 @@ export class AuthService {
         if (unexpired && (row.revoked_at === null || endedByBan)) {
           await client.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, [row.user_id]);
           await client.query('COMMIT');
+          letGo();
           await recordRefusedSignIn(this.pool, owner.id, { deviceId: from.deviceId, ip: from.ip });
           throw await suspendedError(this.config, owner, ban, this.pool);
         }
+      }
+
+      // The session's own device refreshing a token it rotated a moment ago is two of its tabs racing, not a thief: the
+      // later one is refused without ending the session and the app carries on with the tokens the first one got. From
+      // any other device, or later, it is reuse.
+      const sameDevice = !!from.deviceId && !!row.device_hash && sessionDeviceHash(this.config, row.user_id, from.deviceId) === row.device_hash;
+      if (sameDevice && row.replaced_by && row.revoked_at && Date.now() - new Date(row.revoked_at).getTime() < REFRESH_RACE_MS) {
+        await client.query('ROLLBACK');
+        throw new AppError('REFRESH_RACED', 401, 'refresh token was just rotated');
       }
 
       if (row.revoked_at || row.replaced_by) {
@@ -904,6 +923,7 @@ export class AuthService {
           [row.family_id],
         );
         await client.query('COMMIT');
+        letGo();
         await this.deps.security?.record('session.reused', { userId: row.user_id, details: { sessionEnded: true } });
         throw new AppError('REFRESH_REUSED', 401, 'refresh token reuse detected; session revoked');
       }
@@ -946,14 +966,15 @@ export class AuthService {
         [row.id, tokens.refreshTokenId],
       );
       await client.query('COMMIT');
+      letGo();
       // the install id refreshing this session, as evidence for 180 days (net/device-sightings.ts), never a child's; never fails the refresh
       if (from.deviceId && !child) await writeDeviceSighting(this.pool, user.id, from.deviceId).catch(() => undefined);
       return tokens;
     } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
+      if (held) await client.query('ROLLBACK').catch(() => undefined);
       throw err;
     } finally {
-      client.release();
+      letGo();
     }
   }
 }

@@ -13,7 +13,7 @@ const CODE_RATE_LIMIT = { max: 10, windowMs: 5 * 60_000, per: 'user-or-ip' as co
 
 /** Too many wrong codes: the second factor is locked for a while (AdminTotpService). */
 function codeLocked(retryAfterSec: number): AppError {
-  return new AppError('TOTP_LOCKED', 429, 'too many wrong codes — try again later', { retryAfterSec });
+  return new AppError('TOTP_LOCKED', 429, 'too many wrong codes, try again later', { retryAfterSec });
 }
 
 /**
@@ -81,7 +81,7 @@ export function registerAdminRoutes(app: FastifyInstance, totp: AdminTotpService
       await app.securityLog.record('console.2fa_reset_refused', { userId: req.user!.id, staff: true });
       return reply.code(403).send({
         code: 'TOTP_ALREADY_ENROLLED',
-        message: 'this account already has 2FA — enter a code, or ask another admin to reset it',
+        message: 'this account already has 2FA: enter a code, or ask another admin to reset it',
         requestId: req.id,
       });
     }

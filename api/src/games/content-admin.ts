@@ -310,7 +310,7 @@ export class GameContentAdminService {
     );
     const row = res.rows[0];
     if (!row) throw new AppError('NOT_FOUND', 404, 'no such content');
-    if (row.lock_version !== lockVersion) throw new AppError('STALE', 409, 'someone else changed this since you opened it — reload it first');
+    if (row.lock_version !== lockVersion) throw new AppError('STALE', 409, 'someone else changed this since you opened it, so reload it first');
     return row;
   }
 

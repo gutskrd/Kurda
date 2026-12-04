@@ -35,7 +35,7 @@ const pluginConfig = (name: string): Record<string, unknown> | undefined => {
   return Array.isArray(entry) ? entry[1] : undefined;
 };
 
-describe('iOS privacy config (KUR-277)', () => {
+describe('iOS privacy config', () => {
   it('declares no tracking and no tracking domains', () => {
     expect(privacyManifests.NSPrivacyTracking).toBe(false);
     expect(privacyManifests.NSPrivacyTrackingDomains).toEqual([]);

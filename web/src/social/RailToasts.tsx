@@ -1,10 +1,13 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Avatar } from '../components/Avatar';
 import { CloseButton } from '../components/CloseButton';
 import { BellIcon, GameIcon, TicketIcon } from '../components/icons';
-import { NotePicture } from '../notifications/NotificationList';
 import type { Arrival } from './useSocialRail';
 import { useT } from '../i18n/I18nProvider';
+import { lazyPart } from '../lib/lazyPart';
+
+// A badge, league or gift is drawn by code fetched with the first toast that shows one.
+const NotePicture = lazyPart(() => import('../notifications/NotePicture').then((m) => m.NotePicture));
 
 /** How long a toast stays before it takes itself away. */
 const LINGER_MS = 8_000;
@@ -26,7 +29,10 @@ export function RailToasts({
   return (
     <div className="rail-toasts" role="status" aria-live="polite">
       {arrivals.map((a) => (
-        <Toast key={a.key} arrival={a} onDismiss={() => onDismiss(a.key)} onOpen={onOpen} />
+        // A toast with a picture waits for its drawing, so it lands whole and its timer starts as it shows.
+        <Suspense key={a.key} fallback={null}>
+          <Toast arrival={a} onDismiss={() => onDismiss(a.key)} onOpen={onOpen} />
+        </Suspense>
       ))}
     </div>
   );

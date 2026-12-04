@@ -9,8 +9,13 @@ import { watchOpeners } from './lib/opener';
 import { unlockOnFirstTap } from './lib/sound';
 import { preloadParts, whenPageSettles } from './lib/lazyPart';
 import { warmLinksOnIntent, warmPlaces, warmRoute } from './lib/routeWarmup';
+import { firstPageAt } from './pages/firstPages';
 import { createTokenStorage } from './lib/tokenStorage';
 import { startEarlyAnswers } from './lib/earlyAnswers';
+/*
+ * The sheets every page and the shared chrome draw with. A page's own sheet comes with its code: the letters and words
+ * (words/sheets.ts), the stories and games together, the keyboard and the picture editor.
+ */
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/ui.css';
@@ -19,15 +24,10 @@ import './styles/pages.css';
 import './styles/feed.css';
 import './styles/filter.css';
 import './styles/rail.css';
-import './styles/editor.css';
 import './styles/product.css';
 import './styles/profile.css';
-import './styles/alphabet.css';
-// The words after the letters: colours, numbers, days and months.
-import './styles/words.css';
 import './styles/learn.css';
 import './styles/marketing.css';
-import './styles/stories.css';
 // A ticket: the shape every invitation takes (ui/Ticket.tsx).
 import './styles/ticket.css';
 // Playing with friends: invites, the banner, game cards, playing again.
@@ -35,7 +35,6 @@ import './styles/play.css';
 // Gifts in chat, reporting, account standing.
 import './styles/social.css';
 import './styles/settings.css';
-import './styles/keyboard.css';
 import './styles/feedback.css';
 import './styles/ranks.css';
 // How things move: presses, answers, bars, lists arriving, sheets, celebrations.
@@ -80,7 +79,7 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('show
 
 /*
  * The page's own code is fetched alongside the session check and the catalogue rather than after them; a link's page as
- * it is reached for; and once the page has settled, the parts behind its buttons and, for an account, the other places.
+ * it is reached for; and once the page has settled, for an account, the parts behind its buttons and the other places.
  */
 const session = (() => {
   try {
@@ -94,16 +93,22 @@ const session = (() => {
 startEarlyAnswers(window.location.pathname, session?.accessToken);
 warmRoute(window.location.pathname);
 warmLinksOnIntent();
-whenPageSettles(() => {
-  preloadParts();
-  if (session) warmPlaces();
-});
+// The composer, chats and the like are for an account, so a visitor fetches one only on opening it.
+if (session) {
+  whenPageSettles(() => {
+    preloadParts();
+    warmPlaces();
+  });
+}
 
 /*
- * Only one catalogue ships in the entry chunk, so the reader's is fetched before the first render; rendering first would
- * flash English on every cold load. `preloadCatalogue` falls back to English rather than rejecting.
+ * No catalogue ships in the entry chunk, so the reader's is fetched before the first render; rendering first would show
+ * each message's key. `preloadCatalogue` falls back to English rather than rejecting. The front page and
+ * the wall are waited for too, so they never flash a placeholder over the page drawn ahead; one that fails to arrive is
+ * left for the router to meet.
  */
-void preloadCatalogue().then(() => {
+const firstPage = firstPageAt(window.location.pathname)?.load().catch(() => undefined);
+void Promise.all([preloadCatalogue(), firstPage]).then(() => {
   createRoot(root).render(
     <StrictMode>
       <App />

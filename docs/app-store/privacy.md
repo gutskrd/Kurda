@@ -1,4 +1,4 @@
-# iOS privacy configuration & App Privacy answers (KUR-277)
+# iOS privacy configuration & App Privacy answers
 
 The source of truth for App Store review privacy: the permission **usage strings**,
 the **Privacy Manifest** (`ios.privacyManifests` in [`mobile/app.json`](../../mobile/app.json)),

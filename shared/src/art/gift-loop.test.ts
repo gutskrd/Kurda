@@ -3,6 +3,7 @@
  * painted, in order, by the gift's drawing; every round ends where it began; nothing it moves leaves the frame; and the
  * committed files are the parts the rounds name.
  */
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -197,6 +198,25 @@ describe('where the apps find a gift’s parts', () => {
       const kind = giftLoopOf(id)!.base;
       expect(base, id).toBe(kind === 'still' ? still : kind === 'own' ? `/cosmetics/${giftLoopKey(id, 'base')}` : null);
     }
+  });
+
+  it('samples a round the first time it is read, and keeps it', () => {
+    let planned = 0;
+    const loop = giftLoop(2000, () => {
+      planned++;
+      return { glint: { box: [10, 10, 20, 20], from: { o: 0 }, beats: [[1000, { o: 1 }], [2000, { o: 0 }]] } };
+    });
+    expect(planned).toBe(0);
+    expect(loop.ms).toBe(2000);
+    expect(loop.base).toBe('still');
+    expect(loop.layers).toBe(loop.layers);
+    expect(planned).toBe(1);
+  });
+
+  it('samples every round exactly as it did when the rounds were sampled as the art loaded', () => {
+    // A fingerprint of every key of every round; a round changed on purpose changes it, and it is updated with it.
+    const print = createHash('sha256').update(JSON.stringify(GIFT_LOOPS)).digest('hex').slice(0, 16);
+    expect(print).toBe('f436bb20cfc90397');
   });
 
   it('is what the shared package hands the apps', () => {

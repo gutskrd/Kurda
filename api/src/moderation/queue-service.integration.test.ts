@@ -149,7 +149,7 @@ describe.skipIf(!DATABASE_URL)('moderation queue (integration)', () => {
       [reporter],
     );
     expect(r.rows[0]!.status).toBe('dismissed');
-    // and the deciding moderator is on the row now (it used to be dropped)
+    // and the deciding moderator is kept on the row
     expect(r.rows[0]!.reviewed_by).toBe(moderator);
   });
 

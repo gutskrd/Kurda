@@ -198,6 +198,74 @@ describe.skipIf(!DATABASE_URL)('POST /auth/register (integration)', () => {
       expect(afterRevoke.statusCode).toBe(401);
     });
 
+    // One browser's tabs share a session and can refresh it together; the loser must not sign everyone out.
+    describe('a refresh racing another from the same device', () => {
+      const onDevice = (refreshToken: string, device: string, ip: string) =>
+        app.inject({ method: 'POST', url: '/auth/refresh', payload: { refreshToken }, headers: { 'x-device-id': device }, remoteAddress: ip });
+
+      async function deviceTokens(name: string, device: string, ip: string) {
+        const res = await app.inject({
+          method: 'POST',
+          url: '/auth/register',
+          payload: { acceptTerms: true, birthYear: 1990, birthMonth: 6, email: email(name), username: uname(name), password: 'a-strong-password1' },
+          headers: { 'x-device-id': device },
+          remoteAddress: ip,
+        });
+        expect(res.statusCode).toBe(201);
+        return res.json().tokens as { accessToken: string; refreshToken: string };
+      }
+
+      it('is refused without ending the session', async () => {
+        const device = `race-${suffix}-a`;
+        const t0 = await deviceTokens('racea', device, '10.3.1.1');
+        const won = await onDevice(t0.refreshToken, device, '10.3.1.1');
+        expect(won.statusCode).toBe(200);
+
+        const lost = await onDevice(t0.refreshToken, device, '10.3.1.1');
+        expect(lost.statusCode).toBe(401);
+        expect(lost.json().code).toBe('REFRESH_RACED');
+
+        // the winner's tokens still work
+        expect((await onDevice(won.json().refreshToken, device, '10.3.1.1')).statusCode).toBe(200);
+      });
+
+      it('lets exactly one of several at once through', async () => {
+        const device = `race-${suffix}-b`;
+        const t0 = await deviceTokens('raceb', device, '10.3.1.2');
+        const all = await Promise.all(Array.from({ length: 5 }, () => onDevice(t0.refreshToken, device, '10.3.1.2')));
+        const codes = all.map((r) => (r.statusCode === 200 ? 'ok' : r.json().code)).sort();
+        expect(codes).toEqual(['REFRESH_RACED', 'REFRESH_RACED', 'REFRESH_RACED', 'REFRESH_RACED', 'ok']);
+        const winner = all.find((r) => r.statusCode === 200)!;
+        expect((await onDevice(winner.json().refreshToken, device, '10.3.1.2')).statusCode).toBe(200);
+      });
+
+      it('is still reuse from another device, however soon', async () => {
+        const device = `race-${suffix}-c`;
+        const t0 = await deviceTokens('racec', device, '10.3.1.3');
+        const won = await onDevice(t0.refreshToken, device, '10.3.1.3');
+        expect(won.statusCode).toBe(200);
+
+        const thief = await onDevice(t0.refreshToken, `elsewhere-${suffix}`, '10.3.1.4');
+        expect(thief.json().code).toBe('REFRESH_REUSED');
+        expect((await onDevice(won.json().refreshToken, device, '10.3.1.3')).statusCode).toBe(401);
+      });
+
+      it('is reuse once the moment has passed', async () => {
+        const device = `race-${suffix}-d`;
+        const t0 = await deviceTokens('raced', device, '10.3.1.5');
+        const won = await onDevice(t0.refreshToken, device, '10.3.1.5');
+        expect(won.statusCode).toBe(200);
+        await pool.query(
+          `UPDATE refresh_tokens SET revoked_at = now() - interval '11 seconds' WHERE token_hash = encode(digest($1, 'sha256'), 'hex')`,
+          [t0.refreshToken],
+        );
+
+        const late = await onDevice(t0.refreshToken, device, '10.3.1.5');
+        expect(late.json().code).toBe('REFRESH_REUSED');
+        expect((await onDevice(won.json().refreshToken, device, '10.3.1.5')).statusCode).toBe(401);
+      });
+    });
+
     it('rejects unknown and expired tokens', async () => {
       const unknown = await refresh('a'.repeat(43), '10.3.0.5');
       expect(unknown.statusCode).toBe(401);

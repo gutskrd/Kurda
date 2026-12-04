@@ -100,7 +100,7 @@ describe('Edit Profile page', () => {
     vi.stubGlobal('fetch', editFetch(calls, { ...meUser, premium: false }));
     renderApp(<ProfileEdit />, ['/app/profile/edit']);
 
-    const locked = await screen.findByRole('radio', { name: /Avatar default-02 \(Hevalo\+ — locked\)/ });
+    const locked = await screen.findByRole('radio', { name: /Avatar default-02 \(Hevalo\+, locked\)/ });
     expect(locked).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(locked);
     expect(await screen.findByText(/only for Hevalo\+ members/i)).toBeInTheDocument();

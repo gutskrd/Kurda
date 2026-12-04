@@ -1,8 +1,8 @@
-# Kurda
+# Hevalo
 
 **Jiyan bi kurdî xweştire.**
 
-Mobile-first Kurdish language learning platform — Duolingo-style lessons, Kahoot-style multiplayer games, a social layer, and avatars. Kurmanji first, more dialects later.
+Hevalo is an app for learning Kurdish with other people: short lessons, word games to play with friends, stories, and a community that writes in Kurdish. It teaches Kurmancî first, with more dialects to come. This repository, Kurda, holds the server, the website and web app, the admin console and the phone app.
 
 Roadmap: [issues](https://github.com/gutskrd/Kurda/issues) · [milestones](https://github.com/gutskrd/Kurda/milestones)
 
@@ -25,18 +25,18 @@ security: [docs/architecture.md](docs/architecture.md).
 2. `git clone https://github.com/gutskrd/Kurda.git`
 3. `cd Kurda`
 4. `npm install`
-5. `npm test` — run all package tests
-6. `npm run lint` — lint all packages
-7. `npm run typecheck` — typecheck all packages
+5. `npm test` runs all package tests
+6. `npm run lint` lints all packages
+7. `npm run typecheck` typechecks all packages
 
 Per-package commands: `npm run test --workspace shared` (same for `lint` / `typecheck`).
 
 ### See the whole app running locally
 
-Three terminals — the web app talks to the API, the API talks to Postgres:
+Three terminals: the web app talks to the API, and the API talks to Postgres.
 
 ```bash
-# 1) local Postgres (no Docker needed — self-contained embedded Postgres on :5433)
+# 1) local Postgres (no Docker needed: an embedded Postgres on :5433)
 npm run dev:db --workspace api
 
 # 2) API on :3000 (first time, apply migrations against the running db)
@@ -82,4 +82,4 @@ gh workflow run deploy.yml -f image_tag=sha-<previous-commit>
 
 ## CI
 
-Every pull request runs lint, typecheck, and tests — only for the packages the PR touches (plus everything when root config changes). The `ci-ok` job is the single required status check; merges to `main` are blocked until it is green.
+Every pull request runs lint, typecheck, and tests for the packages it touches (and for everything when root config changes). The `ci-ok` job is the single required status check; merges to `main` are blocked until it is green.

@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { REACTION_CAPTION_AFTER_MS, characterName, reactionMeaning } from '@kurda/shared';
 import { publicClient } from '../lib/api';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { soundPlayer } from '../lib/sound';
 import { loadReactions, onReaction, type Speaking } from './reactions';
-import { SpeakingCharacter } from './SpeakingCharacter';
+import { lazyPart } from '../lib/lazyPart';
 import './characters.css';
+
+// The speaking face is drawn by code fetched with the first line said; its round stays in place until then.
+const SpeakingCharacter = lazyPart(() => import('./SpeakingCharacter').then((m) => m.SpeakingCharacter));
 
 /** Shown at least this long, however short the line. */
 const LEAST_MS = 1800;
@@ -63,7 +66,9 @@ export function ReactionCaption(): React.JSX.Element | null {
     <>
       {!drawn && (
         <span className="reaction-caption-face" aria-hidden="true">
-          <SpeakingCharacter speaker={clip.character} audio={soundPlayer} src={clip.src} voice={clip.voice} text={clip.line.ku} crop="head" size={34} decorative />
+          <Suspense fallback={null}>
+            <SpeakingCharacter speaker={clip.character} audio={soundPlayer} src={clip.src} voice={clip.voice} text={clip.line.ku} crop="head" size={34} decorative />
+          </Suspense>
         </span>
       )}
       <span className="reaction-caption-words">

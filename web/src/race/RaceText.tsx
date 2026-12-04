@@ -1,5 +1,6 @@
 import { Fragment, memo, useMemo } from 'react';
 import type { CharState, TypingComparison } from '@kurda/shared';
+import '../styles/keyboard.css';
 
 /**
  * The race's text, coloured as it is typed. Each word is a memoised piece, so a key press re-renders only the word

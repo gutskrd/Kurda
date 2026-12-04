@@ -88,7 +88,7 @@ describe('opening a group one is banned from', () => {
       fireEvent.click(send);
     });
     expect(client.calls.find((c) => c.path === '/groups/g1/requests')?.body).toEqual({ note: 'Bibore, ez ê careke din wisa nekim.' });
-    expect(await screen.findByText('Request sent just now — the admins will decide')).toBeTruthy();
+    expect(await screen.findByText('Request sent just now. The admins will decide')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Withdraw request' })).toBeTruthy();
     expect(felt).toContain('correct');
     expect(announce).toHaveBeenCalledWith('Request sent');
@@ -100,7 +100,7 @@ describe('opening a group one is banned from', () => {
       'GET /groups/g1': group(banned({ kind: 'pending', sentAt: new Date(Date.now() - 3 * 3_600_000).toISOString() })),
       'DELETE /groups/g1/requests': ok({ ok: true }),
     });
-    expect(await screen.findByText('Request sent 3h ago — the admins will decide')).toBeTruthy();
+    expect(await screen.findByText('Request sent 3h ago. The admins will decide')).toBeTruthy();
     const withdraw = screen.getByRole('button', { name: 'Withdraw request' });
     await act(async () => {
       fireEvent.click(withdraw);
@@ -120,7 +120,7 @@ describe('opening a group one is banned from', () => {
     // Before the server has answered.
     expect(screen.getByRole('button', { name: 'Ask to come back' })).toBeTruthy();
     await act(async () => answer({ ok: false, error: { kind: 'network', message: 'network request failed' } }));
-    expect(screen.getByText('Request sent 3h ago — the admins will decide')).toBeTruthy();
+    expect(screen.getByText('Request sent 3h ago. The admins will decide')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Withdraw request' })).toBeTruthy();
     expect(screen.getByRole('alert')).toBeTruthy();
   });

@@ -284,7 +284,7 @@ describe('a typed answer', () => {
     await userEvent.clear(field);
     await userEvent.type(field, 'sev{Enter}');
     const feedback = await screen.findByRole('region', { name: 'Feedback' });
-    expect(within(feedback).getByText('Almost — it counts, but check the letters')).toBeInTheDocument();
+    expect(within(feedback).getByText('Almost. It counts, but check the letters')).toBeInTheDocument();
     const marks = [...feedback.querySelectorAll('mark')].map((m) => m.textContent);
     expect(marks).toEqual(['e', 'ê']);
     expect(within(feedback).getByText('You wrote').nextElementSibling).toHaveTextContent('sev');

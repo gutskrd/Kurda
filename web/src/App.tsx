@@ -12,13 +12,15 @@ import { AuthLayout } from './layouts/AuthLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppGate } from './components/AppGate';
 import { RequireAccount } from './components/RequireAccount';
-import { Landing } from './pages/Landing';
-import { Civak } from './pages/Civak';
+import { Civak, Landing } from './pages/firstPages';
+// The front page's sheets ship with the app's own, since its copy drawn ahead (scripts/prerender.ts) shows before any code runs.
+import './landing/soon.css';
+import './landing/landing.css';
 import { NotFound } from './pages/NotFound';
 
 /*
- * Every other page loads when first visited; the three above are static because they are seen first (the landing page,
- * the wall behind /app, and the small not-found page, which must not wait for a chunk). The `then(m => ({ default:
+ * Every other page loads when first visited. The small not-found page is static, since it must not wait for a chunk; the
+ * front page and the wall load apart but are drawn in the first frame (pages/firstPages.ts). The `then(m => ({ default:
  * m.X }))` is what `lazy` needs for named exports, written out because the import specifier must stay a literal for the
  * bundler.
  */

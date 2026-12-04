@@ -60,7 +60,7 @@ async function fillIn(): Promise<void> {
   await userEvent.type(within(f).getByLabelText('Your full name'), 'Rojda Amed');
   await userEvent.type(within(f).getByLabelText('Email'), 'rojda@example.com');
   await userEvent.type(within(f).getByLabelText('Postal address'), 'Kerkstraat 1, Amsterdam');
-  await userEvent.click(within(f).getByRole('radio', { name: 'The rights holder — the work is mine' }));
+  await userEvent.click(within(f).getByRole('radio', { name: 'The rights holder: the work is mine' }));
   await userEvent.type(within(f).getByLabelText('Your work that was copied'), 'My photo of Mount Ararat at dawn');
   await userEvent.type(within(f).getByLabelText('Link to the post or profile on Hevalo'), POST_LINK);
   await userEvent.type(within(f).getByLabelText('Why it copies your work'), 'It is my photo, posted without asking.');

@@ -1,4 +1,4 @@
-# Community Library — written posts, with pictures (KUR-281)
+# Community Library — written posts, with pictures
 
 A shared library of Kurdish writing that **admins and signed-in users**
 publish and **guests read/listen**. A post is a **gotin** (a saying, no title

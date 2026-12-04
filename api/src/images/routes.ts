@@ -17,7 +17,7 @@ import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { POST_PICTURE_KIND, checkPostPictures, type PictureClaimFailure } from '../media/postMedia.js';
 import { ImagePostService, type AuthorRole } from './service.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
-import { staffCleared } from '../admin/admin-gate.js';
+import { staffActsOn } from '../admin/admin-gate.js';
 
 const IMAGE_POST_KIND = POST_PICTURE_KIND;
 
@@ -57,10 +57,12 @@ export function registerImagePostRoutes(
   const usage = new MediaUsageService(app.db, app.redis ?? null);
   const gate = new PostGate(trust, aiMod, app.log);
   /**
-   * Whether this request may edit or take down somebody else's picture: a staff role from a session the console would
-   * admit (admin/admin-gate.ts `staffCleared`). A staff password alone counts as a member.
+   * Whether this request edits or takes down somebody else's picture as staff: a staff role from a session the console
+   * would admit (admin/admin-gate.ts `staffActsOn`, which also puts it in the audit log). A staff password alone counts
+   * as a member.
    */
-  const actsAsStaff = async (req: FastifyRequest): Promise<boolean> => authorRole(req) !== 'user' && (await staffCleared(app, req));
+  const actsAsStaff = async (req: FastifyRequest, post: { id: string; authorId: string }): Promise<boolean> =>
+    authorRole(req) !== 'user' && (await staffActsOn(app, req, { targetType: 'image_post', targetId: post.id, ownerId: post.authorId }));
 
   /**
    * Edits a caption (author or admin). A changed caption is new words for readers, so it is gated like a post; removing
@@ -71,15 +73,16 @@ export function registerImagePostRoutes(
     const { caption } = req.body as z.infer<typeof editBody>;
     const current = await images.current(id);
     if (!current) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such image' });
-    if (current.authorId !== req.user!.id && !(await actsAsStaff(req))) return reply.code(403).send({ code: 'FORBIDDEN', message: 'not your image' });
+    const own = current.authorId === req.user!.id;
+    if (!own && !(await actsAsStaff(req, current))) return reply.code(403).send({ code: 'FORBIDDEN', message: 'not your image' });
     const words = caption?.trim() ?? '';
     const changed = words !== '' && words !== (current.caption ?? '');
-    const gated = changed && current.authorId === req.user!.id;
+    const gated = changed && own;
     if (gated) {
       const refused = await gate.check(req.user!.id, words);
       if (refused) return sendRefusal(reply, refused);
     }
-    const res = await images.editCaption(id, req.user!.id, await actsAsStaff(req), caption);
+    const res = await images.editCaption(id, req.user!.id, !own, caption);
     if (res.ok && gated) await gate.passed(req.user!.id, captionScreened(res.post));
     return respond(reply, res);
   };
@@ -229,12 +232,12 @@ export function registerImagePostRoutes(
       const current = await images.current(id);
       // Staff taking down someone else's picture make a moderation decision: blocked by its bytes, off the public
       // bucket, and a removal notice with an appeal for its author (moderation/pictures-service.ts).
-      if (current && current.authorId !== req.user!.id && (await actsAsStaff(req))) {
+      if (current && (await actsAsStaff(req, current))) {
         await app.pictures.staffRemovePost(id, req.user!.id);
         const after = await app.db.query<{ status: string }>(`SELECT status FROM image_posts WHERE id = $1`, [id]);
         return { ...current, status: after.rows[0]?.status ?? 'removed' };
       }
-      return respond(reply, await images.remove(id, req.user!.id, await actsAsStaff(req)));
+      return respond(reply, await images.remove(id, req.user!.id, false));
     },
   );
 }

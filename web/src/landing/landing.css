@@ -57,13 +57,6 @@
 .fp .fp-head--center :is(.fp-h2, .fp-lead) {
   margin-inline: auto;
 }
-/* "Others do this. We do that.": the first half quieter, the second in the ink. */
-.fp-contrast > span {
-  display: block;
-}
-.fp-contrast-them {
-  color: var(--ink-4);
-}
 .fp-ku {
   font-family: var(--font-sans);
 }

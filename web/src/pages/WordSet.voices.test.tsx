@@ -50,12 +50,12 @@ describe('WordSet: who says a word', () => {
     const sheet = await screen.findByRole('dialog');
     await waitFor(() => expect(sheet.querySelector('.ab-card-stage .speaking-character')).toHaveAttribute('data-speaker', 'hevalo'));
     expect(within(sheet).getByRole('button', { name: 'Listen' })).toBeInTheDocument();
-    expect(within(sheet).queryByText('Computer voice — a guide, not a native speaker.')).toBeNull();
+    expect(within(sheet).queryByText('Computer voice: a guide, not a native speaker.')).toBeNull();
 
     // Blue has no recording: its synthesised clip still plays, and nobody stands on the card.
     await userEvent.click(within(sheet).getByRole('button', { name: 'Next word' }));
     expect(heard.at(-1)).toMatch(new RegExp(`/audio/words/${SYNTHESISED_WORD_CLIPS['words:colours:kmr:blue']}$`));
     await waitFor(() => expect(sheet.querySelector('.speaking-character')).toBeNull());
-    expect(within(sheet).getByText('Computer voice — a guide, not a native speaker.')).toBeInTheDocument();
+    expect(within(sheet).getByText('Computer voice: a guide, not a native speaker.')).toBeInTheDocument();
   });
 });

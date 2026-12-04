@@ -55,9 +55,9 @@ Authentication state is derived only from the verified session/token, never from
 a client-supplied `isGuest` flag or request body. A guest cannot escalate by
 editing local storage, cookies, headers, or payloads — the server decides.
 
-## 4. Input validation & mass-assignment (`zod` + KUR-005 guard)
+## 4. Input validation & mass-assignment (`zod` + startup guard)
 
-- Every route declares a `zod` schema; a startup guard (**KUR-005**) refuses to
+- Every route declares a `zod` schema; a startup guard refuses to
   boot if a route lacks `schema.body` (or an explicit `config.skipValidation` for
   genuinely bodyless/raw endpoints). Type/format/length/range/enum enforced.
 - **No mass assignment**: mutation endpoints use explicit field allowlists.

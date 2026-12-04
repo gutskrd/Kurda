@@ -307,7 +307,7 @@ describe('a question', () => {
     expect(screen.getByText('Rojîn çend salî ye?')).toHaveAttribute('lang', 'ku');
     await userEvent.keyboard('2');
     await waitFor(() => expect(calls.find((c) => c.path.endsWith('/answers'))?.body).toEqual({ index: 0, choice: 1 }));
-    expect(await screen.findByText('Answer locked — 1 of 2 answered')).toBeInTheDocument();
+    expect(await screen.findByText('Answer locked · 1 of 2 answered')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Deh/ })).toBeDisabled();
   });
 

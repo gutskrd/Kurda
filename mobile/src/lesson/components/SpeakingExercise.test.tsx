@@ -226,7 +226,7 @@ describe('speaking on a phone', () => {
     act(() => mic.recorder!.run(400));
     await press('Stop recording');
 
-    expect(await screen.findByText('Too short — hold to record a little longer.')).toBeTruthy();
+    expect(await screen.findByText('Too short. Hold to record a little longer.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Hear yourself' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Start recording' })).toBeTruthy();
     expect(said.recorded).not.toContain(true);
@@ -240,7 +240,7 @@ describe('speaking on a phone', () => {
     await press('Start recording');
     act(() => mic.recorder!.run(3000));
     await press('Stop recording');
-    expect(await screen.findByText('We couldn’t hear anything — try again.')).toBeTruthy();
+    expect(await screen.findByText('We couldn’t hear anything. Try again.')).toBeTruthy();
   });
 
   it('replaces a take with the next one, and lets the old file go', async () => {

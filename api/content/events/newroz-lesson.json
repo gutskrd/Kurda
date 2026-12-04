@@ -1,5 +1,5 @@
 {
-  "$comment": "Newroz cultural mini-lesson (KUR-090). Standard authoring format (KUR-041) — import with `npm run content:import content/events/newroz-lesson.json --publish`. A short, self-contained course: the story of Kawa + core Newroz vocabulary.",
+  "$comment": "Newroz cultural mini-lesson. Standard authoring format — import with `npm run content:import content/events/newroz-lesson.json --publish`. A short, self-contained course: the story of Kawa + core Newroz vocabulary.",
   "course": {
     "slug": "newroz-culture",
     "dialect": "kurmanji",

@@ -82,13 +82,13 @@ describe('a lesson that cannot reach the server', () => {
     });
     renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={() => undefined} />);
     await answerFirst();
-    const stalled = await screen.findByRole('button', { name: 'That didn’t go through — tap to try again' });
-    expect(screen.queryByText('You’re offline — tap to try again')).toBeNull();
+    const stalled = await screen.findByRole('button', { name: 'That didn’t go through. Tap to try again' });
+    expect(screen.queryByText('You’re offline. Tap to try again')).toBeNull();
 
     fireEvent.click(stalled);
     // The verdict and its way on, not the stalled bar again.
     expect(await screen.findByRole('button', { name: 'Continue' })).toBeTruthy();
-    expect(screen.queryByText('That didn’t go through — tap to try again')).toBeNull();
+    expect(screen.queryByText('That didn’t go through. Tap to try again')).toBeNull();
   });
 
   it('says so when the results do not come, and adds them up again on a retry', async () => {
@@ -330,7 +330,7 @@ describe('one speaking exercise after another', () => {
     act(() => mic.recorder!.run(2000));
 
     // Put off for the rest of the lesson, then brought back.
-    fireEvent.click(screen.getByRole('button', { name: 'Can’t do this now — skip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Can’t do this now' }));
     expect(await screen.findByText('No more speaking in this lesson')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await answerFirst();
@@ -357,7 +357,7 @@ describe('one speaking exercise after another', () => {
     // No button is left waiting for an answer that will not come; speaking is put off from the footer.
     for (const button of screen.getAllByRole('button')) expect(button.getAttribute('aria-busy'), button.textContent ?? '').not.toBe('true');
     expect(screen.queryByRole('button', { name: 'Start recording' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Can’t do this now — skip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Can’t do this now' }));
 
     // The next question is answered as usual, and the lesson is totalled.
     await answerFirst();
@@ -595,7 +595,7 @@ describe('listening', () => {
     renderWithProviders(<SessionPlayer view={twoToHear} paths={paths} onExit={() => undefined} />);
     await waitFor(() => expect(FakeAudio.of('https://media.test/silav.mp3')?.paused).toBe(false));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Can’t listen now — skip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Can’t listen now' }));
     expect(await screen.findByText('No more listening in this lesson')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'av' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));

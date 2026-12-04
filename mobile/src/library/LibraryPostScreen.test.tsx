@@ -126,7 +126,7 @@ describe('the post’s author', () => {
   it('says who wrote the post and when, under its title, and opens their profile', async () => {
     open({ 'GET /library/posts/p1': ok({ ...POST, authorId: azad.id, author: azad }) }, []);
     const by = await screen.findByTestId('library-post-author');
-    expect(by.getAttribute('aria-label')).toBe('azad — open profile');
+    expect(by.getAttribute('aria-label')).toBe('azad, open profile');
     expect(by.textContent).toContain('azad');
     expect(by.textContent).toContain('1h ago');
     fireEvent.click(by);
@@ -223,7 +223,7 @@ describe('the post’s own row', () => {
 describe('a comment’s author', () => {
   it('shows who wrote it, with their picture and how long ago in words, and opens their profile', async () => {
     open({}, [comment('c1')]);
-    const name = await screen.findByRole('button', { name: 'azad — open profile' });
+    const name = await screen.findByRole('button', { name: 'azad, open profile' });
     expect(name.textContent).toBe('azad');
     // Their own picture beside the name, not a monogram. The picture is hidden from screen readers, which get the
     // name; react-native-web draws it as a box and then the browser's image inside, both under that name.
@@ -243,7 +243,7 @@ describe('a comment’s author', () => {
     await screen.findByText('No comments yet.');
     type('Spas!');
     send();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'rojda — open profile' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'rojda, open profile' })).toBeTruthy());
     await waitFor(() => expect(screen.getByText('just now')).toBeTruthy());
     expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ body: 'Spas!' });
   });
@@ -296,7 +296,7 @@ describe('posting a comment', () => {
     expect(screen.getByRole('button', { name: 'Record a voice note' }).getAttribute('aria-disabled')).not.toBe('true');
     type('Spas!');
     send();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'rojda — open profile' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'rojda, open profile' })).toBeTruthy());
     expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ body: 'Spas!' });
   });
 });

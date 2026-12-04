@@ -215,7 +215,7 @@ describe('DmThread, who it is with and a first hello', () => {
 
   it('heads the thread with their name and that they are online, from the conversation list', async () => {
     linked([], [{ userId: 'u-rojda', username: 'Rojda', avatarUrl: 'https://img/r.png', online: true, lastMessage: '', lastAt: '2026-10-14T10:00:00Z', lastFromMe: false, unread: 0 }]);
-    // it used to be headed "Conversation" whenever the address carried no name
+    // the name comes from the conversation list when the address carries none
     const head = await screen.findByRole('button', { name: /Rojda/ });
     expect(within(head).getByText('Online')).toBeInTheDocument();
     expect(head.querySelector('img')?.getAttribute('src')).toBe('https://img/r.png');

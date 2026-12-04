@@ -361,10 +361,10 @@ export class ChatService {
 
   /**
    * Typing indicator, between friends only, as messages are; otherwise anyone could reach any account's live
-   * connection. Silent either way, so it reveals nothing about blocks or friendships.
+   * connection. Silent either way, so it reveals nothing about blocks or friendships. A block either way reads as
+   * 'blocked', never 'friends', so the one read answers both.
    */
   async typing(from: string, to: string): Promise<void> {
-    if (await this.friends.areBlocked(from, to)) return;
     if ((await this.friends.statusBetween(from, to)) !== 'friends') return;
     await this.notifier.notifyUser(to, { type: 'dm_typing', from }).catch(() => undefined);
   }

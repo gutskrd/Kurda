@@ -1,9 +1,11 @@
-import { lazy, type ComponentType } from 'react';
+import type { ComponentType } from 'react';
+import { lazyPage } from './lazyPage';
 
 /**
  * A part of a screen that only a press opens (the composer, a chat docked by the rail, the collection sheet), kept out
- * of the first download. Every part is fetched once the page has loaded and gone quiet (`whenPageSettles`), so it
- * is already here when someone opens it; `preload` fetches one at once, for a press about to land.
+ * of the first download. For a reader with an account, every part is fetched once the page has loaded and gone quiet
+ * (`whenPageSettles`, main.tsx), so it is already here when they open it; `preload` fetches one at once, for a press
+ * about to land.
  */
 export type LazyPart<P> = React.LazyExoticComponent<ComponentType<P>> & { preload: () => void };
 
@@ -13,20 +15,9 @@ const parts: Array<() => void> = [];
 const SETTLE_MS = 3000;
 
 export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>): LazyPart<P> {
-  let pending: Promise<{ default: ComponentType<P> }> | null = null;
-  const fetchPart = (): Promise<{ default: ComponentType<P> }> => {
-    // A failed fetch is forgotten, so opening the part later tries again.
-    pending ??= load().then(
-      (component) => ({ default: component }),
-      (error: unknown) => {
-        pending = null;
-        throw error;
-      },
-    );
-    return pending;
-  };
-  const part = lazy(fetchPart) as LazyPart<P>;
-  part.preload = () => void fetchPart().catch(() => undefined);
+  // A part already fetched draws at once, without its placeholder (lib/lazyPage.ts); a failed fetch is tried again.
+  const page = lazyPage(load);
+  const part: LazyPart<P> = Object.assign(page, { preload: () => void page.load().catch(() => undefined) });
   parts.push(part.preload);
   return part;
 }

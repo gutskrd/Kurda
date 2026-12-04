@@ -90,13 +90,22 @@ const r3 = (v: number): number => Math.round(v * 1000) / 1000 || 0;
 const r4 = (v: number): number => Math.round(v * 10000) / 10000;
 const NAMES = ['x', 'y', 'rot', 'sx', 'sy', 'o'] as const;
 
+/** Refuses beats out of order or past the end of their round. */
+function checkBeats(total: number, beats: readonly GiftLoopBeat[]): void {
+  let ms = 0;
+  for (const [at] of beats) {
+    if (at < ms || at > total) throw new RangeError(`art: a beat at ${at} ms is out of order`);
+    ms = at;
+  }
+}
+
 /** A round from its beats, each eased stretch cut into enough straight pieces that no corner shows. */
 function fromBeats(total: number, from: GiftLoopPose, beats: readonly GiftLoopBeat[]): GiftLoopKey[] {
+  checkBeats(total, beats);
   const keys: GiftLoopKey[] = [{ at: 0, ...from }];
   let pose = from;
   let ms = 0;
   for (const [at, change, ease = 'inOut'] of beats) {
-    if (at < ms || at > total) throw new RangeError(`art: a beat at ${at} ms is out of order`);
     const next = { ...pose, ...change };
     const f = EASES[ease];
     const pieces = ease === 'linear' ? 1 : Math.max(1, Math.min(10, Math.round((at - ms) / 150)));
@@ -133,8 +142,31 @@ function fromMotion(from: GiftLoopPose, motion: (t: number) => Partial<GiftLoopP
   return keys;
 }
 
-/** A gift's round from a plan per layer, back to front; `base: 'none'` when everything it draws is in a layer. */
-export function giftLoop(ms: number, plans: Readonly<Record<string, GiftLoopPlan>>, opts: { base?: 'none' } = {}): GiftLoop {
+/**
+ * A gift's round from a plan per layer, back to front; `base: 'none'` when everything it draws is in a layer. Plans
+ * that need a drawing to place their parts may come as a function. The keys are sampled the first time the round's base
+ * or layers are read, and kept: every gift's round is declared when the art loads, and most pages play none of them.
+ */
+export function giftLoop(ms: number, plans: GiftLoopPlans | (() => GiftLoopPlans), opts: { base?: 'none' } = {}): GiftLoop {
+  // A mistake in a round's beats still shows as the art loads, not when the gift is first shown.
+  if (typeof plans !== 'function') for (const plan of Object.values(plans)) checkBeats(plan.ms ?? ms, plan.beats ?? []);
+  let made: Pick<GiftLoop, 'base' | 'layers'> | null = null;
+  const make = (): Pick<GiftLoop, 'base' | 'layers'> => (made ??= sampleLoop(ms, typeof plans === 'function' ? plans() : plans, opts.base));
+  return {
+    ms,
+    get base() {
+      return make().base;
+    },
+    get layers() {
+      return make().layers;
+    },
+  };
+}
+
+type GiftLoopPlans = Readonly<Record<string, GiftLoopPlan>>;
+
+/** Every layer's keys, and the base they allow. */
+function sampleLoop(ms: number, plans: GiftLoopPlans, base: 'none' | undefined): Pick<GiftLoop, 'base' | 'layers'> {
   const layers = Object.entries(plans).map(([name, plan]): GiftLoopLayer => {
     const total = plan.ms ?? ms;
     const from = { ...GIFT_LOOP_REST, ...plan.from };
@@ -144,8 +176,7 @@ export function giftLoop(ms: number, plans: Readonly<Record<string, GiftLoopPlan
     const [x, y, w, h] = plan.box;
     return { name, box: plan.box, origin: plan.origin ?? [x + w / 2, y + h / 2], ...(plan.plane ? { plane: plan.plane } : {}), ms: total, keys };
   });
-  const base = opts.base ?? (layers.every((l) => l.keys[0]!.o === 0) ? 'still' : 'own');
-  return { ms, base, layers };
+  return { base: base ?? (layers.every((l) => l.keys[0]!.o === 0) ? 'still' : 'own'), layers };
 }
 
 // ─────────────────────────────────────────────────────────────── beats for the common motions

@@ -332,3 +332,22 @@ describe('RealtimeClient', () => {
     expect(FakeSocket.all).toHaveLength(0);
   });
 });
+
+describe('typing over the connection', () => {
+  it('sends a typing ping while the connection is open and says it went, and says not otherwise', async () => {
+    const { client, socket } = setup();
+    expect(client.sendTyping({ to: 'u2' })).toBe(false);
+    client.start();
+    await flush();
+    expect(client.sendTyping({ to: 'u2' })).toBe(false);
+    socket().hello();
+    expect(client.sendTyping({ to: 'u2' })).toBe(true);
+    expect(client.sendTyping({ group: 'g1' })).toBe(true);
+    expect(socket().sent).toEqual([
+      { type: 'typing', to: 'u2' },
+      { type: 'typing', group: 'g1' },
+    ]);
+    client.pause();
+    expect(client.sendTyping({ to: 'u2' })).toBe(false);
+  });
+});

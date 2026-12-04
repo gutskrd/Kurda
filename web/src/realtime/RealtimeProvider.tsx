@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { API_URL } from '../lib/config';
 import { RealtimeClient } from './RealtimeClient';
-import type { RealtimeEventEnvelope, RealtimeState } from './events';
+import type { RealtimeEventEnvelope, RealtimeState, TypingTarget } from './events';
 
 /**
  * App-wide realtime context, connected while signed in. Only the tab holding the `hevalo-realtime` Web Lock opens the
@@ -10,7 +10,8 @@ import type { RealtimeEventEnvelope, RealtimeState } from './events';
  * client's 4001 cooldown keeps them from fighting.
  *
  * Rooms beyond `user:<id>` are joined through the leader's socket: each tab announces the rooms it wants, and the
- * leader joins the union and leaves the rest. Tabs re-announce on `hello`, so a new leader or tab reconciles.
+ * leader joins the union and leaves the rest. Tabs re-announce on `hello`, so a new leader or tab reconciles. A typing
+ * ping from another tab goes through the leader's socket the same way.
  */
 interface RealtimeContextValue {
   state: RealtimeState;
@@ -18,6 +19,8 @@ interface RealtimeContextValue {
   onEvent: (type: string, handler: (envelope: RealtimeEventEnvelope) => void) => () => void;
   /** Ref-counted room join for this tab; returns the matching leave. */
   joinRoom: (room: string) => () => void;
+  /** Sends a typing ping over the socket; false when it is not open, for the caller to use HTTP. */
+  sendTyping: (target: TypingTarget) => boolean;
 }
 
 const RealtimeCtx = createContext<RealtimeContextValue | null>(null);
@@ -29,7 +32,16 @@ type BcMessage =
   | { k: 'event'; env: RealtimeEventEnvelope }
   | { k: 'state'; s: RealtimeState }
   | { k: 'rooms'; tabId: string; rooms: string[] }
+  | { k: 'typing'; target: TypingTarget }
   | { k: 'hello' };
+
+/** A typing target as another tab posted it, rebuilt from its id alone so the channel carries nothing else to the socket. */
+function typingTargetOf(value: unknown): TypingTarget | null {
+  const v = value as { to?: unknown; group?: unknown } | null;
+  if (typeof v?.to === 'string') return { to: v.to };
+  if (typeof v?.group === 'string') return { group: v.group };
+  return null;
+}
 
 export function RealtimeProvider({
   children,
@@ -131,6 +143,9 @@ export function RealtimeProvider({
           if (d.tabId === tabId) return;
           peerRooms.current.set(d.tabId, new Set(d.rooms));
           reconcile();
+        } else if (d?.k === 'typing') {
+          const target = typingTargetOf(d.target);
+          if (isLeaderRef.current && target) rc.sendTyping(target);
         } else if (d?.k === 'hello') {
           // A new tab appeared: re-announce our rooms for it to reconcile, and as leader tell it how the socket is,
           // since it otherwise hears the state only when it next changes.
@@ -214,6 +229,13 @@ export function RealtimeProvider({
           }
         };
       },
+      sendTyping: (target) => {
+        if (isLeaderRef.current) return clientRef.current?.sendTyping(target) ?? false;
+        // another tab holds the socket: hand the ping to it while it says the socket is open
+        if (state !== 'open' || !bcRef.current) return false;
+        bcRef.current.postMessage({ k: 'typing', target } satisfies BcMessage);
+        return true;
+      },
     }),
     [state, reconcile, announce],
   );
@@ -225,6 +247,12 @@ export function RealtimeProvider({
 export function useRealtime(): { state: RealtimeState } {
   const ctx = useContext(RealtimeCtx);
   return { state: ctx?.state ?? 'idle' };
+}
+
+/** Sends a typing ping over the shared socket; false without a provider or an open socket, for the caller to use HTTP. */
+export function useRealtimeTyping(): (target: TypingTarget) => boolean {
+  const ctx = useContext(RealtimeCtx);
+  return useCallback((target: TypingTarget) => ctx?.sendTyping(target) ?? false, [ctx]);
 }
 
 /**

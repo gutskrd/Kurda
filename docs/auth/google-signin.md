@@ -1,4 +1,4 @@
-# Google sign-in setup (KUR-018)
+# Google sign-in setup
 
 The app and backend are wired for Google sign-in end to end. The **code** is
 complete; enabling it needs Google Cloud OAuth credentials and a native rebuild

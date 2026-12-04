@@ -65,8 +65,8 @@ async function main(): Promise<void> {
   browserLike();
   const vite = await createServer({ root: web, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom' });
   try {
-    const mod = (await vite.ssrLoadModule('/src/prerender/front.tsx')) as { renderFront: () => string };
-    const body = lean(mod.renderFront());
+    const mod = (await vite.ssrLoadModule('/src/prerender/front.tsx')) as { renderFront: () => Promise<string> };
+    const body = lean(await mod.renderFront());
     const shell = readFileSync(shellPath, 'utf8');
     if (!shell.includes('<div id="root"></div>')) throw new Error('prerender: the shell has no empty root to fill');
     const page = frontHead(shell).replace('<div id="root"></div>', `<div id="root" data-prerendered="/"><!--front-->${body}<!--/front--></div>`);

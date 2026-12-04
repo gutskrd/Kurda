@@ -2,7 +2,8 @@
  * The app's icons, from Phosphor, named for what they mean in Hevalo so a glyph can change in one place.
  *
  * Each icon is imported from its own module, not the package barrel: dev and test serve unbundled ESM, and the barrel's
- * ~1500 re-exports took the test suite's import phase from ~20 s to over nine minutes.
+ * ~1500 re-exports took the test suite's import phase from ~20 s to over nine minutes. Each icon is made by a call
+ * marked pure, so the build leaves out the icons no page uses.
  */
 import { ArrowRight } from '@phosphor-icons/react/dist/icons/ArrowRight';
 import { At } from '@phosphor-icons/react/dist/icons/At';
@@ -188,191 +189,191 @@ function drawn(glyph: HevaloGlyph, fallbackSize: number) {
 }
 
 /** A filled head-and-shoulders, for an avatar with no picture behind it. */
-export const PersonGlyph = named(User, 128, 'fill');
+export const PersonGlyph = /*#__PURE__*/ named(User, 128, 'fill');
 
-export const BookIcon = named(BookOpen, 22);
-export const FeatherIcon = named(PenNib, 22);
+export const BookIcon = /*#__PURE__*/ named(BookOpen, 22);
+export const FeatherIcon = /*#__PURE__*/ named(PenNib, 22);
 /* A puzzle piece rather than a gamepad: these are word games. */
-export const GameIcon = named(PuzzlePiece, 22);
-export const PhotoIcon = named(ImageGlyph, 22);
-export const HeartIcon = named(Heart, 22);
-export const CommentIcon = named(ChatCircle, 22);
-export const TrophyIcon = named(Trophy, 22);
+export const GameIcon = /*#__PURE__*/ named(PuzzlePiece, 22);
+export const PhotoIcon = /*#__PURE__*/ named(ImageGlyph, 22);
+export const HeartIcon = /*#__PURE__*/ named(Heart, 22);
+export const CommentIcon = /*#__PURE__*/ named(ChatCircle, 22);
+export const TrophyIcon = /*#__PURE__*/ named(Trophy, 22);
 /** One person: a profile, an account, you. */
-export const UserIcon = named(User, 22);
+export const UserIcon = /*#__PURE__*/ named(User, 22);
 /** More than one person: friends, the social panel, a group. */
-export const UsersIcon = named(Users, 22);
+export const UsersIcon = /*#__PURE__*/ named(Users, 22);
 /** A parent with a child in front of them: parental controls. */
-export const ParentalIcon = drawn('parental', 22);
+export const ParentalIcon = /*#__PURE__*/ drawn('parental', 22);
 /** A streak, drawn as a flame as on the phone. */
 /** A streak freeze, which keeps a missed day, as on the phone. */
-export const IceIcon = named(Snowflake, 22);
+export const IceIcon = /*#__PURE__*/ named(Snowflake, 22);
 /** Zêr: a gold coin with Hevalo's deer carved into it. */
-export const CoinIcon = currency(coinSvg, 22);
-export const TilesIcon = named(SquaresFour, 22);
+export const CoinIcon = /*#__PURE__*/ currency(coinSvg, 22);
+export const TilesIcon = /*#__PURE__*/ named(SquaresFour, 22);
 /** The Last Letter: a chain of words, each holding on to the one before. */
-export const ChainIcon = named(LinkGlyph, 22);
+export const ChainIcon = /*#__PURE__*/ named(LinkGlyph, 22);
 /** Impostor, where one player only pretends to know the word. */
-export const ImpostorIcon = named(Detective, 22);
+export const ImpostorIcon = /*#__PURE__*/ named(Detective, 22);
 /** A player moved to the other team. */
-export const SwapIcon = named(ArrowsLeftRight, 18);
+export const SwapIcon = /*#__PURE__*/ named(ArrowsLeftRight, 18);
 /** Choosing how something of yours looks, such as the bird that carries your letters. */
-export const PaletteIcon = named(Palette, 18);
-export const WaveformIcon = named(Waveform, 22);
+export const PaletteIcon = /*#__PURE__*/ named(Palette, 18);
+export const WaveformIcon = /*#__PURE__*/ named(Waveform, 22);
 /* The landing page's pictures of a lesson: a clip to play, a word to say. */
-export const PlayIcon = named(Play, 22, 'fill');
-export const MicIcon = named(Microphone, 22);
-export const SpeakerIcon = named(SpeakerHigh, 22);
-export const CheckIcon = named(Check, 22, 'bold');
+export const PlayIcon = /*#__PURE__*/ named(Play, 22, 'fill');
+export const MicIcon = /*#__PURE__*/ named(Microphone, 22);
+export const SpeakerIcon = /*#__PURE__*/ named(SpeakerHigh, 22);
+export const CheckIcon = /*#__PURE__*/ named(Check, 22, 'bold');
 /** Not open yet: a lesson or skill the course has not reached. */
-export const LockIcon = named(Lock, 22);
-export const ChevronIcon = named(CaretRight, 18);
-export const GiftIcon = named(Gift, 22);
+export const LockIcon = /*#__PURE__*/ named(Lock, 22);
+export const ChevronIcon = /*#__PURE__*/ named(CaretRight, 18);
+export const GiftIcon = /*#__PURE__*/ named(Gift, 22);
 /** The network glyph rather than iOS's box-and-arrow, which means "share" on one platform only. */
-export const ShareIcon = named(ShareNetwork, 22);
+export const ShareIcon = /*#__PURE__*/ named(ShareNetwork, 22);
 /** The address of a thing, for copying. */
-export const LinkIcon = named(LinkSimple, 22);
+export const LinkIcon = /*#__PURE__*/ named(LinkSimple, 22);
 /** Sending to a person. */
-export const SendIcon = named(PaperPlaneTilt, 22);
+export const SendIcon = /*#__PURE__*/ named(PaperPlaneTilt, 22);
 /** Posting it again on your own wall. */
-export const RepostIcon = named(Repeat, 22);
-export const MenuIcon = named(List, 22);
-export const CloseIcon = named(X, 22);
-export const MoonIcon = named(Moon, 20);
-export const GearIcon = named(Gear, 20);
-export const ArrowIcon = named(ArrowRight, 18);
-export const UndoIcon = named(ArrowUUpLeft, 18);
-export const RedoIcon = named(ArrowUUpRight, 18);
-export const CropIcon = named(Crop, 22);
+export const RepostIcon = /*#__PURE__*/ named(Repeat, 22);
+export const MenuIcon = /*#__PURE__*/ named(List, 22);
+export const CloseIcon = /*#__PURE__*/ named(X, 22);
+export const MoonIcon = /*#__PURE__*/ named(Moon, 20);
+export const GearIcon = /*#__PURE__*/ named(Gear, 20);
+export const ArrowIcon = /*#__PURE__*/ named(ArrowRight, 18);
+export const UndoIcon = /*#__PURE__*/ named(ArrowUUpLeft, 18);
+export const RedoIcon = /*#__PURE__*/ named(ArrowUUpRight, 18);
+export const CropIcon = /*#__PURE__*/ named(Crop, 22);
 /* A look applied to the whole picture, and the dials behind it. */
-export const FilterIcon = named(MagicWand, 22);
-export const SlidersIcon = named(SlidersHorizontal, 22);
-export const DrawIcon = named(Pencil, 22);
+export const FilterIcon = /*#__PURE__*/ named(MagicWand, 22);
+export const SlidersIcon = /*#__PURE__*/ named(SlidersHorizontal, 22);
+export const DrawIcon = /*#__PURE__*/ named(Pencil, 22);
 /** Something written that can be corrected, such as the address a code was sent to. */
-export const EditIcon = named(Pencil, 22);
-export const BookmarkIcon = named(BookmarkSimple, 22);
-export const BellIcon = named(Bell, 22);
+export const EditIcon = /*#__PURE__*/ named(Pencil, 22);
+export const BookmarkIcon = /*#__PURE__*/ named(BookmarkSimple, 22);
+export const BellIcon = /*#__PURE__*/ named(Bell, 22);
 /** One bubble: a conversation, whether it has two people or ten. */
-export const ChatsIcon = named(ChatCircle, 22);
-export const TextIcon = named(TextAa, 22);
+export const ChatsIcon = /*#__PURE__*/ named(ChatCircle, 22);
+export const TextIcon = /*#__PURE__*/ named(TextAa, 22);
 /** The dictionary: an open book with lines of text, unlike Learn's plain `BookOpen`. */
-export const DictionaryIcon = named(BookOpenText, 22);
+export const DictionaryIcon = /*#__PURE__*/ named(BookOpenText, 22);
 /** The days of the week, among the words to learn. */
-export const CalendarIcon = named(CalendarBlank, 22);
+export const CalendarIcon = /*#__PURE__*/ named(CalendarBlank, 22);
 /** Throwing something away, always behind a confirm. */
-export const TrashIcon = named(Trash, 22);
-export const PlusIcon = named(Plus, 22);
-export const MinusIcon = named(Minus, 22);
+export const TrashIcon = /*#__PURE__*/ named(Trash, 22);
+export const PlusIcon = /*#__PURE__*/ named(Plus, 22);
+export const MinusIcon = /*#__PURE__*/ named(Minus, 22);
 
 /* ---- The shell: one glyph per destination ---- */
-export const HomeIcon = named(House, 22);
+export const HomeIcon = /*#__PURE__*/ named(House, 22);
 /** The community wall: a page of what everyone wrote. */
-export const WallIcon = named(Newspaper, 22);
-export const ShopIcon = named(Storefront, 22);
-export const SignOutIcon = named(SignOut, 22);
+export const WallIcon = /*#__PURE__*/ named(Newspaper, 22);
+export const ShopIcon = /*#__PURE__*/ named(Storefront, 22);
+export const SignOutIcon = /*#__PURE__*/ named(SignOut, 22);
 /* The quiet menu on somebody else's profile: block, report. */
-export const MoreIcon = named(DotsThree, 22);
-export const BlockIcon = named(Prohibit, 22);
-export const FlagIcon = named(Flag, 22);
+export const MoreIcon = /*#__PURE__*/ named(DotsThree, 22);
+export const BlockIcon = /*#__PURE__*/ named(Prohibit, 22);
+export const FlagIcon = /*#__PURE__*/ named(Flag, 22);
 /* Peyvok's delete key; a star you can choose, filled once chosen. */
-export const BackspaceIcon = named(Backspace, 22);
-export const StarIcon = named(Star, 36);
+export const BackspaceIcon = /*#__PURE__*/ named(Backspace, 22);
+export const StarIcon = /*#__PURE__*/ named(Star, 36);
 
 /* Stories and playing with friends: a story read aloud, its player's keys, a question's clock, the host of a game,
    inviting a friend. */
-export const HeadphonesIcon = named(Headphones, 22);
-export const PauseIcon = named(Pause, 22, 'fill');
+export const HeadphonesIcon = /*#__PURE__*/ named(Headphones, 22);
+export const PauseIcon = /*#__PURE__*/ named(Pause, 22, 'fill');
 /** Stops a lesson's conversation, which then restarts from the top; not a pause. */
-export const StopIcon = named(Stop, 22, 'fill');
-export const PreviousIcon = named(SkipBack, 20, 'fill');
-export const NextIcon = named(SkipForward, 20, 'fill');
-export const TimerIcon = named(Timer, 20);
-export const HostIcon = named(Crown, 16, 'fill');
+export const StopIcon = /*#__PURE__*/ named(Stop, 22, 'fill');
+export const PreviousIcon = /*#__PURE__*/ named(SkipBack, 20, 'fill');
+export const NextIcon = /*#__PURE__*/ named(SkipForward, 20, 'fill');
+export const TimerIcon = /*#__PURE__*/ named(Timer, 20);
+export const HostIcon = /*#__PURE__*/ named(Crown, 16, 'fill');
 /** Hevalo+, on its own button. */
-export const MembersIcon = named(Crown, 22, 'fill');
-export const InviteIcon = named(UserPlus, 22);
+export const MembersIcon = /*#__PURE__*/ named(Crown, 22, 'fill');
+export const InviteIcon = /*#__PURE__*/ named(UserPlus, 22);
 // Taking someone out of a group.
-export const RemovePersonIcon = named(UserMinus, 22);
-export const CopyIcon = named(Copy, 20);
+export const RemovePersonIcon = /*#__PURE__*/ named(UserMinus, 22);
+export const CopyIcon = /*#__PURE__*/ named(Copy, 20);
 /** A lobby's join code. */
-export const TicketIcon = named(Ticket, 20);
-export const CaretDownIcon = named(CaretDown, 16);
+export const TicketIcon = /*#__PURE__*/ named(Ticket, 20);
+export const CaretDownIcon = /*#__PURE__*/ named(CaretDown, 16);
 
 /* Leagues and badges: a league row moving up or down shows an arrow as well as a word, a safe week a shield. */
-export const UpIcon = named(ArrowUp, 14, 'bold');
-export const DownIcon = named(ArrowDown, 14, 'bold');
-export const ShieldIcon = named(ShieldCheck, 14, 'fill');
-export const MedalIcon = named(Medal, 22);
+export const UpIcon = /*#__PURE__*/ named(ArrowUp, 14, 'bold');
+export const DownIcon = /*#__PURE__*/ named(ArrowDown, 14, 'bold');
+export const ShieldIcon = /*#__PURE__*/ named(ShieldCheck, 14, 'fill');
+export const MedalIcon = /*#__PURE__*/ named(Medal, 22);
 /* A notice about your account's safety: a report answered, a decision, an appeal. */
-export const SafetyIcon = named(ShieldCheck, 22);
+export const SafetyIcon = /*#__PURE__*/ named(ShieldCheck, 22);
 /* A caring message with a helpline. */
-export const CareIcon = named(HandHeart, 22);
+export const CareIcon = /*#__PURE__*/ named(HandHeart, 22);
 /* Marking every notification read. */
-export const ReadAllIcon = named(Checks, 18);
-export const SparkleIcon = named(Sparkle, 16, 'fill');
-export const XpIcon = named(Lightning, 22, 'fill');
-export const AccuracyIcon = named(Target, 22, 'bold');
+export const ReadAllIcon = /*#__PURE__*/ named(Checks, 18);
+export const SparkleIcon = /*#__PURE__*/ named(Sparkle, 16, 'fill');
+export const XpIcon = /*#__PURE__*/ named(Lightning, 22, 'fill');
+export const AccuracyIcon = /*#__PURE__*/ named(Target, 22, 'bold');
 
 /* Shop items by kind (shop/ItemBrowser), standing in for one without a picture, and the search glass. */
-export const TagIcon = named(Tag, 22);
-export const FrameIcon = named(FrameCorners, 22);
-export const SearchIcon = named(MagnifyingGlass, 18);
+export const TagIcon = /*#__PURE__*/ named(Tag, 22);
+export const FrameIcon = /*#__PURE__*/ named(FrameCorners, 22);
+export const SearchIcon = /*#__PURE__*/ named(MagnifyingGlass, 18);
 /** The sort select's glyph in place of its word on a phone. */
-export const SortIcon = named(ArrowsDownUp, 18);
+export const SortIcon = /*#__PURE__*/ named(ArrowsDownUp, 18);
 /** A sort and filter panel's funnel: outlined while nothing is narrowed, filled while something is. */
-export const FunnelIcon = named(Funnel, 20);
+export const FunnelIcon = /*#__PURE__*/ named(Funnel, 20);
 /** A new conversation, beside the list of them. */
-export const NewMessageIcon = named(NotePencil, 22);
+export const NewMessageIcon = /*#__PURE__*/ named(NotePencil, 22);
 
 /* Detective: a pinned card, the notebook, the kinds of card (overheard, a note, a statement; a message is the envelope
    above), a bought hint, the accusation. */
-export const PinIcon = named(PushPin, 20, 'fill');
-export const NotebookIcon = named(Notebook, 22);
-export const OverheardIcon = named(Ear, 18);
-export const NoteIcon = named(Note, 18);
-export const StatementIcon = named(ChatText, 18);
-export const HintIcon = named(Lightbulb, 20);
-export const AccuseIcon = named(Gavel, 22);
+export const PinIcon = /*#__PURE__*/ named(PushPin, 20, 'fill');
+export const NotebookIcon = /*#__PURE__*/ named(Notebook, 22);
+export const OverheardIcon = /*#__PURE__*/ named(Ear, 18);
+export const NoteIcon = /*#__PURE__*/ named(Note, 18);
+export const StatementIcon = /*#__PURE__*/ named(ChatText, 18);
+export const HintIcon = /*#__PURE__*/ named(Lightbulb, 20);
+export const AccuseIcon = /*#__PURE__*/ named(Gavel, 22);
 
 /* A signed-in device in Settings, by what its name says it is; two screens for one that says nothing. */
-export const PhoneIcon = named(DeviceMobile, 22);
-export const TabletIcon = named(DeviceTablet, 22);
-export const ComputerIcon = named(Laptop, 22);
-export const DeviceIcon = named(Devices, 22);
+export const PhoneIcon = /*#__PURE__*/ named(DeviceMobile, 22);
+export const TabletIcon = /*#__PURE__*/ named(DeviceTablet, 22);
+export const ComputerIcon = /*#__PURE__*/ named(Laptop, 22);
+export const DeviceIcon = /*#__PURE__*/ named(Devices, 22);
 
 /* Settings rows: language, appearance, keyboard, your data, the rules, contact. */
-export const LanguageIcon = named(Translate, 22);
-export const ThemeIcon = named(CircleHalf, 22);
-export const KeyboardIcon = named(Keyboard, 22);
-export const DownloadIcon = named(DownloadSimple, 22);
-export const MailIcon = named(EnvelopeSimple, 22);
-export const RulesIcon = named(Scales, 22);
-export const CopyrightIcon = named(Copyright, 22);
-export const HelpIcon = named(Question, 22);
-export const KeyIcon = named(Key, 22);
-export const ProfileIcon = named(UserCircle, 22);
+export const LanguageIcon = /*#__PURE__*/ named(Translate, 22);
+export const ThemeIcon = /*#__PURE__*/ named(CircleHalf, 22);
+export const KeyboardIcon = /*#__PURE__*/ named(Keyboard, 22);
+export const DownloadIcon = /*#__PURE__*/ named(DownloadSimple, 22);
+export const MailIcon = /*#__PURE__*/ named(EnvelopeSimple, 22);
+export const RulesIcon = /*#__PURE__*/ named(Scales, 22);
+export const CopyrightIcon = /*#__PURE__*/ named(Copyright, 22);
+export const HelpIcon = /*#__PURE__*/ named(Question, 22);
+export const KeyIcon = /*#__PURE__*/ named(Key, 22);
+export const ProfileIcon = /*#__PURE__*/ named(UserCircle, 22);
 /** A username, written after this sign. */
-export const AtIcon = named(At, 22);
+export const AtIcon = /*#__PURE__*/ named(At, 22);
 /** The account's standing: a tier's shield in outline at a row's size. */
-export const StandingIcon = named(ShieldCheck, 22);
+export const StandingIcon = /*#__PURE__*/ named(ShieldCheck, 22);
 
 /* A letter's paper (letters/LetterComposer): drawing on it with a fine pen, a broad brush or a see-through marker, and
    choosing its lines, colour and ink. */
-export const PaintIcon = named(PaintBrush, 18);
-export const PenIcon = named(Pen, 18);
-export const BrushIcon = named(PaintBrushBroad, 18);
-export const MarkerIcon = named(Highlighter, 18);
-export const PaperIcon = named(Swatches, 18);
+export const PaintIcon = /*#__PURE__*/ named(PaintBrush, 18);
+export const PenIcon = /*#__PURE__*/ named(Pen, 18);
+export const BrushIcon = /*#__PURE__*/ named(PaintBrushBroad, 18);
+export const MarkerIcon = /*#__PURE__*/ named(Highlighter, 18);
+export const PaperIcon = /*#__PURE__*/ named(Swatches, 18);
 
 /* The two phone platforms, solid as their own marks are, for the buttons that say the apps are coming (landing/AppSoon). */
-export const IosIcon = named(AppleLogo, 20, 'fill');
-export const AndroidIcon = named(AndroidLogo, 20, 'fill');
+export const IosIcon = /*#__PURE__*/ named(AppleLogo, 20, 'fill');
+export const AndroidIcon = /*#__PURE__*/ named(AndroidLogo, 20, 'fill');
 /* What the lesson the road's stop to do now opens is, on its face: letters for new words, a conversation, a workout. */
-export const WordsIcon = named(TextAa, 34, 'fill');
-export const TalkIcon = named(ChatsCircle, 34, 'fill');
-export const PracticeIcon = named(Barbell, 34, 'fill');
+export const WordsIcon = /*#__PURE__*/ named(TextAa, 34, 'fill');
+export const TalkIcon = /*#__PURE__*/ named(ChatsCircle, 34, 'fill');
+export const PracticeIcon = /*#__PURE__*/ named(Barbell, 34, 'fill');
 /** The stamp that presses a finished topic's wax seal on the road. */
-export const StampIcon = named(Stamp, 96, 'fill');
+export const StampIcon = /*#__PURE__*/ named(Stamp, 96, 'fill');
 
 /** Show or hide a password: one icon with two states, so it keeps its place. */
 export function EyeIcon({ size = 19, off = false, className }: P & { off?: boolean }): React.JSX.Element {

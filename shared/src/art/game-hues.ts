@@ -1,0 +1,45 @@
+/**
+ * Which games have a cover and the hue each one's stamp is printed in, apart from the covers' drawings (games.ts), so a
+ * page that only colours an invite does not carry them.
+ */
+import type { HueName } from '../hues.js';
+import type { PlayGame } from '../play.js';
+
+/** The games that have a cover, by their Games page names. */
+export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i'] as const;
+export type GameEmblem = (typeof GAME_EMBLEMS)[number];
+
+/**
+ * Each game's stamp hue (shared `hues.ts`): the one nearest its page tint, so a game has one colour on its stamp and its
+ * page, and no two games share one. The cover must also stand out on the deep night paper, which rules out some pairs
+ * (the thief's night sky is lost on indigo).
+ */
+export const HUE_OF: Readonly<Record<GameEmblem, HueName>> = {
+  peyvok: 'green',
+  rhyme: 'pink',
+  race: 'orange',
+  'memory-thief': 'gold',
+  detective: 'blue',
+  'last-letter': 'indigo',
+  impostor: 'violet',
+  'who-am-i': 'teal',
+};
+
+export function isGameEmblem(v: unknown): v is GameEmblem {
+  return (GAME_EMBLEMS as readonly unknown[]).includes(v);
+}
+
+/** The stamp each multiplayer game uses, so its invites and join pages wear the same picture and colour. Story games have none. */
+export const PLAY_GAME_EMBLEM: Readonly<Partial<Record<PlayGame, GameEmblem>>> = {
+  'wordle-battle': 'peyvok',
+  'rhyme-match': 'rhyme',
+  'last-letter': 'last-letter',
+  impostor: 'impostor',
+  'who-am-i': 'who-am-i',
+};
+
+/** A game's stamp hue; null for a story game, which has none and uses the page's violet. */
+export function playGameHue(game: PlayGame): HueName | null {
+  const emblem = PLAY_GAME_EMBLEM[game];
+  return emblem ? HUE_OF[emblem] : null;
+}

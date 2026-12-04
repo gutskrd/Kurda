@@ -1,4 +1,5 @@
 import { ALPHABET_MEANINGS, exampleMeaningLocale, type AlphabetMeaning, type AlphabetScript, type AppLocale } from '@kurda/shared';
+import '../words/sheets';
 
 /**
  * What the example word means, or for a reader who already speaks that dialect, the same word in the other one: a

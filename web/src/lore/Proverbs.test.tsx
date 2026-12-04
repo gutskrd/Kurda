@@ -152,7 +152,7 @@ describe('the round on the proverbs', () => {
 
     expect(await screen.findByText('Av dilop dilop dibe gol.')).toHaveAttribute('lang', 'ku');
     await userEvent.click(screen.getByRole('button', { name: 'Words come easily.' }));
-    expect(await screen.findByText('Not quite — you have one more try.')).toBeInTheDocument();
+    expect(await screen.findByText('Not quite. You have one more try.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Words come easily.' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Small efforts add up.' }));
     expect(await screen.findByText('Right!', { selector: '.solo-verdict' })).toBeInTheDocument();

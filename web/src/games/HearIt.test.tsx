@@ -214,7 +214,7 @@ describe('Hear It, Find It', () => {
     await userEvent.type(field, 'ez dicim male');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(sent[1]).toMatchObject({ attempt: 2, answer: { text: 'ez dicim male' } });
-    expect(await screen.findByText('Accepted — mind the marks')).toBeInTheDocument();
+    expect(await screen.findByText('Accepted, but mind the marks')).toBeInTheDocument();
     expect(screen.getByText('I am going home.')).toBeInTheDocument();
   });
 

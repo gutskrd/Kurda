@@ -5,7 +5,7 @@
  * writes, so older notifications and kinds added later still land somewhere sensible.
  */
 import { isBadgeKey } from './art/keys.js';
-import { isGameEmblem, type GameEmblem } from './art/games.js';
+import { isGameEmblem, type GameEmblem } from './art/game-hues.js';
 import { toLeagueTier, type LeagueTier } from './leagues.js';
 import type { PlusGiftId } from './plus.js';
 

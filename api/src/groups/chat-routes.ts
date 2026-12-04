@@ -5,6 +5,7 @@ import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import type { GroupChatService } from './chat-service.js';
 import { MAX_GROUP_MESSAGE_LEN } from './chat-service.js';
+import { GROUP_TYPING_ROUTE, TYPING_RATE_LIMIT } from '../chat/typing.js';
 import type { TrustService } from '../trust/service.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
@@ -34,7 +35,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       if (trust) {
         const gate = await trust.checkAction(userId, 'message');
         if (!gate.allowed) {
-          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast — slow down for new accounts' });
+          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are messaging too fast. Slow down while your account is new' });
         }
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'messages_per_day', userId, 'too many messages today; try again tomorrow', { prefix: 'group-chat', log: app.log });
@@ -88,14 +89,14 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
     },
   );
 
-  /** Typing indicator, rate limited harder than sending so it cannot flood the room. */
+  /** Typing indicator, for when the live connection is down (chat/typing.ts), rate limited harder than sending so it cannot flood the room. */
   app.post(
-    '/groups/:id/chat/typing',
+    GROUP_TYPING_ROUTE,
     {
       schema: { params: idParam },
       config: {
         skipValidation: true,
-        rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const },
+        rateLimit: TYPING_RATE_LIMIT,
       },
       preHandler: requireAccount,
     },

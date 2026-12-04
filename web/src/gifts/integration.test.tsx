@@ -30,6 +30,8 @@ function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnve
     destroy() {},
     join() {},
     leave() {},
+    // typing goes over HTTP in these tests
+    sendTyping: () => false,
   };
   return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)) };
 }

@@ -3,7 +3,7 @@ import WIDGET_STRINGS from './widget-strings.json';
 
 /**
  * The widget's own few words in the app's nine languages, kept apart from the app catalogue
- * (i18n/translations.ts) because the widget says them, and two are not said by this code at all: the widget's
+ * (i18n/catalogues/) because the widget says them, and two are not said by this code at all: the widget's
  * name and description in the system widget gallery, which iPhone reads from the extension's Localizable.strings
  * (targets/letter-widget/ <lang>.lproj) and Android from resources a config plugin writes at build time
  * (plugins/withLetterWidgetStrings.cjs). This file is the source of all three; widget.test.ts checks the iPhone

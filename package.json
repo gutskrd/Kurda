@@ -2,7 +2,7 @@
   "name": "kurda",
   "version": "0.1.0",
   "private": true,
-  "description": "Kurda — mobile-first Kurdish language learning platform. Jiyan bi kurdî xweştire.",
+  "description": "Hevalo, an app for learning Kurdish with other people. Jiyan bi kurdî xweştire.",
   "workspaces": [
     "shared",
     "api",

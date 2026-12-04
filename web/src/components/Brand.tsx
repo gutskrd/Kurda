@@ -16,7 +16,8 @@ export function Brand({ to = '/' }: { to?: string }): React.JSX.Element {
   });
   return (
     <Link to={to} className={`brand${arriving ? ' is-arriving' : ''}`} aria-label={t('brand.home')}>
-      <img className="brand-mark" src="/logo-mark.png" alt="" aria-hidden="true" />
+      {/* Its drawn size, so the bar keeps its room while the picture loads; styles/layout.css sizes it. */}
+      <img className="brand-mark" src="/logo-mark.png" width={30} height={30} alt="" aria-hidden="true" />
       <span>Hevalo</span>
     </Link>
   );

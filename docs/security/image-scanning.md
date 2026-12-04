@@ -1,4 +1,4 @@
-# Automatic Image Scanning (KUR-294)
+# Automatic Image Scanning
 
 Every uploaded image is auto-classified (NSFW / violence) and hash-matched
 (CSAM) at the media finalize step, and the verdict **gates whether it is ever

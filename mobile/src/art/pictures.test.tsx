@@ -240,7 +240,7 @@ describe('an event banner', () => {
     live();
     eventTheme.value = { pack: EVENT_THEME_PACKS.newroz, optedOut: false };
     const { container } = renderWithProviders(<EventBanner />);
-    expect(await screen.findByRole('button', { name: 'Newroz — event quests' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Newroz: event quests' })).toBeTruthy();
     // The flame, drawn from the app's icons in the ink that reads on Newroz's gold.
     const glyph = container.querySelector('svg path');
     expect(glyph?.getAttribute('d')).toBe(ICON_PATHS.flame[0]);
@@ -254,13 +254,13 @@ describe('an event banner', () => {
     eventTheme.value = { pack: EVENT_THEME_PACKS.newroz, optedOut: false };
     await overrides({ 'event:newroz': `${CDN}/newroz.webp` });
     const { container } = renderWithProviders(<EventBanner />);
-    expect(await screen.findByRole('button', { name: 'Newroz — event quests' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Newroz: event quests' })).toBeTruthy();
     expect(await picture(container)).toBe(`${CDN}/newroz.webp`);
     // The picture stands where the glyph did; the chevron is the one glyph left, in white.
     expect(container.querySelectorAll('svg')).toHaveLength(1);
     expect(container.querySelector('svg path')?.getAttribute('fill')).toBe('#FFFFFF');
     expect(screen.getByText('Newroz').getAttribute('style')).toContain('color: rgb(255, 255, 255)');
-    expect(screen.getByText('Quests and rewards — tap to play')).toBeTruthy();
+    expect(screen.getByText('Quests and rewards · tap to play')).toBeTruthy();
   });
 
   it('shows a picture for an event whose theme has no pack of its own', async () => {
@@ -275,7 +275,7 @@ describe('an event banner', () => {
     eventTheme.value = { pack: null, optedOut: true };
     await overrides({ 'event:newroz': `${CDN}/newroz.webp` });
     const { container } = renderWithProviders(<EventBanner />);
-    expect(await screen.findByRole('button', { name: 'Newroz — event quests' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Newroz: event quests' })).toBeTruthy();
     expect(container.querySelector('img')).toBeNull();
   });
 });

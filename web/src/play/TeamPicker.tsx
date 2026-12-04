@@ -10,6 +10,7 @@ import { PlayerReport } from '../reports/PlayerReport';
 import { useRail } from '../social/RailProvider';
 import { multiSeatName } from './MultiRoom';
 import '../learn/path.css';
+import '../styles/stories.css';
 import './teams.css';
 
 /** Each team's tone from the path's palette (`lp-tone-*`); a team is always named too, never told apart by colour alone. */

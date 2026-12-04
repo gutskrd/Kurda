@@ -3,6 +3,10 @@ import { afterEach } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { forgetAnswers } from '../lib/apiMemory';
 import { forgetArrivals } from '../lib/motion';
+import { loadCatalogue } from '../i18n/catalogues';
+
+/* English is fetched like every catalogue; tests read it from the start, as the app does once main.tsx has fetched it. */
+await loadCatalogue('en');
 
 /*
  * Tests never reach the network: an unstubbed request would hit the live API with a test token, and its refusal

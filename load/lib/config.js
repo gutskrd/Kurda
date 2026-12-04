@@ -1,4 +1,4 @@
-// Shared k6 config for the Kurda load suite (KUR-118).
+// Shared k6 config for the Kurda load suite.
 // BASE_URL points at staging; a service token seeds VUs if needed.
 
 export const BASE_URL = __ENV.BASE_URL || 'https://staging.kurda.app';

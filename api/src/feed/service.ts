@@ -108,12 +108,20 @@ interface FeedRow {
   comment_count: number;
 }
 
+/** Enough of a post to fill a card; the rest is on the post's own page. */
+const EXCERPT_CHARS = 240;
+/**
+ * How much of a body the wall reads, since a card shows only its excerpt: room for the excerpt after runs of spaces and
+ * line breaks collapse, and one character more, which says the body goes on. Postgres reads just that slice of a long story.
+ */
+const BODY_READ_CHARS = EXCERPT_CHARS * 4;
+
 /** The columns every wall query selects, in its UNION's order. */
 const COLUMNS = 'source, id, author_id, subtype, title, body, media, meme, at, view_count, comment_count';
-const LIBRARY_COLUMNS = `'library' AS source, l.id, l.author_id, l.type AS subtype, l.title, l.body,
+const LIBRARY_COLUMNS = `'library' AS source, l.id, l.author_id, l.type AS subtype, l.title, left(l.body, ${BODY_READ_CHARS + 1}) AS body,
            NULL::text AS media, l.is_meme AS meme, COALESCE(l.published_at, l.created_at) AS at,
            l.view_count, l.comment_count`;
-const IMAGE_COLUMNS = `'image', i.id, i.author_id, i.category, NULL, i.caption,
+const IMAGE_COLUMNS = `'image', i.id, i.author_id, i.category, NULL, left(i.caption, ${BODY_READ_CHARS + 1}),
            i.image_media_id, i.category = 'meme', i.created_at, i.view_count, i.comment_count`;
 
 /** A written post with at least one picture. */
@@ -206,9 +214,6 @@ const BY_AUTHOR_SQL = `
   ) AS mine
   ORDER BY at DESC, id DESC
   LIMIT $2 OFFSET $3`;
-
-/** Enough of a post to fill a card; the rest is on the post's own page. */
-const EXCERPT_CHARS = 240;
 
 export class FeedService {
   private readonly engagement: EngagementService;
@@ -367,9 +372,12 @@ export class FeedService {
   }
 }
 
+/** A card's excerpt from the start of a body, as the wall reads it (BODY_READ_CHARS). */
 function excerpt(body: string | null): string | null {
   if (!body) return null;
+  // Counted as Postgres counts characters, so a body with emoji in it is not taken for a longer one.
+  const goesOn = [...body].length > BODY_READ_CHARS;
   const clean = body.replace(/\s+/g, ' ').trim();
   if (clean.length === 0) return null;
-  return clean.length > EXCERPT_CHARS ? `${clean.slice(0, EXCERPT_CHARS).trimEnd()}…` : clean;
+  return clean.length > EXCERPT_CHARS || goesOn ? `${clean.slice(0, EXCERPT_CHARS).trimEnd()}…` : clean;
 }

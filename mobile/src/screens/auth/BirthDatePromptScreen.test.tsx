@@ -14,6 +14,7 @@ import { ageRange, birthYearFrom, offsetForAge } from '../../auth/guide/age';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
+import { heldJourney, holdJourney } from '../../onboarding/journey';
 import { BirthDatePromptScreen } from './BirthDatePromptScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -69,6 +70,15 @@ afterEach(() => {
 });
 
 describe('the birth month an account came in without', () => {
+  it('carries the first-run dots on straight after Apple or Google made the account', () => {
+    held();
+    holdJourney({ before: 8, count: 10 }, 'birth');
+    renderWithProviders(<BirthDatePromptScreen />);
+    expect(screen.getByTestId('step-progress').getAttribute('aria-valuenow')).toBe('9');
+    expect(screen.getByTestId('step-progress').getAttribute('aria-valuemax')).toBe('10');
+    expect(heldJourney('birth')).toBeUndefined();
+  });
+
   it('is asked the way sign-up asks it: how old, what the age decides, and no age chosen for anybody', async () => {
     const session = held();
     renderWithProviders(<BirthDatePromptScreen />);

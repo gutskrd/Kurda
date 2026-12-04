@@ -1,10 +1,10 @@
-# CDN + client caching audit (KUR-117)
+# CDN + client caching audit
 
 ## Static / media assets — immutable, content-hashed
 Media objects are stored under **content-hashed keys** (`mediaKey`), so identical
 bytes always map to the same URL and a URL's bytes never change. They're served
-with **`public, max-age=31536000, immutable`** (`IMMUTABLE_CACHE_CONTROL`,
-KUR-013) — a 1-year immutable cache. New content = new hash = new URL, so there's
+with **`public, max-age=31536000, immutable`** (`IMMUTABLE_CACHE_CONTROL`),
+a 1-year immutable cache. New content = new hash = new URL, so there's
 never a stale-asset problem and no invalidation needed. Front with
 `CDN_BASE_URL`.
 
@@ -30,7 +30,7 @@ confirming both get uncached, distinct responses.
 
 ## Hit-ratio monitoring
 - **Media cache-hit ratio target: ≥ 90%.** Export the CDN's hit/miss metrics
-  (edge logs or provider API) to the dashboards (KUR-106) and alert if the media
+  (edge logs or provider API) to the dashboards and alert if the media
   hit ratio drops below 90% (usually a sign of churning URLs or a misconfigured
   `Cache-Control`).
 - Track edge hit ratio for the cacheable API routes too; a low ratio there means

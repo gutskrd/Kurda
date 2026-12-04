@@ -208,7 +208,7 @@ export function GiftBubble({
   );
 }
 
-/** Who a gift was for and who opened theirs: just "Opened ✓" in a direct chat, each recipient named in a group. */
+/** Who a gift was for and who opened theirs: just "Opened" in a direct chat, each recipient named in a group. */
 function Recipients({ recipients, named }: { recipients: GiftRecipient[]; named: boolean }): React.JSX.Element {
   const t = useT();
   if (recipients.length === 1 && !named) {

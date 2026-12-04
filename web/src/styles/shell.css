@@ -2335,10 +2335,8 @@
     min-width: 44px;
     min-height: 44px;
   }
-  /* the ⋯ beside a person, undo and redo, the framer's zoom: small squares with room round them, so they grow */
-  .user-actions-btn,
-  .editor-history-btn,
-  .framer-zoom-btn {
+  /* the ⋯ beside a person: a small square with room round it, so it grows (the editor's own grow in editor.css) */
+  .user-actions-btn {
     width: 44px;
     height: 44px;
   }

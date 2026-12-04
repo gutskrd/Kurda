@@ -40,8 +40,9 @@ A feature usually touches, in this order:
    [Migrations](#migrations)).
 4. **`web/src/` and `mobile/src/`** — both apps, kept at parity. Copy goes in
    all nine languages: `web/src/i18n/{en,ku,ckb,ar,tr,de,fr,es,nl}.ts` and
-   `mobile/src/i18n/translations.ts`. New Kurmancî and Soranî text is listed
-   for a native speaker to check before it is relied on.
+   `mobile/src/i18n/catalogues/{en,ku,ckb,ar,tr,de,fr,es,nl}.ts`, with each new
+   mobile key declared in `mobile/src/i18n/translations.ts`. New Kurmancî and
+   Soranî text is listed for a native speaker to check before it is relied on.
 5. **`admin/src/`** — when staff need to see or change it.
 
 Configuration is read only through `loadConfig()` (`api/src/config/env.ts`);

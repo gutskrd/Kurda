@@ -1,4 +1,4 @@
-# Transactional email delivery (KUR-098)
+# Transactional email delivery
 
 The email pipeline — templating, suppression list, queued retry with backoff —
 is complete and provider-agnostic. Sends run in the worker's `send-email` job.

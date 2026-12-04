@@ -10,13 +10,11 @@ import { COVERS } from './game-covers.js';
 import { Drawing, checkSize, prefixFor } from './svg.js';
 import type { HueName } from '../hues.js';
 import type { PlayGame } from '../play.js';
+import { HUE_OF, PLAY_GAME_EMBLEM, isGameEmblem, type GameEmblem } from './game-hues.js';
 import { GAME_NAMES } from '../games/names.js';
 
 export { GAME_EMBLEM_SAMPLES, type GamePose };
-
-/** The games that have a cover, by their Games page names. */
-export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i'] as const;
-export type GameEmblem = (typeof GAME_EMBLEMS)[number];
+export { GAME_EMBLEMS, PLAY_GAME_EMBLEM, isGameEmblem, playGameHue, type GameEmblem } from './game-hues.js';
 
 export interface GameArtOptions {
   /** Size in pixels; the drawing is square. */
@@ -38,26 +36,6 @@ const TONES: Readonly<Record<GameEmblem, string>> = {
   'who-am-i': '#2fa7a0',
 };
 
-/**
- * Each game's stamp hue (shared `hues.ts`): the one nearest its page tint, so a game has one colour on its stamp and its
- * page, and no two games share one. The cover must also stand out on the deep night paper, which rules out some pairs
- * (the thief's night sky is lost on indigo).
- */
-const HUE_OF: Readonly<Record<GameEmblem, HueName>> = {
-  peyvok: 'green',
-  rhyme: 'pink',
-  race: 'orange',
-  'memory-thief': 'gold',
-  detective: 'blue',
-  'last-letter': 'indigo',
-  impostor: 'violet',
-  'who-am-i': 'teal',
-};
-
-export function isGameEmblem(v: unknown): v is GameEmblem {
-  return (GAME_EMBLEMS as readonly unknown[]).includes(v);
-}
-
 function coverOf(game: GameEmblem): Cover {
   if (!isGameEmblem(game)) throw new RangeError(`art: no game called ${String(game)}`);
   return COVERS[game];
@@ -75,15 +53,6 @@ export function gameEmblemHue(game: GameEmblem): HueName {
   return HUE_OF[game];
 }
 
-/** The stamp each multiplayer game uses, so its invites and join pages wear the same picture and colour. Story games have none. */
-export const PLAY_GAME_EMBLEM: Readonly<Partial<Record<PlayGame, GameEmblem>>> = {
-  'wordle-battle': 'peyvok',
-  'rhyme-match': 'rhyme',
-  'last-letter': 'last-letter',
-  impostor: 'impostor',
-  'who-am-i': 'who-am-i',
-};
-
 /**
  * The cover for a game known only by its name, as a profile's list of games played gives it (`GAME_NAMES`); null for a
  * name with no cover, such as a game no longer offered.
@@ -93,12 +62,6 @@ export function gameEmblemNamed(name: string): GameEmblem | null {
   if (!id) return null;
   if (isGameEmblem(id)) return id;
   return PLAY_GAME_EMBLEM[id as PlayGame] ?? null;
-}
-
-/** A game's stamp hue; null for a story game, which has none and uses the page's violet. */
-export function playGameHue(game: PlayGame): HueName | null {
-  const emblem = PLAY_GAME_EMBLEM[game];
-  return emblem ? HUE_OF[emblem] : null;
 }
 
 /** A game's cover, still: every part where it is drawn. */

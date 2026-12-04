@@ -11,6 +11,7 @@ import { useRealtimeEvent } from '../realtime/RealtimeProvider';
 import type { RealtimeEventEnvelope } from '../realtime/events';
 import { InviteSheet } from './InviteSheet';
 import { joinLobby, lobbyPath, playError } from './playApi';
+import '../styles/stories.css';
 
 /** Leaving the results withdraws a rematch offer, after a moment so development's double mount does not count as leaving. */
 const leaving = new Map<string, ReturnType<typeof setTimeout>>();

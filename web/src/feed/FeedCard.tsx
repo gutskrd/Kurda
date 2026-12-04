@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { failureText, useOptimistic, useOptimisticSend } from '../lib/optimistic';
@@ -29,9 +29,10 @@ type Kind = 'like' | 'bookmark' | 'repost';
  * age on one line, then the words, the pictures and the action pills with their counts. Only the words link to the
  * post, so liking never navigates. On the post's own page (`onPage`) the words do not link and the comment button
  * goes to the comments below. While a picture on it waits for a person to check it, its author is told only they can
- * see it, and it cannot be passed on.
+ * see it, and it cannot be passed on. A wall swaps in only the post a like or a gift changed and keeps its callbacks, so
+ * only that card draws again.
  */
-export function FeedCard({
+export const FeedCard = memo(function FeedCard({
   item,
   onChanged,
   onRemoved,
@@ -156,7 +157,7 @@ export function FeedCard({
       <PostActions item={item} engage={engage} waiting={waiting} onComment={onPage?.onComment} />
     </article>
   );
-}
+});
 
 interface Engage {
   /** The post's likes, reposts and saves as the reader sees them, including unanswered presses. */

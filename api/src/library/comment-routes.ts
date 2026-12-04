@@ -9,7 +9,7 @@ import { LibraryCommentService, type CreateCommentInput } from './comment-servic
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { TrustService } from '../trust/service.js';
 import { pageQuery, queryWord } from '../http/query.js';
-import { staffCleared } from '../admin/admin-gate.js';
+import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
@@ -35,8 +35,12 @@ export function registerLibraryCommentRoutes(
   aiMod?: AiModerationService,
   trust?: TrustService,
 ): void {
-  /** Whether this request may edit or remove somebody else's comment (see `actsAsStaff` in library/routes.ts). */
-  const actsAsStaff = async (req: FastifyRequest): Promise<boolean> => isAdmin(req) && (await staffCleared(app, req));
+  /** Whether this request edits or removes somebody else's comment as staff (see `actsAsStaff` in library/routes.ts). */
+  const actsAsStaff = async (req: FastifyRequest, id: string): Promise<boolean> => {
+    if (!isAdmin(req)) return false;
+    const c = await app.db.query<{ author_id: string }>(`SELECT author_id FROM library_comments WHERE id = $1`, [id]);
+    return staffActsOn(app, req, { targetType: 'library_comment', targetId: id, ownerId: c.rows[0]?.author_id ?? null });
+  };
 
   /** Attaches the public CDN URL of a comment's voice note. */
   const withAudioUrl = <T extends { audioMediaId: string | null }>(c: T): T & { audioUrl: string | null } => ({
@@ -63,7 +67,7 @@ export function registerLibraryCommentRoutes(
         // Per-trust-level velocity cap: new accounts comment less per hour.
         const gate = await trust.checkAction(req.user!.id, 'comment');
         if (!gate.allowed) {
-          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast — slow down for new accounts' });
+          return reply.code(429).header('retry-after', String(gate.retryAfterSec)).send({ code: 'TRUST_VELOCITY', message: 'you are commenting too fast. Slow down while your account is new' });
         }
         // the day's comments, written and picture posts together
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
@@ -135,17 +139,16 @@ export function registerLibraryCommentRoutes(
     '/library/comments/:id',
     { schema: { params: idParam, body: editBody }, preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')] },
     async (req, reply) => {
+      const { id } = req.params as { id: string };
       const input = req.body as CreateCommentInput;
       // A voice note added in an edit is checked like a new one; resending the existing one is not a new attachment.
       const current = input.audioMediaId
-        ? (await app.db.query<{ audio_media_id: string | null }>(`SELECT audio_media_id FROM library_comments WHERE id = $1`, [
-            (req.params as { id: string }).id,
-          ])).rows[0]?.audio_media_id
+        ? (await app.db.query<{ audio_media_id: string | null }>(`SELECT audio_media_id FROM library_comments WHERE id = $1`, [id])).rows[0]?.audio_media_id
         : null;
       if (input.audioMediaId && input.audioMediaId !== current && !(await voiceAttachable(app.db, req.user!.id, input.audioMediaId))) {
         return reply.code(422).send({ code: 'INVALID_AUDIO', message: 'attach audio uploaded via /media/voice first' });
       }
-      return respond(reply, await comments.edit((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req), input));
+      return respond(reply, await comments.edit(id, req.user!.id, await actsAsStaff(req, id), input));
     },
   );
 
@@ -153,8 +156,10 @@ export function registerLibraryCommentRoutes(
   app.delete(
     '/library/comments/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req, reply) =>
-      respond(reply, await comments.remove((req.params as { id: string }).id, req.user!.id, await actsAsStaff(req))),
+    async (req, reply) => {
+      const { id } = req.params as { id: string };
+      return respond(reply, await comments.remove(id, req.user!.id, await actsAsStaff(req, id)));
+    },
   );
 }
 

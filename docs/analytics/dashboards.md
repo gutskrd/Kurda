@@ -1,6 +1,6 @@
-# Core dashboards (KUR-106)
+# Core dashboards
 
-Daily-refreshed dashboards over the event store (KUR-105). A scheduled job runs
+Daily-refreshed dashboards over the event store. A scheduled job runs
 `DashboardService.refreshDay(day)` once per day (default: yesterday, UTC) and
 materializes **counts only** into rollup tables (`analytics_daily_metrics`,
 `analytics_retention`) — no user ids, no PII. Because the numbers are stored,

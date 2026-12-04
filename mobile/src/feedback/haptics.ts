@@ -112,7 +112,7 @@ function inForeground(): boolean {
   return state == null || state === 'active' || state === 'unknown';
 }
 
-// Read the stored switch at startup (any screen that can buzz imports this), so the first buzz already knows.
+// Read the stored switch as soon as this loads, which index.ts makes the app's start, so the first buzz already knows.
 start();
 
 /** Feel `event`, if it may be felt now. */

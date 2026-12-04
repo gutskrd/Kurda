@@ -541,9 +541,9 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
           throw new AppError('INVALID_CODE', 400, 'that code is not correct', { reason: result });
         case 'expired':
         case 'no-code':
-          throw new AppError('CODE_EXPIRED', 400, 'that code has expired — request a new one', { reason: result });
+          throw new AppError('CODE_EXPIRED', 400, 'that code has expired. Ask for a new one', { reason: result });
         case 'too-many-attempts':
-          throw new AppError('TOO_MANY_ATTEMPTS', 429, 'too many attempts — request a new code', { reason: result });
+          throw new AppError('TOO_MANY_ATTEMPTS', 429, 'too many attempts. Ask for a new code', { reason: result });
       }
     },
   );
@@ -567,7 +567,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       if (!sent) {
         return reply.code(429).send({
           code: 'VERIFICATION_EMAIL_LIMIT',
-          message: 'too many confirmation emails today — the last code still works until it runs out; try again tomorrow',
+          message: 'too many confirmation emails today. The last code still works until it runs out, so try again tomorrow',
         });
       }
       return { sent: true };

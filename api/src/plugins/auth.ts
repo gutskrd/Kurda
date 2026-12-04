@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type pg from 'pg';
 import { verifyAccessToken } from '../auth/tokens.js';
 import type { AppConfig } from '../config/env.js';
 import { AppError } from './errors.js';
@@ -7,13 +8,81 @@ export type AuthFailure = 'invalid_token' | 'account_disabled';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** What every signed-in request reads about its account and session: one row, for the hook and the live connection alike. */
+export interface SessionRow {
+  id: string;
+  roles: string[];
+  token_version: number;
+  deleted_at: Date | null;
+  banned_at: Date | null;
+  banned_until: Date | null;
+  email_verified_at: Date | null;
+  birth_month_known: boolean;
+  guest: boolean;
+  held: boolean;
+  supervised: boolean;
+  session_live: boolean;
+  kind: string;
+}
+
+/**
+ * The account and session behind a token, or null when there is no such account. Not filtered by deleted_at: a deleted
+ * or banned account with a valid token must get 403, not 401.
+ *
+ * `session_live`: the token's session has not ended. Rotation always leaves one unrevoked refresh token in a family, so
+ * a family with none was signed out, revoked, or caught reusing a stolen token, and its access tokens stop now.
+ *
+ * `birth_month_known`, `guest` and `held` ride along for `requireBirthMonth`, `requireAccount` and the hold
+ * (moderation/restrictions.ts), saving each a second read; `supervised` lets the parental guards skip their read for
+ * everyone without a live parent link (parental/supervision.ts); `kind` marks a child's profile, which the child gate
+ * (family/child-gate.ts) holds to the parts of Hevalo a child may use.
+ */
+export async function readSession(db: Pick<pg.Pool, 'query'>, userId: string, familyId: string | null): Promise<SessionRow | null> {
+  const result = await db.query<SessionRow>(
+    `SELECT id, roles, token_version, deleted_at, banned_at, banned_until, email_verified_at, guest, kind,
+            birth_year IS NOT NULL AS birth_month_known, held_at IS NOT NULL AS held,
+            EXISTS (SELECT 1 FROM parental_links pl WHERE pl.teen_id = users.id AND pl.ended_at IS NULL) AS supervised,
+            ($2::uuid IS NULL OR EXISTS (
+              SELECT 1 FROM refresh_tokens rt
+               WHERE rt.family_id = $2::uuid AND rt.user_id = users.id AND rt.revoked_at IS NULL)) AS session_live
+       FROM users WHERE id = $1`,
+    [userId, familyId],
+  );
+  return result.rows[0] ?? null;
+}
+
+/** A session id from a token or ticket, kept only when it is a uuid. */
+export function sessionFamily(fam: string | null | undefined): string | null {
+  return fam && UUID_RE.test(fam) ? fam : null;
+}
+
+/**
+ * Why this session may not act, or null when it may. `tokenVersion` is the access token's; the live connection has none
+ * to offer, and a password change or forced sign-out that bumps the version also ends the session it would stop.
+ */
+export function sessionRefusal(row: SessionRow | null, tokenVersion?: number): AuthFailure | null {
+  // bumped token_version = forced logout; old tokens are just invalid
+  if (!row || (tokenVersion !== undefined && row.token_version !== tokenVersion)) return 'invalid_token';
+  // A temporary ban lapses by itself once banned_until passes.
+  const banActive = row.banned_at && (row.banned_until === null || row.banned_until > new Date());
+  if (row.deleted_at || banActive) return 'account_disabled';
+  // After the ban check, so a banned account still hears 403: a ban revokes every session, and the client must learn why.
+  if (!row.session_live) return 'invalid_token';
+  return null;
+}
+
 /**
  * Authentication hook, run on every request: no Authorization header is anonymous; a valid bearer token sets
  * req.user = { id, roles }; a bad, expired or version-bumped token sets req.authFailure = 'invalid_token'; a valid
  * token for a banned or deleted account sets 'account_disabled'. Enforcement is in the requireAuth and requireRoles
- * guards, so each route states whether it is public.
+ * guards, so each route states whether it is public. `read` is `readSession`, or a cache in front of it
+ * (auth/session-cache.ts).
  */
-export function setupAuth(app: FastifyInstance, config: AppConfig): void {
+export function setupAuth(
+  app: FastifyInstance,
+  config: AppConfig,
+  read: (userId: string, familyId: string | null) => Promise<SessionRow | null> = (userId, familyId) => readSession(app.db, userId, familyId),
+): void {
   app.addHook('onRequest', async (req) => {
     const header = req.headers.authorization;
     if (!header?.startsWith('Bearer ')) return;
@@ -24,55 +93,10 @@ export function setupAuth(app: FastifyInstance, config: AppConfig): void {
       return;
     }
 
-    // Not filtered by deleted_at: a deleted or banned account with a valid token must get 403, not 401.
-    //
-    // `session_live`: the token's session has not ended. Rotation always leaves one unrevoked refresh token in a family,
-    // so a family with none was signed out, revoked, or caught reusing a stolen token, and its access tokens stop now.
-    //
-    // `birth_month_known`, `guest` and `held` ride along for `requireBirthMonth`, `requireAccount` and the hold
-    // (moderation/restrictions.ts), saving each a second read; `supervised` lets the parental guards skip their read for
-    // everyone without a live parent link (parental/supervision.ts); `kind` marks a child's profile, which the child gate
-    // (family/child-gate.ts) holds to the parts of Hevalo a child may use.
-    const family = claims.fam && UUID_RE.test(claims.fam) ? claims.fam : null;
-    const result = await app.db.query<{
-      id: string;
-      roles: string[];
-      token_version: number;
-      deleted_at: Date | null;
-      banned_at: Date | null;
-      banned_until: Date | null;
-      email_verified_at: Date | null;
-      birth_month_known: boolean;
-      guest: boolean;
-      held: boolean;
-      supervised: boolean;
-      session_live: boolean;
-      kind: string;
-    }>(
-      `SELECT id, roles, token_version, deleted_at, banned_at, banned_until, email_verified_at, guest, kind,
-              birth_year IS NOT NULL AS birth_month_known, held_at IS NOT NULL AS held,
-              EXISTS (SELECT 1 FROM parental_links pl WHERE pl.teen_id = users.id AND pl.ended_at IS NULL) AS supervised,
-              ($2::uuid IS NULL OR EXISTS (
-                SELECT 1 FROM refresh_tokens rt
-                 WHERE rt.family_id = $2::uuid AND rt.user_id = users.id AND rt.revoked_at IS NULL)) AS session_live
-         FROM users WHERE id = $1`,
-      [claims.sub, family],
-    );
-    const user = result.rows[0];
-    if (!user || user.token_version !== claims.ver) {
-      // bumped token_version = forced logout; old tokens are just invalid
-      req.authFailure = 'invalid_token';
-      return;
-    }
-    // A temporary ban lapses by itself once banned_until passes.
-    const banActive = user.banned_at && (user.banned_until === null || user.banned_until > new Date());
-    if (user.deleted_at || banActive) {
-      req.authFailure = 'account_disabled';
-      return;
-    }
-    // After the ban check, so a banned account still hears 403: a ban revokes every session, and the client must learn why.
-    if (!user.session_live) {
-      req.authFailure = 'invalid_token';
+    const user = await read(claims.sub, sessionFamily(claims.fam));
+    const refusal = sessionRefusal(user, claims.ver);
+    if (refusal || !user) {
+      req.authFailure = refusal ?? 'invalid_token';
       return;
     }
     req.user = {

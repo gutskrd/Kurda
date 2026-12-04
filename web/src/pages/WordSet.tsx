@@ -29,6 +29,7 @@ import { useWordsSeen } from '../words/seen';
 import { GROUP_TITLE, SET_TITLE, tinted } from '../words/sets';
 import { WordCard } from '../words/WordCard';
 import { WordPractice } from '../words/WordPractice';
+import '../words/sheets';
 
 /**
  * One word set (colours, numbers, days or months), taught like the alphabet (pages/Alphabet.tsx): a script switch,

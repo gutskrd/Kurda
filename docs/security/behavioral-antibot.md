@@ -1,4 +1,4 @@
-# Behavioral Bot Detection (KUR-110)
+# Behavioral Bot Detection
 
 XP farms and scripted play distort leaderboards and the economy. This scores
 each account's *behavior* for bot-likeness and responds in two graduated steps:

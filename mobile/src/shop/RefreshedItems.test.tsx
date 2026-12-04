@@ -30,7 +30,7 @@ describe('the one-time notice', () => {
     });
     testAuth.client = client;
     renderWithProviders(<RefreshedNotice />);
-    expect(await screen.findByText('We refreshed some backgrounds and icons — yours have new art. They’re still yours.')).toBeTruthy();
+    expect(await screen.findByText('We refreshed some backgrounds and icons, and yours have new art. They’re still yours.')).toBeTruthy();
 
     // One button, and all it does is close the notice.
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Got it']);

@@ -9,6 +9,7 @@ import { useGrowsFrom } from '../lib/viewTransition';
 import { readerPath, setBookmark } from './api';
 import { StoryCover } from './Cover';
 import { levelHint, levelName, minutesLeft, narratedKey } from './labels';
+import '../styles/stories.css';
 
 /**
  * A story on a library shelf: cover, title, a line of summary, then its level, category, time (or time left) and a

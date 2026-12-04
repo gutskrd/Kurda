@@ -210,7 +210,7 @@ describe('Xapînok, the room', () => {
 
     const input = screen.getByLabelText('Your clue');
     await userEvent.type(input, 'pisîka me');
-    expect(screen.getByText('That says the word — try another clue')).toBeInTheDocument();
+    expect(screen.getByText('That says the word. Try another clue')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Give the clue' })).toBeDisabled();
     await userEvent.clear(input);
     await userEvent.type(input, 'nerm');

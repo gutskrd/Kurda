@@ -139,7 +139,7 @@ describe('Question', () => {
     view.rerender(
       <Question view={answered} story={null} apply={apply} refresh={() => undefined} serverNow={() => Date.now()} announce={announce} onGloss={() => undefined} />,
     );
-    expect(screen.getByText('Answer locked — 1 of 2 answered')).toBeTruthy();
+    expect(screen.getByText('Answer locked · 1 of 2 answered')).toBeTruthy();
     expect(screen.getByRole('button', { name: '2. Germ' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('button', { name: '1. Sar' }).getAttribute('aria-disabled')).toBe('true');
   });

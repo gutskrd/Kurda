@@ -8,6 +8,7 @@ import { useT, type Translate } from '../i18n/I18nProvider';
 import { useRail } from '../social/RailProvider';
 import { PlayerReport } from '../reports/PlayerReport';
 import type { MessageKey } from '../i18n/en';
+import '../styles/stories.css';
 
 /**
  * A player in a Peyvok Battle or Rhyme Match by seat, as the server lets this viewer see them: a name only for yourself,

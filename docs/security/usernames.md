@@ -1,4 +1,4 @@
-# Username policy (KUR-004)
+# Username policy
 
 The rules and guarantees for usernames — registration and change. The source of
 truth is `shared/src/username.ts`: the one rule the server checks every name

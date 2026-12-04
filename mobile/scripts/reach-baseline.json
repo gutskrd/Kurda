@@ -2,9 +2,6 @@
   "auth/guide/GuideField.tsx": {
     "hitSlop": 1
   },
-  "auth/guide/StepFlow.tsx": {
-    "hitSlop": 1
-  },
   "auth/guide/WaysOut.tsx": {
     "hitSlop": 1
   },

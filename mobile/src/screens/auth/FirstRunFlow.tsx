@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from 'react';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import { useI18n } from '../../i18n/I18nContext';
+import type { AuthStackParamList, FirstRunStep } from '../../navigation/authStack';
+import { INTRO_KEYS, useIntroSteps } from '../../onboarding/introSteps';
+import { holdJourney, releaseJourney } from '../../onboarding/journey';
+import { useRoadSteps } from '../../road/RoadBuilder';
+import { useRoadDraft } from '../../road/useRoadDraft';
+import { AccountChoice } from './AccountChoice';
+import { GuestStartFlow } from './GuestStartFlow';
+import { useSignUpSteps } from './signUpSteps';
+
+type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'> & {
+  /** Where a fresh start opens: the language on a first launch, the sign-in choice after that. */
+  opensOn: FirstRunStep;
+  /** The learner is past the intro, so a later launch opens on the sign-in choice. */
+  onIntroSeen: () => void;
+};
+
+/** The road's questions, for unsealing a road someone comes back to change. */
+const ROAD_KEYS: ReadonlySet<string> = new Set(['for', 'level', 'goal', 'name']);
+
+/**
+ * Everything before the app, as one step-by-step flow under one row of dots: the language, Hevalo's welcome and
+ * reminders (onboarding/introSteps), the road (road/RoadBuilder), the sign-in choice (AccountChoice), and signing up
+ * (signUpSteps), after which the emailed code carries the same dots on (onboarding/journey). Sign-in, the reset form
+ * and a child's code open over it from the choice; trying as a guest takes its place until left.
+ */
+export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props): React.JSX.Element {
+  const { t } = useI18n();
+  const { draft } = useRoadDraft();
+  const [guest, setGuest] = useState(false);
+  // Where the flow is, so coming back from trying as a guest returns to the same step.
+  const at = useRef<string>(route.params?.at ?? opensOn);
+  const introSeen = useRef(opensOn !== 'language');
+
+  const intro = useIntroSteps({ skipTo: 'for' });
+  const road = useRoadSteps({ mode: 'draft', onHaveAccount: () => navigation.navigate('Login') });
+  const choiceAt = intro.length + road.steps.length;
+  const signUp = useSignUpSteps({
+    onSignIn: (email) => navigation.navigate('Login', email ? { email } : undefined),
+    onForgotPassword: (email) => navigation.navigate('ForgotPassword', { email }),
+    // The code's screen takes over the moment the account exists, so its place is left before asking.
+    creating: (made) => {
+      if (made === null) holdJourney({ before: steps.length, count: steps.length + 1 }, 'code');
+      else if (!made) releaseJourney();
+    },
+  });
+
+  const choice: FlowStep = {
+    key: 'choice',
+    question: draft ? t('register.road.title') : t('welcome.title'),
+    subtitle: draft ? t('register.road.body') : t('welcome.subtitle'),
+    says: t('guide.welcome.says'),
+    choices: true,
+    render: (tools) => (
+      <AccountChoice
+        road={draft}
+        onEmail={() => tools.goTo('username')}
+        onEditRoad={() => tools.goTo('for')}
+        onSignIn={() => navigation.navigate('Login')}
+        onGuest={() => setGuest(true)}
+        onChildCode={() => navigation.navigate('ChildCode')}
+        // An account made with Apple or Google asks the birth month next, as two more steps of the same dots.
+        beforeProvider={() => holdJourney({ before: choiceAt + 1, count: choiceAt + 3 }, 'birth')}
+      />
+    ),
+  };
+  const steps: FlowStep[] = [...intro, ...road.steps, choice, ...signUp.steps];
+
+  // A link asking for a step (Create account on the sign-in form) moves the flow there each time it is followed.
+  const [request, setRequest] = useState<{ key: string; seq: number } | null>(null);
+  const asked = route.params?.at;
+  useEffect(() => {
+    if (asked) setRequest((r) => ({ key: asked, seq: (r?.seq ?? 0) + 1 }));
+  }, [asked, route.params]);
+
+  const onStep = (key: string): void => {
+    at.current = key;
+    if (!introSeen.current && !(INTRO_KEYS as readonly string[]).includes(key)) {
+      introSeen.current = true;
+      onIntroSeen();
+    }
+    if (ROAD_KEYS.has(key)) road.unseal();
+  };
+
+  if (guest) {
+    return (
+      <GuestStartFlow
+        onExit={() => setGuest(false)}
+        onSignIn={() => {
+          setGuest(false);
+          navigation.navigate('Login');
+        }}
+      />
+    );
+  }
+
+  return (
+    <StepFlow
+      steps={steps}
+      initialStep={at.current}
+      goTo={request}
+      onStep={onStep}
+      notice={signUp.notice}
+      // On the last step the account is made, and the app root moves on to the emailed code by itself.
+      onFinish={() => undefined}
+      testID="first-run"
+    />
+  );
+}

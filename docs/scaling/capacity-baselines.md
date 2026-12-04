@@ -1,4 +1,4 @@
-# Capacity baselines (KUR-118)
+# Capacity baselines
 
 Targets and measured capacity from the [load suite](../../load/README.md). Re-run
 each scenario against staging before a release and update the *measured* columns;
@@ -23,7 +23,7 @@ requests/sec per API replica at which p95 stays under target.
 ## Method
 - Environment: staging, sized to match one production node class (document CPU/mem
   + replica count with each baseline so RPS/node is comparable).
-- Warm caches first (KUR-116) so numbers reflect steady state, not cold start.
+- Warm caches first so numbers reflect steady state, not cold start.
 - Capture the k6 end-of-test summary (`http_req_duration`, `http_req_failed`) and
   attach it to the release notes.
 

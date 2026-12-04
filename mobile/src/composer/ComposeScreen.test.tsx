@@ -187,7 +187,7 @@ describe('pictures', () => {
 
     // Nothing goes up while a picture is on its way.
     p.pending[0]!.progress(0.5);
-    expect(await screen.findByLabelText('Picture 1 of 2 — uploading, 50%')).toBeTruthy();
+    expect(await screen.findByLabelText('Picture 1 of 2: uploading, 50%')).toBeTruthy();
     expect(disabled(postButton())).toBe(true);
     p.done(0);
     p.done(1);
@@ -421,7 +421,7 @@ describe('pictures being checked', () => {
       p.pending[0]!.finish({ ok: true, mediaKey: 'images/held.webp', url: 'https://media.test/private/held.webp', width: 800, height: 600, review: 'held' }),
     );
     expect(screen.getByText('Checked before others see it')).toBeTruthy();
-    expect(screen.getByLabelText('Picture 1 of 1 — Checked before others see it')).toBeTruthy();
+    expect(screen.getByLabelText('Picture 1 of 1: Checked before others see it')).toBeTruthy();
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
     await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toMatchObject({ media: [{ mediaKey: 'images/held.webp' }] }));

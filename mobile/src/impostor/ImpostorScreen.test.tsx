@@ -164,7 +164,7 @@ describe('ImpostorScreen', () => {
 
     const input = screen.getByLabelText('Your clue');
     fireEvent.change(input, { target: { value: 'pisîka me' } });
-    expect(await screen.findByText('That says the word — try another clue')).toBeTruthy();
+    expect(await screen.findByText('That says the word. Try another clue')).toBeTruthy();
     fireEvent.change(input, { target: { value: 'şîr vedixwe' } });
     fireEvent.click(screen.getByRole('button', { name: 'Give the clue' }));
     await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path.endsWith('/moves'))?.body).toEqual({ clue: 'şîr vedixwe' }));

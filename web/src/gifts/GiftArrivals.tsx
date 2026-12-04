@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { giftQuantity, type GiftTier, type GiftUserEvent } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -9,7 +9,10 @@ import type { RealtimeEventEnvelope } from '../realtime/events';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { giftChatPath } from '../reports/notifications';
 import { giftsWereOpened } from '../shop/useUnseenGifts';
-import { GiftBox } from './GiftArt';
+import { lazyPart } from '../lib/lazyPart';
+
+// The wrapped box is drawn by code fetched when the first gift arrives, not with the first page.
+const GiftBox = lazyPart(() => import('./GiftBox').then((m) => m.GiftBox));
 
 interface Arrival {
   giftId: string;
@@ -70,31 +73,34 @@ export function GiftArrivals(): React.JSX.Element | null {
   const drop = (giftId: string): void => setArrivals((list) => list.filter((a) => a.giftId !== giftId));
 
   return (
-    <div className="gift-arrivals" role="region" aria-label={t('gift.arrivals')}>
-      {arrivals.map((a) => (
-        <div key={a.giftId} className="gift-arrival" role="status">
-          <span className="gift-arrival-art" aria-hidden>
-            <GiftBox tier={a.tier} size={44} motion="idle" seed={a.giftId} />
-          </span>
-          <span className="gift-arrival-who">
-            <Avatar url={a.avatarUrl} glyphSize={14} />
-          </span>
-          <span className="gift-arrival-text">
-            {a.count > 1 ? t('gift.arrivedMany', { name: a.from, count: a.count.toLocaleString(locale) }) : t('gift.arrived', { name: a.from })}
-          </span>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm gift-arrival-open"
-            onClick={() => {
-              drop(a.giftId);
-              navigate(a.to);
-            }}
-          >
-            {t('gift.open')}
-          </button>
-          <CloseButton label={t('gift.dismiss', { name: a.from })} onClick={() => drop(a.giftId)} />
-        </div>
-      ))}
-    </div>
+    // The banners wait for the box's drawing, so each one arrives whole.
+    <Suspense fallback={null}>
+      <div className="gift-arrivals" role="region" aria-label={t('gift.arrivals')}>
+        {arrivals.map((a) => (
+          <div key={a.giftId} className="gift-arrival" role="status">
+            <span className="gift-arrival-art" aria-hidden>
+              <GiftBox tier={a.tier} size={44} motion="idle" seed={a.giftId} />
+            </span>
+            <span className="gift-arrival-who">
+              <Avatar url={a.avatarUrl} glyphSize={14} />
+            </span>
+            <span className="gift-arrival-text">
+              {a.count > 1 ? t('gift.arrivedMany', { name: a.from, count: a.count.toLocaleString(locale) }) : t('gift.arrived', { name: a.from })}
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm gift-arrival-open"
+              onClick={() => {
+                drop(a.giftId);
+                navigate(a.to);
+              }}
+            >
+              {t('gift.open')}
+            </button>
+            <CloseButton label={t('gift.dismiss', { name: a.from })} onClick={() => drop(a.giftId)} />
+          </div>
+        ))}
+      </div>
+    </Suspense>
   );
 }

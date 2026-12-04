@@ -11,8 +11,8 @@ describe('About', () => {
     renderApp(<About />, ['/about']);
     expect(screen.getByRole('heading', { level: 2, name: 'Credits and licences' })).toBeInTheDocument();
     expect(screen.queryByText(/Vazirmatn/)).toBeNull();
-    expect(screen.getByText(/Phosphor Icons — MIT License/)).toBeInTheDocument();
-    expect(screen.getByText(/Noto Emoji .* resized and re-encoded — Apache License 2\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/Phosphor Icons \(MIT License\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Noto Emoji .* resized and re-encoded \(Apache License 2\.0\)/)).toBeInTheDocument();
     expect(screen.getByText(/backgrounds and icons, and the photo stickers, are made by Hevalo/)).toBeInTheDocument();
   });
 });

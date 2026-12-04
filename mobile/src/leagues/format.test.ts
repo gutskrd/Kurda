@@ -138,7 +138,7 @@ describe('lastWeekLine', () => {
   it('is one kind sentence for each outcome — a move down is a fresh start', () => {
     expect(lastWeekLine(t, base)).toBe('You moved up to Çem.');
     expect(lastWeekLine(t, { ...base, outcome: 'stayed', tierAfter: 'kani' })).toBe('You stayed in Kanî.');
-    expect(lastWeekLine(t, { ...base, tier: 'gol', outcome: 'demoted', tierAfter: 'cem' })).toBe('This week you’re in Çem — a fresh start.');
+    expect(lastWeekLine(t, { ...base, tier: 'gol', outcome: 'demoted', tierAfter: 'cem' })).toBe('This week you’re in Çem. A fresh start.');
     expect(lastWeekLine(t, { ...base, tier: 'okyanus', tierAfter: 'okyanus', outcome: 'stayed', trophy: true })).toMatch(/Pêla/);
   });
 

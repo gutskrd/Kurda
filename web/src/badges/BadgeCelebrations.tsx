@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { badgeDef, badgeTierKey, type BadgeUnlockedEvent, type BadgeTierKey, type UnseenBadge } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -11,7 +11,10 @@ import type { Translate } from '../i18n/I18nProvider';
 import { badgeDesc, badgeNamed, badgeTierNamed, unitWord, withMeaning } from '../ranks/names';
 import { ShareWin } from '../share/ShareWin';
 import { badgeShare } from '../share/winText';
-import { Medal } from './parts';
+import { lazyPart } from '../lib/lazyPart';
+
+// The medal is drawn by code fetched with the first badge won, not with the first page.
+const Medal = lazyPart(() => import('./parts').then((m) => m.Medal));
 
 /** One unlock waiting to be celebrated. */
 interface Unlock {
@@ -85,32 +88,35 @@ export function BadgeCelebrations(): React.JSX.Element | null {
   }
 
   return (
-    <Celebration
-      key={`${current.key}:${current.tier}`}
-      open
-      label={withMeaning(t, named)}
-      tone={current.secret ? 'secret' : (current.tierKey ?? 'zer')}
-      art={
-        <span className="badge-medal is-hovered">
-          <Medal view={{ key: current.key, tier: current.tier }} size={168} playing />
-        </span>
-      }
-      kicker={current.secret ? t('badges.unlockedSecret') : current.tier > 1 ? t('badges.unlockedTier') : t('badges.unlocked')}
-      title={title}
-      body={[named.meaning, tierName].filter(Boolean).join(' · ') || null}
-      extra={
-        <>
-          <p className="celebrate-desc">{badgeDesc(t, current.key)}</p>
-          {next && <p className="celebrate-note">{next}</p>}
-          <Link to="/app/badges" className="celebrate-link" onClick={done}>
-            {t('badges.seeAll')}
-          </Link>
-        </>
-      }
-      action={queue.length > 1 ? t('badges.next') : t('rankResult.continue')}
-      below={<ShareWin text={badgeShare(t, locale, named.name)} />}
-      onClose={done}
-    />
+    // The celebration waits for its medal, so it opens whole.
+    <Suspense fallback={null}>
+      <Celebration
+        key={`${current.key}:${current.tier}`}
+        open
+        label={withMeaning(t, named)}
+        tone={current.secret ? 'secret' : (current.tierKey ?? 'zer')}
+        art={
+          <span className="badge-medal is-hovered">
+            <Medal view={{ key: current.key, tier: current.tier }} size={168} playing />
+          </span>
+        }
+        kicker={current.secret ? t('badges.unlockedSecret') : current.tier > 1 ? t('badges.unlockedTier') : t('badges.unlocked')}
+        title={title}
+        body={[named.meaning, tierName].filter(Boolean).join(' · ') || null}
+        extra={
+          <>
+            <p className="celebrate-desc">{badgeDesc(t, current.key)}</p>
+            {next && <p className="celebrate-note">{next}</p>}
+            <Link to="/app/badges" className="celebrate-link" onClick={done}>
+              {t('badges.seeAll')}
+            </Link>
+          </>
+        }
+        action={queue.length > 1 ? t('badges.next') : t('rankResult.continue')}
+        below={<ShareWin text={badgeShare(t, locale, named.name)} />}
+        onClose={done}
+      />
+    </Suspense>
   );
 }
 

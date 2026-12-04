@@ -270,6 +270,6 @@ describe('Rhyme, once a round is over', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
     await userEvent.type(await screen.findByLabelText('Your rhyme'), 'malan');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(await screen.findByText('Not accepted — try another.')).toBeInTheDocument();
+    expect(await screen.findByText('Not accepted. Try another.')).toBeInTheDocument();
   });
 });

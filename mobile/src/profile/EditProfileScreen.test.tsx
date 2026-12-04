@@ -129,12 +129,13 @@ describe('the country', () => {
   // The chosen one shows what it is set to, not a button that does nothing; Remove next to it clears it.
   it('shows the chosen country as its value, with one tap to take it off', async () => {
     await openEdit();
-    expect(screen.getByText('Germany')).toBeTruthy();
+    const value = screen.getByText('Germany');
     expect(screen.queryByRole('button', { name: 'Germany' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Remove, Germany' }));
     expect(screen.queryByText('Germany')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
-    expect(screen.getByText('— None —')).toBeTruthy();
+    // The same chip now says None. The favourites say None too, so the chip is found by place, not by its text.
+    expect(value.textContent).toBe('None');
   });
 
   // Drawn 36pt tall, each chip answers over 48pt; the found ones wrap onto rows a gap apart and share it.

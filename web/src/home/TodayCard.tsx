@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { homeGreetingAt, homeStep, todaySceneSvg, treeSkyAt, type HomeGreeting, type HomeStep } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, LinkButton } from '../components/Button';
@@ -12,13 +12,16 @@ import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { LeagueStat } from '../leagues/LeagueStat';
 import { measuringPen } from '../lib/useWordFit';
-import { ChestScreen } from '../quests/ChestScreen';
 import { QuestsSheet } from '../quests/QuestsSheet';
 import { QuestsStat } from '../quests/QuestsStat';
 import { useQuestBoard } from '../quests/useQuestDay';
 import { useDarkPage } from '../theme/useDarkPage';
 import { MomentsProvider } from './moments';
+import { lazyPart } from '../lib/lazyPart';
 import './home.css';
+
+// The chest opening is fetched when a chest is first opened, not with the home page.
+const ChestScreen = lazyPart(() => import('../quests/ChestScreen').then((m) => m.ChestScreen));
 
 /** Below this share of the text size a label is not shrunk further: it wraps onto a second line instead. */
 const MIN_FIT = 0.8;
@@ -124,7 +127,9 @@ function Today(): React.JSX.Element {
         }}
       />
       {open === 'chest' && (
-        <ChestScreen chests={board.chests} onOpened={board.opened} onClose={() => setOpen(chestFromSheet ? 'quests' : null)} doneLabel={t('common.done')} />
+        <Suspense fallback={null}>
+          <ChestScreen chests={board.chests} onOpened={board.opened} onClose={() => setOpen(chestFromSheet ? 'quests' : null)} doneLabel={t('common.done')} />
+        </Suspense>
       )}
     </>
   );

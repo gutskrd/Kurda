@@ -356,7 +356,7 @@ describe('StoriesView', () => {
     expect(await screen.findByText('1 story found')).toBeTruthy();
     expect(lists(c)).toEqual(['/stories?level=2&dialect=kurmanci&length=long&sort=newest&limit=24']);
     // The funnel says what is on, and a chip under the search names each part.
-    expect(screen.getByRole('button', { name: 'Sort and filter — Newest, Beginner, Long' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sort and filter: Newest, Beginner, Long' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Newest' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Beginner' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Long' })).toBeTruthy();
@@ -410,7 +410,7 @@ describe('StoriesView', () => {
     expect(felt).toEqual(['select']);
     expect(await screen.findByRole('button', { name: 'بازاڕ' })).toBeTruthy();
     expect(screen.getByText('1 story found')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Sort and filter — Animal fables' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sort and filter: Animal fables' })).toBeTruthy();
 
     // A chip opens the sheet on what is shown.
     fireEvent.click(screen.getByRole('button', { name: 'Animal fables' }));
@@ -421,7 +421,7 @@ describe('StoriesView', () => {
 
     // Each part's ✕ removes only that part.
     fireEvent.click(screen.getByRole('button', { name: 'Remove Read aloud' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Sort and filter — Animal fables' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sort and filter: Animal fables' })).toBeTruthy());
     expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
     // With two on, Clear all removes both.
     fireEvent.click(screen.getByRole('button', { name: 'Animal fables' }));
@@ -520,7 +520,7 @@ describe('StoriesView', () => {
     expect(await screen.findByRole('button', { name: 'بازاڕ' })).toBeTruthy();
     expect(lists(c)).toEqual(['/stories?category=fable&dialect=kurmanci&limit=24', '/stories?category=fable&dialect=sorani&limit=24']);
     // The chosen category stays chosen.
-    expect(screen.getByRole('button', { name: 'Sort and filter — Animal fables' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sort and filter: Animal fables' })).toBeTruthy();
   });
 
   it('opens on Soranî in a Soranî interface, until the reader chooses otherwise', async () => {
@@ -614,7 +614,7 @@ describe('StoriesView', () => {
   it('says the stories are on their way rather than showing empty shelves', async () => {
     testAuth.client = client({}, library({ featured: [], recent: [], continue: [], bookmarks: [], categories: [], total: 0, me: { finished: 0, total: 0, averageScore: null } }));
     renderWithProviders(<StoriesView />);
-    expect(await screen.findByText('Stories are on their way — a native speaker checks each one first.')).toBeTruthy();
+    expect(await screen.findByText('Stories are on their way. A native speaker checks each one first.')).toBeTruthy();
     expect(screen.getByText('No checks yet')).toBeTruthy();
   });
 

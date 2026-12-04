@@ -38,6 +38,7 @@ import { JoinCodeForm } from '../play/JoinCode';
 import { ShelfSwitch, VarietySwitch } from '../lore/LoreParts';
 import { useArrival } from '../lib/motion';
 import { useEdgeFade } from '../lib/edgeFade';
+import '../styles/stories.css';
 
 /** How many stories a filtered page brings, and how many more each "More" adds. */
 export const PAGE = 24;

@@ -6,6 +6,7 @@ import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
+import '../styles/stories.css';
 
 const DURATION: Record<GroupBanDuration, MessageKey> = {
   '1d': 'groups.ban.day',

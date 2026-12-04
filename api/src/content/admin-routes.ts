@@ -93,7 +93,7 @@ export function registerContentAdminRoutes(
       if (res.code === 'NOT_FOUND') return reply.code(404).send({ code: res.code, message: 'no such lesson' });
       if (res.code === 'INVALID') return reply.code(422).send({ code: res.code, message: 'invalid exercises', issues: res.issues });
       if (res.code === 'CONFLICT')
-        return reply.code(409).send({ code: res.code, message: 'lesson changed since you loaded it — reload and retry' });
+        return reply.code(409).send({ code: res.code, message: 'lesson changed since you loaded it, reload and retry' });
       return reply.code(409).send({ code: res.code, message: 'only drafts can be edited' });
     },
   );

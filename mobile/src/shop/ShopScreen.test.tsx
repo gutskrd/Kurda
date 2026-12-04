@@ -345,7 +345,7 @@ describe('the Shop, by kind', () => {
 
   it('says the shop is empty when there is nothing on sale, with no filters for nothing', async () => {
     open([]);
-    expect(await screen.findByText('The shop is empty right now — check back soon.')).toBeTruthy();
+    expect(await screen.findByText('The shop is empty right now. Check back soon.')).toBeTruthy();
     expect(screen.queryByLabelText('Search the shop')).toBeNull();
   });
 });

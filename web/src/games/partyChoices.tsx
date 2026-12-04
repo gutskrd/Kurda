@@ -5,6 +5,7 @@ import type { MessageKey } from '../i18n/en';
 import { dialectName } from '../learn/map';
 import { ChipRadio } from '../play/ChipRadio';
 import type { MpDialectOffer } from './mpAvailability';
+import '../styles/stories.css';
 
 /**
  * A host's choices for Who Am I? with friends, as chips in the invite sheet (play/InviteSheet.tsx) and on the game's

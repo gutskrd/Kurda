@@ -3,19 +3,23 @@
  * others"), as the server lets this reader see them, with a grand gift shown large ahead of the row so it stays on show.
  * A press lists every gift with its giver. The post's gift button opens the gift sheet for its author.
  */
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { giftQuantity, giftSenderName, postGiftsLine, type PostGiftSender } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { Sheet } from '../components/Sheet';
 import { GiftItemArt, GiftName } from '../gifts/GiftArt';
-import { GiftSentMoment } from '../gifts/GiftMoment';
-import { GiftPicker, type GiftSent } from '../gifts/GiftPicker';
+import type { GiftSent } from '../gifts/GiftPicker';
 import { canGiveGifts } from '../gifts/access';
 import { GiftIcon } from '../components/icons';
 import { useCountForms } from '../components/Count';
 import { useT } from '../i18n/I18nProvider';
 import type { FeedItem } from '../lib/types';
+import { lazyPart } from '../lib/lazyPart';
+
+// The gift sheet and the moment after a send are fetched when first opened, not with the wall.
+const GiftPicker = lazyPart(() => import('../gifts/GiftPicker').then((m) => m.GiftPicker));
+const GiftSentMoment = lazyPart(() => import('../gifts/GiftMoment').then((m) => m.GiftSentMoment));
 
 export function PostGiftsRow({ item }: { item: Pick<FeedItem, 'targetType' | 'id' | 'gifts'> }): React.JSX.Element | null {
   const t = useT();
@@ -118,18 +122,22 @@ export function PostGiftButton({ item, onGiven }: { item: Pick<FeedItem, 'target
       <button type="button" className="fcard-act fcard-gift-btn" aria-label={t('post.gifts.give')} title={t('post.gifts.give')} onClick={() => setOpen(true)}>
         <GiftIcon size={20} />
       </button>
-      <GiftPicker
-        open={open}
-        onClose={() => setOpen(false)}
-        post={{ type: item.targetType, id: item.id }}
-        people={[{ userId: item.author.id, name: item.author.username, avatarUrl: item.author.avatarUrl }]}
-        onSent={(sent) => {
-          setOpen(false);
-          setGiven(sent);
-          onGiven?.();
-        }}
-      />
-      {given && <GiftSentMoment item={given.item} line={t('gift.sent.onItsWay', { name: item.author.username })} announce onDone={() => setGiven(null)} />}
+      <Suspense fallback={null}>
+        {open && (
+          <GiftPicker
+            open
+            onClose={() => setOpen(false)}
+            post={{ type: item.targetType, id: item.id }}
+            people={[{ userId: item.author.id, name: item.author.username, avatarUrl: item.author.avatarUrl }]}
+            onSent={(sent) => {
+              setOpen(false);
+              setGiven(sent);
+              onGiven?.();
+            }}
+          />
+        )}
+        {given && <GiftSentMoment item={given.item} line={t('gift.sent.onItsWay', { name: item.author.username })} announce onDone={() => setGiven(null)} />}
+      </Suspense>
     </>
   );
 }

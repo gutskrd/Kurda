@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { localeDir } from '@kurda/shared';
@@ -9,8 +9,12 @@ import { NotificationsSkeleton } from '../components/skeletons';
 import { wrapTab } from '../components/Sheet';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { lockPageScroll } from '../lib/scrollLock';
+import { lazyPart } from '../lib/lazyPart';
 import { useRail, useRailPresent } from '../social/RailProvider';
-import { NotificationList, useNotificationReads } from './NotificationList';
+import { useNotificationReads } from './reads';
+
+// The list is fetched when the bell first opens; until then the panel shows the skeleton it shows while loading.
+const NotificationList = lazyPart(() => import('./NotificationList').then((m) => m.NotificationList));
 
 /** Below this the panel is a sheet that fills the screen under the bar; above it, a panel hanging from the bell. */
 const PHONE = '(max-width: 560px)';
@@ -101,7 +105,11 @@ export function NotificationsBell(): React.JSX.Element | null {
 
   let body: React.ReactNode;
   if (items.length > 0) {
-    body = <NotificationList items={items} reads={reads} onFollow={() => setOpen(false)} settingsTo={NOTIFICATION_SETTINGS_PATH} />;
+    body = (
+      <Suspense fallback={<NotificationsSkeleton />}>
+        <NotificationList items={items} reads={reads} onFollow={() => setOpen(false)} settingsTo={NOTIFICATION_SETTINGS_PATH} />
+      </Suspense>
+    );
   } else if (loading) {
     body = <NotificationsSkeleton />;
   } else if (failed) {

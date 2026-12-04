@@ -1,4 +1,4 @@
-# Community Library Moderation (KUR-285)
+# Community Library Moderation
 
 Keeps user-published stories, poems, and comments safe by reusing the existing
 moderation infrastructure: **user reports** + **automated text screening** →

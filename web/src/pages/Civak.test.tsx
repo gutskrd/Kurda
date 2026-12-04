@@ -103,7 +103,7 @@ describe('Civak', () => {
     // So /app/poems can simply redirect here and land somewhere meaningful.
     renderApp(<Civak />, ['/app/civak?section=gotin&kind=helbest']);
     await waitFor(() => expect(queries[0]).toContain('kind=helbest'));
-    expect(screen.getByRole('button', { name: 'Sort and filter — Writing · Poem' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sort and filter: Writing · Poem' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Writing · Poem' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Writing · Poem' }));
@@ -378,7 +378,7 @@ describe('Civak', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Show posts' }));
       await waitFor(() => expect(queries.some((q) => q.includes('section=dimen') && q.includes('kind=mim'))).toBe(true));
 
-      await userEvent.click(screen.getByRole('button', { name: 'Sort and filter — Pictures · Meme' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Sort and filter: Pictures · Meme' }));
       await userEvent.click(screen.getByRole('radio', { name: 'Photo' }));
       await userEvent.click(screen.getByRole('button', { name: 'Show posts' }));
       await waitFor(() => expect(queries.some((q) => q.includes('section=dimen') && q.includes('kind=wene'))).toBe(true));
@@ -475,14 +475,14 @@ describe('Civak', () => {
       expect(queries.at(-1)).toContain('offset=0');
       expect(where()).toBe('?sort=popular&period=week');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      const button = screen.getByRole('button', { name: 'Sort and filter — Most popular, This week' });
+      const button = screen.getByRole('button', { name: 'Sort and filter: Most popular, This week' });
       expect(button).toHaveFocus();
       expect(screen.getByRole('button', { name: 'Most popular · This week' })).toBeInTheDocument();
     });
 
     it('names every part that differs on the button, and gives each part a chip of its own', async () => {
       await wall('/app/civak?section=dimen&kind=mim&sort=discussed&period=month');
-      expect(screen.getByRole('button', { name: 'Sort and filter — Most discussed, This month, Pictures · Meme' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sort and filter: Most discussed, This month, Pictures · Meme' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Most discussed · This month' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Pictures · Meme' })).toBeInTheDocument();
     });
@@ -498,7 +498,7 @@ describe('Civak', () => {
       expect(where()).toBe('?section=dimen&kind=mim');
       expect(screen.queryByRole('button', { name: 'Most popular · This week' })).not.toBeInTheDocument();
       // The chip went, so the keyboard lands on the funnel rather than nowhere.
-      expect(screen.getByRole('button', { name: 'Sort and filter — Pictures · Meme' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Sort and filter: Pictures · Meme' })).toHaveFocus();
     });
 
     it('shows everything again from the kinds’ ✕, keeping the order', async () => {
@@ -510,7 +510,7 @@ describe('Civak', () => {
       expect(queries.at(-1)).toContain('sort=oldest');
       expect(where()).toBe('?sort=oldest');
       expect(screen.queryByRole('button', { name: 'Pictures · Meme' })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Sort and filter — Oldest' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Sort and filter: Oldest' })).toHaveFocus();
     });
 
     it('changes nothing when it is closed without Show posts', async () => {
@@ -637,7 +637,7 @@ describe('Civak', () => {
       expect(queries.at(-1)).toContain('period=year');
       expect(queries.at(-1)).toContain('section=gotin');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Sort and filter — Most discussed, This year, Writing' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Sort and filter: Most discussed, This year, Writing' })).toHaveFocus();
     });
 
     it('goes back to where it was opened from when it closes', async () => {

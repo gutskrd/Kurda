@@ -12,6 +12,7 @@ import { useConfirmDelete } from '../../auth/useConfirmDelete';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
+import { heldJourney, releaseJourney } from '../../onboarding/journey';
 import { useDirection } from '../../reports/direction';
 import { Icon } from '../../theme/Icon';
 import { PressableScale, heldDim } from '../../theme/MotionParts';
@@ -38,6 +39,9 @@ export function VerifyEmailScreen(): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  // Straight after signing up, the code is the last dot of the same journey rather than a screen of its own.
+  const [journey] = useState(() => heldJourney('code'));
+  useEffect(releaseJourney, []);
   const [code, setCode] = useState('');
   // The code as it stands right now: the last digit sends it before state has re-rendered.
   const typed = useRef('');
@@ -75,6 +79,7 @@ export function VerifyEmailScreen(): React.JSX.Element {
   const codeStep: FlowStep = {
     key: 'code',
     question: t('auth.verify.title'),
+    subtitle: t('auth.verify.enterCode', { digits: CODE_LENGTH }),
     says: t('guide.verify.says'),
     action: t('auth.verify.submit'),
     check: () => (typed.current.length === CODE_LENGTH ? null : t('auth.verify.enterCode6')),
@@ -88,7 +93,6 @@ export function VerifyEmailScreen(): React.JSX.Element {
     },
     render: (tools) => (
       <View style={styles.step}>
-        <Text style={[styles.lead, dir.text, { color: colors.textSecondary }]}>{t('auth.verify.enterCode', { digits: CODE_LENGTH })}</Text>
         {user?.email ? (
           <PressableScale
             onPress={() => {
@@ -99,7 +103,7 @@ export function VerifyEmailScreen(): React.JSX.Element {
             }}
             accessibilityRole="button"
             accessibilityLabel={`${user.email}. ${t('auth.verify.wrongAddress')} ${t('auth.verify.change')}`}
-            style={[styles.address, { backgroundColor: colors.controlTrack, flexDirection: dir.row, alignSelf: dir.row === 'row-reverse' ? 'flex-end' : 'flex-start' }]}
+            style={[styles.address, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]}
             testID="change-address"
           >
             {/* Wraps rather than truncates, since the end of the address is what people check. */}
@@ -203,7 +207,8 @@ export function VerifyEmailScreen(): React.JSX.Element {
   return (
     <StepFlow
       steps={[changing ? addressStep : codeStep]}
-      progress={false}
+      journey={journey}
+      progress={journey !== undefined && !changing}
       // The address is fixed: back to the code, now on its way there.
       onFinish={() => {
         if (!changing) return;
@@ -221,7 +226,6 @@ export function VerifyEmailScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   step: { gap: spacing.md },
-  lead: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: -spacing.sm },
   address: {
     alignItems: 'center',
     gap: spacing.sm,
@@ -229,6 +233,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     maxWidth: '100%',
+    // Centred under the centred title and the line above it.
+    alignSelf: 'center',
   },
   addressText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   footer: { marginTop: spacing.lg, gap: spacing.sm },

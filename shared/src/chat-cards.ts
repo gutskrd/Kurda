@@ -20,7 +20,7 @@ export interface ChatThanksRef {
 }
 
 /** The text a one-tap thanks is stored with, which an app that does not know the kind shows as it is. */
-export const THANKS_FALLBACK_BODY = 'Spas! 💛';
+export const THANKS_FALLBACK_BODY = 'Spas!';
 
 /** The lobby a game card points at; its state is fetched live. */
 export interface ChatGameRef {

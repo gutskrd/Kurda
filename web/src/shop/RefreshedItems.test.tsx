@@ -52,7 +52,7 @@ describe('refreshed items in the Shop', () => {
   it('shows no notice when there is nothing new to tell', async () => {
     serve({ refreshedItems: [] });
     renderApp(<Shop />, ['/app/shop']);
-    await screen.findByText('Nothing here yet — check back soon.');
+    await screen.findByText('Nothing here yet. Check back soon.');
     expect(screen.queryByRole('region', { name: 'Your backgrounds and icons have new art' })).toBeNull();
   });
 

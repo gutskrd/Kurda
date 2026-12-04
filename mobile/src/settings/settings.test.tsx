@@ -275,7 +275,7 @@ describe('Settings pages', () => {
     renderWithProviders(<SettingsPageScreen page="visibility" onExit={() => undefined} />);
     const group = await screen.findByRole('radiogroup', { name: 'Profile visibility' });
     await waitFor(() => expect(within(group).getByRole('radio', { name: 'Hevalo members' }).getAttribute('aria-checked')).toBe('true'));
-    expect(screen.getByText('Anyone at all, signed in or not — including search engines.')).toBeTruthy();
+    expect(screen.getByText('Anyone at all, signed in or not, including search engines.')).toBeTruthy();
     expect(screen.getByText('Only people you have added as friends.')).toBeTruthy();
 
     await act(async () => {

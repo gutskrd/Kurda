@@ -62,7 +62,7 @@ export async function assertDismissible(db: Executor, c: CaseSourceRow, outcome:
     [c.source_ref],
   );
   if (r.rows[0]?.preserve_evidence && r.rows[0].levels === null) {
-    throw new AppError('PRESERVED_EVIDENCE', 409, 'a CSAM match cannot be dismissed — it stays blocked and preserved');
+    throw new AppError('PRESERVED_EVIDENCE', 409, 'a CSAM match cannot be dismissed: it stays blocked and preserved');
   }
 }
 

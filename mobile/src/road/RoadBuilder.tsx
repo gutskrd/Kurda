@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -46,28 +46,23 @@ export function firstName(displayName: string | null | undefined): string {
 
 /**
  * Build your own road, as the website's /start: who it is for, how much Kurdish they know, how many lessons a day, and
- * the name it carries, one question a screen with Hevalo answering each choice, the card taking shape as the name is
- * typed. Sealing presses the seal in, and then it is theirs.
+ * the name it carries, one question a step with Hevalo answering each choice, the card taking shape as the name is
+ * typed. Sealing presses the seal in and holds it there a moment, and then it is theirs.
  *
  * Before there is an account (`draft`) the road is kept on this phone until one exists (RoadDraftApplier); with one
  * (`account`) it is saved to it at once (PUT /me/road, which sets the daily goal in the same breath) and Learn presses
  * the seal again as the learner arrives back on it. What was chosen before (a kept draft, the account's road and goal,
  * the first word of the display name) is filled in, so changing one thing never means choosing everything again.
+ * `unseal` opens a sealed road again, for someone who comes back to change it.
  */
-export function RoadBuilder({
+export function useRoadSteps({
   mode,
-  onSealed,
-  onExit,
   onHaveAccount,
 }: {
   mode: 'draft' | 'account';
-  /** After the seal has pressed: on to the sign-up choice, or back to Learn. */
-  onSealed: () => void;
-  /** Back from the first question, or ✕ where the builder is opened over the app. */
-  onExit?: () => void;
   /** Before there is an account: "I already have an account", under the first question. */
   onHaveAccount?: () => void;
-}): React.JSX.Element {
+}): { steps: FlowStep[]; unseal: () => void } {
   const { client, user, keepRoad } = useAuth();
   const { t, locale } = useI18n();
   const { colors } = useTheme();
@@ -83,8 +78,6 @@ export function RoadBuilder({
   const [title, setTitle] = useState(was?.title ?? '');
   const [naming, setNaming] = useState(Boolean(was?.title));
   const [sealed, setSealed] = useState(false);
-  const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => clearTimeout(leave.current ?? undefined), []);
 
   // A draft read back after the screen opened fills in what is still empty, never undoing a choice already made.
   useEffect(() => {
@@ -118,18 +111,15 @@ export function RoadBuilder({
     if (mode === 'draft') {
       // A phone that cannot store it still holds it for this run, which is where the account is usually made.
       await keepRoadDraft(next);
-      return { ok: true };
+    } else {
+      const res = await client.put<{ road: RoadView; goal: DailyGoalStatus }>('/me/road', next);
+      if (!res.ok) return { ok: false, error: res.error.kind === 'client' && res.error.status === 400 ? t('road.invalid') : t('road.saveFailed') };
+      keepRoad(res.data.road);
+      noteRoadSealed(res.data.goal ?? null);
     }
-    const res = await client.put<{ road: RoadView; goal: DailyGoalStatus }>('/me/road', next);
-    if (!res.ok) return { ok: false, error: res.error.kind === 'client' && res.error.status === 400 ? t('road.invalid') : t('road.saveFailed') };
-    keepRoad(res.data.road);
-    noteRoadSealed(res.data.goal ?? null);
-    return { ok: true };
-  };
-
-  const finish = (): void => {
+    // The seal presses in on the card, and the step stays for that before the flow goes on.
     setSealed(true);
-    leave.current = setTimeout(onSealed, SEAL_MS);
+    return { ok: true, hold: SEAL_MS };
   };
 
   const link = (label: string, onPress: () => void, testID: string): React.JSX.Element => (
@@ -244,7 +234,14 @@ export function RoadBuilder({
     },
   ];
 
-  return <StepFlow steps={steps} onFinish={finish} onExit={onExit} presented={mode === 'account'} testID="road-builder" />;
+  return { steps, unseal: () => setSealed(false) };
+}
+
+/** The road builder on its own, opened over the app to change the road an account has. */
+export function RoadBuilder({ onSealed, onExit }: { onSealed: () => void; onExit: () => void }): React.JSX.Element {
+  const { steps } = useRoadSteps({ mode: 'account' });
+  // After the seal has pressed, back to Learn; Close leaves from any question.
+  return <StepFlow steps={steps} onFinish={onSealed} onExit={onExit} presented testID="road-builder" />;
 }
 
 const styles = StyleSheet.create({

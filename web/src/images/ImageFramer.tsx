@@ -11,6 +11,7 @@ import {
 } from './frame';
 import { captureIfPossible, drawLayers } from './layers';
 import { useT } from '../i18n/I18nProvider';
+import '../styles/editor.css';
 
 /** How far one wheel notch moves the zoom. */
 const WHEEL_STEP = 0.0016;

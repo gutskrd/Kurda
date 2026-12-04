@@ -180,7 +180,7 @@ describe('Learn', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Greetings' })).toBeInTheDocument();
     expect(screen.getByTestId('where')).toHaveTextContent('/app/learn/lesson/l2?course=c1');
     // And the lesson comes back to Learn, not to the course's own page.
-    expect(screen.getByRole('link', { name: 'Leave for now — your answers are saved' })).toHaveAttribute('href', '/app/learn');
+    expect(screen.getByRole('link', { name: 'Leave for now. Your answers are saved' })).toHaveAttribute('href', '/app/learn');
   });
 
   it('brings the lesson to do now into view when the daily view’s Go to Learn asks for it', async () => {
@@ -639,7 +639,7 @@ describe('a course map', () => {
     // Pressed, the finished one opens again, and the learner's own folds into a card that says they are there.
     expect(done).toHaveAccessibleName('Section 1, Starter, First words and short sentences, Section complete, One chapter');
     await userEvent.click(done);
-    expect(screen.getByRole('button', { name: 'Topic a, Done — strong, round 2 of 3, 0 of 2 lessons' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Topic a, Done, strong, round 2 of 3, 0 of 2 lessons' })).toBeInTheDocument();
     const here = screen.getByTestId('lp-section-2');
     expect(within(here).getByText('You are here · 0 of 2 chapters done')).toBeInTheDocument();
     await userEvent.click(here);
@@ -689,7 +689,7 @@ describe('a course map', () => {
     routes('/app/learn/course/c1');
 
     // Topic c has all three rounds: a gold seal with three apples, and no bar, which is for the topic to do now.
-    const c = await screen.findByRole('button', { name: 'Topic c, Done — strong, all 3 rounds done' });
+    const c = await screen.findByRole('button', { name: 'Topic c, Done, strong, all 3 rounds done' });
     expect(within(c).queryByTestId('lp-bar')).not.toBeInTheDocument();
     expect(c).toHaveClass('is-stamped');
     expect(c.querySelector('.lp-wax')).toHaveAttribute('data-apples', '3');
@@ -712,7 +712,7 @@ describe('a course map', () => {
     serve({ 'GET /courses/c1/map': sections(), 'GET /practice/due': { due: 0, available: 0 } });
     routes('/app/learn/course/c1');
     await userEvent.click(await screen.findByTestId('lp-section-1'));
-    await userEvent.click(screen.getByRole('button', { name: 'Topic b, Done — strong, round 2 of 3, 1 of 2 lessons' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Topic b, Done, strong, round 2 of 3, 1 of 2 lessons' }));
     const card = screen.getByRole('group', { name: 'Topic b' });
     expect(within(card).getByText('Round 2 of 3 · 1 of 2 lessons')).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'Practise again +3–5 XP, played again' })).toHaveAttribute('href', '/app/learn/lesson/b2?course=c1');
@@ -809,7 +809,7 @@ describe('a course map', () => {
     replayed.units[0]!.skills[0] = { ...replayed.units[0]!.skills[0]!, lessons: [{ ...lesson('a1', true, 'Lesson a1'), times: 2 }, { ...lesson('a2', true, 'Lesson a2'), times: 1 }] };
     serve({ 'GET /courses/c1/map': replayed, 'GET /practice/due': { due: 0, available: 0 } });
     routes('/app/learn/course/c1');
-    const a = await screen.findByRole('button', { name: 'Topic a, Done — strong, round 2 of 3, 1 of 2 lessons' });
+    const a = await screen.findByRole('button', { name: 'Topic a, Done, strong, round 2 of 3, 1 of 2 lessons' });
     await waitFor(() => expect(a.querySelectorAll('.lp-bar-ink.is-filled')).toHaveLength(1), { timeout: 3000 });
     // The learner's own section waits folded, to go back to.
     expect(screen.getByTestId('lp-section-2')).toHaveAccessibleName(/^Section 2, Beginner, .*You are here/);
@@ -859,7 +859,7 @@ describe('a lesson', () => {
     expect(await screen.findByText('goodbye')).toBeInTheDocument();
     expect(screen.queryByText('hello')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Goodbye' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Leave for now — your answers are saved' })).toHaveAttribute('href', '/app/learn/course/c1');
+    expect(screen.getByRole('link', { name: 'Leave for now. Your answers are saved' })).toHaveAttribute('href', '/app/learn/course/c1');
   });
 
   // While the session loads, the lesson's own frame shows, with a working way out.
@@ -895,7 +895,7 @@ describe('a lesson', () => {
     // No spinner on an empty page.
     expect(document.querySelector('.spinner')).toBeNull();
     // Leaving does not wait for the lesson, and goes where the lesson's own ✕ will.
-    expect(screen.getByRole('link', { name: 'Leave for now — your answers are saved' })).toHaveAttribute('href', '/app/learn/course/c1');
+    expect(screen.getByRole('link', { name: 'Leave for now. Your answers are saved' })).toHaveAttribute('href', '/app/learn/course/c1');
 
     letGo();
     expect(await screen.findByText('hello')).toBeInTheDocument();
@@ -971,7 +971,7 @@ describe('review', () => {
     expect(await screen.findByText('apple')).toBeInTheDocument();
     expect(screen.getByTestId('where')).toHaveTextContent('/app/learn/review/p1');
     expect(calls.filter((c) => c.path === '/practice/session').map((c) => c.body)).toEqual([{ mode: 'listen' }]);
-    expect(screen.getByRole('link', { name: 'Leave for now — your answers are saved' })).toHaveAttribute('href', '/app/learn/practice');
+    expect(screen.getByRole('link', { name: 'Leave for now. Your answers are saved' })).toHaveAttribute('href', '/app/learn/practice');
   });
 
   it('reviews the chapter its address names', async () => {

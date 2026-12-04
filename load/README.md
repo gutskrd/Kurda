@@ -1,4 +1,4 @@
-# Load testing suite (KUR-118)
+# Load testing suite
 
 [k6](https://k6.io) scenarios for Kurda's hot paths, with release-gate thresholds.
 Runs on demand against **staging** (never production).

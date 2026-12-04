@@ -8,6 +8,7 @@ import {
   type RealtimeEventEnvelope,
   type RealtimeProtocolError,
   type RealtimeState,
+  type TypingTarget,
 } from './events';
 
 /** WebSocket.OPEN, the numeric readyState for an open socket. */
@@ -215,13 +216,24 @@ export class RealtimeClient {
     this.trySend({ type: 'leave', room });
   }
 
-  /** Sends a protocol control message (join or leave) if the socket is open; otherwise it is dropped. */
-  private trySend(msg: ClientMessage): void {
-    if (this.destroyed || !this.socket || this.socket.readyState !== WS_OPEN) return;
+  /**
+   * Sends a typing ping over the open socket, which costs a frame where the HTTP route costs a request. False when the
+   * socket is not open, so the caller sends it over HTTP instead.
+   */
+  sendTyping(target: TypingTarget): boolean {
+    if (this._state !== 'open') return false;
+    return this.trySend('to' in target ? { type: 'typing', to: target.to } : { type: 'typing', group: target.group });
+  }
+
+  /** Sends a message if the socket is open, and says whether it went; otherwise it is dropped. */
+  private trySend(msg: ClientMessage): boolean {
+    if (this.destroyed || !this.socket || this.socket.readyState !== WS_OPEN) return false;
     try {
       this.socket.send(JSON.stringify(msg));
+      return true;
     } catch {
       // A failed send is like one made while closed: the next open rejoins every room.
+      return false;
     }
   }
 

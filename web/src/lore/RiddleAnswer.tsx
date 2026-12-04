@@ -12,6 +12,7 @@ import { RIDDLES, inReaderLanguage, inVariety, rememberVisitorRiddle, riddlePath
 import { traditionLine } from './labels';
 import { ChallengeButton, SourceList, Translated } from './LoreParts';
 import type { AnswerArrival } from './RiddlePage';
+import '../styles/stories.css';
 import './lore.css';
 
 type Step =

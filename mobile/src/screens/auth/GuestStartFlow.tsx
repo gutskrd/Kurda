@@ -111,6 +111,6 @@ const STAMP_LANDS = 180;
 const STAMP_STEP = 110;
 
 const styles = StyleSheet.create({
-  canDo: { justifyContent: 'center', alignItems: 'flex-end', gap: STAMP_GAP, marginTop: spacing.md },
+  canDo: { justifyContent: 'center', alignItems: 'flex-end', gap: STAMP_GAP },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.md },
 });

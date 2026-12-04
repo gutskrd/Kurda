@@ -38,7 +38,7 @@ describe('RematchPanel — as tickets', () => {
     state = pair({ offeredByMe: true });
     fakeApi({ [`GET ${PATH}`]: () => state });
     renderPlay(panel());
-    const mine = (await screen.findByText('Rematch asked — waiting for Rojda.')).closest('.rematch-ticket');
+    const mine = (await screen.findByText('Rematch asked. Waiting for Rojda.')).closest('.rematch-ticket');
     expect(mine).toHaveClass('is-outlined');
     expect(mine?.querySelector('.ticket-shine')).not.toBeNull();
   });
@@ -62,7 +62,7 @@ describe('RematchPanel — two players', () => {
     renderPlay(panel());
 
     await userEvent.click(await screen.findByRole('button', { name: 'Rematch' }));
-    expect(await screen.findByText('Rematch asked — waiting for Rojda.')).toBeInTheDocument();
+    expect(await screen.findByText('Rematch asked. Waiting for Rojda.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Take it back' }));
     await waitFor(() => expect(calls.some((c: Call) => c.method === 'DELETE' && c.path === PATH)).toBe(true));
     expect(await screen.findByRole('button', { name: 'Rematch' })).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('RematchPanel — two players', () => {
     let state = pair({ offeredByMe: true });
     const { calls } = fakeApi({ [`GET ${PATH}`]: () => state, 'GET /play/invites': { incoming: [], outgoing: [] } });
     const { realtime } = renderPlay(panel());
-    await screen.findByText('Rematch asked — waiting for Rojda.');
+    await screen.findByText('Rematch asked. Waiting for Rojda.');
     await signedInAndListening(calls);
 
     state = pair({ offeredByMe: true, offeredByOther: true, nextLobbyId: 'r2' });
@@ -111,7 +111,7 @@ describe('RematchPanel — two players', () => {
   it('takes a standing offer back when the results are left', async () => {
     const { calls } = fakeApi({ [`GET ${PATH}`]: pair({ offeredByMe: true }) });
     const { unmount } = renderPlay(panel());
-    await screen.findByText('Rematch asked — waiting for Rojda.');
+    await screen.findByText('Rematch asked. Waiting for Rojda.');
     unmount();
     await waitFor(() => expect(calls.some((c: Call) => c.method === 'DELETE' && c.path === PATH)).toBe(true));
   });

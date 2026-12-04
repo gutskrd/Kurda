@@ -19,7 +19,7 @@ describe('Settings → About Hevalo credits', () => {
     }
   });
 
-  it('sets each line as the work and, under it, its licence, whichever dash the language uses', () => {
+  it('sets each line as the work and, under it, the licence in its brackets', () => {
     for (const locale of LOCALES) {
       for (const key of CREDIT_LINES) {
         const { work, licence } = splitCredit(TRANSLATIONS[locale][key]);
@@ -27,6 +27,7 @@ describe('Settings → About Hevalo credits', () => {
         expect(licence, `${locale} ${key}`).toMatch(/License/);
       }
     }
+    expect(splitCredit('Phosphor Icons (MIT License)')).toEqual({ work: 'Phosphor Icons', licence: 'MIT License' });
     expect(splitCredit('No licence here')).toEqual({ work: 'No licence here', licence: null });
   });
 });

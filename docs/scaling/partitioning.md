@@ -1,4 +1,4 @@
-# Hot-table partitioning (KUR-115)
+# Hot-table partitioning
 
 > **Status: IN PROGRESS — decisions settled, executing structurally.**
 >

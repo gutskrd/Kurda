@@ -18,6 +18,7 @@ import { useQuietInvites } from '../play/quietInvites';
 import { MODE_KEY } from './SetupSheet';
 import { useGameStory, useStoryGame } from './useStoryGame';
 import { useGameFinished } from '../feedback/gameFinished';
+import '../styles/stories.css';
 
 /**
  * A story game (/app/games/stories/play/:gameId): lobby, reading, questions and answers, and results on one screen. One

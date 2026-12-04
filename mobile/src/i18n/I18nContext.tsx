@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { interpolate, isRTL } from './format.js';
 import { deviceLocale, getSavedLocale, setSavedLocale } from './localePref.js';
-import { TRANSLATIONS, type Locale, type TranslationKey } from './translations.js';
+import { catalogue, type Locale, type TranslationKey } from './translations.js';
 import { ArabicScript } from '../theme/Text';
 
 interface I18nValue {
@@ -16,7 +16,8 @@ const I18nContext = createContext<I18nValue | null>(null);
 
 /**
  * App-wide language: the saved choice, else the device locale mapped to a supported language, else English. `t`
- * falls back through English to the key, so a partly translated catalogue never shows blanks.
+ * falls back through English to the key, so a partly translated catalogue never shows blanks. A language's strings
+ * are read in the render that chooses it (`catalogue` is synchronous), so no screen shows a key while one loads.
  */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('en');
@@ -36,13 +37,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     void setSavedLocale(next);
   }, []);
 
-  const t = useCallback(
-    (key: TranslationKey, vars?: Record<string, string | number>) => {
-      const value = TRANSLATIONS[locale][key] ?? TRANSLATIONS.en[key] ?? key;
-      return interpolate(value, vars);
-    },
-    [locale],
-  );
+  const t = useMemo(() => {
+    const own = catalogue(locale);
+    const english = catalogue('en');
+    return (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(own[key] ?? english[key] ?? key, vars);
+  }, [locale]);
 
   const value = useMemo<I18nValue>(() => ({ locale, setLocale, rtl: isRTL(locale), t }), [locale, setLocale, t]);
 

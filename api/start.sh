@@ -1,5 +1,5 @@
 #!/bin/sh
-# Container start command for the Kurda API (KUR-008).
+# Container start command for the Kurda API.
 #
 # Runs the DB migrations, then hands the process off to the server. Kept as a
 # script (rather than a shell chain in render.yaml's dockerCommand) because

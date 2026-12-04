@@ -46,6 +46,9 @@ export function onParentalRefusal(listener: ParentalRefusal): () => void {
   };
 }
 const TIMEOUT_MS = 30_000; // Render's free tier can take 20–40 s to cold-start.
+/** How long a tab that lost a refresh race waits for the winner's tokens, and how often it looks. */
+const RACE_WAIT_MS = 2_000;
+const RACE_POLL_MS = 100;
 
 /** The answer for a path that would reach another endpoint than it names (shared `isPlainPath`); nothing is sent. */
 const OFF_PATH = { ok: false, error: { kind: 'client', status: 404, code: 'NOT_FOUND', message: 'not found' } } as const satisfies ApiResult<never>;
@@ -275,20 +278,35 @@ export class ApiClient {
     return this.refreshInFlight;
   }
 
+  /** Tabs share the stored session, so they refresh one at a time and a tab that waited uses what the one before it got. */
   private async doRefresh(): Promise<boolean> {
-    const tokens = this.storage.get();
-    if (!tokens) return false;
+    const before = this.storage.get()?.refreshToken;
+    if (!before) return false;
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    if (!locks) return this.refreshWith(before);
+    return (await locks.request('hevalo-refresh', () => {
+      const now = this.storage.get()?.refreshToken;
+      if (!now) return false;
+      return now !== before ? true : this.refreshWith(now);
+    })) as boolean;
+  }
+
+  private async refreshWith(refreshToken: string): Promise<boolean> {
     let res: Response;
     try {
       res = await this.timedFetch(`${this.baseUrl}/auth/refresh`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-device-id': deviceId() },
-        body: JSON.stringify({ refreshToken: tokens.refreshToken }),
+        body: JSON.stringify({ refreshToken }),
       });
     } catch {
       return false;
     }
     if (!res.ok) {
+      if (res.status === 401) {
+        const body = (await res.json().catch(() => ({}))) as { code?: string };
+        if (body.code === 'REFRESH_RACED') return this.rotatedElsewhere(refreshToken);
+      }
       if (res.status === 403) {
         const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string; details?: unknown };
         const suspended = suspensionOf({ kind: 'client', status: 403, code: body.code, message: body.message ?? '', details: body.details });
@@ -305,6 +323,16 @@ export class ApiClient {
     const remembered = localStorage.getItem('hevalo_tokens') !== null;
     persistTokens(next, remembered);
     return true;
+  }
+
+  /** A tab without the lock (an older page) won the race: its new tokens reach the shared storage a moment later. */
+  private async rotatedElsewhere(sent: string): Promise<boolean> {
+    for (let wait = 0; wait <= RACE_WAIT_MS; wait += RACE_POLL_MS) {
+      const now = this.storage.get()?.refreshToken;
+      if (now !== sent) return now !== undefined;
+      await new Promise((resolve) => setTimeout(resolve, RACE_POLL_MS));
+    }
+    return false;
   }
 
   private loggedOut<T>(): ApiResult<T> {
@@ -392,6 +420,7 @@ export const CODE_COPY: Record<string, MessageKey> = {
   INVALID_REFRESH: 'error.sessionExpired',
   REFRESH_EXPIRED: 'error.sessionExpired',
   REFRESH_REUSED: 'error.sessionExpired',
+  REFRESH_RACED: 'error.sessionExpired',
   UNDER_MINIMUM_AGE: 'error.code.underMinimumAge',
   INVALID_BIRTH_MONTH: 'error.code.invalidBirthMonth',
   BIRTH_DATE_ALREADY_SET: 'error.code.birthDateAlreadySet',

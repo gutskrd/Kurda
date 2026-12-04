@@ -23,7 +23,7 @@ import { AgreeLine } from '../../legal/links';
 import { useDirection } from '../../reports/direction';
 
 /**
- * A guest claiming their account: the sign-up steps (RegisterScreen) over the app, posting `claimAccount`, so the
+ * A guest claiming their account: the sign-up steps (signUpSteps) over the app, posting `claimAccount`, so the
  * same account and its progress gain an email, password and birth month. The name step starts with the guest's
  * generated name and sends it only if changed.
  *
@@ -247,7 +247,7 @@ export function ClaimAccountScreen({
 
 const styles = StyleSheet.create({
   methods: { gap: spacing.md },
-  // The sign-up notice's calm panel (RegisterScreen.tsx).
+  // The sign-up notice's calm panel (signUpSteps.tsx).
   notice: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.md, marginBottom: spacing.md },
   noticeText: { fontSize: typography.sizes.text, lineHeight: 22 },
   noticeActions: { flexWrap: 'wrap', gap: spacing.sm },
