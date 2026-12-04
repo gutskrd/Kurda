@@ -16,6 +16,7 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
+import { FadeEdges } from '../theme/FadeEdges';
 
 /** The face in each circle, and the ring round it with a little air between. */
 const FACE = 58;
@@ -70,56 +71,58 @@ export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.J
   const entering = useListEntrance(friends !== null);
 
   return (
-    <ScrollView
-      ref={scroller}
-      // Right to left, you are on the right: start the row there, until it has been scrolled by hand.
-      onContentSizeChange={() => {
-        if (mirrored && !dragged.current) scroller.current?.scrollToEnd({ animated: false });
-      }}
-      onScrollBeginDrag={() => {
-        dragged.current = true;
-      }}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={[styles.row, { flexDirection: dir.row }]}
-      accessibilityLabel={t('nav.friends')}
-      testID="friends-row"
-    >
-      <Face
-        label={t('feed.friends.you')}
-        spoken={`${t('feed.friends.you')}, ${t('post.open')}`}
-        onPress={() => require('post') && navigation.navigate('Compose')}
+    <FadeEdges>
+      <ScrollView
+        ref={scroller}
+        // Right to left, you are on the right: start the row there, until it has been scrolled by hand.
+        onContentSizeChange={() => {
+          if (mirrored && !dragged.current) scroller.current?.scrollToEnd({ animated: false });
+        }}
+        onScrollBeginDrag={() => {
+          dragged.current = true;
+        }}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.row, { flexDirection: dir.row }]}
+        accessibilityLabel={t('nav.friends')}
+        testID="friends-row"
       >
-        <Avatar name={me} size={FACE} photoUrl={ownAvatarUrl(user)} />
-        <View style={[styles.plus, { backgroundColor: colors.primary, borderColor: colors.background }]}>
-          <Icon name="plus" size={14} color={colors.textOnPrimary} />
-        </View>
-      </Face>
-
-      {friends !== null && ordered.length === 0 ? (
         <Face
-          label={t('feed.friends.find')}
-          spoken={t('feed.friends.find')}
-          delay={entering(1)}
-          onPress={() => require('friends') && navigation.navigate('Search')}
+          label={t('feed.friends.you')}
+          spoken={`${t('feed.friends.you')}, ${t('post.open')}`}
+          onPress={() => require('post') && navigation.navigate('Compose')}
         >
-          <View style={[styles.find, { backgroundColor: colors.controlTrack }]}>
-            <Icon name="people" size={26} color={colors.textPrimary} />
+          <Avatar name={me} size={FACE} photoUrl={ownAvatarUrl(user)} />
+          <View style={[styles.plus, { backgroundColor: colors.primary, borderColor: colors.background }]}>
+            <Icon name="plus" size={14} color={colors.textOnPrimary} />
           </View>
         </Face>
-      ) : null}
 
-      {ordered.map((f, i) => {
-        const name = f.displayName || f.username;
-        const ring = f.activity ? 'playing' : f.online ? 'online' : 'none';
-        const spoken = f.activity ? t('feed.friends.playing', { name }) : f.online ? t('feed.friends.online', { name }) : name;
-        return (
-          <Face key={f.userId} label={name} spoken={spoken} ring={ring} delay={entering(i + 1)} onPress={() => navigation.navigate('UserProfile', { userId: f.userId })}>
-            <Avatar name={name} size={FACE} photoUrl={f.avatarUrl ?? undefined} />
+        {friends !== null && ordered.length === 0 ? (
+          <Face
+            label={t('feed.friends.find')}
+            spoken={t('feed.friends.find')}
+            delay={entering(1)}
+            onPress={() => require('friends') && navigation.navigate('Search')}
+          >
+            <View style={[styles.find, { backgroundColor: colors.controlTrack }]}>
+              <Icon name="people" size={26} color={colors.textPrimary} />
+            </View>
           </Face>
-        );
-      })}
-    </ScrollView>
+        ) : null}
+
+        {ordered.map((f, i) => {
+          const name = f.displayName || f.username;
+          const ring = f.activity ? 'playing' : f.online ? 'online' : 'none';
+          const spoken = f.activity ? t('feed.friends.playing', { name }) : f.online ? t('feed.friends.online', { name }) : name;
+          return (
+            <Face key={f.userId} label={name} spoken={spoken} ring={ring} delay={entering(i + 1)} onPress={() => navigation.navigate('UserProfile', { userId: f.userId })}>
+              <Avatar name={name} size={FACE} photoUrl={f.avatarUrl ?? undefined} />
+            </Face>
+          );
+        })}
+      </ScrollView>
+    </FadeEdges>
   );
 }
 

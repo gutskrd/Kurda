@@ -544,7 +544,7 @@ input[type='password']::-ms-clear {
 .spinner-center {
   display: grid;
   place-items: center;
-  min-height: 40vh;
+  min-height: 40dvh;
   /* The spinner fades in after a short wait, so quick loads do not flicker; its space is held from the start. */
   animation: spinner-wait var(--dur) var(--ease-out) 120ms both;
 }
@@ -747,4 +747,39 @@ select optgroup {
   color: var(--saved);
   stroke: var(--saved-edge);
   stroke-width: 10px;
+}
+
+/*
+ * A sideways row fades out on a side with more beyond it, instead of slicing a card at the edge (lib/edgeFade.ts). The
+ * fade grows in and out as the row reaches an end, where a browser can animate it.
+ */
+@property --edge-left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --edge-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+[data-edge] {
+  --edge-left: 0px;
+  --edge-right: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--edge-left), #000 calc(100% - var(--edge-right)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--edge-left), #000 calc(100% - var(--edge-right)), transparent);
+  transition:
+    --edge-left 0.2s ease-out,
+    --edge-right 0.2s ease-out;
+}
+[data-edge~='left'] {
+  --edge-left: 28px;
+}
+[data-edge~='right'] {
+  --edge-right: 28px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-edge] {
+    transition: none;
+  }
 }

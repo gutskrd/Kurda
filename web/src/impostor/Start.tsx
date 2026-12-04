@@ -12,6 +12,7 @@ import { CategoryArt, EmblemArt, WayArt } from './art';
 import { useImpostorCategories } from './categories';
 import { WAY_KEY, WAY_NOTE } from './ways';
 import './start.css';
+import { useEdgeFade } from '../lib/edgeFade';
 
 const PATH = '/app/games/impostor';
 const STEPS = ['games.impostor.how.card', 'games.impostor.how.clues', 'games.impostor.how.vote'] as const;
@@ -22,6 +23,7 @@ const STEPS = ['games.impostor.how.card', 'games.impostor.how.clues', 'games.imp
  * cards it says so instead. Categories are in the learner's own Kurdish where offered.
  */
 export function ImpostorStart(): React.JSX.Element {
+  const fade = useEdgeFade<HTMLUListElement>();
   const t = useT();
   const locale = useLocale();
   const offer = usePartyOffer('impostor');
@@ -93,7 +95,7 @@ export function ImpostorStart(): React.JSX.Element {
           <h2 id="imp-cats-title" className="imp-shelf-title">
             {t('games.impostor.categories')}
           </h2>
-          <ul className="imp-cat-strip">
+          <ul className="imp-cat-strip" ref={fade}>
             {categories.map((c) => (
               <li key={c.slug}>
                 <Link

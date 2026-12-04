@@ -21,6 +21,7 @@ import { Cloth, GoldButton } from './parts';
 import { TABLE } from './table';
 import { WAY_KEY, WAY_NOTE } from './ways';
 import { pressedDim } from '../theme/motion';
+import { FadeEdges } from '../theme/FadeEdges';
 
 const STEPS = ['games.impostor.how.card', 'games.impostor.how.clues', 'games.impostor.how.vote'] as const;
 
@@ -109,30 +110,32 @@ export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }
           <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
             {t('games.impostor.categories')}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripRow}>
-            {categories.map((c) => {
-              const meaning = meaningIn(c.meanings, locale);
-              return (
-                <Pressable
-                  key={c.slug}
-                  onPress={() => onCouch({ category: c.slug })}
-                  accessibilityRole="button"
-                  accessibilityLabel={meaning ? `${c.ku} · ${meaning}` : c.ku}
-                  style={({ pressed }) => [styles.cat, { backgroundColor: `${impostorCategoryTone(c.slug)}26`, opacity: pressed ? pressedDim : 1 }]}
-                >
-                  <CategoryArt category={c.slug} size={52} />
-                  <Text style={[c.ku.length > 9 ? styles.catNameLong : styles.catName, { color: colors.textPrimary, writingDirection: script.writingDirection }]} numberOfLines={2}>
-                    {c.ku}
-                  </Text>
-                  {meaning ? (
-                    <Text style={[styles.catMeaning, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {meaning}
+          <FadeEdges style={styles.strip}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fill} contentContainerStyle={styles.stripRow}>
+              {categories.map((c) => {
+                const meaning = meaningIn(c.meanings, locale);
+                return (
+                  <Pressable
+                    key={c.slug}
+                    onPress={() => onCouch({ category: c.slug })}
+                    accessibilityRole="button"
+                    accessibilityLabel={meaning ? `${c.ku} · ${meaning}` : c.ku}
+                    style={({ pressed }) => [styles.cat, { backgroundColor: `${impostorCategoryTone(c.slug)}26`, opacity: pressed ? pressedDim : 1 }]}
+                  >
+                    <CategoryArt category={c.slug} size={52} />
+                    <Text style={[c.ku.length > 9 ? styles.catNameLong : styles.catName, { color: colors.textPrimary, writingDirection: script.writingDirection }]} numberOfLines={2}>
+                      {c.ku}
                     </Text>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+                    {meaning ? (
+                      <Text style={[styles.catMeaning, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {meaning}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </FadeEdges>
         </View>
       ) : null}
 
@@ -190,6 +193,7 @@ const styles = StyleSheet.create({
   wayName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   wayNote: { fontSize: typography.sizes.text, lineHeight: 21 },
   strip: { flexGrow: 0, marginHorizontal: -layout.gutter },
+  fill: { flexGrow: 0 },
   stripRow: { gap: spacing.sm, paddingHorizontal: layout.gutter },
   cat: { width: 104, minHeight: 116, alignItems: 'center', gap: 4, paddingTop: 12, paddingBottom: spacing.sm, paddingHorizontal: 4, borderRadius: radii.lg },
   catName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },

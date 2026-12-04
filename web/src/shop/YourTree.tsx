@@ -15,6 +15,7 @@ import type { MyTree, TreeKindOffer, TreeState } from '../tree/useTree';
 import { BuyConfirm } from './BuyConfirm';
 import { ZerValue } from './ZerValue';
 import './yours.css';
+import { useEdgeFade } from '../lib/edgeFade';
 
 /**
  * The tree in the Shop: every kind, which can be planted, which are free, and what the others cost. It works like the
@@ -62,6 +63,7 @@ function TreeTileSkeleton(): React.JSX.Element {
 }
 
 export function YourTree({ tree, zer, onZer }: { tree: TreeState; zer: number | null; onZer: (zer: number) => void }): React.JSX.Element | null {
+  const fade = useEdgeFade<HTMLUListElement>();
   const { client } = useAuth();
   const t = useT();
   const locale = useLocale();
@@ -168,7 +170,7 @@ export function YourTree({ tree, zer, onZer }: { tree: TreeState; zer: number | 
     <section className="yours" aria-labelledby={headingId}>
       <Heading id={headingId} />
       <p className="yours-lead yours-lead--alone">{standing ? t('tree.nursery.sub') : t('tree.choose.sub')}</p>
-      <ul className="yours-trees">
+      <ul className="yours-trees" ref={fade}>
         {data.kinds.map((kind) => {
           const named = treeNamed(t, kind.species);
           const here = kind.species === standing;

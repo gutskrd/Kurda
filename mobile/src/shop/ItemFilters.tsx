@@ -23,6 +23,7 @@ import { sectionLabel } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { KIND_LABEL, SORT_LABEL, itemsText, kindWithCount } from './format';
 import { pressedDim } from '../theme/motion';
+import { FadeEdges } from '../theme/FadeEdges';
 
 /**
  * The pieces the shop, the inventory and the gift picker share to find things: the search field (the app's
@@ -51,30 +52,31 @@ function ChipRow({ children, inset = 0 }: { children: ReactNode; inset?: number 
   const mirrored = dir.row === 'row-reverse';
   const geometry = useRef({ content: 0, view: 0, x: 0 });
   return (
-    <ScrollView
-      ref={scroller}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      style={CHIP_ROOM.scroller}
-      // The row runs to the screen's edges and scrolls under them; `inset` lines its first chip up with the text above.
-      contentContainerStyle={[styles.chipRow, CHIP_ROOM.content, { flexDirection: dir.row, paddingHorizontal: inset }]}
-      onLayout={(e) => {
-        geometry.current.view = e.nativeEvent.layout.width;
-      }}
-      scrollEventThrottle={32}
-      onScroll={(e) => {
-        geometry.current.x = e.nativeEvent.contentOffset.x;
-      }}
-      onContentSizeChange={(width) => {
-        const g = geometry.current;
-        const atStart = g.content === 0 || g.x >= g.content - g.view - 2;
-        g.content = width;
-        if (mirrored && atStart) scroller.current?.scrollToEnd({ animated: false });
-      }}
-    >
-      {children}
-    </ScrollView>
+    // The row runs to the screen's edges and fades under them; `inset` lines its first chip up with the text above.
+    <FadeEdges style={CHIP_ROOM.scroller} width={inset}>
+      <ScrollView
+        ref={scroller}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.chipRow, CHIP_ROOM.content, { flexDirection: dir.row, paddingHorizontal: inset }]}
+        onLayout={(e) => {
+          geometry.current.view = e.nativeEvent.layout.width;
+        }}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          geometry.current.x = e.nativeEvent.contentOffset.x;
+        }}
+        onContentSizeChange={(width) => {
+          const g = geometry.current;
+          const atStart = g.content === 0 || g.x >= g.content - g.view - 2;
+          g.content = width;
+          if (mirrored && atStart) scroller.current?.scrollToEnd({ animated: false });
+        }}
+      >
+        {children}
+      </ScrollView>
+    </FadeEdges>
   );
 }
 

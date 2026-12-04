@@ -5,6 +5,7 @@ import type { MessageKey } from '../i18n/en';
 import { SortIcon } from '../components/icons';
 import { SearchField } from '../components/SearchField';
 import './items.css';
+import { useEdgeFade } from '../lib/edgeFade';
 
 /**
  * The parts the Shop, the inventory (Edit Profile) and the chat's gift picker browse items with: kind tabs with
@@ -73,6 +74,7 @@ export function KindTabs({
   const fmt = useCountFormat();
   const refs = useRef(new Map<KindTab, HTMLButtonElement>());
   const strip = useRef<HTMLDivElement>(null);
+  const fade = useEdgeFade(strip);
 
   // Keep the chosen tab in full view, clear of the end fade, scrolling only sideways so the page never moves.
   useEffect(() => {
@@ -103,7 +105,7 @@ export function KindTabs({
   }
 
   return (
-    <div className="item-tabs" role="tablist" aria-label={t('items.kinds')} ref={strip}>
+    <div className="item-tabs" role="tablist" aria-label={t('items.kinds')} ref={fade}>
       {kinds.map((kind, i) => {
         const selected = kind === value;
         return (

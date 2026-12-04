@@ -35,6 +35,7 @@ import { HevaloPeek } from '../characters/HevaloPeek';
 import { useDirection } from '../reports/direction';
 import { knownTier, lastWeekLine, leagueLabel, leagueMeaning, leagueName, tableItems, weekEndText, weekLeftText, zoneRules, type TableItem } from './format';
 import { usePageWidth } from '../theme/pageWidth';
+import { FadeEdges } from '../theme/FadeEdges';
 
 /**
  * The whole league this week, opened from the card at the top of Rankings.
@@ -260,28 +261,29 @@ function Ladder({ tier }: { tier: LeagueTier }): React.JSX.Element {
     scroll.current?.scrollTo({ x: Math.max(0, fromStart - width / 2), animated: false });
   };
   return (
-    <ScrollView
-      ref={scroll}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      onContentSizeChange={toHere}
-      style={styles.ladderScroll}
-      contentContainerStyle={[styles.ladder, { flexDirection: dir.row }]}
-    >
-      {LEAGUE_TIERS.map((key, i) => {
-        const league = leagueLabel(t, key);
-        const label =
-          i < here ? t('leagues.ladder.reached', { league }) : i === here ? t('leagues.ladder.here', { league }) : t('leagues.ladder.ahead', { league });
-        if (i === here) {
-          return (
-            <Bobbing key={key}>
-              <LeagueEmblem tier={key} size={LADDER_SIZE.here} label={label} />
-            </Bobbing>
-          );
-        }
-        return <LeagueEmblem key={key} tier={key} size={size} label={label} locked={i > here} />;
-      })}
-    </ScrollView>
+    <FadeEdges style={styles.ladderScroll}>
+      <ScrollView
+        ref={scroll}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onContentSizeChange={toHere}
+        contentContainerStyle={[styles.ladder, { flexDirection: dir.row }]}
+      >
+        {LEAGUE_TIERS.map((key, i) => {
+          const league = leagueLabel(t, key);
+          const label =
+            i < here ? t('leagues.ladder.reached', { league }) : i === here ? t('leagues.ladder.here', { league }) : t('leagues.ladder.ahead', { league });
+          if (i === here) {
+            return (
+              <Bobbing key={key}>
+                <LeagueEmblem tier={key} size={LADDER_SIZE.here} label={label} />
+              </Bobbing>
+            );
+          }
+          return <LeagueEmblem key={key} tier={key} size={size} label={label} locked={i > here} />;
+        })}
+      </ScrollView>
+    </FadeEdges>
   );
 }
 

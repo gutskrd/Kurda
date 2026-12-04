@@ -28,6 +28,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { ZER } from './format';
 import { ItemArt } from './ItemFilters';
 import { ZerValue, useZerValue } from './value';
+import { FadeEdges } from '../theme/FadeEdges';
 
 /** The part of a bundle of one kind, if it has one. */
 export function partOf(bundle: BundleView, kind: 'background' | 'frame' | 'icon' | 'tag'): BundleView['parts'][number] | undefined {
@@ -192,21 +193,22 @@ export function BundleRow({ view, onOpen }: { view: BundlesView | null; onOpen: 
         {t('bundle.heading')}
       </Text>
       <Text style={[styles.sub, dir.text, { color: colors.textSecondary }]}>{t('bundle.subtitle')}</Text>
-      <ScrollView
-        ref={scroller}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        // Right to left, the first card is on the right, so the row starts there.
-        onContentSizeChange={() => {
-          if (dir.row === 'row-reverse') scroller.current?.scrollToEnd({ animated: false });
-        }}
-        contentContainerStyle={[styles.track, CARD_ROOM.content, { flexDirection: dir.row }]}
-        style={[styles.trackOuter, CARD_ROOM.scroller]}
-      >
-        {bundles.map((b) => (
-          <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} onOpen={() => onOpen(b)} />
-        ))}
-      </ScrollView>
+      <FadeEdges style={[styles.trackOuter, CARD_ROOM.scroller]}>
+        <ScrollView
+          ref={scroller}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          // Right to left, the first card is on the right, so the row starts there.
+          onContentSizeChange={() => {
+            if (dir.row === 'row-reverse') scroller.current?.scrollToEnd({ animated: false });
+          }}
+          contentContainerStyle={[styles.track, CARD_ROOM.content, { flexDirection: dir.row }]}
+        >
+          {bundles.map((b) => (
+            <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} onOpen={() => onOpen(b)} />
+          ))}
+        </ScrollView>
+      </FadeEdges>
     </View>
   );
 }

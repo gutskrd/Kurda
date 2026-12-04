@@ -11,6 +11,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { TABLE, TABLE_CLOTH } from './table';
 import { pressedDim } from '../theme/motion';
+import { FadeEdges } from '../theme/FadeEdges';
 
 /**
  * The parts Impostor's screens are built from, also used by Who Am I? and the invite sheet: the table's cloth, a glass
@@ -239,9 +240,12 @@ export function PictureTiles<T extends string>({
   });
   if (strip) {
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.strip} contentContainerStyle={styles.stripRow}>
-        {tiles}
-      </ScrollView>
+      // A strip sits in a sheet, so it fades into the sheet's colour.
+      <FadeEdges style={styles.strip} ground={colors.panel}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.fill} contentContainerStyle={styles.stripRow}>
+          {tiles}
+        </ScrollView>
+      </FadeEdges>
     );
   }
   return (
@@ -291,6 +295,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -4 },
   gridCell: { width: '33.333%', padding: 4 },
   strip: { flexGrow: 0, marginHorizontal: -layout.gutter },
+  fill: { flexGrow: 0 },
   stripRow: { gap: spacing.sm, paddingHorizontal: layout.gutter },
   stripCell: { width: 104 },
   tile: { minHeight: 116, alignItems: 'center', gap: 4, paddingTop: 12, paddingBottom: spacing.sm, paddingHorizontal: 4, borderWidth: 2, borderRadius: radii.lg },
