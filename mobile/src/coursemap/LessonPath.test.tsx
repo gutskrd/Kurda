@@ -396,6 +396,15 @@ describe('the lesson path', () => {
     fireEvent.click(button('Guide to Family'));
     expect(openGuide).toHaveBeenCalledTimes(1);
   });
+
+  it('takes a press on the pinned banner to the lesson to do now, and leaves the heading a heading', () => {
+    const onGo = vi.fn();
+    const place: UnitPlace = { unitId: 'u1', top: 0, bannerBottom: 120, bottom: 600, number: 1, title: 'Basics', tone: TONES.light.meadow, section: null, done: 2, total: 2, here: false, onGo, goLabel: 'Back to your lesson' };
+    renderWithProviders(<PinnedUnit unit={place} />);
+    expect(screen.getByRole('heading', { name: 'Chapter 1, Basics' })).toBeTruthy();
+    fireEvent.click(button('Back to your lesson'));
+    expect(onGo).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('the path’s sections', () => {
@@ -434,6 +443,17 @@ describe('the path’s sections', () => {
     expect(focus).toHaveBeenLastCalledWith(null);
     fireEvent.click(here);
     expect(button('Topic d, you are here, 1 of 3 lessons done')).toBeTruthy();
+  });
+
+  it('takes a press on a chapter banner back to the lesson to do now, its section opened and its card shown', () => {
+    client();
+    renderWithProviders(<LessonPath map={levelled()} due={0} onFocus={() => undefined} />);
+    fireEvent.click(button('Section 1, Starter, First words and short sentences, Section complete, One chapter'));
+    expect(screen.queryByTestId('lp-card-go')).toBeNull();
+    fireEvent.click(screen.getByTestId('lp-unit-go'));
+    const stop = button('Topic d, you are here, 1 of 3 lessons done');
+    expect(stop.getAttribute('aria-expanded')).toBe('true');
+    expect(within(screen.getByTestId('lp-card-go')).getByRole('heading', { name: 'Topic d' })).toBeTruthy();
   });
 
   // The unit's position comes from layout, which this test never measures.

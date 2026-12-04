@@ -55,6 +55,7 @@ const WordleBattle = lazy(() => import('./pages/WordleBattle').then((m) => ({ de
 const RhymeMatch = lazy(() => import('./pages/RhymeMatch').then((m) => ({ default: m.RhymeMatch })));
 const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
 const Register = lazy(() => import('./pages/Register').then((m) => ({ default: m.Register })));
+const Start = lazy(() => import('./pages/Start').then((m) => ({ default: m.Start })));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then((m) => ({ default: m.ForgotPassword })));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail').then((m) => ({ default: m.VerifyEmail })));
 const ResetPassword = lazy(() => import('./pages/ResetPassword').then((m) => ({ default: m.ResetPassword })));
@@ -115,6 +116,7 @@ import { PlayProvider } from './play/PlayProvider';
 import { I18nProvider } from './i18n/I18nProvider';
 import { ReactionVoices } from './characters/ReactionCaption';
 import { AccountLocale } from './i18n/AccountLocale';
+import { RoadDraftApplier } from './road/RoadDraftApplier';
 
 /** Keeps signed-in users out of the sign-in and sign-up pages, except for the moment the page holds to see them in (auth/arrival). */
 function RedirectIfAuthed({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -209,6 +211,8 @@ export function AppRoutes(): React.JSX.Element {
             </RedirectIfAuthed>
           }
         />
+        {/* Build your own road before anything else; open signed in too, to build it again. */}
+        <Route path="/start" element={<Start />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         {/* Where the emailed reset link lands (token in the query). */}
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -393,6 +397,8 @@ export function AppTree({ Router }: { Router: (props: { children: React.ReactNod
     <AuthProvider>
       {/* Inside both: it reads the signed-in account and sets the language. */}
       <AccountLocale />
+      {/* A road built before the account existed, sealed onto it once there is one. */}
+      <RoadDraftApplier />
       <RealtimeProvider>
       <Router>
         <ProfileModalProvider>

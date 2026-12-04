@@ -542,6 +542,8 @@ const RISEN = new Set<string>();
 
 /** A stamp waits this long on a plain visit, so the tile is seen as it was before it is stamped. */
 const STAMP_SETTLE_MS = 450;
+/** Room over a stop for the bubble standing on it, when the banner brings it to just under itself. */
+const BUBBLE_ROOM = 56;
 
 /** The section a stop is in, from 0; null for no stop. */
 function sectionOf(path: Path<SkillNode>, key: string | null): number | null {
@@ -742,9 +744,17 @@ export function CoursePath({
     if (openKey) preloadLesson();
   }, [openKey]);
 
+  // A press on the banner (`goToLesson`), and the stop it placed with its card already in view.
+  const [seek, setSeek] = useState(0);
+  const sought = useRef(0);
+  const placedFor = useRef<string | null>(null);
   // An open card hanging below the screen is scrolled fully into view.
   useEffect(() => {
     if (!openKey) return;
+    if (placedFor.current === openKey) {
+      placedFor.current = null;
+      return;
+    }
     const card = document.getElementById(popId);
     card?.scrollIntoView?.({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [openKey, popId, reduceMotion]);
@@ -759,6 +769,25 @@ export function CoursePath({
     target.scrollIntoView?.({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
     target.querySelector<HTMLElement>('.lp-node, .lp-scard')?.focus({ preventScroll: true });
   }, [goTo, open, reduceMotion]);
+
+  /*
+   * The banner's press: the stop to do now (with the road finished, the furthest point reached) with its card open,
+   * its section opened first if another is. Once drawn, the stop comes to just under the banner, leaving the screen
+   * below it for the card, so the card does not scroll itself as well.
+   */
+  useEffect(() => {
+    if (seek === sought.current || !path?.focus) return;
+    const el = nodeOf(path.focus);
+    if (!el) return;
+    sought.current = seek;
+    const pin = pathRef.current?.querySelector<HTMLElement>('.lp-pin');
+    const under = pin ? (parseFloat(getComputedStyle(pin).top) || 0) + pin.offsetHeight : 0;
+    const top = window.scrollY + el.getBoundingClientRect().top - under - BUBBLE_ROOM;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' });
+    el.focus({ preventScroll: true });
+    placedFor.current = path.focus;
+    setOpenKey(path.focus);
+  }, [seek, open, path, nodeOf, reduceMotion]);
 
   /** Arrow keys move along the path (across, in reading order), Home and End to its ends. */
   const onPathKey = (e: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -779,6 +808,12 @@ export function CoursePath({
     nodes[next]?.scrollIntoView?.({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   };
 
+  const goToLesson = (): void => {
+    if (!path?.focus) return;
+    const at = sectionOf(path, path.focus);
+    if (at !== null && at !== open) setPicked(at);
+    setSeek((n) => n + 1);
+  };
   const jump = (): void => {
     const el = nodeOf(path?.focus ?? null);
     el?.scrollIntoView?.({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
@@ -935,6 +970,8 @@ export function CoursePath({
                   section={named ? pinUnit.section : null}
                   onGuide={pinUnit.guide.length > 0 ? () => setGuide({ skills: pinUnit.guide, label: t('coursemap.guideFor', { unit: pinUnit.title }) }) : undefined}
                   onRail={() => setRailOpen(true)}
+                  onGo={goToLesson}
+                  goLabel={path.current ? t('coursemap.jump') : t('coursemap.jumpEnd')}
                 />
                 {section.units.map((unit, index) => {
                   const land = pathLand(unit.number - 1);

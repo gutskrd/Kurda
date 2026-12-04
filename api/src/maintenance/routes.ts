@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { MAINTENANCE_CODE, MAINTENANCE_LIMITS, MAINTENANCE_POLL_SECONDS, type StatusResponse } from '@kurda/shared';
+import { APP_VERSION_HEADER, MAINTENANCE_CODE, MAINTENANCE_LIMITS, MAINTENANCE_POLL_SECONDS, type AppUpdate, type StatusResponse } from '@kurda/shared';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
 import { isPrivileged } from '../admin/roles.js';
 import type { MaintenanceService } from './service.js';
@@ -48,13 +48,19 @@ const settingsBody = z.object({
 });
 
 /**
- * `GET /status` is public, polled by the apps' offline screen. The setting is for superadmins only, since it takes
- * the app away from everyone; changes are audited, and going offline or back is in the security log.
+ * `GET /status` is public, polled by the apps' offline and update screens; the phone app that names its version also
+ * hears of an update (appversion/routes.ts). The setting is for superadmins only, since it takes the app away from
+ * everyone; changes are audited, and going offline or back is in the security log.
  */
-export function registerMaintenanceRoutes(app: FastifyInstance, maintenance: MaintenanceService): void {
-  app.get('/status', { config: { skipValidation: true } }, async (_req, reply): Promise<StatusResponse> => {
+export function registerMaintenanceRoutes(
+  app: FastifyInstance,
+  maintenance: MaintenanceService,
+  updateOf: (header: unknown) => Promise<AppUpdate | null | undefined> = async () => undefined,
+): void {
+  app.get('/status', { config: { skipValidation: true } }, async (req, reply): Promise<StatusResponse> => {
     reply.header('cache-control', 'no-store');
-    return { maintenance: await maintenance.notice() };
+    const [notice, update] = await Promise.all([maintenance.notice(), updateOf(req.headers[APP_VERSION_HEADER])]);
+    return update === undefined ? { maintenance: notice } : { maintenance: notice, update };
   });
 
   const superadmins = [requireAuth, requireRoles('superadmin')];

@@ -272,6 +272,10 @@ function ProfileContent({ target }: { target: Target }): React.JSX.Element {
       />
     ) : null;
   const place = country ? (countryName(country, locale) ?? country) : null;
+  const openFull = (): void => {
+    closeProfile();
+    navigate(target.kind === 'me' || status === 'self' ? '/app/profile' : `/app/users/${id}`);
+  };
 
   return (
     <article className="pc-modal">
@@ -285,6 +289,7 @@ function ProfileContent({ target }: { target: Target }): React.JSX.Element {
         online={online}
         seed={id}
         corner={corner}
+        onOpen={openFull}
         frameSku={target.kind === 'me' ? null : (other?.frameSku ?? null)}
         frameUrl={target.kind === 'me' ? null : (other?.frameUrl ?? null)}
         tag={target.kind === 'me' ? (me?.tag ?? null) : (other?.tag ?? null)}
@@ -315,14 +320,7 @@ function ProfileContent({ target }: { target: Target }): React.JSX.Element {
         {actions && <div className="pc-actions">{actions}</div>}
 
         {/* the whole of them is one press away, and it is the last thing here: the popup is for the glance */}
-        <button
-          type="button"
-          className="pc-full"
-          onClick={() => {
-            closeProfile();
-            navigate(target.kind === 'me' || status === 'self' ? '/app/profile' : `/app/users/${id}`);
-          }}
-        >
+        <button type="button" className="pc-full" onClick={openFull}>
           {t('profile.viewFull')}
           <ChevronIcon size={16} />
         </button>

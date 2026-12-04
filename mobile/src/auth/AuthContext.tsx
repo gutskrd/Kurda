@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { ApiClient } from '../api/client';
 import { FIRST_QUESTIONS, lastsAMinute } from '../api/firstQuestions';
@@ -7,7 +7,7 @@ import { useHeartbeat } from './useHeartbeat';
 import { deviceTimeZone, useTimeZoneSync } from './timeZone';
 import { defaultApiBaseUrl } from '../api/env';
 import type { ApiError, TokenStorage } from '../api/types';
-import { describeError, describeErrorOr, isMaintenance } from '../api/errors';
+import { describeError, describeErrorOr, isMaintenance, isUpdateRequired } from '../api/errors';
 import { useI18n } from '../i18n/I18nContext';
 import type { Locale } from '../i18n/translations';
 import { createDeviceIdStore, createTokenStorage } from './storage';
@@ -17,6 +17,8 @@ import type { AgeStopKind } from './birthMonth';
 import type { AccountHold, LessonLang, SupervisionState, SuspendedErrorDetails } from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
 import { onMaintenanceOver, showMaintenance } from '../maintenance/maintenance';
+import { appVersionTag } from '../feedback/appInfo';
+import { noteAppUpdate, onUpdateLifted } from '../update/appUpdate';
 import { notifyGuestRefused } from './guestRefused';
 import { unregisterThisDevice } from '../push/thisDevice';
 import { openFirstLessonNext } from '../learn/firstLesson';
@@ -318,6 +320,9 @@ export function AuthProvider({
         onSuspended: setSuspension,
         // Hevalo offline for a while: the notice over the app, and the session kept.
         onMaintenance: showMaintenance,
+        // This app too old to be used: the update screen over the app, and the session kept (update/).
+        appVersion: appVersionTag(Platform.OS),
+        onUpdateRequired: noteAppUpdate,
         // A guest refused something only an account may do: the offer to make one (auth/AccountGate).
         onGuestRefused: notifyGuestRefused,
         // A refusal can come before /me is read again, so the account shows as held from then on (reports/HeldNotice).
@@ -353,6 +358,9 @@ export function AuthProvider({
         unreached.current = 0;
         setUser(me.data.user);
         setStatus('signedIn');
+      } else if (isUpdateRequired(me.error)) {
+        // An app too old to be used, not a failed session: it waits under the update screen, restored if that is lifted.
+        stopWaiting = onUpdateLifted(() => setRestoreRound((n) => n + 1));
       } else if (isMaintenance(me.error)) {
         // Hevalo is offline, not the session: it waits under the notice and is restored once Hevalo is back.
         stopWaiting = onMaintenanceOver(() => setRestoreRound((n) => n + 1));

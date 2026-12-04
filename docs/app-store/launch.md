@@ -252,7 +252,13 @@ the provisioning profile and the push notification key itself.
       `landing.status.app`, `about.next.apps`, `faq.app.a`, `footer.iosSoon`).
 - [ ] `ios.appStoreUrl` in `mobile/app.json` is filled in, so "Rate Hevalo"
       appears in Settings and opens the store page; until then the row is not
-      shown.
+      shown. The update screen's "Update now" uses the same address, and opens
+      hevalo.app until it is set.
+- [ ] Once a new version is live in a store, set it as the newest version in
+      the console's App updates page so older apps offer it. Raise the oldest
+      allowed version only when an old app must stop being used: anyone on an
+      older one sees only the update screen until they update. Only builds from
+      the first store release onwards can be asked.
 
 ## 8. Google Play (owner, after the iOS build is through)
 

@@ -126,6 +126,9 @@ describe('your profile', () => {
     open();
     fireEvent.click(await screen.findByRole('button', { name: '23 Friends' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Friends');
+    // Your XP opens where it stands among everyone's, all time.
+    fireEvent.click(screen.getByRole('button', { name: /XP$/ }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Rankings', { board: 'xp', span: 'all' });
     fireEvent.click(await screen.findByRole('button', { name: 'Your collection, Badges: 4' }));
     expect(await screen.findByRole('button', { name: 'Customise your badges' })).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!);

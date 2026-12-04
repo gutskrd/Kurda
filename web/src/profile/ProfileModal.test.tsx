@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLocation } from 'react-router-dom';
 import { useProfileModal } from './ProfileModal';
 import { renderApp, jsonResponse } from '../test/utils';
 
@@ -20,6 +21,10 @@ function Opener(): React.JSX.Element {
 function OpenUser(): React.JSX.Element {
   const { openProfile } = useProfileModal();
   return <button onClick={() => openProfile({ kind: 'user', userId: 'u2' })}>open-user</button>;
+}
+
+function Where(): React.JSX.Element {
+  return <p data-testid="where">{useLocation().pathname}</p>;
 }
 
 describe('ProfileModal', () => {
@@ -118,6 +123,25 @@ describe('ProfileModal', () => {
     const bg = document.querySelector('video.pcard-bg-media') as HTMLVideoElement | null;
     expect(bg).not.toBeNull();
     expect(bg?.getAttribute('src')).toBe('https://cdn.test/backgrounds/a.mp4');
+  });
+
+  it('opens the whole profile from the face or the name, as from its own button', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false })));
+    renderApp(
+      <>
+        <OpenUser />
+        <Where />
+      </>,
+    );
+    await userEvent.click(screen.getByText('open-user'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Zana K' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/app/users/u2');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await userEvent.click(screen.getByText('open-user'));
+    await screen.findByText('@zana');
+    await userEvent.click(document.querySelector<HTMLElement>('.pc-face')!);
+    expect(screen.getByTestId('where')).toHaveTextContent('/app/users/u2');
   });
 
   it('names another user’s league in words, and shows nothing for one not in a league', async () => {

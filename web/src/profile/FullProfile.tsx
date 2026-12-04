@@ -200,6 +200,7 @@ export function FullProfile({
   yours,
   activity,
   onStreak,
+  onFriends,
 }: {
   view: FullProfileView;
   /** your own profile: the numbers lead to your pages, and an empty bio offers to be written */
@@ -224,6 +225,8 @@ export function FullProfile({
   activity?: React.ReactNode;
   /** your own profile: the streak opens the daily view */
   onStreak?: () => void;
+  /** somebody else's profile: the friends figure opens who they know, as the line under the bio does */
+  onFriends?: () => void;
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
@@ -243,8 +246,16 @@ export function FullProfile({
       spoken: t(view.streakDays === 1 ? 'profile.stat.streakDay' : 'profile.stat.streakDays', { count: number(view.streakDays) }),
       onOpen: own ? onStreak : undefined,
     },
-    { key: 'xp', label: t('profile.stat.xp'), value: short(view.xp), spoken: whole(view.xp) },
-    { key: 'friends', label: t('nav.friends'), value: short(view.friends), spoken: whole(view.friends), to: own ? '/app/friends' : undefined },
+    // Your own XP opens where it stands among everyone's, all time.
+    { key: 'xp', label: t('profile.stat.xp'), value: short(view.xp), spoken: whole(view.xp), to: own ? '/app/rankings?span=all' : undefined },
+    {
+      key: 'friends',
+      label: t('nav.friends'),
+      value: short(view.friends),
+      spoken: whole(view.friends),
+      to: own ? '/app/friends' : undefined,
+      onOpen: own ? undefined : onFriends,
+    },
   ];
 
   const badges = badgesInOrder(showcase?.badges, showcase?.earned);

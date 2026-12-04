@@ -31,7 +31,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { deviceStore } from '../keyboard/deviceStore';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
-import { timing, useEnter } from '../theme/animate';
+import { timing, useEnter, usePressSink } from '../theme/animate';
 import { display, sectionLabel } from '../theme/fonts';
 import { Icon } from '../theme/Icon';
 import { duration, pressedDim } from '../theme/motion';
@@ -152,6 +152,9 @@ export interface UnitPlace {
   here: boolean;
   /** Opens the unit's guide; absent when it has none. */
   openGuide?: () => void;
+  /** To the lesson to do now, its card open, from the unit's banner; `goLabel` says where. */
+  onGo?: () => void;
+  goLabel?: string;
 }
 
 export const LessonPath = memo(function LessonPath({
@@ -368,6 +371,15 @@ export const LessonPath = memo(function LessonPath({
     // Only a new request opens a section, not a new path.
   }, [reveal]);
 
+  /*
+   * A banner's press: the stop to do now (with the road finished, the furthest point reached) with its card open, its
+   * section opened first if another is; the card brings itself and its stop into view (`onCard`). Read through a ref so
+   * the banners keep one handler while the path changes.
+   */
+  const goNow = useRef<() => void>(() => undefined);
+  const goToLesson = useCallback(() => goNow.current(), []);
+  const goLabel = path.current ? t('coursemap.path.jump') : t('coursemap.path.jumpEnd');
+
   // Where each unit of the open section starts, where its heading ends, and where it ends.
   const placeUnits = useCallback(() => {
     answer();
@@ -392,10 +404,12 @@ export const LessonPath = memo(function LessonPath({
         total: unit.total,
         here: unit.stops.some((p) => p.stop.key === path.current),
         openGuide: unit.guide.length > 0 ? () => setGuide({ title: t('coursemap.path.guideFor', { unit: unit.title }), skills: unit.guide }) : undefined,
+        onGo: goToLesson,
+        goLabel,
       });
     }
     onUnits(places);
-  }, [onUnits, openUnits, shown, path.current, scheme, named, t, answer]);
+  }, [onUnits, openUnits, shown, path.current, scheme, named, t, answer, goToLesson, goLabel]);
 
   // Every unit by section, for the unit map.
   useEffect(() => {
@@ -525,6 +539,16 @@ export const LessonPath = memo(function LessonPath({
     return { unit, stop: placed.stop, stopTop, top: stopTop + NODE + CARD_BELOW, pointAt: width / 2 + sign * placed.x };
   })();
   const [cardHeight, setCardHeight] = useState(0);
+  goNow.current = () => {
+    const key = path.focus;
+    const unit = path.units.find((u) => u.stops.some((p) => p.stop.key === key));
+    if (!key || !unit) return;
+    const at = sectionOf(path, key);
+    if (at !== null && at !== open) setPicked(at);
+    // Already open, perhaps scrolled away: asked to show itself again.
+    if (card?.key === key && opened) onCard?.(opened.stopTop, opened.top + cardHeight);
+    else setCard({ key, unitId: unit.unitId });
+  };
   const [roadEnd, setRoadEnd] = useState(0);
   // Android's back button closes an open card before it leaves the screen.
   useEffect(() => {
@@ -614,6 +638,8 @@ export const LessonPath = memo(function LessonPath({
                       tone={tone}
                       openGuide={guideOf(unit)}
                       onRail={onOpenRail}
+                      onGo={goToLesson}
+                      goLabel={goLabel}
                       testID="lp-unit-head"
                       live={moving(unit.unitId)}
                     />
@@ -871,7 +897,8 @@ function unitHeading(number: string, title: string, section?: string | null): st
 /**
  * A unit's heading on its own colour, standing on its darker lip: "Section 1 · Chapter 2" over its name (no section in
  * a single-section course), the chapter's vignette beside it as a window the banner's foot and seam crop, and past the
- * seam in the lip's colour at the far end the guide's book and the unit map. PinnedUnit wears the same face.
+ * seam in the lip's colour at the far end the guide's book and the unit map. A press on the name sinks the banner onto
+ * its lip and goes to the lesson to do now (`onGo`). PinnedUnit wears the same face.
  */
 export function UnitFace({
   number,
@@ -880,6 +907,8 @@ export function UnitFace({
   tone,
   openGuide,
   onRail,
+  onGo,
+  goLabel,
   testID,
   live = true,
 }: {
@@ -890,12 +919,17 @@ export function UnitFace({
   tone: ToneColors;
   openGuide?: () => void;
   onRail?: () => void;
+  /** To the lesson to do now, its card open; `goLabel` says where. */
+  onGo?: () => void;
+  goLabel?: string;
   testID?: string;
   /** On screen, so its vignette may move; the pinned one always is. */
   live?: boolean;
 }): React.JSX.Element {
   const { t, locale } = useI18n();
   const dir = useDirection();
+  const press = usePressSink(BANNER_SINK, Boolean(onGo));
+  const reduce = useReducedMotion();
   const chapter = t('coursemap.path.unit', { n: formatNumber(number, locale) });
   const eyebrow = section !== null ? t('coursemap.path.sectionUnit', { section: formatNumber(section, locale), unit: formatNumber(number, locale) }) : chapter;
   const sectionWords = section !== null ? t('coursemap.path.section', { n: formatNumber(section, locale) }) : null;
@@ -905,7 +939,7 @@ export function UnitFace({
   return (
     <View style={styles.bannerStand} testID={testID}>
       <View style={[styles.bannerLip, { backgroundColor: tone.lip }]} />
-      <View style={[styles.banner, { flexDirection: dir.row, backgroundColor: tone.fill }]}>
+      <Animated.View style={[styles.banner, { flexDirection: dir.row, backgroundColor: tone.fill, transform: [{ translateY: press.sink }] }]}>
         <View style={styles.pin}>
           <View style={styles.pinWords} accessible accessibilityRole="header" accessibilityLabel={unitHeading(chapter, title, sectionWords)}>
             <Text style={[styles.eyebrow, dir.text, { color: tone.ink }]}>{eyebrow}</Text>
@@ -916,6 +950,19 @@ export function UnitFace({
           <View style={[styles.pinArt, mirrored ? styles.pinArtLeft : styles.pinArtEnd]} pointerEvents="none">
             <ChapterArt chapter={number - 1} fill={tone.fill} lip={tone.lip} height={PIN_ART_H} live={live} />
           </View>
+          {/* Laid over the name and vignette rather than round them, so the heading stays a heading for screen readers. */}
+          {onGo ? (
+            <Pressable
+              onPress={onGo}
+              onPressIn={press.onPressIn}
+              onPressOut={press.onPressOut}
+              accessibilityRole="button"
+              accessibilityLabel={goLabel}
+              testID="lp-unit-go"
+              reach="none"
+              style={({ pressed }) => [StyleSheet.absoluteFill, pressed && reduce ? { backgroundColor: tone.lip, opacity: HELD_WASH } : null]}
+            />
+          ) : null}
         </View>
         {buttons ? (
           <View style={[styles.pinActions, { borderColor: tone.lip }, dir.rtl ? styles.seamEnd : styles.seamStart]}>
@@ -943,10 +990,15 @@ export function UnitFace({
             ) : null}
           </View>
         ) : null}
-      </View>
+      </Animated.View>
     </View>
   );
 }
+
+/** How far a pressed banner sinks toward its lip, half the lip, so it still stands on it. */
+const BANNER_SINK = 3;
+/** Under Reduce Motion a held banner does not move; its name is washed with the lip's colour instead. */
+const HELD_WASH = 0.25;
 
 /** The vignette's height in the banner, a size down from the banner's own so a long name keeps whole words beside it, and the room the name leaves it. */
 const PIN_ART_H = 90;
@@ -1076,8 +1128,17 @@ export function PinnedUnit({ unit, onRail }: { unit: UnitPlace; onRail?: () => v
     return () => run.stop();
     // Only a new unit turns it, not a new object for the same one.
   }, [unit.unitId, reduce]);
-  const face = (u: UnitPlace, rail?: () => void) => (
-    <UnitFace number={u.number} title={u.title} section={u.section} tone={u.tone} openGuide={u.openGuide} onRail={rail} />
+  const face = (u: UnitPlace, rail?: () => void, live = false) => (
+    <UnitFace
+      number={u.number}
+      title={u.title}
+      section={u.section}
+      tone={u.tone}
+      openGuide={u.openGuide}
+      onRail={rail}
+      onGo={live ? u.onGo : undefined}
+      goLabel={u.goLabel}
+    />
   );
   return (
     <Animated.View testID="lp-pinned-unit" style={dropIn}>
@@ -1087,7 +1148,7 @@ export function PinnedUnit({ unit, onRail }: { unit: UnitPlace; onRail?: () => v
             {face(from)}
           </View>
         ) : null}
-        <Animated.View style={{ transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [height || 120, 0] }) }] }}>{face(unit, onRail)}</Animated.View>
+        <Animated.View style={{ transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [height || 120, 0] }) }] }}>{face(unit, onRail, true)}</Animated.View>
       </View>
     </Animated.View>
   );

@@ -63,6 +63,7 @@ import { registerUserRoutes } from './users/routes.js';
 import { registerLessonRoutes } from './content/routes.js';
 import { registerWalletRoutes } from './wallet/routes.js';
 import { registerDailyGoalRoutes } from './goals/routes.js';
+import { registerRoadRoutes } from './road/routes.js';
 import { DailyRewardService } from './rewards/service.js';
 import { registerDailyRewardRoutes } from './rewards/routes.js';
 import { StreakService } from './streaks/service.js';
@@ -198,6 +199,8 @@ import { installScannerShield } from './security/shield.js';
 import { installRawBodyGate } from './plugins/raw-body-gate.js';
 import { MaintenanceService } from './maintenance/service.js';
 import { installMaintenanceGate, registerMaintenanceRoutes } from './maintenance/routes.js';
+import { AppVersionService } from './appversion/service.js';
+import { appUpdateOfRequest, installAppVersionGate, registerAppVersionRoutes } from './appversion/routes.js';
 import { Counter } from 'prom-client';
 import { AnalyticsService, pruneAnalyticsEvents } from './analytics/service.js';
 import { pruneSpentTokens } from './auth/retention.js';
@@ -415,9 +418,13 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
   // Hevalo taken offline from the admin: every request but the console's and staff's gets the offline notice, before
   // any route and any rate limit.
   let maintenance: MaintenanceService | undefined;
+  // A phone app older than the oldest version allowed gets only the update screen, after the offline notice.
+  let appVersions: AppVersionService | undefined;
   if (config.DATABASE_URL) {
     maintenance = new MaintenanceService(app.db, (key) => (app.storage ? app.storage.publicUrl(key) : null), app.securityLog, options.maintenanceClock);
     installMaintenanceGate(app, maintenance);
+    appVersions = new AppVersionService(app.db, app.securityLog);
+    installAppVersionGate(app, appVersions);
   }
 
   // Shares the app's Redis connection; commands fail fast when Redis is down, and the limiter then allows requests.
@@ -632,6 +639,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     }
     registerLessonRoutes(app, earnService, xpService, badges);
     registerDailyGoalRoutes(app);
+    // the road the learner built and named on their first screens
+    registerRoadRoutes(app);
     registerDailyRewardRoutes(app, new DailyRewardService(app.db, new WalletService(app.db), (k) => (app.storage ? app.storage.publicUrl(k) : null)));
     // a Hevalo+ member's monthly box: Zêr, free gifts and that month's members-only item
     registerMembersBoxRoutes(app);
@@ -969,7 +978,9 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     // Pictures put in place of the built-in art: badges, emblems, frames, default avatars, event banners.
     registerArtRoutes(app, new ArtOverrideService(app.db, (key) => (app.storage ? app.storage.publicUrl(key) : null)));
     // taking Hevalo offline for a while, and the status the apps ask while it is
-    registerMaintenanceRoutes(app, maintenance!);
+    registerMaintenanceRoutes(app, maintenance!, (header) => appUpdateOfRequest(appVersions!, header));
+    // the oldest phone app version allowed and the newest in the stores
+    registerAppVersionRoutes(app, appVersions!);
     registerGiftRoutes(app, gifts);
     // the gift vault: a Hevalo+ member who is a known adult sells gifts given to them back to Hevalo for Zêr
     registerVaultRoutes(app);

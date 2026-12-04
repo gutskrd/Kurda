@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { FlatList, StyleSheet, Text, View, useWindowDimensions, type ViewToken } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import type { ApiError } from '../api/types';
+import type { RootNavigation } from '../navigation/rootStack';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -235,6 +236,7 @@ export function BoardRow({
 }): React.JSX.Element {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
+  const navigation = useNavigation<RootNavigation>();
   // A row starts from the reading side: in Soranî and Arabic the place is on the right and the amount on the left.
   const dir = useDirection();
   const place = entry.rank;
@@ -243,19 +245,33 @@ export function BoardRow({
   // Read as "#2, azad, 500 Zêr", and below the cut "You, 35 Zêr, Not in the top 1,000 yet.".
   const label =
     place === null ? [name, amount, t('rankings.notInTop', { count: formatNumber(depth ?? 0, locale) })].join(', ') : [`#${place}`, name, amount].join(', ');
-  return (
-    <View
-      accessible
-      accessibilityLabel={label}
-      style={[styles.row, { flexDirection: dir.row }, self && { backgroundColor: colors.glassFill, borderColor: colors.primary, borderWidth: 1 }]}
-    >
+  const body = (
+    <>
       <Text style={[styles.rank, { color: colors.textSecondary }]}>{place ?? '–'}</Text>
       <Avatar name={entry.username} size={32} photoUrl={entry.avatarUrl ?? null} />
       <Text style={[styles.name, dir.free, self && styles.nameSelf, { color: colors.textPrimary }]} numberOfLines={1}>
         {name}
       </Text>
       <BoardAmount type={type} amount={entry.score} />
-    </View>
+    </>
+  );
+  if (self) {
+    return (
+      <View accessible accessibilityLabel={label} style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.glassFill, borderColor: colors.primary, borderWidth: 1 }]}>
+        {body}
+      </View>
+    );
+  }
+  // Somebody else's row opens their profile, as it does on the website.
+  return (
+    <Pressable
+      onPress={() => navigation.navigate('UserProfile', { userId: entry.userId })}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && heldDim]}
+    >
+      {body}
+    </Pressable>
   );
 }
 

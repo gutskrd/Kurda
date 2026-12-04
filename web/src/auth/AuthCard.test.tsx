@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { AuthCard } from './AuthCard';
 import { arrivalHeld, holdArrival } from './arrival';
 
-/** The angle of a foreleg from straight down, in degrees, read from its group's transform; about 180 over an eye. */
+/** The angle of a foreleg from straight down, in degrees, read from its group's transform; near 0 while it hangs. */
 function legTurn(container: HTMLElement, side: 'left' | 'right'): number {
   const t = container.querySelector(`[data-cp="hoof-${side}"]`)?.getAttribute('transform') ?? '';
   const turn = Number(/rotate\((\S+)\)/.exec(t)?.[1] ?? Number.NaN);
@@ -42,16 +42,17 @@ describe('AuthCard', () => {
     expect(container.querySelector('.auth-stage > .auth-card #email')).not.toBeNull();
   });
 
-  it('covers his eyes with his hooves while a password is typed', async () => {
+  it('shuts his eyes while a password is typed, his forelegs kept down behind the card', async () => {
     const { container } = render(<Form />);
     await userEvent.click(container.querySelector('#password')!);
-    await waitFor(() => expect(legTurn(container, 'left')).toBeGreaterThan(170));
     await waitFor(() => expect(lid(container, 'left', 'closed')).toBe('visible'));
     expect(lid(container, 'right', 'closed')).toBe('visible');
+    expect(legTurn(container, 'left')).toBeLessThan(5);
+    expect(legTurn(container, 'right')).toBeLessThan(5);
 
-    // Leaving the field, the legs go back down over the sill.
+    // Leaving the field, he looks again.
     await userEvent.click(container.querySelector('#email')!);
-    await waitFor(() => expect(legTurn(container, 'left')).toBeLessThan(5));
+    await waitFor(() => expect(lid(container, 'left', 'closed')).not.toBe('visible'));
   });
 
   it('shows the form going wrong and going right with a sign over his head, and a word on getting in', async () => {
@@ -71,7 +72,7 @@ describe('AuthCard', () => {
     const { container } = render(<Form />);
     container.querySelector<HTMLInputElement>('#password')!.focus();
     await waitFor(() => expect(lid(container, 'left', 'closed')).toBe('visible'));
-    expect(legTurn(container, 'left')).toBeCloseTo(174, 0);
+    expect(legTurn(container, 'left')).toBeLessThan(5);
   });
 });
 

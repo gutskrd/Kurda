@@ -23,7 +23,7 @@ export function JoinButtons({ apps = false }: { apps?: boolean }): React.JSX.Ele
   const t = useT();
   return (
     <div className="fp-join-buttons">
-      <Link to="/register" className="btn btn-primary btn-lg btn-block fp-start">
+      <Link to="/start" className="btn btn-primary btn-lg btn-block fp-start">
         {t('landing.join.start')}
       </Link>
       {apps && (

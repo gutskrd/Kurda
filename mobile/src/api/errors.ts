@@ -7,7 +7,7 @@
  * The translator is a parameter because this module has no React, and it matches the web app's `describeError`,
  * so both apps give the same sentence for the same failure.
  */
-import { ACCOUNT_HELD, isMissingRoute, MAINTENANCE_CODE } from '@kurda/shared';
+import { ACCOUNT_HELD, isMissingRoute, MAINTENANCE_CODE, UPDATE_REQUIRED_CODE } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { ApiError } from './types';
 import { FIELD_ERROR_VARS, PASSWORD_RULES_KEY } from '../auth/validators';
@@ -89,6 +89,8 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   EXPORT_NOT_AVAILABLE: 'error.code.exportNotAvailable',
   // Hevalo offline for a while: the screen over the app says the rest (maintenance/).
   MAINTENANCE: 'maintenance.title',
+  // This app too old to be used: the update screen over the app says the rest (update/).
+  [UPDATE_REQUIRED_CODE]: 'update.required.title',
   // A supervised teen at something a parent switched off, or while Hevalo rests for them (parental/): calm, never blaming.
   PARENTAL_BLOCKED: 'parental.off',
   PARENTAL_PAUSED: 'parental.resting',
@@ -252,9 +254,17 @@ export function describeErrorOr(error: ApiError, t: Translate, fallback: Transla
   return said === error.message ? t(fallback) : said;
 }
 
-/** Was this call refused because of maintenance? The maintenance screen already says so, so screens skip their own alert. */
+/**
+ * Was this call refused while a screen over the whole app says why: Hevalo offline, or this app too old to be used?
+ * Screens skip their own alert then.
+ */
 export function isMaintenance(error: ApiError): boolean {
-  return error.code === MAINTENANCE_CODE;
+  return error.code === MAINTENANCE_CODE || error.code === UPDATE_REQUIRED_CODE;
+}
+
+/** Was this call refused because this app is too old to be used? The update screen is up (update/appUpdate.ts). */
+export function isUpdateRequired(error: ApiError): boolean {
+  return error.code === UPDATE_REQUIRED_CODE;
 }
 
 /** Does this failure look like lost connectivity? Drives the offline banner. */

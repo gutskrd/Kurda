@@ -270,6 +270,27 @@ export {
 } from './lesson-path.js';
 /** A topic's rounds: the ring round its stop and the stars under it, from how often each lesson was finished. */
 export { PATH_BAR, TOPIC_STARS, applePath, barPieces, nextInRound, sealApples, topicRounds, type TopicRounds } from './lesson-rounds.js';
+/** The learner's own road: who it is for, how much they know, the goal they set and the name they gave it. */
+export {
+  ROAD_FOR,
+  ROAD_LEVELS,
+  ROAD_NAME_MAX,
+  ROAD_TITLE_MAX,
+  defaultRoadTitle,
+  isRoadFor,
+  isRoadLevel,
+  lessonsForGoal,
+  offersJump,
+  parseRoadPlan,
+  roadInitial,
+  roadName,
+  roadTitle,
+  roadTitleShown,
+  type RoadFor,
+  type RoadLevel,
+  type RoadPlan,
+  type RoadView,
+} from './road-plan.js';
 /** The road certificate: its stamp, number, checking address and where its words sit, and the words in each language. */
 export {
   CERTIFICATE_CODE_LENGTH,
@@ -808,6 +829,10 @@ export {
   certificateSealSvg,
   certificateSvg,
   type CertificateArtOptions,
+  ROAD_SEAL_FIELD,
+  roadSealInk,
+  roadSealSvg,
+  type RoadSealOptions,
   type ShareCardKind,
   type ShareCardOptions,
   CHEST_BOX,
@@ -1215,6 +1240,8 @@ export * from './art-slots.js';
 export * from './scanner-paths.js';
 // Taking Hevalo offline for a while from the admin, and what people see meanwhile.
 export * from './maintenance.js';
+// Asking people on an old phone app to update it, or offering the newer one.
+export * from './app-update.js';
 /** The multiplayer learning games: the word games' letter rules, the engine's contract, the game room and The Last Letter. */
 export * from './games/letters.js';
 export * from './games/multi/games.js';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiError } from './types';
-import { CODE_COPY, describeError, describeErrorOr, isMaintenance, isOffline, isRetryable, lockedFor } from './errors';
+import { CODE_COPY, describeError, describeErrorOr, isMaintenance, isOffline, isRetryable, isUpdateRequired, lockedFor } from './errors';
 import { TRANSLATIONS, type TranslationKey } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
 
@@ -100,6 +100,21 @@ describe('Hevalo offline for a while', () => {
     expect(isMaintenance(offline)).toBe(true);
     expect(isMaintenance(err({ kind: 'server', status: 503 }))).toBe(false);
     expect(isMaintenance(err({ kind: 'network' }))).toBe(false);
+  });
+});
+
+describe('an app too old to be used', () => {
+  const tooOld = err({ kind: 'client', status: 426, code: 'UPDATE_REQUIRED', message: 'This version of Hevalo is too old; update it from the store' });
+
+  it('is said in the reader’s language', () => {
+    expect(describeError(tooOld, t)).toBe(TRANSLATIONS.en['update.required.title']);
+    expect(describeError(tooOld, translator('ku'))).toBe(TRANSLATIONS.ku['update.required.title']);
+  });
+
+  it('is told apart, so a screen does not alert over the update screen', () => {
+    expect(isUpdateRequired(tooOld)).toBe(true);
+    expect(isMaintenance(tooOld)).toBe(true);
+    expect(isUpdateRequired(err({ kind: 'server', status: 503, code: 'MAINTENANCE' }))).toBe(false);
   });
 });
 

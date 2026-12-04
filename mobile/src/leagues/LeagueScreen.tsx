@@ -436,6 +436,7 @@ const LEAGUE_TITLE_LINE = Math.round(typography.sizes.title * typography.display
  */
 const TableRow = memo(function TableRow({ item, delay }: { item: TableItem; delay: number | null }): React.JSX.Element {
   const { colors } = useTheme();
+  const navigation = useNavigation<RootNavigation>();
   const { t, locale } = useI18n();
   // A row starts from the reading side: in Soranî and Arabic the place is on the right and the XP on the left.
   const dir = useDirection();
@@ -482,10 +483,24 @@ const TableRow = memo(function TableRow({ item, delay }: { item: TableItem; dela
       </OwnRow>
     );
   }
+  // Someone shown by name opens their profile, as the website's table does; a nameless row has nowhere to go.
+  const userId = row.userId;
+  if (!userId) {
+    return (
+      <View accessible accessibilityLabel={label} style={[styles.row, { flexDirection: dir.row }]}>
+        {body}
+      </View>
+    );
+  }
   return (
-    <View accessible accessibilityLabel={label} style={[styles.row, { flexDirection: dir.row }]}>
+    <Pressable
+      onPress={() => navigation.navigate('UserProfile', { userId })}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && heldDim]}
+    >
       {body}
-    </View>
+    </Pressable>
   );
 });
 

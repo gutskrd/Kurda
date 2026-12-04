@@ -32,12 +32,25 @@ export interface FriendOf {
  * profile reads the list with itself (`PROFILE_FRIENDS_SHOWN` of them and the total); with nobody to show, the line is
  * left out and the figure beside the face says 0.
  */
-export function ProfileFriends({ friends, total }: { friends: readonly FriendOf[]; total: number }): React.JSX.Element | null {
+export function ProfileFriends({
+  friends,
+  total,
+  open: asked,
+  onOpenChange,
+}: {
+  friends: readonly FriendOf[];
+  total: number;
+  /** Held by the screen when something else opens the list too, such as the friends figure beside the face. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const [open, setOpen] = useState(false);
+  const [kept, setKept] = useState(false);
+  const open = asked ?? kept;
+  const setOpen = onOpenChange ?? setKept;
 
   if (friends.length === 0) return null;
   const nameOf = (f: FriendOf): string => f.displayName || f.username;

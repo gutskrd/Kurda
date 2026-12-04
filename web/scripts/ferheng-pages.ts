@@ -193,7 +193,7 @@ ${/* the app's footer has it under Company, beside About and the FAQ */ ''}
 <div class="footer-col">
 <h4>${labelled('nav.community', c.footer.community)}</h4>
 <a href="/app/rankings">${labelled('nav.rankings', c.nav.rankings)}</a>
-<a href="/register">${labelled('footer.join', c.footer.join)}</a>
+<a href="/start">${labelled('footer.join', c.footer.join)}</a>
 <a href="/login">${labelled('nav.login', c.nav.login)}</a>
 </div>
 <div class="footer-col">
@@ -294,14 +294,14 @@ ${navLink('listik', '/app/games', c.nav.games, 'nav.games')}
 ${navLink('rezbendi', '/app/rankings', c.nav.rankings, 'nav.rankings')}
 <span class="nav-mobile-actions">
 <a class="nav-link" href="/login">${labelled('nav.login', c.nav.login)}</a>
-<a class="nav-link nav-cta" href="/register">${labelled('nav.register', c.nav.register)}</a>
+<a class="nav-link nav-cta" href="/start">${labelled('nav.register', c.nav.register)}</a>
 </span>
 </nav>
 <span class="nav-spacer"></span>
 ${/* the app's right-hand group: the two buttons and the menu, 14px apart, not the bar's 28px */ ''}
 <div class="nav-actions">
 <a class="btn-sm btn-ghost nav-desktop-only" href="/login">${labelled('nav.login', c.nav.login)}</a>
-<a class="btn-sm nav-desktop-only" href="/register">${labelled('nav.register', c.nav.register)}</a>
+<a class="btn-sm nav-desktop-only" href="/start">${labelled('nav.register', c.nav.register)}</a>
 <label class="nav-toggle" for="nav-open"><svg class="nav-toggle-open" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path></svg><svg class="nav-toggle-close" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg></label>
 </div>
 </div>

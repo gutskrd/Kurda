@@ -104,6 +104,23 @@ describe('UserProfile (other user, full page)', () => {
     expect(document.querySelector('aside')).toBeNull();
   });
 
+  it('opens who they know from the friends figure, as from the line under the bio', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('/friends')
+          ? jsonResponse(200, { friends: [{ userId: 'u3', username: 'rojin', displayName: 'Rojîn' }], total: 1 })
+          : jsonResponse(200, { userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'none', private: false }),
+      ),
+    );
+    renderApp(<Routes><Route path="/app/users/:id" element={<UserProfile />} /></Routes>, ['/app/users/u2']);
+    await screen.findByRole('heading', { level: 1, name: 'Zana K' });
+    const strip = document.querySelector<HTMLElement>('.ph .mkp-facts')!;
+    await userEvent.click(within(strip).getByRole('button', { name: /Friends/ }));
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByRole('button', { name: 'Rojîn' })).toBeInTheDocument();
+  });
+
   it('offers a friend a game, and only a friend', async () => {
     render({ userId: 'u2', username: 'zana', displayName: 'Zana K', friendStatus: 'friends', private: false });
     await userEvent.click(await screen.findByRole('button', { name: 'Play' }));

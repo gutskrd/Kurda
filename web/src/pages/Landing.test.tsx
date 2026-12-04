@@ -16,7 +16,7 @@ describe('the front page', () => {
     show();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Learn Kurdish with a friend.');
     const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
-    expect(within(hero).getByRole('link', { name: 'Start learning, it’s free' })).toHaveAttribute('href', '/register');
+    expect(within(hero).getByRole('link', { name: 'Start learning, it’s free' })).toHaveAttribute('href', '/start');
     expect(within(hero).getByRole('button', { name: 'Download for iOS' })).toBeInTheDocument();
     expect(within(hero).getByRole('button', { name: 'Download for Android' })).toBeInTheDocument();
     expect(within(hero).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
@@ -224,7 +224,7 @@ describe('the front page', () => {
     show();
     const end = document.getElementById('join')!;
     expect(within(end).getByRole('heading', { level: 2, name: 'Your first Kurdish words are waiting.' })).toBeInTheDocument();
-    expect(within(end).getByRole('link', { name: 'Start learning, it’s free' })).toHaveAttribute('href', '/register');
+    expect(within(end).getByRole('link', { name: 'Start learning, it’s free' })).toHaveAttribute('href', '/start');
     expect(within(end).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(within(end).queryByRole('button')).toBeNull();
   });
@@ -238,7 +238,7 @@ describe('the apps-coming-soon card', async () => {
     const card = screen.getByRole('dialog', { name: 'Coming very soon' });
     expect(card).toHaveAccessibleDescription(/The phone apps are on their way/);
     expect(within(card).getByText('Hevalo for iPhone and iPad')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: 'Start on the web' })).toHaveAttribute('href', '/register');
+    expect(within(card).getByRole('link', { name: 'Start on the web' })).toHaveAttribute('href', '/start');
     // It asks for nothing: no address to leave, no list to join; its only inputs choose which phone it talks about.
     expect(card.querySelector('input:not([type="radio"]), textarea, form')).toBeNull();
   });

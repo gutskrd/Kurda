@@ -14,6 +14,8 @@ import { AgeStop, ageStopRemembered, rememberAgeStop, type AgeStopKind } from '.
 import { rememberAfterSignup } from '../auth/afterSignup';
 import { UsernameField } from '../auth/UsernameField';
 import { usernameRefusalText } from '../lib/usernameText';
+import { peekRoadDraft } from '../road/draft';
+import { RoadCard } from '../road/RoadCard';
 
 /** The fields this form can mark: the three the server refuses over, and the birth month and year. */
 type Field = AuthField | 'birth';
@@ -38,6 +40,8 @@ export function Register(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
   /** The server's code for the refusal, where it calls for a way on rather than a fix to the form. */
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  // A road built on /start waits in this browser; the account is what keeps it.
+  const [road] = useState(peekRoadDraft);
   const problems = useFieldProblem<Field>({ email: 'email', username: 'username', password: 'password' });
   const [busy, setBusy] = useState(false);
   // Read once: an earlier refusal this browser session keeps the form away.
@@ -100,9 +104,14 @@ export function Register(): React.JSX.Element {
     <div className="auth-wrap">
       <AuthCard status={companion} word="welcome">
         <div className="auth-head">
-          <h1>{t('auth.register.title')}</h1>
-          <p>{t('auth.register.freeToStart')}</p>
+          <h1>{road ? t('register.road.title') : t('auth.register.title')}</h1>
+          <p>{road ? t('register.road.body') : t('auth.register.freeToStart')}</p>
         </div>
+        {road && (
+          <div className="register-road">
+            <RoadCard road={road} goal={road.goal} />
+          </div>
+        )}
 
         <form onSubmit={submit} noValidate>
           {/* Said calmly with both ways on (sign in, new password), and as vague as the server about whether the address is registered. */}

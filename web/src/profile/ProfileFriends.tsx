@@ -23,16 +23,23 @@ type FriendOf = UserSummary;
 export function ProfileFriends({
   userId,
   initial,
+  open: asked,
+  onOpenChange,
 }: {
   userId: string;
   /** The list when the page fetched it with the profile, so the block does not appear late and push content down. */
   initial?: { friends: FriendOf[]; total: number } | null;
+  /** Held by the page when something else opens the list too, such as the friends figure beside the face. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }): React.JSX.Element | null {
   const { client } = useAuth();
   const { openProfile } = useProfileModal();
   const t = useT();
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
+  const [kept, setKept] = useState(false);
+  const open = asked ?? kept;
+  const setOpen = onOpenChange ?? setKept;
   const [friends, setFriends] = useState<FriendOf[] | null>(initial?.friends ?? null);
   const [total, setTotal] = useState(initial?.total ?? 0);
   const given = initial != null;

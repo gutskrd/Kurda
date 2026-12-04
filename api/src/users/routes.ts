@@ -31,6 +31,7 @@ import { premiumUntilSql } from '../cosmetics/access.js';
 import { childSessionOf } from '../family/children.js';
 import { childRefused } from '../family/child-gate.js';
 import { currentRequest } from '../security/context.js';
+import { roadOf } from '../road/routes.js';
 
 export { USERNAME_CHANGE_COOLDOWN_DAYS };
 /** The time zone can change at most once a week, so a streak cannot be farmed by hopping zones. */
@@ -137,7 +138,11 @@ interface MeRow {
   /** 'child' for a child's profile made by their parent (family/) */
   kind: string;
   /** the later of the account's own membership and its family plan's (cosmetics/access.ts `premiumUntilSql`), on GET /me */
-  plus_until?: Date | null;
+  plus_until?: Date | null;  road_name: string | null;
+  road_title: string | null;
+  road_for: string | null;
+  road_level: string | null;
+  road_sealed_at: Date | null;
 }
 
 function toMe(row: MeRow) {
@@ -184,6 +189,8 @@ function toMe(row: MeRow) {
     createdAt: new Date(row.created_at).toISOString(),
     /** null for nearly everyone; set while the account may not post, message, upload, write letters or join groups */
     accountHold: accountHoldOf(row),
+    /** the road the learner built and named on their first screens (road/routes.ts), null until they seal one */
+    road: roadOf(row),
   };
 }
 

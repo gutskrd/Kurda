@@ -124,20 +124,10 @@ export class DailyGoalService {
     if (!isGoalOption(newGoal)) {
       throw new AppError('INVALID_GOAL', 400, `daily goal must be one of ${GOAL_OPTIONS.join(', ')}`);
     }
-    const day = localDate(now, tz);
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
-      const oldGoal = await this.currentGoal(client, userId);
-      await this.ensureRow(client, userId, day, oldGoal);
-      await client.query(`UPDATE users SET daily_goal = $2 WHERE id = $1`, [userId, newGoal]);
-      // Effective today: the lower of what was in force and the new value.
-      await client.query(
-        `UPDATE daily_goals SET effective_goal = LEAST(effective_goal, $3)
-         WHERE user_id = $1 AND goal_date = $2`,
-        [userId, day, newGoal],
-      );
-      const status = await this.evaluate(client, userId, tz, now);
+      const status = await this.applyGoal(client, userId, tz, newGoal, now);
       await client.query('COMMIT');
       return status;
     } catch (err) {
@@ -146,5 +136,20 @@ export class DailyGoalService {
     } finally {
       client.release();
     }
+  }
+
+  /** `setGoal` inside a transaction the caller holds, so a goal set with other choices (the learner's road) lands with them. */
+  async applyGoal(client: Executor, userId: string, tz: string, newGoal: GoalOption, now: Date = new Date()): Promise<DailyGoalStatus> {
+    const day = localDate(now, tz);
+    const oldGoal = await this.currentGoal(client, userId);
+    await this.ensureRow(client, userId, day, oldGoal);
+    await client.query(`UPDATE users SET daily_goal = $2 WHERE id = $1`, [userId, newGoal]);
+    // Effective today: the lower of what was in force and the new value.
+    await client.query(
+      `UPDATE daily_goals SET effective_goal = LEAST(effective_goal, $3)
+       WHERE user_id = $1 AND goal_date = $2`,
+      [userId, day, newGoal],
+    );
+    return this.evaluate(client, userId, tz, now);
   }
 }

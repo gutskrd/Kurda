@@ -350,6 +350,7 @@ export class GdprService {
          email = 'deleted_' || id || '@deleted.kurda.app',
          username = 'deleted_' || substr(id::text, 1, 8),
          display_name = NULL, bio = NULL, password_hash = NULL,
+         road_name = NULL, road_title = NULL, road_for = NULL, road_level = NULL, road_sealed_at = NULL,
          email_verified_at = NULL,
          phone_verified_at = NULL, phone_hash = NULL, phone_masked = NULL,
          birth_year = NULL, birth_month = NULL,
@@ -441,7 +442,8 @@ export class GdprService {
     const user = await this.pool.query(
       `SELECT id, kind, email, username, display_name, bio, locale, lesson_locale, timezone, roles,
               email_verified_at, phone_verified_at, phone_masked,
-              selected_avatar_key, birth_year, birth_month,
+              selected_avatar_key, birth_year, birth_month, daily_goal,
+              road_name, road_title, road_for, road_level, road_sealed_at,
               created_at, updated_at, deletion_requested_at
        FROM users WHERE id = $1`,
       [userId],

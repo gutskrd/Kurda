@@ -213,7 +213,7 @@ describe('the five places', () => {
     // Two buttons at the head of Learn: the letters and the words after them, and the published dictionary.
     expect(screen.getByRole('link', { name: 'Letters and words' })).toHaveAttribute('href', '/app/learn/words');
     expect(screen.getByRole('link', { name: 'Dictionary' })).toHaveAttribute('href', '/dictionary/');
-    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
+    expect(screen.getByRole('link', { name: 'Build my road' })).toHaveAttribute('href', '/start');
   });
 
   it('opens the letters and words, and a set, at their addresses inside Learn', async () => {

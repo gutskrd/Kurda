@@ -279,13 +279,13 @@ function ribbon(cx: number, cy: number, r: number): string {
 }
 
 /**
- * The seal itself at (`cx`, `cy`), `r` across its pour: a poured disc, its edge swelling unevenly where the wax was
- * pressed out, lit along its upper left and shaded below with a gloss on its lip; pressed into it, a beaded rim, the
- * sun's 21 rays, and the field with an apple for each full round, raised as the road's seals are.
+ * Poured wax at (`cx`, `cy`), `r` across its pour: a disc whose edge swells unevenly where the wax was pressed out, lit
+ * along its upper left and shaded below with a gloss on its lip, and pressed into it a round hollow with a beaded rim.
+ * The certificate's seal and the learner's road seal (art/road-seal.ts) are both pressed from it; `seed` keeps each
+ * one's pour its own.
  */
-function sealBody(cx: number, cy: number, r: number, tier: CertificateTier, defs: (d: string) => string): string {
-  const wax: PathWaxColours = PATH_WAX[tier === 3 ? 'gold' : 'red'].light;
-  const rand = seeded(`certificate-seal|${tier}`);
+export function pressedWax(cx: number, cy: number, r: number, wax: PathWaxColours, seed: string, defs: (d: string) => string): string {
+  const rand = seeded(seed);
   const ph = Array.from({ length: 4 }, () => rand() * Math.PI * 2);
   const edge = (dx = 0, dy = 0, grow = 1): string =>
     smoothPath(
@@ -311,7 +311,7 @@ function sealBody(cx: number, cy: number, r: number, tier: CertificateTier, defs
   };
   out += stroke(arc(r * 0.91, 228, 282), wax.gloss, 2.2) + stroke(arc(r * 0.86, 186, 222), wax.gloss, 1.6);
   // The press: a round hollow, its wall shaded where the lip overhangs it and lit across.
-  const [wall, rim, rays0, rays1, field] = [r * 0.8, r * 0.72, r * 0.66, r * 0.52, r * 0.48];
+  const [wall, rim] = [r * 0.8, r * 0.72];
   const hollow = circle(cx, cy, wall);
   out += fill(hollow, wax.wallLight) + `<g clip-path="url(#${defs(hollow)})">${fill(circle(cx - 1.6, cy - 1.8, wall), wax.wallShade)}</g>`;
   const floor = circle(cx, cy, wall - 2.6);
@@ -327,7 +327,19 @@ function sealBody(cx: number, cy: number, r: number, tier: CertificateTier, defs
       return circle(cx + dx + Math.cos(a) * rim, cy + dy + Math.sin(a) * rim, r * 0.022);
     }).join('');
   out += fill(atBeads(0.8, 0.9), wax.wallShade) + fill(atBeads(-0.6, -0.7), wax.wallLight) + fill(beads, mix(wax.face, wax.light, 0.3));
-  out += stroke(circle(cx, cy, rays0 + 3), wax.wallShade, 0.9) + stroke(circle(cx + 0.5, cy + 0.6, rays0 + 3), wax.wallLight, 0.6);
+  out += stroke(circle(cx, cy, r * 0.66 + 3), wax.wallShade, 0.9) + stroke(circle(cx + 0.5, cy + 0.6, r * 0.66 + 3), wax.wallLight, 0.6);
+  return out;
+}
+
+/**
+ * The certificate's seal at (`cx`, `cy`): the pressed wax, red or gilded, with the sun's 21 rays and the field with an
+ * apple for each full round, raised as the road's seals are.
+ */
+function sealBody(cx: number, cy: number, r: number, tier: CertificateTier, defs: (d: string) => string): string {
+  const wax: PathWaxColours = PATH_WAX[tier === 3 ? 'gold' : 'red'].light;
+  let out = pressedWax(cx, cy, r, wax, `certificate-seal|${tier}`, defs);
+  const circle = (x: number, y: number, radius: number): string => ellipsePath(x, y, radius, radius);
+  const [rays0, rays1, field] = [r * 0.66, r * 0.52, r * 0.48];
   // The sun's 21 rays, raised wedges round the field.
   const rays = (dx: number, dy: number): string =>
     Array.from({ length: 21 }, (_, i) => {

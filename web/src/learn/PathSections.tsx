@@ -25,7 +25,10 @@ export function levelWords(level: string | null): { name: MessageKey; hint: Mess
   return at ? { name: levelNameKey(at), hint: levelHintKey(at) } : null;
 }
 
-/** The open section's unit at the top of the window: the last whose top has passed the pinned heading's foot, read at most once a frame. */
+/**
+ * The open section's unit at the top of the window: the last whose top has passed the pinned heading's foot, read at most
+ * once a frame. The heading is marked `data-stuck` while it is held under the bar.
+ */
 export function useUnitAtTop(root: React.RefObject<HTMLElement | null>, units: readonly Unit[]): string | null {
   const [at, setAt] = useState<string | null>(units[0]?.unitId ?? null);
   const ids = units.map((u) => u.unitId).join(',');
@@ -39,6 +42,8 @@ export function useUnitAtTop(root: React.RefObject<HTMLElement | null>, units: r
       frame = 0;
       const pin = el.querySelector<HTMLElement>('.lp-pin');
       const line = pin ? pin.getBoundingClientRect().bottom : 0;
+      // Held below the bar it sits lower in its section than its own place; path.css then backs the strip above it.
+      if (pin) pin.toggleAttribute('data-stuck', pin.offsetTop > (pin.parentElement?.offsetTop ?? 0));
       let top = first;
       el.querySelectorAll<HTMLElement>('[data-unit]').forEach((s) => {
         if (s.getBoundingClientRect().top <= line) top = s.dataset.unit ?? top;
@@ -64,20 +69,25 @@ export function useUnitAtTop(root: React.RefObject<HTMLElement | null>, units: r
  * The open section's heading, pinned under the bar: "Section 1 · Chapter 2" over the top unit's name, on the unit's own
  * colour standing on its darker lip, the chapter's painted vignette beside the name, cropped by the banner's edges, and
  * its guide as a book on the far side over the rail's flag where there is no room for the rail. As the next unit comes up its colour slides in over the last one's,
- * or simply changes under reduced motion (path.css). A one-section course is not named. It is for the eye; each unit's
- * own heading is in the page order for screen readers.
+ * or simply changes under reduced motion (path.css). A one-section course is not named. A press anywhere on its name
+ * goes to the lesson to do now (`onGo`); each unit's own heading is in the page order for screen readers.
  */
 export function UnitPin({
   unit,
   section,
   onGuide,
   onRail,
+  onGo,
+  goLabel,
 }: {
   unit: Unit;
   /** The section's number, or null when the course has one. */
   section: number | null;
   onGuide?: () => void;
   onRail: () => void;
+  /** To the lesson to do now, its card open; `goLabel` says where. */
+  onGo: () => void;
+  goLabel: string;
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
@@ -95,20 +105,22 @@ export function UnitPin({
     return () => window.clearTimeout(done);
   }, [unit]);
   const colours = PATH_STOP_TONES[dark ? 'dark' : 'light'][unit.tone];
+  const eyebrow = section !== null ? t('coursemap.sectionUnit', { section: n(section), unit: n(unit.number) }) : t('coursemap.unit', { n: n(unit.number) });
   return (
     <div className={`lp-pin lp-tone-${unit.tone}`} data-testid="lp-pin" data-tone={unit.tone}>
       {was && <span className={`lp-pin-colour lp-tone-${was.tone}`} aria-hidden="true" />}
       <span key={unit.unitId} className={`lp-pin-colour${was ? ' is-arriving' : ''}`} aria-hidden="true" />
-      <div className="lp-pin-body">
-        <div key={`w${unit.unitId}`} className={`lp-pin-words${was ? ' is-arriving' : ''}`}>
-          <p className="lp-pin-eyebrow">{section !== null ? t('coursemap.sectionUnit', { section: n(section), unit: n(unit.number) }) : t('coursemap.unit', { n: n(unit.number) })}</p>
-          <p className="lp-pin-title">{unit.title}</p>
-        </div>
+      {/* Named with what it shows, so it can be asked for by the words on it, and where it goes. */}
+      <button type="button" className="lp-pin-body" aria-label={`${eyebrow}, ${unit.title}, ${goLabel}`} onClick={onGo}>
+        <span key={`w${unit.unitId}`} className={`lp-pin-words${was ? ' is-arriving' : ''}`}>
+          <span className="lp-pin-eyebrow">{eyebrow}</span>
+          <span className="lp-pin-title">{unit.title}</span>
+        </span>
         {/* The chapter's own vignette beside its name, a window onto its scene that the banner's edges crop. */}
         <span key={`a${unit.unitId}`} className={`lp-pin-scene${was ? ' is-arriving' : ''}`}>
           <ChapterArt chapter={unit.number - 1} fill={colours.fill} lip={colours.lip} height={PIN_ART_H} />
         </span>
-      </div>
+      </button>
       {/* At the far end, past a seam in the lip's colour, as a book of the unit's guide and the rail's flag. */}
       <div className="lp-pin-actions">
         {onGuide && (

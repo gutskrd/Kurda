@@ -103,7 +103,7 @@ export function About(): React.JSX.Element {
       ]}
     >
       <div className="lp-actions doc-foot">
-        <LinkButton to="/register" size="lg">
+        <LinkButton to="/start" size="lg">
           {t('landing.hero.start')}
         </LinkButton>
         <LinkButton to="/app/games" variant="secondary" size="lg">

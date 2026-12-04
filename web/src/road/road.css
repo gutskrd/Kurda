@@ -1,0 +1,361 @@
+/*
+ * The learner's own road: its wax seal, its card at the head of Learn, the steps that build it (/start) and the sheet
+ * that changes it later.
+ */
+
+/* ---- the seal -------------------------------------------------------------- */
+.road-seal {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.road-seal-wax,
+.road-seal-wax > svg,
+.road-seal-letter {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.road-seal-letter {
+  overflow: visible;
+}
+.road-seal-letter text {
+  font-family: var(--font-sans);
+  font-weight: 800;
+}
+
+/* ---- the card -------------------------------------------------------------- */
+.road-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--card-rim);
+}
+.road-card-text {
+  flex: 1;
+  min-width: 0;
+}
+.road-card-title {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.road-card-meta {
+  margin: 2px 0 0;
+  color: var(--ink-3);
+  line-height: 1.35;
+}
+/* The invite's button sits under its words, so a phone's narrow card never squeezes them into a column. */
+.road-invite {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'seal text hide' 'seal go hide';
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+}
+.road-invite .road-card-seal {
+  grid-area: seal;
+}
+.road-invite .road-card-text {
+  grid-area: text;
+}
+.road-invite-go {
+  grid-area: go;
+  justify-self: start;
+}
+.road-invite-hide {
+  grid-area: hide;
+  align-self: start;
+}
+.road-invite .road-seal {
+  opacity: 0.85;
+}
+
+/* pressed in as the road is sealed, then a warm ring that fades */
+.road-card.is-sealed .road-card-seal {
+  animation: road-press 720ms var(--ease-emphasis) both;
+}
+.road-card.is-sealed {
+  animation: road-glow 1400ms var(--ease-out) 240ms both;
+}
+@keyframes road-press {
+  0% {
+    opacity: 0;
+    transform: scale(1.8) rotate(-16deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.9) rotate(3deg);
+  }
+  78% {
+    transform: scale(1.04) rotate(-1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes road-glow {
+  0% {
+    box-shadow: var(--card-rim), 0 0 0 0 var(--gold-soft);
+  }
+  30% {
+    box-shadow: var(--card-rim), 0 0 0 6px var(--gold-soft);
+  }
+  100% {
+    box-shadow: var(--card-rim), 0 0 0 14px transparent;
+  }
+}
+
+/* at the head of Learn; an invitation put away leaves nothing */
+.learn-road {
+  margin-top: var(--space-3);
+}
+.learn-road:empty {
+  display: none;
+}
+
+/* above the sign-up form, for a road waiting for its account */
+.register-road {
+  margin-bottom: var(--space-5);
+}
+
+/* ---- choosing ------------------------------------------------------------- */
+/* the start page's choices as one rounded list, rows parted by hairlines, a check on the one chosen */
+.road-choices {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.road-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: 12px var(--space-4);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) ease;
+}
+/* the hairline between rows starts where the words do, as a phone's lists draw it */
+.road-choice + .road-choice::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: var(--space-4) 0;
+  height: 1px;
+  background: var(--separator);
+}
+@media (hover: hover) {
+  .road-choice:hover {
+    background: var(--surface-2);
+  }
+}
+.road-choice:active {
+  background: var(--surface-3);
+}
+.road-choice.is-on {
+  color: var(--chosen-ink);
+}
+/* the radio stays in the page for the keyboard and a screen reader; the row shows which */
+.road-choice-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.road-choice:has(.road-choice-input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+.road-choice-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.road-choice-label {
+  font-weight: 600;
+}
+.road-choice-note {
+  color: var(--ink-3);
+}
+.road-choice-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-pill);
+  transform: scale(0.4);
+  opacity: 0;
+  transition:
+    transform var(--dur-slow) var(--ease-spring),
+    opacity var(--dur-fast) ease;
+}
+.road-choice.is-on .road-choice-mark {
+  background: var(--picked-fill);
+  color: var(--picked-ink);
+  transform: none;
+  opacity: 1;
+}
+
+/* as a row of chips, in the sheet */
+.road-choices.is-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.road-choices-legend {
+  width: 100%;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+.road-choices.is-chips .road-choice {
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.road-choices.is-chips .road-choice::before {
+  content: none;
+}
+.road-choices.is-chips .road-choice:active {
+  transform: scale(var(--press-scale));
+}
+.road-choices.is-chips .road-choice-label {
+  font-weight: 500;
+}
+.road-choices.is-chips .road-choice.is-on {
+  border-color: var(--picked-fill);
+  background: var(--picked-fill);
+  color: var(--picked-ink);
+}
+
+/* ---- /start --------------------------------------------------------------- */
+.start-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.start-back {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.start-steps {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.start-step {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  transition: background var(--dur) ease;
+}
+.start-step.is-done {
+  background: var(--accent);
+}
+.start-body {
+  animation: start-in var(--dur-slow) var(--ease-out) both;
+}
+.start-body.is-back {
+  animation-name: start-in-back;
+}
+@keyframes start-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@keyframes start-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+[dir='rtl'] .start-body {
+  animation-name: start-in-back;
+}
+[dir='rtl'] .start-body.is-back {
+  animation-name: start-in;
+}
+.start-body .auth-head {
+  margin-bottom: var(--space-5);
+}
+.start-reply {
+  min-height: 2.8em;
+  margin: var(--space-3) 0 var(--space-4);
+  color: var(--ink-3);
+  line-height: 1.4;
+  text-align: center;
+}
+.start-body > .road-choices + .btn {
+  margin-top: var(--space-5);
+}
+.start-account {
+  margin: var(--space-4) 0 0;
+  text-align: center;
+}
+.start-account a {
+  color: var(--ink-2);
+  font-weight: 550;
+}
+.start-body .road-card {
+  margin-bottom: var(--space-5);
+}
+.start-rename {
+  display: block;
+  margin: 0 0 var(--space-5);
+  color: var(--ink-2);
+}
+
+/* ---- the sheet ------------------------------------------------------------ */
+.road-sheet-title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-title);
+}
+.road-sheet-form {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+.road-sheet-form .field {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road-card.is-sealed,
+  .road-card.is-sealed .road-card-seal,
+  .start-body {
+    animation: none;
+  }
+}

@@ -29,6 +29,7 @@ export function UserProfile(): React.JSX.Element {
   const locale = useLocale();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [friends, setFriends] = useState<{ friends: UserSummary[]; total: number } | null>(null);
+  const [friendsOpen, setFriendsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A suspended or banned account: said calmly, with nothing to try again.
   const [unavailable, setUnavailable] = useState(false);
@@ -158,7 +159,8 @@ export function UserProfile(): React.JSX.Element {
         earned: profile.earnedBadges,
         league: profile.league ?? (profile.tier ? { tier: profile.tier } : null),
       }}
-      people={<ProfileFriends userId={profile.userId} initial={friends} />}
+      people={<ProfileFriends userId={profile.userId} initial={friends} open={friendsOpen} onOpenChange={setFriendsOpen} />}
+      onFriends={friends && friends.friends.length > 0 ? () => setFriendsOpen(true) : undefined}
       activity={<ProfileActivity userId={profile.userId} sections={profile.sections} />}
     />
   );
