@@ -63,12 +63,13 @@ export interface RemoveResult extends Omit<ItemUsage, 'outcome'> {
   artReleased: boolean;
 }
 
-/** The SKUs of the backgrounds, icons, frames and word tags the shop ships with. */
+/** The SKUs of the backgrounds, icons, frames and word tags the shop ships with, the members' royal set among them. */
 function loadBuiltInSkus(): ReadonlySet<string> {
   try {
     const p = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content', 'cosmetics.json');
-    const manifest = JSON.parse(readFileSync(p, 'utf8')) as Partial<Record<'icons' | 'backgrounds' | 'frames' | 'tags', { sku: string }[]>>;
-    const shipped = [...(manifest.icons ?? []), ...(manifest.backgrounds ?? []), ...(manifest.frames ?? []), ...(manifest.tags ?? [])];
+    const manifest = JSON.parse(readFileSync(p, 'utf8')) as Partial<Record<'icons' | 'backgrounds' | 'frames' | 'tags' | 'members', { sku: string }[]>>;
+    const kinds = ['icons', 'backgrounds', 'frames', 'tags', 'members'] as const;
+    const shipped = kinds.flatMap((kind) => manifest[kind] ?? []);
     return new Set([...shipped.map((i) => i.sku), ...GIFTS.map((g) => giftSku(g.id))]);
   } catch {
     return new Set(GIFTS.map((g) => giftSku(g.id)));

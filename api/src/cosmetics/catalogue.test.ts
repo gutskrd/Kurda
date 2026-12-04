@@ -3,14 +3,14 @@
  * the web app serves, every file in the shop's folders must belong to a row, the made pieces must be the ones
  * scripts/generate-cosmetic-art.mjs draws, every withdrawn item must point at one of them, every price must be a step
  * of the ladder (shared shop-prices.ts), the bundles must be matching sets that save, and every description must have
- * its words in each interface language (shared shop-descriptions.ts). The members' own pieces, never sold, are the royal
+ * its words in each interface language (shared shop-descriptions.ts). The members’ own pieces, never sold, are the royal
  * set the generator draws.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { GIFTS, PRICE_LADDER, WORDED_BUNDLES, bundleQuote, giftSku, hasShopDescription, itemRarity } from '@kurda/shared';
+import { GIFTS, PLUS_ONLY_SKUS, PRICE_LADDER, WORDED_BUNDLES, bundleQuote, giftSku, hasShopDescription, itemRarity } from '@kurda/shared';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const COSMETICS = join(ROOT, 'web', 'public', 'cosmetics');
@@ -92,8 +92,6 @@ const retired = (): (Row & { category: 'background' | 'icon' })[] => rows().filt
 const files = (dir: string): string[] => readdirSync(join(COSMETICS, dir)).map((f) => `${dir}/${f}`);
 /** The members' pieces' files, which sit in the shop's folders without being sold. */
 const membersArt = (): string[] => manifest.members.flatMap((r) => (r.assetKey ? [r.assetKey] : []));
-/** The skus only members wear (shared PLUS_ONLY_SKUS, once it lands there). */
-const PLUS_ONLY_SKUS = ['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', 'tag-plus'];
 
 describe('the cosmetic catalogue', () => {
   let gen: Generator;
@@ -323,7 +321,7 @@ describe('the cosmetic catalogue', () => {
       expect(r.sku.startsWith(`${r.category === 'background' ? 'bg' : r.category}-plus`), r.sku).toBe(true);
     }
     expect(manifest.members.map((r) => r.displayOrder)).toEqual(manifest.members.map((_, i) => i));
-    expect(manifest.members.map((r) => r.sku)).toEqual(PLUS_ONLY_SKUS);
+    expect(manifest.members.map((r) => r.sku)).toEqual([...PLUS_ONLY_SKUS]);
     // and none of it is for sale
     const selling = new Set([...rows(), ...manifest.frames, ...manifest.tags].map((r) => r.sku));
     expect(manifest.members.filter((r) => selling.has(r.sku)).map((r) => r.sku)).toEqual([]);
