@@ -2,12 +2,13 @@
  * A letter's drawing is checked as a picture before the letter is delivered, against real Postgres with a stub checker
  * told what to find: a clear drawing goes as before, an uncertain one waits for a person (only its writer sees the
  * letter, marked held) and flies once approved, every moderator who reads it is on the Access log, and a child-safety
- * hit refuses the letter.
+ * hit refuses the letter. A letter refused anyway (not your turn, the day's letters, no bird) is refused before its
+ * drawing costs a check, with the same answer as without one.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { isPictureRejection, type LetterDecor, type LetterThread, type VisitorAnswer } from '@kurda/shared';
+import { LETTERS_PER_DAY, isPictureRejection, type LetterDecor, type LetterThread, type VisitorAnswer } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { bornYearsAgo } from '../test/age.js';
@@ -148,5 +149,57 @@ describe.skipIf(!DATABASE_URL)('letter drawings are checked before they fly (int
     expect((await thread(a, met.threadId)).letters.map((l) => l.body)).not.toContain('Na.');
     const hit = await pool.query(`SELECT 1 FROM moderation_cases WHERE source = 'image_flag' AND subject_user_id = $1 AND priority = 0`, [a.id]);
     expect(hit.rowCount).toBe(1);
+  });
+
+  describe('a letter refused anyway', () => {
+    let checks: MockInstance<typeof app.pictures.checkDrawing>;
+    beforeEach(() => {
+      checks = vi.spyOn(app.pictures, 'checkDrawing');
+    });
+    afterEach(() => checks.mockRestore());
+
+    /** The day's letters all written. */
+    const dayFull = (p: Person) =>
+      pool.query(`INSERT INTO letters (sender_id, body, age_band, status) SELECT $1, 'Silav', '18+', 'removed' FROM generate_series(1, $2)`, [p.id, LETTERS_PER_DAY]);
+    /** The same letter with a drawing and without: the answer to both, and the drawing never checked. */
+    const refusedAlike = async (p: Person, url: string, body: string, code: string, status: number) => {
+      const drawn = await call('POST', url, p.token, { body, decor: drawing() });
+      const plain = await call('POST', url, p.token, { body });
+      expect(drawn.statusCode, drawn.body).toBe(status);
+      expect(drawn.json()).toMatchObject({ code });
+      expect(plain.statusCode).toBe(status);
+      // each answer has its own request id; the rest is the same
+      expect(drawn.json()).toEqual({ ...plain.json(), requestId: expect.any(String) });
+      expect(checks).not.toHaveBeenCalled();
+    };
+
+    it('is refused when it is not your turn without its drawing checked, which is checked once it is', async () => {
+      const [a, b] = [await adult('ta'), await adult('tb')];
+      const met = await meet(a, b);
+      await refusedAlike(b, `/letters/threads/${met.threadId}`, 'Û dîsa silav!', 'NOT_YOUR_TURN', 409);
+      const sent = await call('POST', `/letters/threads/${met.threadId}`, a.token, { body: 'Spas!', decor: drawing() });
+      expect(sent.statusCode, sent.body).toBe(200);
+      expect(checks).toHaveBeenCalledTimes(1);
+    });
+
+    it('is refused past the day’s letters without its drawing checked', async () => {
+      const [a, b] = [await adult('da'), await adult('db')];
+      const met = await meet(a, b);
+      await dayFull(a);
+      await refusedAlike(a, `/letters/threads/${met.threadId}`, 'Spas!', 'LETTERS_TODAY', 429);
+    });
+
+    it('answers no bird at the window without its drawing checked', async () => {
+      const c = await adult('na');
+      await refusedAlike(c, '/letters/visitor', 'Silav! Ez jî.', 'NO_VISITOR', 404);
+    });
+
+    it('answers the bird at the window past the day’s letters without its drawing checked', async () => {
+      const [a, c] = [await adult('wa'), await adult('wc')];
+      expect((await call('POST', '/letters/out', a.token, { body: 'Silav! Ez kurdî hîn dibim.' })).statusCode).toBe(200);
+      expect((await call('POST', '/letters/call', c.token)).statusCode).toBe(200);
+      await dayFull(c);
+      await refusedAlike(c, '/letters/visitor', 'Silav! Ez jî.', 'LETTERS_TODAY', 429);
+    });
   });
 });

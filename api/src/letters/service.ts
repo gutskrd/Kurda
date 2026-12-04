@@ -139,6 +139,17 @@ export const CHAT_MUTED_SQL = (alias: string): string => `(COALESCE(${alias}.mut
 const CAN_WRITE_SQL = (alias: string): string =>
   `(${alias}.deleted_at IS NULL AND ${alias}.deletion_requested_at IS NULL AND ${NOT_BANNED_SQL(alias)} AND NOT ${unseenByOthersSql(alias)} AND NOT ${CHAT_MUTED_SQL(alias)})`;
 
+/**
+ * SQL: a visit of letter `l` that can go on: its writer `w` and reader `r` can both write, and both are still in the
+ * band it was written in. `flyOn` closes every open visit where this fails.
+ */
+const VISIT_GOES_ON_SQL = (w: string, r: string, l: string): string =>
+  `(${CAN_WRITE_SQL(w)} AND ${CAN_WRITE_SQL(r)}
+    AND ${letterBandSql(w)} IS NOT DISTINCT FROM ${l}.age_band AND ${letterBandSql(r)} IS NOT DISTINCT FROM ${l}.age_band)`;
+
+/** 404 NO_VISITOR, as an answer and its precheck both refuse it. */
+const noVisitor = (): AppError => new AppError('NO_VISITOR', 404, 'no bird is waiting at your window');
+
 interface MeRow {
   id: string;
   birth_year: number | null;
@@ -327,12 +338,20 @@ export class LetterService {
   }
 
   /**
+   * Whether a letter has a drawing to check. The check is the costly part of sending one, so `answer` and `reply` first
+   * ask, read-only, whether the letter would be refused anyway.
+   */
+  private drawingToCheck(decor: LetterDecor | null): decor is LetterDecor {
+    return decor !== null && decor.strokes.length > 0 && !!this.deps.pictures;
+  }
+
+  /**
    * A letter's drawing checked before it is delivered: the key of the picture a person must check first, or null when
    * it is clear or there is none. A child-safety hit refuses the letter (422 IMAGE_REJECTED, nothing to ask about).
    */
   private async checkDrawing(userId: string, decor: LetterDecor | null, words: string): Promise<string | null> {
     const pictures = this.deps.pictures;
-    if (!decor || decor.strokes.length === 0 || !pictures) return null;
+    if (!this.drawingToCheck(decor) || !pictures) return null;
     const checked = await pictures.checkDrawing(userId, await letterDrawingPng(decor), words);
     if (checked.state === 'refused') {
       throw new ShapedError('IMAGE_REJECTED', 422, REFUSAL_MESSAGES.other, { reason: 'other', reviewId: null });
@@ -474,8 +493,7 @@ export class LetterService {
       `UPDATE letter_visits v SET ended_at = now(), outcome = 'closed'
          FROM letters l, users w, users r
         WHERE v.ended_at IS NULL AND l.id = v.letter_id AND w.id = l.sender_id AND r.id = v.visitor_id
-          AND NOT (${CAN_WRITE_SQL('w')} AND ${CAN_WRITE_SQL('r')}
-                   AND ${letterBandSql('w')} IS NOT DISTINCT FROM l.age_band AND ${letterBandSql('r')} IS NOT DISTINCT FROM l.age_band)`,
+          AND NOT ${VISIT_GOES_ON_SQL('w', 'r', 'l')}`,
     );
   }
 
@@ -869,6 +887,71 @@ export class LetterService {
     return { threadId: row.thread_id, person: personOf(row.other, row.name, row.bird), letter: toItem(row, me) };
   }
 
+  /** Whose bird is at this person's window, if one is. */
+  private async windowWriter(db: Pick<pg.Pool, 'query'>, me: string): Promise<string | null> {
+    const at = await db.query<{ sender_id: string }>(
+      `SELECT l.sender_id FROM letter_visits v JOIN letters l ON l.id = v.letter_id WHERE v.visitor_id = $1 AND v.ended_at IS NULL`,
+      [me],
+    );
+    return at.rows[0]?.sender_id ?? null;
+  }
+
+  /** The answer already sent under this key, if one was. */
+  private async answeredWithKey(db: Pick<pg.Pool, 'query'>, me: string, key: string | null): Promise<string | null> {
+    if (!key) return null;
+    const before = await db.query<{ id: string }>(`SELECT id FROM letters WHERE sender_id = $1 AND idempotency_key = $2`, [me, key]);
+    return before.rows[0]?.id ?? null;
+  }
+
+  /** An answer with these same words sent just now, so this one is a resend whose reply was lost. */
+  private async answeredAgain(db: Pick<pg.Pool, 'query'>, me: string, text: string): Promise<string | null> {
+    const last = await db.query<{ id: string; body: string }>(
+      `SELECT a.id, a.body FROM letter_visits v JOIN letters a ON a.id = v.answer_id
+        WHERE v.visitor_id = $1 AND v.outcome = 'answered' AND v.ended_at > now() - make_interval(mins => $2)
+        ORDER BY v.ended_at DESC LIMIT 1`,
+      [me, AGAIN_MINUTES],
+    );
+    return last.rows[0]?.body === text ? last.rows[0].id : null;
+  }
+
+  /**
+   * The bird from `writer` at this person's window that can take an answer. `answer` settles the visits first (`flyOn`,
+   * `settleVisits`) under the letters locks, and locks what it finds. Unsettled, nothing is locked, and what settling
+   * would close is left out instead, so both find the same bird.
+   */
+  private async waitingVisit(db: Pick<pg.Pool, 'query'>, me: string, writer: string | null, settled: boolean) {
+    const v = await db.query<{ id: string; letter_id: string; called_at: Date; sender_id: string; name: string; bird: number | null; their_band: string | null }>(
+      `SELECT v.id, v.letter_id, v.called_at, l.sender_id, ${NAME_SQL('u')} AS name, ${BIRD_SQL('u')} AS bird, ${letterBandSql('u')} AS their_band
+         FROM letter_visits v JOIN letters l ON l.id = v.letter_id JOIN users u ON u.id = l.sender_id
+              ${settled ? '' : 'JOIN users r ON r.id = v.visitor_id'}
+        WHERE v.visitor_id = $1 AND v.ended_at IS NULL AND l.status = 'flying' AND l.sender_id = $3
+          AND v.called_at > now() - make_interval(hours => $2)
+          AND u.deleted_at IS NULL AND ${NOT_BANNED_SQL('u')}
+          ${settled ? 'FOR UPDATE OF v, l' : `AND ${VISIT_GOES_ON_SQL('u', 'r', 'l')} AND ${notBlockedSql('l.sender_id', 'v.visitor_id')}`}`,
+      [me, VISIT_HOURS, writer],
+    );
+    return v.rows[0] ?? null;
+  }
+
+  /**
+   * The refusals an answer meets before its drawing would be checked, in the order `answer` meets them: your account,
+   * a bird at your window, the day's letters. Read-only and unlocked, so it only refuses; a resend, or a bird only
+   * `answer` can turn away (a band since parted, no room for the correspondence), is left to `answer`, which decides
+   * under the locks.
+   */
+  private async answerPrecheck(userId: string, text: string, key: string | null): Promise<void> {
+    const writer = await this.windowWriter(this.pool, userId);
+    const band = this.bandOf(await this.me(this.pool, userId));
+    if (await this.answeredWithKey(this.pool, userId, key)) return;
+    const visit = await this.waitingVisit(this.pool, userId, writer, false);
+    if (!visit) {
+      if (await this.answeredAgain(this.pool, userId, text)) return;
+      throw noVisitor();
+    }
+    if (visit.their_band !== band) return;
+    await this.withinDay(this.pool, userId, { answering: true });
+  }
+
   /**
    * Answers the bird at your window: your letter goes home with it, theirs is delivered to you, and you become pen pals.
    * 404 NO_VISITOR when no bird waits; 409 BIRD_GONE when it can no longer take an answer, and it flies on. If the birds
@@ -879,8 +962,9 @@ export class LetterService {
   async answer(userId: string, raw: string, rawDecor?: unknown, opts: { key?: string | null } = {}): Promise<VisitorAnswer> {
     const written = await this.cleaned(userId, raw, rawDecor, { strokes: true });
     const { text, decor, paper } = written;
-    const drawing = await this.checkDrawing(userId, decor, text);
     const key = keyed('answer', opts.key);
+    if (this.drawingToCheck(decor)) await this.answerPrecheck(userId, text, key);
+    const drawing = await this.checkDrawing(userId, decor, text);
     const client = await this.pool.connect();
     let refusal: Refusal = null;
     let writer: string | null = null;
@@ -889,40 +973,22 @@ export class LetterService {
     let sent: string | null = null;
     try {
       await client.query('BEGIN');
-      const at = await client.query<{ sender_id: string }>(
-        `SELECT l.sender_id FROM letter_visits v JOIN letters l ON l.id = v.letter_id WHERE v.visitor_id = $1 AND v.ended_at IS NULL`,
-        [userId],
-      );
-      writer = at.rows[0]?.sender_id ?? null;
+      writer = await this.windowWriter(client, userId);
       await this.lockLetters(client, writer ? [userId, writer] : [userId]);
       const me = await this.me(client, userId);
       const band = this.bandOf(me);
-      const before = key ? await client.query<{ id: string }>(`SELECT id FROM letters WHERE sender_id = $1 AND idempotency_key = $2`, [userId, key]) : null;
-      if (before?.rows[0]) {
-        answered = await this.answerOf(client, userId, before.rows[0].id);
+      const before = await this.answeredWithKey(client, userId, key);
+      if (before) {
+        answered = await this.answerOf(client, userId, before);
       } else {
         await this.flyOn(client);
         await this.settleVisits(client, userId);
-        const v = await client.query<{ id: string; letter_id: string; called_at: Date; sender_id: string; name: string; bird: number | null; their_band: string | null }>(
-          `SELECT v.id, v.letter_id, v.called_at, l.sender_id, ${NAME_SQL('u')} AS name, ${BIRD_SQL('u')} AS bird, ${letterBandSql('u')} AS their_band
-             FROM letter_visits v JOIN letters l ON l.id = v.letter_id JOIN users u ON u.id = l.sender_id
-            WHERE v.visitor_id = $1 AND v.ended_at IS NULL AND l.status = 'flying' AND l.sender_id = $3
-              AND v.called_at > now() - make_interval(hours => $2)
-              AND u.deleted_at IS NULL AND ${NOT_BANNED_SQL('u')}
-            FOR UPDATE OF v, l`,
-          [userId, VISIT_HOURS, writer],
-        );
-        const visit = v.rows[0];
+        const visit = await this.waitingVisit(client, userId, writer, true);
         if (!visit) {
           // The answer may have gone already, from another device or with its reply lost: then it is that one.
-          const last = await client.query<{ id: string; body: string }>(
-            `SELECT a.id, a.body FROM letter_visits v JOIN letters a ON a.id = v.answer_id
-              WHERE v.visitor_id = $1 AND v.outcome = 'answered' AND v.ended_at > now() - make_interval(mins => $2)
-              ORDER BY v.ended_at DESC LIMIT 1`,
-            [userId, AGAIN_MINUTES],
-          );
-          if (last.rows[0]?.body !== text) throw new AppError('NO_VISITOR', 404, 'no bird is waiting at your window');
-          answered = await this.answerOf(client, userId, last.rows[0].id);
+          const again = await this.answeredAgain(client, userId, text);
+          if (!again) throw noVisitor();
+          answered = await this.answerOf(client, userId, again);
         } else if (visit.their_band !== band) {
           // this can never be answered: the bird flies on rather than wait out its day
           await client.query(`UPDATE letter_visits SET ended_at = now(), outcome = 'closed' WHERE id = $1`, [visit.id]);
@@ -1123,49 +1189,69 @@ export class LetterService {
   }
 
   /**
+   * Whether a reply may go, decided in this order: the correspondence (yours, open, the same band), your account, your
+   * turn, the day's letters. A resend is never refused: `again` is the letter already sent, and a key already used for
+   * another letter is dropped. `reply` asks twice: read-only before a drawing is checked, so a reply refused anyway
+   * costs no picture check, and under the thread's lock (`lock`), where it decides.
+   */
+  private async replyChecks(
+    db: Pick<pg.Pool, 'query'>,
+    userId: string,
+    threadId: string,
+    text: string,
+    key: string | null,
+    lock: boolean,
+  ): Promise<{ again: LetterItem } | { again: null; other: string; name: string; band: LetterAgeBand; key: string | null }> {
+    const t = await this.threadRow(db, userId, threadId, lock);
+    if (key) {
+      const before = await db.query<LetterRow & { thread_id: string }>(
+        `SELECT ${LETTER_COLUMNS()}, thread_id FROM letters WHERE sender_id = $1 AND idempotency_key = $2`,
+        [userId, key],
+      );
+      const row = before.rows[0];
+      if (row && row.thread_id === threadId) return { again: toItem(row, userId) };
+      // a key already used for another letter cannot be kept twice; this one goes without it
+      if (row) key = null;
+    }
+    if (t.ended) throw new AppError('LETTERS_ENDED', 409, 'this correspondence has ended');
+    if (!t.sameBand) throw new AppError('LETTERS_BANDS', 403, 'letters only pass between people of the same age band');
+    const me = await this.me(db, userId);
+    const band = this.bandOf(me);
+    if (!(await this.yourTurn(db, threadId, userId))) {
+      // the same letter again, its reply lost on the way: that is the letter already sent
+      const last = await db.query<LetterRow>(
+        `SELECT ${LETTER_COLUMNS()} FROM letters
+          WHERE thread_id = $1 AND sender_id = $2 AND status IN ('delivered','held') AND created_at > now() - make_interval(mins => $3)
+          ORDER BY delivered_at DESC, id DESC LIMIT 1`,
+        [threadId, userId, AGAIN_MINUTES],
+      );
+      if (last.rows[0]?.body === text) return { again: toItem(last.rows[0], userId) };
+      throw new AppError('NOT_YOUR_TURN', 409, 'wait for their letter before you write again');
+    }
+    await this.withinDay(db, userId);
+    return { again: null, other: t.other, name: me.name, band, key };
+  }
+
+  /**
    * Writes back to a pen pal; refused when it is not your turn, after a goodbye, or once your bands have parted. A
    * resend (same key, or same words just after) returns the letter already sent.
    */
   async reply(userId: string, threadId: string, raw: string, rawDecor?: unknown, opts: { key?: string | null } = {}): Promise<LetterItem> {
     const written = await this.cleaned(userId, raw, rawDecor, { strokes: true });
     const { text, decor, paper } = written;
+    const key = keyed('reply', opts.key);
+    if (this.drawingToCheck(decor)) await this.replyChecks(this.pool, userId, threadId, text, key, false);
     const drawing = await this.checkDrawing(userId, decor, text);
-    let key = keyed('reply', opts.key);
     // `told` is who to notify for a newly sent letter and `fresh` whether it is one; neither when the letter already sent was found again.
     type Replied = { sent: LetterItem; told: { other: string; name: string } | null; fresh: boolean };
     const { sent, told, fresh } = await inTransaction(this.pool, async (client): Promise<Replied> => {
-      const t = await this.threadRow(client, userId, threadId, true);
-      if (key) {
-        const before = await client.query<LetterRow & { thread_id: string }>(
-          `SELECT ${LETTER_COLUMNS()}, thread_id FROM letters WHERE sender_id = $1 AND idempotency_key = $2`,
-          [userId, key],
-        );
-        const row = before.rows[0];
-        if (row && row.thread_id === threadId) return { sent: toItem(row, userId), told: null, fresh: false };
-        // a key already used for another letter cannot be kept twice; this one goes without it
-        if (row) key = null;
-      }
-      if (t.ended) throw new AppError('LETTERS_ENDED', 409, 'this correspondence has ended');
-      if (!t.sameBand) throw new AppError('LETTERS_BANDS', 403, 'letters only pass between people of the same age band');
-      const me = await this.me(client, userId);
-      const band = this.bandOf(me);
-      if (!(await this.yourTurn(client, threadId, userId))) {
-        // the same letter again, its reply lost on the way: that is the letter already sent
-        const last = await client.query<LetterRow>(
-          `SELECT ${LETTER_COLUMNS()} FROM letters
-            WHERE thread_id = $1 AND sender_id = $2 AND status IN ('delivered','held') AND created_at > now() - make_interval(mins => $3)
-            ORDER BY delivered_at DESC, id DESC LIMIT 1`,
-          [threadId, userId, AGAIN_MINUTES],
-        );
-        if (last.rows[0]?.body === text) return { sent: toItem(last.rows[0], userId), told: null, fresh: false };
-        throw new AppError('NOT_YOUR_TURN', 409, 'wait for their letter before you write again');
-      }
-      await this.withinDay(client, userId);
+      const may = await this.replyChecks(client, userId, threadId, text, key, true);
+      if (may.again) return { sent: may.again, told: null, fresh: false };
       const ins = await client.query<LetterRow>(
         `INSERT INTO letters (sender_id, recipient_id, thread_id, body, decor, age_band, status, delivered_at, idempotency_key, drawing_key)
          VALUES ($1, $2, $3, $4, $5::jsonb, $6, $8, now(), $7, $9)
          RETURNING ${LETTER_COLUMNS()}`,
-        [userId, t.other, threadId, text, decor ? JSON.stringify(decor) : null, band, key, drawing ? 'held' : 'delivered', drawing],
+        [userId, may.other, threadId, text, decor ? JSON.stringify(decor) : null, may.band, may.key, drawing ? 'held' : 'delivered', drawing],
       );
       await this.rememberPaper(client, userId, paper);
       if (drawing) {
@@ -1174,7 +1260,7 @@ export class LetterService {
         return { sent: toItem(ins.rows[0]!, userId), told: null, fresh: true };
       }
       await client.query(`UPDATE letter_threads SET last_letter_at = now() WHERE id = $1`, [threadId]);
-      return { sent: toItem(ins.rows[0]!, userId), told: { other: t.other, name: me.name }, fresh: true };
+      return { sent: toItem(ins.rows[0]!, userId), told: { other: may.other, name: may.name }, fresh: true };
     });
     if (fresh) this.flag(userId, sent.id, written);
     if (told) {
