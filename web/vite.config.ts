@@ -78,7 +78,8 @@ function earlyFiles(): Plugin {
         const data = JSON.stringify({ catalogues, pages }).replace(/</g, '\\u003c');
         return [
           { tag: 'script', attrs: { type: 'application/json', id: 'early-files' }, children: data, injectTo: 'head' },
-          { tag: 'script', attrs: { src: '/early.js' }, injectTo: 'head' },
+          // Async, so it runs as soon as it arrives rather than waiting for the app's sheet like a plain script would.
+          { tag: 'script', attrs: { src: '/early.js', async: true }, injectTo: 'head' },
         ];
       },
     },
