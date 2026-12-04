@@ -46,7 +46,7 @@ const PRICES: Record<string, string> = {
   'app.hevalo.plus.yearly': '$77.99',
   'app.hevalo.plus.halfyear': '$46.99',
   'app.hevalo.plus.monthly': '$12.49',
-  'app.hevalo.family.yearly': '$119.99',
+  'app.hevalo.family.yearly': '$179.99',
 };
 const products: Record<string, StoreProduct> = Object.fromEntries(
   Object.entries(PRICES).map(([id, price]) => [
@@ -240,7 +240,7 @@ describe('the Hevalo+ page’s checkout', () => {
     testAuth.user.knownAdult = true;
     show(<PlusScreen onClose={() => undefined} />, checkoutOf());
     expect(screen.getByRole('radio', { name: '1 month, $12.49 a month' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Family, $119.99 a year, Up to 6 people' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Family, $179.99 a year, Up to 6 people' })).toBeTruthy();
   });
 
   it('opens on the family plan when asked, restores purchases, takes an offer code and shows the purchase history', () => {

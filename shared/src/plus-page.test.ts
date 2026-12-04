@@ -10,11 +10,16 @@ describe('the Hevalo+ plans', () => {
       ['monthly', 'app.hevalo.plus.monthly', 1249, 1],
       ['yearly', 'app.hevalo.plus.yearly', 7799, 12],
       ['halfyear', 'app.hevalo.plus.halfyear', 4699, 6],
-      ['family', 'app.hevalo.family.yearly', 11999, 12],
+      ['family', 'app.hevalo.family.yearly', 17999, 12],
     ]);
     expect(POPULAR_PLAN).toBe('yearly');
     expect(PLUS_PLANS.filter((p) => p.people === 1).every((p) => p.trialDays === 7)).toBe(true);
     expect(plan('family').people).toBe(6);
+  });
+
+  it('never prices a family below one person’s month', () => {
+    expect(planMonthlyCents(plan('family'))).toBe(1500);
+    expect(planMonthlyCents(plan('family'))).toBeGreaterThan(plan('monthly').priceCents);
   });
 
   it('works out the monthly figure, the crossed-out price and the saving honestly', () => {

@@ -40,13 +40,13 @@ export const PLUS_TRIAL_DAYS = 7;
 
 /**
  * The plans in the order the page lists them: the month, the popular year, the six months, then the family plan on a
- * line of its own (docs/money/hevalo-plus.md).
+ * line of its own (docs/money/hevalo-plus.md). The family plan never costs less a month than one person's month.
  */
 export const PLUS_PLANS: readonly PlusPlan[] = [
   { id: 'monthly', storeId: 'app.hevalo.plus.monthly', priceCents: 1249, months: 1, trialDays: PLUS_TRIAL_DAYS, people: 1 },
   { id: 'yearly', storeId: 'app.hevalo.plus.yearly', priceCents: 7799, months: 12, trialDays: PLUS_TRIAL_DAYS, people: 1 },
   { id: 'halfyear', storeId: 'app.hevalo.plus.halfyear', priceCents: 4699, months: 6, trialDays: PLUS_TRIAL_DAYS, people: 1 },
-  { id: 'family', storeId: 'app.hevalo.family.yearly', priceCents: 11999, months: 12, people: 6 },
+  { id: 'family', storeId: 'app.hevalo.family.yearly', priceCents: 17999, months: 12, people: 6 },
 ];
 
 /** The plan the page chooses first and marks as the one most people take. */

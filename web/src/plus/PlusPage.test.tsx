@@ -35,7 +35,7 @@ describe('the Hevalo+ page', () => {
       '1 month, €12.49 a month',
       '12 months, €77.99 a year, €6.50 a month, €149.88 at the monthly price, Popular',
       '6 months, €46.99 every 6 months, €7.83 a month',
-      'Family, €119.99 a year, €10.00 a month, Up to 6 people',
+      'Family, €179.99 a year, €15.00 a month, Up to 6 people',
     ]);
     const yearly = radios[1]!;
     expect(yearly.getAttribute('aria-checked')).toBe('true');

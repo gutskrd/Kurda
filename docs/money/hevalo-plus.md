@@ -128,8 +128,8 @@ more needs a second admin's approval.
 | 1 month | €12.49 | €12.49 | `app.hevalo.plus.monthly` |
 | 12 months, shown as popular and chosen first | €77.99 (€149.88 at the monthly price) | €6.50 | `app.hevalo.plus.yearly` |
 | 6 months | €46.99 | €7.83 | `app.hevalo.plus.halfyear` |
-| Family monthly, up to 6 people | €19.99 | | `app.hevalo.family.monthly` |
-| Family yearly, up to 6 people | €119.99 | | `app.hevalo.family.yearly` |
+| Family monthly, up to 6 people | €19.99 | €19.99 | `app.hevalo.family.monthly` |
+| Family yearly, up to 6 people | €179.99 | €15.00 | `app.hevalo.family.yearly` |
 
 The three plans for one person sit in one store subscription group and each starts with a 7-day free trial, the
 store's introductory offer, which the store gives an account once. The app says "free week" only when the store says

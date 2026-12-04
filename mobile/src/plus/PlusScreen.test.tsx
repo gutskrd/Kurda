@@ -27,7 +27,7 @@ function euroCheckout(intro: StoreProduct['intro'] = { price: null, lasts: { uni
       plan('app.hevalo.plus.monthly', '€12.49', 12.49, intro),
       plan('app.hevalo.plus.yearly', '€77.99', 77.99, intro),
       plan('app.hevalo.plus.halfyear', '€46.99', 46.99, intro),
-      plan('app.hevalo.family.yearly', '€119.99', 119.99),
+      plan('app.hevalo.family.yearly', '€179.99', 179.99),
     ].map((p) => [p.id, p]),
   );
   const none = () => undefined;
@@ -124,7 +124,7 @@ describe('the Hevalo+ page on the phone', () => {
       </CheckoutContextProvider>,
     );
     fireEvent.click(screen.getByTestId('plus-plan-family'));
-    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €119.99 a year until you cancel.');
+    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €179.99 a year until you cancel.');
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy();
   });
