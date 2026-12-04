@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { pathWaxSvg } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { useAuth } from '../../auth/AuthContext';
 import { StepFlow, type FlowStep, type StepOutcome } from '../../auth/guide/StepFlow';
@@ -7,22 +9,28 @@ import { GoalPicker } from '../../goals/GoalPicker';
 import type { GoalOption } from '../../goals/format';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
+import { DictionaryArt } from '../../dictionary/DictionaryArt';
+import { GameArt } from '../../games/GameArt';
 import { currentMaintenance } from '../../maintenance/maintenance';
 import { useDirection } from '../../reports/direction';
 import { useRoadDraft } from '../../road/useRoadDraft';
-import { Icon, type IconName } from '../../theme/Icon';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
 
 /** A new guest's daily goal, the server's default. */
 const STARTING_GOAL: GoalOption = 20;
 
-/** What a guest can do straight away, a picture and a word each: a glance says it, with nothing to read through. */
-const CAN_DO: ReadonlyArray<{ icon: IconName; key: TranslationKey }> = [
-  { icon: 'book', key: 'learn.view.lessons' },
-  { icon: 'play', key: 'learn.view.games' },
-  { icon: 'translate', key: 'nav.dictionary' },
+/**
+ * What a guest can do straight away, a picture and a word each: a glance says it, with nothing to read through. Each is
+ * drawn with the art they will meet there: the road's wax seal, a game's cover and the dictionary's open book.
+ */
+const CAN_DO: ReadonlyArray<{ art: CanDo; key: TranslationKey }> = [
+  { art: 'lessons', key: 'learn.view.lessons' },
+  { art: 'games', key: 'learn.view.games' },
+  { art: 'dictionary', key: 'nav.dictionary' },
 ];
+
+type CanDo = 'lessons' | 'games' | 'dictionary';
 
 /**
  * Trying Hevalo as a guest, in two steps: what a guest can do, then the daily goal. Start learning creates the guest
@@ -60,10 +68,10 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
     says: t('guide.guest.hello.says'),
     render: () => (
       <View style={[styles.canDo, { flexDirection: dir.row }]} testID="guest-can-do">
-        {CAN_DO.map(({ icon, key }) => (
+        {CAN_DO.map(({ art, key }) => (
           <View key={key} style={styles.tile}>
-            <View style={[styles.disc, { backgroundColor: colors.controlTrack }]}>
-              <Icon name={icon} size={28} tone="primary" />
+            <View style={styles.art}>
+              <CanDoArt art={art} />
             </View>
             <Text style={[styles.tileText, { color: colors.textPrimary }]} numberOfLines={2}>
               {t(key)}
@@ -98,12 +106,32 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
   return <StepFlow steps={steps} onFinish={refused ? onSignIn : () => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
 }
 
-const DISC = 64;
+/** The square each picture stands in: the three read as one row of equals. */
+const ART = 88;
+
+/** The road's red seal with its three apples, laid so the seal (not its drawing's square) fills the picture's square. */
+const SEAL = { box: 112, cx: 56, cy: 61, across: 80 } as const;
+
+function CanDoArt({ art }: { art: CanDo }): React.JSX.Element {
+  const { scheme } = useTheme();
+  const dark = scheme === 'dark';
+  const size = (SEAL.box * (ART - spacing.sm)) / SEAL.across;
+  const k = size / SEAL.box;
+  const seal = useMemo(() => (art === 'lessons' ? pathWaxSvg({ apples: 3, seed: 'guest', size, dark, idPrefix: dark ? 'gsd' : 'gsl' }) : null), [art, size, dark]);
+  if (art === 'games') return <GameArt game="rhyme" size={ART - spacing.sm} moving />;
+  if (art === 'dictionary') return <DictionaryArt size={ART + spacing.lg} />;
+  return (
+    <View style={[styles.seal, { left: ART / 2 - SEAL.cx * k, top: ART / 2 - SEAL.cy * k }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <SvgXml xml={seal ?? ''} width={size} height={size} />
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   canDo: { justifyContent: 'space-between', gap: spacing.md, marginTop: spacing.sm },
-  tile: { flex: 1, alignItems: 'center', gap: spacing.sm },
-  disc: { width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, alignItems: 'center', gap: spacing.md },
+  art: { width: ART, height: ART, alignItems: 'center', justifyContent: 'center' },
+  seal: { position: 'absolute' },
   tileText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22, textAlign: 'center' },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.md },
 });

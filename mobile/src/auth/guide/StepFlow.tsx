@@ -1,24 +1,22 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
-import { Pressable } from '../../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
+import { BackButton } from '../../navigation/BackButton';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { useDirection } from '../../reports/direction';
 import { springTo, useShake } from '../../theme/animate';
 import { display } from '../../theme/fonts';
 import { ClayButton, GradientBackground } from '../../theme/glass';
-import { Icon } from '../../theme/Icon';
 import { SlideSwap, type SlideDirection } from '../../theme/SlideSwap';
 import { useTheme } from '../../theme/ThemeProvider';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { layout, radii, spacing, typography } from '../../theme/tokens';
 import { GAZE_AT_FIELD, HevaloGuide } from './HevaloGuide';
 import { useGuideReaction } from './reaction';
-import { heldDim } from '../../theme/MotionParts';
 
 /**
  * How a step's turn with the server ended: on to the next, or refused, with the line for under the field (null when the
@@ -62,8 +60,8 @@ export interface FlowStep {
 }
 
 /**
- * One question per screen, with Hevalo as the guide: a segmented progress bar, a chevron back a step (or out, on the
- * first), Hevalo saying the step's line, the question over one field, and Continue above the keyboard. Steps slide the
+ * One question per screen, with Hevalo as the guide: a segmented progress bar, the app's back button (a step back, or out
+ * on the first), Hevalo saying the step's line, the question over one field, and Continue above the keyboard. Steps slide the
  * way the reader reads. A refused answer shakes, shows one line under the field and gets Hevalo's tilt (plus an error
  * buzz when the server refused it); a passing one gets a tick, his cheer, and the next question. Under Reduce Motion
  * everything is simply its end state.
@@ -178,20 +176,8 @@ export function StepFlow({
         <View style={[styles.flex, { paddingTop: insets.top + spacing.sm }]} testID={testID}>
           <View style={[styles.bar, { flexDirection: dir.row }]}>
             {canBack ? (
-              <Pressable
-                onPress={back}
-                accessibilityRole="button"
-                accessibilityLabel={t(closes ? 'common.close' : 'common.back')}
-                hitSlop={8}
-                style={({ pressed }) => [styles.back, pressed && heldDim]}
-                testID="step-back"
-              >
-                {closes ? (
-                  <Icon name="close" size={24} color={colors.textPrimary} />
-                ) : (
-                  <Icon name="chevron-left" size={26} color={colors.textPrimary} style={dir.flip ?? undefined} />
-                )}
-              </Pressable>
+              // The app's own glass back button, as every other page has it, so the way back looks the same everywhere.
+              <BackButton onPress={back} kind={closes ? 'close' : 'back'} testID="step-back" />
             ) : (
               <View style={styles.back} />
             )}
@@ -287,7 +273,8 @@ function Progress({ count, filled, mirrored, label }: { count: number; filled: n
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  bar: { alignItems: 'center', paddingHorizontal: spacing.sm, gap: spacing.xs },
+  // The back button lines up with the gutter by its edge, as on every page with a header.
+  bar: { alignItems: 'center', paddingHorizontal: layout.gutter, gap: spacing.md },
   back: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   progress: { flex: 1, gap: spacing.xs, height: 4 },
   segment: { flex: 1, height: 4, borderRadius: radii.pill, overflow: 'hidden' },

@@ -19,11 +19,13 @@ export function BackButton({
   onPress,
   kind = 'back',
   label,
+  testID = 'header-back',
 }: {
   onPress: () => void;
   kind?: 'back' | 'close';
   /** What a screen reader calls it, where "Back" is vaguer than it needs to be. */
   label?: string;
+  testID?: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -35,7 +37,7 @@ export function BackButton({
       accessibilityRole="button"
       // An ✕ closes the page and cancels nothing, so it says "Close".
       accessibilityLabel={label ?? (kind === 'close' ? t('common.close') : t('common.back'))}
-      testID="header-back"
+      testID={testID}
       reach="open"
       style={[styles.button, ...glass]}
     >
