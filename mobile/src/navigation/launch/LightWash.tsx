@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, useWindowDimensions } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMotionAlive } from '../../a11y/useMotionAlive';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
+import { clearOf } from '../../theme/palette';
 import { useTheme } from '../../theme/ThemeProvider';
 import { LAUNCH, WASH } from './splash';
 
@@ -36,13 +37,15 @@ export function LightWash(): React.JSX.Element | null {
   const band = width * 0.9;
   const tall = height * 1.6;
   const travel = drift.interpolate({ inputRange: [0, 1], outputRange: [-width * 1.2, width * 2.2] });
+  // It fades to its own white at nothing, not to clear black, which would grey the band's edges on the phone.
+  const wash = WASH[colors.scheme];
   return (
     <Animated.View
       pointerEvents="none"
       testID="launch-wash"
       style={[styles.band, { left: -band / 2, top: (height - tall) / 2, width: band, height: tall, transform: [{ translateX: travel }, { rotate: '-18deg' }] }]}
     >
-      <LinearGradient colors={['transparent', WASH[colors.scheme], 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[clearOf(wash), wash, clearOf(wash)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
     </Animated.View>
   );
 }

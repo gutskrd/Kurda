@@ -153,6 +153,8 @@
   height: 250vh;
   margin: -125vh 0 0 -125vw;
   background: radial-gradient(48% 28% at 50% 50%, #3a2007 0%, #6b3409 34%, #c4621a 70%, #f39a32 100%);
+  /* Through OKLCH the ember to flame blend keeps its colour instead of browning between stops. */
+  background: radial-gradient(48% 28% at 50% 50% in oklch, #3a2007 0%, #6b3409 34%, #c4621a 70%, #f39a32 100%);
   -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent);
   mask-image: radial-gradient(closest-side, #000 70%, transparent);
   pointer-events: none;
@@ -203,6 +205,7 @@
   height: 380px;
   margin: -190px 0 0 -190px;
   background: radial-gradient(closest-side, rgba(255, 210, 110, 0.55), rgba(255, 150, 40, 0.18) 60%, transparent);
+  background: radial-gradient(closest-side in oklch, rgba(255, 210, 110, 0.55), rgba(255, 150, 40, 0.18) 60%, transparent);
   animation-delay: var(--ignite-at);
 }
 .end-flame .celebrate-ring {
