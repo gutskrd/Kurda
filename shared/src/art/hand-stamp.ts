@@ -886,12 +886,18 @@ interface Pose {
   /** Whether the index finger stands off the palm (`APART`). */
   apart: boolean;
 }
-const POSES: readonly Pose[] = ORDER.map((i) => {
-  const f = TRACK[i]!;
-  const digits = { thumb: thumbIn(f, WIDTHS.thumb[i]!), index: indexIn(f, WIDTHS.index[i]!), reaching: middleIn(f, WIDTHS.reaching[i]!), curled: ringIn(f) };
-  const darks = Object.fromEntries(DARK_NAMES.map((name) => [name, pairs(DARKS[name][i]!)])) as Record<DarkName, Pt[]>;
-  return { digits, web: f.web, darks, palm: stroke(PALM_TRACK[i]!), apart: APART.has(i) };
-});
+/*
+ * The poses, and everything built from them below, are built the first time the hand is drawn and kept: that takes a
+ * long moment, and most of what loads this module (every page of the website, the phone app) never draws the hand.
+ */
+let poses: readonly Pose[] | undefined;
+const posesOf = (): readonly Pose[] =>
+  (poses ??= ORDER.map((i) => {
+    const f = TRACK[i]!;
+    const digits = { thumb: thumbIn(f, WIDTHS.thumb[i]!), index: indexIn(f, WIDTHS.index[i]!), reaching: middleIn(f, WIDTHS.reaching[i]!), curled: ringIn(f) };
+    const darks = Object.fromEntries(DARK_NAMES.map((name) => [name, pairs(DARKS[name][i]!)])) as Record<DarkName, Pt[]>;
+    return { digits, web: f.web, darks, palm: stroke(PALM_TRACK[i]!), apart: APART.has(i) };
+  }));
 /** The stamp through a turn: its lean from rest, its turn, its middle; it ends where it began but turned over. */
 const CARD_TRACK: readonly (readonly [number, number, number, number])[] = ORDER.map((i, k) => {
   const [lean, turn, x, y] = TRACK[i]!.card;
@@ -960,10 +966,21 @@ function digitSides(d: Posed): { a: Pt[]; b: Pt[]; cap: Pt[] } {
 
 /* ---- the shapes ---------------------------------------------------------------------------------------------------- */
 
-const REST = POSES[0]!.digits;
-/** A shape's points held on a digit, from where they are drawn at rest. */
-const held = (digit: DigitName, points: readonly Pt[]): { digit: DigitName; at: [number, number][] } => ({ digit, at: points.map((q) => holdOn(REST[digit], q)) });
-const ride = (h: { digit: DigitName; at: [number, number][] }, ds: Record<DigitName, Posed>): Pt[] => h.at.map(([u, v]) => onDigit(ds[h.digit], u, v));
+/** A shape's points held on a digit, from where they are drawn at rest (the first pose), found when first asked for. */
+interface Held {
+  digit: DigitName;
+  readonly at: [number, number][];
+}
+function held(digit: DigitName, points: readonly Pt[]): Held {
+  let at: [number, number][] | undefined;
+  return {
+    digit,
+    get at() {
+      return (at ??= points.map((q) => holdOn(posesOf()[0]!.digits[digit], q)));
+    },
+  };
+}
+const ride = (h: Held, ds: Record<DigitName, Posed>): Pt[] => h.at.map(([u, v]) => onDigit(ds[h.digit], u, v));
 
 /** A point on a digit's side, its width found between its points: `side` 1 for its `a` side, -1 for its `b`, `inset` in from the edge. */
 function sideAt(d: Posed, u: number, side: 1 | -1, inset = 0): Pt {
@@ -1052,7 +1069,7 @@ const FREE_EDGE = held('thumb', [[662, 470], [674, 457], [700, 453], [726, 457],
  * The lines, each held on its digit: where, how wide at its fullest, how strong, and in what ink. One that runs along a
  * digit's `edge` keeps to that edge, a little in from it, however the digit's width changes through the turn.
  */
-const LINES: readonly { name: string; on: ReturnType<typeof held>; width: number; opacity: number; ink?: string; edge?: { side: 1 | -1; inset: number }; layer: 'back' | 'front' }[] = [
+const LINES: readonly { name: string; on: Held; width: number; opacity: number; ink?: string; edge?: { side: 1 | -1; inset: number }; layer: 'back' | 'front' }[] = [
   { name: 'nail-rim', on: held('thumb', [[662, 476], [658, 504], [668, 532], [700, 543], [732, 532], [742, 504], [738, 476]]), width: 1.2, opacity: 0.8, layer: 'front' },
   { name: 'cuticle', on: held('thumb', [[668, 552], [700, 560], [732, 552]]), width: 0.8, opacity: 0.5, layer: 'front' },
   // the two long, nearly level creases across the thumb's knuckle, where the reference draws them
@@ -1156,10 +1173,10 @@ function shapesIn(p: Pose): Record<string, Pt[]> {
 }
 
 /** Each shape's points in every pose, on the frame. */
-const KEYS: Record<string, Pt[][]> = (() => {
-  const all = POSES.map(shapesIn);
+function keysOf(): Record<string, Pt[][]> {
+  const all = posesOf().map(shapesIn);
   return Object.fromEntries(Object.keys(all[0]!).map((name) => [name, all.map((s) => s[name]!.map(at))]));
-})();
+}
 
 /**
  * Curves through the poses that pass through every one of them and never swing past it: for each point's each
@@ -1184,23 +1201,26 @@ const onCurve = (values: readonly number[], slope: readonly number[], t: number)
   const [u2, u3] = [u * u, u * u * u];
   return (2 * u3 - 3 * u2 + 1) * values[i]! + (u3 - 2 * u2 + u) * slope[i]! + (-2 * u3 + 3 * u2) * values[i + 1]! + (u3 - u2) * slope[i + 1]!;
 };
-const CURVES: Record<string, { xs: number[][]; ys: number[][]; sx: number[][]; sy: number[][] }> = Object.fromEntries(
-  Object.entries(KEYS).map(([name, poses]) => {
-    const xs = poses[0]!.map((_, k) => poses.map((pts) => pts[k]![0]));
-    const ys = poses[0]!.map((_, k) => poses.map((pts) => pts[k]![1]));
-    return [name, { xs, ys, sx: xs.map((v) => slopes(v)), sy: ys.map((v) => slopes(v)) }];
-  }),
-);
+type Curves = Record<string, { xs: number[][]; ys: number[][]; sx: number[][]; sy: number[][] }>;
+let curves: Curves | undefined;
+const curvesOf = (): Curves =>
+  (curves ??= Object.fromEntries(
+    Object.entries(keysOf()).map(([name, keys]) => {
+      const xs = keys[0]!.map((_, k) => keys.map((pts) => pts[k]![0]));
+      const ys = keys[0]!.map((_, k) => keys.map((pts) => pts[k]![1]));
+      return [name, { xs, ys, sx: xs.map((v) => slopes(v)), sy: ys.map((v) => slopes(v)) }];
+    }),
+  ));
 const CARD_SLOPES = [0, 1, 2, 3].map((c) => slopes(CARD_TRACK.map((q) => q[c]!), c === 1 ? 180 : 0));
 
 /** How far through the poses `ms` into a turn falls. */
-const poseAt = (ms: number): number => (Math.max(0, Math.min(HAND_STAMP_FLIP.ms, ms)) / HAND_STAMP_FLIP.ms) * (POSES.length - 1);
+const poseAt = (ms: number): number => (Math.max(0, Math.min(HAND_STAMP_FLIP.ms, ms)) / HAND_STAMP_FLIP.ms) * (ORDER.length - 1);
 
 /** Every shape's points at `ms` into a turn, on the frame. */
 function pointsAt(ms: number): Record<string, Pt[]> {
   const t = poseAt(ms);
   const pts: Record<string, Pt[]> = Object.fromEntries(
-    Object.entries(CURVES).map(([name, c]) => [name, c.xs.map((x, k) => [onCurve(x, c.sx[k]!, t), onCurve(c.ys[k]!, c.sy[k]!, t)] as Pt)]),
+    Object.entries(curvesOf()).map(([name, c]) => [name, c.xs.map((x, k) => [onCurve(x, c.sx[k]!, t), onCurve(c.ys[k]!, c.sy[k]!, t)] as Pt)]),
   );
   return pts;
 }
