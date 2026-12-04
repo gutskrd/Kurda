@@ -94,7 +94,7 @@ export function registerEmailAdminRoutes(
         const { messageId } = await provider.send({
           to,
           subject: 'Hevalo: test email',
-          text: `This is a test from the Hevalo admin panel.\n\n${working}${answers ? `\n${answers}` : ''}\n\n— Hevalo`,
+          text: `This is a test from the Hevalo admin panel.\n\n${working}${answers ? `\n${answers}` : ''}\n\nHevalo`,
           // drawn as every email is, so the test also shows how they look in this inbox
           html: renderEmailHtml({
             brand: 'hevalo',

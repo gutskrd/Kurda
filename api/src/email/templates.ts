@@ -196,10 +196,13 @@ function keepsItsLines(chunk: string): boolean {
   return chunk.includes('\n') && chunk.split('\n').every((line) => /^[^\s:{}][^:{}]{0,30}:\s*\{\w+\}$/.test(line));
 }
 
+/** A signature: one short line that names Hevalo and is not a sentence, such as "The Hevalo team". */
+const SIGNATURE = /^[^\n{}.!?:؟]{0,60}Hevalo[^\n{}.!?:؟]{0,60}$/;
+
 /**
  * Reads the design from the text: blank lines separate paragraphs, a lone `{code}` is the code, a lone `{link}` or
- * one ending a line after a colon is the button, the last line after a dash is the signature, and whatever follows
- * the button or code is the small print.
+ * one ending a line after a colon is the button, a last paragraph that is a signature goes in the footer, and
+ * whatever follows the button or code is the small print.
  */
 function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy, vars: Record<string, string>): EmailDesign {
   const rtl = localeDir(locale) === 'rtl';
@@ -208,7 +211,7 @@ function designOf(template: EmailTemplate, locale: EmailLocale, entry: EmailCopy
     .map((c) => c.trim())
     .filter((c) => c !== '');
   const last = chunks.at(-1);
-  const signoff = chunks.length > 1 && last !== undefined && /^—\s*/.test(last) ? interpolate(chunks.pop()!.replace(/^—\s*/, ''), vars, rtl) : undefined;
+  const signoff = chunks.length > 1 && last !== undefined && SIGNATURE.test(last) ? interpolate(chunks.pop()!, vars, rtl) : undefined;
 
   const label = entry.button ?? COPY.en.emails[template].button ?? interpolate(entry.subject, vars, rtl);
   const button = (): EmailBlock => ({ kind: 'button', label, href: vars.link ?? '{link}' });

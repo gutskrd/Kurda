@@ -79,7 +79,8 @@ describe('branded auth emails', () => {
     expect(r.text).toContain('Welcome to Hevalo!');
     expect(r.text).toContain('952530');
     expect(r.text).toContain('This code is valid for 15 minutes.');
-    expect(r.text).toContain('— The Hevalo team');
+    expect(r.text).toMatch(/\n\nThe Hevalo team$/);
+    expect(r.text).not.toContain('Thank you for choosing Hevalo.');
     expect(r.html).toContain('952530');
     expect(r.html).toContain('This code is valid for 15 minutes.');
     expect(r.html).not.toMatch(/\{[a-z]+\}/); // nothing left uninterpolated
@@ -91,7 +92,7 @@ describe('branded auth emails', () => {
     expect(r.text).toContain('Bi xêr hatî Hevalo!');
     expect(r.text).toContain('952530');
     expect(r.text).toContain('Ev kod ji bo 15 xulekan derbasdar e.');
-    expect(r.text).toContain('— Tîma Hevalo');
+    expect(r.text).toMatch(/\n\nTîma Hevalo$/);
     expect(r.html).toContain('Ev kod ji bo 15 xulekan derbasdar e.');
   });
 
@@ -234,10 +235,20 @@ describe('every email, designed', () => {
         // the link is the button and the line under it, or a link inside its sentence: compared without it
         const shown = unmarked(words(r.html)).replaceAll(VARS.link, '').replace(/\s+/g, ' ');
         for (const paragraph of unmarked(r.text).split(/\n{2,}/)) {
-          // the dash before the signature is the footer's rule
-          const said = paragraph.replace(VARS.link, '').replace(/^—\s*/, '').replace(/\s+/g, ' ').trim();
+          const said = paragraph.replace(VARS.link, '').replace(/\s+/g, ' ').trim();
           if (said) expect(shown, `${template} ${locale}: ${said.slice(0, 50)}`).toContain(said);
         }
+      }
+    }
+  });
+
+  it('signs every email with a name alone on the last line, drawn in the footer', () => {
+    for (const template of EMAIL_TEMPLATES) {
+      for (const locale of EMAIL_LOCALES) {
+        const r = renderEmail(template, locale, VARS);
+        const signature = r.text.split(/\n{2,}/).at(-1)!;
+        expect(signature, `${template} ${locale}`).toMatch(/^[^—–\-\n.!?:]*Hevalo[^\n.!?:]*$/);
+        expect(r.html, `${template} ${locale}`).toMatch(new RegExp(`class="ink2"[^>]*>${signature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>`));
       }
     }
   });
