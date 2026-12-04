@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useNavigation } from '@react-navigation/native';
+import type { DailyGoalStatus } from '@kurda/shared';
 import {
   RefreshControl,
   ScrollView,
@@ -36,6 +37,7 @@ import { EmptyState } from '../theme/EmptyState';
 import type { Streak } from '../streak/format';
 import { KeptStreakSheet, useKeptStreak } from '../streak/KeptStreak';
 import { ReminderNudge } from '../push/ReminderNudge';
+import { LearnRoad } from '../road/LearnRoad';
 import { nextStep, type NextStep } from './next';
 import { rememberCourseDialect } from './courseDialect';
 import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
@@ -45,18 +47,23 @@ import { pressedDim } from '../theme/motion';
  * Learn's lessons: the course as a lesson road, and nothing else. Above it stand the course's name and, under the bell,
  * a pill of two buttons for the letters and first words and for the dictionary. The road shows one course and one
  * section at a time and draws only the units near the screen; it scrolls to the current skill on first show, and its
- * review stop picks up a review left part-way. Learn's one-at-a-time moments (a kept streak, the reminder banner) show
- * here. Pull to refresh reloads the course and, via `onRefresh`, the bar.
+ * review stop picks up a review left part-way. The learner's own road heads it (`goal` is the bar's, `onGoalSaved` the
+ * road's sheet changing it). Learn's one-at-a-time moments (a kept streak, the reminder banner) show here. Pull to
+ * refresh reloads the course and, via `onRefresh`, the bar.
  */
 export function LessonsView({
   scrollRef,
   streak = null,
   onRefresh,
   toLesson = 0,
+  goal = null,
+  onGoalSaved,
 }: {
   scrollRef?: Ref<ScrollView>;
   streak?: Streak | null;
   onRefresh?: () => void;
+  goal?: DailyGoalStatus | null;
+  onGoalSaved?: (goal: DailyGoalStatus) => void;
   /** Counts asks to bring the lesson to do now back into view, wherever the page was scrolled. */
   toLesson?: number;
 }): React.JSX.Element {
@@ -324,6 +331,7 @@ export function LessonsView({
       >
         <View style={styles.header}>
           <ReminderNudge hold={kept.pending} />
+          <LearnRoad goal={goal} onSaved={(g) => onGoalSaved?.(g)} />
           <View style={[styles.top, { flexDirection: dir.row }]}>
             {courses?.length === 1 && entry ? (
               <Text style={[styles.courseTitle, dir.free, { color: colors.textPrimary }]} numberOfLines={1} accessibilityRole="header">

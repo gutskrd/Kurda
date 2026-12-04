@@ -14,7 +14,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import { inviteRoutePath, isWordSetId } from '@kurda/shared';
+import { inviteRoutePath, isWordSetId, offersJump } from '@kurda/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { layout } from './src/theme/tokens';
@@ -70,6 +70,9 @@ import { PracticeHubScreen } from './src/practice/PracticeHubScreen';
 import { JumpTestScreen } from './src/coursemap/JumpTestScreen';
 import { NextLessonScreen } from './src/learn/NextLessonScreen';
 import { takeFirstLesson } from './src/learn/firstLesson';
+import { heldRoadDraft } from './src/road/draft';
+import { RoadBuilder } from './src/road/RoadBuilder';
+import { RoadDraftApplier } from './src/road/RoadDraftApplier';
 import { ShopScreen } from './src/shop/ShopScreen';
 import { GameFeedbackHost } from './src/feedback/GameFeedbackHost';
 import { ReactionVoices } from './src/characters/ReactionCaption';
@@ -251,10 +254,15 @@ const backFrom = (navigation: { isFocused(): boolean; goBack(): void }) => (): v
 /**
  * Opens a link that arrived before sign-in (navigation/heldLink.ts) once the signed-in screens exist; an unplaceable
  * path is dropped, landing on Home as it would anyway. Without one, a new account opens its first lesson over Learn
- * (learn/firstLesson.ts), as on the website.
+ * (learn/firstLesson.ts), as on the website; one whose road says they already know some Kurdish lands on the road
+ * instead, where it offers the test to skip what they know.
  */
 function OpenHeldLink(): null {
   const linkTo = useLinkTo();
+  const { user } = useAuth();
+  const level = heldRoadDraft()?.level ?? user?.road?.level;
+  const knows = level !== undefined && offersJump(level);
+  const [skipsAhead] = useState(knows);
   useEffect(() => {
     const path = takeHeldLink();
     const firstLesson = takeFirstLesson();
@@ -262,12 +270,12 @@ function OpenHeldLink(): null {
       if (path) linkTo(legacyTabPath(path));
       else if (firstLesson) {
         linkTo('/learn?view=lessons');
-        linkTo('/app/learn/next');
+        if (!skipsAhead) linkTo('/app/learn/next');
       }
     } catch {
       // Not a screen this version of the app has.
     }
-  }, [linkTo]);
+  }, [linkTo, skipsAhead]);
   return null;
 }
 
@@ -477,6 +485,9 @@ function SignedInRoot() {
             onExit={backFrom(navigation)}
           />
         )}
+      </RootStack.Screen>
+      <RootStack.Screen name="RoadBuilder" options={{ presentation: 'fullScreenModal' }}>
+        {({ navigation }) => <RoadBuilder mode="account" onSealed={backFrom(navigation)} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="PracticeHub" options={card}>
         {({ navigation }) => <PracticeHubScreen onExit={backFrom(navigation)} />}
@@ -907,6 +918,8 @@ function SignedInRoot() {
 function Root() {
   const { status, user, ageStop, suspension, clearSuspension, baseUrl } = useAuth();
   const onboarding = useOnboarding();
+  // Someone who has just been through the intro builds their road next; anyone else starts at the sign-in choice.
+  const [freshStart, setFreshStart] = useState(false);
   const reduceMotion = useReducedMotion();
   const { colors } = useTheme();
 
@@ -950,22 +963,42 @@ function Root() {
     if (onboarding.needsOnboarding) {
       return (
         <Entrance>
-          <OnboardingScreen onComplete={onboarding.complete} initialStep={onboarding.reopenStep} />
+          <OnboardingScreen
+            onComplete={(done) => {
+              // Back into the intro from the builder and forward again returns to the builder; from the choice, to the choice.
+              setFreshStart((was) => (was || onboarding.reopenStep === null) && heldRoadDraft() === null);
+              onboarding.complete(done);
+            }}
+            initialStep={onboarding.reopenStep}
+          />
         </Entrance>
       );
     }
     return (
       <Entrance>
       <AuthStack.Navigator
-        initialRouteName={AUTH_INITIAL_ROUTE}
+        initialRouteName={freshStart ? 'Start' : AUTH_INITIAL_ROUTE}
         // Sign-in screens slide like the rest of the app, except under Reduce Motion.
         screenOptions={stackOptions(reduceMotion, colors.background)}
         // Each form once: "Create account" and "Sign in" go back to the other form rather than stacking it again.
         UNSTABLE_router={authRouter}
       >
-        {/* Welcome's back walks into the intro: choice → notifications → welcome → language. */}
+        {/* Back from the first screen walks into the intro: choice → notifications → welcome → language. */}
         <AuthStack.Screen name="Welcome">
-          {(props) => <WelcomeScreen {...props} onBack={() => onboarding.reopen('notifications')} />}
+          {(props) => (
+            <WelcomeScreen {...props} onBack={() => (props.navigation.canGoBack() ? props.navigation.goBack() : onboarding.reopen('notifications'))} />
+          )}
+        </AuthStack.Screen>
+        {/* Sealed, the road waits on the sign-in choice, which is then the first screen: a back there is not into the builder. */}
+        <AuthStack.Screen name="Start">
+          {({ navigation }) => (
+            <RoadBuilder
+              mode="draft"
+              onSealed={() => navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] })}
+              onExit={() => (navigation.canGoBack() ? navigation.goBack() : onboarding.reopen('notifications'))}
+              onHaveAccount={() => navigation.navigate('Login')}
+            />
+          )}
         </AuthStack.Screen>
         <AuthStack.Screen name="Login" component={LoginScreen} />
         <AuthStack.Screen name="Register" component={RegisterScreen} />
@@ -1008,6 +1041,8 @@ function Root() {
     <Entrance>
       <SignedInRoot />
       <OpenHeldLink />
+      {/* A road built before the account existed is sealed to it. */}
+      <RoadDraftApplier />
       {/* The one-time rating box (and rarely the store's prompt) after a finished game. */}
       <GameFeedbackHost />
       {/* Shown once: owned shop items have new art and can be returned. */}

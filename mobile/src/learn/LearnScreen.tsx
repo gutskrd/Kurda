@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { TabHeader } from '../navigation/TopBar';
 import { LEARN_VIEWS, type LearnView } from '../navigation/tabs';
+import type { DailyGoalStatus } from '@kurda/shared';
 import type { Streak } from '../streak/format';
 import { StoriesView } from '../stories/StoriesView';
 import { LessonsView } from './LessonsView';
@@ -15,6 +16,7 @@ import { GamesView } from './GamesView';
 import { useLearnView } from './useLearnView';
 import { LearnBar } from './LearnBar';
 import { onDailyClaimed } from '../rewards/daily';
+import { onRoadSealed } from '../road/sealMoment';
 
 /** The three groups, in the order the switch shows them: Lessons · Stories · Games. */
 export const VIEWS: readonly LearnView[] = LEARN_VIEWS;
@@ -70,8 +72,19 @@ export function LearnScreen({
   const [streak, setStreak] = useState<Streak | null>(null);
   const [barKey, setBarKey] = useState(0);
   const reloadBar = useCallback(() => setBarKey((k) => k + 1), []);
+  // The goal the bar reads, for the road's card; changed on the road's sheet, the bar reads it again.
+  const [goal, setGoal] = useState<DailyGoalStatus | null>(null);
+  const goalSaved = useCallback(
+    (next: DailyGoalStatus) => {
+      setGoal(next);
+      reloadBar();
+    },
+    [reloadBar],
+  );
   // Today's Zêr is claimed on Home; the purse here shows it when Learn is next in view.
   useEffect(() => onDailyClaimed(reloadBar), [reloadBar]);
+  // A road sealed as Learn opens (the one built before the account) sets the goal the bar may have just read.
+  useEffect(() => onRoadSealed((next) => (next ? goalSaved(next) : reloadBar())), [goalSaved, reloadBar]);
   // The daily view's "Go to Learn", pressed here: back to the lessons and to the lesson to do now (counted, so each press asks again).
   const [toLesson, setToLesson] = useState(0);
   const goLearn = useCallback(() => {
@@ -82,7 +95,7 @@ export function LearnScreen({
   return (
     <GradientBackground>
       {/* Today's status at the reading edge, where other tabs show their name: the tab bar's book already marks Learn. */}
-      <TabHeader lead={<LearnBar reloadKey={barKey} onStreak={setStreak} onLearn={goLearn} />} />
+      <TabHeader lead={<LearnBar reloadKey={barKey} onStreak={setStreak} onGoal={setGoal} onLearn={goLearn} />} />
       <View style={styles.head}>
         <Segmented options={VIEWS} value={view} onChange={setView} labelOf={(v) => t(VIEW_LABEL[v])} size="large" />
       </View>
@@ -97,7 +110,7 @@ export function LearnScreen({
           ) : page === 'stories' ? (
             <StoriesView scrollRef={storiesRef} inTab />
           ) : (
-            <LessonsView scrollRef={lessonsRef} streak={streak} onRefresh={reloadBar} toLesson={toLesson} />
+            <LessonsView scrollRef={lessonsRef} streak={streak} onRefresh={reloadBar} toLesson={toLesson} goal={goal} onGoalSaved={goalSaved} />
           )
         }
       />

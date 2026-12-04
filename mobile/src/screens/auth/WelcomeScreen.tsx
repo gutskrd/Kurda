@@ -15,6 +15,8 @@ import { AUTH_HEAD_ROWS, AuthScreenShell } from './AuthForm';
 import { GuestStartFlow } from './GuestStartFlow';
 import { AppleButton, GoogleButton, MethodButton, ProviderNote, useSocialSignIn } from './SocialSignIn';
 import { useI18n } from '../../i18n/I18nContext';
+import { RoadCard } from '../../road/RoadCard';
+import { useRoadDraft } from '../../road/useRoadDraft';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'> & {
   /** Reopens the intro slides, from the app root. */
@@ -25,7 +27,8 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'> & {
  * The sign-in choice: Apple, Google or email. The auth stack's first route, so Login and Register can always go back
  * here. Apple and Google return an identity token that POST /auth/oauth verifies; Apple's button shows only where
  * the OS supports it (iOS 13+), and Google's only in builds with its client ids (docs/auth/google-signin.md). Trying
- * as a guest opens GuestStartFlow in this screen's place.
+ * as a guest opens GuestStartFlow in this screen's place. A road built a moment ago (road/RoadBuilder) heads the choice,
+ * sealed and waiting for an account to keep it; pressing it goes back to change it.
  */
 export function WelcomeScreen({ navigation, onBack }: Props) {
   const { colors } = useTheme();
@@ -36,6 +39,7 @@ export function WelcomeScreen({ navigation, onBack }: Props) {
   const [conn, setConn] = useState<'checking' | 'ok' | 'fail'>('checking');
   // The guest introduction replaces the choice until it is left or the session starts.
   const [guestFlow, setGuestFlow] = useState(false);
+  const { draft } = useRoadDraft();
   // The options rise in one by one after the head (AUTH_HEAD_ROWS).
   const entering = useListEntrance(true);
   const row = (i: number) => entering(AUTH_HEAD_ROWS + i);
@@ -65,7 +69,20 @@ export function WelcomeScreen({ navigation, onBack }: Props) {
   if (guestFlow) return <GuestStartFlow onExit={() => setGuestFlow(false)} />;
 
   return (
-    <AuthScreenShell title={t('welcome.title')} subtitle={t('welcome.subtitle')} onBack={onBack} hero="hevalo" says={t('guide.welcome.says')}>
+    <AuthScreenShell
+      title={draft ? t('register.road.title') : t('welcome.title')}
+      subtitle={draft ? t('register.road.body') : t('welcome.subtitle')}
+      onBack={onBack}
+      hero="hevalo"
+      says={t('guide.welcome.says')}
+    >
+      {draft ? (
+        <Rise delay={row(0)}>
+          <View style={styles.road}>
+            <RoadCard road={{ name: draft.name, title: draft.title, for: draft.for }} goal={draft.goal} onEdit={() => navigation.navigate('Start')} testID="welcome-road" />
+          </View>
+        </Rise>
+      ) : null}
       <View style={styles.methods}>
         {appleAvailable ? (
           <Rise delay={row(0)}>
@@ -141,6 +158,7 @@ export function WelcomeScreen({ navigation, onBack }: Props) {
 
 const styles = StyleSheet.create({
   methods: { gap: spacing.md },
+  road: { marginBottom: spacing.lg },
   link: { marginTop: spacing.sm, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   // Centred on every line: the German label wraps at 320 points.
   linkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center' },

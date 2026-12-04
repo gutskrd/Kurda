@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
-import type { AccountHold, LessonLang, SupervisionState } from '@kurda/shared';
+import type { AccountHold, LessonLang, RoadView, SupervisionState } from '@kurda/shared';
 import type { ApiClient } from '../../api/client';
 import type { ApiError, ApiResult } from '../../api/types';
 
@@ -82,10 +82,14 @@ export const testAuth: {
     knownAdult?: boolean;
     /** Set for a test of what a Hevalo+ member sees. */
     premiumUntil?: string | null;
+    /** Set for a test of the learner's own road (road/); null before they built one. */
+    road?: RoadView | null;
   };
   baseUrl: string;
   /** Reading the account again after something changed; a test can ask whether it was. */
   refreshUser: () => Promise<void>;
+  /** The road the server sealed, kept on the session; a test can ask what was kept. */
+  keepRoad: (road: RoadView) => void;
   /** The child sign-ins and the way back to the parent, for a test of the family screens. */
   childSignIn?: (code: string) => Promise<{ message: string; code?: string } | null>;
   switchToChild?: (childId: string) => Promise<{ message: string; code?: string } | null>;
@@ -95,6 +99,9 @@ export const testAuth: {
   user: { id: 'me', username: 'rojda', email: 'r@example.com', displayName: null, profilePhotoUrl: null, emailVerified: true },
   baseUrl: 'http://api.test',
   refreshUser: vi.fn(async () => undefined),
+  keepRoad: vi.fn((road: RoadView) => {
+    testAuth.user = { ...testAuth.user, road };
+  }),
 };
 
 export function useAuth() {

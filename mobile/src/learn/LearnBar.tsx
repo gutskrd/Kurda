@@ -33,16 +33,18 @@ const RING = 24;
  * website, and the Zêr balance, each opening more (the daily view, the goal picker, the shop). The numbers are plain: nothing counts down or warns
  * of loss, and a zero streak shows a cold fire saying a lesson today starts one. Some readers are children.
  *
- * The streak it reads is passed on (`onStreak`) for Learn's own moments; a new `reloadKey` reloads all three
+ * The streak and goal it reads are passed on (`onStreak`, `onGoal`) for Learn's own moments; a new `reloadKey` reloads all three
  * (pull to refresh). `onLearn` brings the lesson to do now into view when the daily view's "Go to Learn" is pressed.
  */
 export function LearnBar({
   reloadKey = 0,
   onStreak,
+  onGoal,
   onLearn,
 }: {
   reloadKey?: number;
   onStreak?: (streak: Streak) => void;
+  onGoal?: (goal: DailyGoalStatus) => void;
   onLearn?: () => void;
 }): React.JSX.Element {
   const { client } = useAuth();
@@ -69,7 +71,10 @@ export function LearnBar({
         client.get<{ balances: { zer: number } }>('/me/wallet'),
       ]);
       if (!live()) return false;
-      if (g.ok) setGoal(g.data);
+      if (g.ok) {
+        setGoal(g.data);
+        onGoal?.(g.data);
+      }
       if (me.ok && me.data.user.streak) {
         setStreak(me.data.user.streak);
         onStreak?.(me.data.user.streak);
@@ -78,7 +83,7 @@ export function LearnBar({
       setSettled(true);
       return g.ok && me.ok && wallet.ok;
     },
-    [client, reloadKey, onStreak],
+    [client, reloadKey, onStreak, onGoal],
   );
   useTabFocusLoad(load);
 
@@ -86,7 +91,10 @@ export function LearnBar({
   const choosing = useIntents<'goal', GoalOption, DailyGoalStatus>(
     async (_key, next) => {
       const res = await client.put<DailyGoalStatus>('/me/daily-goal', { goal: next });
-      if (res.ok) setGoal(res.data);
+      if (res.ok) {
+        setGoal(res.data);
+        onGoal?.(res.data);
+      }
       return res;
     },
     { answered: (status) => status.goal },

@@ -87,6 +87,19 @@ describe('the Today card on Home', () => {
     expect(await screen.findByRole('heading', { name: 'Good afternoon' })).toBeTruthy();
   });
 
+  it('greets by the name on the learner’s road once there is one', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 18, 8, 30));
+    const before = testAuth.user;
+    testAuth.user = { ...before, road: { name: 'Rojîn', title: null, for: 'family', level: 'some', sealedAt: '2026-11-18T07:00:00Z' } };
+    try {
+      open();
+      expect(await screen.findByRole('heading', { name: 'Good morning, Rojîn' })).toBeTruthy();
+    } finally {
+      testAuth.user = before;
+    }
+  });
+
   it('lays the streak, the quests and the league out as three columns in reading order, each opening what its card did', async () => {
     open();
     const kani = await screen.findByRole('button', { name: 'Kanî League · #2. 20 / 150 XP' });

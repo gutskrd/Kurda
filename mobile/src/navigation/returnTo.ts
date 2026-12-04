@@ -41,7 +41,7 @@ export const ROOT_PLACES: ReadonlySet<keyof RootStackParamList> = new Set<keyof 
 ]);
 
 /** Before signing in every form is wanted once, so "Create account" and "Sign in" go back to each other. */
-export const AUTH_PLACES: ReadonlySet<keyof AuthStackParamList> = new Set<keyof AuthStackParamList>(['Welcome', 'Login', 'Register', 'ForgotPassword']);
+export const AUTH_PLACES: ReadonlySet<keyof AuthStackParamList> = new Set<keyof AuthStackParamList>(['Welcome', 'Start', 'Login', 'Register', 'ForgotPassword']);
 
 type Navigate = NavigationAction & { type: 'NAVIGATE'; payload: { name: string; pop?: boolean } };
 

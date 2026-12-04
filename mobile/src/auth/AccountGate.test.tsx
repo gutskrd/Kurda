@@ -73,8 +73,9 @@ describe('the account gate', () => {
     const onPassed = openDoor();
     expect(onPassed).not.toHaveBeenCalled();
     expect(screen.getByRole('heading', { name: 'Create an account to post' })).toBeTruthy();
-    expect(screen.getByText('Keep your progress on every device')).toBeTruthy();
-    expect(screen.getByText('Play and chat with friends')).toBeTruthy();
+    // As the website asks: one heading, one line, the two ways in; no list of what an account keeps.
+    expect(screen.getByText('A free account takes a minute, and everything you’ve learned so far comes with it.')).toBeTruthy();
+    expect(screen.queryByText('Keep your progress on every device')).toBeNull();
     expect(felt).toEqual(['select']);
     stop();
     restore();

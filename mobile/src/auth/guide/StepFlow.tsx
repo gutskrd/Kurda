@@ -54,6 +54,8 @@ export interface FlowStep {
   commit?: () => Promise<StepOutcome>;
   /** The button's word, where it is not Continue (Create account, Start learning). */
   action?: string;
+  /** False holds the button until the step is answered: a choice not yet made. */
+  ready?: boolean;
   /** Under the field: a Forgot link, the terms line. */
   footer?: ReactNode;
 }
@@ -121,7 +123,7 @@ export function StepFlow({
   };
 
   const submit = async (): Promise<void> => {
-    if (busy) return;
+    if (busy || step.ready === false) return;
     const why = step.check?.() ?? null;
     if (why) {
       refuse(why);
@@ -221,7 +223,15 @@ export function StepFlow({
           </ScrollView>
 
           <View style={[styles.foot, { paddingBottom: insets.bottom + spacing.md }]}>
-            <ClayButton label={step.action ?? t('common.continue')} tone="primary" size="large" busy={busy} onPress={() => void submit()} />
+            <ClayButton
+              label={step.action ?? t('common.continue')}
+              tone="primary"
+              size="large"
+              busy={busy}
+              disabled={step.ready === false}
+              onPress={() => void submit()}
+              testID="step-continue"
+            />
           </View>
         </View>
       </KeyboardAvoidingView>

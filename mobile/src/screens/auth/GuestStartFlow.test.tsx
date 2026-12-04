@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
@@ -10,12 +10,18 @@ const auth = vi.hoisted(() => ({ continueAsGuest: vi.fn(), client: { put: vi.fn(
 vi.mock('../../auth/AuthContext', () => ({ useAuth: () => auth }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { TRANSLATIONS } from '../../i18n/translations';
+import { memoryStore } from '../../keyboard/deviceStore';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
+import { keepRoadDraft, setDraftStore } from '../../road/draft';
 import { GuestStartFlow } from './GuestStartFlow';
 
 patchReactNativeWeb({ reduceMotion: true });
 const en = TRANSLATIONS.en;
+
+beforeEach(() => {
+  setDraftStore(memoryStore());
+});
 
 afterEach(() => {
   cleanup();
@@ -78,5 +84,17 @@ describe('starting as a guest', () => {
     renderWithProviders(<GuestStartFlow onExit={onExit} />);
     await press(en['common.back']);
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts learning from the first step when a road was built, leaving the goal to the road', async () => {
+    auth.continueAsGuest.mockResolvedValue(null);
+    await keepRoadDraft({ name: 'Rojîn', title: null, for: 'self', level: 'new', goal: 30 });
+    renderWithProviders(<GuestStartFlow onExit={() => undefined} />);
+    expect(screen.getByText(en['guide.guest.hello.question'])).toBeTruthy();
+    expect(screen.queryByTestId('step-progress')).toBeNull();
+    await press(en['guide.guest.start']);
+    await waitFor(() => expect(auth.continueAsGuest).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(en['guide.guest.goal.question'])).toBeNull();
+    expect(auth.client.put).not.toHaveBeenCalled();
   });
 });
