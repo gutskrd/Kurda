@@ -69,6 +69,6 @@ describe('the people you have blocked', () => {
   it('says since when in the app’s own language', async () => {
     testAuth.client = fakeClient({ 'GET /friends/blocks?limit=25&offset=0': ok({ blocked: [rojda], total: 1 }) });
     renderWithProviders(<BlockedUsersScreen onExit={() => undefined} />);
-    expect(await screen.findByText(/@rojda · .*Mar/)).toBeTruthy();
+    expect(await screen.findByText(/@rojda\u2069 · .*Mar/)).toBeTruthy();
   });
 });

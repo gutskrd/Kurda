@@ -63,6 +63,7 @@ import { heldDim } from '../theme/MotionParts';
 import type { Visibility } from '../social/format';
 import type { ProfileSections } from '../profile/sections';
 import { usePageWidth } from '../theme/pageWidth';
+import { atHandle } from '../profile/handle';
 
 /** A guest's avatar, the size of an account's. */
 const AVATAR = FACE;
@@ -309,7 +310,7 @@ function AccountProfile() {
   const joined = me?.createdAt ? new Date(me.createdAt) : null;
   const joinedYear = joined && !Number.isNaN(joined.getTime()) ? joined.getFullYear() : null;
   const username = me?.username ?? user?.username ?? '';
-  const handleLine = `@${username}`;
+  const handleLine = atHandle(username);
 
   const number = (n: number | null | undefined): string | null => (n == null ? null : formatNumber(n, locale));
   // The figures beside the face are shortened (5230 → 5.2K) so all three fit; a screen reader hears the whole number.

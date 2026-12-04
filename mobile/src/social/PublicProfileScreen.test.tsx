@@ -19,6 +19,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { PublicProfileScreen } from './PublicProfileScreen';
 import { watchNotices } from '../testing/notices';
+import { atHandle } from '../profile/handle';
 
 /*
  * Another learner's profile: their streak's fire as big as their streak, so a friend a year in shows the Newroz fire.
@@ -51,7 +52,7 @@ describe('the streak of another learner', () => {
     expect(screen.getByTestId('fire').dataset.stage).toBe('campfire');
     cleanup();
     visit(0);
-    expect(await screen.findByText('@baran')).toBeTruthy();
+    expect(await screen.findByText(atHandle('baran'))).toBeTruthy();
     expect(screen.getByTestId('fire').dataset.stage).toBe('cold');
   });
 });
@@ -92,7 +93,7 @@ describe('who somebody is', () => {
   it('leads with the name they chose, with the handle under it, their country and their own words', async () => {
     show({ bio: 'Ez ji çîrokan hez dikim.', country: 'NL' });
     const name = await screen.findByRole('heading', { name: 'Baran Şêx' });
-    const handle = screen.getByText('@baran');
+    const handle = screen.getByText(atHandle('baran'));
     // The chosen name first, the handle after it.
     expect(name.compareDocumentPosition(handle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Netherlands')).toBeTruthy();

@@ -48,6 +48,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { Icon } from '../theme/Icon';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
+import { atHandle } from '../profile/handle';
 
 interface Profile {
   userId: string;
@@ -321,7 +322,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       name={shownName}
                       level={profile.private ? null : level}
                       tag={profile.private ? null : profile.tag}
-                      handle={`@${profile.username}`}
+                      handle={atHandle(profile.username)}
                       handleAside={
                         profile.private ? null : (
                           <BadgePill

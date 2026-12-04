@@ -24,6 +24,7 @@ import { shownParentCode, typedParentCode } from './format';
 import { keepParentalOverview } from './overview';
 import { SuccessMoment } from './parts';
 import { useSupervision } from './supervision';
+import { atHandle } from '../profile/handle';
 
 /** What a parent will be able to do and see, and what never, as the confirming sheet lists it. */
 const PROMISES: ReadonlyArray<{ icon: IconName; key: TranslationKey }> = [
@@ -154,7 +155,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
               <Avatar name={nameOf(parent)} photoUrl={parent.avatarUrl} size={72} />
               <View style={styles.who}>
                 <Text style={[styles.name, styles.center, { color: colors.textPrimary }]}>{t('parental.confirm.title', { name: nameOf(parent) })}</Text>
-                <Text style={[styles.handle, styles.center, { color: colors.textSecondary }]}>@{parent.username}</Text>
+                <Text style={[styles.handle, styles.center, { color: colors.textSecondary }]}>{atHandle(parent.username)}</Text>
               </View>
               <View style={styles.promises}>
                 {PROMISES.map((p) => (

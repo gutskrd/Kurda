@@ -6,6 +6,7 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -67,10 +68,35 @@ describe('the side menu under a finger', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('closes from its own close button', () => {
+    const onClose = vi.fn();
+    renderWithProviders(<SideMenu open onClose={onClose} groups={groups} side="end" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('closes from a tap on the page beside it', () => {
     const onClose = vi.fn();
     renderWithProviders(<SideMenu open onClose={onClose} groups={groups} side="end" />);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the side menu’s contents', () => {
+  it('is headed by whose menu it is', () => {
+    renderWithProviders(<SideMenu open onClose={() => undefined} groups={groups} side="end" />);
+    expect(screen.getByText('rojda')).toBeTruthy();
+  });
+
+  it('closes and then opens the place a row names, with what waits there counted', () => {
+    const onClose = vi.fn();
+    const onPress = vi.fn();
+    const shop: MenuGroup[] = [{ titleKey: 'nav.menu.yours', links: [{ key: 'shop', labelKey: 'profile.shop', icon: 'cart', badge: 3, onPress }] }];
+    renderWithProviders(<SideMenu open onClose={onClose} groups={shop} side="end" />);
+    expect(screen.getByText('Yours')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Shop, 3' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

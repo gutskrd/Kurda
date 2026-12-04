@@ -21,6 +21,7 @@ import { navigation } from '../play/testing/navigation';
 import { UnreadProvider } from '../messages/unread';
 import { ProfileScreen } from './ProfileScreen';
 import { TODAY_PATH, todayView } from '../daily/testing/today';
+import { atHandle } from '../profile/handle';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => navigation.navigate.mockReset());
@@ -74,7 +75,7 @@ describe('your profile', () => {
     expect(await screen.findByText('23')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy();
     expect(screen.getByText('Rojda')).toBeTruthy();
-    expect(screen.getByText('@rojda')).toBeTruthy();
+    expect(screen.getByText(atHandle('rojda'))).toBeTruthy();
     expect(screen.getByText('Joined 2026')).toBeTruthy();
     expect(screen.getByText('Fêrî Kurmancî dibim.')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Level 5, 160 XP to level 6' })).toBeTruthy();

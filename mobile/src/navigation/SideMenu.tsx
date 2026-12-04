@@ -1,18 +1,21 @@
-import { createContext, useCallback, useContext } from 'react';
+import { createContext, useContext } from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { Icon, type IconName } from '../theme/Icon';
+import { useAuth } from '../auth/AuthContext';
+import { Avatar, ownAvatarUrl } from '../profile/Avatar';
+import { SettingsRow, SettingsSection } from '../settings/list';
+import type { IconName } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { sectionLabel } from '../theme/fonts';
-import { radii, spacing, typography } from '../theme/tokens';
+import { layout, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
+import { HeaderButton } from './HeaderButton';
 import { useEdgePanel } from './edgePanel';
 import { pageWidth } from '../theme/pageWidth';
+import { atHandle } from '../profile/handle';
 
 /**
  * How much of the screen the panel covers. The strip left over shows the app is still behind it, and a tap there closes
@@ -20,13 +23,16 @@ import { pageWidth } from '../theme/pageWidth';
  */
 const WIDTH_RATIO = 0.84;
 
+/** The picture heading the menu: a little larger than a row's, as a page's own subject is. */
+const AVATAR = 48;
+
 export interface MenuLink {
   key: string;
   labelKey: TranslationKey;
   icon: IconName;
   onPress: () => void;
-  /** A count at the end of the row, already capped by `unreadBadge` ("3", "9+"). */
-  badge?: string;
+  /** How many wait behind it (unopened gifts), counted at the end of the row. */
+  badge?: number;
 }
 
 export interface MenuGroup {
@@ -37,8 +43,9 @@ export interface MenuGroup {
 
 /**
  * The menu panel: the places with no tab of their own. It belongs to Profile and slides in over the app, on a scrim,
- * from the edge its button is on. It moves with `useEdgePanel` (React Native's `Animated` and `PanResponder`), shared
- * with the new-message panel, so one panel needs no extra native dependencies.
+ * from the edge its button is on. Whose menu it is heads it, beside a close button, and its places stand on cards
+ * laid out as Settings lays out its own, so the two read as one app. It moves with `useEdgePanel` (React Native's
+ * `Animated` and `PanResponder`), shared with the new-message panel, so one panel needs no extra native dependencies.
  */
 export function SideMenu({
   open,
@@ -63,30 +70,8 @@ export function SideMenu({
   // The motion every edge panel shares: the interface spring, a drag to close, and Android's back.
   const { away, panHandlers } = useEdgePanel({ open, onClose, width, sign });
 
-  const renderLink = useCallback(
-    (link: MenuLink) => (
-      <Pressable
-        key={link.key}
-        onPress={() => {
-          onClose();
-          link.onPress();
-        }}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.link, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
-      >
-        <Icon name={link.icon} size={20} color={colors.textSecondary} />
-        <Text style={[styles.linkText, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
-          {t(link.labelKey)}
-        </Text>
-        {link.badge ? (
-          <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.badgeText, { color: colors.textOnPrimary }]}>{link.badge}</Text>
-          </View>
-        ) : null}
-      </Pressable>
-    ),
-    [colors.controlTrack, colors.primary, colors.textOnPrimary, colors.textPrimary, colors.textSecondary, dir, onClose, t],
-  );
+  const { user } = useAuth();
+  const name = user?.displayName || user?.username || '';
 
   return (
     <View
@@ -119,7 +104,7 @@ export function SideMenu({
           {
             width,
             backgroundColor: colors.background,
-            paddingTop: insets.top + spacing.md,
+            paddingTop: insets.top + spacing.sm,
             paddingBottom: insets.bottom,
             transform: [{ translateX: away.interpolate({ inputRange: [0, 1], outputRange: [0, sign] }) }],
           },
@@ -128,14 +113,40 @@ export function SideMenu({
         {/* Past the screen's edge, so a panel pulled further open shows more panel rather than a gap. */}
         <View pointerEvents="none" style={[styles.skirt, fromRight ? styles.skirtRight : styles.skirtLeft, { width, backgroundColor: colors.background }]} />
 
+        <View style={[styles.head, { flexDirection: dir.row }]}>
+          {/* Whose menu it is: their picture and name, as their profile shows them. */}
+          <View style={[styles.who, { flexDirection: dir.row }]}>
+            {user ? <Avatar name={name} size={AVATAR} photoUrl={ownAvatarUrl(user)} /> : null}
+            <View style={styles.whoWords}>
+              <Text style={[styles.name, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+                {name}
+              </Text>
+              {user?.displayName ? (
+                <Text style={[styles.handle, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {atHandle(user.username)}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+          <HeaderButton icon="close" label={t('common.close')} onPress={onClose} testID="side-menu-close" />
+        </View>
+
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           {groups.map((group, i) => (
-            <View key={group.titleKey ?? 'group-' + i} style={styles.group}>
-              {group.titleKey ? (
-                <Text style={[styles.groupTitle, dir.text, { color: colors.textSecondary }]}>{t(group.titleKey)}</Text>
-              ) : null}
-              {group.links.map(renderLink)}
-            </View>
+            <SettingsSection key={group.titleKey ?? 'group-' + i} title={group.titleKey ? t(group.titleKey) : undefined} first={i === 0}>
+              {group.links.map((link) => (
+                <SettingsRow
+                  key={link.key}
+                  icon={link.icon}
+                  title={t(link.labelKey)}
+                  badge={link.badge ? { count: link.badge, label: String(link.badge) } : undefined}
+                  onPress={() => {
+                    onClose();
+                    link.onPress();
+                  }}
+                />
+              ))}
+            </SettingsSection>
           ))}
         </ScrollView>
       </Animated.View>
@@ -153,7 +164,6 @@ export function useOpenMenu(): () => void {
   return useContext(OpenMenu);
 }
 
-
 const styles = StyleSheet.create({
   panel: {
     position: 'absolute',
@@ -165,25 +175,11 @@ const styles = StyleSheet.create({
   skirt: { position: 'absolute', top: 0, bottom: 0 },
   skirtLeft: { right: '100%' },
   skirtRight: { left: '100%' },
-  body: { paddingBottom: spacing.lg },
-  group: { paddingVertical: spacing.xs },
-  groupTitle: { ...sectionLabel, paddingHorizontal: spacing.lg, marginTop: spacing.md, marginBottom: spacing.xs },
-  link: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.sm,
-  },
-  linkText: { fontSize: typography.sizes.text, flexShrink: 1, flex: 1 },
-  badge: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  badgeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  // The name keeps the gutter the cards' words keep; the close button sits in the same gutter at the far end.
+  head: { alignItems: 'center', gap: spacing.md, paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
+  who: { flex: 1, alignItems: 'center', gap: spacing.md },
+  whoWords: { flex: 1, gap: 2 },
+  name: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  handle: { fontSize: typography.sizes.text },
+  body: { paddingBottom: spacing.xl },
 });

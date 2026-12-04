@@ -44,6 +44,7 @@ import { bedtimeLabel, formatDate, lessonsLabel, limitLabel, minutesLabel, weekd
 import { forgetParentalOverview } from './overview';
 import { SWITCH_ICON } from './ParentalPage';
 import { loosens, useTeen } from './teen';
+import { atHandle } from '../profile/handle';
 
 /**
  * One teen, as a parent sees them: their week of learning, the two times (a daily limit and a bedtime, each chosen
@@ -106,7 +107,7 @@ export function TeenPage({ teenId }: { teenId: string }): React.JSX.Element {
         <Text style={[styles.name, styles.center, { color: colors.textPrimary }]} accessibilityRole="header">
           {name}
         </Text>
-        <Text style={[styles.handle, styles.center, { color: colors.textSecondary }]}>@{detail.teen.username}</Text>
+        <Text style={[styles.handle, styles.center, { color: colors.textSecondary }]}>{atHandle(detail.teen.username)}</Text>
       </View>
 
       <SettingsSection title={t('parental.week')} first>

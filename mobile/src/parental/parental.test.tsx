@@ -24,6 +24,7 @@ import { noteParentalRefusal } from './refusals';
 import { PauseHost } from './PauseScreen';
 import { SupervisionProvider, useParentalOff } from './supervision';
 import { forgetTeens, loosens } from './teen';
+import { atHandle } from '../profile/handle';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -138,7 +139,7 @@ describe('a teen with no parent yet', () => {
     });
     const sheet = await screen.findByTestId('parent-confirm');
     expect(within(sheet).getByText('Connect to Rojîn?')).toBeTruthy();
-    expect(within(sheet).getByText('@rojîn')).toBeTruthy();
+    expect(within(sheet).getByText(atHandle('rojîn'))).toBeTruthy();
     expect(within(sheet).getByText('They never see your messages, letters, posts or friends.')).toBeTruthy();
 
     await act(async () => {

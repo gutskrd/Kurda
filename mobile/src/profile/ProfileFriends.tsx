@@ -13,6 +13,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
+import { atHandle } from './handle';
 
 /** Enough to show who someone knows without turning a profile into a directory. */
 export const PROFILE_FRIENDS_SHOWN = 12;
@@ -103,7 +104,7 @@ export function ProfileFriends({
                   {nameOf(f)}
                 </Text>
                 <Text style={[styles.names, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {`@${f.username}`}
+                  {atHandle(f.username)}
                 </Text>
               </View>
             </Pressable>

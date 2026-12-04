@@ -12,6 +12,7 @@ import { DARK, LIGHT } from '../theme/palette';
 import { autoplayOn, loadAutoplayPref, resetAutoplayPref } from '../feedback/autoplayPref';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED, type CheckoutState } from '../checkout/checkout';
+import { atHandle } from '../profile/handle';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -124,7 +125,7 @@ describe('Settings', () => {
   it('shows each page’s values on its rows', async () => {
     testAuth.client = fakeClient({ 'GET /me': ME() });
     renderWithProviders(<SettingsPageScreen page="account" onExit={() => undefined} />);
-    expect(await screen.findByRole('button', { name: 'Username, @rojda' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: `Username, ${atHandle('rojda')}` })).toBeTruthy();
     cleanup();
     renderWithProviders(<SettingsPageScreen page="privacy" onExit={() => undefined} />);
     expect(await screen.findByRole('button', { name: 'Profile visibility, Hevalo members' })).toBeTruthy();
@@ -237,7 +238,7 @@ describe('Settings pages', () => {
   it('lists nothing bought for anyone without a checkout of their own', async () => {
     testAuth.client = fakeClient({ 'GET /me': ME() });
     renderWithProviders(<SettingsPageScreen page="account" onExit={() => undefined} />);
-    await screen.findByRole('button', { name: 'Username, @rojda' });
+    await screen.findByRole('button', { name: `Username, ${atHandle('rojda')}` });
     expect(screen.queryByTestId('settings-plus')).toBeNull();
     expect(screen.queryByTestId('settings-purchases')).toBeNull();
   });

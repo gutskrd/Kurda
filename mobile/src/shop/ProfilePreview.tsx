@@ -18,6 +18,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { atHandle } from '../profile/handle';
 
 /** What a preview lays over your profile; anything left out stays as you wear it now. */
 export interface PreviewLook {
@@ -98,7 +99,7 @@ export function ProfilePreview({ look }: { look: PreviewLook }): React.JSX.Eleme
         name={name}
         level={mine?.level ?? null}
         tag={look.tag ?? mine?.tag ?? null}
-        handle={`@${user?.username ?? ''}`}
+        handle={atHandle(user?.username ?? '')}
       />
       <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('shop.previewNote')}</Text>
     </View>

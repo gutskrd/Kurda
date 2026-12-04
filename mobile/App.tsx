@@ -29,6 +29,7 @@ import { cardOptions, stackOptions } from './src/navigation/stackOptions';
 import { TabBar } from './src/navigation/TabBar';
 import { prepareAudioSession } from './src/recording/useMicRecorder';
 import { MenuProvider, SideMenu, type MenuGroup } from './src/navigation/SideMenu';
+import { SafeAreaFloor } from './src/navigation/SafeAreaFloor';
 import { useCloseOnBlur } from './src/navigation/edgePanel';
 import { SlideProvider, SocialSlide } from './src/social/SocialSlide';
 import { Entrance, LaunchScreen } from './src/navigation/LaunchScreen';
@@ -94,7 +95,6 @@ import { WEB_PATH_LINKS } from './src/navigation/webPaths';
 import { LetterWidgetScreen } from './src/widget/LetterWidgetScreen';
 import { LetterWidgetSync } from './src/widget/LetterWidgetSync';
 import { UnreadProvider, useUnread } from './src/messages/unread';
-import { unreadBadge } from './src/notifications/inbox';
 import { PublicProfileScreen } from './src/social/PublicProfileScreen';
 import { ChatScreen } from './src/chat/ChatScreen';
 import { GroupThreadScreen } from './src/groups/GroupThreadScreen';
@@ -282,12 +282,11 @@ function OpenHeldLink(): null {
 /**
  * The profile menu: everywhere the five tabs have no room for, such as the shop, settings, saved items and the league,
  * one tap from the profile where people look for their own things. Writing and Pictures open Home on that half of the
- * wall. `giftBadge` counts unopened
- * gifts on the Shop row, as the dot on the Profile tab and the menu button does. Rows needing an account go through
+ * wall. The Shop row counts unopened gifts, as the dot on the Profile tab and the menu button marks them. Rows needing an account go through
  * the gate (auth/AccountGate), so a guest gets the offer to make one rather than a screen that cannot load.
  */
 function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof useAccountGate>['require']): MenuGroup[] {
-  const giftBadge = unreadBadge(useUnread().counts.gifts) ?? undefined;
+  const gifts = useUnread().counts.gifts;
   // The events page only while one runs; between events it could only say "check back soon".
   const { live: eventLive } = useEventTheme();
   return [
@@ -313,7 +312,7 @@ function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof us
         { key: 'badges', labelKey: 'badges.title', icon: 'medal', onPress: () => navigation.navigate('Badges') },
         // Its own glyph, since the star belongs to the events row.
         { key: 'tags', labelKey: 'tags.title', icon: 'tag', onPress: () => require('profile') && navigation.navigate('Tags') },
-        { key: 'shop', labelKey: 'profile.shop', icon: 'cart', badge: giftBadge, onPress: () => require('shop') && navigation.navigate('Shop') },
+        { key: 'shop', labelKey: 'profile.shop', icon: 'cart', badge: gifts || undefined, onPress: () => require('shop') && navigation.navigate('Shop') },
         { key: 'settings', labelKey: 'settings.title', icon: 'gear', onPress: () => navigation.navigate('Settings') },
       ],
     },
@@ -1139,6 +1138,8 @@ export default function App() {
   }, []);
   return (
     <SafeAreaProvider>
+      {/* Keeps every screen clear of the camera on a phone that reports no top inset. */}
+      <SafeAreaFloor>
       {/* The characters' eyes follow a finger anywhere in the app; it only listens, taking no touches. */}
       <GazeArea style={rootStyle}>
         <ThemeProvider>
@@ -1158,6 +1159,7 @@ export default function App() {
           </I18nProvider>
         </ThemeProvider>
       </GazeArea>
+      </SafeAreaFloor>
     </SafeAreaProvider>
   );
 }
