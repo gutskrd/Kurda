@@ -606,7 +606,7 @@ function CatalogueSkeleton(): React.JSX.Element {
         <View style={[styles.grid, { flexDirection: dir.row }]}>
           {Array.from({ length: cards }, (_, i) => (
             <View key={i} style={[styles.card, { backgroundColor: colors.glassFill }]}>
-              <Skeleton height={ART_HEIGHT} radius={4} />
+              <Skeleton height={ART_HEIGHT} radius={radii.md - spacing.sm} />
               <SkeletonText size={typography.sizes.text} width={i % 2 ? '54%' : '68%'} />
               <SkeletonText size={typography.sizes.text} width="80%" />
               <SkeletonText size={typography.sizes.text} width={48} />
@@ -862,7 +862,7 @@ const styles = StyleSheet.create({
   },
   stretch: { alignSelf: 'stretch' },
   // A background spans the card's top corners, so it takes their round less the card's padding.
-  cardWide: { alignSelf: 'stretch', borderRadius: 4 },
+  cardWide: { alignSelf: 'stretch', borderRadius: radii.md - spacing.sm },
   tagArt: { alignSelf: 'center' },
   // At the card's foot, so the prices of a row line up whatever their meanings' length.
   priceRow: { alignItems: 'center', gap: spacing.xs, marginTop: 'auto', paddingTop: spacing.xs },

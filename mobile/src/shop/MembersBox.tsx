@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   heading: { ...sectionLabel },
   row: { alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radii.md },
   // The row's corner less its padding, as the picture sits in that corner.
-  thumb: { width: 44, height: 44, borderRadius: 4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  thumb: { width: 44, height: 44, borderRadius: radii.md - spacing.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   main: { flex: 1, gap: 2 },
   line: { alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
   text: { fontSize: typography.sizes.text },
