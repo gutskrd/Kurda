@@ -37,6 +37,9 @@ export { USERNAME_CHANGE_COOLDOWN_DAYS };
 /** The time zone can change at most once a week, so a streak cannot be farmed by hopping zones. */
 export const TIMEZONE_CHANGE_COOLDOWN_DAYS = 7;
 
+/** A heartbeat rewrites last_seen_at only once it is this old, leaving room for a late beat inside the five-minute online window. */
+export const SEEN_REFRESH = '3 minutes';
+
 /** Bio stored as plain text: tags stripped, angle brackets and control characters removed, whitespace normalised; Kurdish diacritics untouched. */
 export function sanitizeBio(raw: string): string {
   return normalizeKurdish(
@@ -265,14 +268,21 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
 
   app.get('/me', { preHandler: requireAuth }, async (req) => ({ user: await me(req.user!.id) }));
 
-  /** Presence heartbeat, pinged while the app is open; "online" is derived from it at read time. One cheap row update, under the global rate limit. */
+  /** Presence heartbeat, pinged while the app is open; "online" is derived from it at read time. Under the global rate limit. */
   app.post('/me/heartbeat', { config: { skipValidation: true }, preHandler: requireAuth }, async (req) => {
-    // last_seen_at is overwritten in place and says only who is online now; the one row per user per day is what DAU, WAU
-    // and MAU count. One statement, since every open app sends this once a minute.
+    // last_seen_at is rewritten only once it is older than SEEN_REFRESH, which halves the users-row writes and still keeps
+    // someone beating every two minutes inside the online window (social/presence.ts). The day's row, which DAU, WAU and
+    // MAU count, is written by the day's first beat only. One statement, since every open app sends this every two minutes.
     await app.db.query(
-      `WITH seen AS (UPDATE users SET last_seen_at = now() WHERE id = $1)
-       INSERT INTO user_activity_days (day, user_id) VALUES (current_date, $1) ON CONFLICT DO NOTHING`,
-      [req.user!.id],
+      `WITH seen AS (
+         UPDATE users SET last_seen_at = now()
+          WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - $2::interval)
+       )
+       INSERT INTO user_activity_days (day, user_id)
+       SELECT current_date, $1::uuid
+        WHERE NOT EXISTS (SELECT 1 FROM user_activity_days WHERE day = current_date AND user_id = $1)
+       ON CONFLICT DO NOTHING`,
+      [req.user!.id, SEEN_REFRESH],
     );
     return { ok: true };
   });
