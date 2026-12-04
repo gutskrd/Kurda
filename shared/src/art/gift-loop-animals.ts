@@ -84,8 +84,8 @@ const kew = giftLoop(4400, {
 
 // ───────────────────────────────────────────────────────────────────── ask
 
-const DEER = characterArt('hevalo');
-const RIG = DEER.rig!;
+/** Hevalo's rig, from his drawing, which is only drawn once his round is first played. */
+const deerRig = (): NonNullable<ReturnType<typeof characterArt>['rig']> => characterArt('hevalo').rig!;
 /** A point of Hevalo's own drawing, on the frame. */
 const onDeer = ({ x, y }: { x: number; y: number }): Pt => [ASK_DEER_AT[0] + x * ASK_DEER_SCALE, ASK_DEER_AT[1] + y * ASK_DEER_SCALE];
 
@@ -141,7 +141,8 @@ function butterfly(t: number): Partial<GiftLoopPose> {
 /** Hevalo's eyes on the butterfly while it is about, as far as each can look, and home again once it has gone. */
 const watching = giftLoopTrack([[0, 0], [0.06, 0], [0.11, 1], [0.86, 1], [0.92, 0], [1, 0]]);
 function pupil(side: 'left' | 'right'): (t: number) => Partial<GiftLoopPose> {
-  const { rest, centre } = RIG.look[side];
+  const rig = deerRig();
+  const { rest, centre } = rig.look[side];
   const eye = onDeer(centre);
   return (t) => {
     const [bx, by] = butterflyAt(t);
@@ -150,8 +151,8 @@ function pupil(side: 'left' | 'right'): (t: number) => Partial<GiftLoopPose> {
     const reach = Math.min(1, far / 16);
     const w = watching(t);
     return {
-      x: w * ASK_DEER_SCALE * (centre.x - rest.x + RIG.look.reach.x * reach * (dx / far)),
-      y: w * ASK_DEER_SCALE * (centre.y - rest.y + RIG.look.reach.y * reach * (dy / far)),
+      x: w * ASK_DEER_SCALE * (centre.x - rest.x + rig.look.reach.x * reach * (dx / far)),
+      y: w * ASK_DEER_SCALE * (centre.y - rest.y + rig.look.reach.y * reach * (dy / far)),
     };
   };
 }
@@ -164,9 +165,9 @@ const lidsShut = giftLoopTrack([[0, 0], [0.904, 0], [0.913, 1], [0.94, 1], [0.94
  * Hevalo in his meadow: a butterfly flutters in past him and lights on a poppy, which dips under it; his eyes follow it,
  * an ear flicks as it passes and pricks as it lands, and he blinks once it has flown; the grass and the poppy sway.
  */
-const ask = giftLoop(6000, {
-  earLeft: { box: [42, 16, 12, 12], origin: onDeer(RIG.ears.left.pivot), samples: 200, motion: (t) => ({ rot: leftFlick(t) }) },
-  earRight: { box: [66, 16, 12, 12], origin: onDeer(RIG.ears.right.pivot), samples: 200, motion: (t) => ({ rot: rightPrick(t) }) },
+const ask = giftLoop(6000, () => ({
+  earLeft: { box: [42, 16, 12, 12], origin: onDeer(deerRig().ears.left.pivot), samples: 200, motion: (t) => ({ rot: leftFlick(t) }) },
+  earRight: { box: [66, 16, 12, 12], origin: onDeer(deerRig().ears.right.pivot), samples: 200, motion: (t) => ({ rot: rightPrick(t) }) },
   face: { box: [48, 18, 24, 25] },
   pupilLeft: { box: [53, 26, 6, 7], samples: 150, motion: pupil('left') },
   pupilRight: { box: [61, 26, 6, 7], samples: 150, motion: pupil('right') },
@@ -176,7 +177,7 @@ const ask = giftLoop(6000, {
   tuftRight: { box: [98, 79, 13, 19], origin: ASK_TUFTS[1], samples: 120, motion: (t) => ({ rot: 4 * giftLoopBreeze(t, 0.12) }) },
   poppy: { box: [88, 76, 13, 26], origin: ASK_POPPY_ROOT, samples: 200, motion: (t) => ({ rot: poppyJoints(t)[0]![1] }) },
   butterfly: { box: [89, 70, 13, 12], origin: ASK_BUTTERFLY, samples: 360, wrap: FLOWN, motion: butterfly },
-});
+}));
 
 // ───────────────────────────────────────────────────────────────── pezkovî
 
