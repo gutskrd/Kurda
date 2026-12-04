@@ -19,7 +19,8 @@ import { memoryStore } from '../keyboard/deviceStore';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { heldRoadDraft, keepRoadDraft, setDraftStore } from './draft';
-import { RoadBuilder, SEAL_MS, firstName } from './RoadBuilder';
+import { StepFlow } from '../auth/guide/StepFlow';
+import { RoadBuilder, SEAL_MS, firstName, useRoadSteps } from './RoadBuilder';
 import { takeRoadSealed } from './sealMoment';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -57,6 +58,12 @@ async function choose(testID: string): Promise<void> {
   fireEvent.click(await screen.findByTestId(testID));
 }
 
+/** The road's questions as the first-run flow asks them, before there is an account to keep the road on. */
+function Draft({ onSealed, onHaveAccount }: { onSealed: () => void; onHaveAccount?: () => void }) {
+  const { steps } = useRoadSteps({ mode: 'draft', onHaveAccount });
+  return <StepFlow steps={steps} onFinish={onSealed} />;
+}
+
 function held(): boolean {
   return screen.getByTestId('step-continue').getAttribute('aria-disabled') === 'true';
 }
@@ -64,7 +71,7 @@ function held(): boolean {
 describe('building your own road', () => {
   it('holds each step until it is answered, then keeps the sealed road on the phone and moves on after the seal', async () => {
     const onSealed = vi.fn();
-    renderWithProviders(<RoadBuilder mode="draft" onSealed={onSealed} />);
+    renderWithProviders(<Draft onSealed={onSealed} />);
     expect(screen.getByText(en['landing.who.title'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['road.build.hello']);
     expect(held()).toBe(true);
@@ -92,7 +99,7 @@ describe('building your own road', () => {
 
   it('turns back a name of nothing but spaces under the field', async () => {
     await keepRoadDraft({ name: 'Rojîn', title: null, for: 'self', level: 'new', goal: 10 });
-    renderWithProviders(<RoadBuilder mode="draft" onSealed={() => undefined} />);
+    renderWithProviders(<Draft onSealed={() => undefined} />);
     for (let i = 0; i < 3; i++) await press(en['common.continue']);
     await screen.findByText(en['start.name.title']);
     fireEvent.change(screen.getByTestId('road-name'), { target: { value: '   ' } });
@@ -104,7 +111,7 @@ describe('building your own road', () => {
 
   it('starts from a road kept earlier, so changing one thing never means choosing everything again', async () => {
     await keepRoadDraft({ name: 'Rojîn', title: 'Rêya Malê', for: 'partner', level: 'some', goal: 50 });
-    renderWithProviders(<RoadBuilder mode="draft" onSealed={() => undefined} />);
+    renderWithProviders(<Draft onSealed={() => undefined} />);
     await waitFor(() => expect(screen.getByTestId('road-for-partner').getAttribute('aria-checked')).toBe('true'));
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['landing.who.reply.partner']);
     for (let i = 0; i < 3; i++) await press(en['common.continue']);
@@ -115,7 +122,7 @@ describe('building your own road', () => {
 
   it('offers the way in for someone who already has an account', async () => {
     const onHaveAccount = vi.fn();
-    renderWithProviders(<RoadBuilder mode="draft" onSealed={() => undefined} onHaveAccount={onHaveAccount} />);
+    renderWithProviders(<Draft onSealed={() => undefined} onHaveAccount={onHaveAccount} />);
     fireEvent.click(screen.getByTestId('road-have-account'));
     expect(onHaveAccount).toHaveBeenCalledTimes(1);
   });
@@ -123,7 +130,7 @@ describe('building your own road', () => {
   it('saves to the account at once, keeps the road in the session and marks the seal for Learn', async () => {
     auth.user = { id: 'u1', displayName: 'Rojîn Ehmed', road: null };
     auth.client.put.mockResolvedValue({ ok: true, data: { road, goal: { goal: 30 } } });
-    renderWithProviders(<RoadBuilder mode="account" onSealed={() => undefined} onExit={() => undefined} />);
+    renderWithProviders(<RoadBuilder onSealed={() => undefined} onExit={() => undefined} />);
     expect(screen.getByRole('button', { name: en['common.close'] })).toBeTruthy();
     await choose('road-for-family');
     await press(en['common.continue']);
@@ -144,7 +151,7 @@ describe('building your own road', () => {
   it('says a refused road under the field and stays on the name', async () => {
     auth.user = { id: 'u1', displayName: null, road };
     auth.client.put.mockResolvedValue({ ok: false, error: { kind: 'client', status: 400, code: 'INVALID_ROAD', message: 'bad' } });
-    renderWithProviders(<RoadBuilder mode="account" onSealed={() => undefined} />);
+    renderWithProviders(<RoadBuilder onSealed={() => undefined} onExit={() => undefined} />);
     for (let i = 0; i < 3; i++) await press(en['common.continue']);
     await screen.findByText(en['start.name.title']);
     await press(en['start.seal']);

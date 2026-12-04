@@ -1,5 +1,10 @@
 import { Platform } from 'react-native';
-import type { PersistedOnboarding } from './flow';
+
+/** What is stored once the intro is behind the learner: the completed flag and the chosen language. Skipping still records both. */
+export interface PersistedOnboarding {
+  completed: boolean;
+  preferredLanguage: string | null;
+}
 
 const KEY = 'kurda_onboarding_v1';
 

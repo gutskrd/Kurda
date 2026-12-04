@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { ClayButton } from '../../theme/glass';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useAuth } from '../../auth/AuthContext';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail, validatePassword } from '../../auth/validators';
-import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import type { FlowStep } from '../../auth/guide/StepFlow';
 import { GuideField } from '../../auth/guide/GuideField';
 import { AgeRuler } from '../../auth/guide/AgeRuler';
 import { MonthChips } from '../../auth/guide/MonthChips';
@@ -16,25 +15,31 @@ import { AnswerSummary } from '../../auth/guide/AnswerSummary';
 import { birthYearFrom } from '../../auth/guide/age';
 import { checkUsername } from '../../username/validate';
 import { UsernameStepField } from '../../username/UsernameStepField';
-import type { AuthStackParamList } from '../../navigation/authStack';
 import { LinkText } from './AuthForm';
 import { useI18n } from '../../i18n/I18nContext';
 import { AgreeLine } from '../../legal/links';
 import { useDirection } from '../../reports/direction';
 
-type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
-
 /**
- * Signing up in six steps (auth/guide): name, age on the ruler, month, email, password with its strength, and a
- * final review with the terms and Create. Each step is checked as answered, and server refusals go back to the step
+ * Signing up in six steps of the first-run flow: name, age on the ruler, month, email, password with its strength, and
+ * a final review with the terms and Create. Each step is checked as answered, and server refusals go back to the step
  * they concern. Age and month start unset, so nothing is answered for the learner.
  *
  * The name is lowercased as typed, with Kurdish letter keys and invalid characters named under it
  * (username/UsernameStepField.tsx); it is sent normalised (shared/src/username.ts). The request also carries the
  * intro's language and the birth month and year (guide/age.ts). Under 13 no account is made and AgeStopScreen takes
- * over; an address that may have an account gets a neutral notice. On success the verify-email gate takes over.
+ * over; an address that may have an account gets a neutral notice (`notice`) with ways to sign in. On success the
+ * verify-email gate takes over; `creating` is told just before the account is asked for, and whether it was made.
  */
-export function RegisterScreen({ navigation }: Props) {
+export function useSignUpSteps({
+  onSignIn,
+  onForgotPassword,
+  creating,
+}: {
+  onSignIn: (email?: string) => void;
+  onForgotPassword: (email: string) => void;
+  creating?: (made: boolean | null) => void;
+}): { steps: FlowStep[]; notice: React.ReactNode } {
   const { register, stopForAge } = useAuth();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -52,7 +57,7 @@ export function RegisterScreen({ navigation }: Props) {
 
   const steps: FlowStep[] = [
     {
-      key: 'name',
+      key: 'username',
       question: t('guide.register.name.question'),
       says: t('guide.register.name.says'),
       check: () => {
@@ -69,7 +74,7 @@ export function RegisterScreen({ navigation }: Props) {
           testID="username"
         />
       ),
-      footer: <LinkText label={`${t('auth.register.haveAccount')} ${t('auth.register.signIn')}`} onPress={() => navigation.navigate('Login')} />,
+      footer: <LinkText label={`${t('auth.register.haveAccount')} ${t('auth.register.signIn')}`} onPress={() => onSignIn()} />,
     },
     {
       key: 'age',
@@ -158,6 +163,7 @@ export function RegisterScreen({ navigation }: Props) {
         if (age === null) return { ok: false, error: t('guide.register.age.required'), at: 'age' };
         if (month === null) return { ok: false, error: t('guide.register.month.required'), at: 'month' };
         setMayHaveAccount(false);
+        creating?.(null);
         const error = await register({
           email: cleanEmail(email),
           username: chosenName,
@@ -167,6 +173,7 @@ export function RegisterScreen({ navigation }: Props) {
           birthYear: birthYearFrom(age, month),
           birthMonth: month,
         });
+        creating?.(!error);
         if (!error) return { ok: true };
         // Under 13 no account was made; the app root shows the explanation for as long as the app is open.
         if (error.code === 'UNDER_MINIMUM_AGE') {
@@ -180,7 +187,7 @@ export function RegisterScreen({ navigation }: Props) {
         // A leaked password belongs on the password step.
         if (error.code === 'PASSWORD_BREACHED') return { ok: false, error: error.message, at: 'password' };
         if (error.code === 'USERNAME_TAKEN' || error.code === 'INVALID_USERNAME') {
-          return { ok: false, error: error.message, at: 'name', says: t('guide.register.name.taken') };
+          return { ok: false, error: error.message, at: 'username', says: t('guide.register.name.taken') };
         }
         return { ok: false, error: error.message };
       },
@@ -192,20 +199,19 @@ export function RegisterScreen({ navigation }: Props) {
       <Text style={[styles.noticeText, dir.text, { color: colors.textPrimary }]}>{t('error.code.registrationFailed')}</Text>
       {/* The two ways on, the first on the side the language starts from. */}
       <View style={[styles.noticeActions, { flexDirection: dir.row }]}>
-        <ClayButton label={t('auth.login.submit')} tone="primary" onPress={() => navigation.navigate('Login', { email: cleanEmail(email) })} style={styles.noticeAction} />
+        <ClayButton label={t('auth.login.submit')} tone="primary" onPress={() => onSignIn(cleanEmail(email))} style={styles.noticeAction} />
         <ClayButton
           label={t('auth.reset.title')}
           variant="outline"
           tone="primary"
-          onPress={() => navigation.navigate('ForgotPassword', { email: cleanEmail(email) })}
+          onPress={() => onForgotPassword(cleanEmail(email))}
           style={styles.noticeAction}
         />
       </View>
     </View>
   ) : null;
 
-  // On success the app root replaces the sign-in screens with the verify-email gate.
-  return <StepFlow steps={steps} onFinish={() => undefined} onExit={navigation.canGoBack() ? () => navigation.goBack() : undefined} notice={notice} testID="register-flow" />;
+  return { steps, notice };
 }
 
 const styles = StyleSheet.create({

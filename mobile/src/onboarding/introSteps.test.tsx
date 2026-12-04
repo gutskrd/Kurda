@@ -7,6 +7,7 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-navigation/native', () => import('../auth/guide/testing/navigation'));
+vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 /* Hold each slide's exit timing until the test releases it; otherwise every animation ends as it starts and an exit is never seen. */
 const held = vi.hoisted(() => ({ runs: [] as { to: number; finish: () => void }[] }));
 vi.mock('../theme/animate', async (original) => ({
@@ -30,13 +31,20 @@ import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { OnboardingScreen } from './OnboardingScreen';
+import { StepFlow } from '../auth/guide/StepFlow';
+import { useIntroSteps } from './introSteps';
 
 /*
- * The intro: the language choice ticks when it changes; slides turn in the reading direction (forward leaves to
- * the start side, back to the end side) with the dots' capsule sliding along; and the welcome slide shows Hevalo
- * over one line at a time, in the language just chosen.
+ * The intro as the first steps of the first-run flow: the language choice ticks when it changes; steps turn in the
+ * reading direction (forward leaves to the start side, back to the end side) with the dots' capsule sliding along;
+ * the welcome step shows Hevalo over one line at a time, in the language just chosen; and Skip goes on to the road.
  */
+
+/** The intro followed by a stand-in for the road it leads to. */
+function Intro({ initialStep }: { initialStep?: string }) {
+  const steps = useIntroSteps({ skipTo: 'road' });
+  return <StepFlow steps={[...steps, { key: 'road', question: 'The road', says: 'On to the road.', render: () => null }]} initialStep={initialStep} onFinish={() => undefined} />;
+}
 
 let felt: HapticEvent[] = [];
 let stop: () => void = () => undefined;
@@ -67,21 +75,21 @@ function finishAll(): void {
 /** A device that has said whether it wants motion, known from the intro's first frame. */
 async function device({ reduceMotion }: { reduceMotion: boolean }): Promise<void> {
   patchReactNativeWeb({ reduceMotion });
-  renderWithProviders(<OnboardingScreen onComplete={() => undefined} />).unmount();
+  renderWithProviders(<Intro />).unmount();
   await settle();
   felt = [];
   held.runs = [];
 }
 
 /** How far along the dots the capsule sits, in points. */
-const capsuleAt = (): number => Number(/translateX\((-?[\d.e-]+)px\)/.exec(screen.getByTestId('onboarding-dots-active').style.transform)?.[1] ?? 0);
+const capsuleAt = (): number => Number(/translateX\((-?[\d.e-]+)px\)/.exec(screen.getByTestId('page-dots-active').style.transform)?.[1] ?? 0);
 
 const en = TRANSLATIONS.en;
 const de = TRANSLATIONS.de;
 
-describe('OnboardingScreen', () => {
+describe('the intro steps', () => {
   it('offers the languages as a choice, ticks when it changes, and not when the chosen one is tapped again', async () => {
-    renderWithProviders(<OnboardingScreen onComplete={() => undefined} />);
+    renderWithProviders(<Intro />);
     await settle();
     expect(screen.getByText(en['onboarding.language.title'])).toBeTruthy();
     const german = screen.getByRole('radio', { name: 'Deutsch' });
@@ -97,7 +105,7 @@ describe('OnboardingScreen', () => {
 
   // The app is already speaking a language, and Continue keeps it: the list says which.
   it('shows the language the app is in as chosen before any is tapped', async () => {
-    renderWithProviders(<OnboardingScreen onComplete={() => undefined} />);
+    renderWithProviders(<Intro />);
     await settle();
     expect(screen.getByRole('radio', { name: 'English' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(1);
@@ -105,7 +113,7 @@ describe('OnboardingScreen', () => {
 
   it('lays the language rows, the dots and Skip, and the way on from the right in Soranî', async () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
-    renderWithProviders(<OnboardingScreen onComplete={() => undefined} />);
+    renderWithProviders(<Intro />);
     await settle();
     const sorani = screen.getByRole('radio', { name: 'کوردی (سۆرانی)' });
     expect(getComputedStyle(sorani).flexDirection).toBe('row-reverse');
@@ -117,7 +125,7 @@ describe('OnboardingScreen', () => {
 
   it('turns on to Hevalo over his first line in the language chosen, the language slide leaving to the start side, and back again to the end side', async () => {
     await device({ reduceMotion: true });
-    renderWithProviders(<OnboardingScreen onComplete={() => undefined} />);
+    renderWithProviders(<Intro />);
     await settle();
     expect(capsuleAt()).toBe(0);
     fireEvent.click(screen.getByRole('radio', { name: 'Deutsch' }));
@@ -154,7 +162,7 @@ describe('OnboardingScreen', () => {
   it('shows one line under his name at a time, the next after a few seconds, and gives a screen reader all of them at once', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      renderWithProviders(<OnboardingScreen onComplete={() => undefined} />);
+      renderWithProviders(<Intro />);
       await settle();
       fireEvent.click(screen.getByRole('button', { name: en['common.continue'] }));
       await settle();
@@ -171,17 +179,32 @@ describe('OnboardingScreen', () => {
   });
 
   it('greets a tap on Hevalo with a knock', async () => {
-    renderWithProviders(<OnboardingScreen onComplete={() => undefined} initialStep="welcome" />);
+    renderWithProviders(<Intro initialStep="welcome" />);
     await settle();
     fireEvent.click(screen.getByRole('img', { name: /Hevalo/ }));
     expect(felt).toEqual(['tap']);
   });
 
-  it('finishes with what was chosen', async () => {
-    const onComplete = vi.fn();
-    renderWithProviders(<OnboardingScreen onComplete={onComplete} initialStep="notifications" />);
+  it('skips from any of its steps straight on to the road', async () => {
+    for (const step of ['language', 'welcome', 'notifications']) {
+      renderWithProviders(<Intro initialStep={step} />);
+      await settle();
+      fireEvent.click(screen.getByTestId('step-skip'));
+      await settle();
+      finishAll();
+      expect(screen.getByText('The road')).toBeTruthy();
+      expect(screen.queryByTestId('step-skip')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('counts the road on the same dots, one past the reminders', async () => {
+    renderWithProviders(<Intro initialStep="notifications" />);
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: en['nav.register'] }));
-    expect(onComplete).toHaveBeenCalledWith({ completed: true, preferredLanguage: 'en' });
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('3');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('4');
+    fireEvent.click(screen.getByRole('button', { name: en['common.continue'] }));
+    await settle();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('4');
   });
 });

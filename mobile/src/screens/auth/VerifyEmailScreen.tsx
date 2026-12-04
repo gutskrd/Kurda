@@ -12,6 +12,7 @@ import { useConfirmDelete } from '../../auth/useConfirmDelete';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, cleanEmail, validateEmail } from '../../auth/validators';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
+import { heldJourney, releaseJourney } from '../../onboarding/journey';
 import { useDirection } from '../../reports/direction';
 import { Icon } from '../../theme/Icon';
 import { PressableScale, heldDim } from '../../theme/MotionParts';
@@ -38,6 +39,9 @@ export function VerifyEmailScreen(): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  // Straight after signing up, the code is the last dot of the same journey rather than a screen of its own.
+  const [journey] = useState(() => heldJourney('code'));
+  useEffect(releaseJourney, []);
   const [code, setCode] = useState('');
   // The code as it stands right now: the last digit sends it before state has re-rendered.
   const typed = useRef('');
@@ -203,7 +207,8 @@ export function VerifyEmailScreen(): React.JSX.Element {
   return (
     <StepFlow
       steps={[changing ? addressStep : codeStep]}
-      progress={false}
+      journey={journey}
+      progress={journey !== undefined && !changing}
       // The address is fixed: back to the code, now on its way there.
       onFinish={() => {
         if (!changing) return;

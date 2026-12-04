@@ -24,7 +24,7 @@ import { AccountGateProvider, GuestWall, useAccountGate } from './src/auth/Accou
 import { AUTH_INITIAL_ROUTE, type AuthStackParamList } from './src/navigation/authStack';
 import { TABS, legacyTabPath, linkingScreens } from './src/navigation/tabs';
 import { holdLink, launchLinkKeeper, linkHolding, takeHeldLink } from './src/navigation/heldLink';
-import { authRouter, rootRouter } from './src/navigation/returnTo';
+import { firstRunRouter, rootRouter } from './src/navigation/returnTo';
 import { cardOptions, stackOptions } from './src/navigation/stackOptions';
 import { TabBar } from './src/navigation/TabBar';
 import { prepareAudioSession } from './src/recording/useMicRecorder';
@@ -43,7 +43,7 @@ import {
   type TabParamList,
 } from './src/navigation/rootStack';
 import { ForgotPasswordForm, ForgotPasswordScreen } from './src/screens/auth/ForgotPasswordScreen';
-import { WelcomeScreen } from './src/screens/auth/WelcomeScreen';
+import { FirstRunFlow } from './src/screens/auth/FirstRunFlow';
 import { PlusScreen } from './src/plus/PlusScreen';
 import { CheckoutProvider } from './src/checkout/CheckoutProvider';
 import { CheckoutWake } from './src/checkout/CheckoutWake';
@@ -55,7 +55,6 @@ import { CivakScreen } from './src/feed/CivakScreen';
 import { SavedScreen } from './src/feed/SavedScreen';
 import { EditProfileScreen } from './src/profile/EditProfileScreen';
 import { LoginScreen } from './src/screens/auth/LoginScreen';
-import { RegisterScreen } from './src/screens/auth/RegisterScreen';
 import { ClaimAccountScreen } from './src/screens/auth/ClaimAccountScreen';
 import { SignInModal } from './src/screens/auth/SignInModal';
 import { LearnScreen } from './src/learn/LearnScreen';
@@ -107,7 +106,7 @@ import { PushHost } from './src/push/PushHost';
 import { EventQuestsScreen } from './src/events/EventQuestsScreen';
 import { EventThemeProvider, useEventTheme } from './src/theme/EventThemeContext';
 import { I18nProvider, useI18n } from './src/i18n/I18nContext';
-import { OnboardingScreen, useOnboarding } from './src/onboarding/OnboardingScreen';
+import { useOnboarding } from './src/onboarding/introSteps';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { Arrive, originOf } from './src/theme/origin';
 import { useReducedMotion } from './src/a11y/useReducedMotion';
@@ -486,7 +485,7 @@ function SignedInRoot() {
         )}
       </RootStack.Screen>
       <RootStack.Screen name="RoadBuilder" options={{ presentation: 'fullScreenModal' }}>
-        {({ navigation }) => <RoadBuilder mode="account" onSealed={backFrom(navigation)} onExit={backFrom(navigation)} />}
+        {({ navigation }) => <RoadBuilder onSealed={backFrom(navigation)} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="PracticeHub" options={card}>
         {({ navigation }) => <PracticeHubScreen onExit={backFrom(navigation)} />}
@@ -917,8 +916,9 @@ function SignedInRoot() {
 function Root() {
   const { status, user, ageStop, suspension, clearSuspension, baseUrl } = useAuth();
   const onboarding = useOnboarding();
-  // Someone who has just been through the intro builds their road next; anyone else starts at the sign-in choice.
-  const [freshStart, setFreshStart] = useState(false);
+  const { locale } = useI18n();
+  // Past the intro, a later launch opens on the sign-in choice; the language is kept with it.
+  const introSeen = (): void => onboarding.complete({ completed: true, preferredLanguage: locale });
   const reduceMotion = useReducedMotion();
   const { colors } = useTheme();
 
@@ -958,49 +958,20 @@ function Root() {
   }
 
   if (status === 'signedOut') {
-    // First launch shows the intro before the auth screens.
-    if (onboarding.needsOnboarding) {
-      return (
-        <Entrance>
-          <OnboardingScreen
-            onComplete={(done) => {
-              // Back into the intro from the builder and forward again returns to the builder; from the choice, to the choice.
-              setFreshStart((was) => (was || onboarding.reopenStep === null) && heldRoadDraft() === null);
-              onboarding.complete(done);
-            }}
-            initialStep={onboarding.reopenStep}
-          />
-        </Entrance>
-      );
-    }
     return (
       <Entrance>
       <AuthStack.Navigator
-        initialRouteName={freshStart ? 'Start' : AUTH_INITIAL_ROUTE}
+        initialRouteName={AUTH_INITIAL_ROUTE}
         // Sign-in screens slide like the rest of the app, except under Reduce Motion.
         screenOptions={stackOptions(reduceMotion, colors.background)}
-        // Each form once: "Create account" and "Sign in" go back to the other form rather than stacking it again.
-        UNSTABLE_router={authRouter}
+        // Each form once, and a way to sign-up goes back to its step of the first-run flow.
+        UNSTABLE_router={firstRunRouter}
       >
-        {/* Back from the first screen walks into the intro: choice → notifications → welcome → language. */}
+        {/* The first launch opens on the language; after the intro, on the sign-in choice, with Back into the rest. */}
         <AuthStack.Screen name="Welcome">
-          {(props) => (
-            <WelcomeScreen {...props} onBack={() => (props.navigation.canGoBack() ? props.navigation.goBack() : onboarding.reopen('notifications'))} />
-          )}
-        </AuthStack.Screen>
-        {/* Sealed, the road waits on the sign-in choice, which is then the first screen: a back there is not into the builder. */}
-        <AuthStack.Screen name="Start">
-          {({ navigation }) => (
-            <RoadBuilder
-              mode="draft"
-              onSealed={() => navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] })}
-              onExit={() => (navigation.canGoBack() ? navigation.goBack() : onboarding.reopen('notifications'))}
-              onHaveAccount={() => navigation.navigate('Login')}
-            />
-          )}
+          {(props) => <FirstRunFlow {...props} opensOn={onboarding.needsOnboarding ? 'language' : 'choice'} onIntroSeen={introSeen} />}
         </AuthStack.Screen>
         <AuthStack.Screen name="Login" component={LoginScreen} />
-        <AuthStack.Screen name="Register" component={RegisterScreen} />
         <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <AuthStack.Screen name="ChildCode">{({ navigation }) => <ChildCodeScreen onBack={() => navigation.goBack()} />}</AuthStack.Screen>
       </AuthStack.Navigator>

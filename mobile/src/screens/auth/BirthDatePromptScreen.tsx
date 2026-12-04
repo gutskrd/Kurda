@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { describeError } from '../../api/errors';
@@ -12,6 +12,7 @@ import { WaysOut } from '../../auth/guide/WaysOut';
 import { birthYearFrom } from '../../auth/guide/age';
 import { useConfirmDelete } from '../../auth/useConfirmDelete';
 import { useI18n } from '../../i18n/I18nContext';
+import { heldJourney, releaseJourney } from '../../onboarding/journey';
 import { useDirection } from '../../reports/direction';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
@@ -31,6 +32,9 @@ export function BirthDatePromptScreen() {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  // Straight after Apple or Google made the account, these are the last dots of the same journey.
+  const [journey] = useState(() => heldJourney('birth'));
+  useEffect(releaseJourney, []);
   // Unset until the ruler moves, so an age is never chosen for someone who only taps on.
   const [age, setAge] = useState<number | null>(null);
   const [month, setMonth] = useState<number | null>(null);
@@ -112,7 +116,7 @@ export function BirthDatePromptScreen() {
   ];
 
   // Once answered, the app root shows the signed-in screens.
-  return <StepFlow steps={steps} onFinish={() => undefined} testID="birth-flow" />;
+  return <StepFlow steps={steps} journey={journey} onFinish={() => undefined} testID="birth-flow" />;
 }
 
 const styles = StyleSheet.create({

@@ -96,7 +96,7 @@ export function LoginScreen({ navigation, route, presented = false }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // The sign-up notice's calm panel (RegisterScreen.tsx).
+  // The sign-up notice's calm panel (signUpSteps.tsx).
   notice: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.md, marginBottom: spacing.md },
   noticeText: { fontSize: typography.sizes.text, lineHeight: 22 },
 });

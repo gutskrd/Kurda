@@ -16,7 +16,13 @@ import { TRANSLATIONS } from '../../i18n/translations';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { ageRange, birthYearFrom, offsetForAge } from '../../auth/guide/age';
-import { RegisterScreen } from './RegisterScreen';
+import { StepFlow } from '../../auth/guide/StepFlow';
+import { useSignUpSteps } from './signUpSteps';
+
+/*
+ * Signing up, one question at a time: what is sent, what each refusal says and which question it goes back to, and
+ * the notice that leads to signing in or a reset when the address may already have an account.
+ */
 
 patchReactNativeWeb({ reduceMotion: true });
 const en = TRANSLATIONS.en;
@@ -27,10 +33,18 @@ afterEach(() => {
   auth.stopForAge.mockReset();
 });
 
+/** The sign-up steps as the first-run flow shows them, its links to signing in and a reset going to `navigation`. */
+function SignUp({ navigation }: { navigation: { navigate: (...args: unknown[]) => void } }) {
+  const { steps, notice } = useSignUpSteps({
+    onSignIn: (email) => navigation.navigate('Login', email ? { email } : undefined),
+    onForgotPassword: (email) => navigation.navigate('ForgotPassword', { email }),
+  });
+  return <StepFlow steps={steps} notice={notice} onFinish={() => undefined} />;
+}
+
 function renderRegister() {
-  const navigation = { navigate: vi.fn(), goBack: vi.fn(), canGoBack: () => false };
-  const props = { navigation, route: { key: 'r', name: 'Register' } } as unknown as Parameters<typeof RegisterScreen>[0];
-  renderWithProviders(<RegisterScreen {...props} />);
+  const navigation = { navigate: vi.fn() };
+  renderWithProviders(<SignUp navigation={navigation} />);
   return navigation;
 }
 

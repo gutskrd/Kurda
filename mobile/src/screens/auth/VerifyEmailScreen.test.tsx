@@ -15,6 +15,7 @@ import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { fakeClient, testAuth } from '../../reports/testing/auth';
 import { forgetReach, reachOf } from '../../testing/reach';
+import { heldJourney, holdJourney } from '../../onboarding/journey';
 import { VerifyEmailScreen } from './VerifyEmailScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -65,6 +66,16 @@ describe('confirming an address', () => {
     expect(screen.getByText(/The code expires 15 minutes after it was sent\. A sign-up that isn’t confirmed within 7 days is removed\./)).toBeTruthy();
     // One question, so no step count.
     expect(screen.queryByTestId('step-progress')).toBeNull();
+  });
+
+  it('carries the sign-up’s dots on as their last one straight after signing up, and only that once', () => {
+    unconfirmed();
+    holdJourney({ before: 14, count: 15 }, 'code');
+    renderWithProviders(<VerifyEmailScreen />);
+    const dots = screen.getByTestId('step-progress');
+    expect(dots.getAttribute('aria-valuenow')).toBe('15');
+    expect(dots.getAttribute('aria-valuemax')).toBe('15');
+    expect(heldJourney('code')).toBeUndefined();
   });
 
   it('sends the code as its last digit lands, without the button', async () => {

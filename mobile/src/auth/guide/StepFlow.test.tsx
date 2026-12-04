@@ -226,4 +226,69 @@ describe('StepFlow', () => {
     await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
     expect(felt).toEqual(['select', 'select']);
   });
+
+  it('stays a moment on a step that asks to, with nothing to press and nothing spinning, then goes on', async () => {
+    const onFinish = vi.fn();
+    renderWithProviders(<Flow onFinish={onFinish} commit={async () => ({ ok: true, hold: 120 })} />);
+    fireEvent.change(screen.getByTestId('name'), { target: { value: 'Rojda' } });
+    await press(en['common.continue']);
+    await screen.findByText('A word?');
+    await press('Send');
+    const send = screen.getByRole('button', { name: 'Send' });
+    expect(send.getAttribute('aria-disabled')).toBe('true');
+    expect(send.getAttribute('aria-busy')).not.toBe('true');
+    expect(onFinish).not.toHaveBeenCalled();
+    await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
+  });
+});
+
+/** Three steps where the first two can be skipped to the third, and the second is a choice with its own buttons. */
+function Skippable({ journey, onStep }: { journey?: { before: number; count: number; carriedOn?: boolean }; onStep?: (key: string) => void }) {
+  const steps: FlowStep[] = [
+    { key: 'one', question: 'One', says: 'First.', skipTo: 'three', render: () => null },
+    {
+      key: 'two',
+      question: 'Two',
+      says: 'Second.',
+      skipTo: 'three',
+      choices: true,
+      render: (tools) => (
+        <button type="button" onClick={() => tools.goTo('three')}>
+          Pick
+        </button>
+      ),
+    },
+    { key: 'three', question: 'Three', says: 'Third.', render: () => null },
+  ];
+  return <StepFlow steps={steps} onFinish={() => undefined} journey={journey} onStep={onStep} />;
+}
+
+describe('StepFlow’s ways on', () => {
+  it('skips to the step named, and says each step it reaches', async () => {
+    const onStep = vi.fn();
+    renderWithProviders(<Skippable onStep={onStep} />);
+    expect(onStep).toHaveBeenLastCalledWith('one');
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('step-skip'));
+    });
+    expect(await screen.findByText('Three')).toBeTruthy();
+    expect(onStep).toHaveBeenLastCalledWith('three');
+    expect(bar().getAttribute('aria-valuenow')).toBe('3');
+    expect(screen.queryByTestId('step-skip')).toBeNull();
+  });
+
+  it('leaves the main button out of a choice, whose own buttons go on', async () => {
+    renderWithProviders(<Skippable />);
+    await press(en['common.continue']);
+    expect(await screen.findByText('Two')).toBeTruthy();
+    expect(screen.queryByTestId('step-continue')).toBeNull();
+    await press('Pick');
+    expect(await screen.findByText('Three')).toBeTruthy();
+  });
+
+  it('counts its steps as part of a longer journey', () => {
+    renderWithProviders(<Skippable journey={{ before: 8, count: 12 }} />);
+    expect(bar().getAttribute('aria-valuenow')).toBe('9');
+    expect(bar().getAttribute('aria-valuemax')).toBe('12');
+  });
 });

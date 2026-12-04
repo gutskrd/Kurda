@@ -41,7 +41,12 @@ export const ROOT_PLACES: ReadonlySet<keyof RootStackParamList> = new Set<keyof 
 ]);
 
 /** Before signing in every form is wanted once, so "Create account" and "Sign in" go back to each other. */
-export const AUTH_PLACES: ReadonlySet<keyof AuthStackParamList> = new Set<keyof AuthStackParamList>(['Welcome', 'Start', 'Login', 'Register', 'ForgotPassword']);
+export const AUTH_PLACES: ReadonlySet<keyof AuthStackParamList> = new Set<keyof AuthStackParamList>(['Welcome', 'Login', 'Register', 'ForgotPassword']);
+
+/** Before signing in, signing up is a step of the first-run flow, so a way to it goes back there. */
+export const FIRST_RUN_STEPS: Readonly<Record<string, { name: keyof AuthStackParamList; params?: object }>> = {
+  Register: { name: 'Welcome', params: { at: 'username' } },
+};
 
 type Navigate = NavigationAction & { type: 'NAVIGATE'; payload: { name: string; pop?: boolean } };
 
@@ -83,5 +88,8 @@ function placesRouter<ParamList extends ParamListBase>(places: ReadonlySet<strin
 /** For the signed-in root stack. */
 export const rootRouter = placesRouter<RootStackParamList>(ROOT_PLACES, RENAMED);
 
-/** For the screens before signing in, and the sign-in form a guest opens over the app. */
+/** For the screens before signing in. */
+export const firstRunRouter = placesRouter<AuthStackParamList>(AUTH_PLACES, FIRST_RUN_STEPS);
+
+/** For the sign-in form a guest opens over the app, where signing up is claiming the guest's account. */
 export const authRouter = placesRouter<AuthStackParamList>(AUTH_PLACES);
