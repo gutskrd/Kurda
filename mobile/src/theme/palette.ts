@@ -307,7 +307,8 @@ export const DARK: Palette = {
   glassRim: 'rgba(255,255,255,0.14)',
   glassRimFar: 'rgba(255,255,255,0.1)',
   glassTint: 'rgba(42,45,49,0.62)',
-  panel: '#23272B',
+  // A shade lighter than anything in a card, since what floats highest catches the most light.
+  panel: '#282C30',
   tabChosen: NIGHT.text,
   tabCapsule: '#000000',
   lensRim: 'rgba(255,255,255,0.24)',
