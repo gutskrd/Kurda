@@ -201,16 +201,25 @@
     box-shadow var(--dur-slow) var(--ease-out),
     translate var(--dur-fast) var(--ease-out);
 }
-/* Held under the bar, the strip between them and the cut-outs of its top corners keep the page's own colour, so nothing scrolling under shows there. */
+/*
+ * Held under the bar, everything above it up to the top of the window, its top corners' cut-outs included, keeps the
+ * page's own colour, so nothing scrolling under shows through the bar's fading foot or the strip between them.
+ */
 .lp-pin[data-stuck]::before {
   content: '';
   position: absolute;
   z-index: -2;
   inset-inline: 0;
   bottom: calc(100% - var(--r-lg));
-  height: calc(var(--space-2) + var(--r-lg) + 4px);
+  height: calc(var(--nav-bottom) + var(--space-2) + var(--r-lg));
   background: var(--app-bg);
   pointer-events: none;
+}
+/* On a phone it reaches the screen's edges, over the page's side margins (base.css `.container`). */
+@media (max-width: 640px) {
+  .lp-pin[data-stuck]::before {
+    inset-inline: -16px;
+  }
 }
 /* Its name is a button to the lesson to do now: pressed, the banner sinks onto its lip as a key does. */
 .lp-pin:has(> .lp-pin-body:active) {
