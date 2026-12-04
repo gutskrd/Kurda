@@ -13,7 +13,7 @@ import { jsonResponse, renderApp } from '../test/utils';
 import { GiftPicker } from './GiftPicker';
 import { GiftMoment, type GiftActions } from './GiftMoment';
 import { GiftBubble } from './GiftBubble';
-import { NotePicture } from '../notifications/NotificationList';
+import { NotePicture } from '../notifications/NotePicture';
 
 // Where the phone app is listed: an address for each store, as once the listings are live.
 vi.mock('../lib/appStores', () => ({ APP_STORE_LINKS: { ios: 'https://apps.example/hevalo', android: 'https://play.example/hevalo' } }));

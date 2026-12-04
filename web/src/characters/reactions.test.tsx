@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DeliveredExercise, PlayableSession, ReactionTake } from '@kurda/shared';
 import { jsonResponse, renderApp } from '../test/utils';
@@ -68,7 +68,8 @@ describe('the caption', () => {
     renderApp(<ReactionCaption />);
     act(() => void sayReaction({ moment: 'daily-zer' }));
     const caption = await screen.findByRole('button', { name: /Xezo says “Ji te re zêr!”/ });
-    expect(caption.querySelector('.reaction-caption-face [data-speaker="xezo"]')).not.toBeNull();
+    // The face is drawn by code fetched with the first line said.
+    await waitFor(() => expect(caption.querySelector('.reaction-caption-face [data-speaker="xezo"]')).not.toBeNull());
     expect(caption).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(caption);
     expect(within(caption).getByText('Gold for you!')).toBeInTheDocument();

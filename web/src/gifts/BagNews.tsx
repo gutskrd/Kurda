@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { giftMeaning, type BagArrival, type GiftBagView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { CloseButton } from '../components/CloseButton';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import { isPlaceRoot } from '../layouts/roots';
-import { GiftItemArt } from './GiftArt';
 import { canGiveGifts } from './access';
+import { lazyPart } from '../lib/lazyPart';
+
+// The gift's picture is drawn by code fetched when something first lands in the bag, not with the first page.
+const GiftItemArt = lazyPart(() => import('./GiftArt').then((m) => m.GiftItemArt));
 
 /** How often, at most, the bag is asked about while someone moves around the app. */
 const LOOK_EVERY_MS = 60_000;
@@ -86,42 +89,45 @@ export function BagNews(): React.JSX.Element | null {
   const hint = many ? t('bag.news.giveMany') : meaning ? t('bag.news.meaning', { meaning }) : t('bag.news.giveOne');
 
   return (
-    <div
-      className={`bag-news glass${leaving ? ' is-leaving' : ''}`}
-      role="status"
-      onPointerEnter={() => setPointerOn(true)}
-      onPointerLeave={() => setPointerOn(false)}
-      onFocus={() => setFocusIn(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false);
-      }}
-    >
-      <GiftItemArt assetUrl={first.assetUrl} category="gift" size={36} className="bag-news-art" />
-      <span className="bag-news-words">
-        <span className="bag-news-title">
-          {many ? (
-            t('bag.news.many', { count: arrivals.length.toLocaleString(locale) })
-          ) : (
-            <>
-              {before}
-              <b lang="ku">{first.name}</b>
-              {after}
-            </>
-          )}
-        </span>
-        <span className="bag-news-hint">{hint}</span>
-      </span>
-      <CloseButton className="bag-news-close" label={t('bag.news.close')} onClick={told} />
-      <button
-        type="button"
-        className="btn btn-primary btn-sm bag-news-give"
-        onClick={() => {
-          told();
-          navigate('/app/messages');
+    // The strip waits for the gift's picture, so it arrives whole.
+    <Suspense fallback={null}>
+      <div
+        className={`bag-news glass${leaving ? ' is-leaving' : ''}`}
+        role="status"
+        onPointerEnter={() => setPointerOn(true)}
+        onPointerLeave={() => setPointerOn(false)}
+        onFocus={() => setFocusIn(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false);
         }}
       >
-        {t('bag.news.give')}
-      </button>
-    </div>
+        <GiftItemArt assetUrl={first.assetUrl} category="gift" size={36} className="bag-news-art" />
+        <span className="bag-news-words">
+          <span className="bag-news-title">
+            {many ? (
+              t('bag.news.many', { count: arrivals.length.toLocaleString(locale) })
+            ) : (
+              <>
+                {before}
+                <b lang="ku">{first.name}</b>
+                {after}
+              </>
+            )}
+          </span>
+          <span className="bag-news-hint">{hint}</span>
+        </span>
+        <CloseButton className="bag-news-close" label={t('bag.news.close')} onClick={told} />
+        <button
+          type="button"
+          className="btn btn-primary btn-sm bag-news-give"
+          onClick={() => {
+            told();
+            navigate('/app/messages');
+          }}
+        >
+          {t('bag.news.give')}
+        </button>
+      </div>
+    </Suspense>
   );
 }

@@ -72,7 +72,8 @@ describe('NotificationsBell', () => {
     const panel = screen.getByRole('dialog', { name: 'Notifications' });
     expect(bell).toHaveAttribute('aria-expanded', 'true');
     expect(panel).toHaveFocus();
-    expect(screen.getByText('Rojda liked your poem')).toBeInTheDocument();
+    // The list itself is fetched with the first opening.
+    expect(await screen.findByText('Rojda liked your poem')).toBeInTheDocument();
     expect(screen.getByText('Old news')).toBeInTheDocument();
   });
 
@@ -130,7 +131,7 @@ describe('NotificationsBell', () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: /Notifications/ }));
     expect(screen.getByText('2 unread')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Mark as read: One' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark as read: One' }));
     await waitFor(() => expect(posts).toContain('POST /me/notifications/n1/read'));
     // The dot goes at once, without waiting for the next answer.
     expect(screen.queryByRole('button', { name: 'Mark as read: One' })).not.toBeInTheDocument();
@@ -147,7 +148,7 @@ describe('NotificationsBell', () => {
     ]);
     show();
     await userEvent.click(await screen.findByRole('button', { name: /Notifications/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete: One' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete: One' }));
     await waitFor(() => expect(posts).toContain('DELETE /me/notifications/n1'));
     await waitFor(() => expect(screen.queryByText('One')).not.toBeInTheDocument());
     expect(screen.getByText('Two')).toBeInTheDocument();

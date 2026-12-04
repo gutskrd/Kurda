@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../auth/AuthProvider';
 import {
   BellIcon,
   BlockIcon,
@@ -22,20 +21,7 @@ import {
   UsersIcon,
   ParentalIcon,
 } from '../components/icons';
-import {
-  badgeSvg,
-  gameEmblemSvg,
-  isPlayGame,
-  leagueEmblemSvg,
-  letterEnvelopeSvg,
-  noticeFiltersFor,
-  noticePicture,
-  noticeShows,
-  plusGiftSvg,
-  type FireLevel,
-  type NoticeFilter,
-  type NoticePicture,
-} from '@kurda/shared';
+import { isPlayGame, noticeFiltersFor, noticePicture, noticeShows, type NoticeFilter, type NoticePicture } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { giftNoticeCount, plusNoticeOf, plusNoticeTitle, socialNotification, type NoteView } from '../reports/notifications';
@@ -45,55 +31,16 @@ import { groupNotification } from '../groups/notifications';
 import { parentalNotification } from '../parental/notifications';
 import { usePlayInvites } from '../play/PlayProvider';
 import { useRail } from '../social/RailProvider';
-import { railEdits, type RailNotification } from '../social/useSocialRail';
-import { useOptimisticSend } from '../lib/optimistic';
+import type { RailNotification } from '../social/useSocialRail';
 import { groupByTime, noteKind, noteWhen, splitAtName, type NoteGroupKey, type NoteKind } from './rows';
 import { useAvatarSrc } from '../art/overrides';
 import { Fire } from '../components/Fire';
-import { GiftBox } from '../gifts/GiftArt';
 import { prefersReducedMotion } from '../lib/motion';
 import { ticketToneClass, type TicketTone } from '../ui/Ticket';
 import { useSwipe } from './swipe';
 import { useEdgeFade } from '../lib/edgeFade';
-
-/**
- * Marking notifications read and removing them. Each change shows at once on the rail's copy, so the bell and every
- * count agree, and is taken back with a notice if the server refuses (lib/optimistic.ts); the server keeps them, so
- * the phone agrees.
- */
-export function useNotificationReads(): {
-  isUnread: (n: RailNotification) => boolean;
-  unread: number;
-  markRead: (id: string) => Promise<void>;
-  markAllRead: () => Promise<void>;
-  remove: (id: string) => Promise<void>;
-} {
-  const { client } = useAuth();
-  const { data, adjust } = useRail();
-  const sendShown = useOptimisticSend();
-  const isUnread = useCallback((n: RailNotification) => n.readAt === null, []);
-
-  const markRead = useCallback(
-    async (id: string) => {
-      await sendShown(() => client.post(`/me/notifications/${id}/read`), adjust(railEdits.notificationRead(id)), { goneIsDone: true });
-    },
-    [client, adjust, sendShown],
-  );
-
-  const markAllRead = useCallback(async () => {
-    await sendShown(() => client.post('/me/notifications/read-all'), adjust(railEdits.allNotificationsRead()));
-  }, [client, adjust, sendShown]);
-
-  const remove = useCallback(
-    async (id: string) => {
-      // One already gone from the server is gone here too.
-      await sendShown(() => client.delete(`/me/notifications/${id}`), adjust(railEdits.notificationRemoved(id)), { goneIsDone: true });
-    },
-    [client, adjust, sendShown],
-  );
-
-  return { isUnread, unread: data.notifications.filter(isUnread).length, markRead, markAllRead, remove };
-}
+import { NOTE_FIRE, NotePicture } from './NotePicture';
+import type { useNotificationReads } from './reads';
 
 const GROUP_LABEL: Record<NoteGroupKey, MessageKey> = {
   today: 'notifications.group.today',
@@ -109,8 +56,6 @@ const FILTER_LABEL: Record<NoticeFilter, MessageKey> = {
   hevalo: 'notifications.filter.hevalo',
 };
 
-/** A streak notice's mark: Hevalo's own small fire, as beside every streak, rather than a generic flame. */
-const NOTE_FIRE: FireLevel = { stage: 'campfire', growth: 0.5 };
 function StreakFire({ size = 22 }: { size?: number }): React.JSX.Element {
   return <Fire size={size} level={NOTE_FIRE} still />;
 }
@@ -444,39 +389,6 @@ function NoteFace({ kind, actor, tone }: { kind: NoteKind; actor: Actor | null; 
       <span className={`note-badge${toned}`}>
         <Glyph size={12} />
       </span>
-    </span>
-  );
-}
-
-/** What a notification is about, drawn small at the end of its row, and on its toast (social/RailToasts.tsx). */
-export function NotePicture({ picture }: { picture: NoticePicture }): React.JSX.Element {
-  const id = `np${useId().replace(/[^A-Za-z0-9]/g, '')}`;
-  const svg = useMemo(() => {
-    switch (picture.kind) {
-      case 'badge':
-        return badgeSvg({ key: picture.key as Parameters<typeof badgeSvg>[0]['key'], tier: picture.tier, size: 88, idPrefix: id });
-      case 'league':
-        return leagueEmblemSvg({ tier: picture.tier, size: 88, idPrefix: id });
-      case 'game':
-        return gameEmblemSvg({ game: picture.game, size: 88, idPrefix: id });
-      case 'letter':
-        return letterEnvelopeSvg({ size: 88, idPrefix: id });
-      case 'gift':
-        // Hevalo+ shows itself; any other gift stays wrapped until it is opened
-        return picture.plus ? plusGiftSvg({ term: picture.plus, size: 88, idPrefix: id, title: '' }) : null;
-      default:
-        return null;
-    }
-  }, [picture, id]);
-  return (
-    <span className={`note-picture note-picture--${picture.kind}`} aria-hidden="true">
-      {svg ? (
-        <span className="note-picture-art" dangerouslySetInnerHTML={{ __html: svg }} />
-      ) : picture.kind === 'gift' ? (
-        <GiftBox tier="rare" size={42} />
-      ) : (
-        <Fire size={32} level={NOTE_FIRE} still />
-      )}
     </span>
   );
 }
