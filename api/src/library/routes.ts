@@ -19,8 +19,11 @@ import {
   type LibraryPost,
   type MutateResult,
   type PostRejection,
+  type PostStatus,
 } from './service.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
+import type { CasesService } from '../moderation/cases-service.js';
+import { AppError } from '../plugins/errors.js';
 import type { TrustService } from '../trust/service.js';
 import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
@@ -79,6 +82,7 @@ export function registerLibraryRoutes(
   library = new LibraryService(app.db),
   aiMod?: AiModerationService,
   trust?: TrustService,
+  cases?: CasesService,
 ): void {
   const gate = new PostGate(trust, aiMod, app.log);
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
@@ -292,13 +296,23 @@ export function registerLibraryRoutes(
     },
   );
 
-  /** Soft removal by author or admin; kept for moderation. */
+  /**
+   * Soft removal by author or admin; kept for moderation. Staff taking down someone else's post make a moderation
+   * decision, as with a picture (images/routes.ts): its author gets a removal notice they can appeal
+   * (moderation/cases-service.ts `staffRemoveLibraryPost`). The answer is the post either way.
+   */
   app.delete(
     '/library/posts/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req, reply) => {
       const { id } = req.params as { id: string };
-      return respond(reply, await library.setStatus(id, req.user!.id, (await staffTarget(req, id)) !== null, 'removed'), req.user!.id);
+      const target = await staffTarget(req, id);
+      if (!target) return respond(reply, await library.setStatus(id, req.user!.id, false, 'removed'), req.user!.id);
+      // without moderation the author would be told nothing and could not appeal, so it is not done quietly
+      if (!cases) throw new AppError('MODERATION_UNAVAILABLE', 503, 'moderation is not configured');
+      if (!(await cases.staffRemoveLibraryPost(id, req.user!.id))) return respond(reply, { ok: false, reason: 'not-found' }, req.user!.id);
+      const after = await app.db.query<{ status: PostStatus }>(`SELECT status FROM library_posts WHERE id = $1`, [id]);
+      return withAudioUrl({ ...target, status: after.rows[0]?.status ?? 'removed' }, req.user!.id);
     },
   );
 

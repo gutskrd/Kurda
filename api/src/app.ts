@@ -572,8 +572,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     registerImageModerationRoutes(app, moderationKit.pictures.checks, moderationKit.pictures);
     // Behavioural bot detection: scoring, CAPTCHA gating and ledger reversal.
     registerAntibotRoutes(app, new BotDetectionService(app.db));
-    // The community library: stories and poems, with text screened by automated moderation.
-    registerLibraryRoutes(app, undefined, aiMod, trust);
+    // The community library: stories and poems, with text screened by automated moderation, and staff takedowns decided as cases.
+    registerLibraryRoutes(app, undefined, aiMod, trust, moderationKit.cases);
     // Threaded comments on library posts.
     registerLibraryCommentRoutes(app, undefined, aiMod, trust);
     // Library reports into the shared moderation queue.
