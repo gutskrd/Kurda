@@ -8,7 +8,7 @@ one violation found, and the LB / WS-scaling setup.
 | Concern | Where it lives | Not in-process |
 |---------|----------------|----------------|
 | Auth | Stateless JWT access tokens (`auth/tokens.ts`); refresh tokens in Postgres (`refresh_tokens`) | ✅ |
-| Sessions / "logout everywhere" | `users.token_version` in Postgres, re-checked per request | ✅ |
+| Sessions / "logout everywhere" | `users.token_version` and the session's refresh tokens in Postgres, re-checked per request; a replica keeps that read for at most `SESSION_CACHE_SECONDS` and drops it on the `session_changed` notice every replica hears (`auth/session-cache.ts`) | ✅ |
 | Rate limiting | `RedisRateLimitStore` (Redis) | ✅ |
 | Cache | `Cache` over Redis, best-effort | ✅ |
 | Realtime fan-out | `RedisRoomBus` pub/sub — cross-node WS delivery | ✅ |
@@ -34,7 +34,8 @@ should be fixed.
   they are safe to leave running.
 
 No other in-process state (caches, sessions, timers holding request state) was
-found.
+found, besides the sign-in read above: each replica's copy is dropped by the same
+database notice, and nothing is kept while a replica cannot hear it.
 
 ## Load balancer
 - **≥3 replicas** behind the LB; health-check `GET /health` (returns component

@@ -50,6 +50,9 @@ const envSchema = z.object({
    */
   RUN_WORKER_IN_API: z.enum(['true', 'false']).optional(),
 
+  /** How long the sign-in check may keep what it read about a session (auth/session-cache.ts); 0 reads on every request. */
+  SESSION_CACHE_SECONDS: z.coerce.number().int().min(0).max(60).default(15),
+
   /** The league's weekly goal in XP: meeting it lets a promotion count and rules out demotion. */
   LEAGUE_WEEKLY_GOAL_XP: z.coerce.number().int().min(10).max(5000).default(150),
 

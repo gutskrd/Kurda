@@ -75,9 +75,14 @@ export function sessionRefusal(row: SessionRow | null, tokenVersion?: number): A
  * Authentication hook, run on every request: no Authorization header is anonymous; a valid bearer token sets
  * req.user = { id, roles }; a bad, expired or version-bumped token sets req.authFailure = 'invalid_token'; a valid
  * token for a banned or deleted account sets 'account_disabled'. Enforcement is in the requireAuth and requireRoles
- * guards, so each route states whether it is public.
+ * guards, so each route states whether it is public. `read` is `readSession`, or a cache in front of it
+ * (auth/session-cache.ts).
  */
-export function setupAuth(app: FastifyInstance, config: AppConfig): void {
+export function setupAuth(
+  app: FastifyInstance,
+  config: AppConfig,
+  read: (userId: string, familyId: string | null) => Promise<SessionRow | null> = (userId, familyId) => readSession(app.db, userId, familyId),
+): void {
   app.addHook('onRequest', async (req) => {
     const header = req.headers.authorization;
     if (!header?.startsWith('Bearer ')) return;
@@ -88,7 +93,7 @@ export function setupAuth(app: FastifyInstance, config: AppConfig): void {
       return;
     }
 
-    const user = await readSession(app.db, claims.sub, sessionFamily(claims.fam));
+    const user = await read(claims.sub, sessionFamily(claims.fam));
     const refusal = sessionRefusal(user, claims.ver);
     if (refusal || !user) {
       req.authFailure = refusal ?? 'invalid_token';
