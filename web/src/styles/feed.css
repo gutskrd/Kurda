@@ -24,6 +24,15 @@
     margin-inline: -16px;
     padding-inline: 16px;
   }
+  /*
+   * A post far off screen is neither laid out nor painted until it comes near, and keeps the room it last took (a
+   * typical post's until then). Only here, where the card's padding holds everything drawn at its edges, and never while
+   * its menu or a picture opened from it is showing, since those are drawn outside it.
+   */
+  .container-feed .feed .fcard:not(:has(.msg-menu.is-open, .pp-lightbox)) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 480px;
+  }
 }
 /* a post on its own page has its comments straight under it, and no line between */
 .fcard.is-page {
