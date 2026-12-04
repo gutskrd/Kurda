@@ -308,6 +308,7 @@
 .plus-plan.is-chosen .plus-plan-month.is-billed {
   color: var(--paper-ink);
 }
+/* the tick is the same gold as the edge it sits on, so the two read as one piece */
 .plus-plan-tick {
   position: absolute;
   top: -10px;
@@ -316,7 +317,6 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border: 2px solid var(--app-bg);
   border-radius: 50%;
   background: var(--gold);
   color: var(--on-gold);

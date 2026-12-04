@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -190,6 +190,8 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
   const checkout = useCheckout();
   const [chosen, setChosen] = useState<PlusPlanId>(initial ?? POPULAR_PLAN);
   const [footer, setFooter] = useState(0);
+  const scrolled = useRef(new Animated.Value(0)).current;
+  const topFade = scrolled.interpolate({ inputRange: [0, 96], outputRange: [0, 1], extrapolate: 'clamp' });
   const away = user?.kind === 'child' || !isKnownAdult(user);
   useEffect(() => {
     if (away) onClose();
@@ -235,7 +237,11 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: (pinned ? footer : insets.bottom) + spacing.xl }}>
+      <Animated.ScrollView
+        contentContainerStyle={{ paddingBottom: (pinned ? footer : insets.bottom) + spacing.xl }}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], { useNativeDriver: true })}
+      >
         <Hero />
         <View style={[styles.body, dir.text]}>
           <View style={styles.head}>
@@ -298,7 +304,7 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
             <FineLink label={t('auth.legal.privacy')} onPress={() => openLegal('privacy')} />
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
       {pinned && chosenPrices ? (
         <View
           style={[styles.foot, { paddingBottom: insets.bottom + spacing.sm, backgroundColor: colors.background }]}
@@ -314,6 +320,9 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
           />
         </View>
       ) : null}
+      <Animated.View pointerEvents="none" style={[styles.topFade, { height: insets.top + spacing.xxl, opacity: topFade }]}>
+        <LinearGradient colors={[colors.background, colors.background, `${colors.background}00`]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+      </Animated.View>
       <View style={[styles.close, { top: insets.top + spacing.sm, [dir.rtl ? 'right' : 'left']: spacing.md }]}>
         <HeaderButton icon="close" label={t('common.close')} onPress={onClose} testID="plus-close" />
       </View>
@@ -553,7 +562,7 @@ function PlanRow({
           ) : null}
         </View>
         {chosen ? (
-          <View style={[styles.tick, { backgroundColor: colors.gold, borderColor: colors.background }, dir.rtl ? styles.tickRtl : styles.tickLtr]}>
+          <View style={[styles.tick, { backgroundColor: colors.gold }, dir.rtl ? styles.tickRtl : styles.tickLtr]}>
             <Icon name="check" size={14} color={colors.textOnGold} weight="bold" />
           </View>
         ) : null}
@@ -577,6 +586,8 @@ const styles = StyleSheet.create({
   hero: { width: '100%', aspectRatio: PLUS_HERO_VIEW.w / PLUS_HERO_VIEW.h, overflow: 'hidden' },
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '24%' },
   close: { position: 'absolute' },
+  // Once the page scrolls, the top darkens so prices slip under the close button instead of beside it.
+  topFade: { position: 'absolute', left: 0, right: 0, top: 0 },
   body: { paddingHorizontal: spacing.md, gap: spacing.lg, marginTop: -spacing.md },
   head: { alignItems: 'center', gap: spacing.sm },
   wordmark: { alignItems: 'center', gap: spacing.sm },
@@ -615,7 +626,8 @@ const styles = StyleSheet.create({
   struck: { fontSize: typography.sizes.text, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
   price: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   perMonth: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, fontVariant: ['tabular-nums'] },
-  tick: { position: 'absolute', top: -10, width: 26, height: 26, borderRadius: radii.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  // The tick is cut from the same gold as the edge it sits on, so the two read as one piece.
+  tick: { position: 'absolute', top: -10, width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   tickLtr: { right: -4 },
   tickRtl: { left: -4 },
   end: { alignSelf: 'flex-end' },
