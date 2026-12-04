@@ -30,6 +30,9 @@ export interface RealtimeEvent {
   [key: string]: unknown;
 }
 
+/** Who a typing ping is for: one person in a direct conversation, or a group's chat. */
+export type TypingTarget = { to: string } | { group: string };
+
 /** Which room an event came from — `user:<id>` for your own channel. */
 export type RealtimeListener = (event: RealtimeEvent, room: string) => void;
 
@@ -237,14 +240,25 @@ export class RealtimeClient {
     };
   }
 
-  private send(message: Record<string, unknown>): void {
+  /**
+   * A typing ping over the open connection, which costs a frame where the HTTP route costs a request. False when the
+   * connection is not open, so the screen sends it over HTTP instead.
+   */
+  sendTyping(target: TypingTarget): boolean {
+    return this.send('to' in target ? { type: 'typing', to: target.to } : { type: 'typing', group: target.group });
+  }
+
+  /** Sends a frame if the connection is open, and says whether it went. */
+  private send(message: Record<string, unknown>): boolean {
     if (this.socket && this.socket.readyState === WS_OPEN && this._state === 'open') {
       try {
         this.socket.send(JSON.stringify(message));
+        return true;
       } catch {
         /* A socket closing under us; the reconnect re-sends what matters. */
       }
     }
+    return false;
   }
 
   private setState(state: RealtimeState): void {

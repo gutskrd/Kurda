@@ -31,6 +31,7 @@ import { TypingBubble } from '../chat/TypingBubble';
 import { placeMessages } from '../chat/thread';
 import { groupDetail, groupHistory, markGroupRead, sendGroupTyping, sendToGroup, type GroupDetail, type GroupMessage } from './api';
 import { useRoomEvents } from '../realtime/useRoomEvents';
+import { useRealtime } from '../realtime/RealtimeProvider';
 import { useTypingSignal, useTypingWatch } from '../chat/typing';
 import { giftBatchCard, openGift as openGiftApi, sendThanks, withCard, type ChatMessage } from '../gifts/api';
 import { useGiftEvents, useOpenChat } from '../gifts/events';
@@ -410,8 +411,9 @@ export function GroupThreadScreen({
     startUnwrap(openGift);
   }, [openGift, loading, startUnwrap]);
 
+  const realtime = useRealtime();
   const signalTyping = useTypingSignal(
-    useCallback(() => void sendGroupTyping(client, groupId), [client, groupId]),
+    useCallback(() => void sendGroupTyping(client, groupId, realtime), [client, groupId, realtime]),
   );
 
   /**

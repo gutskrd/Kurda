@@ -17,7 +17,7 @@ import { useStickyScroll, useUnseenBelow } from './useStickyScroll';
 import { useOutbox, type Unsent } from './useOutbox';
 import { useTypingSignal, useTypingWatch } from './useTyping';
 import { TypingBubble } from './TypingBubble';
-import { useRealtimeEvent, useRealtimeRoom } from '../realtime/RealtimeProvider';
+import { useRealtimeEvent, useRealtimeRoom, useRealtimeTyping } from '../realtime/RealtimeProvider';
 import type { RealtimeEventEnvelope } from '../realtime/events';
 import { sendError } from './DmThread';
 import { byTime, THREAD_POLL_FALLBACK } from './threadShared';
@@ -152,8 +152,12 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
   const following = useMemo(() => ({ thread, isTyping }), [thread, isTyping]);
   const { ref: scrollRef, atBottom, scrollToBottom } = useStickyScroll(following);
   const unseen = useUnseenBelow(thread, atBottom, user?.id);
+  // over the live connection when it is open, which costs a frame rather than a request
+  const sendTyping = useRealtimeTyping();
   const signalTyping = useTypingSignal(
-    useCallback(() => void client.post(`/groups/${groupId}/chat/typing`).catch(() => undefined), [client, groupId]),
+    useCallback(() => {
+      if (!sendTyping({ group: groupId })) void client.post(`/groups/${groupId}/chat/typing`).catch(() => undefined);
+    }, [client, groupId, sendTyping]),
   );
 
   // join the live room for as long as this channel is open (ref-counted, cross-tab)

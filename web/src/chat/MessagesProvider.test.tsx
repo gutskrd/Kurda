@@ -38,6 +38,8 @@ function makeFakeClient(): { client: RealtimeClient; emit: (env: RealtimeEventEn
     destroy() {},
     join() {},
     leave() {},
+    // typing goes over HTTP in these tests
+    sendTyping: () => false,
   };
   const become = (s: RealtimeState): void => {
     fake.state = s;

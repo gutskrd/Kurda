@@ -95,6 +95,7 @@ import { ActivityService } from './activity/service.js';
 import { registerActivityRoutes } from './activity/routes.js';
 import { ChatService } from './chat/service.js';
 import { registerChatRoutes, registerChatUnreadRoute } from './chat/routes.js';
+import { registerTypingSocket } from './chat/typing.js';
 import { registerLetterRoutes } from './letters/routes.js';
 import { LetterService } from './letters/service.js';
 import { GroupService } from './groups/service.js';
@@ -428,7 +429,9 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
   }
 
   // Shares the app's Redis connection; commands fail fast when Redis is down, and the limiter then allows requests.
-  setupRateLimit(app, app.redis ? new RedisRateLimitStore(app.redis) : new MemoryRateLimitStore(), {
+  // one store, so a typing ping over the live connection spends the same budget as its route (chat/typing.ts)
+  const rateLimits = app.redis ? new RedisRateLimitStore(app.redis) : new MemoryRateLimitStore();
+  setupRateLimit(app, rateLimits, {
     onLimited: (req, limit) => app.securityLog.record('request.rate_limited', { userId: req.user?.id ?? null, details: limit }),
   });
 
@@ -930,6 +933,16 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       moderation,
     );
     registerGroupChatRoutes(app, groupChat, trust);
+    // Typing pings over the live connection, under the routes' checks; the routes stay for when it is down.
+    registerTypingSocket(realtime, {
+      db: app.db,
+      chat,
+      groupChat,
+      limits: rateLimits,
+      offline: async () => (await maintenance!.notice()) !== null,
+      security: app.securityLog,
+      log: app.log,
+    });
     // The badges' unread counts, direct and group, without the conversation list.
     registerChatUnreadRoute(app, chat, groupChat);
 

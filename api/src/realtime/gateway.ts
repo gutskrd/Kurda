@@ -75,9 +75,12 @@ const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ping') }),
 ]);
 
-/** Feature handlers for custom client message types (game answers, ...). */
+/**
+ * Feature handlers for custom client message types (typing, ...). They hear the session the connection was opened in,
+ * so a handler can ask whether it is still live, as a request's session is asked on every request.
+ */
 export type ClientMessageHandler = (
-  userId: string,
+  session: SessionRef,
   payload: Record<string, unknown>,
 ) => void | Promise<void>;
 
@@ -324,7 +327,7 @@ export class RealtimeGateway {
 
     const typeName = (json as { type?: unknown }).type;
     if (typeof typeName === 'string' && this.customHandlers.has(typeName)) {
-      await this.customHandlers.get(typeName)!(conn.userId, json as Record<string, unknown>);
+      await this.customHandlers.get(typeName)!({ userId: conn.userId, familyId: conn.familyId }, json as Record<string, unknown>);
       return;
     }
 

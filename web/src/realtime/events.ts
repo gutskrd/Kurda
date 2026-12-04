@@ -11,11 +11,16 @@ export const CLOSE_NORMAL = 1000;
 /** Connection lifecycle, observable by consumers. */
 export type RealtimeState = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed';
 
+/** Who a typing ping is for: one person in a direct conversation, or a group's chat. */
+export type TypingTarget = { to: string } | { group: string };
+
 /** Messages the client may send to the server. */
 export type ClientMessage =
   | { type: 'join'; room: string }
   | { type: 'leave'; room: string }
-  | { type: 'ping' };
+  | { type: 'ping' }
+  | { type: 'typing'; to: string }
+  | { type: 'typing'; group: string };
 
 /**
  * A room event payload. The envelope's `type` is always present; the rest is feature-defined, such as dm, dm_read,

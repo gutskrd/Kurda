@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { ApiClient } from '../api/client';
+import type { RealtimeClient } from '../realtime/RealtimeClient';
 import { createHiddenSet, useIntents, useSayNotSaved } from '../api/optimistic';
 import type { ApiError, ApiResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -244,9 +245,10 @@ export function transferOwnership(
 }
 
 /**
- * "I am typing" in a group thread. Fire and forget: the indicator on the other side expires by itself, so a failed ping
- * is not worth reporting.
+ * "I am typing" in a group thread, over the live connection when it is open and over HTTP when it is not. Fire and
+ * forget: the indicator on the other side expires by itself, so a failed ping is not worth reporting.
  */
-export const sendGroupTyping = (client: ApiClient, groupId: string): void => {
+export const sendGroupTyping = (client: ApiClient, groupId: string, realtime?: Pick<RealtimeClient, 'sendTyping'> | null): void => {
+  if (realtime?.sendTyping({ group: groupId })) return;
   void client.post(`/groups/${groupId}/chat/typing`).catch(() => undefined);
 };

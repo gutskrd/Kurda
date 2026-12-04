@@ -8,6 +8,7 @@ import { requireUnrestricted } from '../moderation/restrictions.js';
 import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
 import type { ChatService } from './service.js';
 import { MAX_MESSAGE_LEN } from './service.js';
+import { DM_TYPING_ROUTE, TYPING_RATE_LIMIT } from './typing.js';
 import type { TrustService } from '../trust/service.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
@@ -125,14 +126,17 @@ export function registerChatRoutes(
     async (req) => ({ read: await chat.markRead(req.user!.id, (req.params as { userId: string }).userId) }),
   );
 
-  /** Typing indicator. Rate limited, because otherwise it is a free way to spam events at another user. */
+  /**
+   * Typing indicator, for when the live connection is down (chat/typing.ts takes it there). Rate limited, because
+   * otherwise it is a free way to spam events at another user.
+   */
   app.post(
-    '/chat/:userId/typing',
+    DM_TYPING_ROUTE,
     {
       schema: { params: userParam },
       config: {
         skipValidation: true,
-        rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const },
+        rateLimit: TYPING_RATE_LIMIT,
       },
       preHandler: requireAccount,
     },

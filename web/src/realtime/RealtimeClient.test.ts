@@ -549,3 +549,31 @@ describe('RealtimeClient — rooms (join/leave)', () => {
   });
 });
 
+
+describe('RealtimeClient — typing', () => {
+  it('sends a typing ping over the open socket and says it went', async () => {
+    const h = makeClient();
+    h.client.connect();
+    await flush();
+    const ws = MockWebSocket.last();
+    ws.triggerOpen();
+    expect(h.client.sendTyping({ to: 'u2' })).toBe(true);
+    expect(h.client.sendTyping({ group: 'g1' })).toBe(true);
+    expect(ws.sent).toEqual([JSON.stringify({ type: 'typing', to: 'u2' }), JSON.stringify({ type: 'typing', group: 'g1' })]);
+    h.client.destroy();
+  });
+
+  it('says it could not send while the socket is not open, for the caller to use HTTP', async () => {
+    const h = makeClient();
+    expect(h.client.sendTyping({ to: 'u2' })).toBe(false);
+    h.client.connect();
+    await flush();
+    const ws = MockWebSocket.last();
+    expect(h.client.sendTyping({ to: 'u2' })).toBe(false);
+    ws.triggerOpen();
+    ws.triggerClose(1006);
+    expect(h.client.sendTyping({ to: 'u2' })).toBe(false);
+    expect(ws.sent).toEqual([]);
+    h.client.destroy();
+  });
+});

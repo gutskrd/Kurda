@@ -2,9 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useState } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { AuthProvider } from '../auth/AuthProvider';
-import { RealtimeProvider, useRealtime, useRealtimeEvent, useRealtimeRoom } from './RealtimeProvider';
+import { RealtimeProvider, useRealtime, useRealtimeEvent, useRealtimeRoom, useRealtimeTyping } from './RealtimeProvider';
 import type { RealtimeClient } from './RealtimeClient';
-import type { RealtimeEventEnvelope, RealtimeState } from './events';
+import type { RealtimeEventEnvelope, RealtimeState, TypingTarget } from './events';
 import { jsonResponse } from '../test/utils';
 
 afterEach(() => {
@@ -20,11 +20,13 @@ interface FakeClient {
   destroyed: boolean;
   joined: string[];
   left: string[];
+  typed: unknown[];
   on(type: string, handler: (arg: unknown) => void): () => void;
   connect(): void;
   destroy(): void;
   join(room: string): void;
   leave(room: string): void;
+  sendTyping(target: TypingTarget): boolean;
   emitEvent(env: RealtimeEventEnvelope): void;
   emitState(s: RealtimeState): void;
 }
@@ -37,6 +39,7 @@ function makeFakeClient(): FakeClient {
     destroyed: false,
     joined: [],
     left: [],
+    typed: [],
     on(type, handler) {
       (listeners[type] ??= new Set()).add(handler);
       return () => listeners[type]?.delete(handler);
@@ -52,6 +55,11 @@ function makeFakeClient(): FakeClient {
     },
     leave(room) {
       this.left.push(room);
+    },
+    sendTyping(target) {
+      if (this.state !== 'open') return false;
+      this.typed.push(target);
+      return true;
     },
     emitEvent(env) {
       listeners['event']?.forEach((h) => h(env));
@@ -134,6 +142,48 @@ describe('RealtimeProvider', () => {
     tab.onmessage = (m: MessageEvent) => heard.push(m.data);
     tab.postMessage({ k: 'hello' });
     await waitFor(() => expect(heard).toContainEqual({ k: 'state', s: 'open' }));
+    tab.close();
+  });
+
+  it('sends a typing ping through the socket while it is open, and says so', async () => {
+    signIn();
+    const fake = makeFakeClient();
+    const answers: boolean[] = [];
+    function TypingProbe(): React.JSX.Element {
+      const sendTyping = useRealtimeTyping();
+      return <button onClick={() => answers.push(sendTyping({ to: 'u2' }))}>type</button>;
+    }
+    render(
+      <AuthProvider>
+        <RealtimeProvider client={asClient(fake)}>
+          <TypingProbe />
+        </RealtimeProvider>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(fake.connected).toBe(true));
+    (await screen.findByText('type')).click();
+    fake.emitState('open');
+    (await screen.findByText('type')).click();
+    expect(answers).toEqual([false, true]);
+    expect(fake.typed).toEqual([{ to: 'u2' }]);
+  });
+
+  it('passes another tab’s typing ping to its socket, carrying the id alone', async () => {
+    signIn();
+    const fake = makeFakeClient();
+    render(
+      <AuthProvider>
+        <RealtimeProvider client={asClient(fake)}>
+          <Probe />
+        </RealtimeProvider>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(fake.connected).toBe(true));
+    fake.emitState('open');
+    const tab = new BroadcastChannel('hevalo-realtime');
+    tab.postMessage({ k: 'typing', target: { group: 'g1', type: 'join', room: 'group:other' } });
+    tab.postMessage({ k: 'typing', target: { nobody: true } });
+    await waitFor(() => expect(fake.typed).toEqual([{ group: 'g1' }]));
     tab.close();
   });
 
