@@ -42,7 +42,7 @@
 .rp-flow { display: grid; gap: 14px; }
 .rp-flow.is-wide { grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); align-items: start; }
 .rp-flow.is-wide .rp-list-pane { position: sticky; top: calc(var(--topbar-bottom) + 12px); }
-.rp-flow.is-wide .rp-list { max-height: calc(100vh - var(--topbar-bottom) - 120px); overflow-y: auto; }
+.rp-flow.is-wide .rp-list { max-height: calc(100dvh - var(--topbar-bottom) - 120px); overflow-y: auto; }
 .rp-stage-pane { display: grid; gap: 12px; min-width: 0; }
 .rp-empty { padding: 12px 4px; }
 

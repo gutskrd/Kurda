@@ -14,7 +14,7 @@
    * The height cap is a width, because `max-height` on an `aspect-ratio` box clips the height without narrowing it,
    * which turns a circle into an ellipse; the component passes the ratio as a custom property.
    */
-  max-width: calc(62vh * var(--framer-aspect, 1));
+  max-width: calc(62dvh * var(--framer-aspect, 1));
   margin-inline: auto;
   overflow: hidden;
   border-radius: var(--r-md);
@@ -155,7 +155,7 @@
 
 @media (max-width: 560px) {
   .framer-stage {
-    max-width: calc(52vh * var(--framer-aspect, 1));
+    max-width: calc(52dvh * var(--framer-aspect, 1));
   }
   .editor-modes {
     gap: 6px;

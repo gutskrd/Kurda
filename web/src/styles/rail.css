@@ -769,7 +769,7 @@
     flex-direction: column;
     width: 320px;
     /* tall enough to hold a conversation, short enough to leave the page visible */
-    height: min(440px, calc(100vh - var(--nav-h) - 32px));
+    height: min(440px, calc(100dvh - var(--nav-h) - 32px));
     border: 1px solid var(--border-strong);
     border-radius: var(--r-lg);
     background: var(--panel-bg);

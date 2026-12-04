@@ -472,11 +472,11 @@ button.nav-link {
   /* an invite banner waiting under the navigation takes its own room (play.css),
      and the page starts a little under it rather than a whole top margin under */
   padding-top: max(40px, calc(var(--invite-banner-h, 0px) + 28px));
-  min-height: calc(100vh - var(--nav-h));
+  min-height: calc(100dvh - var(--nav-h));
 }
 /* a lesson or a review, alone on the screen (layouts/FocusLayout.tsx): no bar above it to clear */
 .focus-main {
-  min-height: 100vh;
+  min-height: 100dvh;
   min-height: 100dvh;
 }
 .page-header {
