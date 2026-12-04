@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PressableScale, heldRow } from '../theme/MotionParts';
 import { haptic } from '../feedback/haptics';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
@@ -186,8 +187,8 @@ const styles = StyleSheet.create({
   mode: { borderRadius: radii.md, padding: spacing.md, gap: 2, borderWidth: 1.5, minHeight: MIN_TOUCH_TARGET },
   modeHead: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   modeName: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  modeHint: { fontSize: typography.sizes.text, lineHeight: 22 },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22, marginBottom: spacing.sm },
+  modeHint: { fontSize: typography.sizes.text, lineHeight: 23 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23, marginBottom: spacing.sm },
   // The gutter is the ScrollView's own, so the options scroll edge to edge.
   scroller: { paddingHorizontal: 0 },
   sheetBody: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm, gap: spacing.xs },

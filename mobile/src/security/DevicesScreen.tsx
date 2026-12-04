@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
@@ -291,8 +292,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // A column in the middle of a tablet, on the 16pt gutter on a phone.
   column: { width: '100%', maxWidth: layout.column, alignSelf: 'center', paddingHorizontal: layout.gutter, gap: spacing.md },
-  intro: { fontSize: typography.sizes.text, lineHeight: 21 },
-  notice: { fontSize: typography.sizes.text, lineHeight: 21 },
+  intro: { fontSize: typography.sizes.text, lineHeight: 22 },
+  notice: { fontSize: typography.sizes.text, lineHeight: 22 },
   rows: { gap: ROW.rowGap },
   row: {
     alignItems: 'center',
@@ -312,5 +313,5 @@ const styles = StyleSheet.create({
   actionText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   pressed: { opacity: pressedDim },
   others: { marginTop: spacing.sm },
-  only: { fontSize: typography.sizes.text, lineHeight: 21, marginTop: spacing.sm, textAlign: 'center' },
+  only: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: spacing.sm, textAlign: 'center' },
 });

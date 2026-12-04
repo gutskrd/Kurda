@@ -1,4 +1,5 @@
-import { Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   scroll: { flexGrow: 0 },
   scrollBody: { paddingBottom: spacing.xs },
-  body: { fontSize: typography.sizes.text, lineHeight: 22 },
+  body: { fontSize: typography.sizes.text, lineHeight: 23 },
   stretch: { alignSelf: 'stretch', marginTop: spacing.xs },
   close: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   closeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

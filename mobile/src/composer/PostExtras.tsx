@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
+import { StyleSheet, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { PostMediaView } from '@kurda/shared';
 import type { SlideImage } from './PostPictures';

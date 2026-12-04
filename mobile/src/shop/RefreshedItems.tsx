@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { shouldShowRefreshNotice, type RefreshedInventory } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { ApiClient } from '../api/client';
@@ -86,5 +87,5 @@ const styles = StyleSheet.create({
   },
   badge: { width: 56, height: 56, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  body: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
+  body: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
 });

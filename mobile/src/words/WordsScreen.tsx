@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { KURDISH_NUMBER_MAX, WORD_SET_IDS, wordSet, wordSetSvg, type AlphabetScript, type WordSetId, type WordsCardId } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, padding: spacing.md, minHeight: 96 },
   text: { flex: 1, gap: 4 },
   title: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.2) },
-  body: { fontSize: typography.sizes.text, lineHeight: 20 },
+  body: { fontSize: typography.sizes.text, lineHeight: 21 },
   progress: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
   track: { width: 72, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 6, borderRadius: radii.pill },

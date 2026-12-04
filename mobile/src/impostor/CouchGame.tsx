@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, AppState, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
@@ -1295,13 +1296,13 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   loading: { marginTop: spacing.xl },
   centered: { alignItems: 'center', gap: spacing.sm },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 22 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   countPill: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: radii.pill },
   count: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.8, textTransform: 'uppercase', textAlign: 'center' },
   form: { gap: spacing.md },
   names: { gap: spacing.sm },
   field: { gap: spacing.sm },
-  note: { fontSize: typography.sizes.text, lineHeight: 20 },
+  note: { fontSize: typography.sizes.text, lineHeight: 21 },
   center: { textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
   nameRow: { alignItems: 'center', gap: spacing.sm },

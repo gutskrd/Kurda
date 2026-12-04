@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { I18nManager, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { I18nManager, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   ALPHABET_MEANINGS,

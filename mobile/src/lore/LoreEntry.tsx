@@ -1,5 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
@@ -63,5 +64,5 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs },
   icon: { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   name: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.25) },
-  beside: { fontSize: typography.sizes.text, lineHeight: 22 },
+  beside: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

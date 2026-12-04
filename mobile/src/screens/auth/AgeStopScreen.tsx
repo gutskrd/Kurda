@@ -1,4 +1,5 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
 import { useI18n } from '../../i18n/I18nContext';
@@ -25,5 +26,5 @@ export function AgeStopScreen({ kind }: { kind: AgeStopKind }) {
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: spacing.sm },
+  body: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: spacing.sm },
 });

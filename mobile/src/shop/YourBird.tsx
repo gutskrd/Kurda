@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isLetterBird, type LettersHome } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError, isMaintenance } from '../api/errors';
@@ -247,7 +248,7 @@ function BirdSheet({
 const BIRD = 56;
 
 const styles = StyleSheet.create({
-  lead: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   // Two even rows of four.
   birds: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md, alignSelf: 'center', maxWidth: 4 * (BIRD + 10) + 3 * spacing.md + 2 },
   // Each bird a round button; the one picked ringed in the ink every chosen option wears.

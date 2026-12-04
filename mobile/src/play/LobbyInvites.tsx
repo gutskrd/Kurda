@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import type { OutgoingInviteState, PlayGame } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';

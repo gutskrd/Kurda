@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { insightTrend, weekdayName, xpAxis, type Insight, type TodayWeeks } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
@@ -141,8 +142,8 @@ export function Insights({ weeks, insights }: { weeks: TodayWeeks; insights: rea
 const styles = StyleSheet.create({
   box: { gap: spacing.md + 2 },
   said: { gap: 6 },
-  lead: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 23 },
-  line: { fontSize: typography.sizes.text, lineHeight: 21 },
+  lead: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 24 },
+  line: { fontSize: typography.sizes.text, lineHeight: 22 },
   chart: { gap: spacing.sm },
   head: { flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.xs },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

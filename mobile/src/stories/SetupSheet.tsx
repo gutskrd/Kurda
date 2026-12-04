@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { haptic } from '../feedback/haptics';
 import {
@@ -315,7 +316,7 @@ export function SetupSheet({
 
 const styles = StyleSheet.create({
   field: { gap: spacing.sm },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23 },
   fixed: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radii.md, padding: spacing.md },
   fixedText: { flex: 1, gap: 2 },
   fixedTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

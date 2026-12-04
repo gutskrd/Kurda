@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PROVERB_ROUND_ITEMS, isProverbTheme, type GameDialect, type ProverbList, type ProverbTheme, type ProverbView } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -271,18 +272,18 @@ const styles = StyleSheet.create({
   today: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   kicker: { alignItems: 'center', gap: spacing.xs },
   todayText: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.35) },
-  todayTranslation: { fontSize: typography.sizes.text, lineHeight: 24 },
+  todayTranslation: { fontSize: typography.sizes.text, lineHeight: 26 },
   todayFoot: { alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs, minHeight: 28 },
   go: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   round: { alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2, minHeight: 64 },
   roundIcon: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   roundTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  roundLine: { fontSize: typography.sizes.text, lineHeight: 20 },
+  roundLine: { fontSize: typography.sizes.text, lineHeight: 21 },
   group: { gap: spacing.sm, marginBottom: -spacing.sm },
   rows: { borderRadius: radii.lg, paddingHorizontal: spacing.md },
   row: { alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH_TARGET + 16, paddingVertical: spacing.md - 4 },
   rowMain: { flex: 1, gap: 3 },
-  rowText: { fontSize: typography.sizes.text, lineHeight: 24, fontWeight: typography.weights.medium },
-  rowTranslation: { fontSize: typography.sizes.text, lineHeight: 20 },
+  rowText: { fontSize: typography.sizes.text, lineHeight: 26, fontWeight: typography.weights.medium },
+  rowTranslation: { fontSize: typography.sizes.text, lineHeight: 21 },
   rowMark: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: 2 },
 });

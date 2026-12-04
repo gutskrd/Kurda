@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAuth } from '../../auth/AuthContext';
 import { AnswerSummary } from '../../auth/guide/AnswerSummary';
@@ -106,5 +107,5 @@ export function ForgotPasswordForm({
 
 const styles = StyleSheet.create({
   sent: { gap: spacing.md },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: -spacing.sm },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: -spacing.sm },
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { PAIRING_CODE_LENGTH, formatPairingCode, normalizePairingCode } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
@@ -75,5 +76,5 @@ const styles = StyleSheet.create({
     letterSpacing: 8,
     textAlign: 'center',
   },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import {
   GIFT_BOX_EXIT_MS,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { AccessibilityInfo, FlatList, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, FlatList, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { requestCooldownDays, type GroupRejoinRequest } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -223,16 +224,16 @@ function DeclineSheet({
 
 const styles = StyleSheet.create({
   list: { padding: layout.gutter, gap: layout.rowGap },
-  failed: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center', paddingBottom: spacing.sm },
+  failed: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', paddingBottom: spacing.sm },
   card: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.md - 4 },
   who: { alignItems: 'center', gap: spacing.md - 4 },
   names: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   sub: { fontSize: typography.sizes.text },
-  note: { fontSize: typography.sizes.text, lineHeight: 22, borderRadius: radii.md, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  note: { fontSize: typography.sizes.text, lineHeight: 23, borderRadius: radii.md, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   actions: { gap: spacing.sm },
   action: { flex: 1 },
-  sheetText: { fontSize: typography.sizes.text, lineHeight: 20 },
+  sheetText: { fontSize: typography.sizes.text, lineHeight: 21 },
   // A list row inside the sheet runs edge to edge, as in Settings.
   edge: { marginHorizontal: -layout.gutter },
 });

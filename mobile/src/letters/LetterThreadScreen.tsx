@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { Alert, AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   LETTERS_CHANGED,
   freshLetters,
@@ -340,7 +341,7 @@ const styles = StyleSheet.create({
   earlier: { alignItems: 'center', gap: spacing.sm },
   earlierButton: { alignSelf: 'center' },
   centred: { textAlign: 'center' },
-  widgetError: { fontSize: typography.sizes.text, lineHeight: 22 },
-  note: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center', padding: spacing.md - 2, borderRadius: radii.lg, overflow: 'hidden' },
+  widgetError: { fontSize: typography.sizes.text, lineHeight: 23 },
+  note: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', padding: spacing.md - 2, borderRadius: radii.lg, overflow: 'hidden' },
   heldNote: { padding: spacing.md - 2, borderRadius: radii.lg },
 });

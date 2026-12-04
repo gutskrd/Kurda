@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View, type LayoutRectangle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type LayoutRectangle } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   vaultCoinAt,
   vaultCoinsPlay,

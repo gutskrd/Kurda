@@ -1,4 +1,5 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '../../theme/Text';
 import { display } from '../../theme/fonts';
 import { typography } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';

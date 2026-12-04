@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
   },
   askHead: { alignItems: 'center', gap: spacing.sm },
   askTitle: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  askBody: { fontSize: typography.sizes.text, lineHeight: 22 },
+  askBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   back: { minHeight: MIN_TOUCH_TARGET, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs + 2, marginTop: spacing.sm },
   backText: { fontSize: typography.sizes.text },
 });

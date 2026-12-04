@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   BIRD_OUT_DAYS,
   LETTER_FLIGHT,
@@ -952,11 +953,11 @@ const styles = StyleSheet.create({
   skeletonWindow: { alignSelf: 'center' },
   windowSpot: { alignSelf: 'center' },
   content: { padding: layout.gutter, paddingBottom: spacing.xxl, gap: spacing.lg },
-  lead: { fontSize: typography.sizes.text, lineHeight: 20 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 21 },
   hero: { alignItems: 'center', gap: spacing.sm, marginTop: -spacing.sm },
-  status: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', maxWidth: 360 },
+  status: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', maxWidth: 360 },
   strong: { fontWeight: typography.weights.bold },
-  quiet: { fontSize: typography.sizes.text, lineHeight: 20 },
+  quiet: { fontSize: typography.sizes.text, lineHeight: 21 },
   link: { textDecorationLine: 'underline' },
   wide: { alignSelf: 'stretch' },
   // Your bird home with an answer while a visitor is on the sill: shown under the visitor's words, with its own way in.
@@ -967,7 +968,7 @@ const styles = StyleSheet.create({
   // The birds overlap a little, each ringed in the card's colour so they read as separate birds.
   skyBird: { borderRadius: radii.pill, borderWidth: 2 },
   skyBirdOver: { marginStart: -12 },
-  skyText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  skyText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   change: {
     position: 'absolute',
     top: spacing.sm + 2,
@@ -985,13 +986,13 @@ const styles = StyleSheet.create({
   how: { borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: spacing.md },
   howLines: { gap: spacing.sm, paddingBottom: spacing.md, paddingStart: 18 + spacing.sm + 2 },
   visitor: { gap: spacing.md },
-  note: { fontSize: typography.sizes.text, lineHeight: 20 },
+  note: { fontSize: typography.sizes.text, lineHeight: 21 },
   ask: { gap: spacing.sm },
   askActions: { flexWrap: 'wrap', gap: spacing.sm },
   askAction: { flexGrow: 1 },
   section: { gap: spacing.sm },
   heading: { ...sectionLabel },
-  empty: { fontSize: typography.sizes.text, lineHeight: 20 },
+  empty: { fontSize: typography.sizes.text, lineHeight: 21 },
   pal: { alignItems: 'center', gap: spacing.md - 4, minHeight: MIN_TOUCH_TARGET + 20, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm + 2, borderRadius: radii.lg },
   palText: { flex: 1, gap: 2 },
   palName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
@@ -1001,5 +1002,5 @@ const styles = StyleSheet.create({
   howHead: { alignItems: 'center', gap: spacing.sm + 2, minHeight: MIN_TOUCH_TARGET + 6 },
   howTitle: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   flipped: { transform: [{ rotate: '180deg' }] },
-  howLine: { fontSize: typography.sizes.text, lineHeight: 20 },
+  howLine: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

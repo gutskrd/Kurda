@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, PixelRatio, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, PixelRatio, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { DEFAULT_PAPER, letterBirdSvg, letterPaperSvg, paperColors, type WidgetSettings } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -292,14 +293,14 @@ const styles = StyleSheet.create({
   previewWords: { borderRadius: radii.sm, padding: 6, gap: 2 },
   previewHeading: { alignItems: 'center', gap: 6 },
   previewName: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  previewBody: { fontSize: typography.sizes.text, lineHeight: 22 },
+  previewBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   previewDate: { fontSize: typography.sizes.text, borderRadius: radii.xs, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
-  problem: { fontSize: typography.sizes.text, lineHeight: 20, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
+  problem: { fontSize: typography.sizes.text, lineHeight: 21, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   bird: { alignItems: 'center', paddingTop: spacing.sm },
   how: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.sm },
   howTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   step: { alignItems: 'flex-start', gap: spacing.sm + 4 },
   stepNumber: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   stepNumberText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  stepText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21, paddingTop: 2 },
+  stepText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22, paddingTop: 2 },
 });

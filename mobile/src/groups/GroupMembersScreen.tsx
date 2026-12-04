@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { canEditGroup, canManage, canModerateGroup, canSetRole, roleRank, type Role } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
   page: { paddingBottom: spacing.xxl },
   head: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: layout.gutter, paddingTop: spacing.md, paddingBottom: spacing.lg },
   title: { ...display(typography.sizes.title), textAlign: 'center', marginTop: spacing.sm },
-  about: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  about: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   meta: { fontSize: typography.sizes.text, textAlign: 'center' },
   // Under the picture everything is centred, whichever way it reads.
   centred: { textAlign: 'center' },

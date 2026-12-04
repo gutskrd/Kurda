@@ -4,7 +4,6 @@ import {
   Animated,
   Easing,
   StyleSheet,
-  Text,
   View,
   type AccessibilityRole,
   type LayoutChangeEvent,
@@ -12,6 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { Pressable, type Reach, type ReachSize } from './Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';

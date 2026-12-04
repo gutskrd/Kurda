@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import {
   characterSvg,
@@ -471,7 +472,7 @@ const styles = StyleSheet.create({
   case: { gap: spacing.md },
   file: { borderRadius: radii.lg, borderWidth: 1, padding: spacing.md, gap: spacing.xs },
   caseTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  muted: { fontSize: typography.sizes.text, lineHeight: 20 },
+  muted: { fontSize: typography.sizes.text, lineHeight: 21 },
   boardField: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.md },
   section: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   suspects: { flexWrap: 'wrap', gap: spacing.sm },
@@ -488,7 +489,7 @@ const styles = StyleSheet.create({
   pin: { position: 'absolute', top: -9, alignSelf: 'center' },
   cardKind: { alignItems: 'center', gap: 4 },
   cardKindText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  cardKu: { fontSize: typography.sizes.text, lineHeight: 24 },
+  cardKu: { fontSize: typography.sizes.text, lineHeight: 26 },
   listen: { alignSelf: 'flex-start', alignItems: 'center', gap: spacing.xs, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderWidth: 1.5, borderRadius: radii.pill },
   cardMeaning: { paddingTop: spacing.sm, borderTopWidth: 1, fontSize: typography.sizes.text },
   unknown: { flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingTop: spacing.sm, borderTopWidth: 1 },

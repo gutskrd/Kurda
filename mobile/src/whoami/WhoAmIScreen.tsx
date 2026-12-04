@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   WHO_AM_I_ANSWER_SECONDS,
   WHO_AM_I_ASK_SECONDS,
@@ -549,20 +550,20 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   loading: { marginTop: spacing.xl },
   stage: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
+  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center' },
   way: { alignItems: 'center', gap: spacing.sm },
   quiet: { alignItems: 'center', gap: spacing.xs },
   quietTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   quietButton: { alignSelf: 'stretch', marginTop: spacing.xs },
   stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 22 },
+  blurb: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   note: { fontSize: typography.sizes.text, textAlign: 'center' },
   board: { gap: spacing.md },
   banner: { gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
   bannerText: { gap: 2 },
   bannerTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  bannerLine: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center', color: TABLE.inkSoft },
+  bannerLine: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', color: TABLE.inkSoft },
   clock: { alignItems: 'center', gap: spacing.sm },
   clockLeft: { minWidth: 44, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', fontVariant: ['tabular-nums'] },
   clockBar: { flex: 1 },

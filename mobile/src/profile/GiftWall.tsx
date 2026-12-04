@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Image, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import {
   GIFT_WALL_SHOWCASE,
@@ -320,7 +321,7 @@ function dateOf(iso: string, locale: string): string {
 
 const styles = StyleSheet.create({
   wall: { gap: spacing.md },
-  text: { fontSize: typography.sizes.text, lineHeight: 22 },
+  text: { fontSize: typography.sizes.text, lineHeight: 23 },
   strong: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   centre: { textAlign: 'center', maxWidth: '100%', paddingHorizontal: spacing.xs },
   ribbon: { alignItems: 'center', gap: spacing.md - 4, minHeight: 56, paddingHorizontal: spacing.md - 2, paddingVertical: spacing.sm + 2, borderWidth: 1, borderRadius: radii.lg, overflow: 'hidden' },

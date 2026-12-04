@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale } from '../theme/MotionParts';
 import { SHOWCASE_SIZE, badgeColour, hasBadgeArt, nearestBadges, type BadgeView, type BadgesResponse } from '@kurda/shared';
@@ -592,7 +593,7 @@ const styles = StyleSheet.create({
   slot: { alignItems: 'center', gap: spacing.xs, minHeight: MIN_TOUCH_TARGET },
   emptySlot: { borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', margin: 6 },
   slotName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22, marginTop: spacing.sm },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23, marginTop: spacing.sm },
   hintLines: { marginTop: spacing.sm },
   family: { gap: spacing.sm },
   familyHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -619,7 +620,7 @@ const styles = StyleSheet.create({
   sheetName: { ...display(typography.sizes.title), textAlign: 'center' },
   sheetMeaning: { fontSize: typography.sizes.text, textAlign: 'center' },
   sheetRule: { width: 132, height: StyleSheet.hairlineWidth * 2, marginVertical: spacing.sm },
-  sheetHow: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 22 },
+  sheetHow: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   sheetProgress: { gap: spacing.sm },
   sheetProgressText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   ladder: { gap: spacing.sm },

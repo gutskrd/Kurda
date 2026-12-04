@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
@@ -294,6 +295,6 @@ const styles = StyleSheet.create({
   guide: { paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   body: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md },
   question: { ...display(typography.sizes.title), marginBottom: spacing.lg },
-  error: { fontSize: typography.sizes.text, marginTop: spacing.sm, lineHeight: 20 },
+  error: { fontSize: typography.sizes.text, marginTop: spacing.sm, lineHeight: 21 },
   foot: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
 });

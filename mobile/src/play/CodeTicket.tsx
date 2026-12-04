@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Share, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Share, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import * as Clipboard from 'expo-clipboard';
 import { buildJoinLink, formatJoinCode, type PlayGame } from '@kurda/shared';
@@ -354,5 +355,5 @@ const styles = StyleSheet.create({
   // A long "Copy code" wraps inside the button rather than being cut.
   copyText: { flexShrink: 1, textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

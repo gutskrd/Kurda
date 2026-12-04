@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -514,11 +515,11 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: spacing.sm },
   wordmark: { alignItems: 'center', gap: spacing.sm },
   wordmarkText: { ...display(typography.sizes.title), fontWeight: typography.weights.bold },
-  promise: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', maxWidth: 320 },
+  promise: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', maxWidth: 320 },
   card: { borderRadius: radii.xl, borderWidth: 1, padding: spacing.md, gap: spacing.md, overflow: 'hidden' },
   perk: { alignItems: 'center', gap: spacing.md },
   perkIcon: { width: 36, height: 36, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
-  perkText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  perkText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   plans: { gap: spacing.md },
   plan: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.xs, overflow: 'hidden' },
   planTop: { alignItems: 'center', gap: spacing.sm },
@@ -528,13 +529,13 @@ const styles = StyleSheet.create({
   tick: { width: 24, height: 24, borderRadius: radii.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginStart: 'auto' },
   planPrice: { ...display(typography.sizes.title), fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   planLines: { flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  planLine: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 21 },
+  planLine: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 22 },
   planSave: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   end: { alignSelf: 'flex-end' },
   told: { borderRadius: radii.md, padding: spacing.md, gap: spacing.sm },
-  toldText: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
-  fine: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center', marginTop: -spacing.sm },
-  fineStart: { fontSize: typography.sizes.text, lineHeight: 20 },
+  toldText: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
+  fine: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', marginTop: -spacing.sm },
+  fineStart: { fontSize: typography.sizes.text, lineHeight: 21 },
   member: { borderRadius: radii.xl, borderWidth: 1.5, padding: spacing.md, gap: spacing.sm },
   memberTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   gifted: { alignItems: 'center', gap: spacing.md },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { giftQuantity } from '@kurda/shared';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { assetUrl } from '../api/env';
 import { radii, spacing, typography } from '../theme/tokens';

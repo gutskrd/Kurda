@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { useAuth } from '../auth/AuthContext';
 import { getFeed } from '../feed/api';

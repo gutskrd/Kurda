@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import type { ReactNode } from 'react';
 import type { ApiError } from '../api/types';
 import { spacing, typography } from '../theme/tokens';

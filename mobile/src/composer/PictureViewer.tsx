@@ -6,13 +6,13 @@ import {
   Modal,
   PanResponder,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
   type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { Icon } from '../theme/Icon';
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   counter: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: UNDER },
   counterText: { color: ON_DARK, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   caption: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: UNDER },
-  captionText: { color: ON_DARK, fontSize: typography.sizes.text, lineHeight: 22 },
+  captionText: { color: ON_DARK, fontSize: typography.sizes.text, lineHeight: 23 },
   gone: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.xl },
   goneText: { color: ON_DARK_SOFT, fontSize: typography.sizes.text, textAlign: 'center' },
 });

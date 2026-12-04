@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import Svg, { Circle } from 'react-native-svg';
 import { STORY_DIALECTS, type StoryCategory, type StoryDialect, type StoryGameSummary, type StoryLibrary, type StoryListItem } from '@kurda/shared';
@@ -792,12 +793,12 @@ const styles = StyleSheet.create({
   hairline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, borderBottomLeftRadius: radii.sm, borderBottomRightRadius: radii.sm, overflow: 'hidden' },
   hairlineFill: { height: 4 },
   title: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.2), marginTop: 2 },
-  summary: { fontSize: typography.sizes.text, lineHeight: 22 },
-  titleTranslation: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.semibold, marginTop: -2 },
+  summary: { fontSize: typography.sizes.text, lineHeight: 23 },
+  titleTranslation: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.semibold, marginTop: -2 },
   foot: { marginTop: 'auto', gap: spacing.xs },
   facts: { flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, marginTop: 2 },
   factText: { fontSize: typography.sizes.text },
-  category: { fontSize: typography.sizes.text, lineHeight: 22 },
+  category: { fontSize: typography.sizes.text, lineHeight: 23 },
   bookmark: {
     position: 'absolute',
     top: spacing.sm + 6,
@@ -814,7 +815,7 @@ const styles = StyleSheet.create({
   ringText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   progressText: { flex: 1, gap: 2 },
   progressTitle: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.2) },
-  progressLine: { fontSize: typography.sizes.text, lineHeight: 20 },
+  progressLine: { fontSize: typography.sizes.text, lineHeight: 21 },
   continue: {
     flexDirection: 'row',
     alignItems: 'center',

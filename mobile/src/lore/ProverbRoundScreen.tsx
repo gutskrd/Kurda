@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   PROVERB_ROUND_MODES,
   originalLocale,
@@ -412,9 +413,9 @@ const styles = StyleSheet.create({
   content: { ...COLUMN, paddingHorizontal: layout.gutter, paddingTop: spacing.md, paddingBottom: spacing.xl * 2, gap: spacing.md },
   kicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
   title: { ...display(typography.sizes.title) },
-  blurb: { fontSize: typography.sizes.text, lineHeight: 24 },
-  muted: { fontSize: typography.sizes.text, lineHeight: 20 },
-  honest: { fontSize: typography.sizes.text, lineHeight: 24 },
+  blurb: { fontSize: typography.sizes.text, lineHeight: 26 },
+  muted: { fontSize: typography.sizes.text, lineHeight: 21 },
+  honest: { fontSize: typography.sizes.text, lineHeight: 26 },
   score: { ...display(typography.sizes.title) },
   modes: { gap: spacing.sm, marginTop: spacing.sm },
   mode: { alignItems: 'center', gap: spacing.md, borderRadius: radii.lg, borderWidth: 2, padding: spacing.md, minHeight: MIN_TOUCH_TARGET },
@@ -422,7 +423,7 @@ const styles = StyleSheet.create({
   radioDot: { width: 10, height: 10, borderRadius: radii.pill },
   modeText: { flex: 1, gap: 2 },
   modeName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  modeLine: { fontSize: typography.sizes.text, lineHeight: 20 },
+  modeLine: { fontSize: typography.sizes.text, lineHeight: 21 },
   actions: { gap: spacing.sm, marginTop: spacing.md },
   bar: { alignItems: 'center', gap: spacing.sm },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
@@ -430,14 +431,14 @@ const styles = StyleSheet.create({
   ask: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   proverb: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.35), paddingVertical: spacing.sm },
   scene: { borderRadius: radii.lg, padding: spacing.md },
-  sceneText: { fontSize: typography.sizes.text, lineHeight: 26 },
+  sceneText: { fontSize: typography.sizes.text, lineHeight: 28 },
   options: { gap: spacing.sm },
   feedback: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   verdictRow: { alignItems: 'center', gap: spacing.xs },
   verdict: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   correction: { gap: spacing.xs },
   correctionText: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.3) },
-  correctionLine: { fontSize: typography.sizes.text, lineHeight: 21 },
+  correctionLine: { fontSize: typography.sizes.text, lineHeight: 22 },
   about: { alignItems: 'center', gap: 4, minHeight: MIN_TOUCH_TARGET, alignSelf: 'flex-start' },
   aboutText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { MAX_APPEAL_LEN, type AppealView, type FileAppealRequest } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { describeError } from '../api/errors';
@@ -89,5 +90,5 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     fontSize: typography.sizes.text,
   },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

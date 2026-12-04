@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { useNavigation } from '@react-navigation/native';
@@ -461,8 +462,8 @@ const styles = StyleSheet.create({
   scroller: { paddingHorizontal: 0 },
   body: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm, gap: spacing.sm },
   lead: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  note: { fontSize: typography.sizes.text, lineHeight: 20 },
-  bodyText: { fontSize: typography.sizes.text, lineHeight: 22 },
+  note: { fontSize: typography.sizes.text, lineHeight: 21 },
+  bodyText: { fontSize: typography.sizes.text, lineHeight: 23 },
   center: { textAlign: 'center' },
   list: { gap: spacing.xs, marginTop: spacing.xs },
   option: {
@@ -473,7 +474,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radii.md,
   },
-  optionText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
+  optionText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
   help: { borderRadius: radii.lg, padding: spacing.lg, gap: spacing.md },
   stretch: { alignSelf: 'stretch' },
   chosen: {

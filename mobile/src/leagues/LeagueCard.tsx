@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { LEAGUE_TIERS, NO_DEMOTION_TIERS, type LeagueView } from '@kurda/shared';
 import { PressableScale } from '../theme/MotionParts';
 import { Icon } from '../theme/Icon';
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: spacing.md - 2, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4 },
   text: { flex: 1, gap: 3 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  meta: { fontSize: typography.sizes.text, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  meta: { fontSize: typography.sizes.text, lineHeight: 23, fontVariant: ['tabular-nums'] },
   line: { alignItems: 'center', gap: 5 },
   zones: { flexWrap: 'wrap', columnGap: spacing.md, rowGap: 2 },
 });

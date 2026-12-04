@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -142,12 +143,12 @@ const styles = StyleSheet.create({
   sheet: { paddingHorizontal: 0 },
   body: { paddingBottom: spacing.md },
   loading: { marginVertical: spacing.xl },
-  empty: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.xl },
+  empty: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.xl },
   row: { alignItems: 'center', gap: spacing.md, minHeight: 60, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
   words: { flex: 1, minWidth: 0, gap: 1 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   sub: { fontSize: typography.sizes.text },
-  error: { fontSize: typography.sizes.text, lineHeight: 20, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
+  error: { fontSize: typography.sizes.text, lineHeight: 21, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   // The sheet's one button, clear of the list and inside the rows' gutter.
   foot: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
 });

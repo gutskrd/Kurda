@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
@@ -192,10 +193,10 @@ function ExportSection(): React.JSX.Element {
 const styles = StyleSheet.create({
   cleared: { alignItems: 'center', gap: spacing.xs + 2, paddingHorizontal: spacing.md + 4, paddingTop: spacing.sm },
   clearedText: { fontSize: typography.sizes.text },
-  sheetBody: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sheetBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
   ready: { padding: spacing.md, gap: spacing.sm },
-  made: { fontSize: typography.sizes.text, lineHeight: 20 },
+  made: { fontSize: typography.sizes.text, lineHeight: 21 },
   center: { textAlign: 'center' },
   again: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   againText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
@@ -203,5 +204,5 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 2 },
   title: { fontSize: typography.sizes.text },
   failed: { alignItems: 'flex-start', gap: spacing.sm, margin: spacing.sm, marginTop: 0, padding: spacing.sm, borderRadius: radii.sm },
-  failedText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  failedText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
 });

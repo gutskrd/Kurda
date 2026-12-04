@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { fireLevel, fireSizeToFit, type StreakRepairOffer } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -151,13 +152,13 @@ export function Restored({ streak, wonBack = false }: { streak: Streak; wonBack?
 
 const styles = StyleSheet.create({
   offer: { gap: spacing.sm + 2, padding: spacing.md, borderRadius: radii.lg },
-  offerText: { fontSize: typography.sizes.text, lineHeight: 21 },
+  offerText: { fontSize: typography.sizes.text, lineHeight: 22 },
   progress: { alignItems: 'center', gap: spacing.sm },
   marks: { gap: spacing.xs + 2 },
   mark: { width: 10, height: 10, borderRadius: radii.pill },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23 },
   back: { alignItems: 'center', gap: spacing.xs },
   backStage: { width: BACK_STAGE, height: BACK_STAGE, alignItems: 'center', justifyContent: 'center' },
   backTitle: { ...display(typography.sizes.text), textAlign: 'center' },
-  backLine: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  backLine: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
 });

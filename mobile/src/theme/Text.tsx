@@ -1,0 +1,72 @@
+import { createContext, useContext, type ReactNode, type Ref } from 'react';
+import {
+  Animated,
+  StyleSheet,
+  Text as NativeText,
+  TextInput as NativeTextInput,
+  type StyleProp,
+  type TextInputProps,
+  type TextProps,
+  type TextStyle,
+} from 'react-native';
+
+/**
+ * The app's text and text field. Arabic-script languages (Soranî, Arabic) are set larger and with taller lines, since
+ * their letters stand smaller than Latin ones at the same size and their dots and marks need room above and below.
+ * Every screen imports Text and TextInput from here, so a change of language resizes every word at once. Words in
+ * Latin letters inside an Arabic-script interface (a Kurmancî line in a lesson, a username) keep their written size.
+ */
+
+/** Whether the app's language is written in Arabic script; I18nProvider sets it. */
+export const ArabicScript = createContext(false);
+
+/** How much larger Arabic script is set, and how much taller its lines are (the size's growth and some air). */
+export const ARABIC = { size: 1.12, leading: 1.25 } as const;
+
+/**
+ * The style in Arabic script: a size or line height written here grows (one inherited from an outer Text already has),
+ * and letter spacing is dropped, since spacing pulls joined letters apart. In a box sized in points (where the
+ * reader's text size is capped, `inBox`) the line grows only with the letters, so the box still holds it.
+ */
+function arabic(style: StyleProp<TextStyle>, inBox: boolean): TextStyle | undefined {
+  const flat = StyleSheet.flatten(style);
+  if (!flat) return undefined;
+  const out: TextStyle = { ...flat };
+  if (typeof flat.fontSize === 'number') out.fontSize = Math.round(flat.fontSize * ARABIC.size);
+  if (typeof flat.lineHeight === 'number') out.lineHeight = Math.round(flat.lineHeight * (inBox ? ARABIC.size : ARABIC.leading));
+  if (flat.letterSpacing !== undefined) out.letterSpacing = 0;
+  return out;
+}
+
+const boxed = (cap: number | null | undefined): boolean => typeof cap === 'number' && cap >= 1;
+
+/** A cap on the reader's text size, lowered by the script's growth so the box it protects still holds the word. */
+function capped(cap: number | null | undefined): number | null | undefined {
+  return boxed(cap) ? Math.max(1, (cap as number) / ARABIC.size) : cap;
+}
+
+/** Arabic-script letters, presentation forms and Arabic-Indic digits included. */
+const ARABIC_LETTERS = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+/** Whether a text's own words are all in other letters; a child element decides for itself, so it counts as Arabic. */
+function noArabic(children: ReactNode): boolean {
+  if (typeof children === 'string') return !ARABIC_LETTERS.test(children);
+  if (typeof children === 'number' || typeof children === 'boolean' || children == null) return true;
+  if (Array.isArray(children)) return children.every(noArabic);
+  return false;
+}
+
+export type Text = NativeText;
+export function Text(props: TextProps & { ref?: Ref<NativeText> }): React.JSX.Element {
+  if (!useContext(ArabicScript) || noArabic(props.children)) return <NativeText {...props} />;
+  return <NativeText {...props} style={arabic(props.style, boxed(props.maxFontSizeMultiplier))} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
+}
+
+export type TextInput = NativeTextInput;
+export function TextInput(props: TextInputProps & { ref?: Ref<NativeTextInput> }): React.JSX.Element {
+  if (!useContext(ArabicScript)) return <NativeTextInput {...props} />;
+  return <NativeTextInput {...props} style={arabic(props.style, boxed(props.maxFontSizeMultiplier))} maxFontSizeMultiplier={capped(props.maxFontSizeMultiplier)} />;
+}
+
+/** Text whose style an animation drives (a fade, a count), sized as every other. */
+export const AnimatedText = Animated.createAnimatedComponent(Text);

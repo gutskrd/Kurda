@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { giftQuantity, giftSenderName, type GiftCard } from '@kurda/shared';
 import { assetUrl } from '../api/env';
 import type { Translate } from '../api/errors';

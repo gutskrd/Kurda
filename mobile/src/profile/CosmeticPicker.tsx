@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { ToggleRow } from '../theme/Toggle';
 import { countByCategory, isWordTag, itemCategory, matchesQuery, type ItemCategory } from '@kurda/shared';
@@ -362,14 +363,14 @@ const styles = StyleSheet.create({
   check: { position: 'absolute', top: 4, width: 20, height: 20, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   checkRight: { right: 4 },
   checkLeft: { left: 4 },
-  tileName: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', alignSelf: 'stretch' },
+  tileName: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', alignSelf: 'stretch' },
   list: { gap: spacing.sm },
   infoRow: { alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radii.md },
   infoMain: { flex: 1, gap: 2 },
   infoName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  infoText: { fontSize: typography.sizes.text, lineHeight: 22 },
+  infoText: { fontSize: typography.sizes.text, lineHeight: 23 },
   emptyBox: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md },
-  empty: { fontSize: typography.sizes.text, lineHeight: 22 },
+  empty: { fontSize: typography.sizes.text, lineHeight: 23 },
   start: { alignSelf: 'flex-start' },
   end: { alignSelf: 'flex-end' },
   error: { fontSize: typography.sizes.text },

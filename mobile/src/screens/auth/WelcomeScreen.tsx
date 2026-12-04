@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../navigation/authStack';
@@ -66,7 +67,17 @@ export function WelcomeScreen({ navigation, onBack }: Props) {
     };
   }, [baseUrl]);
 
-  if (guestFlow) return <GuestStartFlow onExit={() => setGuestFlow(false)} />;
+  if (guestFlow) {
+    return (
+      <GuestStartFlow
+        onExit={() => setGuestFlow(false)}
+        onSignIn={() => {
+          setGuestFlow(false);
+          navigation.navigate('Login');
+        }}
+      />
+    );
+  }
 
   return (
     <AuthScreenShell

@@ -12,6 +12,29 @@ export default tseslint.config(
     },
   },
   {
+    // The phone's words come from theme/Text, which sets Arabic-script languages larger; react-native's own would not.
+    files: ['mobile/App.tsx', 'mobile/src/**/*.{ts,tsx}', 'mobile/modules/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx', 'mobile/src/theme/Text.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Text', 'TextInput'],
+              message: 'Import Text and TextInput from theme/Text, which sizes every script.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: "MemberExpression[object.name='Animated'][property.name='Text']", message: 'Use AnimatedText from theme/Text.' },
+      ],
+    },
+  },
+  {
     // Config must stay the single source of environment truth (KUR-002).
     // api/src/config/env.ts opts out via a file-level eslint-disable.
     files: ['api/src/**/*.ts'],

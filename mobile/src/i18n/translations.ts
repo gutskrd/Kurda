@@ -1292,6 +1292,8 @@ export type TranslationKey =
   | 'guide.guest.goal.says'
   | 'guide.guest.goal.hint'
   | 'guide.guest.start'
+  | 'guide.guest.refused'
+  | 'guide.guest.refused.says'
   | 'guide.claim.name.question'
   | 'guide.claim.name.says'
   | 'guide.claim.email.says'
@@ -5337,6 +5339,8 @@ const en: Catalog = {
   'guide.guest.goal.says': 'A little every day goes a long way. You can change this any time.',
   'guide.guest.goal.hint': 'A lesson is about 10 XP.',
   'guide.guest.start': 'Start learning',
+  'guide.guest.refused': 'We can’t start a new account right now. If you already have one, log in and carry on.',
+  'guide.guest.refused.says': 'Hmm, that didn’t work. Let’s get you in another way.',
   'guide.claim.name.question': 'Keep your name?',
   'guide.claim.name.says': 'You’ve been {name} so far, and others see that name. Keep it, or pick a new one.',
   'guide.claim.email.says': 'An account keeps everything you’ve learned. Which email should it use?',
@@ -9859,6 +9863,8 @@ const ku: Catalog = {
   'guide.guest.goal.says': 'Her roj hinekî, bi demê re dibe gelek. Tu dikarî vê her dem biguherînî.',
   'guide.guest.goal.hint': 'Waneyek nêzîkî 10 XP ye.',
   'guide.guest.start': 'Dest bi fêrbûnê bike',
+  'guide.guest.refused': 'Niha em nikarin hesabekî nû vekin. Heke hesabê te hebe, têkeve û berdewam bike.',
+  'guide.guest.refused.says': 'Hmm, vê carê nebû. Ka em bi rêyeke din têkevin.',
   'guide.claim.name.question': 'Navê xwe bihêlî?',
   'guide.claim.name.says': 'Heta niha tu {name} bûyî, û yên din vî navî dibînin. Wî bihêle, an yekî nû hilbijêre.',
   'guide.claim.email.says': 'Hesabek her tiştê ku tu fêr bûyî diparêze. Kîjan e-name bibe ya wî?',
@@ -14386,6 +14392,8 @@ const de: Catalog = {
   'guide.guest.goal.says': 'Ein bisschen jeden Tag bringt dich weit. Du kannst das jederzeit ändern.',
   'guide.guest.goal.hint': 'Eine Lektion bringt etwa 10 XP.',
   'guide.guest.start': 'Jetzt lernen',
+  'guide.guest.refused': 'Gerade können wir kein neues Konto anlegen. Wenn du schon eins hast, melde dich an und mach weiter.',
+  'guide.guest.refused.says': 'Hm, das hat nicht geklappt. Versuchen wir es anders.',
   'guide.claim.name.question': 'Deinen Namen behalten?',
   'guide.claim.name.says': 'Bisher warst du {name}, und diesen Namen sehen die anderen. Behalte ihn oder such dir einen neuen aus.',
   'guide.claim.email.says': 'Ein Konto bewahrt alles, was du gelernt hast. Welche E-Mail-Adresse soll es bekommen?',
@@ -18922,6 +18930,8 @@ const es: Catalog = {
   'guide.guest.goal.says': 'Con un poco cada día se llega muy lejos. Puedes cambiarlo cuando quieras.',
   'guide.guest.goal.hint': 'Una lección son unos 10 XP.',
   'guide.guest.start': 'Empezar a aprender',
+  'guide.guest.refused': 'Ahora mismo no podemos crear una cuenta nueva. Si ya tienes una, inicia sesión y sigue.',
+  'guide.guest.refused.says': 'Mmm, no ha funcionado. Probemos de otra forma.',
   'guide.claim.name.question': '¿Te quedas con tu nombre?',
   'guide.claim.name.says': 'Hasta ahora has sido {name}, y ese es el nombre que ven los demás. Quédatelo o elige uno nuevo.',
   'guide.claim.email.says': 'Una cuenta guarda todo lo que has aprendido. ¿Qué correo le ponemos?',
@@ -23449,6 +23459,8 @@ const tr: Catalog = {
   'guide.guest.goal.says': 'Her gün biraz çalışmak çok yol aldırır. Bunu istediğin zaman değiştirebilirsin.',
   'guide.guest.goal.hint': 'Bir ders yaklaşık 10 XP.',
   'guide.guest.start': 'Öğrenmeye başla',
+  'guide.guest.refused': 'Şu anda yeni bir hesap açamıyoruz. Zaten bir hesabın varsa giriş yap ve devam et.',
+  'guide.guest.refused.says': 'Hmm, bu sefer olmadı. Başka bir yoldan deneyelim.',
   'guide.claim.name.question': 'Adın aynı kalsın mı?',
   'guide.claim.name.says': 'Şimdiye kadar {name} idin ve diğerleri bu adı görüyor. Bu adı koru ya da yenisini seç.',
   'guide.claim.email.says': 'Bir hesap öğrendiğin her şeyi saklar. Hangi e-posta olsun?',
@@ -27974,6 +27986,8 @@ const ar: Catalog = {
   'guide.guest.goal.says': 'القليل كل يوم يوصلك بعيدًا. يمكنك تغيير هذا في أي وقت.',
   'guide.guest.goal.hint': 'الدرس نحو 10 XP.',
   'guide.guest.start': 'ابدأ التعلّم',
+  'guide.guest.refused': 'لا يمكننا إنشاء حساب جديد الآن. إن كان لديك حساب، سجّل الدخول وتابع.',
+  'guide.guest.refused.says': 'همم، لم ينجح ذلك. لنجرّب طريقًا آخر.',
   'guide.claim.name.question': 'هل تحتفظ باسمك؟',
   'guide.claim.name.says': 'اسمك حتى الآن {name}، وهو الاسم الذي يراه الآخرون. احتفظ به أو اختر اسمًا جديدًا.',
   'guide.claim.email.says': 'الحساب يحفظ كل ما تعلّمته. بأي بريد إلكتروني نربطه؟',
@@ -32495,6 +32509,8 @@ const fr: Catalog = {
   'guide.guest.goal.says': 'Un peu chaque jour, ça mène loin. Tu peux changer ça à tout moment.',
   'guide.guest.goal.hint': 'Une leçon, c’est environ 10 XP.',
   'guide.guest.start': 'Commencer à apprendre',
+  'guide.guest.refused': 'Impossible de créer un nouveau compte pour le moment. Si tu en as déjà un, connecte-toi pour continuer.',
+  'guide.guest.refused.says': 'Hmm, ça n’a pas marché. Essayons autrement.',
   'guide.claim.name.question': 'Tu gardes ton nom ?',
   'guide.claim.name.says': 'Jusqu’ici tu étais {name}, et c’est ce nom que les autres voient. Garde-le, ou choisis-en un nouveau.',
   'guide.claim.email.says': 'Un compte garde tout ce que tu as appris. Quelle adresse e-mail lui donner ?',
@@ -37021,6 +37037,8 @@ const nl: Catalog = {
   'guide.guest.goal.says': 'Een beetje elke dag brengt je ver. Je kunt dit altijd veranderen.',
   'guide.guest.goal.hint': 'Een les is ongeveer 10 XP.',
   'guide.guest.start': 'Begin met leren',
+  'guide.guest.refused': 'We kunnen nu geen nieuw account aanmaken. Heb je er al een? Log dan in en ga verder.',
+  'guide.guest.refused.says': 'Hm, dat lukte niet. We proberen het op een andere manier.',
   'guide.claim.name.question': 'Je naam houden?',
   'guide.claim.name.says': 'Tot nu toe was je {name}, en die naam zien anderen. Houd die, of kies een nieuwe.',
   'guide.claim.email.says': 'Een account bewaart alles wat je hebt geleerd. Welk e-mailadres krijgt het?',
@@ -41550,6 +41568,8 @@ const ckb: Catalog = {
   'guide.guest.goal.says': 'دڵۆپ دڵۆپ دەبێتە دەریا. هەر کاتێک بتەوێت دەتوانیت ئەمە بگۆڕیت.',
   'guide.guest.goal.hint': 'وانەیەک نزیکەی 10 XPیە.',
   'guide.guest.start': 'دەست بە فێربوون بکە',
+  'guide.guest.refused': 'ئێستا ناتوانین هەژمارێکی نوێ دروست بکەین. ئەگەر هەژمارت هەیە، بچۆ ژوورەوە و بەردەوام بە.',
+  'guide.guest.refused.says': 'همم، ئەم جارە نەبوو. با بە ڕێگایەکی تر بچینە ژوورەوە.',
   'guide.claim.name.question': 'ناوەکەت بهێڵیتەوە؟',
   'guide.claim.name.says': 'تا ئێستا تۆ {name} بوویت، و ئەوانی تر ئەم ناوە دەبینن. بیهێڵەوە، یان یەکێکی نوێ هەڵبژێرە.',
   'guide.claim.email.says': 'هەژمارێک هەموو ئەوەی فێری بوویت هەڵدەگرێت. کام ئیمەیڵ بۆی بێت؟',

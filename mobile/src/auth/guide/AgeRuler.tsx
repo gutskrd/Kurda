@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../../theme/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { haptic } from '../../feedback/haptics';
 import { formatNumber } from '../../i18n/format';

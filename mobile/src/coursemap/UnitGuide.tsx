@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useModalSlide } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';

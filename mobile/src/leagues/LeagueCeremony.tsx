@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { leagueWin, tierAbove, tierBelow, type LeagueTier, type LeagueWeekResult } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { sayReactionLater } from '../characters/reactions';
@@ -232,7 +233,7 @@ const styles = StyleSheet.create({
   line: { ...display(typography.sizes.title), color: '#FFFFFF', textAlign: 'center', paddingHorizontal: spacing.sm },
   title: { ...display(typography.sizes.title), color: '#FFFFFF', textAlign: 'center' },
   subtitle: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.78)', textAlign: 'center' },
-  rule: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 20, marginTop: spacing.sm, maxWidth: 320 },
+  rule: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 21, marginTop: spacing.sm, maxWidth: 320 },
   detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.08)' },
   detailText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: '#FFFFFF', textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },

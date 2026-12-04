@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useFontScale } from '../../a11y/useFontScale';
 import { haptic } from '../../feedback/haptics';

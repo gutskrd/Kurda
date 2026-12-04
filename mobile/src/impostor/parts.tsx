@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -286,7 +287,7 @@ const styles = StyleSheet.create({
   cardArt: { width: 64, height: 64, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, gap: 2 },
   cardLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  cardHint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  cardHint: { fontSize: typography.sizes.text, lineHeight: 21 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -4 },
   gridCell: { width: '33.333%', padding: 4 },
   strip: { flexGrow: 0, marginHorizontal: -layout.gutter },

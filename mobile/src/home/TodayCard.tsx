@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { TODAY_SCENE_LIFE, homeGreetingAt, homeStep, todaySceneSvg, treeSkyAt, type HomeGreeting, type HomeStep, type TreeSky } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';

@@ -29,7 +29,7 @@ export function saidStyle(words: string | undefined): TextStyle {
 }
 
 const LINE: TextStyle = display(21);
-const SCENE: TextStyle = { fontSize: typography.sizes.text, lineHeight: 25, fontWeight: typography.weights.regular };
+const SCENE: TextStyle = { fontSize: typography.sizes.text, lineHeight: 27, fontWeight: typography.weights.regular };
 
 /** A one-line bubble's height. */
 const BUBBLE = 56;

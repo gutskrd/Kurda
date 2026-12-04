@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   DIFFICULTY_LEVELS,
   GAME_DIFFICULTIES,
@@ -432,7 +433,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
 const styles = StyleSheet.create({
   content: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, paddingBottom: spacing.xl * 2, gap: spacing.md },
   title: { fontSize: typography.sizes.title, fontWeight: typography.displayWeight },
-  blurb: { fontSize: typography.sizes.text, lineHeight: 24 },
+  blurb: { fontSize: typography.sizes.text, lineHeight: 26 },
   muted: { fontSize: typography.sizes.text },
   legend: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, marginTop: spacing.sm },
   chips: { flexWrap: 'wrap', gap: spacing.sm },
@@ -446,17 +447,17 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   heroKicker: { marginTop: spacing.sm, color: TABLE.goldSoft, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
   heroName: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.displayWeight, textAlign: 'center' },
-  heroLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  heroLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   heroScore: { color: TABLE.ink, fontSize: typography.sizes.title, fontWeight: typography.displayWeight, textAlign: 'center' },
   stoneHere: { transform: [{ scaleY: 1.5 }] },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   feedback: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   verdictRow: { alignItems: 'center', gap: spacing.xs },
   verdict: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  why: { fontSize: typography.sizes.text, lineHeight: 21 },
+  why: { fontSize: typography.sizes.text, lineHeight: 22 },
   whyLabel: { fontWeight: typography.weights.semibold },
   score: { fontSize: typography.sizes.title, fontWeight: typography.displayWeight },
   xp: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  honest: { fontSize: typography.sizes.text, lineHeight: 24 },
+  honest: { fontSize: typography.sizes.text, lineHeight: 26 },
   actions: { gap: spacing.sm, marginTop: spacing.md },
 });

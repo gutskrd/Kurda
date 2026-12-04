@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, View, type AccessibilityRole } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View, type AccessibilityRole } from 'react-native';
+import { Text, AnimatedText } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from '../theme/Pressable';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -374,9 +375,9 @@ export function QuickTile({
       <Text style={[styles.tileName, { color: colors.textPrimary }]} numberOfLines={1}>
         {name}
       </Text>
-      <Animated.Text style={[styles.tileValue, { color: colors.textSecondary, opacity: fade }]} numberOfLines={1}>
+      <AnimatedText style={[styles.tileValue, { color: colors.textSecondary, opacity: fade }]} numberOfLines={1}>
         {shown}
-      </Animated.Text>
+      </AnimatedText>
     </PressableScale>
   );
 }
@@ -458,12 +459,12 @@ const styles = StyleSheet.create({
   },
   words: { flex: 1, gap: 2 },
   title: { fontSize: typography.sizes.text },
-  subtitle: { fontSize: typography.sizes.text, lineHeight: 20 },
+  subtitle: { fontSize: typography.sizes.text, lineHeight: 21 },
   value: { fontSize: typography.sizes.text, maxWidth: '45%', flexShrink: 1 },
   check: { width: 22, alignItems: 'center' },
   badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  note: { fontSize: typography.sizes.text, lineHeight: 20, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
+  note: { fontSize: typography.sizes.text, lineHeight: 21, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   disabled: { opacity: 0.45 },
   // Inset by a step so the held fill keeps clear of the screen's edges, the words still on the gutter.
   category: {

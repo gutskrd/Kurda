@@ -145,7 +145,7 @@ function LetterOnPaper({
                 text={letter.excerpt}
                 maxLines={EXCERPT_LINES[family]}
                 truncate="END"
-                style={{ width: 'match_parent', fontSize: typography.sizes.text, lineHeight: 21, color: ink, textAlign: align, marginTop: 2 }}
+                style={{ width: 'match_parent', fontSize: typography.sizes.text, lineHeight: 22, color: ink, textAlign: align, marginTop: 2 }}
               />
             )}
           </FlexWidget>

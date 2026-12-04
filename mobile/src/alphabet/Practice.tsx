@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   LATIN_LETTERS,
@@ -468,7 +469,7 @@ function Explain({ q, audio, player }: { q: AlphabetQuestion; audio: AlphabetAud
 const styles = StyleSheet.create({
   card: { borderRadius: radii.lg, padding: spacing.md + 4, gap: spacing.sm + 4 },
   title: { ...display(typography.sizes.text) },
-  body: { fontSize: typography.sizes.text, lineHeight: 21 },
+  body: { fontSize: typography.sizes.text, lineHeight: 22 },
   // At the reading side: the right, in Soranî and Arabic.
   action: { alignSelf: 'flex-start' },
   actionEnd: { alignSelf: 'flex-end' },
@@ -504,7 +505,7 @@ const styles = StyleSheet.create({
   comeback: { fontWeight: typography.weights.regular },
   explain: { borderRadius: radii.md, padding: spacing.sm + 4, gap: spacing.sm },
   explainLine: { alignItems: 'center', gap: spacing.sm + 4 },
-  explainLike: { fontSize: typography.sizes.text, lineHeight: 22 },
+  explainLike: { fontSize: typography.sizes.text, lineHeight: 23 },
   explainNote: { fontSize: typography.sizes.text },
 
   dots: { flexWrap: 'wrap', gap: 6 },

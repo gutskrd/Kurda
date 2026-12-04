@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { REACTION_CAPTION_AFTER_MS, characterName, reactionMeaning } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -155,6 +156,6 @@ const styles = StyleSheet.create({
   bare: { paddingStart: spacing.md },
   face: { width: FACE, height: FACE, borderRadius: radii.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
   words: { flexShrink: 1 },
-  ku: { fontSize: typography.sizes.text, fontWeight: '600', lineHeight: 20, writingDirection: 'ltr' },
-  means: { fontSize: typography.sizes.text, lineHeight: 22 },
+  ku: { fontSize: typography.sizes.text, fontWeight: '600', lineHeight: 21, writingDirection: 'ltr' },
+  means: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

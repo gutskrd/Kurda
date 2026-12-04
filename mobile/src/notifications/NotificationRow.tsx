@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { Animated, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { SvgXml } from 'react-native-svg';
 import { badgeSvg, gameEmblemSvg, leagueEmblemSvg, letterEnvelopeSvg, plusGiftSvg, type NoticePicture, type PlusGiftId } from '@kurda/shared';

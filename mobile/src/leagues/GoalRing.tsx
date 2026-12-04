@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { ease } from '../theme/animate';

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, Rise, heldDim } from '../theme/MotionParts';
 import { useListEntrance } from '../theme/animate';
@@ -431,7 +432,7 @@ function PeopleSkeleton({ play = false }: { play?: boolean }): React.JSX.Element
 const styles = StyleSheet.create({
   skeleton: { gap: spacing.xs },
   screen: { flex: 1, paddingHorizontal: layout.gutter, paddingTop: spacing.xs },
-  intro: { fontSize: typography.sizes.text, lineHeight: 22, marginBottom: spacing.md },
+  intro: { fontSize: typography.sizes.text, lineHeight: 23, marginBottom: spacing.md },
   list: { paddingVertical: spacing.md, gap: spacing.xs },
   section: { ...sectionLabel, marginTop: spacing.md, marginBottom: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, padding: spacing.sm },

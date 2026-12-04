@@ -44,7 +44,7 @@ describe('starting as a guest', () => {
   it('introduces Hevalo and what a guest can do, asks the daily goal, and starts the session with it', async () => {
     auth.continueAsGuest.mockResolvedValue(null);
     auth.client.put.mockResolvedValue({ ok: true, data: {} });
-    renderWithProviders(<GuestStartFlow onExit={() => undefined} />);
+    renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={() => undefined} />);
     expect(screen.getByText(en['guide.guest.hello.question'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.guest.hello.says']);
     for (const line of ['guide.guest.can.lessons', 'guide.guest.can.games', 'guide.guest.can.dictionary', 'guide.guest.can.later'] as const) {
@@ -61,7 +61,7 @@ describe('starting as a guest', () => {
 
   it('leaves the goal alone when the one everyone starts with is kept', async () => {
     auth.continueAsGuest.mockResolvedValue(null);
-    renderWithProviders(<GuestStartFlow onExit={() => undefined} />);
+    renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={() => undefined} />);
     await press(en['common.continue']);
     await screen.findByText(en['guide.guest.goal.question']);
     await press(en['guide.guest.start']);
@@ -71,7 +71,7 @@ describe('starting as a guest', () => {
 
   it('says a refusal under the picker and stays', async () => {
     auth.continueAsGuest.mockResolvedValue({ message: 'Too many accounts from this network.', code: 'SIGNUP_BLOCKED' });
-    renderWithProviders(<GuestStartFlow onExit={() => undefined} />);
+    renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={() => undefined} />);
     await press(en['common.continue']);
     await screen.findByText(en['guide.guest.goal.question']);
     await press(en['guide.guest.start']);
@@ -79,9 +79,26 @@ describe('starting as a guest', () => {
     expect(screen.getByText(en['guide.guest.goal.question'])).toBeTruthy();
   });
 
+  it('offers the account already made when no new one can be started here', async () => {
+    auth.continueAsGuest.mockResolvedValue({ message: en['error.code.signupRejected'], code: 'SIGNUP_REJECTED' });
+    const onSignIn = vi.fn();
+    renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={onSignIn} />);
+    await press(en['common.continue']);
+    await screen.findByText(en['guide.guest.goal.question']);
+    await press(en['guide.guest.start']);
+    expect((await screen.findByTestId('guest-refused')).textContent).toContain(en['guide.guest.refused']);
+    // One explanation, not the server's line as well, and Hevalo says why he looks puzzled.
+    expect(screen.queryByTestId('step-error')).toBeNull();
+    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.guest.refused.says']);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en['welcome.haveAccount'] }));
+    });
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
+
   it('goes back out to the sign-in choice from the first step', async () => {
     const onExit = vi.fn();
-    renderWithProviders(<GuestStartFlow onExit={onExit} />);
+    renderWithProviders(<GuestStartFlow onExit={onExit} onSignIn={() => undefined} />);
     await press(en['common.back']);
     expect(onExit).toHaveBeenCalledTimes(1);
   });
@@ -89,7 +106,7 @@ describe('starting as a guest', () => {
   it('starts learning from the first step when a road was built, leaving the goal to the road', async () => {
     auth.continueAsGuest.mockResolvedValue(null);
     await keepRoadDraft({ name: 'Rojîn', title: null, for: 'self', level: 'new', goal: 30 });
-    renderWithProviders(<GuestStartFlow onExit={() => undefined} />);
+    renderWithProviders(<GuestStartFlow onExit={() => undefined} onSignIn={() => undefined} />);
     expect(screen.getByText(en['guide.guest.hello.question'])).toBeTruthy();
     expect(screen.queryByTestId('step-progress')).toBeNull();
     await press(en['guide.guest.start']);

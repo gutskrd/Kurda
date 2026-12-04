@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { PressableScale, heldDim } from '../theme/MotionParts';
@@ -468,7 +469,7 @@ const styles = StyleSheet.create({
   rows: { marginTop: spacing.sm, marginHorizontal: -layout.gutter },
   section: { marginTop: spacing.lg },
   label: { fontSize: typography.sizes.text, marginTop: spacing.sm },
-  hint: { fontSize: typography.sizes.text, lineHeight: 22 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23 },
   input: { minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: typography.sizes.text },
   // Right to left, what is typed starts at the right.
   inputMirrored: { textAlign: 'right' },

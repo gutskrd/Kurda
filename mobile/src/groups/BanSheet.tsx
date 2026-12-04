@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { GROUP_BAN_DURATIONS, GROUP_BAN_REASON_MAX, type GroupBan, type GroupBanDuration } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   fieldTop: { justifyContent: 'space-between', alignItems: 'baseline', marginTop: spacing.sm },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   input: { minHeight: 80, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: typography.sizes.text, textAlignVertical: 'top' },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
   edge: { marginHorizontal: -layout.gutter },
   foot: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.sm },
 });

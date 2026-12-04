@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Animated, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, AnimatedText } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents } from '../api/optimistic';
@@ -573,7 +574,7 @@ function TickCount({ value, color }: { value: number; color: string }): React.JS
   return (
     <View style={styles.tick}>
       {tick.was !== null ? (
-        <Animated.Text
+        <AnimatedText
           style={[styles.count, styles.tickOld, { color, opacity: fadeOut, transform: [{ translateY: leaving }] }]}
           numberOfLines={1}
           maxFontSizeMultiplier={fontScaleCap.fixedBox}
@@ -581,9 +582,9 @@ function TickCount({ value, color }: { value: number; color: string }): React.JS
           importantForAccessibility="no-hide-descendants"
         >
           {formatCompact(tick.was, locale)}
-        </Animated.Text>
+        </AnimatedText>
       ) : null}
-      <Animated.Text
+      <AnimatedText
         style={[styles.count, { color, opacity: p, transform: [{ translateY: arriving }] }]}
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -591,7 +592,7 @@ function TickCount({ value, color }: { value: number; color: string }): React.JS
         maxFontSizeMultiplier={fontScaleCap.fixedBox}
       >
         {formatCompact(tick.now, locale)}
-      </Animated.Text>
+      </AnimatedText>
     </View>
   );
 }
@@ -615,7 +616,7 @@ const styles = StyleSheet.create({
   // The 12 between a post's content and its pills is split between them, so the pills reach into a gap of their own (ACTIONS_ABOVE).
   words: { paddingHorizontal: layout.gutter, gap: 6, paddingBottom: spacing.xs + 2 },
   title: { fontSize: TITLE_SIZE, lineHeight: TITLE_LINE, fontWeight: typography.weights.bold },
-  excerpt: { fontSize: typography.sizes.text, lineHeight: 23 },
+  excerpt: { fontSize: typography.sizes.text, lineHeight: 24 },
   pictures: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xs + 2 },
   held: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   bloomLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

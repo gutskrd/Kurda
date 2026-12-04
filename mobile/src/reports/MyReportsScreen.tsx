@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { MyReport } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radii.md,
   },
-  statusText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  statusText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   note: { fontSize: typography.sizes.text, marginTop: spacing.sm },
   ask: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   askText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { birthMonthLabel } from '../auth/birthMonth';
 import { haptic } from '../feedback/haptics';

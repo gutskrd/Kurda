@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import * as Clipboard from 'expo-clipboard';
 import { useAuth } from '../auth/AuthContext';
 import type { ApiError } from '../api/types';
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
   friends: { gap: spacing.xs, marginTop: spacing.md },
   divider: { fontSize: typography.sizes.text, textAlign: 'center', marginBottom: spacing.xs },
   sent: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, paddingVertical: spacing.md, textAlign: 'center' },
-  note: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
+  note: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   error: { marginHorizontal: 0 },
   friend: { alignItems: 'center', gap: spacing.md - 4, minHeight: FACE + spacing.md, paddingVertical: spacing.xs },
   name: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

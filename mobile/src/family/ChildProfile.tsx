@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { LOCALE_LABEL } from '../i18n/translations';
@@ -69,5 +70,5 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 1,
   },
-  noteText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
+  noteText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 24 },
 });

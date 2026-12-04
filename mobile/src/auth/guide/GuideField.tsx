@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type NativeSyntheticEvent, type TextInputSelectionChangeEventData } from 'react-native';
+import { StyleSheet, View, type NativeSyntheticEvent, type TextInputSelectionChangeEventData } from 'react-native';
+import { TextInput } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useI18n } from '../../i18n/I18nContext';

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import type { ProverbView } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -171,13 +172,13 @@ const styles = StyleSheet.create({
   // A quiet rule above and below the verse, in the page's secondary ink softened, as a story's chapter rule is.
   rule: { width: 32, height: 2, borderRadius: radii.pill, opacity: 0.4 },
   proverb: { ...display(typography.sizes.title), lineHeight: Math.round(typography.sizes.title * 1.4) },
-  translation: { fontSize: typography.sizes.text, lineHeight: 30 },
-  lead: { fontSize: typography.sizes.text, lineHeight: 24, fontWeight: typography.weights.semibold },
-  body: { fontSize: typography.sizes.text, lineHeight: 26 },
+  translation: { fontSize: typography.sizes.text, lineHeight: 32 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 26, fontWeight: typography.weights.semibold },
+  body: { fontSize: typography.sizes.text, lineHeight: 28 },
   scene: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
-  sceneTranslation: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sceneTranslation: { fontSize: typography.sizes.text, lineHeight: 23 },
   variants: { gap: spacing.md },
   variant: { gap: 2 },
-  variantText: { fontSize: typography.sizes.text, lineHeight: 24, fontWeight: typography.weights.medium },
-  meta: { fontSize: typography.sizes.text, lineHeight: 22 },
+  variantText: { fontSize: typography.sizes.text, lineHeight: 26, fontWeight: typography.weights.medium },
+  meta: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

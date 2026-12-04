@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, Animated, Easing, FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, Easing, FlatList, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { FIRST_LEAGUE_TIER, LEAGUE_TIERS, leagueTierIndex, type LeagueTier, type LeagueView, type LeagueWeekXp } from '@kurda/shared';
 import type { ApiError } from '../api/types';
@@ -662,14 +663,14 @@ const styles = StyleSheet.create({
   zoneSkeleton: { paddingTop: spacing.sm, paddingBottom: 2, paddingHorizontal: spacing.xs },
   nameSkeleton: { flex: 1 },
   goalTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  goalHint: { fontSize: typography.sizes.text, lineHeight: 22 },
+  goalHint: { fontSize: typography.sizes.text, lineHeight: 23 },
   safe: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, borderRadius: radii.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 4 },
   safeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   lastWeek: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  lastLine: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
+  lastLine: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22 },
   flex: { flex: 1, gap: 2 },
   rules: { gap: 4, marginTop: spacing.sm },
-  rule: { fontSize: typography.sizes.text, lineHeight: 22 },
+  rule: { fontSize: typography.sizes.text, lineHeight: 23 },
   waiting: { alignItems: 'center', gap: spacing.sm },
   waitTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   center: { textAlign: 'center' },

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
+import { Alert, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pop, PressableScale, heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useCountUp } from '../theme/animate';
@@ -849,7 +850,7 @@ const styles = StyleSheet.create({
   cardArt: { height: ART_HEIGHT, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   itemName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // The line keeps its height when an item has no meaning.
-  itemDesc: { fontSize: typography.sizes.text, lineHeight: 22, minHeight: 22 },
+  itemDesc: { fontSize: typography.sizes.text, lineHeight: 23, minHeight: 22 },
   rarityMark: {
     position: 'absolute',
     top: 4,
@@ -880,5 +881,5 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   giftText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  finalNote: { textAlign: 'center', fontSize: typography.sizes.text, lineHeight: 20 },
+  finalNote: { textAlign: 'center', fontSize: typography.sizes.text, lineHeight: 21 },
 });

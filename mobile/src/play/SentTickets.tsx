@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import type { PlayGame } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { Avatar } from '../profile/Avatar';

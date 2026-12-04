@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   ADULT_AGE,
   MIN_SIGNUP_AGE,
@@ -522,11 +523,11 @@ const styles = StyleSheet.create({
   limit: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth * 2, opacity: 0.35 },
   day: { fontSize: typography.sizes.text, lineHeight: DAY_LINE },
   today: { fontWeight: typography.weights.semibold },
-  sheetBody: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sheetBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
   leaving: { gap: spacing.sm + 4, marginHorizontal: layout.gutter, marginTop: spacing.md, padding: spacing.md, borderRadius: radii.md },
   leavingLine: { alignItems: 'flex-start', gap: spacing.sm },
-  leavingText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  leavingText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   years: { flexWrap: 'wrap', gap: spacing.sm },
   yearChip: {
     flexGrow: 1,

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SupervisionState } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 420, alignItems: 'center', gap: spacing.md },
   glyph: { width: 112, height: 112, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   title: { ...display(typography.sizes.title) },
-  body: { fontSize: typography.sizes.text, lineHeight: 23 },
+  body: { fontSize: typography.sizes.text, lineHeight: 24 },
   center: { textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.lg },
 });

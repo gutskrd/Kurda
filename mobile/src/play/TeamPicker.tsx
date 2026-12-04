@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { MultiGame, MultiSeat, UnitTone } from '@kurda/shared';
 import type { Translate } from '../api/errors';

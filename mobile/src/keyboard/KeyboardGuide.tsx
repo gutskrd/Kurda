@@ -6,10 +6,9 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { haptic } from '../feedback/haptics';
 import type { KeyboardPlatform, TypingDialect } from '@kurda/shared';
@@ -250,7 +249,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
   hero: { alignItems: 'center' },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   platformRow: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' },
   platform: {
     minHeight: MIN_TOUCH_TARGET,
@@ -264,7 +263,7 @@ const styles = StyleSheet.create({
   step: { gap: spacing.md, alignItems: 'flex-start' },
   stepNo: { width: 28, height: 28, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   stepNoText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  stepText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  stepText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   ui: { fontWeight: typography.weights.bold },
   try: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   tryTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

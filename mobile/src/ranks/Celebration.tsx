@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { DarkScheme } from '../theme/ThemeProvider';
 import { display, sectionLabel } from '../theme/fonts';
@@ -133,6 +134,6 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.78)', textAlign: 'center' },
   detail: { marginTop: spacing.md, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.08)' },
   detailText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, color: '#FFFFFF', textAlign: 'center' },
-  note: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 20, marginTop: spacing.sm, maxWidth: 320 },
+  note: { fontSize: typography.sizes.text, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 21, marginTop: spacing.sm, maxWidth: 320 },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.xl },
 });

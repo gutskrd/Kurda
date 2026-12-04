@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { STROKE_LOOK, paintColor, paperColors, type DrawTool, type Ink, type LetterPaper, type Paint, type PaperTone } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';

@@ -1,4 +1,5 @@
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import type { StoryDetail, StorySourceType } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
@@ -162,7 +163,7 @@ export function StorySources({ story }: { story: Story }): React.JSX.Element | n
 
 const styles = StyleSheet.create({
   part: { gap: spacing.sm },
-  line: { fontSize: typography.sizes.text, lineHeight: 20 },
+  line: { fontSize: typography.sizes.text, lineHeight: 21 },
   list: { gap: spacing.md, marginTop: spacing.xs },
   reflection: { alignItems: 'flex-start', gap: spacing.md },
   number: { width: 28, height: 28, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
@@ -170,14 +171,14 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   // The story's serif at book weight: a question to think over, not a heading.
   reflectionText: { fontWeight: typography.weights.regular, fontSize: typography.sizes.text, lineHeight: Math.round(typography.sizes.text * 1.5) },
-  translation: { fontSize: typography.sizes.text, lineHeight: 21 },
+  translation: { fontSize: typography.sizes.text, lineHeight: 22 },
   note: { gap: spacing.xs, marginTop: spacing.xs },
   noteTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   noteTitleTr: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  body: { fontSize: typography.sizes.text, lineHeight: 25 },
+  body: { fontSize: typography.sizes.text, lineHeight: 27 },
   sources: { gap: spacing.xs },
   source: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingVertical: spacing.xs },
   sourceType: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
-  sourceTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 20 },
-  sourceMeta: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sourceTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
+  sourceMeta: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

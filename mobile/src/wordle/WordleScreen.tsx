@@ -3,9 +3,9 @@ import {
   Animated,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
   // The night the game opens on: its emblem acting the game out, its name and how it is played.
   stage: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   stageName: { ...display(typography.sizes.title), color: TABLE.ink, textAlign: 'center', marginTop: spacing.sm },
-  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   startActions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
   startStats: { fontSize: typography.sizes.text, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
   winStage: { alignSelf: 'center', width: WIN_STAGE, height: WIN_STAGE / 2, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   resultTitle: { ...display(typography.sizes.title), textAlign: 'center' },
   resultLine: { fontSize: typography.sizes.text, textAlign: 'center' },
-  resultNote: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
+  resultNote: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   nextDifficulty: { marginTop: spacing.sm },
   again: { marginTop: spacing.sm },
   resultActions: { gap: spacing.sm },

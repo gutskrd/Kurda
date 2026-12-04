@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type LayoutRectangle, type ViewStyle } from 'react-native';
+import { AnimatedText } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import {
   PLUS_UNWRAP_GLOW,
@@ -194,9 +195,9 @@ export function PlusUnwrapStage({
       </Animated.View>
       <View style={styles.stage}>{PLUS_UNWRAP_PARTS.map(layer)}</View>
       <View style={[styles.line, { flexDirection: dir.row }]} onLayout={(e) => setLine(e.nativeEvent.layout)}>
-        <Animated.Text style={[styles.name, { color: colour, opacity: nameIn }]} numberOfLines={1} testID="plus-unwrap-name">
+        <AnimatedText style={[styles.name, { color: colour, opacity: nameIn }]} numberOfLines={1} testID="plus-unwrap-name">
           {name}
-        </Animated.Text>
+        </AnimatedText>
         {/* the room the seal settles in, beside the name on its reading side */}
         <View style={styles.spot} onLayout={(e) => setSpot(e.nativeEvent.layout)} />
       </View>

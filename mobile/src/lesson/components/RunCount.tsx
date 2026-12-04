@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { fireSizeToFit, runFireLevel, runMoment } from '@kurda/shared';
 import { useReducedMotion } from '../../a11y/useReducedMotion';

@@ -4,7 +4,8 @@
  * store currency.
  */
 import { useCallback, useSyncExternalStore } from 'react';
-import { Text, type StyleProp, type TextStyle } from 'react-native';
+import { type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { ZER_BASE_RATE, formatZerValue, type ZerRate } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';

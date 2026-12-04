@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { GuideField } from '../auth/guide/GuideField';
 import type { StepTools } from '../auth/guide/StepFlow';
 import { useI18n } from '../i18n/I18nContext';
@@ -62,5 +63,5 @@ export function UsernameStepField({
 }
 
 const styles = StyleSheet.create({
-  line: { fontSize: typography.sizes.text, lineHeight: 20, marginTop: spacing.sm },
+  line: { fontSize: typography.sizes.text, lineHeight: 21, marginTop: spacing.sm },
 });

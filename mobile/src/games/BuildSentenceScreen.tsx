@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import {
   DIFFICULTY_RUNGS,
   GAME_DIFFICULTIES,
@@ -340,7 +341,7 @@ const styles = StyleSheet.create({
   edgeLeft: { borderLeftWidth: 4 },
   edgeRight: { borderRightWidth: 4 },
   kicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  meaningText: { fontSize: typography.sizes.text, lineHeight: 30 },
+  meaningText: { fontSize: typography.sizes.text, lineHeight: 32 },
   lineBox: { minHeight: 76, justifyContent: 'flex-end', paddingBottom: spacing.sm },
   line: { flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.sm, minHeight: 56 },
   rule: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, borderRadius: radii.pill },

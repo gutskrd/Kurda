@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -390,7 +391,7 @@ const styles = StyleSheet.create({
   over: { position: 'absolute', top: 0, left: 0, right: 0 },
   // One box for every glyph and for your picture in its ring, so the ring coming and going moves nothing.
   glyph: { width: FACE, height: FACE, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: fitted(typography.sizes.text, LABEL_FIT), lineHeight: 13, fontWeight: typography.weights.semibold, letterSpacing: 0.1 },
+  label: { fontSize: fitted(typography.sizes.text, LABEL_FIT), lineHeight: 14, fontWeight: typography.weights.semibold, letterSpacing: 0.1 },
   ring: {
     width: FACE,
     height: FACE,

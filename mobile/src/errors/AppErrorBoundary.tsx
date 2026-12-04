@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { ClayButton } from '../theme/glass';
@@ -64,7 +65,7 @@ function CrashScreen({ error, onRetry }: { error: Error; onRetry: () => void }) 
 const styles = StyleSheet.create({
   screen: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, gap: spacing.md },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
-  body: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 22 },
+  body: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   detail: { fontSize: typography.sizes.text, textAlign: 'center', fontStyle: 'italic' },
   buttonWrap: { alignSelf: 'stretch', marginTop: spacing.md },
 });

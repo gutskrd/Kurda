@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type ViewStyle } from 'react-native';
+import { AnimatedText } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import {
   GIFT_SEND_CAPTION,
@@ -177,9 +178,9 @@ export function GiftSendAnimation({
                     })}
               </View>
             </GiftLight>
-            <Animated.Text style={[styles.line, { color: colors.textPrimary }, line]} testID="gift-send-caption">
+            <AnimatedText style={[styles.line, { color: colors.textPrimary }, line]} testID="gift-send-caption">
               {caption}
-            </Animated.Text>
+            </AnimatedText>
           </Pressable>
         </Animated.View>
       </DarkScheme>

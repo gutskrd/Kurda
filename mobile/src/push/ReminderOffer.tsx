@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { HevaloWindow } from '../characters/HevaloWindow';
@@ -152,8 +153,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   title: { ...display(typography.sizes.title), textAlign: 'center', marginTop: spacing.sm },
-  text: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center' },
-  note: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  text: { fontSize: typography.sizes.text, lineHeight: 26, textAlign: 'center' },
+  note: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
   // The way on keeps the foot of the screen, where the lesson's own buttons were.
   bar: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
 });

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, I18nManager, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, I18nManager, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Text, AnimatedText } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import {
@@ -259,7 +260,7 @@ function Stamp({ dialect, answer, large = false }: { dialect: GameDialect; answe
   const scale = land.interpolate({ inputRange: [0, 1], outputRange: [1.6, 1] });
   const colour = answer === 'unsure' ? colors.textSecondary : WORD_ON_PAGE[scheme][answer];
   return (
-    <Animated.Text
+    <AnimatedText
       style={[
         large ? styles.stampLarge : styles.stamp,
         kurdish(dialect),
@@ -267,7 +268,7 @@ function Stamp({ dialect, answer, large = false }: { dialect: GameDialect; answe
       ]}
     >
       {answerWord(dialect, answer, t)}
-    </Animated.Text>
+    </AnimatedText>
   );
 }
 
@@ -1059,7 +1060,7 @@ const styles = StyleSheet.create({
   // The same card on a deer drawn small: no room round its mark, and a lighter edge.
   cardSmall: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: radii.xs, borderWidth: 2, backgroundColor: PAPER },
   cardMark: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, color: PAPER_INK },
-  cardMarkSmall: { fontSize: typography.sizes.text, lineHeight: 20, fontWeight: typography.weights.bold, color: PAPER_INK },
+  cardMarkSmall: { fontSize: typography.sizes.text, lineHeight: 21, fontWeight: typography.weights.bold, color: PAPER_INK },
   cardWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: PAPER_INK },
   cardWordSmall: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: PAPER_INK },
   cardWordLarge: { fontSize: typography.sizes.title, lineHeight: 38, fontWeight: typography.weights.bold, color: PAPER_INK },
@@ -1113,8 +1114,8 @@ const styles = StyleSheet.create({
     backgroundColor: TABLE.nightLight,
   },
   suggestText: { flex: 1, gap: 2 },
-  suggestKu: { fontSize: typography.sizes.text, lineHeight: 28, fontWeight: typography.weights.bold, color: TABLE.ink },
-  suggestMeaning: { fontSize: typography.sizes.text, lineHeight: 20, color: TABLE.inkSoft },
+  suggestKu: { fontSize: typography.sizes.text, lineHeight: 30, fontWeight: typography.weights.bold, color: TABLE.ink },
+  suggestMeaning: { fontSize: typography.sizes.text, lineHeight: 21, color: TABLE.inkSoft },
   question: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, padding: 6 },
   questionText: { flex: 1, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: 6 },
   questionKu: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
@@ -1147,7 +1148,7 @@ const styles = StyleSheet.create({
   down: { transform: [{ translateY: 3 }] },
 
   said: { alignSelf: 'stretch', minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  saidKu: { fontSize: typography.sizes.text, lineHeight: 30, fontWeight: typography.weights.bold, textAlign: 'center' },
+  saidKu: { fontSize: typography.sizes.text, lineHeight: 32, fontWeight: typography.weights.bold, textAlign: 'center' },
   saidKuLarge: { fontSize: typography.sizes.title, lineHeight: 38, fontWeight: typography.weights.bold, textAlign: 'center' },
   saidKuLoud: { fontSize: typography.sizes.title, lineHeight: 46, fontWeight: typography.weights.bold, textAlign: 'center' },
   saidMeaning: { fontSize: typography.sizes.text, textAlign: 'center' },
@@ -1214,6 +1215,6 @@ const styles = StyleSheet.create({
   foldHead: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', gap: spacing.sm },
   foldTitle: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   foldBody: { gap: spacing.xs, paddingBottom: spacing.sm },
-  scoringLine: { fontSize: typography.sizes.text, lineHeight: 21 },
+  scoringLine: { fontSize: typography.sizes.text, lineHeight: 22 },
   turned: { transform: [{ rotate: '180deg' }] },
 });

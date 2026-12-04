@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -231,11 +232,11 @@ const styles = StyleSheet.create({
   wall: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.lg },
   offer: { gap: spacing.sm, paddingBottom: spacing.sm },
   title: { ...display(typography.sizes.text), textAlign: 'center' },
-  line: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', paddingHorizontal: spacing.sm },
+  line: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', paddingHorizontal: spacing.sm },
   benefits: { gap: spacing.sm + 4 },
   benefit: { alignItems: 'center', gap: spacing.md - 4 },
   benefitIcon: { width: BENEFIT_ICON, height: BENEFIT_ICON, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  benefitText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 20 },
+  benefitText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
   primary: { marginTop: spacing.md },
   dismiss: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   dismissText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },

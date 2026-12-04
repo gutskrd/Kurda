@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import type { MembersBoxView } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { formatNumber } from '../i18n/format';

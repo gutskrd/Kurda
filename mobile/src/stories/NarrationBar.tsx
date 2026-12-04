@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { MIN_REACH, MIN_TOUCH_TARGET } from '../a11y/a11y';

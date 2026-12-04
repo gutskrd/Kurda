@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../theme/Icon';
@@ -139,7 +140,7 @@ function GoneCard({ onReport }: { onReport?: () => void }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: typography.sizes.text, lineHeight: 23 },
+  body: { fontSize: typography.sizes.text, lineHeight: 24 },
   game: { gap: spacing.xs, alignItems: 'flex-start' },
   gameMine: { alignItems: 'flex-end' },
   // Words sent with a card, in a tailless bubble of the thread's shape (chat/Bubble.tsx): the card below ends the message.

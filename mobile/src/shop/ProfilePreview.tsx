@@ -3,7 +3,8 @@
  * the item or the bundle laid over it. Nothing is saved and only you see it.
  */
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { itemCategory, isWordTag, type ProfileWordTag } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
@@ -107,5 +108,5 @@ export function ProfilePreview({ look }: { look: PreviewLook }): React.JSX.Eleme
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm, paddingBottom: spacing.md },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  note: { fontSize: typography.sizes.text, lineHeight: 22 },
+  note: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

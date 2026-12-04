@@ -4,11 +4,11 @@ import {
   findNodeHandle,
   Platform,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { haptic } from '../feedback/haptics';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -281,6 +281,6 @@ const styles = StyleSheet.create({
   chipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   chipTextOn: { fontWeight: typography.weights.bold },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, borderRadius: radii.md, padding: spacing.md },
-  noteText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  noteText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   liveRegion: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 },
 });

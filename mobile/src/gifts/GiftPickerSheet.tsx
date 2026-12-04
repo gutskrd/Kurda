@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable } from '../theme/Pressable';
 import {
@@ -1246,7 +1247,7 @@ const styles = StyleSheet.create({
   edge: { paddingHorizontal: 0, gap: 0 },
   body: { paddingHorizontal: layout.gutter, paddingBottom: spacing.md, gap: spacing.sm },
   lead: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  note: { fontSize: typography.sizes.text, lineHeight: 20 },
+  note: { fontSize: typography.sizes.text, lineHeight: 21 },
   center: { textAlign: 'center' },
   checkRow: { alignItems: 'center', gap: spacing.md, minHeight: 52, paddingVertical: spacing.xs },
   checkLabel: { flex: 1, fontSize: typography.sizes.text },

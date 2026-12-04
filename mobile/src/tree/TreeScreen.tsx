@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import {
@@ -952,7 +953,7 @@ const styles = StyleSheet.create({
   soon: { padding: layout.gutter, fontSize: typography.sizes.text, textAlign: 'center' },
   head: { gap: 2 },
   lead: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center', letterSpacing: -0.4 },
-  sub: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  sub: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
   chosenName: { fontWeight: typography.weights.bold },
   // Where the tree stands: the scene of the season, its floor at the foot.
   stage: { width: '100%', alignItems: 'center', borderRadius: radii.xl, overflow: 'hidden' },
@@ -1001,13 +1002,13 @@ const styles = StyleSheet.create({
   kindText: { flex: 1, gap: 2 },
   kindName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   kindMeaning: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  kindAbout: { fontSize: typography.sizes.text, lineHeight: 20 },
+  kindAbout: { fontSize: typography.sizes.text, lineHeight: 21 },
   kindNote: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   price: { alignItems: 'center', gap: 5, marginTop: 2 },
   zer: { alignItems: 'center', gap: 6 },
   zerText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   ask: { alignItems: 'center', gap: spacing.sm },
-  askBody: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
+  askBody: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center' },
   askShort: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   askActions: { gap: spacing.sm },
 });

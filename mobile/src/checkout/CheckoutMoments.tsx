@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { packZer, zerPackForProduct, type RedeemAnswer } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
   top: { alignItems: 'center', gap: spacing.md },
   stage: { width: STAGE, height: STAGE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, gap: 2 },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 22 },
+  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, lineHeight: 23 },
   purse: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
-  welcome: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 23, textAlign: 'center' },
+  welcome: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 24, textAlign: 'center' },
 });

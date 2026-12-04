@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import type { TypingComparison, TypingDialect } from '@kurda/shared';
 import { radii, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
@@ -124,7 +125,7 @@ function charColor(state: string | undefined, c: Palette): string {
 const styles = StyleSheet.create({
   text: { flexDirection: 'row', flexWrap: 'wrap' },
   rtl: { flexDirection: 'row-reverse' },
-  word: { fontSize: typography.sizes.text, lineHeight: 32, letterSpacing: 0.2 },
+  word: { fontSize: typography.sizes.text, lineHeight: 34, letterSpacing: 0.2 },
   wordRtl: { writingDirection: 'rtl' },
   // Forgiven, not wrong: underlined in the gold the app uses for "nearly".
   accent: { textDecorationLine: 'underline' },

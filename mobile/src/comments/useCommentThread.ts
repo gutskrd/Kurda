@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert, type TextInput } from 'react-native';
+import { Alert } from 'react-native';
+import { type TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { notReached } from '../api/errors';
 import type { ApiError } from '../api/types';

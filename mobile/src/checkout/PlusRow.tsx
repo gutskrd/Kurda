@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { MEMBERS_BOX_FREE_GIFTS, MEMBERS_BOX_ZER } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
@@ -59,6 +60,6 @@ const styles = StyleSheet.create({
   offer: { borderRadius: radii.md, borderWidth: 1.5, padding: spacing.md, gap: spacing.sm, marginTop: spacing.md },
   title: { alignItems: 'center', gap: spacing.sm },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  text: { fontSize: typography.sizes.text, lineHeight: 22 },
+  text: { fontSize: typography.sizes.text, lineHeight: 23 },
   grow: { flex: 1 },
 });

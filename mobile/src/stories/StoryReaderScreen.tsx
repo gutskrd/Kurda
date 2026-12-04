@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { heldRow, heldDim } from '../theme/MotionParts';
 import {
@@ -1207,9 +1208,9 @@ const styles = StyleSheet.create({
   cover: { width: '100%', height: COVER_HEIGHT },
   head: { gap: spacing.sm },
   title: { ...display(typography.sizes.title) },
-  summary: { fontSize: typography.sizes.text, lineHeight: 24 },
-  titleTranslation: { fontSize: typography.sizes.text, lineHeight: 28, marginTop: -spacing.xs },
-  summaryTranslation: { fontSize: typography.sizes.text, lineHeight: 21 },
+  summary: { fontSize: typography.sizes.text, lineHeight: 26 },
+  titleTranslation: { fontSize: typography.sizes.text, lineHeight: 30, marginTop: -spacing.xs },
+  summaryTranslation: { fontSize: typography.sizes.text, lineHeight: 22 },
   chapterSticky: { marginVertical: -spacing.sm, paddingVertical: spacing.sm },
   chapterLine: { borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   chapterLineHead: { alignItems: 'center', gap: spacing.xs },
@@ -1222,10 +1223,10 @@ const styles = StyleSheet.create({
   chapterNumber: { width: 20, textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   chapterMain: { flex: 1, gap: 2 },
   chapterTitle: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.3) },
-  chapterUnder: { fontSize: typography.sizes.text, lineHeight: 22 },
+  chapterUnder: { fontSize: typography.sizes.text, lineHeight: 23 },
   chapterHere: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  byline: { fontSize: typography.sizes.text, lineHeight: 20 },
-  source: { fontSize: typography.sizes.text, lineHeight: 22 },
+  byline: { fontSize: typography.sizes.text, lineHeight: 21 },
+  source: { fontSize: typography.sizes.text, lineHeight: 23 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   variety: { gap: spacing.sm },
   actions: { gap: spacing.sm },
@@ -1246,7 +1247,7 @@ const styles = StyleSheet.create({
   check: { gap: spacing.sm },
   checkHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   checkTitle: { ...display(typography.sizes.text), flex: 1 },
-  checkLine: { fontSize: typography.sizes.text, lineHeight: 20 },
+  checkLine: { fontSize: typography.sizes.text, lineHeight: 21 },
   checkBest: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   wordRow: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   wordMain: { flex: 1, justifyContent: 'center', paddingVertical: spacing.xs, gap: 2 },
@@ -1254,9 +1255,9 @@ const styles = StyleSheet.create({
   wordMeaning: { fontSize: typography.sizes.text },
   wordPlay: { width: WORD_BUTTON, height: WORD_BUTTON, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   wordSlot: { width: WORD_BUTTON, height: WORD_BUTTON },
-  sheetText: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sheetText: { fontSize: typography.sizes.text, lineHeight: 23 },
   glossTerm: { ...display(typography.sizes.title) },
   glossPos: { fontSize: typography.sizes.text, fontStyle: 'italic' },
-  glossMeaning: { fontSize: typography.sizes.text, lineHeight: 26 },
+  glossMeaning: { fontSize: typography.sizes.text, lineHeight: 28 },
   glossActions: { gap: spacing.sm },
 });

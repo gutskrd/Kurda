@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { PressableScale, heldDim } from '../../theme/MotionParts';
 import type { StoryDetail, StoryGameView, StoryGlossEntry } from '@kurda/shared';
@@ -330,8 +331,8 @@ const styles = StyleSheet.create({
   storyButtonText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radii.pill },
-  prompt: { ...display(typography.sizes.text), lineHeight: 30 },
-  english: { fontSize: typography.sizes.text, lineHeight: 22 },
+  prompt: { ...display(typography.sizes.text), lineHeight: 32 },
+  english: { fontSize: typography.sizes.text, lineHeight: 23 },
   toggle: { alignSelf: 'flex-start', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   toggleText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   options: { gap: spacing.sm },
@@ -346,8 +347,8 @@ const styles = StyleSheet.create({
   badge: { width: 30, height: 30, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   optionMain: { flex: 1, gap: 2 },
-  optionText: { fontSize: typography.sizes.text, lineHeight: 22 },
-  optionTranslation: { fontSize: typography.sizes.text, lineHeight: 22, opacity: 0.8 },
+  optionText: { fontSize: typography.sizes.text, lineHeight: 23 },
+  optionTranslation: { fontSize: typography.sizes.text, lineHeight: 23, opacity: 0.8 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
   status: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   soon: { fontSize: typography.sizes.text, textAlign: 'center' },

@@ -5,7 +5,8 @@
  * Reduce Motion the light is there and nothing moves.
  */
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, Modal, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Modal, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { GIFT_MOMENT_LOOK, bundleGlow, type BundleView } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { assetUrl } from '../api/env';

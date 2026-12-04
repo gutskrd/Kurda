@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import { ClayButton } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';

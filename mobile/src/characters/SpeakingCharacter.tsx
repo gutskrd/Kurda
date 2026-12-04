@@ -7,6 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { AnimatedText } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -836,9 +837,9 @@ function Snooze({ x, y, rise, side, reduce, awake }: { x: number; y: number; ris
           ],
         };
         return (
-          <Animated.Text key={i} style={[styles.z, { fontSize: size, color: colors.textSecondary }, reduce || !awake ? still : moving]}>
+          <AnimatedText key={i} style={[styles.z, { fontSize: size, color: colors.textSecondary }, reduce || !awake ? still : moving]}>
             z
-          </Animated.Text>
+          </AnimatedText>
         );
       })}
     </View>

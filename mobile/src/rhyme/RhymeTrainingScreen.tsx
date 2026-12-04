@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { describeError } from '../api/errors';
@@ -316,13 +317,13 @@ const styles = StyleSheet.create({
   // The table the game is played on: its start, the prompt word, and how the round ended.
   stage: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   stageName: { ...display(typography.sizes.title), color: TABLE.ink, textAlign: 'center', marginTop: spacing.sm },
-  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  stageLine: { color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   stageKicker: { marginTop: spacing.sm, color: TABLE.goldSoft, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase' },
   stageScore: { ...display(typography.sizes.title), color: TABLE.ink, textAlign: 'center' },
   // A quiet note in the cloth's smaller writing colour.
-  stageNote: { marginTop: spacing.xs, color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
+  stageNote: { marginTop: spacing.xs, color: TABLE.inkSoft, fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', marginTop: spacing.xs },
-  unoffered: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', marginTop: spacing.sm },
+  unoffered: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', marginTop: spacing.sm },
   promptRow: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, padding: spacing.lg },
   promptCol: { flex: 1 },
   promptLabel: { color: TABLE.goldSoft, fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textTransform: 'uppercase', letterSpacing: 1 },

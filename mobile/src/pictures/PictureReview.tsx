@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, Linking, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Linking, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { HELPLINE_URL, PICTURE_REVIEW_NOTE_MAX, type PendingPicture, type PictureRejection } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -198,7 +199,7 @@ const styles = StyleSheet.create({
   refusal: { gap: spacing.sm, padding: spacing.md, borderRadius: radii.md },
   row: { alignItems: 'flex-start', gap: spacing.sm },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  text: { fontSize: typography.sizes.text, lineHeight: 20 },
+  text: { fontSize: typography.sizes.text, lineHeight: 21 },
   next: { gap: spacing.sm },
   help: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill },
   helpText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

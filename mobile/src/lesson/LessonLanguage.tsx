@@ -5,7 +5,8 @@
  * picked to start with.
  */
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { LESSON_LANGS, lessonLangDir, lessonLangFromTags, lessonLangName, type LessonLang } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
@@ -139,7 +140,7 @@ export function LessonLanguageList(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   body: { gap: spacing.md, paddingBottom: spacing.lg },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   row: {
     minHeight: MIN_TOUCH_TARGET + 4,
     alignItems: 'center',

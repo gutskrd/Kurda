@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { groupLimits, unreadLabel, type LettersHome, type LimitDetails } from '@kurda/shared';
 import { PressableScale, Rise } from '../theme/MotionParts';
@@ -582,6 +583,6 @@ const styles = StyleSheet.create({
   guest: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, paddingTop: spacing.xl },
   guestMark: { width: 64, height: 64, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   guestTitle: { ...display(typography.sizes.text), textAlign: 'center' },
-  guestBody: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', maxWidth: 300 },
+  guestBody: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center', maxWidth: 300 },
   guestAction: { alignSelf: 'stretch', marginTop: spacing.sm },
 });

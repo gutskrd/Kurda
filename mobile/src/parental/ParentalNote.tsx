@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import type { ParentalSwitch } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -70,7 +71,7 @@ export function ParentalWall({
 
 const styles = StyleSheet.create({
   note: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.md, borderRadius: radii.md },
-  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 20 },
+  text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   wall: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingHorizontal: layout.gutter, paddingBottom: spacing.xxl },
   mark: { width: 88, height: 88, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   wallText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },

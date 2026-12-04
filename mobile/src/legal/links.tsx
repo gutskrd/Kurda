@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
-import { Alert, Linking, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
+import { Alert, Linking, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
@@ -82,6 +83,6 @@ export function AgreeLine({ style }: { style?: StyleProp<TextStyle> }): React.JS
 
 const styles = StyleSheet.create({
   // An inline link has no hit slop of its own, so its line is made taller instead.
-  line: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center' },
+  line: { fontSize: typography.sizes.text, lineHeight: 26, textAlign: 'center' },
   link: { fontWeight: typography.weights.semibold, textDecorationLine: 'underline' },
 });

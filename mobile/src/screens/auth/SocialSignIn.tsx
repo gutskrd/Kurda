@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { Text } from '../../theme/Text';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useAuth } from '../../auth/AuthContext';
 import { signInWithGoogle } from '../../auth/google';
@@ -178,5 +179,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
   },
   methodText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  note: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  note: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
 });

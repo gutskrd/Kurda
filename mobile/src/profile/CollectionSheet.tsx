@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Image, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import {
   LEAGUE_TIERS,
@@ -902,7 +903,7 @@ const styles = StyleSheet.create({
   tab: { gap: spacing.lg },
   section: { gap: spacing.sm + 2 },
   heading: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  quiet: { fontSize: typography.sizes.text, lineHeight: 22 },
+  quiet: { fontSize: typography.sizes.text, lineHeight: 23 },
   none: { gap: spacing.md, alignItems: 'flex-start' },
   grid: { flexWrap: 'wrap', gap: GAP },
   cell: { gap: spacing.xs },
@@ -917,17 +918,17 @@ const styles = StyleSheet.create({
   barTrack: { opacity: 0.25 },
   barFill: { height: '100%', borderRadius: radii.pill },
   worn: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  wornFrom: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center' },
+  wornFrom: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   count: { position: 'absolute', bottom: COUNT_INSET, right: COUNT_INSET, paddingHorizontal: spacing.xs, borderRadius: radii.pill },
   countRtl: { right: undefined, left: COUNT_INSET },
   countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   cards: { gap: GAP, flexWrap: 'wrap' },
   card: { flexGrow: 1, flexBasis: 140, minHeight: 64, gap: spacing.xs + 2, padding: spacing.md - 4, borderRadius: radii.lg },
   cardName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  cardLine: { fontSize: typography.sizes.text, lineHeight: 21 },
+  cardLine: { fontSize: typography.sizes.text, lineHeight: 22 },
   detail: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
   detailName: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
-  centre: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  centre: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   fact: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
   factText: { fontSize: typography.sizes.text },
   people: { alignSelf: 'stretch', marginTop: spacing.sm },

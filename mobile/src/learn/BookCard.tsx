@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { characterSvg } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -71,5 +72,5 @@ const styles = StyleSheet.create({
   art: { borderRadius: radii.md, overflow: 'hidden' },
   main: { flex: 1, gap: 1 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  sub: { fontSize: typography.sizes.text, lineHeight: 20 },
+  sub: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

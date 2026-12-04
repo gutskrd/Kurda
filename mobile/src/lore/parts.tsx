@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Linking, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Linking, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import { originalLocale, type AppLocale, type GameDialect, type LoreSource } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
@@ -159,13 +160,13 @@ const styles = StyleSheet.create({
   titleRow: { alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.sm },
   titleKu: { ...display(typography.sizes.title) },
   titleBeside: { fontSize: typography.sizes.text, fontWeight: typography.weights.regular },
-  titleLine: { fontSize: typography.sizes.text, lineHeight: 20 },
+  titleLine: { fontSize: typography.sizes.text, lineHeight: 21 },
   section: { gap: spacing.sm },
   centre: { textAlign: 'center' },
-  note: { fontSize: typography.sizes.text, lineHeight: 22 },
+  note: { fontSize: typography.sizes.text, lineHeight: 23 },
   sources: { gap: spacing.xs },
   source: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, borderRadius: radii.sm },
   sourceBody: { flex: 1, gap: 2, paddingVertical: spacing.xs },
-  sourceTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 20 },
-  sourceMeta: { fontSize: typography.sizes.text, lineHeight: 22 },
+  sourceTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
+  sourceMeta: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

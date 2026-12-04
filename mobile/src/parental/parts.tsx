@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
@@ -157,12 +158,12 @@ const styles = StyleSheet.create({
   person: { alignItems: 'center', gap: spacing.sm + 4, minHeight: 64, paddingHorizontal: spacing.sm + 4, paddingVertical: spacing.sm },
   words: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  detail: { fontSize: typography.sizes.text, lineHeight: 20 },
+  detail: { fontSize: typography.sizes.text, lineHeight: 21 },
   action: { marginTop: spacing.sm },
   hero: { alignItems: 'center', gap: spacing.md, paddingHorizontal: layout.gutter + spacing.sm, paddingTop: spacing.lg, paddingBottom: spacing.sm },
   glyph: { width: 88, height: 88, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   heroTitle: { ...display(typography.sizes.title) },
-  heroBody: { fontSize: typography.sizes.text, lineHeight: 23 },
+  heroBody: { fontSize: typography.sizes.text, lineHeight: 24 },
   heroActions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
   center: { textAlign: 'center' },
   moment: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: layout.gutter },

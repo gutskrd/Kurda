@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
-import { ActivityIndicator, RefreshControl, ScrollView, Share, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../auth/AuthContext';
@@ -586,10 +587,10 @@ const styles = StyleSheet.create({
   aboutRow: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs },
   about: { alignItems: 'center', gap: spacing.xs },
   aboutText: { fontSize: typography.sizes.text },
-  bio: { fontSize: typography.sizes.text, lineHeight: 21 },
+  bio: { fontSize: typography.sizes.text, lineHeight: 22 },
   addBioWrap: { paddingVertical: 2 },
   addBio: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
 
   // The buttons wrap to a second row where they do not fit, and each row's buttons share its width.
   actions: { alignSelf: 'stretch', alignItems: 'stretch', flexWrap: 'wrap', gap: spacing.sm },
@@ -615,6 +616,6 @@ const styles = StyleSheet.create({
   guestHead: { alignItems: 'center', gap: spacing.sm },
   guestName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   guestTitle: { ...display(typography.sizes.text), textAlign: 'center', marginTop: spacing.xs },
-  guestBody: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  guestBody: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
   guestActions: { gap: spacing.sm },
 });

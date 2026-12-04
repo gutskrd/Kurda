@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
 import { Icon } from '../theme/Icon';

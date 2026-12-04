@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '../../theme/Text';
 import { WORD_PICTURES, type NewWord } from '@kurda/shared';
 import { Pressable } from '../../theme/Pressable';
 import { reachSlop } from '../../a11y/a11y';
@@ -37,7 +38,7 @@ const SPEAKER = 32;
 const PICTURE_WORD = display(32);
 
 /** A line to put into Kurdish, in the lesson language: the reading face, a step under the Kurdish line's size. */
-const ENGLISH: TextStyle = { fontSize: typography.sizes.text, lineHeight: 25, fontWeight: typography.weights.semibold };
+const ENGLISH: TextStyle = { fontSize: typography.sizes.text, lineHeight: 27, fontWeight: typography.weights.semibold };
 
 /** A gap's state: waiting, holding the chosen or typed word, or graded. */
 export type GapState = 'empty' | 'filled' | 'right' | 'wrong';
@@ -272,5 +273,5 @@ const styles = StyleSheet.create({
   gapWord: { paddingHorizontal: 2 },
   rule: { alignSelf: 'stretch', height: 2.5, borderRadius: radii.pill, marginTop: -1 },
   badge: { height: BADGE, alignItems: 'center', gap: spacing.xs + 1, paddingHorizontal: spacing.sm + 2, borderRadius: radii.pill },
-  badgeText: { fontSize: typography.sizes.text, lineHeight: 22, fontWeight: typography.weights.bold, letterSpacing: 1.2, textTransform: 'uppercase' },
+  badgeText: { fontSize: typography.sizes.text, lineHeight: 23, fontWeight: typography.weights.bold, letterSpacing: 1.2, textTransform: 'uppercase' },
 });

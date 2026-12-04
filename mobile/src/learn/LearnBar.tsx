@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { fireLevel } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -210,5 +211,5 @@ const styles = StyleSheet.create({
   sheetBody: { gap: spacing.md, paddingBottom: spacing.sm },
   goalHead: { alignItems: 'center', gap: spacing.md },
   goalWords: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  caption: { fontSize: typography.sizes.text, lineHeight: 22 },
+  caption: { fontSize: typography.sizes.text, lineHeight: 23 },
 });

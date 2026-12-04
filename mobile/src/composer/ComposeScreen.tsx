@@ -8,11 +8,10 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type AccessibilityActionEvent,
 } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
@@ -1181,7 +1180,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.weights.bold,
     paddingVertical: spacing.sm,
   },
-  bodyInput: { minHeight: 140, fontSize: typography.sizes.text, lineHeight: 24, paddingTop: spacing.sm },
+  bodyInput: { minHeight: 140, fontSize: typography.sizes.text, lineHeight: 26, paddingTop: spacing.sm },
   // With pictures under it the box no longer needs room to invite writing; it still grows as you type.
   bodyInputShort: { minHeight: 72 },
   fieldNote: { fontSize: typography.sizes.text },

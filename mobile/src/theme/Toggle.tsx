@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, Switch, Text, View, type StyleProp, type SwitchProps, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, Switch, View, type StyleProp, type SwitchProps, type ViewStyle } from 'react-native';
+import { Text } from './Text';
 import { MIN_REACH } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useDirection } from '../reports/direction';
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
   tall: { minHeight: MIN_REACH },
   words: { flex: 1, gap: 2 },
   label: { fontSize: typography.sizes.text },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
   inert: { pointerEvents: 'none' },
   held: { opacity: pressedDim },
   disabled: { opacity: 0.45 },

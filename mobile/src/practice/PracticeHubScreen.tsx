@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Animated, AppState, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { hueSteps, type GamesAvailability, type PracticeHub, type PracticeHubUnit, type PracticeMode } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { ApiError } from '../api/types';
@@ -357,7 +358,7 @@ const styles = StyleSheet.create({
   heroWords: { flex: 1, gap: spacing.xs, alignSelf: 'center' },
   eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   heroTitle: { ...display(typography.sizes.text) },
-  heroBody: { fontSize: typography.sizes.text, lineHeight: 20, opacity: 0.82 },
+  heroBody: { fontSize: typography.sizes.text, lineHeight: 21, opacity: 0.82 },
   // He stands at the card's foot, waist at its padding, so the button sits under his hands.
   heroCharacter: { marginBottom: -(spacing.md + 4) + spacing.xs },
 

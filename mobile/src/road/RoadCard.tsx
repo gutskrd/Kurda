@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { roadTitleShown, type GoalOption, type RoadView } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -206,8 +207,8 @@ const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: spacing.sm + 4, borderRadius: radii.lg, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.sm + 4 },
   ring: { ...StyleSheet.absoluteFill, borderRadius: radii.lg, borderWidth: 2, opacity: 0 },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
-  meta: { fontSize: typography.sizes.text, lineHeight: 21 },
+  title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22 },
+  meta: { fontSize: typography.sizes.text, lineHeight: 22 },
   pencil: { width: 32, alignItems: 'center', justifyContent: 'center' },
   invite: { alignItems: 'flex-start', paddingEnd: spacing.xs },
   inviteSeal: { opacity: 0.85, paddingTop: 2 },

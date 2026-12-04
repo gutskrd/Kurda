@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import {
   MAX_PLAYERS,
@@ -291,7 +292,7 @@ function SettingsSheet({
 const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   title: { ...display(typography.sizes.text) },
-  settings: { fontSize: typography.sizes.text, lineHeight: 20 },
+  settings: { fontSize: typography.sizes.text, lineHeight: 21 },
   player: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH_TARGET },
   playerMain: { flex: 1, gap: 2 },
   playerName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

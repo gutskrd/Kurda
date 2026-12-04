@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 import Svg, { Line } from 'react-native-svg';
 import type { PlayGame } from '@kurda/shared';
 import { AA_LARGE } from '../a11y/contrast';

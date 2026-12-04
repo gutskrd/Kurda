@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { hueSteps, storyHeadingTitle, type HueScheme, type StoryDetail, type StoryGlossEntry } from '@kurda/shared';
 import { MIN_TOUCH_TARGET, REACH_OPEN, reachSlop } from '../a11y/a11y';

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, AnimatedText } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { haptic } from '../feedback/haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -358,14 +359,14 @@ function TurningLine({ lines, running }: { lines: readonly string[]; running: bo
   const translateY = phase.interpolate({ inputRange: [0, 1, 2], outputRange: [rise, 0, -rise] });
   return (
     <View style={styles.turning} accessible accessibilityLabel={lines.join('. ')}>
-      <Animated.Text
+      <AnimatedText
         style={[styles.prop, { color: colors.textSecondary, opacity, transform: [{ translateY }] }]}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
         testID="welcome-line"
       >
         {lines[index % lines.length]}
-      </Animated.Text>
+      </AnimatedText>
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { haptic } from '../feedback/haptics';
 import { formatNumber } from '../i18n/format';
@@ -84,6 +85,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
-  line: { fontSize: typography.sizes.text, lineHeight: 22, textAlign: 'center' },
+  line: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   bar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
 });

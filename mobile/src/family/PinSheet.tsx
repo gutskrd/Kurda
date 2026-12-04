@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -156,7 +157,7 @@ export function PinPrompt({ visible, parentName, onClose }: { visible: boolean; 
 
 const styles = StyleSheet.create({
   body: { gap: spacing.md, paddingTop: spacing.xs },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   actions: { gap: spacing.sm, marginTop: spacing.xs },
   passwordWrap: { gap: spacing.xs + 2 },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

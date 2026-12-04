@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Animated, BackHandler, Easing, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, BackHandler, Easing, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
   PATH_GEOMETRY,

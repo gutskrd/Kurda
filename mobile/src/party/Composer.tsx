@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { dialectDirection, type GameDialect } from '@kurda/shared';
 import type { ApiError, ApiResult } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';

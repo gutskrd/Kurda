@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import Svg, { Circle } from 'react-native-svg';
 import { SEASON_FRAME_INNER, type ProfileWordTag } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';

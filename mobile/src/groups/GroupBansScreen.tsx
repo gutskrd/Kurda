@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { AccessibilityInfo, Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, FlatList, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import type { GroupBan } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -137,10 +138,10 @@ export function GroupBansScreen({ groupId, onExit }: { groupId: string; onExit: 
 
 const styles = StyleSheet.create({
   list: { padding: layout.gutter, gap: layout.rowGap },
-  failed: { fontSize: typography.sizes.text, lineHeight: 20, textAlign: 'center', paddingBottom: spacing.sm },
+  failed: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', paddingBottom: spacing.sm },
   card: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm },
   who: { alignItems: 'center', gap: spacing.md - 4 },
   names: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  sub: { fontSize: typography.sizes.text, lineHeight: 20 },
+  sub: { fontSize: typography.sizes.text, lineHeight: 21 },
 });

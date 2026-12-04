@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { COUCH_WAYS, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn, type CouchWay } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
   loading: { marginTop: spacing.xl },
   none: { alignItems: 'center', gap: spacing.sm },
   centre: { textAlign: 'center' },
-  body: { fontSize: typography.sizes.text, lineHeight: 23 },
+  body: { fontSize: typography.sizes.text, lineHeight: 24 },
   hero: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.lg, paddingBottom: spacing.lg, paddingHorizontal: spacing.md },
   meta: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 1, textTransform: 'uppercase', textAlign: 'center', color: TABLE.goldSoft },
   tagline: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink, maxWidth: 280 },
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
   wayArt: { width: 64, height: 64, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
   wayText: { flex: 1, gap: 2 },
   wayName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  wayNote: { fontSize: typography.sizes.text, lineHeight: 20 },
+  wayNote: { fontSize: typography.sizes.text, lineHeight: 21 },
   strip: { flexGrow: 0, marginHorizontal: -layout.gutter },
   stripRow: { gap: spacing.sm, paddingHorizontal: layout.gutter },
   cat: { width: 104, minHeight: 116, alignItems: 'center', gap: 4, paddingTop: 12, paddingBottom: spacing.sm, paddingHorizontal: 4, borderRadius: radii.lg },
@@ -198,5 +199,5 @@ const styles = StyleSheet.create({
   howStep: { alignItems: 'flex-start', gap: spacing.sm },
   howN: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   howNText: { fontWeight: typography.weights.bold },
-  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  howText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
 });

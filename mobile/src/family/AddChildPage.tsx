@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../theme/Text';
 import { CHILD_NAME_MAX, MIN_CHILD_PROFILE_AGE, MIN_SIGNUP_AGE, childBirthYearChoices, isChildAge } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError } from '../api/errors';
@@ -223,10 +224,10 @@ function yearLabel(year: number, locale: string): string {
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.lg },
-  lead: { fontSize: typography.sizes.text, lineHeight: 22 },
+  lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   field: { gap: spacing.sm },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  hint: { fontSize: typography.sizes.text, lineHeight: 20 },
+  hint: { fontSize: typography.sizes.text, lineHeight: 21 },
   input: { minHeight: MIN_TOUCH_TARGET + 8, borderRadius: radii.md, paddingHorizontal: spacing.md, fontSize: typography.sizes.text },
   chips: { flexWrap: 'wrap', gap: spacing.sm },
   chip: { minHeight: MIN_TOUCH_TARGET, minWidth: 72, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, paddingHorizontal: spacing.md },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   point: { alignItems: 'flex-start', gap: spacing.sm + 4 },
-  pointText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22 },
+  pointText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   consent: { alignItems: 'center', gap: spacing.sm + 4, minHeight: MIN_TOUCH_TARGET },
   box: { width: 28, height: 28, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center' },
 });

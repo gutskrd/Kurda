@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text, AnimatedText } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import Svg, { Defs, Ellipse, RadialGradient, Stop as GradientStop } from 'react-native-svg';
 import {
@@ -382,7 +383,7 @@ export function SkillNodeView({
                 {unlocking ? (
                   <>
                     <Text style={[styles.number, { color: PATH_GOLD[scheme].ink }]}>{milestone.number}</Text>
-                    <Animated.Text style={[styles.number, styles.glyphLayer, { color: rest.ink, opacity: shut }]}>{milestone.number}</Animated.Text>
+                    <AnimatedText style={[styles.number, styles.glyphLayer, { color: rest.ink, opacity: shut }]}>{milestone.number}</AnimatedText>
                   </>
                 ) : (
                   <Text style={[styles.number, { color: look === 'story' || look === 'chestOpen' ? PATH_GOLD[scheme].ink : rest.ink }]}>{milestone.number}</Text>
@@ -397,9 +398,9 @@ export function SkillNodeView({
                     <Animated.View style={[styles.glyphLayer, { opacity: lock }]}>
                       <Icon name="lock" size={26} color={FACE_INK[scheme].stone} />
                     </Animated.View>
-                    <Animated.Text style={[styles.number, { color: glyph.colour, opacity: lock.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
+                    <AnimatedText style={[styles.number, { color: glyph.colour, opacity: lock.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
                       {stop.number}
-                    </Animated.Text>
+                    </AnimatedText>
                   </>
                 ) : glyph.number !== undefined ? (
                   <Text style={[styles.number, { color: glyph.colour }]}>{glyph.number}</Text>

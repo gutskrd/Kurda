@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../theme/Text';
 import { hasTreeArt, type TreeGlimpse } from '@kurda/shared';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   meaning: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  facts: { fontSize: typography.sizes.text, lineHeight: 20 },
+  facts: { fontSize: typography.sizes.text, lineHeight: 21 },
   health: { marginTop: 4, borderRadius: radii.pill, paddingVertical: 2, paddingHorizontal: 9 },
   healthText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   plant: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
