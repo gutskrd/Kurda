@@ -9,6 +9,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { MembersIcon, StarIcon } from '../components/icons';
 import { PLUS_PAGE_OPEN } from '../plus/open';
+import { plusOfferAllowed } from '../gifts/nudges';
 import {
   ItemSearch,
   ItemSort,
@@ -132,10 +133,12 @@ export function CosmeticCustomizer({
   frameSku: string | null;
   onChanged: () => void;
 }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
   const ids = useIdPrefix('cosmetics');
+  // the way to Hevalo+ is shown only to a known adult who could join (gifts/nudges.ts)
+  const offerPlus = PLUS_PAGE_OPEN && plusOfferAllowed(user);
   const [shop, setShop] = useState<ShopItem[]>([]);
   const [members, setMembers] = useState<ShopItem[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -316,6 +319,7 @@ export function CosmeticCustomizer({
                 tile={tile}
                 avatarUrl={me.avatarUrl ?? null}
                 premium={premium}
+                offerPlus={offerPlus}
                 equipped={isWorn(tile)}
                 balance={balances[tile.currency]}
                 busy={busy}
@@ -356,6 +360,7 @@ function CosmeticTile({
   tile,
   avatarUrl,
   premium,
+  offerPlus,
   equipped,
   balance,
   busy,
@@ -365,6 +370,7 @@ function CosmeticTile({
   tile: Tile;
   avatarUrl: string | null;
   premium: boolean;
+  offerPlus: boolean;
   equipped: boolean;
   balance: number | undefined;
   busy: string | null;
@@ -467,7 +473,7 @@ function CosmeticTile({
           {/* what the price is worth, beside the button rather than in its name */}
           {!free && <ZerValue zer={tile.price!} />}
         </>
-      ) : tile.royal && PLUS_PAGE_OPEN ? (
+      ) : tile.royal && offerPlus ? (
         // the royal set is Hevalo+'s alone: the way to wear it is to join, by a plain button so the gold one stays the only one
         <Link to="/app/plus" className="btn btn-secondary btn-sm cosmetic-action">
           <MembersIcon size={14} />

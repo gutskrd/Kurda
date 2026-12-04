@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CosmeticCustomizer } from './CosmeticCustomizer';
 import { renderApp, jsonResponse } from '../test/utils';
@@ -380,10 +380,14 @@ describe('CosmeticCustomizer', () => {
   });
 
   describe('the royal set', () => {
-    const royalFetch = (calls: Array<{ url: string; method: string; body: unknown }>) =>
-      vi.fn(async (url: string, init?: RequestInit): Promise<Response> => {
+    // signed in, so the page knows whether this is a known adult who may be shown the way to Hevalo+
+    afterEach(() => localStorage.clear());
+    const royalFetch = (calls: Array<{ url: string; method: string; body: unknown }>, { knownAdult = true } = {}) => {
+      localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'b' }));
+      return vi.fn(async (url: string, init?: RequestInit): Promise<Response> => {
         const body = init?.body ? JSON.parse(init.body as string) : null;
         calls.push({ url, method: init?.method ?? 'GET', body });
+        if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me-1', username: 'rojhat', email: 'h@x.test', displayName: null, emailVerified: true, knownAdult } });
         if (url.includes('/me/cosmetics/')) return jsonResponse(200, {});
         if (url.includes('/me/inventory')) {
           return jsonResponse(200, {
@@ -403,6 +407,7 @@ describe('CosmeticCustomizer', () => {
         }
         return jsonResponse(200, {});
       });
+    };
 
     it('leads the tab for a member, and is worn only when they choose it', async () => {
       const calls: Array<{ url: string; method: string; body: unknown }> = [];
@@ -435,10 +440,19 @@ describe('CosmeticCustomizer', () => {
       const velvet = screen.getByText('Qedîfeya Şahane', { selector: '.cosmetic-name' }).closest('figure')!;
       expect(within(velvet).queryByRole('button', { name: 'Wear' })).not.toBeInTheDocument();
       expect(within(velvet).queryByRole('button', { name: /Buy|Free/ })).not.toBeInTheDocument();
-      expect(within(velvet).getByRole('link', { name: 'Hevalo+' })).toHaveAttribute('href', '/app/plus');
+      expect(await within(velvet).findByRole('link', { name: 'Hevalo+' })).toHaveAttribute('href', '/app/plus');
       // the Owned filter leaves it out: it is a member's to wear, not anyone's to own
       await userEvent.click(screen.getByRole('radio', { name: 'Owned' }));
       expect(names()).toEqual(['Hevalo']);
+    });
+
+    it('shows no way to Hevalo+ to someone who may not be offered it', async () => {
+      vi.stubGlobal('fetch', royalFetch([], { knownAdult: false }));
+      renderApp(<CosmeticCustomizer me={me} frameSku={null} onChanged={() => {}} />, ['/app/profile/edit']);
+      await screen.findByText('Hevalo');
+      const velvet = screen.getByText('Qedîfeya Şahane', { selector: '.cosmetic-name' }).closest('figure')!;
+      await waitFor(() => expect(within(velvet).getByText('Hevalo+', { selector: '.cosmetic-locked' })).toBeInTheDocument());
+      expect(within(velvet).queryByRole('link')).not.toBeInTheDocument();
     });
   });
 

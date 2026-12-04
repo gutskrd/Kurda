@@ -7,6 +7,8 @@ import { ToggleRow } from '../theme/Toggle';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PLUS_STYLE, countByCategory, isWordTag, itemCategory, matchesQuery, type ItemCategory } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { useCanBuy } from '../checkout/CheckoutProvider';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import { describeError } from '../api/errors';
 import { useIntents } from '../api/optimistic';
 import type { ApiError } from '../api/types';
@@ -83,6 +85,8 @@ export function CosmeticPicker({
   const { t, locale } = useI18n();
   const dir = useDirection();
   const plus = PLUS_STYLE[scheme];
+  // the way to Hevalo+ only for a known adult whose checkout is open (checkout/CheckoutProvider.tsx)
+  const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN;
 
   const [items, setItems] = useState<InventoryItem[] | null>(null);
   const [royal, setRoyal] = useState<InventoryItem[]>([]);
@@ -215,7 +219,8 @@ export function CosmeticPicker({
     const on = item.sku === equippedSku;
     const name = nameOf(item);
     const crowned = isRoyal(item.sku);
-    // the royal set waits behind Hevalo+ for anyone who is not a member: a tap shows the way there
+    // the royal set waits behind Hevalo+ for anyone who is not a member: a tap shows the way there to a known adult who
+    // could join (gifts/nudges.ts), and does nothing for anyone else
     const locked = crowned && !member && !on;
     const tier = current === 'frame' ? frameTierOf(item.sku) : null;
     // Under Frames, "Zozan" says it on the tile; a screen reader still hears "Zozan season frame".
@@ -224,11 +229,12 @@ export function CosmeticPicker({
     return (
       <PressableScale
         key={item.sku}
-        onPress={() => (locked ? navigation.navigate('Plus') : put(current as CosmeticSlot | 'frame', item.sku, on))}
+        onPress={() => (locked ? offerPlus && navigation.navigate('Plus') : put(current as CosmeticSlot | 'frame', item.sku, on))}
+        disabled={locked && !offerPlus}
         accessibilityRole="button"
         accessibilityState={{ selected: on }}
         accessibilityLabel={on ? t('edit.itemEquipped', { name }) : name}
-        accessibilityHint={locked ? t('edit.hint.plus') : on ? t('edit.hint.takeOff') : t('edit.hint.wear')}
+        accessibilityHint={locked ? (offerPlus ? t('edit.hint.plus') : undefined) : on ? t('edit.hint.takeOff') : t('edit.hint.wear')}
         style={[styles.tile, { width: tile }]}
       >
         {/* What you are wearing is ringed and ticked in the ink every chosen option wears. */}
