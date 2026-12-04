@@ -1,11 +1,11 @@
 import { AppState, Platform } from 'react-native';
-import CORRECT_1 from '../../assets/sounds/correct-1.wav';
-import CORRECT_2 from '../../assets/sounds/correct-2.wav';
-import CORRECT_3 from '../../assets/sounds/correct-3.wav';
-import CORRECT_4 from '../../assets/sounds/correct-4.wav';
-import WRONG from '../../assets/sounds/wrong.wav';
-import COMPLETE from '../../assets/sounds/complete.wav';
-import REWARD from '../../assets/sounds/reward.wav';
+import CORRECT_1 from '../../assets/sounds/correct-1.m4a';
+import CORRECT_2 from '../../assets/sounds/correct-2.m4a';
+import CORRECT_3 from '../../assets/sounds/correct-3.m4a';
+import CORRECT_4 from '../../assets/sounds/correct-4.m4a';
+import WRONG from '../../assets/sounds/wrong.m4a';
+import COMPLETE from '../../assets/sounds/complete.m4a';
+import REWARD from '../../assets/sounds/reward.m4a';
 import { loadSoundPref, soundsOn } from './soundPref';
 
 /**

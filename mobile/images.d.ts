@@ -34,10 +34,10 @@ declare module '*.webp' {
 }
 
 /**
- * A bundled sound (assets/sounds, made by scripts/generate-sounds.mjs): Metro
- * hands back an asset id that expo-audio plays, as it does for a picture.
+ * A bundled sound (assets/sounds, AAC made by scripts/generate-sounds.mjs):
+ * Metro hands back an asset id that expo-audio plays, as it does for a picture.
  */
-declare module '*.wav' {
+declare module '*.m4a' {
   const asset: number;
   export default asset;
 }
