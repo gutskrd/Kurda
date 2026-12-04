@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../auth/AuthProvider';
 import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import type { RealtimeClient } from '../realtime/RealtimeClient';
-import type { RealtimeEventEnvelope } from '../realtime/events';
+import type { RealtimeEventEnvelope, RealtimeState } from '../realtime/events';
 import { MessagesProvider, useMessages } from './MessagesProvider';
 import { jsonResponse } from '../test/utils';
 import { showNotice } from '../lib/notice';
@@ -23,20 +23,27 @@ function hidden(on: boolean): void {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (on ? 'hidden' : 'visible') });
 }
 
-/** A RealtimeClient stand-in whose `event` emitter a test can drive. */
-function makeFakeClient(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void } {
+/** A RealtimeClient stand-in whose events and connection state a test can drive. */
+function makeFakeClient(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void; become: (s: RealtimeState) => void } {
   const listeners = new Set<(env: RealtimeEventEnvelope) => void>();
+  const states = new Set<(s: RealtimeState) => void>();
   const fake = {
+    state: 'idle' as RealtimeState,
     on(type: string, handler: (arg: unknown) => void) {
-      if (type === 'event') listeners.add(handler as (env: RealtimeEventEnvelope) => void);
-      return () => listeners.delete(handler as (env: RealtimeEventEnvelope) => void);
+      const set = (type === 'event' ? listeners : type === 'state' ? states : null) as Set<(arg: unknown) => void> | null;
+      set?.add(handler);
+      return () => set?.delete(handler);
     },
     connect() {},
     destroy() {},
     join() {},
     leave() {},
   };
-  return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)) };
+  const become = (s: RealtimeState): void => {
+    fake.state = s;
+    act(() => states.forEach((h) => h(s)));
+  };
+  return { client: fake as unknown as RealtimeClient, emit: (env) => listeners.forEach((h) => h(env)), become };
 }
 
 /** Shows the unread total so a test can assert on it, and reads one conversation as opening it does. */
@@ -226,7 +233,7 @@ describe('MessagesProvider', () => {
     expect(screen.getByTestId('unread')).toHaveTextContent('4');
   });
 
-  it('counts again each minute and says it is here every two while the tab is in view, and asks nothing while it is hidden', async () => {
+  it('counts again each minute while the connection is down and says it is here every two while the tab is in view, and asks nothing while it is hidden', async () => {
     // only the intervals are fake: waitFor polls on one, so this waits on real timeouts instead
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     setup('/app');
@@ -257,6 +264,40 @@ describe('MessagesProvider', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     await eventually(() => expect(asked('/chat/unread')).toBe(counted + 3));
     expect(asked('/me/heartbeat')).toBe(beats + 2);
+  });
+
+  it('counts on no timer while the connection is open, but again when it comes back and when the tab does after a while', async () => {
+    // only the intervals are fake: waitFor polls on one, so this waits on real timeouts instead
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const rt = setup('/app');
+    const counts = (): number => (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([u]) => String(u).includes('/chat/unread')).length;
+    await eventually(() => expect(counts()).toBe(1));
+
+    // the first opening reads once, for anything sent between the mount's count and the connection
+    rt.become('connecting');
+    rt.become('open');
+    await eventually(() => expect(counts()).toBe(2));
+    vi.advanceTimersByTime(10 * 60_000);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(counts()).toBe(2);
+
+    // events lost in a gap are read again as the connection returns
+    rt.become('reconnecting');
+    rt.become('open');
+    await eventually(() => expect(counts()).toBe(3));
+
+    // a glance at another tab asks nothing; a while away asks once on coming back
+    const clock = Date.now.bind(Date);
+    hidden(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    hidden(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    hidden(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.spyOn(Date, 'now').mockImplementation(() => clock() + 60_000);
+    hidden(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await eventually(() => expect(counts()).toBe(4));
   });
 
   it('a banner can be dismissed', async () => {

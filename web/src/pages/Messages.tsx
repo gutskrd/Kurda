@@ -12,7 +12,8 @@ import { PreviewIcon } from '../chat/PreviewIcon';
 import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import { DmThread } from '../chat/DmThread';
 import { GroupThread } from '../chat/GroupThread';
-import { useRealtime, useRealtimeEvent } from '../realtime/RealtimeProvider';
+import { useRealtimeEvent } from '../realtime/RealtimeProvider';
+import { useCatchUp } from '../realtime/useCatchUp';
 import { ErrorState, EmptyState } from '../components/states';
 import { ConversationsSkeleton } from '../components/skeletons';
 import { Button, LinkButton } from '../components/Button';
@@ -25,16 +26,16 @@ import { useArrival } from '../lib/motion';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { membersLine } from '../groups/memberCount';
 import { announceGroupsChanged, useGroupsChanged } from '../groups/groupsChanged';
-import { pollWhileVisible } from '../lib/pollWhileVisible';
 import { BirdBadge } from '../letters/LetterParts';
 import { LETTERS_HOME_PATH } from '../letters/useLettersHome';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
 
-// With the realtime socket live, polling is only a slow safety net; without it a brisk poll keeps chat live. Neither
-// runs while the tab is hidden.
-const CONVO_POLL_LIVE = 30000;
-const CONVO_POLL_FALLBACK = 5000;
+// With the realtime socket live the list follows its events and catches up on reconnect (realtime/useCatchUp.ts); while
+// it is down the list is polled this often, never while the tab is hidden.
+const CONVO_POLL_FALLBACK = 15_000;
+/** How often the list is drawn again, so times such as "5m" keep up while nothing new is read. */
+const CONVO_REDRAW_MS = 30_000;
 
 type Filter = 'all' | 'unread' | 'groups';
 
@@ -351,7 +352,6 @@ function Conversations({
   const { client } = useAuth();
   const t = useT();
   const locale = useLocale();
-  const { state } = useRealtime();
   // The list as last drawn in this tab (lib/apiMemory.ts), shown at once and refreshed behind.
   const who = useMemoryOwner();
   const [kept] = useState(() => (who ? (lastAnswer<KeptList>(who, LIST_MEMORY)?.data ?? null) : null));
@@ -379,23 +379,28 @@ function Conversations({
 
   useEffect(() => {
     void loadConvos();
-    return pollWhileVisible(() => void loadConvos(), state === 'open' ? CONVO_POLL_LIVE : CONVO_POLL_FALLBACK);
-  }, [loadConvos, refreshKey, state]);
+  }, [loadConvos, refreshKey]);
+  const reload = useCallback(() => void loadConvos(), [loadConvos]);
+  useCatchUp(reload, CONVO_POLL_FALLBACK);
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => redraw((n) => n + 1), CONVO_REDRAW_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   // What the list holds now is what returning to Messages shows.
   useEffect(() => {
     if (who && convos !== null) remember<KeptList>(who, LIST_MEMORY, { convos, groups, groupUnread });
   }, [who, convos, groups, groupUnread]);
 
-  const onDm = useCallback(() => void loadConvos(), [loadConvos]);
-  useGroupsChanged(onDm);
+  useGroupsChanged(reload);
   // Only a list that arrives rises in, once per tab; one from memory is simply there.
   const arriving = useArrival(convos !== null, 'messages');
-  useRealtimeEvent('dm', onDm);
-  useRealtimeEvent('dm_read', onDm);
-  useRealtimeEvent('group_msg', onDm);
+  useRealtimeEvent('dm', reload);
+  useRealtimeEvent('dm_read', reload);
+  useRealtimeEvent('group_msg', reload);
   // A chat cleared for everyone has nothing unread left.
-  useRealtimeEvent('group_chat_cleared', onDm);
+  useRealtimeEvent('group_chat_cleared', reload);
 
   if (error && convos === null) return <ErrorState message={error} onRetry={() => void loadConvos()} />;
   if (convos === null) return <ConversationsSkeleton />;

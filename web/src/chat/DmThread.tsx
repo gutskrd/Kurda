@@ -16,7 +16,8 @@ import { ReadReceipt } from './ReadReceipt';
 import { useT } from '../i18n/I18nProvider';
 import type { Translate } from '../i18n/I18nProvider';
 
-import { useRealtime, useRealtimeEvent } from '../realtime/RealtimeProvider';
+import { useRealtimeEvent } from '../realtime/RealtimeProvider';
+import { useCatchUp, type CatchUpReason } from '../realtime/useCatchUp';
 import type { RealtimeEventEnvelope } from '../realtime/events';
 import { ThreadSkeleton } from '../components/skeletons';
 import { ArrowIcon, ChevronIcon } from '../components/icons';
@@ -27,9 +28,8 @@ import { gameCardBody } from '../play/ChatGameCard';
 import { SendError } from '../reports/SendError';
 import { ReportSheet } from '../reports/ReportSheet';
 import { useChatGifts } from '../gifts/useChatGifts';
-import { pollWhileVisible } from '../lib/pollWhileVisible';
 import { ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
-import { byTime, THREAD_POLL_FALLBACK, THREAD_POLL_LIVE } from './threadShared';
+import { byTime, THREAD_POLL_FALLBACK } from './threadShared';
 
 /** A message as the thread draws it: the server's, or one of the reader's own that is not sent yet. */
 type Shown = DmMessage & { pending?: Unsent['pending'] };
@@ -75,7 +75,6 @@ export function DmThread(props: DmThreadProps): React.JSX.Element {
 function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThreadProps): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
-  const { state } = useRealtime();
   const { openProfile } = useProfileModal();
   const { refreshUnread, markSeen } = useMessages();
   const [messages, setMessages] = useState<DmMessage[] | null>(null);
@@ -203,8 +202,18 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
     setLoadError(null);
     void load();
     void markRead();
-    return pollWhileVisible(() => void load(), state === 'open' ? THREAD_POLL_LIVE : THREAD_POLL_FALLBACK);
-  }, [load, markRead, state]);
+  }, [load, markRead]);
+  // What arrived while the connection was down is on screen once it is back, so it is read as well as shown.
+  useCatchUp(
+    useCallback(
+      (why: CatchUpReason) => {
+        void load();
+        if (why === 'reconnect') void markRead();
+      },
+      [load, markRead],
+    ),
+    THREAD_POLL_FALLBACK,
+  );
 
   // live receive: append a DM the moment it arrives from the person we're viewing
   const onDm = useCallback(
@@ -213,7 +222,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
       if (ev.from !== otherId || !ev.message?.id) return;
       setMessages((m) => {
         const list = m ?? [];
-        if (list.some((x) => x.id === ev.message!.id)) return list; // dedupe vs. poll
+        if (list.some((x) => x.id === ev.message!.id)) return list; // dedupe vs. a catch-up read
         return [...list, ev.message!];
       });
       // it is on screen, so it is read — clear the badge instead of raising one
@@ -224,7 +233,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
   useRealtimeEvent('dm', onDm);
 
   // they opened the thread, or their client acknowledged delivery: stamp our own
-  // messages so the receipt updates without waiting for the next poll
+  // messages so the receipt updates without reading the thread again
   const stamp = useCallback(
     (field: 'deliveredAt' | 'readAt', from: string | undefined) => {
       if (from !== otherId) return;

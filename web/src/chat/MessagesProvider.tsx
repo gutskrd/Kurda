@@ -18,7 +18,7 @@ import type { DmMessage, GroupMessage, MyGroup } from '../lib/types';
 import { messagePreview, truncate, type Previewable } from './messagePreview';
 import { useT } from '../i18n/I18nProvider';
 import type { Translate } from '../i18n/I18nProvider';
-import { pollWhileVisible } from '../lib/pollWhileVisible';
+import { useCatchUp } from '../realtime/useCatchUp';
 import { onParentalRefusal } from '../lib/api';
 import { onNotice } from '../lib/notice';
 import { LEAVE_MS, playsMotion } from '../lib/motion';
@@ -66,7 +66,7 @@ const NOTHING_UNREAD = { dm: {}, group: {} };
 const TOAST_MS = 6000;
 /** Never stack more than this many; older ones drop off. */
 const MAX_TOASTS = 3;
-/** Counts are event-driven; this is only a safety net for missed events, and only for a tab in view. */
+/** Counts are event-driven; while the realtime connection is down they are read this often instead, only for a tab in view. */
 const COUNT_POLL_MS = 60_000;
 
 /** What a banner shows: a game invite reads as an invite, not as its URL; a gift as a gift. */
@@ -132,10 +132,10 @@ export function MessagesProvider({ children }: { children: ReactNode }): React.J
     }
     void loadGroups();
     refreshUnread();
-    return pollWhileVisible(refreshUnread, COUNT_POLL_MS);
   }, [signedIn, loadGroups, refreshUnread]);
+  useCatchUp(refreshUnread, COUNT_POLL_MS, signedIn);
 
-  // Opening a conversation clears its badge, so recount when the URL changes; the first count is the poll's own.
+  // Opening a conversation clears its badge, so recount when the URL changes; the first count is the mount's own.
   const counted = useRef<string | null>(null);
   useEffect(() => {
     const open = `${openConversation.dm ?? ''}|${openConversation.group ?? ''}`;

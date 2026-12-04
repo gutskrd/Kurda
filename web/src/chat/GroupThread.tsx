@@ -17,11 +17,11 @@ import { useStickyScroll, useUnseenBelow } from './useStickyScroll';
 import { useOutbox, type Unsent } from './useOutbox';
 import { useTypingSignal, useTypingWatch } from './useTyping';
 import { TypingBubble } from './TypingBubble';
-import { useRealtime, useRealtimeEvent, useRealtimeRoom } from '../realtime/RealtimeProvider';
+import { useRealtimeEvent, useRealtimeRoom } from '../realtime/RealtimeProvider';
 import type { RealtimeEventEnvelope } from '../realtime/events';
 import { sendError } from './DmThread';
-import { byTime, THREAD_POLL_FALLBACK, THREAD_POLL_LIVE } from './threadShared';
-import { pollWhileVisible } from '../lib/pollWhileVisible';
+import { byTime, THREAD_POLL_FALLBACK } from './threadShared';
+import { useCatchUp, type CatchUpReason } from '../realtime/useCatchUp';
 import { ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
 import { ThreadSkeleton } from '../components/skeletons';
 import { Modal } from '../components/Modal';
@@ -77,7 +77,6 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
   const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
-  const { state } = useRealtime();
   const [name, setName] = useState<string>(t('groups.title'));
   const [detail, setDetail] = useState<GroupDetail | null>(null);
   /** the group has been asked for once, so an empty chat can say whose it is */
@@ -255,7 +254,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
   const standing = detail && !missing ? standingOf(detail) : null;
   const banned = standing?.kind === 'banned' ? standing : null;
   const outside = gone || missing || banned !== null;
-  // the poll has nothing to read for someone outside the group
+  // a poll or a return to the tab has nothing to read for someone outside the group
   const outsideRef = useRef(outside);
   outsideRef.current = outside;
 
@@ -265,10 +264,21 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
     void load();
     void loadDetail();
     void markRead();
-    return pollWhileVisible(() => {
-      if (!outsideRef.current) void load();
-    }, state === 'open' ? THREAD_POLL_LIVE : THREAD_POLL_FALLBACK);
-  }, [load, loadDetail, markRead, state]);
+  }, [load, loadDetail, markRead]);
+  // The connection back after a gap reads everything opening does, since any of it may have changed unsaid.
+  useCatchUp(
+    useCallback(
+      (why: CatchUpReason) => {
+        if (why === 'reconnect') {
+          void load();
+          void loadDetail();
+          void markRead();
+        } else if (!outsideRef.current) void load();
+      },
+      [load, loadDetail, markRead],
+    ),
+    THREAD_POLL_FALLBACK,
+  );
 
   const onGroupMsg = useCallback(
     (env: RealtimeEventEnvelope) => {

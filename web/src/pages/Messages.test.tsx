@@ -1,29 +1,38 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ProfileModalProvider } from '../profile/ProfileModal';
 import { RealtimeProvider } from '../realtime/RealtimeProvider';
 import type { RealtimeClient } from '../realtime/RealtimeClient';
-import type { RealtimeEventEnvelope } from '../realtime/events';
+import type { RealtimeEventEnvelope, RealtimeState } from '../realtime/events';
 import { Messages } from './Messages';
 import { renderApp, routedFetch, jsonResponse } from '../test/utils';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
   localStorage.clear();
   sessionStorage.clear();
 });
 
-/** A RealtimeClient stand-in whose `event` emitter a test can drive. */
-function makeFakeClient(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void; isConnected: () => boolean } {
+/** A RealtimeClient stand-in whose events and connection state a test can drive. */
+function makeFakeClient(): {
+  client: RealtimeClient;
+  emit: (env: RealtimeEventEnvelope) => void;
+  isConnected: () => boolean;
+  become: (s: RealtimeState) => void;
+} {
   const listeners = new Set<(env: RealtimeEventEnvelope) => void>();
+  const states = new Set<(s: RealtimeState) => void>();
   let connected = false;
   const fake = {
+    state: 'idle' as RealtimeState,
     on(type: string, handler: (arg: unknown) => void) {
-      if (type === 'event') listeners.add(handler as (env: RealtimeEventEnvelope) => void);
-      return () => listeners.delete(handler as (env: RealtimeEventEnvelope) => void);
+      const set = (type === 'event' ? listeners : type === 'state' ? states : null) as Set<(arg: unknown) => void> | null;
+      set?.add(handler);
+      return () => set?.delete(handler);
     },
     connect() {
       connected = true;
@@ -36,7 +45,25 @@ function makeFakeClient(): { client: RealtimeClient; emit: (env: RealtimeEventEn
     client: fake as unknown as RealtimeClient,
     emit: (env) => listeners.forEach((h) => h(env)),
     isConnected: () => connected,
+    become: (s) => {
+      fake.state = s;
+      act(() => states.forEach((h) => h(s)));
+    },
   };
+}
+
+/** Retry an assertion on real timeouts until it holds, for a test whose intervals are fake. */
+async function eventually(check: () => void, withinMs = 2_000): Promise<void> {
+  const started = Date.now();
+  for (;;) {
+    try {
+      check();
+      return;
+    } catch (err) {
+      if (Date.now() - started > withinMs) throw err;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+  }
 }
 
 describe('Messages', () => {
@@ -155,6 +182,56 @@ describe('Messages', () => {
 
     // It shows up without any additional fetch/poll.
     await waitFor(() => expect(screen.getByText('Live hello')).toBeInTheDocument());
+  });
+
+  it('reads an open conversation on no timer while the connection is open, and again, marked read, when it comes back', async () => {
+    // only the intervals are fake: waitFor polls on one, so this waits on real timeouts instead
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+      if (url.includes('/chat/u2/messages')) {
+        return jsonResponse(200, { messages: [{ id: 'm1', senderId: 'u2', body: 'Silav!', createdAt: '2026-08-24T10:00:00Z', deliveredAt: null, readAt: null }] });
+      }
+      if (url.includes('/chat/conversations')) return jsonResponse(200, { conversations: [] });
+      if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada' } });
+      return jsonResponse(200, {});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const asked = (path: string, method = 'GET'): number =>
+      fetchMock.mock.calls.filter(([u, i]) => String(u).endsWith(path) && ((i as RequestInit | undefined)?.method ?? 'GET') === method).length;
+
+    const { client, become, isConnected } = makeFakeClient();
+    render(
+      <AuthProvider>
+        <RealtimeProvider client={client}>
+          <MemoryRouter initialEntries={['/app/messages?to=u2&name=zana']}>
+            <ProfileModalProvider>
+              <Messages />
+            </ProfileModalProvider>
+          </MemoryRouter>
+        </RealtimeProvider>
+      </AuthProvider>,
+    );
+    await eventually(() => expect(screen.getByText('Silav!')).toBeInTheDocument());
+    await eventually(() => expect(isConnected()).toBe(true));
+    become('connecting');
+    become('open');
+    await new Promise((r) => setTimeout(r, 50));
+    const reads = asked('/chat/u2/messages');
+    const lists = asked('/chat/conversations');
+    const receipts = asked('/chat/u2/read', 'POST');
+
+    vi.advanceTimersByTime(10 * 60_000);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(asked('/chat/u2/messages')).toBe(reads);
+    expect(asked('/chat/conversations')).toBe(lists);
+
+    become('reconnecting');
+    become('open');
+    await eventually(() => expect(asked('/chat/u2/messages')).toBe(reads + 1));
+    await eventually(() => expect(asked('/chat/u2/read', 'POST')).toBe(receipts + 1));
+    await eventually(() => expect(asked('/chat/conversations')).toBeGreaterThan(lists));
+    expect(screen.getByText('Silav!')).toBeInTheDocument();
   });
 
   it('shows a read receipt on your own message and updates it live', async () => {

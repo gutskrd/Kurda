@@ -25,3 +25,23 @@ export function pollWhileVisible(tick: () => void, everyMs: number): () => void 
     if (watching) document.removeEventListener('visibilitychange', onVisibility);
   };
 }
+
+/**
+ * Calls `tick` when the tab comes back into view after at least `awayMs` hidden. A shorter glance away leaves the page
+ * running, so it has missed nothing. Returns the stop, for an effect's cleanup.
+ */
+export function onReturn(tick: () => void, awayMs: number): () => void {
+  if (typeof document === 'undefined') return () => undefined;
+  let hiddenAt = pageVisible() ? null : Date.now();
+  const onVisibility = (): void => {
+    if (!pageVisible()) {
+      hiddenAt ??= Date.now();
+      return;
+    }
+    const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+    hiddenAt = null;
+    if (away >= awayMs) tick();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  return () => document.removeEventListener('visibilitychange', onVisibility);
+}
