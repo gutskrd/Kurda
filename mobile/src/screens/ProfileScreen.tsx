@@ -101,13 +101,17 @@ function GuestProfile(): React.JSX.Element {
   const tabBarInset = useTabBarInset();
   const openMenu = useOpenMenu();
   const { t } = useI18n();
+  const dir = useDirection();
   return (
     <GradientBackground>
-      {/* Tab title and menu, as on the account's profile. */}
-      <TabHeader title={t('nav.profile')} action={<HeaderButton icon="menu" label={t('nav.menu')} onPress={openMenu} testID="profile-menu" />} />
+      <TabHeader title={t('nav.profile')} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarInset }]} showsVerticalScrollIndicator={false}>
 
         <GlassCard style={styles.guestCard}>
+          {/* The menu in the card's top far corner, where the account's profile has it in the banner's. */}
+          <View style={[styles.guestCorner, dir.row === 'row-reverse' ? styles.cornerLeft : styles.cornerRight]}>
+            <HeaderButton icon="menu" label={t('nav.menu')} onPress={openMenu} testID="profile-menu" />
+          </View>
           <View style={styles.guestInner}>
             <View style={styles.guestHead}>
               <Avatar name={user?.username ?? ''} size={AVATAR} />
@@ -370,19 +374,7 @@ function AccountProfile() {
 
   return (
     <GradientBackground>
-      {/* The menu holds the shop, settings, saved items and the rest; an unopened gift puts a dot on it, as on the tab. */}
-      <TabHeader
-        title={t('nav.profile')}
-        action={
-          <HeaderButton
-            icon="menu"
-            label={counts.gifts > 0 ? t('nav.menuWaiting') : t('nav.menu')}
-            dot={counts.gifts > 0}
-            onPress={openMenu}
-            testID="profile-menu"
-          />
-        }
-      />
+      <TabHeader title={t('nav.profile')} />
       <ScrollView
         ref={scrollRef}
         onScroll={onScroll}
@@ -410,6 +402,16 @@ function AccountProfile() {
             face={face}
             framed={!!frameTierOf(progress?.frameSku) || !!(progress?.frameSku && progress.frameUrl)}
             stats={<ProfileFacts facts={facts} head testID="profile-facts" />}
+            // The menu holds the shop, settings, saved items and the rest; an unopened gift puts a dot on it, as on the tab.
+            corner={
+              <HeaderButton
+                icon="menu"
+                label={counts.gifts > 0 ? t('nav.menuWaiting') : t('nav.menu')}
+                dot={counts.gifts > 0}
+                onPress={openMenu}
+                testID="profile-menu"
+              />
+            }
             name={me?.displayName ?? user?.displayName ?? user?.username ?? ''}
             level={me?.level}
             premium={me?.premium}
@@ -612,6 +614,9 @@ const styles = StyleSheet.create({
 
   // A guest's card: their avatar, the offer, and what an account keeps.
   guestCard: { marginTop: spacing.md },
+  guestCorner: { position: 'absolute', top: spacing.sm, zIndex: 1 },
+  cornerLeft: { left: spacing.sm },
+  cornerRight: { right: spacing.sm },
   guestInner: { gap: spacing.md },
   guestHead: { alignItems: 'center', gap: spacing.sm },
   guestName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

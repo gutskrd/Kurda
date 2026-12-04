@@ -10,7 +10,6 @@ import type { TranslationKey } from '../../i18n/translations';
 import { currentMaintenance } from '../../maintenance/maintenance';
 import { useDirection } from '../../reports/direction';
 import { useRoadDraft } from '../../road/useRoadDraft';
-import { ClayButton } from '../../theme/glass';
 import { Icon, type IconName } from '../../theme/Icon';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
@@ -32,7 +31,7 @@ const CAN_DO: ReadonlyArray<{ icon: IconName; key: TranslationKey }> = [
  * under the picker, except during maintenance, which the screen over the app shows. Someone who has built their road
  * chose their goal there, so the first step starts learning and the road brings the goal with it (RoadDraftApplier).
  * When the server will not start another account here (too many from this phone or network), the way on is the
- * account already made: `onSignIn` opens Log in.
+ * account already made: the step's button becomes Log in (`onSignIn`).
  */
 export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSignIn: () => void }): React.JSX.Element {
   const { continueAsGuest, client } = useAuth();
@@ -56,15 +55,16 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
     return { ok: true };
   };
 
-  // Under the step that starts learning once the server has said no: why, and the account already made.
+  // Under the step that starts learning once the server has said no: why. Its button then leads to the account already
+  // made, since asking again would only be refused again.
   const otherWay = refused ? (
     <View style={styles.refused} testID="guest-refused">
       <Text style={[styles.rowText, dir.text, { color: colors.textPrimary }]} accessibilityLiveRegion="polite">
         {t('guide.guest.refused')}
       </Text>
-      <ClayButton label={t('welcome.haveAccount')} variant="outline" size="large" onPress={onSignIn} />
     </View>
   ) : null;
+  const last = refused ? { action: t('welcome.haveAccount'), commit: undefined } : { action: t('guide.guest.start'), commit: start };
 
   const hello: FlowStep = {
     key: 'hello',
@@ -84,14 +84,13 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
   };
 
   const steps: FlowStep[] = draft
-    ? [{ ...hello, action: t('guide.guest.start'), commit: start }]
+    ? [{ ...hello, ...last }]
     : [
         hello,
         {
           key: 'goal',
           question: t('guide.guest.goal.question'),
           says: t('guide.guest.goal.says'),
-          action: t('guide.guest.start'),
           render: (tools) => (
             <View>
               <GoalPicker value={goal} onChange={setGoal} disabled={tools.busy} />
@@ -99,12 +98,12 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
               {otherWay}
             </View>
           ),
-          commit: start,
+          ...last,
         },
       ];
 
   // One question has nothing to count.
-  return <StepFlow steps={steps} onFinish={() => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
+  return <StepFlow steps={steps} onFinish={refused ? onSignIn : () => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
 }
 
 const styles = StyleSheet.create({
@@ -112,5 +111,5 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: spacing.md },
   rowText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.md },
-  refused: { gap: spacing.md, marginTop: spacing.lg },
+  refused: { marginTop: spacing.lg },
 });
