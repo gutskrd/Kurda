@@ -159,7 +159,23 @@ export {
   type StampOptions,
   type StampShape,
 } from './stamp.js';
-export { fadedInk, oldStampLook, oldStampSvg, type OldStampLook, type OldStampOptions } from './old-stamp.js';
+export {
+  CAN_DO_CANVAS,
+  CAN_DO_GROUND,
+  CAN_DO_GROUND_HUE,
+  CAN_DO_INK,
+  CAN_DO_PAPER,
+  CAN_DO_TOP,
+  CAN_DO_TOYS,
+  canDoArt,
+  canDoStampLayout,
+  canDoStampSvg,
+  type CanDoArtOptions,
+  type CanDoLayers,
+  type CanDoStampLayout,
+  type CanDoStampOptions,
+  type CanDoToy,
+} from './can-do.js';
 export { SHARE_CARD, SHARE_CARD_KINDS, isShareCardKind, shareCardSvg, type ShareCardKind, type ShareCardOptions } from './share-card.js';
 export {
   CERTIFICATE_INK,

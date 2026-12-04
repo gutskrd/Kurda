@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import type { HueName } from '@kurda/shared';
+import type { CanDoToy } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { useAuth } from '../../auth/AuthContext';
 import { StepFlow, type FlowStep, type StepOutcome } from '../../auth/guide/StepFlow';
@@ -8,25 +8,24 @@ import { GoalPicker } from '../../goals/GoalPicker';
 import type { GoalOption } from '../../goals/format';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/translations';
-import { IconStamp } from '../../games/IconStamp';
 import { currentMaintenance } from '../../maintenance/maintenance';
 import { useDirection } from '../../reports/direction';
 import { useRoadDraft } from '../../road/useRoadDraft';
-import type { IconName } from '../../theme/icon-paths';
 import { useTheme } from '../../theme/ThemeProvider';
+import { ToyStamp } from './ToyStamp';
 import { spacing, typography } from '../../theme/tokens';
 
 /** A new guest's daily goal, the server's default. */
 const STARTING_GOAL: GoalOption = 20;
 
 /**
- * What a guest can do straight away, a stamp and a word each: a glance says it, with nothing to read through. They are
- * old stamps from a collection, each turned a little as if stuck on by hand and cancelled on its own corner.
+ * What a guest can do straight away, a toy and a word each: a glance says it, with nothing to read through. Each toy
+ * stands in a stamp turned a little as if stuck on by hand, and plays when tapped.
  */
-const CAN_DO: ReadonlyArray<{ icon: IconName; hue: HueName; tilt: number; postmark: 'left' | 'right'; key: TranslationKey }> = [
-  { icon: 'book', hue: 'green', tilt: -3, postmark: 'right', key: 'learn.view.lessons' },
-  { icon: 'play', hue: 'orange', tilt: 2, postmark: 'left', key: 'learn.view.games' },
-  { icon: 'translate', hue: 'violet', tilt: -2, postmark: 'right', key: 'nav.dictionary' },
+const CAN_DO: ReadonlyArray<{ toy: CanDoToy; tilt: number; key: TranslationKey }> = [
+  { toy: 'lessons', tilt: -3, key: 'learn.view.lessons' },
+  { toy: 'dictionary', tilt: 2, key: 'nav.dictionary' },
+  { toy: 'games', tilt: -2, key: 'learn.view.games' },
 ];
 
 /**
@@ -70,18 +69,9 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
     says: t('guide.guest.hello.says'),
     render: () => (
       <View style={[styles.canDo, { flexDirection: dir.row }]} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)} testID="guest-can-do">
-        {CAN_DO.map(({ icon, hue, tilt, postmark, key }, i) => (
+        {CAN_DO.map(({ toy, tilt, key }, i) => (
           // They land one after another, as if pressed onto the page.
-          <IconStamp
-            key={key}
-            icon={icon}
-            hue={hue}
-            label={t(key)}
-            width={stampWidth}
-            tilt={dir.rtl ? -tilt : tilt}
-            postmark={postmark}
-            after={STAMP_LANDS + i * STAMP_STEP}
-          />
+          <ToyStamp key={key} toy={toy} label={t(key)} width={stampWidth} tilt={dir.rtl ? -tilt : tilt} after={STAMP_LANDS + i * STAMP_STEP} />
         ))}
       </View>
     ),
@@ -121,6 +111,6 @@ const STAMP_LANDS = 180;
 const STAMP_STEP = 110;
 
 const styles = StyleSheet.create({
-  canDo: { justifyContent: 'center', gap: STAMP_GAP, marginTop: spacing.lg },
+  canDo: { justifyContent: 'center', alignItems: 'flex-end', gap: STAMP_GAP, marginTop: spacing.md },
   hint: { fontSize: typography.sizes.text, marginTop: spacing.md },
 });
