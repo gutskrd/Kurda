@@ -191,6 +191,53 @@ describe.skipIf(!DATABASE_URL)('streak reminders (integration)', () => {
     expect(sent.filter((s) => s.userId === frozen)).toHaveLength(1);
   });
 
+  /** A service whose statements a test can read, each with its values. */
+  function watched(): { service: StreakReminderService; statements: Array<{ text: string; values: unknown[] }> } {
+    const statements: Array<{ text: string; values: unknown[] }> = [];
+    const counting = {
+      query: (text: string, values: unknown[] = []) => {
+        statements.push({ text, values });
+        return pool.query(text, values);
+      },
+    } as unknown as pg.Pool;
+    return { service: new StreakReminderService(counting, enqueuer), statements };
+  }
+  /** How many statements read someone’s XP history to find their usual hour. */
+  const historyReads = (statements: Array<{ text: string; values: unknown[] }>, userId: string): number =>
+    statements.filter((s) => s.text.includes('xp_ledger') && (s.values[1] as string[] | undefined)?.includes(userId)).length;
+
+  it('reads a learner’s history once a local day, however many runs, and still reminds them at their hour', async () => {
+    const { service: hourly, statements } = watched();
+    sent.length = 0;
+    await practisedOn('2026-06-21', atRisk);
+    for (const hour of ['05', '06', '07']) await hourly.runHourly(new Date(`2026-06-22T${hour}:30:00Z`));
+    expect(sent.some((s) => s.userId === atRisk)).toBe(false);
+    await hourly.runHourly(new Date('2026-06-22T08:30:00Z'));
+    expect(sent.filter((s) => s.userId === atRisk)).toHaveLength(1);
+    expect(historyReads(statements, atRisk)).toBe(1);
+
+    // the next local day reads it again
+    await practisedOn('2026-06-22', atRisk);
+    await hourly.runHourly(new Date('2026-06-23T05:30:00Z'));
+    expect(historyReads(statements, atRisk)).toBe(2);
+  });
+
+  it('reads the usual hour again in a new zone the same day, and reminds by the new clock', async () => {
+    const { service: hourly, statements } = watched();
+    sent.length = 0;
+    await practisedOn('2026-06-23', atRisk);
+    await hourly.runHourly(new Date('2026-06-24T05:30:00Z'));
+    // the practice at 08:00 UTC was at 09:00 in London's summer
+    await pool.query(`UPDATE users SET timezone = 'Europe/London' WHERE id = $1`, [atRisk]);
+    await hourly.runHourly(new Date('2026-06-24T07:30:00Z'));
+    expect(historyReads(statements, atRisk)).toBe(2);
+    expect(sent.some((s) => s.userId === atRisk)).toBe(false);
+    await hourly.runHourly(new Date('2026-06-24T08:30:00Z'));
+    expect(sent.filter((s) => s.userId === atRisk)).toHaveLength(1);
+    expect(historyReads(statements, atRisk)).toBe(2);
+    await pool.query(`UPDATE users SET timezone = 'UTC' WHERE id = $1`, [atRisk]);
+  });
+
   it('does not fire the primary reminder outside the practice hour', async () => {
     sent.length = 0;
     await service.runHourly(new Date('2026-06-15T15:30:00Z')); // local hour 15 ≠ 8
