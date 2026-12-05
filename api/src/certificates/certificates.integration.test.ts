@@ -270,11 +270,20 @@ describe.skipIf(!DATABASE_URL)('road certificates (integration)', () => {
       remoteAddress: '10.171.0.9',
     });
     expect(withdrawn.json()).toEqual({ withdrawn: 2 });
-    const audit = await pool.query(`SELECT action, target_type, reason FROM admin_audit_log WHERE admin_id = $1 AND target_id = $2`, [
-      admin.id,
-      second.certificate.code,
-    ]);
-    expect(audit.rows).toEqual([{ action: 'POST /admin/certificates/:code/withdraw', target_type: 'certificate', reason: 'finished by someone else' }]);
+    // The audit row is written once the reply has gone, so it is waited for rather than read at once.
+    const audited = async () =>
+      (
+        await pool.query(`SELECT action, target_type, reason FROM admin_audit_log WHERE admin_id = $1 AND target_id = $2`, [
+          admin.id,
+          second.certificate.code,
+        ])
+      ).rows;
+    let rows = await audited();
+    for (let i = 0; i < 40 && rows.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 25));
+      rows = await audited();
+    }
+    expect(rows).toEqual([{ action: 'POST /admin/certificates/:code/withdraw', target_type: 'certificate', reason: 'finished by someone else' }]);
 
     for (const c of [first.certificate, second.certificate]) expect(await certificates.check(c.code)).toEqual({ code: c.code, status: 'withdrawn' });
     const pdf = await app.inject({ method: 'GET', url: `/certificates/${second.certificate.code}/pdf`, remoteAddress: '10.171.1.4' });
