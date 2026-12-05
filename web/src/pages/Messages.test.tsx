@@ -68,6 +68,20 @@ async function eventually(check: () => void, withinMs = 2_000): Promise<void> {
   }
 }
 
+/** Wait on real timeouts until no request has gone out for `forMs`, so reads chained after earlier answers have landed. */
+async function quiet(calls: () => number, forMs = 150, withinMs = 2_000): Promise<void> {
+  const started = Date.now();
+  let seen = calls();
+  let since = Date.now();
+  while (Date.now() - started < withinMs) {
+    await new Promise((r) => setTimeout(r, 25));
+    if (calls() !== seen) {
+      seen = calls();
+      since = Date.now();
+    } else if (Date.now() - since >= forMs) return;
+  }
+}
+
 describe('Messages', () => {
   it('renders the conversation list with unread counts', async () => {
     vi.stubGlobal(
@@ -218,7 +232,8 @@ describe('Messages', () => {
     await eventually(() => expect(isConnected()).toBe(true));
     become('connecting');
     become('open');
-    await new Promise((r) => setTimeout(r, 50));
+    // The reconnect's read receipt reads the list again once it is answered, so count only after that has landed.
+    await quiet(() => fetchMock.mock.calls.length);
     const reads = asked('/chat/u2/messages');
     const lists = asked('/chat/conversations');
     const receipts = asked('/chat/u2/read', 'POST');
