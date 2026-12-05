@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { MEMBERS_BOX_FREE_GIFTS, MEMBERS_BOX_ZER, membersBoxItem, membersBoxMonth, type MembersBox, type MembersBoxView } from '@kurda/shared';
-import { cosmeticAssetUrl, isPremiumActive, memberZerUntilSql, type PublicUrl } from '../cosmetics/access.js';
+import { cosmeticAssetUrl, isPremiumActive, paidMemberZerUntilSql, type PublicUrl } from '../cosmetics/access.js';
 import { lockEntitlement } from '../shop/service.js';
 import { isEconomyBlocked } from '../economy/standing.js';
 import { WalletService } from '../wallet/service.js';
@@ -23,11 +23,11 @@ interface BoxRow {
 }
 
 /**
- * The members' box: once each calendar month a member is a member, 500 Zêr, three free gifts and that month's
- * members-only item (shared `MEMBERS_BOX_ITEMS`), given on their first visit of the month. One row per member and month
- * is the gate: the row, the Zêr under a key naming the month and the item commit together, so it is given exactly once
- * however many visits race. A month is a calendar month in UTC, which is what membership granted by staff can be
- * counted in until store renewals give each member a paid month of their own.
+ * The members' box: once each calendar month a member's membership is paid for, `MEMBERS_BOX_ZER` Zêr, three free gifts
+ * and that month's members-only item (shared `MEMBERS_BOX_ITEMS`), given on their first visit of the month. A store's free
+ * trial gives none, so starting and cancelling trials collects nothing. One row per member and month is the gate: the
+ * row, the Zêr under a key naming the month and the item commit together, so it is given exactly once however many
+ * visits race. A month is a calendar month in UTC.
  */
 export class MembersBoxService {
   constructor(
@@ -37,12 +37,12 @@ export class MembersBoxService {
   ) {}
 
   /**
-   * Gives this month's box to a member who has not had it; nothing for anyone else, anyone the economy does not pay, or
-   * a second time. Returns whether it was given now.
+   * Gives this month's box to a paying member who has not had it; nothing during a free trial, for anyone else, anyone
+   * the economy does not pay, or a second time. Returns whether it was given now.
    */
   async ensure(userId: string, now: Date = new Date()): Promise<boolean> {
     const member = await this.pool.query<{ premium_until: Date | null }>(
-      `SELECT ${memberZerUntilSql('u')} AS premium_until FROM users u WHERE u.id = $1`,
+      `SELECT ${paidMemberZerUntilSql('u')} AS premium_until FROM users u WHERE u.id = $1`,
       [userId],
     );
     if (!isPremiumActive(member.rows[0]?.premium_until ?? null, now)) return false;
@@ -162,4 +162,35 @@ export async function spendFreeGifts(client: pg.PoolClient, userId: string, coun
     need -= take;
   }
   return true;
+}
+
+/**
+ * A store refunded a plan: the boxes given since `since`, its refunded period, lose their unused free gifts and give
+ * back their Zêr as far as the balance allows, never below nothing. Someone whose membership is still paid for by
+ * another plan, a family or a grant keeps them. Runs in the caller's transaction.
+ */
+export async function takeBackBoxes(client: pg.PoolClient, wallet: WalletService, userId: string, since: Date, now: Date = new Date()): Promise<number> {
+  const paid = await client.query<{ until: Date | null }>(`SELECT ${paidMemberZerUntilSql('u')} AS until FROM users u WHERE u.id = $1`, [userId]);
+  if (isPremiumActive(paid.rows[0]?.until ?? null, now)) return 0;
+  const boxes = await client.query<{ month: string; zer: number }>(
+    `UPDATE members_boxes SET free_gifts_left = 0 WHERE user_id = $1 AND granted_at >= $2
+      RETURNING to_char(month, 'YYYY-MM') AS month, zer`,
+    [userId, since],
+  );
+  let taken = 0;
+  for (const box of boxes.rows.sort((a, b) => a.month.localeCompare(b.month))) {
+    const bal = await client.query<{ balance: number }>(`SELECT balance FROM wallet_balances WHERE user_id = $1 AND currency = 'zer' FOR UPDATE`, [userId]);
+    const amount = Math.min(bal.rows[0]?.balance ?? 0, box.zer);
+    if (amount <= 0) break;
+    const done = await wallet.debitWithin(client, {
+      userId,
+      currency: 'zer',
+      amount,
+      reason: 'members_box_refund',
+      refId: box.month,
+      idempotencyKey: `members-box-refund:${userId}:${box.month}`,
+    });
+    if (!done.duplicate) taken += amount;
+  }
+  return taken;
 }

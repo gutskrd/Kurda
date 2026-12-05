@@ -391,6 +391,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
               equippedIcon={me?.equippedIconSku ?? null}
               equippedTag={me?.equippedTagSku ?? null}
               iconVisible={me?.premiumIconEnabled ?? true}
+              member={me?.premium ?? false}
               onChanged={load}
             />
 

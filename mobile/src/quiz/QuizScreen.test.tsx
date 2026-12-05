@@ -1,0 +1,304 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { quizRules, type QuizQuestion, type QuizState } from '@kurda/shared';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED } from '../checkout/checkout';
+import { forgetMpAvailability } from '../games/mpAvailability';
+import { navigation } from '../play/testing/navigation';
+import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
+import { renderWithProviders } from '../reports/testing/harness';
+import { FamilyQuizScreen } from './FamilyQuizScreen';
+import { QuizScreen } from './QuizScreen';
+
+/**
+ * Şeva Pirsan on the phone: the start and its one line about bigger rooms, the lobby, the host's screen and a player's
+ * phone before and after a question closes, the podium, and a child joining a night their family hosts. Each room is
+ * built by `quizRules` and seen from the reader's seat, so the tests show what a real room would.
+ */
+
+vi.mock('react-native', () => import('react-native-web'));
+vi.mock('react-native-svg', () => import('../reports/testing/svg'));
+vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
+vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
+vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+vi.mock('../realtime/useUserEvents', () => ({ useUserEvents: () => undefined }));
+vi.mock('../realtime/RealtimeProvider', () => ({
+  useRealtimeState: () => 'open',
+  useRealtimeReconnect: () => undefined,
+  useRealtime: () => null,
+  useRealtimeListener: () => undefined,
+}));
+
+const ME = { ...testAuth.user };
+const AHEAD = '2099-01-01T00:00:00.000Z';
+const PLUS_LINE = 'Rooms hosted by Hevalo+ members seat up to 50 players.';
+const quiet = { 'GET /play/invites': ok({ incoming: [], outgoing: [] }) };
+const offered = (group: boolean) => ({ 'GET /mp/quiz/availability': ok({ dialects: [{ dialect: 'kmr', group, solo: false }] }) });
+
+/** The screen where the checkout may sell (a known adult's phone), or not. */
+function withCheckout(ui: React.ReactElement, open = true): React.ReactElement {
+  const api = {
+    buy: vi.fn(),
+    restore: vi.fn(),
+    manage: vi.fn(),
+    dismiss: vi.fn(),
+    refreshMembership: vi.fn(),
+    retry: vi.fn(),
+    redeemCode: vi.fn(),
+    wake: vi.fn(),
+    state: { ...CLOSED, availability: open ? ('open' as const) : ('age' as const) },
+  } as unknown as CheckoutApi;
+  return <CheckoutContextProvider value={api}>{ui}</CheckoutContextProvider>;
+}
+
+// Stand-in Kurdish for the fixtures, never shown to a learner.
+const DECK: QuizQuestion[] = [
+  { ku: 'av', options: [{ en: 'bread' }, { en: 'water' }, { en: 'house' }, { en: 'tree' }], answer: 1 },
+  { ku: 'nan', options: [{ en: 'bread' }, { en: 'water' }, { en: 'sun' }, { en: 'road' }], answer: 0 },
+];
+const seat = (n: number, extra: Record<string, unknown> = {}) => ({ seat: n, userId: `seat:${n}`, name: null, avatarUrl: null, isMe: false, isHost: false, gone: false, away: false, team: null, bot: null, ...extra });
+const NAMES: Record<number, string> = { 1: 'Ada', 2: 'Rojda', 3: 'Baran', 4: 'Dilan' };
+
+/** Answers the open question as `round` says (seat → choice), a second after it opened. */
+function answer(state: QuizState, round: Record<number, number>): QuizState {
+  for (const [s, choice] of Object.entries(round)) {
+    const res = quizRules.apply(state, Number(s), { choice }, state.opensAt + 1000);
+    if (!res.ok) throw new Error(res.reason);
+    state = res.state;
+  }
+  return state;
+}
+
+/** A night of two questions, the host in seat 1 and three players, with the first question answered as `round` says. */
+function night(round: Record<number, number> = {}): QuizState {
+  const state = quizRules.init({ dialect: 'kmr', questions: 5, deck: DECK }, [1, 2, 3, 4].map((n) => ({ seat: n, team: null, bot: null, host: n === 1 })), { now: Date.now(), seed: 's' });
+  return answer(state, round);
+}
+
+/** Runs the room's clock on to the next deadline, as the server's timers would. */
+const tick = (state: QuizState): QuizState => quizRules.timeout(state, [], state.endsAt);
+
+/** The room as `mine` sees it. */
+function view(state: QuizState | null, mine: number, over: Record<string, unknown> = {}) {
+  const done = state !== null && quizRules.finished(state);
+  return {
+    id: 'r1',
+    game: 'quiz',
+    mode: 'group',
+    status: state === null ? 'lobby' : done ? 'finished' : 'active',
+    version: 1,
+    serverNow: new Date(state ? state.opensAt + 1000 : Date.now()).toISOString(),
+    dialect: 'kmr',
+    settings: { dialect: 'kmr', questions: 5 },
+    access: 'friends',
+    code: state === null ? 'ABC234' : null,
+    rated: { rated: false, counts: null, friendlyReason: null, damped: false },
+    minPlayers: 2,
+    maxPlayers: 9,
+    teams: 0,
+    isHost: mine === 1,
+    canControl: mine === 1,
+    createdBy: mine === 1 ? 'me' : 'seat:1',
+    nextLobbyId: null,
+    players: [1, 2, 3, 4].map((n) => seat(n, n === mine ? { userId: 'me', isMe: true, isHost: n === 1 } : { name: NAMES[n], isHost: n === 1 })),
+    me: { seat: mine, team: null },
+    startedAt: state === null ? null : new Date().toISOString(),
+    finishedAt: done ? new Date().toISOString() : null,
+    results: done ? quizRules.places(state).map((p) => ({ seat: p.seat, place: p.place, score: p.score, xpAwarded: 0 })) : null,
+    board: state === null ? null : quizRules.viewFor(state, mine),
+    ...over,
+  };
+}
+
+beforeEach(() => {
+  testAuth.user = { ...ME };
+  navigation.navigate.mockClear();
+});
+
+afterEach(() => {
+  cleanup();
+  forgetMpAvailability();
+  testAuth.user = { ...ME };
+});
+
+describe('QuizScreen, the start', () => {
+  it('says how a night goes and opens the host’s sheet, and tells a known adult who is not a member the one line about bigger rooms', async () => {
+    testAuth.user = { ...ME, knownAdult: true };
+    testAuth.client = fakeClient({ ...quiet, ...offered(true) });
+    renderWithProviders(withCheckout(<QuizScreen onExit={() => undefined} />));
+    expect(await screen.findByText('The host puts the quiz on a screen everyone can see.')).toBeTruthy();
+    expect(screen.getByText('After the last question, the top three take the podium.')).toBeTruthy();
+    expect(screen.getByText(PLUS_LINE)).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'About Hevalo+' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(screen.getAllByText(PLUS_LINE)).toHaveLength(1);
+  });
+
+  it('says nothing of membership to a member, to anyone not known to be an adult, or where nothing is sold', async () => {
+    const cases: Array<[Record<string, unknown>, boolean]> = [
+      [{ knownAdult: true, premiumUntil: AHEAD }, true],
+      [{ knownAdult: false }, true],
+      [{ knownAdult: true }, false],
+    ];
+    for (const [user, open] of cases) {
+      testAuth.user = { ...ME, ...user };
+      testAuth.client = fakeClient({ ...quiet, ...offered(true) });
+      renderWithProviders(withCheckout(<QuizScreen onExit={() => undefined} />, open));
+      await screen.findByText('How to play');
+      expect(screen.queryByText(PLUS_LINE)).toBeNull();
+      cleanup();
+      forgetMpAvailability();
+    }
+  });
+
+  it('is not offered without enough approved words', async () => {
+    testAuth.client = fakeClient({ ...quiet, ...offered(false) });
+    renderWithProviders(<QuizScreen onExit={() => undefined} />);
+    expect(await screen.findByText('Şeva Pirsan isn’t ready in this Kurdish yet: it needs more approved words.')).toBeTruthy();
+    expect(screen.queryByTestId('quiz-host')).toBeNull();
+  });
+});
+
+describe('QuizScreen, waiting to start', () => {
+  it('says how many a free host’s room seats, and tells that host the line about bigger rooms', async () => {
+    testAuth.user = { ...ME, knownAdult: true };
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(null, 1)) });
+    renderWithProviders(withCheckout(<QuizScreen id="r1" onExit={() => undefined} />));
+    expect(await screen.findByText('Kurmancî · 5 questions · Up to 8 players')).toBeTruthy();
+    expect(screen.getByTestId('quiz-plus-seats')).toBeTruthy();
+  });
+
+  it('says nothing of membership to a player who is not the host, nor in a room of fifty', async () => {
+    testAuth.user = { ...ME, knownAdult: true };
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(null, 2)) });
+    renderWithProviders(withCheckout(<QuizScreen id="r1" onExit={() => undefined} />));
+    expect(await screen.findByText('Kurmancî · 5 questions · Up to 8 players')).toBeTruthy();
+    expect(screen.queryByTestId('quiz-plus-seats')).toBeNull();
+    cleanup();
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(null, 1, { maxPlayers: 51 })) });
+    renderWithProviders(withCheckout(<QuizScreen id="r1" onExit={() => undefined} />));
+    expect(await screen.findByText('Kurmancî · 5 questions · Up to 50 players')).toBeTruthy();
+    expect(screen.queryByTestId('quiz-plus-seats')).toBeNull();
+  });
+});
+
+describe('QuizScreen, the host’s screen', () => {
+  it('shows the word, its four meanings and who has answered, and no right answer until the question closes', async () => {
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(night({ 2: 1 }), 1)) });
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+    expect(await screen.findByText('You’re hosting: show this screen to the room.')).toBeTruthy();
+    expect(screen.getByText('Question 1 of 2')).toBeTruthy();
+    expect(screen.getByText('av')).toBeTruthy();
+    for (const meaning of ['bread', 'water', 'house', 'tree']) expect(screen.getByText(meaning)).toBeTruthy();
+    expect(screen.getByText('1 of 3 have answered')).toBeTruthy();
+    // the host never answers
+    expect(screen.queryByTestId('quiz-choice-1')).toBeNull();
+    expect(screen.getByTestId('quiz-option-1').getAttribute('aria-label')).toBe('water');
+  });
+
+  it('marks the right meaning once everyone has answered, with how many chose each, and ranks the scores', async () => {
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(night({ 2: 1, 3: 1, 4: 0 }), 1)) });
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+    await screen.findByText('Scores');
+    expect(screen.getByTestId('quiz-option-1').getAttribute('aria-label')).toBe('water, Right answer, 2');
+    expect(screen.getByTestId('quiz-option-0').getAttribute('aria-label')).toBe('bread, 1');
+    expect(screen.queryByText(/have answered/)).toBeNull();
+    const names = ['Rojda', 'Baran', 'Dilan'].map((n) => screen.getByText(n));
+    expect(names[0]!.compareDocumentPosition(names[2]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('QuizScreen, a player’s phone', () => {
+  it('takes one answer from four keys and waits for the others', async () => {
+    let state = night();
+    const client = fakeClient({
+      ...quiet,
+      'GET /mp/quiz/r1': () => ok(view(state, 2)),
+      'POST /mp/quiz/r1/moves': (body) => {
+        const res = quizRules.apply(state, 2, body as { choice: number }, state.opensAt + 1000);
+        if (!res.ok) return fail({ status: 409, code: 'MOVE_REFUSED' });
+        state = res.state;
+        return ok({ view: view(state, 2, { version: 2 }), outcome: res.outcome });
+      },
+    });
+    testAuth.client = client;
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+    expect(await screen.findByText('Pick the meaning')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'water' }));
+    expect(await screen.findByText('Answer sent. Waiting for the others.')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'water' }).getAttribute('aria-checked')).toBe('true');
+    expect(client.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/moves')).map((c) => c.body)).toEqual([{ choice: 1 }]);
+    for (const label of ['bread', 'water', 'house', 'tree']) expect(screen.getByRole('radio', { name: label }).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('says what a right answer scored, a wrong one, and a question missed', async () => {
+    const shown = [
+      [night({ 2: 1, 3: 1, 4: 0 }), 2, /^Right! \+\d+ points$/],
+      [night({ 2: 1, 3: 1, 4: 0 }), 4, /^Not this time\.$/],
+      [tick(night({ 2: 1, 3: 1 })), 4, /^No answer this time\.$/],
+    ] as const;
+    for (const [state, mine, said] of shown) {
+      testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(state, mine)) });
+      renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+      expect(await screen.findByText(said)).toBeTruthy();
+      // the right meaning is said on its key, and the reader's own choice stays checked
+      expect(screen.getByRole('radio', { name: 'water, Right answer' }).getAttribute('aria-checked')).toBe(mine === 2 ? 'true' : 'false');
+      cleanup();
+    }
+  });
+});
+
+describe('QuizScreen, the end', () => {
+  it('stands the first three on the podium, the first in the middle', async () => {
+    // I am right twice, Dilan once and Baran never
+    const state = tick(answer(tick(night({ 2: 1, 3: 2, 4: 0 })), { 2: 0, 3: 2, 4: 0 }));
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(state, 2)) });
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+    const first = await screen.findByTestId('quiz-step-1');
+    expect(first.textContent).toContain('You');
+    expect(screen.getByTestId('quiz-step-2').textContent).toContain('Dilan');
+    expect(screen.getByTestId('quiz-step-3').textContent).toContain('Baran');
+    // second, first and third from the start of the row
+    expect(screen.getByTestId('quiz-step-2').compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(first.compareDocumentPosition(screen.getByTestId('quiz-step-3')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('FamilyQuizScreen', () => {
+  it('joins a night the family hosts by its code and answers through the child’s own routes', async () => {
+    testAuth.user = { ...ME, kind: 'child', child: { parentName: 'Ada', returnable: true, remindersAllowed: false } };
+    let state = night();
+    const client = fakeClient({
+      'POST /me/family/quiz/join': ok(view(null, 2)),
+      'GET /me/family/quiz/r1': () => ok(view(state, 2)),
+      'POST /me/family/quiz/r1/moves': (body) => {
+        const res = quizRules.apply(state, 2, body as { choice: number }, state.opensAt + 1000);
+        if (!res.ok) return fail({ status: 409, code: 'MOVE_REFUSED' });
+        state = res.state;
+        return ok({ view: view(state, 2, { version: 2 }), outcome: res.outcome });
+      },
+    });
+    testAuth.client = client;
+    renderWithProviders(<FamilyQuizScreen onExit={() => undefined} />);
+    fireEvent.change(screen.getByLabelText('Quiz night code'), { target: { value: 'abc 234' } });
+    fireEvent.click(screen.getByTestId('family-quiz-join'));
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/me/family/quiz/join')?.body).toEqual({ code: 'ABC234' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'water' }));
+    expect(await screen.findByText('Answer sent. Waiting for the others.')).toBeTruthy();
+    // nothing of the grown-ups’ games: no roster, invite or report, and never their routes
+    expect(client.calls.every((c) => c.path.startsWith('/me/family/quiz'))).toBe(true);
+    expect(screen.queryByText('Invite friends')).toBeNull();
+  });
+
+  it('says a code that finds nothing in words for a child, pointing back to the family', async () => {
+    testAuth.user = { ...ME, kind: 'child', child: { parentName: 'Ada', returnable: true, remindersAllowed: false } };
+    testAuth.client = fakeClient({ 'POST /me/family/quiz/join': fail({ status: 404, code: 'GAME_NOT_FOUND' }) });
+    renderWithProviders(<FamilyQuizScreen onExit={() => undefined} />);
+    fireEvent.change(screen.getByLabelText('Quiz night code'), { target: { value: 'ABC234' } });
+    fireEvent.click(screen.getByTestId('family-quiz-join'));
+    expect(await screen.findByText('No quiz night your family is hosting has this code. Check it with them.')).toBeTruthy();
+  });
+});

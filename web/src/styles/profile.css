@@ -8,6 +8,8 @@
 .ph {
   position: relative;
   display: grid;
+  /* One column no wider than the page, so a long row (Arabic's two action buttons) wraps rather than pushing the head off screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding-bottom: 16px;
   /* the ring round the face and the presence dot are the page's own colour, so they read as cut out of it */
@@ -18,6 +20,13 @@
   height: 128px;
   margin-inline: -16px;
   overflow: hidden;
+}
+/* with nothing worn the banner is the page itself, only tall enough to hold the face under the top bar; a worn
+   background's tint shows only while its picture loads */
+.ph:not(.ph--has-bg) .ph-banner {
+  height: 56px;
+}
+.ph--has-bg .ph-banner {
   background: var(--surface-2);
 }
 .ph-banner .pcard-bg-media {
@@ -46,21 +55,6 @@
   .ph-corner {
     inset-inline-end: 10px;
   }
-}
-/* the corner's buttons are the card's: solid discs over any sky (styles/product.css) */
-.ph-corner .user-actions-btn,
-.ph-corner .profile-menu-btn {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  background: var(--surface-solid);
-  color: var(--ink-2);
-  cursor: pointer;
 }
 .ph-corner .user-menu {
   top: calc(100% + 8px);
@@ -235,16 +229,13 @@
   color: var(--ink);
 }
 
-/* the actions, shared evenly as a social app's two grey buttons are */
+/* The actions share one row evenly, as a social app's two grey buttons do; a label too long for half the row (Arabic's) takes a row of its own rather than being cut. */
 .ph-actions {
   margin-top: 4px;
 }
-.ph-actions .pc-acts {
-  flex-wrap: nowrap;
-}
 .ph-actions .pc-acts > * {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: min(100%, max-content);
 }
 
 /* what only you see: one quiet row above the actions, as a social app shows your dashboard, opening the whole of it */

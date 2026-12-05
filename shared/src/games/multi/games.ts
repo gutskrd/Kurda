@@ -4,7 +4,7 @@
  * `RANKED_GAMES` and invite links extend, so a new game is one line here plus the migration widening the database's lists.
  */
 
-export const MULTI_GAMES = ['last-letter', 'impostor', 'who-am-i'] as const;
+export const MULTI_GAMES = ['last-letter', 'impostor', 'who-am-i', 'quiz'] as const;
 export type MultiGame = (typeof MULTI_GAMES)[number];
 
 export function isMultiGame(v: unknown): v is MultiGame {
@@ -16,6 +16,7 @@ export const MULTI_GAME_SEGMENT: Readonly<Record<MultiGame, string>> = {
   'last-letter': 'last-letter',
   impostor: 'impostor',
   'who-am-i': 'who-am-i',
+  quiz: 'quiz',
 };
 
 /** A player who lets this many turns in a row run out is away: their next turns are passed over at once. */

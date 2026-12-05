@@ -65,6 +65,7 @@ import { requireAuth } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
 import { unitFor } from './draw.js';
 import type { TrustedSources } from './sources.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 
 export const WHO_AM_I = 'who-am-i' as const;
 
@@ -305,16 +306,20 @@ export function registerWhoAmICouchRoutes(app: FastifyInstance, sources: Trusted
     async (req, reply): Promise<WhoAmICouchDeals> => {
       const b = req.body as z.infer<typeof dealBody>;
       const answers: WhoAmIAnswerCount = b.answers === 4 ? 4 : 2;
-      const pool = await whoAmIPool(sources, b.dialect);
-      const dealt = tableDifficulties(pool).includes(b.difficulty)
-        ? dealTable(
-            pool,
-            b.difficulty,
-            Array.from({ length: b.players }, (_, seat) => seat),
-            randomUUID(),
-          )
-        : null;
-      if (!dealt) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved identities at this difficulty yet');
+      // a deal is a game at the table, and the day's free play of Ez kî me? (plus/daily-play.ts)
+      const dealt = await dailyPlayFor(app).around(req.user!.id, 'who-am-i', async () => {
+        const pool = await whoAmIPool(sources, b.dialect);
+        const table = tableDifficulties(pool).includes(b.difficulty)
+          ? dealTable(
+              pool,
+              b.difficulty,
+              Array.from({ length: b.players }, (_, seat) => seat),
+              randomUUID(),
+            )
+          : null;
+        if (!table) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved identities at this difficulty yet');
+        return table;
+      });
       // the cards of a game about to be played: never kept by anything between here and the phone
       void reply.header('cache-control', 'no-store');
       // a phone from before the four answers reads anything but yes as no: its cards come without a third answer

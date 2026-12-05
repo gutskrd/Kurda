@@ -464,8 +464,8 @@
       "description": "Hevalo violet",
       "assetKey": "backgrounds/made-01-hevalo.webp",
       "type": "image",
-      "price": 0,
-      "premiumOnly": false,
+      "price": 120,
+      "premiumOnly": true,
       "displayOrder": 0
     },
     {
@@ -544,8 +544,8 @@
       "description": "Daybreak",
       "assetKey": "backgrounds/made-09-berbang.webp",
       "type": "image",
-      "price": 0,
-      "premiumOnly": false,
+      "price": 120,
+      "premiumOnly": true,
       "displayOrder": 8
     },
     {
@@ -614,8 +614,8 @@
       "description": "High pasture",
       "assetKey": "backgrounds/made-16-zozan.webp",
       "type": "image",
-      "price": 0,
-      "premiumOnly": false,
+      "price": 120,
+      "premiumOnly": true,
       "displayOrder": 15
     },
     {
@@ -1827,6 +1827,49 @@
           "count": 1
         }
       ]
+    }
+  ],
+  "members": [
+    {
+      "sku": "icon-plus-tac",
+      "category": "icon",
+      "name": "Tac",
+      "description": "Crown",
+      "assetKey": "icons/plus-tac.png",
+      "price": 0,
+      "premiumOnly": true,
+      "displayOrder": 0
+    },
+    {
+      "sku": "frame-plus-tac",
+      "category": "frame",
+      "name": "Xeleka Tacê",
+      "description": "Crown ring",
+      "assetKey": "frames/plus-tac.png",
+      "price": 0,
+      "premiumOnly": true,
+      "displayOrder": 1
+    },
+    {
+      "sku": "bg-plus-qedife",
+      "category": "background",
+      "name": "Qedîfeya Şahane",
+      "description": "Royal velvet",
+      "assetKey": "backgrounds/plus-qedife.webp",
+      "type": "image",
+      "price": 0,
+      "premiumOnly": true,
+      "displayOrder": 2
+    },
+    {
+      "sku": "tag-plus",
+      "category": "tag",
+      "name": "Hevalo+",
+      "description": "Member",
+      "assetKey": null,
+      "price": 0,
+      "premiumOnly": true,
+      "displayOrder": 3
     }
   ]
 }

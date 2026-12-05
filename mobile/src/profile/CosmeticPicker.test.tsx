@@ -12,6 +12,8 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED } from '../checkout/checkout';
 import type { InventoryItem } from './cosmetics';
 import { CosmeticPicker } from './CosmeticPicker';
 
@@ -181,6 +183,64 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     expect(screen.getByRole('button', { name: 'Dengbêj, on your profile' })).toBeTruthy();
     expect(screen.getByText('Kurdish Tag')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open Tags' })).toBeTruthy();
+  });
+
+  describe('the royal set', () => {
+    const MEMBERS = [
+      { sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', category: 'background', assetUrl: '/cosmetics/backgrounds/plus-qedife.webp' },
+      { sku: 'tag-plus', name: 'Hevalo+', category: 'tag', assetUrl: null },
+    ];
+    /** A known adult's open checkout, the one way the phone shows Hevalo+ to someone. */
+    const adultCheckout = (): CheckoutApi => {
+      const none = () => undefined;
+      return {
+        state: { ...CLOSED, availability: 'open', products: {}, membership: { member: false, until: null, via: null, subscription: null }, platform: 'apple' },
+        buy: none, restore: none, manage: none, redeemCode: none, retry: none, wake: none, dismiss: none, refreshMembership: none, giftsTold: none,
+      };
+    };
+    function openRoyal(member: boolean, { adult = true } = {}) {
+      const client = fakeClient({
+        'GET /me/inventory': ok({ items: BACKGROUNDS, refreshedItems: [] }),
+        'GET /shop': ok({ items: [], members: MEMBERS }),
+        'PUT /me/cosmetics/background': (body) => ok({ backgroundSku: (body as { sku: string | null }).sku }),
+        'PUT /me/cosmetics/tag': ok({}),
+      });
+      testAuth.client = client;
+      const picker = <CosmeticPicker equippedBackground="bg-made-hevalo" equippedIcon={null} iconVisible member={member} onChanged={() => undefined} />;
+      renderWithProviders(adult ? <CheckoutContextProvider value={adultCheckout()}>{picker}</CheckoutContextProvider> : picker);
+      return client;
+    }
+    const tileNames = () => screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')).filter((n) => n && !n.startsWith('Open'));
+
+    it('leads each tab for a member, and goes on only with their tap', async () => {
+      const client = openRoyal(true);
+      expect(await screen.findByRole('button', { name: 'Qedîfeya Şahane' })).toBeTruthy();
+      expect(tileNames().slice(0, 3)).toEqual(['Qedîfeya Şahane', 'Hevalo, on your profile', 'Gola Şîn']);
+      expect(client.calls.some((c) => c.method === 'PUT')).toBe(false);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Qedîfeya Şahane' }));
+      await waitFor(() => expect(client.calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/me/cosmetics/background', body: { sku: 'bg-plus-qedife' } }));
+      expect(screen.getByRole('button', { name: 'Qedîfeya Şahane, on your profile' })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Tags, 1 item' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Hevalo+' }));
+      await waitFor(() => expect(client.calls.find((c) => c.path === '/me/cosmetics/tag')).toMatchObject({ method: 'PUT', body: { sku: 'tag-plus' } }));
+    });
+
+    it('takes someone who is not a member to Hevalo+ instead of putting it on', async () => {
+      const client = openRoyal(false);
+      const velvet = await screen.findByRole('button', { name: 'Qedîfeya Şahane' });
+      fireEvent.click(velvet);
+      expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+      expect(client.calls.some((c) => c.method === 'PUT')).toBe(false);
+    });
+
+    it('shows no way to Hevalo+ to someone who may not be offered it', async () => {
+      const client = openRoyal(false, { adult: false });
+      fireEvent.click(await screen.findByRole('button', { name: 'Qedîfeya Şahane' }));
+      expect(navigation.navigate).not.toHaveBeenCalled();
+      expect(client.calls.some((c) => c.method === 'PUT')).toBe(false);
+    });
   });
 
   it('opens on the first kind you own any of, and points to the Shop for a kind you have none of', async () => {

@@ -111,6 +111,8 @@ export {
 /** Restoring a streak that ended: how it is won back, how long it is offered, and what a Hevalo+ member is given. */
 export * from './streak-repair.js';
 export * from './plus.js';
+/** One free play a day of each game without Hevalo+: the games, the refusal and the day's view. */
+export * from './daily-play.js';
 /** One currency: what Zêr is worth in money, and how it is earned. */
 export * from './zer.js';
 export * from './home-today.js';
@@ -398,6 +400,11 @@ export {
   type Selection,
   type TypedHint,
 } from './lesson-answers.js';
+/** How an answer is graded: one function for the server and for a downloaded lesson played offline. */
+export * from './lesson-grading.js';
+export { englishKey } from './english-answer.js';
+/** Lessons downloaded for offline use: what a download holds, what is sent back, and the limits. */
+export * from './offline.js';
 /** Grammar notes ("Tips"), parsed once for the phone and the browser. */
 export { parseInline, parseMarkdown, parseTip, type Block, type Span, type TipCard, type TipExample } from './grammar-markdown.js';
 /** Group role rules, which every app reads to decide what to show. */
@@ -1050,9 +1057,6 @@ export {
   type TreeAir,
   type TreeSceneOptions,
   type TreeSky,
-  horizonSky,
-  horizonSvg,
-  type HorizonOptions,
   TODAY_SCENE_LIFE,
   todaySceneSvg,
   type TodaySceneLayer,
@@ -1271,6 +1275,9 @@ export * from './games/clues.js';
 export * from './games/multi/order.js';
 export * from './games/impostor/rules.js';
 export * from './games/impostor/couch.js';
+
+/** Şeva Pirsan, the quiz night: a host presents, players answer on their own phones, a podium at the end. */
+export * from './games/quiz/rules.js';
 export * from './pending-signup.js';
 
 /** How a notification is sorted into the list's filters and pictured at the end of its row. */

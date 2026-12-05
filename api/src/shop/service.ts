@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { isGiftOnly } from '@kurda/shared';
+import { isGiftOnly, isPlusOnly } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { WalletService, type Currency } from '../wallet/service.js';
 import type { Cache } from '../cache/cache.js';
@@ -118,6 +118,8 @@ const CATALOG_KEY = 'catalog';
 
 /** Whether the item can be bought now: active, in stock and inside its window. */
 export function isPurchasable(item: ItemRow, now: Date): boolean {
+  // the royal set is never sold or given, whatever the catalogue row says (shared plus.ts)
+  if (isPlusOnly(item.sku)) return false;
   if (!item.active || !item.in_stock) return false;
   if (item.available_from && item.available_from > now) return false;
   if (item.available_to && item.available_to < now) return false;
@@ -347,6 +349,32 @@ export class ShopService {
       }));
   }
 
+  /**
+   * The royal set, never on sale: what the customizer offers members to wear (shared plus.ts). An item switched off in
+   * the admin console is left out, as it can no longer be worn.
+   */
+  async membersItems(): Promise<ShopItem[]> {
+    const items = await this.activeItems();
+    return items
+      .filter((i) => isPlusOnly(i.sku))
+      .map((i) => ({
+        sku: i.sku,
+        name: i.name,
+        description: i.description,
+        category: i.category,
+        currency: i.currency,
+        price: i.price,
+        isUnique: i.isUnique,
+        active: true,
+        inStock: false,
+        availableFrom: null,
+        availableTo: null,
+        assetKey: i.assetKey,
+        premiumOnly: true,
+        displayOrder: i.displayOrder,
+      }));
+  }
+
   /** The catalogue this user can see and buy: in window, in stock, without unique items they own or gifts, which are only given. */
   async catalog(userId: string, now: Date = new Date()): Promise<ShopItem[]> {
     const live = await this.liveItems(now);
@@ -355,7 +383,7 @@ export class ShopService {
       [userId],
     );
     const owned = new Set(ownedRes.rows.map((r) => r.sku));
-    return live.filter((i) => !(i.isUnique && owned.has(i.sku)) && !isGiftOnly(i.category));
+    return live.filter((i) => !(i.isUnique && owned.has(i.sku)) && !isGiftOnly(i.category) && !isPlusOnly(i.sku));
   }
 
   /**

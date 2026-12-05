@@ -29,7 +29,7 @@ describe('Hevalo+ as a gift', () => {
       ['month', 'app.hevalo.gift.plus.month', plan('monthly').priceCents, 1, 30],
       ['year', 'app.hevalo.gift.plus.year', plan('yearly').priceCents, 12, 365],
     ]);
-    expect(PLUS_GIFTS.map((g) => g.priceCents)).toEqual([399, 2999]);
+    expect(PLUS_GIFTS.map((g) => g.priceCents)).toEqual([1249, 7799]);
   });
 
   it('is known by its store id and its catalogue sku, and is neither a plan nor a pack', () => {

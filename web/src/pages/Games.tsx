@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { gameEmblemHue, gameOfTheDay, type GameEmblem } from '@kurda/shared';
-import { useT, type Translate } from '../i18n/I18nProvider';
+import { gameEmblemHue, gameOfTheDay, type DailyPlays, type GameEmblem } from '@kurda/shared';
+import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { LinkButton } from '../components/Button';
 import { Modal } from '../components/Modal';
@@ -15,6 +15,10 @@ import { GameArt } from '../games/GameArt';
 import { GameStamp } from '../games/GameStamp';
 import { PodiumArt } from '../games/PodiumArt';
 import { useGrowsFrom } from '../lib/viewTransition';
+import { useApiGet } from '../lib/useApi';
+import { durationInWords } from '../lib/timeWords';
+import { plusOfferAllowed } from '../gifts/nudges';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import '../games/games-page.css';
 
 /** Who a game is played with, said with its stamp. */
@@ -91,6 +95,7 @@ const MEANING: Partial<Record<GameEmblem, MessageKey>> = {
   'last-letter': 'games.lastLetter.meaning',
   impostor: 'games.impostor.meaning',
   'who-am-i': 'games.whoAmI.meaning',
+  quiz: 'games.quiz.meaning',
 };
 
 /** What a game's name means in the reader's language, or null when there is nothing to add. */
@@ -197,6 +202,8 @@ function Ways({ game, signedIn }: { game: GameEntry; signedIn: boolean }): React
  * opening a dialog of both ways (`onOffer`); signed out, it leads to signing in and says so. The press sits beside the
  * stamp, not around it, since a heading inside a button is no heading to a screen reader, and its label names the game,
  * who it is played with and what you do. `settled` says the shelf has its final shape, so a cover can travel back to it.
+ * A game whose free round today is played wears a postmark, as a used stamp does, and still opens: going back to a
+ * round, or joining a friend's, costs nothing.
  */
 function Stamp({
   game,
@@ -206,6 +213,7 @@ function Stamp({
   onOffer,
   large = false,
   place = 0,
+  played = false,
 }: {
   game: GameEntry;
   width: number;
@@ -214,6 +222,7 @@ function Stamp({
   onOffer: (game: GameEntry) => void;
   large?: boolean;
   place?: number;
+  played?: boolean;
 }): React.JSX.Element {
   const t = useT();
   // Hovering, pressing or focusing a shelf stamp replays its cover once.
@@ -225,7 +234,7 @@ function Stamp({
   // too. A visitor's press leads to signing in, where no cover is waited for.
   const cover = useGrowsFrom(settled && signedIn ? `game:${game.id}` : null, { within: large ? '.gp-featured' : '.gp-stamp' });
   const company = game.company.map((c) => t(c === 'solo' ? 'games.filter.solo' : 'games.filter.friends')).join(', ');
-  const said = `${name}, ${company}. ${t(game.lineKey)}`;
+  const said = `${name}, ${company}. ${t(game.lineKey)}${played ? ` ${t('games.daily.played')}.` : ''}`;
   return (
     // It wears the game's hue like its stamp, so the keyboard's focus ring is drawn in it (games-page.css).
     <article className={`gp-stamp hue-${gameEmblemHue(game.id)}`} onPointerEnter={stir} onPointerDown={stir} onFocus={stir}>
@@ -235,6 +244,7 @@ function Stamp({
       ) : (
         <GameStamp game={game.id} name={name} meaning={meaning} width={width} moving="once" after={300 + place * 160} again={again} coverRef={cover} />
       )}
+      {played && <Postmark />}
       {!signedIn ? (
         <Link to="/login" state={{ from: '/app/games' }} className="gp-stamp-press" aria-label={`${said} ${t('games.signInToPlay')}`} />
       ) : game.ways.length === 1 ? (
@@ -243,6 +253,18 @@ function Stamp({
         <button type="button" className="gp-stamp-press" aria-haspopup="dialog" aria-label={said} onClick={() => onOffer(game)} />
       )}
     </article>
+  );
+}
+
+/** The postmark over a played stamp's corner: two rings round a tick, and the wavy lines that cancel a stamp. */
+function Postmark(): React.JSX.Element {
+  return (
+    <svg className="gp-postmark" viewBox="0 0 96 64" aria-hidden="true" focusable="false">
+      <circle cx="64" cy="32" r="26" />
+      <circle cx="64" cy="32" r="20.5" />
+      <path className="gp-postmark-tick" d="M54 32.5l6.5 6.5 13-14" />
+      <path d="M2 22c5-4 9-4 14 0s9 4 14 0M2 32c5-4 9-4 14 0s9 4 14 0M2 42c5-4 9-4 14 0s9 4 14 0" />
+    </svg>
   );
 }
 
@@ -280,9 +302,15 @@ function Offer({ game }: { game: GameEntry }): React.JSX.Element {
  * what opens. Stories have their own group.
  */
 export function Games(): React.JSX.Element {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const signedIn = status === 'signedIn';
   const t = useT();
+  const locale = useLocale();
+  // Today's free rounds (shared daily-play.ts): a member plays without a count, and a visitor asks nothing.
+  const daily = useApiGet<DailyPlays>(signedIn ? '/me/daily-plays' : null).data;
+  const played = useMemo(() => new Set<string>(daily && !daily.unlimited ? daily.used : []), [daily]);
+  // The way to Hevalo+ is shown only to a known adult who could join (gifts/nudges.ts).
+  const offerPlus = PLUS_PAGE_OPEN && plusOfferAllowed(user);
   const gamesOff = useParentalOff('games');
   // The game whose ways in are offered, while its dialog is up.
   const [offered, setOffered] = useState<GameEntry | null>(null);
@@ -331,7 +359,7 @@ export function Games(): React.JSX.Element {
           <h2 id="gp-featured-label" className="gp-label">
             {t('games.featured')}
           </h2>
-          <Stamp key={featured.id} game={featured} width={hero} signedIn={signedIn} settled={settled} onOffer={setOffered} large />
+          <Stamp key={featured.id} game={featured} width={hero} signedIn={signedIn} settled={settled} onOffer={setOffered} large played={played.has(featured.id)} />
           <p className="gp-featured-body">{t(featured.bodyKey)}</p>
           <Ways game={featured} signedIn={signedIn} />
         </section>
@@ -369,9 +397,23 @@ export function Games(): React.JSX.Element {
             </Link>
           )}
         </div>
+        {/* Said once a free round is played: when new ones come and, to an adult who could join, the way past the count. */}
+        {daily && played.size > 0 && (
+          <p className="gp-daily">
+            {t('games.daily.note', { duration: durationInWords(daily.resetsInSec, t, locale) })}
+            {offerPlus && (
+              <>
+                {' '}
+                <Link to="/app/plus" className="gp-daily-plus reach-line">
+                  {t('games.daily.plus')}
+                </Link>
+              </>
+            )}
+          </p>
+        )}
         <div ref={shelfBox} className="gp-shelf">
           {shelf.map((g, i) => (
-            <Stamp key={g.id} game={g} width={width} signedIn={signedIn} settled={settled} onOffer={setOffered} place={i} />
+            <Stamp key={g.id} game={g} width={width} signedIn={signedIn} settled={settled} onOffer={setOffered} place={i} played={played.has(g.id)} />
           ))}
         </div>
       </section>

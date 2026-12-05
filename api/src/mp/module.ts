@@ -80,6 +80,16 @@ export interface GameModule<State = unknown, Move = unknown, Settings = unknown,
    * to offer it (Impostor: the categories its approved cards are in).
    */
   availability?(db: Executor, dialect: LetterDialect): Promise<{ group: boolean; solo: boolean } & Record<string, unknown>>;
+  /**
+   * The seats a lobby this host opens may have, given the number asked for: a game whose room size depends on who hosts
+   * (a quiz night's on the host's membership) says so here, read on the server whenever a lobby is made. Left out, the
+   * number asked for, up to `maxPlayers`.
+   */
+  roomSize?(db: Executor, hostId: string, requested: number): Promise<number>;
+  /** A game for the whole family: a friends lobby takes the host's family, children included, besides the host's friends. */
+  readonly family?: boolean;
+  /** A finished game counted pays a quiz night's podium (earn/wins.ts) besides the win. */
+  readonly podium?: boolean;
 }
 
 /** Any game module, whatever its types: the engine treats state and moves as opaque. */

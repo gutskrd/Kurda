@@ -309,7 +309,7 @@ describe('Profile view (full, read-only)', () => {
     expect(screen.queryByText(/zana/)).toBeNull();
   });
 
-  it('draws your own horizon in the banner while you wear no background', async () => {
+  it('leaves the banner empty, in the page’s own colour, while you wear no background', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(
@@ -323,10 +323,9 @@ describe('Profile view (full, read-only)', () => {
     renderApp(<Profile />, ['/app/profile']);
     await screen.findByText('Ada Lovelace');
 
-    const horizon = document.querySelector('.ph-banner .pc-horizon');
-    expect(horizon?.querySelector('svg')).not.toBeNull();
-    // It is decoration: the page is about the person, not their weather.
-    expect(horizon).toHaveAttribute('aria-hidden', 'true');
-    expect(document.querySelector('.ph-banner .pcard-bg-media')).toBeNull();
+    const banner = document.querySelector('.ph-banner');
+    expect(banner).not.toBeNull();
+    expect(banner?.childElementCount).toBe(0);
+    expect(document.querySelector('.ph--has-bg')).toBeNull();
   });
 });

@@ -26,6 +26,7 @@ const SHARE_KEY: Record<PlayGame, MessageKey> = {
   'last-letter': 'play.code.shareLastLetter',
   impostor: 'play.code.shareImpostor',
   'who-am-i': 'games.whoAmI.share',
+  quiz: 'games.quiz.share',
 };
 
 /** How long Copy shows its tick, and how long a note stays up. */

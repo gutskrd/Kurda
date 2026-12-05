@@ -22,31 +22,39 @@ describe('the Hevalo+ page', () => {
       '250 Zêr and 3 gifts in a box every month',
       'Earn Zêr from lessons, quests and streaks',
       'Two streak freezes and a free restore each month',
-      'Icons and backgrounds only members wear',
+      'A crown, a royal frame and a gold Hevalo+ tag, worn only by members',
+      'Every game, as often as you like',
       'One family plan for up to 6 people',
     ]);
     expect(document.body.textContent).not.toMatch(/offline|quiz room|no ads|ad-free/i);
   });
 
-  it('chooses the yearly plan first, best value, with the price it bills largest and the saving worked out', () => {
+  it('lists one month, twelve and six with the year chosen first, its price beside the monthly total struck through', () => {
     open();
-    const yearly = screen.getByRole('radio', { name: /Yearly/ });
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual([
+      '1 month, €12.49 a month',
+      '12 months, €77.99 a year, €6.50 a month, €149.88 at the monthly price, Popular',
+      '6 months, €46.99 every 6 months, €7.83 a month',
+      'Family, €179.99 a year, €15.00 a month, Up to 6 people',
+    ]);
+    const yearly = radios[1]!;
     expect(yearly.getAttribute('aria-checked')).toBe('true');
-    expect(yearly.querySelector('.plus-plan-price')?.textContent).toBe('€29.99 a year');
-    expect(yearly.textContent).toContain('€2.50 a month');
-    expect(yearly.textContent).toContain('Best value');
-    expect(yearly.textContent).toContain('Save 37%');
+    expect(yearly.textContent).toBe('Popular12 months€149.88€77.99€6.50/mo');
+    expect(yearly.querySelector('s')?.textContent).toBe('€149.88');
+    expect(radios[0]!.textContent).toBe('1 month€12.49/mo');
+    expect(radios[2]!.textContent).toBe('6 months€46.99€7.83/mo');
   });
 
-  it('says what the monthly plan bills each month and what its first month costs, and how many a family covers', () => {
+  it('moves the choice to the plan tapped, the year keeping its Popular mark', () => {
     open();
-    const monthly = screen.getByRole('radio', { name: /Monthly/ });
-    fireEvent.click(monthly);
-    expect(monthly.getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: /Yearly/ }).getAttribute('aria-checked')).toBe('false');
-    expect(monthly.querySelector('.plus-plan-price')?.textContent).toBe('€3.99 a month');
-    expect(monthly.textContent).toContain('First month €0.99');
-    expect(screen.getByRole('radio', { name: /Family/ }).textContent).toContain('Up to 6 people');
+    const half = screen.getByRole('radio', { name: /^6 months/ });
+    fireEvent.click(half);
+    expect(half.getAttribute('aria-checked')).toBe('true');
+    const yearly = screen.getByRole('radio', { name: /^12 months/ });
+    expect(yearly.getAttribute('aria-checked')).toBe('false');
+    expect(yearly.textContent).toBe('12 monthsPopular€149.88€77.99€6.50/mo');
+    expect(screen.getByRole('radio', { name: /^Family/ }).textContent).toContain('Up to 6 people');
   });
 
   it('keeps the terms under the button: renewal, restore, the terms and the privacy policy, and a way out', () => {

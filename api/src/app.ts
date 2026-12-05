@@ -75,6 +75,7 @@ import { registerDailyQuestRoutes } from './quests/routes.js';
 import { EarnService } from './earn/service.js';
 import { registerEarnRoutes } from './earn/routes.js';
 import { registerMembersBoxRoutes } from './plus/routes.js';
+import { dailyFreePlayCounted, setDailyPlayCounted } from './plus/daily-play.js';
 import { createProgression } from './badges/progression.js';
 import { registerBadgeRoutes } from './badges/routes.js';
 import { badgeNotices, scheduleBadgeJobs } from './jobs/badge-jobs.js';
@@ -297,6 +298,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     trustProxy: trustProxyOption(config.TRUST_PROXY),
   });
   if (options.onRoute) app.addHook('onRoute', options.onRoute);
+  setDailyPlayCounted(app, dailyFreePlayCounted(config));
   // a lesson text its translators have not reached is shown in English and said once, not on every request
   useLessonCatalogues({ log: (missing) => app.log.warn({ lessonLang: missing.lang, kind: missing.kind, text: missing.text }, 'lesson text not translated; shown in English') });
 

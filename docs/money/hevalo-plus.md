@@ -65,7 +65,7 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 
 | What | Zêr |
 |---|---|
-| Backgrounds | 120 / 150 / 200 (a few free) |
+| Backgrounds | 120 / 150 / 200 (none free: a profile without one shows the app's own colour) |
 | Icons | 150 / 200 / 250 |
 | Word tags | 100 / 150 / 200 |
 | Frames | 250 / 350 / 450, the five showpieces 600 |
@@ -123,20 +123,43 @@ more needs a second admin's approval.
 
 ## Hevalo+
 
-| Plan | Price | Store id |
-|---|---|---|
-| Monthly | €3.99 (first month €0.99) | `app.hevalo.plus.monthly` |
-| Yearly | €29.99 | `app.hevalo.plus.yearly` |
-| Family monthly, up to 6 people | €6.99 | `app.hevalo.family.monthly` |
-| Family yearly, up to 6 people | €59.99 | `app.hevalo.family.yearly` |
+| Plan | Price | A month | Store id |
+|---|---|---|---|
+| 1 month | €12.49 | €12.49 | `app.hevalo.plus.monthly` |
+| 12 months, shown as popular and chosen first | €77.99 (€149.88 at the monthly price) | €6.50 | `app.hevalo.plus.yearly` |
+| 6 months | €46.99 | €7.83 | `app.hevalo.plus.halfyear` |
+| Family monthly, up to 6 people | €19.99 | €19.99 | `app.hevalo.family.monthly` |
+| Family yearly, up to 6 people | €179.99 | €15.00 | `app.hevalo.family.yearly` |
+
+The three plans for one person sit in one store subscription group and each starts with a 7-day free trial, the
+store's introductory offer, which the store gives an account once. The app says "free week" only when the store says
+this account may still have it; otherwise it shows the plain prices. The price each plan bills is always written in
+full beside its monthly figure, and the crossed-out figure is what the same months cost at the monthly price.
 
 Members get: Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
-icons and backgrounds to wear; two streak freezes and a free restore a month; bigger quiz rooms (up to 50 players,
-others 8); lessons and audio downloaded for offline use; new culture-library collections first. Paying is through the
+icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; every game as
+often as they like (anyone else plays each once a day, see Games); bigger quiz rooms (up to 50 players, others 8); lessons and audio downloaded for offline use. Paying is through the
 phone stores (renewal terms, restore and manage links on the paywall). The server checks every store receipt and every
 renewal or refund notice with the store itself (`api/src/iap`); the apps never decide who is a member. A store
 subscription makes its buyer a member until its end; a family plan also covers the family its buyer owns, and starts
 one for a buyer in none.
+
+What keeps it paid for:
+
+- The free week makes someone a member, but the members' box waits for the first paid period, so starting and
+  cancelling trials collects nothing (`plus_subscriptions.trial`, as each store reports it).
+- A refunded plan ends at once, and the boxes given in the period paid back lose their unused free gifts and give back
+  their Zêr as far as the balance allows, as a refunded pack's Zêr does.
+- One account is signed in on at most ten devices: an eleventh ends the one used longest ago, and a sign-in from a new
+  device is emailed to the account's owner.
+- A family owner brings in at most 10 new adults and teens in any twelve months, so one plan cannot be passed round.
+
+The royal set is four pieces only members wear: a crown icon (Tac), a crown ring round the photo (Xeleka Tacê), a
+royal velvet background (Qedîfeya Şahane) and a gold Hevalo+ word tag (`PLUS_ONLY_SKUS`, @kurda/shared plus.ts). They
+lead each tab of the member's looks and go on only when the member taps one. They are never sold, given or put in a
+bundle, and owning one by any other route counts for nothing: the server lets a member wear them and shows them on a
+profile only while the membership lasts. A member whose membership ends stops showing them at once; what they chose is
+kept, so it is back on when they return.
 
 ## Buying
 
@@ -157,7 +180,7 @@ one for a buyer in none.
 - A child signs in on the parent's phone (a profile switch; going back to the parent needs the family PIN) or on
   their own phone with a short pairing code the parent shows. The parent sees and removes the child's devices.
 - A child can learn: lessons, practice, stories read aloud, riddles, proverbs, the alphabet, the dictionary, the
-  tree, streaks, XP, badges, earned looks and one-phone games, and later family quiz rooms. A child cannot chat, add
+  tree, streaks, XP, badges, earned looks and one-phone games, and quiz nights their family hosts. A child cannot chat, add
   friends, post, write letters, play online with anyone outside the family, appear on rankings or be found by
   others. Nothing about a child is shown outside the family.
 - **Purchases are off on child profiles.** A child can ask; the parent approves on their own phone and pays there,
@@ -168,21 +191,47 @@ one for a buyer in none.
 - Before child profiles are released: the privacy policy gains a children's section, Google Play's target audience
   is updated, and a privacy lawyer checks consent and data handling for the EU, the UK and the US.
 
+## Games
+
+Anyone plays each game on the Games page once a day for free; members play as often as they like. The count is kept
+per UTC day on the server (`api/src/plus/daily-play.ts`, @kurda/shared daily-play.ts). Starting a round, hosting a game
+with friends and offering a rematch use that game's play for the day; going back to a round already started and joining
+someone else's game never do, so a friend without Hevalo+ can always join. A start that fails hands the play back. The
+Games page postmarks a game once its free round is played and says when new ones come, with the way to Hevalo+ only for
+a known adult who is not a member. Without Redis nothing is counted, as with every daily ceiling, and
+`DAILY_FREE_PLAY=false` turns the count off; it is off by default only under tests.
+
 ## Quiz nights
 
-A host (any account) opens a room; players join by code or link. Free hosts seat 8, members 50. The host's phone shows
-the question and the scores; players answer on their own phones. Players without an account join with a nickname
-(filtered) and earn nothing; there is no chat. Question packs cover the language, culture, history and Newroz, with
-native review; hosts may write their own questions, filtered like posts. Children join only rooms hosted by their
-family.
+Şeva Pirsan ("night of questions"). A host (any account) opens a room; players join by code or link. A free host's
+room seats 8 players and a member's 50, the host's own seat on top; the server decides this from the host's
+membership when the room is made, never from the app (`api/src/mp/games/quiz.ts`). The host's screen shows the
+question, its clock, how many have answered and the scores; players pick one of four meanings on their own phones, and
+a quicker right answer scores more. The night ends on a podium. There is no chat. A host who is not a member sees one
+quiet line that members' rooms seat 50, with a link to read about Hevalo+, and only where Hevalo+ may be offered.
+
+Questions come only from approved Kurdish: the words of published lessons and approved story glossaries, each asked
+with its own meaning and three others'; the unused `quiz_questions` table is not read. Playing needs an account, as in
+every online game. Placement XP and the podium's Zêr follow the earning table above. Children join only rooms their
+own family hosts, through their own routes (`/me/family/quiz`); others in the room see a child as "Player N" unless
+they are family. The cover art is deliberately minimal for now.
+
+Later: hosts' own questions (filtered like posts), packs on culture, history and Newroz with native review, and
+guests joining with a filtered nickname.
 
 ## Offline
 
-Members download a unit's lessons and audio to the phone; answers given offline are sent when the phone is back
-online, as today.
+Members download a unit's lessons and audio to the phone app, up to 5 units at a time. The size is shown before each
+download, and Downloads lists what the phone keeps, the room it takes and a way to remove each unit. A lesson played
+with no connection is graded on the phone with the server's own grading and kept in an outbox, which is sent when the
+phone is back online and retried with growing waits. The server grades every answer again against the lesson as it was
+downloaded and is the only judge (`api/src/offline`): it awards everything an online lesson earns, on the day the
+lesson arrives, and a lesson sent twice counts once. A lesson finished more than 14 days before it arrives, or before
+its download, is not counted. Downloads are removed at sign-out and when the membership ends. Children and teens
+download only while their family's limits allow, and their offline minutes count once sent. Non-members see one quiet
+line under the unit they are in, which opens Hevalo+. The website has no downloads.
 
 ## Culture library
 
 Folk tales read aloud for children, recipes and the history of the dengbêj tradition, written fresh or used with
-permission, in every app language with native review of the Kurdish. Members get new collections first; what is free
-today stays free.
+permission, in every app language with native review of the Kurdish. Every collection is free for everyone.

@@ -122,7 +122,7 @@ export class WordleService {
    * Start (or resume) today's daily game at a difficulty. Each difficulty has one daily word per UTC day, the same for
    * everyone; calling again the same day returns the existing game (unfinished or finished), never a new word.
    */
-  async startDaily(userId: string, difficulty: Difficulty): Promise<StartResult> {
+  async startDaily(userId: string, difficulty: Difficulty, opts: { takePlay?: () => Promise<() => Promise<void>> } = {}): Promise<StartResult> {
     const dayIndex = utcDayIndex(this.now());
 
     const found = await this.dailyGame(userId, dayIndex, difficulty);
@@ -139,15 +139,24 @@ export class WordleService {
     // Two asks at once (a page that mounts twice, two devices opening the app together) both find no game above and
     // both come here. The day's game at a difficulty is the table's to keep (`wordle_games_one_daily_per_difficulty`):
     // the second insert steps aside and is given the game the first one made, rather than failing the request.
-    const inserted = await this.pool.query<GameRow>(
-      `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length)
-       VALUES ($1, 'daily', $2, $3, $4, $5)
-       ON CONFLICT (user_id, day_index, difficulty) WHERE mode = 'daily' DO NOTHING
-       RETURNING *`,
-      [userId, picked.difficulty, dayIndex, picked.target, toLetters(picked.target).length],
-    );
+    // only a new day's game uses the day's free play (plus/daily-play.ts), never going back to one already started
+    const giveBack = (await opts.takePlay?.()) ?? (async () => undefined);
+    let inserted;
+    try {
+      inserted = await this.pool.query<GameRow>(
+        `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length)
+         VALUES ($1, 'daily', $2, $3, $4, $5)
+         ON CONFLICT (user_id, day_index, difficulty) WHERE mode = 'daily' DO NOTHING
+         RETURNING *`,
+        [userId, picked.difficulty, dayIndex, picked.target, toLetters(picked.target).length],
+      );
+    } catch (err) {
+      await giveBack();
+      throw err;
+    }
     const made = inserted.rows[0];
     if (made) return { ok: true, game: this.toView(made) };
+    await giveBack();
     const kept = await this.dailyGame(userId, dayIndex, picked.difficulty);
     return kept ? { ok: true, game: await this.withWord(userId, kept) } : { ok: false, reason: 'empty-pool' };
   }

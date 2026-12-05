@@ -292,6 +292,21 @@ export async function pushMutedByParent(db: Executor, userId: string, notificati
   return control !== null && !(await parentalAllows(db, userId, control));
 }
 
+/**
+ * Minutes of a lesson played offline, added to a supervised learner's day once it is sent, on the day it was played
+ * in their zone, so a parent's daily limit counts offline learning too. Nothing for anyone not supervised, in one
+ * statement; in the caller's transaction, so an attempt sent twice adds its minutes once.
+ */
+export async function countOfflineMinutes(db: Executor, userId: string, playedAt: Date, minutes: number): Promise<void> {
+  await db.query(
+    `INSERT INTO parental_usage (teen_id, day, minutes)
+     SELECT c.teen_id, ($2::timestamptz AT TIME ZONE c.time_zone)::date, $3 FROM parental_controls c
+      WHERE c.teen_id = $1 AND EXISTS (SELECT 1 FROM parental_links l WHERE l.teen_id = c.teen_id AND l.ended_at IS NULL)
+     ON CONFLICT (teen_id, day) DO UPDATE SET minutes = LEAST(parental_usage.minutes + EXCLUDED.minutes, 1440)`,
+    [userId, playedAt, minutes],
+  );
+}
+
 /** Marks a preHandler as the parental guard, which the route table's test reads to know a write is covered. */
 export const PARENTAL_GUARD = Symbol.for('kurda.parentalGuard');
 

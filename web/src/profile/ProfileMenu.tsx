@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { localeDir, unreadLabel } from '@kurda/shared';
-import { BookmarkIcon, GearIcon, MedalIcon, MoreIcon, ShareIcon, ShopIcon, TrophyIcon, UsersIcon } from '../components/icons';
+import { BookmarkIcon, GearIcon, MedalIcon, MenuIcon, ShareIcon, ShopIcon, TrophyIcon, UsersIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { useRail } from '../social/RailProvider';
 import { useUnseenGifts } from '../shop/useUnseenGifts';
@@ -64,14 +64,14 @@ export function ProfileMenu(): React.JSX.Element {
       <button
         ref={button}
         type="button"
-        className="icon-btn icon-btn-lg profile-menu-btn"
+        className="profile-menu-btn"
         aria-expanded={open}
         aria-label={waiting ? t('nav.tabWaiting', { place: holds }) : holds}
         title={holds}
         onClick={() => setOpen((v) => !v)}
       >
-        {/* three dots, not three lines: three lines are the menu a phone's bar folds into on the public pages */}
-        <MoreIcon size={22} />
+        {/* Three lines, as on the app's profile; signed-in pages have no folded bar menu for it to be mistaken for. */}
+        <MenuIcon size={22} />
         {waiting && <span className="nav-bell-dot" aria-hidden="true" />}
       </button>
       {open && (

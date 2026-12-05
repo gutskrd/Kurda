@@ -4,8 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { ToggleRow } from '../theme/Toggle';
-import { countByCategory, isWordTag, itemCategory, matchesQuery, type ItemCategory } from '@kurda/shared';
+import { LinearGradient } from 'expo-linear-gradient';
+import { PLUS_STYLE, countByCategory, isWordTag, itemCategory, matchesQuery, type ItemCategory } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { useCanBuy } from '../checkout/CheckoutProvider';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import { describeError } from '../api/errors';
 import { useIntents } from '../api/optimistic';
 import type { ApiError } from '../api/types';
@@ -26,7 +29,7 @@ import { PictureFramed, SeasonFramed, framedAvatarSize, frameTierOf } from '../r
 import { TIER_NAME_KEY } from '../ranks/format';
 import { KIND_LABEL, kindWithCount } from '../shop/format';
 import { ItemArt, KindChips, SEARCH_MAX } from '../shop/ItemFilters';
-import { equip, inventory, setIconVisibility, type CosmeticSlot, type InventoryItem } from './cosmetics';
+import { equip, inventory, membersSet, setIconVisibility, type CosmeticSlot, type InventoryItem } from './cosmetics';
 import { Avatar, ownAvatarUrl } from './Avatar';
 import { TagPill } from './TagPill';
 import { Loading } from '../theme/Loading';
@@ -56,29 +59,37 @@ const EMPTY: Partial<Record<Kind, { text: TranslationKey; ways: readonly Way[] }
  * The things you own, and putting them on. Sorted by kind as the shop is (Backgrounds, Icons, Frames, and Tags and More
  * when you own any), each with its count; every tile is named under it, and past eight of a kind there is a search
  * field. A word tag is worn by the name like the rest; the Kurdish tag is managed with the profile's other tags. Buying
- * stays in the Shop. Tapping what you are wearing takes it off.
+ * stays in the Shop. Tapping what you are wearing takes it off. The royal set (`/shop`'s `members`, never sold) leads
+ * each kind: a member taps a piece to wear it, never has it put on for them, and anyone else is shown the way to Hevalo+.
  */
 export function CosmeticPicker({
   equippedBackground,
   equippedIcon,
   equippedTag = null,
   iconVisible,
+  member = false,
   onChanged,
 }: {
   equippedBackground: string | null;
   equippedIcon: string | null;
   equippedTag?: string | null;
   iconVisible: boolean;
+  /** A Hevalo+ member now (/me), who may wear the royal set; the server decides again at every equip. */
+  member?: boolean;
   /** Told after anything lands, so the screen above can re-read /me. */
   onChanged: () => void;
 }): React.JSX.Element {
   const { client, user } = useAuth();
   const navigation = useNavigation<RootNavigation>();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
+  const plus = PLUS_STYLE[scheme];
+  // the way to Hevalo+ only for a known adult whose checkout is open (checkout/CheckoutProvider.tsx)
+  const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN;
 
   const [items, setItems] = useState<InventoryItem[] | null>(null);
+  const [royal, setRoyal] = useState<InventoryItem[]>([]);
   // Why what you own could not be read: said with Try again, never as owning nothing.
   const [unread, setUnread] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -93,15 +104,18 @@ export function CosmeticPicker({
 
   useEffect(() => {
     let alive = true;
-    void inventory(client).then((res) => {
+    void Promise.all([inventory(client), membersSet(client)]).then(([res, members]) => {
       if (!alive) return;
       if (!res.ok) {
         setUnread(describeError(res.error, t));
         return;
       }
-      const owned = res.data.items;
+      // a royal piece is never owned, whatever a stray grant says (shared plus.ts)
+      const set = new Set(members.map((i) => i.sku));
+      const owned = res.data.items.filter((i) => !set.has(i.sku));
       setItems(owned);
-      if (user && owned.some((i) => itemCategory(i.category) === 'frame')) {
+      setRoyal(members);
+      if (user && [...owned, ...members].some((i) => itemCategory(i.category) === 'frame')) {
         void client.get<{ frameSku?: string | null }>(`/users/${user.id}`).then((me) => {
           if (alive && me.ok) setWearing(me.data.frameSku ?? null);
         });
@@ -163,7 +177,8 @@ export function CosmeticPicker({
   );
 
   const owned = useMemo(() => items ?? [], [items]);
-  const counts = useMemo(() => countByCategory(owned), [owned]);
+  const counts = useMemo(() => countByCategory([...royal, ...owned]), [royal, owned]);
+  const isRoyal = useCallback((sku: string) => royal.some((i) => i.sku === sku), [royal]);
   const kinds = useMemo(() => [...ALWAYS, ...(['tag', 'other'] as const).filter((k) => counts[k] > 0)], [counts]);
   const current: Kind = tab ?? kinds.find((k) => counts[k] > 0) ?? 'background';
 
@@ -176,7 +191,8 @@ export function CosmeticPicker({
     [t],
   );
 
-  const ofKind = owned.filter((i) => itemCategory(i.category) === current);
+  const ownOfKind = owned.filter((i) => itemCategory(i.category) === current);
+  const ofKind = [...royal.filter((i) => itemCategory(i.category) === current), ...ownOfKind];
   const searchable = ofKind.length > SEARCH_FROM;
   const matched = searchable ? ofKind.filter((i) => matchesQuery({ name: nameOf(i) }, query)) : ofKind;
   // Under Tags, the word tags are tiles to wear and the Kurdish tag a row pointing to where it is managed.
@@ -202,6 +218,10 @@ export function CosmeticPicker({
   const tiles = shown.map((item) => {
     const on = item.sku === equippedSku;
     const name = nameOf(item);
+    const crowned = isRoyal(item.sku);
+    // the royal set waits behind Hevalo+ for anyone who is not a member: a tap shows the way there to a known adult who
+    // could join (gifts/nudges.ts), and does nothing for anyone else
+    const locked = crowned && !member && !on;
     const tier = current === 'frame' ? frameTierOf(item.sku) : null;
     // Under Frames, "Zozan" says it on the tile; a screen reader still hears "Zozan season frame".
     const caption = tier ? t(TIER_NAME_KEY[tier]) : name;
@@ -209,38 +229,53 @@ export function CosmeticPicker({
     return (
       <PressableScale
         key={item.sku}
-        onPress={() => put(current as CosmeticSlot | 'frame', item.sku, on)}
+        onPress={() => (locked ? offerPlus && navigation.navigate('Plus') : put(current as CosmeticSlot | 'frame', item.sku, on))}
+        disabled={locked && !offerPlus}
         accessibilityRole="button"
         accessibilityState={{ selected: on }}
         accessibilityLabel={on ? t('edit.itemEquipped', { name }) : name}
-        accessibilityHint={on ? t('edit.hint.takeOff') : t('edit.hint.wear')}
+        accessibilityHint={locked ? (offerPlus ? t('edit.hint.plus') : undefined) : on ? t('edit.hint.takeOff') : t('edit.hint.wear')}
         style={[styles.tile, { width: tile }]}
       >
         {/* What you are wearing is ringed and ticked in the ink every chosen option wears. */}
-        <View style={[styles.ring, wide ? styles.ringWide : styles.ringSquare, { borderColor: on ? colors.primary : 'transparent' }]}>
-          {tier ? (
-            <View style={[styles.frameTile, { width: art, height: art, backgroundColor: colors.controlTrack }]}>
-              <SeasonFramed tier={tier} size={Math.round(art * 0.86)} label={name}>
-                <Avatar name={user?.displayName ?? user?.username ?? ''} size={framedAvatarSize(Math.round(art * 0.86))} photoUrl={ownAvatarUrl(user)} />
-              </SeasonFramed>
-            </View>
-          ) : current === 'frame' && item.assetUrl ? (
-            // One of the shop's frames, round your own face as a season frame is.
-            <View style={[styles.frameTile, { width: art, height: art, backgroundColor: colors.controlTrack }]}>
-              <PictureFramed url={item.assetUrl} size={Math.round(art * 0.86)}>
-                <Avatar name={user?.displayName ?? user?.username ?? ''} size={framedAvatarSize(Math.round(art * 0.86))} photoUrl={ownAvatarUrl(user)} />
-              </PictureFramed>
-            </View>
-          ) : current === 'tag' ? (
-            <View style={[styles.frameTile, { width: art, height: Math.round(art * 0.62), backgroundColor: colors.controlTrack }]}>
-              <TagPill tag={{ label: item.name, meaning: null }} style={styles.tagInTile} />
-            </View>
-          ) : (
-            <ItemArt category={item.category} path={item.assetUrl} width={art} />
-          )}
+        <View
+          style={[
+            styles.ring,
+            wide ? styles.ringWide : styles.ringSquare,
+            { borderColor: on ? colors.primary : crowned ? plus.edge : 'transparent' },
+          ]}
+        >
+          <View style={locked ? styles.locked : undefined}>
+            {tier ? (
+              <View style={[styles.frameTile, { width: art, height: art, backgroundColor: colors.controlTrack }]}>
+                <SeasonFramed tier={tier} size={Math.round(art * 0.86)} label={name}>
+                  <Avatar name={user?.displayName ?? user?.username ?? ''} size={framedAvatarSize(Math.round(art * 0.86))} photoUrl={ownAvatarUrl(user)} />
+                </SeasonFramed>
+              </View>
+            ) : current === 'frame' && item.assetUrl ? (
+              // One of the shop's frames, round your own face as a season frame is.
+              <View style={[styles.frameTile, { width: art, height: art, backgroundColor: colors.controlTrack }]}>
+                <PictureFramed url={item.assetUrl} size={Math.round(art * 0.86)}>
+                  <Avatar name={user?.displayName ?? user?.username ?? ''} size={framedAvatarSize(Math.round(art * 0.86))} photoUrl={ownAvatarUrl(user)} />
+                </PictureFramed>
+              </View>
+            ) : current === 'tag' ? (
+              <View style={[styles.frameTile, { width: art, height: Math.round(art * 0.62), backgroundColor: colors.controlTrack }]}>
+                <TagPill tag={{ sku: item.sku, label: item.name, meaning: null }} style={styles.tagInTile} />
+              </View>
+            ) : (
+              <ItemArt category={item.category} path={item.assetUrl} width={art} />
+            )}
+          </View>
           {on ? (
             <View style={[styles.check, dir.row === 'row-reverse' ? styles.checkLeft : styles.checkRight, { backgroundColor: colors.primary }]}>
               <Icon name="check" size={12} tone="onPrimary" />
+            </View>
+          ) : crowned ? (
+            // Hevalo+'s gold crown: the royal set's mark, members' or not
+            <View style={[styles.check, styles.crown, dir.row === 'row-reverse' ? styles.checkLeft : styles.checkRight, { borderColor: plus.edge }]}>
+              <LinearGradient colors={plus.fill} style={StyleSheet.absoluteFill} />
+              <Icon name="crown" size={12} color={plus.ink} weight="bold" />
             </View>
           ) : null}
         </View>
@@ -288,7 +323,7 @@ export function CosmeticPicker({
           {searchable ? <SearchField value={query} onChangeText={setQuery} label={t('edit.items.search')} maxLength={SEARCH_MAX} /> : null}
 
           <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-            {ofKind.length === 0 && empty ? (
+            {ownOfKind.length === 0 && ofKind.length === 0 && empty ? (
               <View style={[styles.emptyBox, { backgroundColor: colors.glassFill }]}>
                 <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t(empty.text)}</Text>
                 <View style={[styles.ways, { flexDirection: dir.row }]}>
@@ -361,6 +396,9 @@ const styles = StyleSheet.create({
   frameTile: { alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
   ways: { flexWrap: 'wrap', gap: spacing.sm },
   check: { position: 'absolute', top: 4, width: 20, height: 20, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  crown: { overflow: 'hidden', borderWidth: 1 },
+  // the art seen through, not greyed out: what joining would let you wear
+  locked: { opacity: 0.6 },
   checkRight: { right: 4 },
   checkLeft: { left: 4 },
   tileName: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', alignSelf: 'stretch' },

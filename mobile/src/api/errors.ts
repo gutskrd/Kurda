@@ -7,12 +7,13 @@
  * The translator is a parameter because this module has no React, and it matches the web app's `describeError`,
  * so both apps give the same sentence for the same failure.
  */
-import { ACCOUNT_HELD, isMissingRoute, MAINTENANCE_CODE, UPDATE_REQUIRED_CODE } from '@kurda/shared';
+import { ACCOUNT_HELD, DAILY_PLAY_USED, isMissingRoute, MAINTENANCE_CODE, readDailyPlayDetails, UPDATE_REQUIRED_CODE } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 import type { ApiError } from './types';
 import { FIELD_ERROR_VARS, PASSWORD_RULES_KEY } from '../auth/validators';
 import { usernameMessage } from '../username/validate';
 import { limitErrorText } from '../limits/limitCopy';
+import { formatCountdown } from '../i18n/format';
 
 export type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -106,6 +107,7 @@ export const CODE_COPY: Record<string, TranslationKey> = {
   CHILD_PROFILE: 'family.error.child',
   CHILD_PROFILE_PHONE_ONLY: 'family.error.phoneOnly',
   FAMILY_FULL: 'family.error.full',
+  FAMILY_JOINS_SPENT: 'family.error.joinsSpent',
   FAMILY_CHILDREN_FULL: 'family.error.childrenFull',
   FAMILY_ALREADY_IN_ONE: 'family.error.inOne',
   FAMILY_CODE_INVALID: 'family.error.code',
@@ -209,6 +211,11 @@ export function describeError(error: ApiError, t: Translate): string {
     const inDetails = (error.details as { retryAfterSec?: unknown } | undefined)?.retryAfterSec;
     const seconds = typeof inDetails === 'number' && inDetails > 0 ? inDetails : error.retryAfterSec;
     if (seconds && seconds > 0) return lockedFor(seconds, t);
+  }
+  // Today's free round of a game is played: when the next comes, rather than "too many tries" (shared daily-play.ts).
+  if (error.code === DAILY_PLAY_USED) {
+    const seconds = readDailyPlayDetails(error.details)?.retryAfterSec ?? error.retryAfterSec;
+    if (seconds && seconds > 0) return t('error.code.dailyPlayUsed', { duration: formatCountdown(seconds * 1000, t) });
   }
   // A live countdown beats any sentence, so it wins when the server sent one.
   if (error.kind === 'rate_limited' && error.retryAfterSec && error.retryAfterSec > 0) {

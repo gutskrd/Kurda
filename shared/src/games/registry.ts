@@ -11,6 +11,7 @@
 import type { UnitTone } from '../lesson-path.js';
 import type { GameContentKind } from './content.js';
 import { GAME_DIALECTS, type GameDialect } from './dialect.js';
+import { QUIZ_MIN_PLAYERS, QUIZ_MIN_WORDS, QUIZ_SEATS_PLUS } from './quiz/rules.js';
 
 export const LEARN_GAME_IDS = [
   'build-sentence',
@@ -20,6 +21,7 @@ export const LEARN_GAME_IDS = [
   'last-letter',
   'impostor',
   'who-am-i',
+  'quiz',
 ] as const;
 export type LearnGameId = (typeof LEARN_GAME_IDS)[number];
 
@@ -198,6 +200,23 @@ export const LEARN_GAMES: readonly LearnGame[] = [
     dialects: GAME_DIALECTS,
     glyph: 'question',
     tone: 'meadow',
+  },
+  {
+    id: 'quiz',
+    // A host presents on one screen and everyone else answers on their own phone; never alone.
+    mode: 'multi',
+    place: 'games',
+    // One player besides the host, up to a member's room (quiz/rules.ts); the host's own seat is not counted here.
+    players: { min: QUIZ_MIN_PLAYERS, max: QUIZ_SEATS_PLUS },
+    freeText: false,
+    sources: ['vocabulary'],
+    contentKinds: [],
+    // The words with meanings a night is dealt from (QUIZ_MIN_WORDS).
+    minimum: QUIZ_MIN_WORDS,
+    xpSources: ['game_quiz_place'],
+    dialects: GAME_DIALECTS,
+    glyph: 'people',
+    tone: 'pomegranate',
   },
 ];
 

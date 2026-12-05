@@ -123,7 +123,21 @@ describe('the App Store client', () => {
       state: 'active',
       expiresAt: new Date('2028-12-01T00:00:00Z'),
       autoRenews: true,
+      trial: false,
     });
+  });
+
+  it('says when the period running now is a free trial', async () => {
+    const answer = (over: Record<string, unknown>) =>
+      apple({
+        'production /inApps/v1/transactions/2000000900': { status: 200, body: { signedTransactionInfo: jws(plan()) } },
+        'production /inApps/v1/subscriptions/2000000800': {
+          status: 200,
+          body: { data: [{ lastTransactions: [{ originalTransactionId: '2000000800', status: 1, signedTransactionInfo: jws(plan(over)) }] }] },
+        },
+      }).store.verify('2000000900', 'app.hevalo.plus.yearly');
+    expect((await answer({ offerType: 1, offerDiscountType: 'FREE_TRIAL', price: 0 })).subscription?.trial).toBe(true);
+    expect((await answer({ price: 77990 })).subscription?.trial).toBe(false);
   });
 
   it('maps Apple’s statuses, a grace period lasting to its own end', () => {

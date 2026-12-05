@@ -86,7 +86,6 @@ export function ProfilePreview({ look }: { look: PreviewLook }): React.JSX.Eleme
         {t('shop.previewTitle')}
       </Text>
       <ProfileHead
-        seed={user?.id ?? 'preview'}
         width={Math.min(width, SHEET_MAX_WIDTH)}
         background={look.background ?? mine?.background ?? null}
         face={

@@ -30,8 +30,11 @@ export const MAX_PENDING_PLAY_INVITES = 30;
 export const MAX_HOSTED_GAMES = 3;
 /** Unfinished drafts kept on the server; the apps keep new drafts on the device. */
 export const MAX_OPEN_DRAFTS = 20;
-/** Signed-in sessions one account holds. A new sign-in is never refused: the session used longest ago ends instead. */
-export const MAX_SESSIONS = 50;
+/**
+ * Signed-in devices one account holds: room for someone's phones, tablet and computers, too few to pass one membership
+ * around a group. A new sign-in is never refused: the session used longest ago ends instead.
+ */
+export const MAX_SESSIONS = 10;
 /** Phones one account gets notifications on; a new one replaces the one seen longest ago. */
 export const MAX_PUSH_DEVICES = 20;
 /** Posts one person keeps saved. Saving is done on purpose, so a full list is refused, never trimmed behind their back. */

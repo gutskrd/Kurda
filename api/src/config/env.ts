@@ -252,6 +252,11 @@ const envSchema = z.object({
    */
   PASSWORD_BREACH_CHECK: z.enum(['true', 'false']).optional(),
   /**
+   * Whether someone without Hevalo+ gets one free round of each game a day (plus/daily-play.ts), counted in Redis.
+   * Unset, on everywhere except under test, where suites start many games from one account.
+   */
+  DAILY_FREE_PLAY: z.enum(['true', 'false']).optional(),
+  /**
    * Comma-separated browser origins allowed to call the API. Native apps send no Origin and are unaffected; empty
    * means no cross-origin browser access.
    */

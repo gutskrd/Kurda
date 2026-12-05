@@ -9,6 +9,7 @@ export const MULTI_GAME_TITLES: Readonly<Record<MultiGame, string>> = {
   'last-letter': GAME_NAMES['last-letter'],
   impostor: GAME_NAMES.impostor,
   'who-am-i': GAME_NAMES['who-am-i'],
+  quiz: GAME_NAMES.quiz,
 };
 
 /** SQL naming the game in `column` (a `game_lobbies.game`) by its title. Literals only: never built from input. */

@@ -10,7 +10,8 @@
  *   switch); the chrome (the website's shell stylesheets, the phone's theme and navigation) takes every colour from
  *   the tokens rather than writing one with a hue of its own; and Hevalo+'s gold only on its button (`--plus-*` only in
  *   ui.css's `.btn-plus` rules and `.btn-plus` only in components/PlusButton.tsx, `PLUS_STYLE` only in
- *   theme/PlusButton.tsx). The reward gold (`--gold`, `colors.gold`) stays free for whatever is earned.
+ *   theme/PlusButton.tsx) and on the royal set its members wear (`.is-plus` and `.is-royal` rules; the phone's tag and
+ *   picker). The reward gold (`--gold`, `colors.gold`) stays free for whatever is earned.
  *
  * Drawings keep their own type and colour: a letter's paper scales its writing with the sheet, and the road's units
  * wear their own colours. Those files are listed below with why. Runs inside `npm run lint` for the website (`web`)
@@ -19,6 +20,10 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+/** The royal set, worn by members alone (shared plus.ts), carries Hevalo+'s gold: its tag pill and its tiles. */
+const ROYAL_CSS = new Set(['profile/tagPill.css', 'styles/pages.css']);
+const ROYAL_TSX = new Set(['profile/TagPill.tsx', 'profile/CosmeticPicker.tsx']);
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = process.argv[2];
@@ -84,6 +89,7 @@ if (app === 'web') {
         const before = src.slice(0, m.index);
         const selector = before.slice(before.lastIndexOf('}') + 1, before.lastIndexOf('{')).trim();
         if (name === 'styles/ui.css' && /^\.btn-plus\b/.test(selector)) continue;
+        if (ROYAL_CSS.has(name) && /\.is-(plus|royal)\b/.test(selector)) continue;
         wrong.push(`${name}:${lineOf(src, m.index)} Hevalo+'s gold off its button: ${selector}`);
       }
     }
@@ -144,7 +150,7 @@ if (app === 'web') {
       for (const c of huedColours(src)) wrong.push(`${name}:${lineOf(src, c.index)} a colour of the chrome's own, not from the palette: ${c.text}`);
     }
     for (const m of src.matchAll(/\bPLUS_STYLE\b/g)) {
-      if (name === 'theme/PlusButton.tsx') continue;
+      if (name === 'theme/PlusButton.tsx' || ROYAL_TSX.has(name)) continue;
       wrong.push(`${name}:${lineOf(src, m.index)} Hevalo+'s gold off its button`);
     }
     for (const m of src.matchAll(/const [A-Z_]+ = (\d+(?:\.\d+)?);/g)) {

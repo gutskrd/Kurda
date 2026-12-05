@@ -110,7 +110,6 @@ export function UserProfile(): React.JSX.Element {
             name={name}
             username={profile.username}
             avatarUrl={profile.avatarUrl ?? profile.profilePhotoUrl}
-            seed={profile.userId}
             corner={corner}
             aside={actions}
             meta={

@@ -11,6 +11,8 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { makeLearner, removeLearners, type TestLearner } from '../test/progress.js';
+import { SubscriptionService } from '../iap/subscriptions.js';
+import type { VerifiedReceipt } from '../iap/verifier.js';
 import { WalletService } from '../wallet/service.js';
 import { MEMBERS_BOX_REASON, MembersBoxService } from './members-box.js';
 
@@ -84,6 +86,55 @@ describe.skipIf(!DATABASE_URL)('the members’ box (integration)', () => {
     await pool.query(`INSERT INTO user_entitlements (user_id, sku, source) VALUES ($1, $2, 'purchase')`, [who.id, membersBoxItem('2026-06')]);
     await boxes.ensure(who.id, new Date('2026-06-10T00:00:00Z'));
     expect((await boxes.view(who.id, new Date('2026-06-10T00:00:00Z'))).box).toMatchObject({ zer: MEMBERS_BOX_ZER, item: null });
+  });
+
+  /** A monthly plan as the store confirms it: its free week, a paid month, or a refund. */
+  const store = (key: string, tx: string, sub: { trial?: boolean; state?: 'active' | 'revoked'; expiresAt: string }): VerifiedReceipt => ({
+    valid: true,
+    transactionId: `${tx}-${suffix}`,
+    productId: 'app.hevalo.plus.monthly',
+    environment: 'sandbox',
+    ownershipType: 'purchased',
+    subscription: {
+      key: `${key}-${suffix}`,
+      productId: 'app.hevalo.plus.monthly',
+      state: sub.state ?? 'active',
+      expiresAt: new Date(sub.expiresAt),
+      autoRenews: true,
+      trial: sub.trial === true,
+    },
+  });
+
+  it('waits for a paid month: a free trial is membership, but brings no box', async () => {
+    const who = await learner();
+    const subs = new SubscriptionService(pool);
+    await subs.keep('apple', store('trial', 't1', { trial: true, expiresAt: '2026-08-31T10:00:00Z' }), who.id, new Date('2026-08-24T10:00:00Z'));
+    expect((await subs.membership(who.id, new Date('2026-08-25T10:00:00Z'))).member).toBe(true);
+    expect(await boxes.ensure(who.id, new Date('2026-08-25T10:00:00Z'))).toBe(false);
+    // the first payment, a week later, brings the month's box
+    await subs.keep('apple', store('trial', 't2', { expiresAt: '2026-09-30T10:00:00Z' }), who.id, new Date('2026-08-31T10:00:00Z'));
+    expect(await boxes.ensure(who.id, new Date('2026-08-31T11:00:00Z'))).toBe(true);
+    expect(await ledger(who)).toEqual([MEMBERS_BOX_ZER]);
+  });
+
+  it('takes back what a refunded month’s box still holds, unless membership is still paid for', async () => {
+    const subs = new SubscriptionService(pool);
+    const refunded = await learner();
+    await subs.keep('google', store('paid', 'p1', { expiresAt: '2026-10-20T10:00:00Z' }), refunded.id, new Date('2026-09-20T10:00:00Z'));
+    await boxes.ensure(refunded.id, new Date('2026-09-21T10:00:00Z'));
+    await wallet.debit({ userId: refunded.id, currency: 'zer', amount: 100, reason: 'shop_purchase', idempotencyKey: `mbox-spend-${suffix}` });
+    await subs.keep('google', store('paid', 'p1', { state: 'revoked', expiresAt: '2026-10-20T10:00:00Z' }), null, new Date('2026-09-25T10:00:00Z'));
+    expect((await wallet.balances(refunded.id)).zer).toBe(0);
+    expect((await boxes.view(refunded.id, new Date('2026-09-25T10:00:00Z'))).freeGifts).toBe(0);
+    // told again, nothing more happens
+    await subs.keep('google', store('paid', 'p1', { state: 'revoked', expiresAt: '2026-10-20T10:00:00Z' }), null, new Date('2026-09-26T10:00:00Z'));
+    expect((await wallet.balances(refunded.id)).zer).toBe(0);
+
+    const covered = await member();
+    await subs.keep('google', store('kept', 'k1', { expiresAt: '2026-10-20T10:00:00Z' }), covered.id, new Date('2026-09-20T10:00:00Z'));
+    await boxes.ensure(covered.id, new Date('2026-09-21T10:00:00Z'));
+    await subs.keep('google', store('kept', 'k1', { state: 'revoked', expiresAt: '2026-10-20T10:00:00Z' }), null, new Date('2026-09-25T10:00:00Z'));
+    expect((await wallet.balances(covered.id)).zer).toBe(MEMBERS_BOX_ZER);
   });
 
   it('gives nobody else a box, and a lapsed member none', async () => {

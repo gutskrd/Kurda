@@ -81,6 +81,8 @@ export const REACH_CONTROLS = [
   // A picture's chips in the composer: try again, and its details' move, alt text and remove (composer/composer.css).
   '.cmp-chip',
   '.pc-name-link',
+  // The profile's menu, a 44px disc in the banner's corner as on the app (styles/product.css).
+  '.profile-menu-btn',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -204,6 +206,8 @@ export const LARGE_ENOUGH = [
   '.road-choice',
   // A face in a profile popup that opens the whole profile, 84px round (styles/product.css).
   '.pc-face.is-link',
+  // A quiz night's answers, 72px tall in a row of two (quiz/quiz.css).
+  '.quiz-choice',
 ] as const;
 
 /** Sideways-scrolling rows of controls, padded above and below for their reach. */

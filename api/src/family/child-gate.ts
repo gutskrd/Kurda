@@ -7,8 +7,9 @@ import { assertNotPaused } from '../parental/supervision.js';
  * What a child profile may do, decided for every request in one place: a child's session reaches only the routes
  * listed here, each an exact `METHOD /route`, and is refused everything else, so a route added later is closed to
  * children until someone decides it belongs. A child learns (lessons, practice, stories read aloud, riddles, proverbs,
- * the alphabet, the dictionary, the tree, streaks, XP, badges, looks they own and games on one phone) and never meets
- * anyone: no chat, friends, posts, letters, online games, boards, profiles, uploads, gifts, shop or analytics.
+ * the alphabet, the dictionary, the tree, streaks, XP, badges, looks they own, games on one phone and quiz nights their
+ * own family hosts) and never meets anyone else: no chat, friends, posts, letters, other online games, boards, profiles,
+ * uploads, gifts, shop or analytics.
  *
  * A child's session is for the phone app alone, so any request from a browser (which always says its origin) is
  * refused too; outside production a developer's own machine may run the phone app in a browser.
@@ -47,6 +48,9 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /sessions/:id/complete',
   'POST /sessions/:id/retry',
   'GET /skills/:id/grammar',
+  // lessons downloaded to do offline, on a family plan, and the answers sent once back online
+  'GET /offline/units/:id',
+  'POST /offline/attempts',
   'GET /review/queue',
   // practice
   'GET /practice/due',
@@ -118,6 +122,7 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'PUT /me/cosmetics/icon/visibility',
   // games played alone or passed round one phone
   'GET /games/availability',
+  'GET /me/daily-plays',
   'GET /games/build-sentence/ladder',
   'GET /games/solo/open',
   'POST /games/solo/sessions',
@@ -142,13 +147,20 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /race',
   'POST /race/:id/finish',
   'GET /race/best',
+  // a quiz night hosted by their own family, answered on their own phone (mp/routes.ts)
+  'POST /me/family/quiz/join',
+  'GET /me/family/quiz/:id',
+  'POST /me/family/quiz/:id/moves',
+  'POST /me/family/quiz/:id/leave',
 ]);
 
 /**
  * What a child's session may not begin while Hevalo rests for them, at their parent's bedtime or once the day's
  * minutes are used (403 PARENTAL_PAUSED, which the apps answer with their resting screen): a lesson, practice, a
  * placement or jump test, a game, a riddle or proverb, and reading a story on. A lesson or practice already under way
- * is finished, as the phone's resting screen waits for it; everything the resting screen reads stays open.
+ * is finished, as the phone's resting screen waits for it, and a lesson played offline is still counted when sent;
+ * everything the resting screen reads stays open. A download of lessons checks this itself, for every supervised
+ * learner (offline/service.ts).
  */
 export const RESTING_ROUTES: ReadonlySet<string> = new Set([
   'GET /lessons/:id/session',
@@ -178,6 +190,8 @@ export const RESTING_ROUTES: ReadonlySet<string> = new Set([
   'POST /rhyme/training/:id/end',
   'POST /race',
   'POST /race/:id/finish',
+  'POST /me/family/quiz/join',
+  'POST /me/family/quiz/:id/moves',
 ]);
 
 /** 403 CHILD_PROFILE: a part of Hevalo a child profile does not have. */

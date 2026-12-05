@@ -18,7 +18,9 @@
   position: relative;
   height: 132px;
   overflow: hidden;
-  /* neither a background nor a horizon (a picture of the product, a face still loading): the page's own light */
+}
+/* with nothing worn the banner is the card's own surface; a worn background's light shows only while it loads */
+.pc--has-bg .pc-banner {
   background:
     radial-gradient(120% 160% at 15% 0%, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02) 62%),
     linear-gradient(180deg, #181b21, #0f1115);
@@ -32,20 +34,6 @@
   image-rendering: auto;
   pointer-events: none;
 }
-/* The square horizon picture is centred across the banner, so the sun and first ridge show at any banner shape. */
-.pc-horizon {
-  position: absolute;
-  inset-inline: 0;
-  top: 50%;
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.pc-horizon svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 /* The banner's far corner holds the menu about this person, with fingertip buttons on the solid surface over any sky. */
 .pc-corner {
   position: absolute;
@@ -55,9 +43,11 @@
   display: flex;
   gap: 8px;
 }
-.pc-corner .user-actions-btn,
-.pc-corner .profile-menu-btn,
-.pc-corner-btn {
+/*
+ * The corner's buttons, here and on the profile page (profile.css `.ph-corner`), are the app's header buttons
+ * (shell.css `.nav-back`): a solid disc with the controls' soft shadow and an ink glyph, over any banner.
+ */
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn) {
   position: relative;
   display: inline-grid;
   place-items: center;
@@ -65,27 +55,35 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--r-pill);
   background: var(--surface-solid);
-  color: var(--ink-2);
+  box-shadow: var(--shadow-control);
+  color: var(--ink);
   cursor: pointer;
   transition:
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
     transform var(--dur) var(--ease-spring);
 }
-.pc-corner .user-actions-btn:hover,
-.pc-corner .profile-menu-btn:hover,
-.pc-corner-btn:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-solid);
+/* Hover darkens the disc a shade but keeps it solid, since the plain hover ground is see-through over a banner. */
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):hover {
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface-solid));
   color: var(--ink);
 }
-.pc-corner .user-actions-btn:active,
-.pc-corner .profile-menu-btn:active,
-.pc-corner-btn:active {
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):active {
   transform: scale(var(--press-scale));
+}
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn) {
+    transition: none;
+  }
+  :is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):active {
+    transform: none;
+  }
 }
 /* a menu in the corner hangs down into the card, from the button's own end */
 .pc-corner .user-menu {

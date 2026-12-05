@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { KURDISH_TAG_SKU } from '@kurda/shared';
+import { KURDISH_TAG_SKU, isPlusOnly } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { isPremiumActive, premiumUntilSql } from './access.js';
 import { avatarRequiresPremium, isValidAvatarKey } from './avatars.js';
@@ -73,9 +73,12 @@ export class CosmeticsService {
     if (info.category !== expectedCategory) throw new AppError('WRONG_CATEGORY', 400, `not a ${expectedCategory}`);
     // the Kurdish tag is a main tag, shown by its own rules (tags/service.ts), not a word worn by the name
     if (sku === KURDISH_TAG_SKU) throw new AppError('WRONG_CATEGORY', 400, 'not a word tag');
+    // the royal set is worn on membership alone, never on ownership (hasAccess)
+    const royal = isPlusOnly(sku);
     // out of the shop is out of reach — unless it is already yours (see hasAccess)
-    if (!info.active && !info.owned) throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
-    const access = info.owned || (info.premium_only && isPremiumActive(info.premium_until, now));
+    if (!info.active && (royal || !info.owned)) throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
+    const member = isPremiumActive(info.premium_until, now);
+    const access = royal ? member : info.owned || (info.premium_only && member);
     if (!access) throw new AppError('NO_ACCESS', 403, 'you do not have access to this item');
     // FK (→ shop_items) guarantees the SKU exists at write time.
     await this.pool.query(`UPDATE users SET ${column} = $2 WHERE id = $1`, [userId, sku]);
@@ -88,14 +91,14 @@ export class CosmeticsService {
     return this.equipCosmetic(userId, 'equipped_icon_sku', 'icon', sku, now);
   }
   /**
-   * A frame around the avatar: a season frame granted while game ranks ran, or a shop frame bought or given. Only an
-   * owned frame can be worn; none is `premium_only`.
+   * A frame around the avatar: a season frame granted while game ranks ran, a shop frame bought or given, or the crown
+   * ring, worn while a member.
    */
   equipFrame(userId: string, sku: string | null, now: Date = new Date()): Promise<void> {
     return this.equipCosmetic(userId, 'equipped_frame_sku', 'frame', sku, now);
   }
 
-  /** A word tag worn by the name (shared shop-tags.ts): only an owned one, as with a frame, and one at a time. */
+  /** A word tag worn by the name (shared shop-tags.ts): an owned one, or the Hevalo+ tag while a member, one at a time. */
   equipTag(userId: string, sku: string | null, now: Date = new Date()): Promise<void> {
     return this.equipCosmetic(userId, 'equipped_tag_sku', 'tag', sku, now);
   }

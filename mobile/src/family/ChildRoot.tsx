@@ -10,6 +10,7 @@ import { BuildSentenceScreen } from '../games/BuildSentenceScreen';
 import { HearItScreen } from '../games/HearItScreen';
 import { NextLessonScreen } from '../learn/NextLessonScreen';
 import { LessonPlayerScreen } from '../lesson/LessonPlayerScreen';
+import { DownloadsScreen } from '../offline/DownloadsScreen';
 import { ProverbRoundScreen } from '../lore/ProverbRoundScreen';
 import { ProverbScreen } from '../lore/ProverbScreen';
 import { ProverbsScreen } from '../lore/ProverbsScreen';
@@ -24,6 +25,7 @@ import { cardOptions, stackOptions } from '../navigation/stackOptions';
 import { PracticeHubScreen } from '../practice/PracticeHubScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { PushRegistration } from '../push/PushRegistration';
+import { FamilyQuizScreen } from '../quiz/FamilyQuizScreen';
 import { RaceScreen } from '../race/RaceScreen';
 import { DictionaryScreen } from '../screens/DictionaryScreen';
 import { SettingsPageScreen } from '../settings/SettingsPageScreen';
@@ -90,6 +92,9 @@ export function ChildRoot(): React.JSX.Element {
               onPath={home(navigation)}
             />
           )}
+        </ChildStack.Screen>
+        <ChildStack.Screen name="Downloads" options={card}>
+          {({ navigation }) => <DownloadsScreen onExit={backFrom(navigation)} onLesson={(lessonId, courseId) => navigation.navigate('Lesson', { lessonId, courseId })} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="NextLesson" options={{ presentation: 'fullScreenModal' }}>
           {({ navigation }) => <NextLessonScreen onLesson={(lessonId, courseId) => navigation.replace('Lesson', { lessonId, courseId })} onLearn={home(navigation)} />}
@@ -163,6 +168,10 @@ export function ChildRoot(): React.JSX.Element {
         </ChildStack.Screen>
         <ChildStack.Screen name="Race" options={card}>
           {({ navigation }) => <RaceScreen onExit={backFrom(navigation)} />}
+        </ChildStack.Screen>
+        {/* A quiz night the child's own family hosts, the one game here played with others (api family/child-gate.ts). */}
+        <ChildStack.Screen name="FamilyQuiz" options={card}>
+          {({ navigation }) => <FamilyQuizScreen onExit={backFrom(navigation)} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="BuildSentence" options={card}>
           {({ navigation }) => <BuildSentenceScreen onExit={backFrom(navigation)} />}

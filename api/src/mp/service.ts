@@ -5,6 +5,7 @@ import {
   MIN_HUMANS_FOR_PLACEMENT_XP,
   gameCounted,
   limitDetails,
+  normalizeJoinCode,
   paidPlacementXp,
   type InviteSummary,
   type LetterDialect,
@@ -19,13 +20,13 @@ import {
 import { AppError } from '../plugins/errors.js';
 import { lockPersonFor } from '../limits/limits.js';
 import type { PublicUrl } from '../cosmetics/access.js';
-import { canJoin, identities, mayHostOpen, maySitTogether, textApart } from '../play/access.js';
+import { canJoin, identities, kinOf, mayHostOpen, maySitTogether, textApart } from '../play/access.js';
 import { gameNotFound, openGamesAdultsOnly, parseSettings } from '../play/errors.js';
 import { seatId, tallySeries } from '../play/lobby.js';
 import type { JoinOutcome, LobbyChange, LobbyFacts, LobbyPhase, Series } from '../play/types.js';
 import { XpService } from '../xp/service.js';
 import { WalletService } from '../wallet/service.js';
-import { payOnlineWinSafely } from '../earn/wins.js';
+import { payOnlineWinSafely, payQuizPodiumSafely } from '../earn/wins.js';
 import { Presence } from '../story-games/presence.js';
 import type { StoryGameNotifier } from '../story-games/notifier.js';
 import { awayAfter, controllerOf, dueStep, isAway, lobbyClosesAt, nextDue, type EngineSeat } from './engine.js';
@@ -218,7 +219,7 @@ export class MultiplayerService {
           choices.dialect,
           JSON.stringify(choices.settings),
           m.minPlayers,
-          Math.min(m.maxPlayers, choices.maxPlayers),
+          await this.roomSize(client, m, hostId, choices.maxPlayers),
           m.teams,
           choices.access,
           opts.chatGroupId,
@@ -338,6 +339,31 @@ export class MultiplayerService {
   }
 
   /**
+   * A child's profile joining a family game by its code (`POST /me/family/quiz/join`): only a lobby of a family game,
+   * and then only by the family rule in `mayJoin`. Anything else is the same "not found" as a code that does not exist.
+   */
+  async joinFamilyByCode(userId: string, input: string): Promise<string> {
+    const code = normalizeJoinCode(input);
+    if (!code) throw gameNotFound();
+    const row = await this.pool.query<{ id: string; game: MultiGame }>(`SELECT id, game FROM game_lobbies WHERE code = $1 AND ${playedGamesSql('game')}`, [code]);
+    const found = row.rows[0];
+    if (!found || !moduleOf(found.game).family) throw gameNotFound();
+    const outcome = await this.join(userId, found.id);
+    if (outcome === 'started') throw new AppError('GAME_STARTED', 409, 'this game has already started');
+    if (outcome === 'full') throw new AppError('GAME_FULL', 409, 'this game is full');
+    if (outcome === 'not-found') throw gameNotFound();
+    return found.id;
+  }
+
+  /** Whether a lobby is of a family game, for the routes a child's profile plays one by; a missing one is not. */
+  async isFamilyGame(lobbyId: string): Promise<boolean> {
+    if (!UUID_RE.test(lobbyId)) return false;
+    const row = await this.pool.query<{ game: MultiGame }>(`SELECT game FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [lobbyId]);
+    const game = row.rows[0]?.game;
+    return game !== undefined && !!moduleOf(game).family;
+  }
+
+  /**
    * Leave a lobby (a host leaving calls it off, since the others joined as the host's friends) or a game under way (the
    * seat is out, and with every person gone the game ends).
    */
@@ -420,7 +446,7 @@ export class MultiplayerService {
       }
     }
     const seated = t.players.filter((p) => !p.removed && p.left_at === null);
-    const seats: RulesSeat[] = seated.map((p) => ({ seat: p.seat, team: p.team, bot: p.bot }));
+    const seats: RulesSeat[] = seated.map((p) => ({ seat: p.seat, team: p.team, bot: p.bot, host: p.user_id !== null && p.user_id === t.lobby.host_id }));
     // what the game is dealt from approved content goes to the rules alone: never into the lobby's stored settings
     const settings = m.deal ? await m.deal(t.client, t.lobby.settings, { dialect: t.lobby.dialect, seed: t.lobby.seed, seats }) : t.lobby.settings;
     const state = m.rules.init(settings, seats, { now: t.now.getTime(), seed: t.lobby.seed });
@@ -699,21 +725,14 @@ export class MultiplayerService {
       const host = pair.find((p) => p.user_id === t.lobby.host_id) ?? pair[0]!;
       const other = pair.find((p) => p !== host)!;
       const access = t.lobby.access === 'open' && (await mayHostOpen(t.client, host.user_id!)) ? 'open' : 'friends';
-      const allowed = await canJoin(t.client, {
-        joinerId: other.user_id!,
-        hostId: host.user_id,
-        access,
-        memberIds: [host.user_id!],
-        chatGroupId: t.lobby.chat_group_id,
-        removed: false,
-      });
-      if (!allowed || (moduleOf(t.lobby.game).freeText && !(await maySitTogether(t.client, other.user_id!, [host.user_id!])))) throw gameNotFound();
+      // the join rule as for any lobby, with the host alone at the table
+      if (!(await this.mayJoin(t.client, { ...t.lobby, host_id: host.user_id, access }, [{ ...host, removed: false }], other.user_id!))) throw gameNotFound();
       const row = await t.client.query<LobbyRow>(
         `INSERT INTO game_lobbies (game, host_id, mode, dialect, settings, min_players, max_players, teams, access, chat_group_id,
                                    rematch_of, seats_issued)
          VALUES ($1, $2, 'group', $3, $4, $5, $6, $7, $8, $9, $10, 2) RETURNING *`,
-        [t.lobby.game, host.user_id, t.lobby.dialect, JSON.stringify(t.lobby.settings), t.lobby.min_players, t.lobby.max_players, t.lobby.teams,
-          access, t.lobby.chat_group_id, t.lobby.id],
+        [t.lobby.game, host.user_id, t.lobby.dialect, JSON.stringify(t.lobby.settings), t.lobby.min_players,
+          await this.nextRoomSize(t, host.user_id!), t.lobby.teams, access, t.lobby.chat_group_id, t.lobby.id],
       );
       created = row.rows[0]!.id;
       await t.client.query(
@@ -750,8 +769,8 @@ export class MultiplayerService {
         `INSERT INTO game_lobbies (game, host_id, mode, dialect, settings, min_players, max_players, teams, access, chat_group_id,
                                    rematch_of, seats_issued)
          VALUES ($1, $2, 'group', $3, $4, $5, $6, $7, $8, $9, $10, 1) RETURNING id`,
-        [t.lobby.game, userId, t.lobby.dialect, JSON.stringify(t.lobby.settings), t.lobby.min_players, t.lobby.max_players, t.lobby.teams,
-          access, t.lobby.chat_group_id, t.lobby.id],
+        [t.lobby.game, userId, t.lobby.dialect, JSON.stringify(t.lobby.settings), t.lobby.min_players,
+          await this.nextRoomSize(t, userId), t.lobby.teams, access, t.lobby.chat_group_id, t.lobby.id],
       );
       created = row.rows[0]!.id;
       await t.client.query(`INSERT INTO game_lobby_players (lobby_id, seat, user_id, team, last_seen_at) VALUES ($1, 1, $2, $3, now())`, [
@@ -1070,6 +1089,10 @@ export class MultiplayerService {
           return placeOf ? [{ userId: p.user_id!, place: placeOf.place }] : [];
         });
         await payOnlineWinSafely(t.client, new WalletService(this.pool), { ref: `mp:${t.lobby.id}`, players }, this.log, t.now);
+        // a quiz night's podium pays besides the win, counting the accounts that played it out
+        if (m.podium) {
+          await payQuizPodiumSafely(t.client, new WalletService(this.pool), { ref: `mp:${t.lobby.id}`, placings: players, accounts: active.length }, this.log, t.now);
+        }
       }
     }
     // A game against Hevalo pays nothing: there is nobody to play against, and XP is for games with other people.
@@ -1269,21 +1292,35 @@ export class MultiplayerService {
 
   /**
    * The join rule (`canJoin`), plus for free-text games that the joiner may exchange text with everyone at the table
-   * (`maySitTogether`: a minor sits only with their friends, and nobody sits with a minor who is not theirs). Refused
-   * like any other no.
+   * (`maySitTogether`: a minor sits only with their friends, and nobody sits with a minor who is not theirs). A family
+   * game's friends lobby also takes the host's family (`kinOf`), and a child's profile joins nothing else. Refused like
+   * any other no.
    */
   private async mayJoin(db: Executor, lobby: LobbyRow, players: readonly PlayerRow[], userId: string): Promise<boolean> {
+    const m = moduleOf(lobby.game);
     const memberIds = this.people(players).map((p) => p.user_id!);
-    const allowed = await canJoin(db, {
-      joinerId: userId,
-      hostId: lobby.host_id,
-      access: lobby.access,
-      memberIds,
-      chatGroupId: lobby.chat_group_id,
-      removed: players.some((p) => p.user_id === userId && p.removed),
-    });
-    if (!allowed || !moduleOf(lobby.game).freeText) return allowed;
+    const removed = players.some((p) => p.user_id === userId && p.removed);
+    const kin = await kinOf(db, { joinerId: userId, hostId: lobby.host_id, memberIds });
+    // a family game's friends lobby takes the host's family; a child's profile joins nothing else
+    const family = !!m.family && lobby.access === 'friends' && kin.family && !removed;
+    if (kin.child) return family;
+    const allowed =
+      family ||
+      (await canJoin(db, { joinerId: userId, hostId: lobby.host_id, access: lobby.access, memberIds, chatGroupId: lobby.chat_group_id, removed }));
+    if (!allowed || !m.freeText) return allowed;
     return maySitTogether(db, userId, memberIds);
+  }
+
+  /** The seats a lobby this host opens may have: the game's own word when it has one (`roomSize`), else what was asked, up to the game's most. */
+  private async roomSize(db: Executor, m: AnyGameModule, hostId: string, requested: number): Promise<number> {
+    const asked = Math.min(m.maxPlayers, requested);
+    return m.roomSize ? Math.max(m.minPlayers, await m.roomSize(db, hostId, asked)) : asked;
+  }
+
+  /** The next game's seats: the same as this one's, or, where the host decides the size, what its new host may seat. */
+  private async nextRoomSize(t: Tx, hostId: string): Promise<number> {
+    const m = moduleOf(t.lobby.game);
+    return this.roomSize(t.client, m, hostId, m.roomSize ? m.maxPlayers : t.lobby.max_players);
   }
 
   private phaseOf(lobby: LobbyRow): LobbyPhase {

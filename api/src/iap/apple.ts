@@ -49,6 +49,10 @@ export interface AppleTransaction {
   revocationDate?: number;
   appAccountToken?: string;
   inAppOwnershipType?: string;
+  /** set when an offer priced the period: 'FREE_TRIAL' for a free one */
+  offerDiscountType?: string;
+  /** what was paid for the period, in thousandths of the currency */
+  price?: number;
 }
 
 /** Apple's decoded renewal info, the fields read here. */
@@ -197,6 +201,7 @@ export class AppleStore {
       state,
       expiresAt: end ? new Date(end) : null,
       autoRenews: latest?.renewal?.autoRenewStatus === 1,
+      trial: last.offerDiscountType === 'FREE_TRIAL' || last.price === 0,
     };
   }
 

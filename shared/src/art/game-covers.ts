@@ -541,6 +541,52 @@ const whoAmI: Cover = {
   ],
 };
 
+// ───────────────────────────────────────────────────────────── the quiz night
+
+const CORAL = '#f3a593';
+/** The four answers' tiles, two by two under the question, as each player's phone shows them; the second is right. */
+const OPTION_TILES = [
+  [12, 62],
+  [62, 62],
+  [12, 87],
+  [62, 87],
+] as const;
+const OPTION = [46, 20] as const;
+const RIGHT_OPTION = 1;
+
+/** One answer's tile: a rounded card with a line of writing on it. */
+function option(dr: Drawing, x: number, y: number, face: Tones, ink: string): void {
+  form(dr, rr(x, y, OPTION[0], OPTION[1], 6), face, 2.4, 1.4);
+  line(dr, `M${n(x + 11)} ${n(y + OPTION[1] / 2)}H${n(x + OPTION[0] - 11)}`, ink, 2.6);
+}
+
+/** The quiz night, drawn simply: a question card over four answers; the card nods, and the right answer lights up green. */
+const quiz: Cover = {
+  title: GAME_NAMES.quiz,
+  loopMs: 5200,
+  parts: [
+    {
+      draw: (dr) => {
+        ground(dr, CORAL, [60, 58, 50], [60, 112, 46, 4]);
+        for (const [x, y] of OPTION_TILES) option(dr, x, y, CREAM, WRITING);
+      },
+    },
+    {
+      draw: (dr) => {
+        form(dr, rr(32, 10, 56, 42, 10), CREAM, 3.4, 2);
+        write(dr, '?', 60 - letterWidth(24) / 2, 19, 24, INK, 4.8);
+      },
+      pivot: [60, 52],
+      keys: [[0, {}], [0.1, {}, 'hold'], [0.16, { r: -4, s: 1.04 }, 'out'], [0.24, { r: 3 }, 'inOut'], [0.3, { r: 0, s: 1 }, 'inOut'], [1, {}, 'hold']],
+    },
+    {
+      draw: (dr) => option(dr, ...OPTION_TILES[RIGHT_OPTION], tones(GREEN), tint(GREEN, 0.5)),
+      pivot: [OPTION_TILES[RIGHT_OPTION][0] + OPTION[0] / 2, OPTION_TILES[RIGHT_OPTION][1] + OPTION[1] / 2],
+      keys: popsIn(0.56),
+    },
+  ],
+};
+
 /** Every game's cover, by its Games page name. */
 export const COVERS = {
   peyvok,
@@ -551,4 +597,5 @@ export const COVERS = {
   'last-letter': lastLetter,
   impostor,
   'who-am-i': whoAmI,
+  quiz,
 } as const satisfies Record<string, Cover>;

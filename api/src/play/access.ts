@@ -73,6 +73,34 @@ export async function canJoinEach(
   return joiners.map((j) => !j.removed && allowed.get(j.id) === true);
 }
 
+/** How a joiner stands to a family game's host: whether the joiner is a child's profile, and whether the two share a family. */
+export interface Kin {
+  child: boolean;
+  /** in the host's family, with no block either way against anyone in the game */
+  family: boolean;
+}
+
+/**
+ * The family rule for a game made for families (a quiz night): a 'friends' lobby takes the host's family, children
+ * included, besides whom `canJoin` admits; a child's profile joins only such a lobby, and only its own family's. Asked
+ * beside `canJoin`, with the same no for a block either way against anyone in the game.
+ */
+export async function kinOf(executor: Executor, check: Omit<JoinCheck, 'access' | 'chatGroupId' | 'removed'>): Promise<Kin> {
+  if (check.hostId === null) return { child: false, family: false };
+  const everyone = [...new Set([check.hostId, ...check.memberIds])];
+  const res = await executor.query<{ child: boolean; family: boolean }>(
+    `SELECT u.kind = 'child' AS child,
+       (EXISTS (SELECT 1 FROM family_members a JOIN family_members b ON b.family_id = a.family_id
+                 WHERE a.user_id = u.id AND b.user_id = $2)
+        AND NOT EXISTS (SELECT 1 FROM blocks bl
+                         WHERE (bl.blocker_id = u.id AND bl.blocked_id = ANY($3::uuid[]) AND bl.blocked_id <> u.id)
+                            OR (bl.blocked_id = u.id AND bl.blocker_id = ANY($3::uuid[]) AND bl.blocker_id <> u.id))) AS family
+       FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL`,
+    [check.joinerId, check.hostId, everyone],
+  );
+  return { child: res.rows[0]?.child ?? false, family: res.rows[0]?.family ?? false };
+}
+
 /**
  * The players `viewerId` may not exchange free text with in a game where players write to each other: anyone with a
  * block either way, and, when either is a minor or of unknown age, anyone not their friend. Symmetric, so neither
@@ -116,9 +144,9 @@ export interface Identity {
 }
 
 /**
- * The identity rule: the players whose name and picture `viewerId` may see, friends and, in an 'open' game (all known
- * adults by the join rule), anyone without a block either way. Everyone else is "Player N" with the default picture,
- * so a missing name means only "not my friend". The viewer's own entry is the caller's to fill.
+ * The identity rule: the players whose name and picture `viewerId` may see, friends, their own family and, in an 'open'
+ * game (all known adults by the join rule), anyone without a block either way. Everyone else is "Player N" with the
+ * default picture, so a missing name means only "not my friend". The viewer's own entry is the caller's to fill.
  */
 export async function identities(
   executor: Executor,
@@ -141,7 +169,9 @@ export async function identities(
        FROM users u
       WHERE u.id = ANY($2::uuid[]) AND u.deleted_at IS NULL
         AND (${areFriendsSql('u.id', '$1::uuid')}
-             OR ($3 = 'open' AND NOT EXISTS (
+             OR (($3 = 'open' OR EXISTS (SELECT 1 FROM family_members fa JOIN family_members fb ON fb.family_id = fa.family_id
+                                          WHERE fa.user_id = u.id AND fb.user_id = $1))
+                 AND NOT EXISTS (
                    SELECT 1 FROM blocks b
                     WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))))`,
     [viewerId, others, access],

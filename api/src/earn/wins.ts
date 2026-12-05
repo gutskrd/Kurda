@@ -102,6 +102,24 @@ export async function payOnlineWin(
   return { userId: winner, result };
 }
 
+/** `payQuizPodium` in a savepoint, like `payOnlineWinSafely`: a failure leaves the podium unpaid and logged, the night still ended. */
+export async function payQuizPodiumSafely(
+  client: pg.PoolClient,
+  wallet: WalletService,
+  night: { ref: string; placings: readonly Placing[]; accounts: number },
+  log?: { warn: (obj: unknown, msg: string) => void },
+  now: Date = new Date(),
+): Promise<void> {
+  await client.query('SAVEPOINT quiz_podium');
+  try {
+    await payQuizPodium(client, wallet, night, now);
+    await client.query('RELEASE SAVEPOINT quiz_podium');
+  } catch (err) {
+    await client.query('ROLLBACK TO SAVEPOINT quiz_podium');
+    log?.warn({ err, ref: night.ref }, 'a podium was not paid');
+  }
+}
+
 /**
  * Pays a quiz night's podium, in the transaction that ends the night: first to third (`quizPodiumZer`), in a room of
  * QUIZ_PODIUM_MIN_ACCOUNTS accounts or more, to members only, at most PAID_PODIUMS_PER_DAY podiums a person a

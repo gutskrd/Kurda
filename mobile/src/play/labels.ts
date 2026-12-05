@@ -15,6 +15,7 @@ export const GAME_NAME_KEY: Record<PlayGame, TranslationKey> = {
   'last-letter': 'games.lastLetter.name',
   impostor: 'games.impostor.name',
   'who-am-i': 'games.whoAmI.name',
+  quiz: 'games.quiz.name',
 };
 
 export const GAME_ICON: Record<PlayGame, IconName> = {
@@ -24,6 +25,7 @@ export const GAME_ICON: Record<PlayGame, IconName> = {
   'last-letter': 'link',
   impostor: 'people',
   'who-am-i': 'question',
+  quiz: 'trophy',
 };
 
 /**

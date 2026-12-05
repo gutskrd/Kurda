@@ -1776,14 +1776,19 @@
 .profile-menu {
   position: relative;
 }
+/*
+ * As on the app's header button: over the glyph's top-right corner, ringed in the disc's own colour. The three lines
+ * are not mirrored, so the dot is not either; at their left end it would read as a bullet.
+ */
 .profile-menu-btn .nav-bell-dot {
   top: 10px;
-  inset-inline-end: 10px;
-}
-/* The profile banner's menu button looks like the "more" on others' profiles (product.css `.pc-corner`). */
-.pc-corner .profile-menu-btn .nav-bell-dot {
-  top: 9px;
-  inset-inline-end: 9px;
+  inset-inline-end: auto;
+  right: 10px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface-solid);
+  box-shadow: none;
 }
 /* it hangs from the button, down into the page, not up under the bar */
 .profile-menu-list {
@@ -2285,7 +2290,7 @@
 :root[data-theme='light'] .pc {
   --pc-ring: #ffffff;
 }
-:root[data-theme='light'] .pc-banner {
+:root[data-theme='light'] .pc--has-bg .pc-banner {
   background:
     radial-gradient(120% 160% at 15% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 62%),
     linear-gradient(180deg, #e9eef0, #dce3e7);

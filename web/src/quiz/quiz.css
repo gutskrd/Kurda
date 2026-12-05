@@ -1,0 +1,193 @@
+/*
+ * Şeva Pirsan's page (quiz/Quiz.tsx, quiz/Board.tsx), on the games' stage (games/game-stage.css). The host's screen is
+ * read across a room, so its word and options are large and plain; a player's phone shows four tall keys. The right
+ * option turns the stage's green once the question closes. Logical properties throughout, so right-to-left mirrors;
+ * only transform, opacity and colour animate, stilled by base.css under Reduce Motion.
+ */
+.quiz-start {
+  display: grid;
+  gap: var(--space-4);
+}
+.quiz-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+.quiz-panel-title {
+  margin: 0;
+  font-size: var(--text);
+}
+.quiz-not-offered {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.quiz-plus-line,
+.quiz-lobby-note > p {
+  margin: 0;
+}
+.quiz-lobby-note {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* ---- under way ---------------------------------------------------------------------- */
+.quiz-board {
+  display: grid;
+  gap: var(--space-3);
+}
+.quiz-hosting,
+.quiz-count,
+.quiz-seconds,
+.quiz-answered,
+.quiz-mine {
+  margin: 0;
+}
+.quiz-head {
+  display: grid;
+  gap: var(--space-2);
+}
+.quiz-seconds {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.quiz-word {
+  margin: var(--space-2) 0;
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--r-xl);
+  background: var(--surface-2);
+  font-size: var(--text-title);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quiz-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.quiz-option.is-right,
+.quiz-choice.is-right {
+  border-color: var(--gs-right-lip);
+  background: var(--gs-right);
+  color: var(--gs-on-colour);
+}
+.quiz-option-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quiz-option-tally {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.quiz-answered {
+  color: var(--ink-2);
+}
+
+/* a player's four keys: two by two on a phone, each a full tap target */
+.quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.quiz-choice {
+  min-height: 72px;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-strong);
+  transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease;
+}
+.quiz-choice:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.quiz-choice:disabled {
+  cursor: default;
+}
+.quiz-choice:disabled:not(.is-chosen):not(.is-right) {
+  opacity: 0.6;
+}
+.quiz-choice.is-chosen:not(.is-right) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.quiz-verdict {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+.quiz-verdict.is-right {
+  color: var(--success);
+}
+
+/* ---- the podium: second, first and third, the first standing tallest ------------------ */
+.quiz-podium ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quiz-step {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: var(--surface-2);
+  text-align: center;
+}
+.quiz-step.is-place-1 {
+  order: 2;
+  min-height: 150px;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+.quiz-step.is-place-2 {
+  order: 1;
+  min-height: 120px;
+}
+.quiz-step.is-place-3 {
+  order: 3;
+  min-height: 96px;
+}
+.quiz-step-place {
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+.quiz-step-name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.quiz-step-score {
+  margin: 0;
+}

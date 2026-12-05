@@ -1,10 +1,12 @@
-import { useCallback, useState, type Ref } from 'react';
+import { useCallback, useMemo, useState, type Ref } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { PressableScale, Rise } from '../theme/MotionParts';
+import { PressableScale, Rise, heldDim } from '../theme/MotionParts';
+import { Pressable } from '../theme/Pressable';
 import { useListEntrance } from '../theme/animate';
-import { gameOfTheDay, type IncomingInvite } from '@kurda/shared';
+import Svg, { Circle, G, Path } from 'react-native-svg';
+import { gameOfTheDay, type DailyPlays, type IncomingInvite } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -20,7 +22,10 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { Avatar } from '../profile/Avatar';
-import { acceptInvite, listInvites } from '../play/api';
+import { acceptInvite, dailyPlays, listInvites } from '../play/api';
+import { useCanBuy } from '../checkout/CheckoutProvider';
+import { PLUS_PAGE_OPEN } from '../plus/open';
+import { formatCountdown } from '../i18n/format';
 import { applyInviteEvent, liveInvites } from '../play/invites';
 import { joining } from '../play/joining';
 import { PodiumArt } from '../games/PodiumArt';
@@ -62,7 +67,8 @@ export function featuredCard(cards: readonly GameCard[], now: number): GameCard 
  * row like a collection page. A stamp with one way opens the game; one with two (alone or with friends) opens a
  * small sheet describing the game and offering each way, since two buttons do not fit on a stamp. No filter: a
  * handful of games reads faster than a sort control. Games still short of approved content are only named, under
- * the stamps.
+ * the stamps. A game whose free round today is played wears a postmark, as a used stamp does, and still opens:
+ * going back to a round, or joining a friend's, costs nothing.
  */
 export function GamesView({
   scrollRef,
@@ -93,6 +99,11 @@ export function GamesView({
   // The stamps are laid down one after another on arrival, and stand still on later visits.
   const enter = useListEntrance(true);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
+  // Today's free rounds (shared daily-play.ts): a member plays without a count, and a guest asks nothing.
+  const [daily, setDaily] = useState<DailyPlays | null>(null);
+  const played = useMemo(() => new Set<string>(daily && !daily.unlimited ? daily.used : []), [daily]);
+  // The way to Hevalo+ only for a known adult whose checkout is open (checkout/CheckoutProvider.tsx).
+  const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN;
   // The learning games (games/learnGames.ts): all of them, those without enough approved content as coming soon.
   const learnGames = useListedLearnGames();
   // The emblems act while this screen is the one being looked at, and rest while another is.
@@ -121,8 +132,10 @@ export function GamesView({
     async (live: () => boolean): Promise<void> => {
       // A guest is sent no invites, and the server refuses the question.
       if (isGuest) return;
-      const res = await listInvites(client);
-      if (live() && res.ok) setInvites(res.data.incoming);
+      const [res, plays] = await Promise.all([listInvites(client), dailyPlays(client)]);
+      if (!live()) return;
+      if (res.ok) setInvites(res.data.incoming);
+      if (plays.ok) setDaily(plays.data);
     },
     [client, isGuest],
   );
@@ -172,6 +185,8 @@ export function GamesView({
   );
 
   const shown = liveInvites(invites, Date.now());
+  // A played stamp says so to a screen reader too.
+  const playedSaid = (card: GameCard): string => (played.has(card.emblem) ? ` ${t('games.daily.played')}.` : '');
 
   const page = (
     <ScrollView
@@ -236,10 +251,13 @@ export function GamesView({
             <PressableScale
               onPress={() => (featured.ways.length === 1 ? open(featured.ways[0]!) : setChoosing(featured))}
               accessibilityRole="button"
-              accessibilityLabel={`${t(featured.name)}${featuredMeaning ? `, ${featuredMeaning}` : ''}. ${t(featured.line)}`}
+              accessibilityLabel={`${t(featured.name)}${featuredMeaning ? `, ${featuredMeaning}` : ''}. ${t(featured.line)}${playedSaid(featured)}`}
               testID="game-featured"
             >
-              <GameStamp game={featured.emblem} name={t(featured.name)} meaning={featuredMeaning} width={heroWidth} large moving={watching} />
+              <View>
+                <GameStamp game={featured.emblem} name={t(featured.name)} meaning={featuredMeaning} width={heroWidth} large moving={watching} />
+                {played.has(featured.emblem) ? <Postmark width={heroWidth} /> : null}
+              </View>
             </PressableScale>
           </Rise>
           <Text style={[styles.heroLine, { color: colors.textSecondary }]}>{t(featured.line)}</Text>
@@ -268,6 +286,19 @@ export function GamesView({
         <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
           {t('nav.games')}
         </Text>
+        {/* Said once a free round is played: when new ones come and, to an adult who could join, the way past the count. */}
+        {daily && played.size > 0 ? (
+          <View style={[styles.dailyLine, { flexDirection: dir.row }]} testID="games-daily">
+            <Text style={[styles.dailyText, dir.text, { color: colors.textSecondary }]}>
+              {t('games.daily.note', { duration: formatCountdown(daily.resetsInSec * 1000, t) })}
+            </Text>
+            {offerPlus ? (
+              <Pressable onPress={() => navigation.navigate('Plus')} accessibilityRole="link" style={({ pressed }) => [styles.dailyPlus, pressed && heldDim]}>
+                <Text style={[styles.dailyPlusText, { color: colors.primary }]}>{t('games.daily.plus')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
         <View style={[styles.stamps, { flexDirection: dir.row }]}>
           {shelf.map((card, place) => {
             const name = t(card.name);
@@ -280,12 +311,15 @@ export function GamesView({
                 <PressableScale
                   onPress={() => (single ? open(single) : setChoosing(card))}
                   accessibilityRole="button"
-                  accessibilityLabel={`${name}, ${t(MODE_LABEL[card.mode])}. ${t(card.line)}`}
+                  accessibilityLabel={`${name}, ${t(MODE_LABEL[card.mode])}. ${t(card.line)}${playedSaid(card)}`}
                   // One way in: the stamp is the game. Two: the stamp is the card that offers them.
                   testID={single ? `game-${card.key}` : `card-${card.key}`}
                 >
                   {/* Each cover a little after the one before, so the page never moves as one. */}
-                  <GameStamp game={card.emblem} name={name} meaning={meaning} width={stampWidth} moving={watching} after={900 + place * 1300} />
+                  <View>
+                    <GameStamp game={card.emblem} name={name} meaning={meaning} width={stampWidth} moving={watching} after={900 + place * 1300} />
+                    {played.has(card.emblem) ? <Postmark width={stampWidth} /> : null}
+                  </View>
                 </PressableScale>
               </Rise>
             );
@@ -327,6 +361,28 @@ export function GamesView({
       {/* Beside the page, not in it: a sheet among the page's rows would get a row gap of its own. */}
       <WaysSheet card={choosing} onClose={() => setChoosing(null)} onOpen={open} />
     </>
+  );
+}
+
+/**
+ * The postmark over a played stamp's upper corner, as the website draws it (games-page.css): two rings round a tick
+ * and the wavy lines that cancel a stamp, in plain ink. It sits on the same corner in either direction, as a postmark
+ * would, and never takes a tap.
+ */
+function Postmark({ width }: { width: number }): React.JSX.Element {
+  const { colors } = useTheme();
+  const w = width * 0.52;
+  return (
+    <View pointerEvents="none" style={[styles.postmark, { top: width * 0.06, right: width * 0.03 }]}>
+      <Svg width={w} height={(w * 64) / 96} viewBox="0 0 96 64">
+        <G stroke={colors.textSecondary} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <Circle cx={64} cy={32} r={26} />
+          <Circle cx={64} cy={32} r={20.5} />
+          <Path d="M54 32.5l6.5 6.5 13-14" strokeWidth={3.2} />
+          <Path d="M2 22c5-4 9-4 14 0s9 4 14 0M2 32c5-4 9-4 14 0s9 4 14 0M2 42c5-4 9-4 14 0s9 4 14 0" />
+        </G>
+      </Svg>
+    </View>
   );
 }
 
@@ -407,6 +463,13 @@ const styles = StyleSheet.create({
   heroStamp: { marginVertical: spacing.sm },
   heroLine: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', paddingHorizontal: spacing.md },
   heroWays: { alignSelf: 'stretch', gap: spacing.sm },
+
+  // When new free rounds come, under the shelf's word, with the way past the count beside it where it fits.
+  dailyLine: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs },
+  dailyText: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: 23 },
+  dailyPlus: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  dailyPlusText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  postmark: { position: 'absolute', opacity: 0.78, transform: [{ rotate: '-12deg' }] },
 
   // A collection page: stamps in level rows, with air between for their glow.
   stamps: { flexWrap: 'wrap', columnGap: STAMP_GAP, rowGap: STAMP_GAP + 4, paddingTop: spacing.sm },

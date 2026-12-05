@@ -19,14 +19,15 @@ import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutP
 import { CLOSED } from '../checkout/checkout';
 import type { StoreProduct } from '../checkout/store';
 
-/** An open checkout whose store prices the plans in euros, with a cheaper first month on the monthly plan. */
-function euroCheckout(): CheckoutApi {
-  const plan = (id: string, price: string, amount: number, intro: StoreProduct['intro'] = null): StoreProduct => ({ id, price, amount, currency: 'EUR', kind: 'plan', intro, offerToken: null });
+/** An open checkout whose store prices the plans in euros, with a free first week on each plan for one person unless told otherwise. */
+function euroCheckout(intro: StoreProduct['intro'] = { price: null, lasts: { unit: 'day', count: 7 }, per: null }): CheckoutApi {
+  const plan = (id: string, price: string, amount: number, start: StoreProduct['intro'] = null): StoreProduct => ({ id, price, amount, currency: 'EUR', kind: 'plan', intro: start, offerToken: null });
   const products = Object.fromEntries(
     [
-      plan('app.hevalo.plus.yearly', '€29.99', 29.99),
-      plan('app.hevalo.plus.monthly', '€3.99', 3.99, { price: '€0.99', lasts: { unit: 'month', count: 1 }, per: null }),
-      plan('app.hevalo.family.yearly', '€59.99', 59.99),
+      plan('app.hevalo.plus.monthly', '€12.49', 12.49, intro),
+      plan('app.hevalo.plus.yearly', '€77.99', 77.99, intro),
+      plan('app.hevalo.plus.halfyear', '€46.99', 46.99, intro),
+      plan('app.hevalo.family.yearly', '€179.99', 179.99),
     ].map((p) => [p.id, p]),
   );
   const none = () => undefined;
@@ -63,7 +64,8 @@ describe('the Hevalo+ page on the phone', () => {
       '250 Zêr and 3 gifts in a box every month',
       'Earn Zêr from lessons, quests and streaks',
       'Two streak freezes and a free restore each month',
-      'Icons and backgrounds only members wear',
+      'A crown, a royal frame and a gold Hevalo+ tag, worn only by members',
+      'Every game, as often as you like',
       'One family plan for up to 6 people',
     ].map((perk) => text.indexOf(perk));
     expect(order.every((at) => at >= 0)).toBe(true);
@@ -71,31 +73,59 @@ describe('the Hevalo+ page on the phone', () => {
     expect(text).not.toMatch(/offline|quiz room|no ads|ad-free/i);
   });
 
-  it('chooses the yearly plan first, with the price it bills largest, and lets the monthly be chosen', () => {
+  it('lists one month, twelve and six with the year chosen first, its price strongest and the monthly total struck beside it', () => {
+    const checkout = euroCheckout();
     renderWithProviders(
-      <CheckoutContextProvider value={euroCheckout()}>
+      <CheckoutContextProvider value={checkout}>
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
+    const radios = screen.getAllByRole('radio').map((r) => r.getAttribute('data-testid'));
+    expect(radios).toEqual(['plus-plan-monthly', 'plus-plan-yearly', 'plus-plan-halfyear', 'plus-plan-family']);
     const yearly = screen.getByTestId('plus-plan-yearly');
     expect(yearly.getAttribute('aria-checked')).toBe('true');
-    expect(yearly.textContent).toContain('€29.99 a year');
-    expect(yearly.textContent).toContain('€2.50 a month');
-    expect(yearly.textContent).toContain('Best value');
-    expect(yearly.textContent).toContain('Save 37%');
-    fireEvent.click(screen.getByTestId('plus-plan-monthly'));
-    expect(screen.getByTestId('plus-plan-monthly').getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByTestId('plus-plan-monthly').textContent).toMatch(/€0\.99 until .+, then €3\.99 a month/);
+    expect(yearly.textContent).toBe('Popular12 months€149.88€77.99€6.50/mo');
+    expect(screen.getByTestId('plus-plan-monthly').textContent).toBe('1 month€12.49/mo');
+    expect(screen.getByTestId('plus-plan-halfyear').textContent).toBe('6 months€46.99€7.83/mo');
     expect(screen.getByTestId('plus-plan-family').textContent).toContain('Up to 6 people');
+    expect(screen.getByRole('radio', { name: '12 months, €77.99 a year, €6.50 a month, €149.88 at the monthly price, Popular' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: '6 months, €46.99 every 6 months, €7.83 a month' })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('plus-plan-halfyear'));
+    expect(screen.getByTestId('plus-plan-halfyear').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('plus-plan-yearly').textContent).toBe('12 monthsPopular€149.88€77.99€6.50/mo');
+    fireEvent.click(screen.getByRole('button', { name: 'Start my free week' }));
+    expect(checkout.buy).toHaveBeenCalledWith('app.hevalo.plus.halfyear');
   });
 
-  it('keeps the renewal terms and the legal links under the plans', () => {
+  it('promises the free week only where the store gives this account one, and says what follows it', () => {
     renderWithProviders(
       <CheckoutContextProvider value={euroCheckout()}>
         <PlusScreen onClose={() => undefined} />
       </CheckoutContextProvider>,
     );
-    expect(screen.getByTestId('plus-terms').textContent).toContain('Renews automatically at €29.99 a year until you cancel.');
+    expect(screen.getByText('Choose a plan for after your free week')).toBeTruthy();
+    expect(screen.getByTestId('plus-terms').textContent).toMatch(/^Free until .+, then €77\.99 a year\. Renews automatically until you cancel\.$/);
+    expect(screen.getByText('Cancel anytime in your app store')).toBeTruthy();
+    cleanup();
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout(null)}>
+        <PlusScreen onClose={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    expect(screen.getByText('Choose a plan')).toBeTruthy();
+    expect(screen.queryByText(/free week/)).toBeNull();
+    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €77.99 a year until you cancel.');
+    expect(screen.getByRole('button', { name: 'Get Hevalo+' })).toBeTruthy();
+  });
+
+  it('keeps the renewal terms over the button and the legal links on the page', () => {
+    renderWithProviders(
+      <CheckoutContextProvider value={euroCheckout(null)}>
+        <PlusScreen onClose={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    fireEvent.click(screen.getByTestId('plus-plan-family'));
+    expect(screen.getByTestId('plus-terms').textContent).toBe('Renews automatically at €179.99 a year until you cancel.');
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy();
   });

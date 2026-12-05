@@ -19,6 +19,8 @@ export interface StoreSubscription {
   /** when access ends: the paid period's end, or a grace period's */
   expiresAt: Date | null;
   autoRenews: boolean;
+  /** the period running now is a free trial or another free offer, not yet paid for */
+  trial?: boolean;
   /** the subscription this one took over from (a Play resubscription or plan change), which then ends */
   replaces?: string | null;
 }
@@ -79,6 +81,7 @@ export class StubReceiptVerifier implements ReceiptVerifier {
       autoRenews?: boolean;
       key?: string;
       replaces?: string;
+      trial?: boolean;
     };
     try {
       parsed = JSON.parse(token) as typeof parsed;
@@ -104,6 +107,7 @@ export class StubReceiptVerifier implements ReceiptVerifier {
               state: parsed.state ?? 'active',
               expiresAt: new Date(parsed.expiresAt),
               autoRenews: parsed.autoRenews ?? true,
+              trial: parsed.trial === true,
               replaces: parsed.replaces ?? null,
             },
           }

@@ -7,7 +7,6 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { FrameOverlay } from '../ranks/art';
 import { rankTierNamed } from '../ranks/names';
 import { useAvatarSrc } from '../art/overrides';
-import { Horizon } from '../ui/Horizon';
 import type { ProfileWordTag } from '@kurda/shared';
 import { TagPill } from './TagPill';
 
@@ -39,7 +38,6 @@ export function LevelBadge({ level }: { level: Pick<LevelInfo, 'level' | 'xp' | 
  * only the owner sees) and the actions. It sits on the page itself rather than in a card.
  */
 export function ProfileHead({
-  id,
   name,
   username,
   avatarUrl,
@@ -58,8 +56,6 @@ export function ProfileHead({
   actions,
   children,
 }: {
-  /** whose profile it is: the horizon drawn where no background is worn is seeded from it */
-  id?: string;
   name: string;
   username: string;
   avatarUrl?: string | null;
@@ -89,7 +85,7 @@ export function ProfileHead({
   const face = useAvatarSrc(avatarUrl);
   return (
     <header className={`ph${background ? ' ph--has-bg' : ''}`}>
-      <div className="ph-banner">{background ? <CosmeticBackground background={background} /> : id ? <Horizon seed={id} /> : null}</div>
+      <div className="ph-banner">{background && <CosmeticBackground background={background} />}</div>
       {corner && <div className="ph-corner">{corner}</div>}
       <div className="ph-top">
         <span className="ph-face">

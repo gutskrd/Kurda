@@ -323,8 +323,11 @@ first:
 
 | Product | Type | Reference id | Price |
 |---|---|---|---|
-| Hevalo+ monthly | auto-renewing subscription | `app.hevalo.plus.monthly` | €3.99 a month, with an introductory offer: first month €0.99 (pay as you go, 1 month) |
-| Hevalo+ yearly | auto-renewing subscription, same group | `app.hevalo.plus.yearly` | €29.99 a year |
+| Hevalo+ 1 month | auto-renewing subscription | `app.hevalo.plus.monthly` | €12.49 a month, with an introductory offer: 7 days free |
+| Hevalo+ 12 months | auto-renewing subscription, same group | `app.hevalo.plus.yearly` | €77.99 a year, with an introductory offer: 7 days free |
+| Hevalo+ 6 months | auto-renewing subscription, same group | `app.hevalo.plus.halfyear` | €46.99 every 6 months, with an introductory offer: 7 days free |
+| Family monthly, up to 6 people | auto-renewing subscription, same group | `app.hevalo.family.monthly` | €19.99 a month |
+| Family yearly, up to 6 people | auto-renewing subscription, same group | `app.hevalo.family.yearly` | €179.99 a year |
 | 100 Zêr | consumable | `app.hevalo.zer.100` | €0.99 |
 | 500 Zêr | consumable | `app.hevalo.zer.500` | €4.99 |
 | 1,000 Zêr + 100 bonus | consumable | `app.hevalo.zer.1100` | €9.99 |

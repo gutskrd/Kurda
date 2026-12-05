@@ -11,9 +11,9 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import type pg from 'pg';
 import { z } from 'zod';
-import { GAP, isLessonLang, resolveLessonLang, type LessonLang, type NewWord } from '@kurda/shared';
+import { GAP, isLessonLang, resolveLessonLang, type AnswerCheck, type LessonLang, type NewWord } from '@kurda/shared';
 import type { ExerciseType } from './repository.js';
-import { checkAnswer, revealExercise, type CheckResult } from './exercises.js';
+import { answerCheckOf, checkAnswer, revealExercise, type CheckResult } from './exercises.js';
 import { leaning, varietyOf, wordsOf } from './item-words.js';
 import { glossaryKey, roadGlossary, type Glossary, type GlossaryEntry } from './road-glossary.js';
 
@@ -331,6 +331,12 @@ export function exerciseIn(lang: LessonLang, type: ExerciseType, payload: unknow
 export function checkAnswerIn(lang: LessonLang, type: ExerciseType, payload: unknown, answer: unknown, seed: string, dialect: string | null | undefined): CheckResult {
   const shown = exerciseIn(lang, type, payload, dialect);
   return checkAnswer(type, shown.payload, answer, seed, shown.meaningLang);
+}
+
+/** What grading needs of an item as the learner is asked it (`checkAnswerIn` grades with the same), for a downloaded lesson. */
+export function answerCheckIn(lang: LessonLang, type: ExerciseType, payload: unknown, seed: string, dialect: string | null | undefined): AnswerCheck {
+  const shown = exerciseIn(lang, type, payload, dialect);
+  return answerCheckOf(type, shown.payload, seed, shown.meaningLang);
 }
 
 /** A missed item's question and right answer for the results screen, in the learner's language. */

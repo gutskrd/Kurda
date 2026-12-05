@@ -190,9 +190,10 @@ describe('your profile', () => {
     expect(screen.queryByText(/Badges/)).toBeNull();
   });
 
-  it('draws your own horizon behind your face', async () => {
+  it('leaves the banner in the page’s own colour while you wear no background', async () => {
     open();
-    expect(await screen.findByTestId('profile-horizon')).toBeTruthy();
+    expect(await screen.findByTestId('profile-facts')).toBeTruthy();
+    expect(screen.queryByTestId('profile-horizon')).toBeNull();
   });
 });
 

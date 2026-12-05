@@ -63,7 +63,13 @@ interface SubscriptionPurchaseV2 {
   linkedPurchaseToken?: string;
   testPurchase?: object;
   externalAccountIdentifiers?: { obfuscatedExternalAccountId?: string };
-  lineItems?: Array<{ productId?: string; expiryTime?: string; autoRenewingPlan?: { autoRenewEnabled?: boolean } }>;
+  lineItems?: Array<{
+    productId?: string;
+    expiryTime?: string;
+    autoRenewingPlan?: { autoRenewEnabled?: boolean };
+    /** the phase of the offer the item is in now; `freeTrial` while nothing has been paid */
+    offerPhase?: { freeTrial?: object };
+  }>;
 }
 
 interface DeveloperNotification {
@@ -173,6 +179,7 @@ export class GooglePlay {
         state,
         expiresAt: ends.length > 0 ? new Date(Math.max(...ends)) : null,
         autoRenews: item.autoRenewingPlan?.autoRenewEnabled === true,
+        trial: item.offerPhase?.freeTrial !== undefined,
         replaces: sub.linkedPurchaseToken ?? null,
       },
     };

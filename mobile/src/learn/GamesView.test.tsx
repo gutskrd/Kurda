@@ -318,3 +318,29 @@ describe('the games list', () => {
     expect(screen.queryByTestId('game-hear-it')).toBeNull();
   });
 });
+
+/* One free round of each game a day without Hevalo+ (shared daily-play.ts): a played game is postmarked and still opens. */
+describe('the day’s free rounds on the Games screen', () => {
+  it('postmarks a game whose free round is played, says when new ones come, and still opens it', async () => {
+    const client = fakeClient({ ...base, 'GET /me/daily-plays': ok({ unlimited: false, used: ['peyvok'], resetsInSec: 3 * 3600 + 20 * 60 }) } as never);
+    testAuth.client = client;
+    renderWithProviders(<GamesView />);
+    await settled(client);
+    const stamp = screen.getByTestId('card-wordle');
+    expect(stamp.getAttribute('aria-label')).toBe('Peyvok, Solo or with friends. Guess the Kurdish word in six tries. Played today.');
+    expect(screen.getByTestId('card-rhyme').getAttribute('aria-label')).not.toContain('Played today');
+    expect(screen.getByTestId('games-daily').textContent).toBe('One free round of each game a day. New rounds in 3h 20m.');
+    fireEvent.click(stamp);
+    expect(await screen.findByTestId('game-battle')).toBeTruthy();
+  });
+
+  it('says nothing to a member, who plays without a count', async () => {
+    const client = fakeClient({ ...base, 'GET /me/daily-plays': ok({ unlimited: true, used: [], resetsInSec: 600 }) } as never);
+    testAuth.client = client;
+    renderWithProviders(<GamesView />);
+    await settled(client);
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/me/daily-plays')).toBe(true));
+    expect(screen.queryByTestId('games-daily')).toBeNull();
+    expect(screen.getByTestId('card-wordle').getAttribute('aria-label')).not.toContain('Played today');
+  });
+});

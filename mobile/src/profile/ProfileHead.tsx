@@ -10,7 +10,6 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { CosmeticBackground, PremiumSeal } from './cosmetic-parts';
-import { Horizon } from './Horizon';
 import { TagPill } from './TagPill';
 import type { LevelInfo, ProfileBackground } from './types';
 
@@ -72,7 +71,6 @@ export function LevelBadge({ level }: { level: Pick<LevelInfo, 'level' | 'xp' | 
  * the actions. It sits on the page, not in a card; nothing is written over the banner.
  */
 export function ProfileHead({
-  seed,
   width,
   background,
   face,
@@ -88,8 +86,6 @@ export function ProfileHead({
   actions,
   corner,
 }: {
-  /** Whose profile it is: the horizon drawn where no background is worn is seeded from it. */
-  seed: string;
   /** The page's width, which the banner spans edge to edge. */
   width: number;
   background?: ProfileBackground | null;
@@ -119,9 +115,8 @@ export function ProfileHead({
   const dir = useDirection();
   return (
     <View style={styles.head}>
-      <View style={[styles.banner, { width, backgroundColor: colors.controlTrack }]}>
-        {/* The horizon stays underneath, so a background still loading, or a video the phone does not play, leaves it showing. */}
-        <Horizon seed={seed} width={width} height={BANNER} />
+      {/* With nothing worn the banner is the page itself, only tall enough to hold the face; a worn background's tint shows only while its picture loads. */}
+      <View style={[styles.banner, { width, height: background ? BANNER : bareBanner(framed), backgroundColor: background ? colors.controlTrack : colors.background }]}>
         {background ? <CosmeticBackground background={background} style={StyleSheet.absoluteFill} /> : null}
       </View>
 
@@ -177,7 +172,8 @@ export function ProfileHeadSkeleton({
   const dir = useDirection();
   return (
     <View style={styles.head}>
-      <Skeleton width={width} height={BANNER} radius={radii.none} style={styles.banner} />
+      {/* Most profiles wear no background, so the head holds the bare banner's place. */}
+      <View style={[styles.banner, { width, height: bareBanner(false) }]} />
       <View style={[styles.top, { flexDirection: dir.row, marginTop: -overlap(false) }]}>
         <View style={[styles.face, { borderColor: colors.background, backgroundColor: colors.background }]}>
           <Skeleton width={FACE} height={FACE} radius={radii.pill} />
@@ -202,6 +198,8 @@ export function ProfileHeadSkeleton({
 
 /** How far the face, with its ring of page colour, stands over the banner: half of it. */
 const overlap = (framed: boolean): number => (framed ? FRAMED : FACE) / 2 + RING;
+/** The banner with nothing worn: just the room the face rises into, plus a small step under the top. */
+const bareBanner = (framed: boolean): number => overlap(framed) + spacing.sm;
 
 const styles = StyleSheet.create({
   head: { alignSelf: 'stretch', gap: spacing.sm + 2, paddingBottom: spacing.xs },

@@ -196,9 +196,10 @@ describe('the menu about somebody', () => {
     expect(said).toHaveBeenLastCalledWith('Can’t reach Hevalo right now. Check your connection and try again.');
   });
 
-  it('draws their own sky behind their face', async () => {
+  it('leaves their banner in the page’s own colour while they wear no background', async () => {
     visitBaran('none');
-    expect(await screen.findByTestId('profile-horizon')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'More about Baran Şêx' })).toBeTruthy();
+    expect(screen.queryByTestId('profile-horizon')).toBeNull();
   });
 });
 

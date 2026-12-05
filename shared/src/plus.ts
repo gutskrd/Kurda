@@ -18,8 +18,8 @@ export function memberPay(amount: number, plus: boolean): number {
   return plus ? amount : 0;
 }
 
-/** How the apps offer Hevalo+: by the year, by the month, or for a family by the year. */
-export type PlusPlanId = 'yearly' | 'monthly' | 'family';
+/** How the apps offer Hevalo+: a month, a year or six months at a time, or for a family by the year. */
+export type PlusPlanId = 'monthly' | 'yearly' | 'halfyear' | 'family';
 
 export interface PlusPlan {
   id: PlusPlanId;
@@ -27,29 +27,45 @@ export interface PlusPlan {
   storeId: string;
   /** What each renewal costs, in euro cents: the price the stores list until they give the phone a local one. */
   priceCents: number;
-  period: 'month' | 'year';
-  /** A cheaper first period, in euro cents, where the store offers one. */
-  introCents?: number;
+  /** How many months each renewal covers. */
+  months: 1 | 6 | 12;
+  /** Free days before the first payment; the store alone says whether an account may still have them. */
+  trialDays?: number;
   /** How many people one plan makes members: the buyer alone, or a family's owner and up to five more. */
   people: number;
 }
 
-/** The plans in the order the page shows them, the yearly first (docs/money/hevalo-plus.md). */
+/** The free week a first plan starts with, where the store offers the account one. */
+export const PLUS_TRIAL_DAYS = 7;
+
+/**
+ * The plans in the order the page lists them: the month, the popular year, the six months, then the family plan on a
+ * line of its own (docs/money/hevalo-plus.md). The family plan never costs less a month than one person's month.
+ */
 export const PLUS_PLANS: readonly PlusPlan[] = [
-  { id: 'yearly', storeId: 'app.hevalo.plus.yearly', priceCents: 2999, period: 'year', people: 1 },
-  { id: 'monthly', storeId: 'app.hevalo.plus.monthly', priceCents: 399, period: 'month', introCents: 99, people: 1 },
-  { id: 'family', storeId: 'app.hevalo.family.yearly', priceCents: 5999, period: 'year', people: 6 },
+  { id: 'monthly', storeId: 'app.hevalo.plus.monthly', priceCents: 1249, months: 1, trialDays: PLUS_TRIAL_DAYS, people: 1 },
+  { id: 'yearly', storeId: 'app.hevalo.plus.yearly', priceCents: 7799, months: 12, trialDays: PLUS_TRIAL_DAYS, people: 1 },
+  { id: 'halfyear', storeId: 'app.hevalo.plus.halfyear', priceCents: 4699, months: 6, trialDays: PLUS_TRIAL_DAYS, people: 1 },
+  { id: 'family', storeId: 'app.hevalo.family.yearly', priceCents: 17999, months: 12, people: 6 },
 ];
 
-/** A plan's price spread over its months, in cents rounded to the cent, for the smaller line under a yearly price. */
+/** The plan the page chooses first and marks as the one most people take. */
+export const POPULAR_PLAN: PlusPlanId = 'yearly';
+
+/** A plan's price spread over its months, in cents rounded to the nearest cent. */
 export function planMonthlyCents(plan: PlusPlan): number {
-  return plan.period === 'month' ? plan.priceCents : Math.round(plan.priceCents / 12);
+  return Math.round(plan.priceCents / plan.months);
 }
 
-/** How much a yearly plan saves against paying the monthly price for twelve months, as a whole percent rounded down. */
+/** What a longer plan's months would cost at the monthly price: the figure crossed out beside its own price. */
+export function planAtMonthlyCents(plan: PlusPlan, monthly: PlusPlan): number {
+  return monthly.priceCents * plan.months;
+}
+
+/** How much a longer plan saves against paying the monthly price for as many months, as a whole percent rounded down. */
 export function planSavingPercent(plan: PlusPlan, monthly: PlusPlan): number {
-  if (plan.period !== 'year' || monthly.period !== 'month') return 0;
-  return Math.max(0, Math.floor((1 - plan.priceCents / (monthly.priceCents * 12)) * 100));
+  if (plan.months <= monthly.months) return 0;
+  return Math.max(0, Math.floor((1 - plan.priceCents / planAtMonthlyCents(plan, monthly)) * 100));
 }
 
 /** A price in euros for a locale ("€29.99", "29,99 €"); a locale the runtime does not know is written as English is. */
@@ -87,6 +103,19 @@ export const MEMBERS_BOX_ITEMS: readonly string[] = [
   'bg-made-daristana-seve',
   'icon-made-heyv',
 ];
+
+/** The gold name tag only members wear, reading "Hevalo+". */
+export const PLUS_TAG_SKU = 'tag-plus';
+
+/**
+ * The royal set: a crown, a crown ring, royal velvet and the gold Hevalo+ tag. They are worn only while the wearer is a
+ * member and are never sold, given, boxed or kept, so wherever they are seen they mean "a member now".
+ */
+export const PLUS_ONLY_SKUS: readonly string[] = ['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', PLUS_TAG_SKU];
+
+export function isPlusOnly(sku: string | null | undefined): boolean {
+  return sku != null && PLUS_ONLY_SKUS.includes(sku);
+}
 
 /** The box month a day falls in, 'YYYY-MM', from a 'YYYY-MM-DD' day or an instant (UTC). */
 export function membersBoxMonth(day: string | Date): string {
