@@ -134,6 +134,7 @@ import { ImpostorScreen } from './src/impostor/ImpostorScreen';
 import { RaceScreen } from './src/race/RaceScreen';
 import { BuildSentenceScreen } from './src/games/BuildSentenceScreen';
 import { WhoAmIScreen } from './src/whoami/WhoAmIScreen';
+import { QuizScreen } from './src/quiz/QuizScreen';
 import { MemoryThiefScreen } from './src/games/MemoryThiefScreen';
 import { HearItScreen } from './src/games/HearItScreen';
 import { DetectiveScreen } from './src/games/DetectiveScreen';
@@ -730,6 +731,13 @@ function SignedInRoot() {
         {({ route, navigation }) => (
           <GuestWall reason="play" onBack={backFrom(navigation)}>
             <ImpostorScreen id={route.params?.id} onExit={backFrom(navigation)} />
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      <RootStack.Screen name="Quiz" options={card}>
+        {({ route, navigation }) => (
+          <GuestWall reason="play" onBack={backFrom(navigation)}>
+            <QuizScreen id={route.params?.id} onExit={backFrom(navigation)} />
           </GuestWall>
         )}
       </RootStack.Screen>

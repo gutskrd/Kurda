@@ -1,5 +1,5 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { dailyPlayFor } from '../plus/daily-play.js';
-import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { MULTI_GAMES, type LetterDialect, type MultiGame } from '@kurda/shared';
@@ -29,9 +29,12 @@ const game = z.enum(MULTI_GAMES);
 const lobbyParams = z.object({ game, id: lowerUuid() });
 const gameParam = z.object({ game });
 const pollQuery = z.object({ v: z.coerce.number().int().min(0).max(2_147_483_647).optional() });
-const seatBody = z.object({ seat: z.number().int().min(1).max(100) });
+// seats are numbered as people join, so a big room with comings and goings runs past its size
+const seatBody = z.object({ seat: z.number().int().min(1).max(1000) });
 const teamBody = z.object({ seat: z.number().int().min(1).max(100), team: z.number().int().min(1).max(4) });
 const dialectQuery = z.object({ dialect: z.enum(['kmr', 'ckb']).optional() });
+const familyCodeBody = z.object({ code: z.string().min(1).max(20) });
+const familyParams = z.object({ id: lowerUuid() });
 /** A game's own choices or move: an object at the door, parsed field by field by the game's module. */
 const gameBody = z.record(z.string(), z.unknown());
 
@@ -170,6 +173,56 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
     async (req) => {
       const body = req.body as z.infer<typeof teamBody>;
       return mp.setTeam((req.params as z.infer<typeof lobbyParams>).id, req.user!.id, body.seat, body.team);
+    },
+  );
+
+  // A child's profile plays a quiz night its family hosts through these routes alone (family/child-gate.ts), never the
+  // online games' own; each answers only for a family game, and the join rule admits a child only to their family's.
+  const childOnly = async (req: FastifyRequest): Promise<void> => {
+    if (req.user?.child !== true) throw gameNotFound();
+  };
+  const familyGame = async (id: string): Promise<void> => {
+    if (!(await mp.isFamilyGame(id))) throw gameNotFound();
+  };
+
+  app.post(
+    '/me/family/quiz/join',
+    { schema: { body: familyCodeBody }, config: perMinute(10), preHandler: [requireAccount, childOnly] },
+    async (req) => {
+      const id = await mp.joinFamilyByCode(req.user!.id, (req.body as z.infer<typeof familyCodeBody>).code);
+      return mp.view(id, req.user!.id);
+    },
+  );
+
+  app.get(
+    '/me/family/quiz/:id',
+    { schema: { params: familyParams, querystring: pollQuery }, config: perMinute(120), preHandler: [requireAccount, childOnly] },
+    async (req) => {
+      const { id } = req.params as z.infer<typeof familyParams>;
+      const { v } = req.query as z.infer<typeof pollQuery>;
+      await familyGame(id);
+      return (await mp.poll(id, req.user!.id, v, (stop) => req.raw.once('close', stop))) ?? {};
+    },
+  );
+
+  app.post(
+    '/me/family/quiz/:id/moves',
+    { schema: { params: familyParams, body: gameBody }, config: perMinute(60), preHandler: [requireAccount, childOnly] },
+    async (req) => {
+      const { id } = req.params as z.infer<typeof familyParams>;
+      await familyGame(id);
+      return mp.move(id, req.user!.id, req.body);
+    },
+  );
+
+  app.post(
+    '/me/family/quiz/:id/leave',
+    { schema: { params: familyParams }, config: { ...perMinute(60), skipValidation: true }, preHandler: [requireAccount, childOnly] },
+    async (req) => {
+      const { id } = req.params as z.infer<typeof familyParams>;
+      await familyGame(id);
+      await mp.leave(id, req.user!.id);
+      return { ok: true };
     },
   );
 

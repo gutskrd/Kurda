@@ -194,6 +194,7 @@ const INVITE_GAME: Record<JoinLinkGame, string> = {
   'last-letter': GAME_NAMES['last-letter'],
   impostor: GAME_NAMES.impostor,
   'who-am-i': GAME_NAMES['who-am-i'],
+  quiz: GAME_NAMES.quiz,
 };
 
 /** Games with their own card (api/scripts/generate-invite-art.ts); the rest show the site's. */

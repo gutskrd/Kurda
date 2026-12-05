@@ -128,8 +128,9 @@ describe('the games’ names', () => {
     'last-letter': 'games.lastLetter.name',
     impostor: 'games.impostor.name',
     'who-am-i': 'games.whoAmI.name',
+    quiz: 'games.quiz.name',
   } as const;
-  const MEANING_KEYS = ['games.battle', 'games.rhyme', 'games.rhymeMatch', 'games.race', 'games.memory', 'games.detective', 'games.lastLetter', 'games.impostor', 'games.whoAmI'] as const;
+  const MEANING_KEYS = ['games.battle', 'games.rhyme', 'games.rhymeMatch', 'games.race', 'games.memory', 'games.detective', 'games.lastLetter', 'games.impostor', 'games.whoAmI', 'games.quiz'] as const;
 
   it('are Kurmancî in every language but Soranî, which has its own', () => {
     for (const locale of LOCALES) {

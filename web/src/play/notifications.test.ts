@@ -47,7 +47,7 @@ describe('playNotification', () => {
     expect(playNotification(note(null), t)).toBeNull();
     expect(playNotification(note({ kind: 'gift', giftId: 'g1' }), t)).toBeNull();
     // A game or a lobby it cannot read is not a link to nowhere.
-    expect(playNotification(note({ kind: 'play_invite', game: 'quiz', lobbyId: 'x' }), t)).toBeNull();
+    expect(playNotification(note({ kind: 'play_invite', game: 'bingo', lobbyId: 'x' }), t)).toBeNull();
     expect(playNotification(note({ kind: 'play_invite', game: 'stories' }), t)).toBeNull();
   });
 });

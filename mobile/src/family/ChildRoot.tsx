@@ -25,6 +25,7 @@ import { cardOptions, stackOptions } from '../navigation/stackOptions';
 import { PracticeHubScreen } from '../practice/PracticeHubScreen';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { PushRegistration } from '../push/PushRegistration';
+import { FamilyQuizScreen } from '../quiz/FamilyQuizScreen';
 import { RaceScreen } from '../race/RaceScreen';
 import { DictionaryScreen } from '../screens/DictionaryScreen';
 import { SettingsPageScreen } from '../settings/SettingsPageScreen';
@@ -167,6 +168,10 @@ export function ChildRoot(): React.JSX.Element {
         </ChildStack.Screen>
         <ChildStack.Screen name="Race" options={card}>
           {({ navigation }) => <RaceScreen onExit={backFrom(navigation)} />}
+        </ChildStack.Screen>
+        {/* A quiz night the child's own family hosts, the one game here played with others (api family/child-gate.ts). */}
+        <ChildStack.Screen name="FamilyQuiz" options={card}>
+          {({ navigation }) => <FamilyQuizScreen onExit={backFrom(navigation)} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="BuildSentence" options={card}>
           {({ navigation }) => <BuildSentenceScreen onExit={backFrom(navigation)} />}

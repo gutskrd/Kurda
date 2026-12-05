@@ -10,6 +10,8 @@ import {
   LAST_LETTER_TURN_SECONDS,
   MAX_INVITEES_PER_REQUEST,
   QUESTION_COUNTS_BY_LENGTH,
+  QUIZ_DEFAULT_QUESTIONS,
+  QUIZ_QUESTION_COUNTS,
   STORY_LENGTHS,
   TIMER_PRESETS,
   dialectDirection,
@@ -24,6 +26,7 @@ import {
   type LetterDialect,
   type PlayGame,
   type QuestionCount,
+  type QuizQuestionCount,
   type StoryLength,
   type TextDuring,
   type TimerSeconds,
@@ -176,6 +179,8 @@ export function InviteForm({
   // Who Am I? with friends, where its content allows (and at which difficulties).
   const askTable = target.kind !== 'lobby' && (!lockGame || (target.kind === 'new' && target.game === 'who-am-i'));
   const tableOffers = useMpAvailability<TableOffer>('who-am-i', askTable);
+  // A quiz night, in the varieties with enough approved words to deal one.
+  const quizOffers = useMpAvailability('quiz', target.kind !== 'lobby' && (!lockGame || (target.kind === 'new' && target.game === 'quiz')));
   // Its choices from its own chips; null until there is something to choose.
   const [partySettings, setPartySettings] = useState<Record<string, unknown> | null>(null);
   const fixedStory = target.kind === 'new' ? (target.story ?? null) : null;
@@ -238,6 +243,7 @@ export function InviteForm({
     ...(lastLetterDialects.length > 0 || game === 'last-letter' ? (['last-letter'] as const) : []),
     ...((impostorOffer ?? []).length > 0 || game === 'impostor' ? (['impostor'] as const) : []),
     ...(groupDialects(tableOffers).length > 0 || game === 'who-am-i' ? (['who-am-i'] as const) : []),
+    ...(groupDialects(quizOffers).length > 0 || game === 'quiz' ? (['quiz'] as const) : []),
   ];
   // Impostor: an offered variety (the chosen one when it is) and a level offered there.
   const partyOffer = game === 'impostor' ? (impostorOffer ?? []) : [];
@@ -249,6 +255,10 @@ export function InviteForm({
       ? partyDifficulty
       : (partyHere.difficulties[0] ?? null)
     : null;
+  // A quiz night: an offered variety (the chosen one when it is) and how many questions.
+  const quizDialects = groupDialects(quizOffers);
+  const quizDialect: LetterDialect = quizDialects.includes(wanted) ? wanted : (quizDialects[0] ?? wanted);
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestionCount>(QUIZ_DEFAULT_QUESTIONS);
   const [clueSeconds, setClueSeconds] = useState<ImpostorClueSeconds>(IMPOSTOR_DEFAULT_CLUE_SECONDS);
   // The word may come from one category with enough approved cards at the level, or any.
   const impostorCategories = categoriesAt(useImpostorCategories(game === 'impostor' && target.kind !== 'lobby' ? (partyHere?.dialect ?? null) : null), difficultyNow);
@@ -279,6 +289,7 @@ export function InviteForm({
   const storyReady = (game !== 'stories' || lengths.length > 0) && (game !== 'impostor' || target.kind === 'lobby' || partyHere !== null);
   // A Who Am I? table needs something its content can be played with.
   const partyReady = target.kind === 'lobby' || game !== 'who-am-i' || partySettings !== null;
+  const quizReady = target.kind === 'lobby' || game !== 'quiz' || quizDialects.length > 0;
 
   function settings(): Record<string, unknown> {
     switch (game) {
@@ -292,6 +303,9 @@ export function InviteForm({
         return { dialect: partyHere?.dialect ?? wanted, difficulty: difficultyNow ?? 'beginner', clueSeconds, category: categoryNow || null };
       case 'who-am-i':
         return { ...(partySettings ?? {}) };
+      case 'quiz':
+        // the room's size is left to the server, which seats as many as the host's membership allows
+        return { dialect: quizDialect, questions: quizQuestions };
       case 'stories':
         return {
           mode,
@@ -487,6 +501,25 @@ export function InviteForm({
         <TableChoices offers={tableOffers ?? []} preferred={dialect === 'sorani' ? 'ckb' : 'kmr'} onChange={setPartySettings} />
       )}
 
+      {target.kind !== 'lobby' && game === 'quiz' && quizReady && (
+        <>
+          {quizDialects.length > 1 && (
+            <ChipRadio
+              label={t('games.dialect')}
+              value={quizDialect}
+              onChange={(d) => setDialect(d === 'ckb' ? 'sorani' : 'kurmanci')}
+              options={quizDialects.map((d) => ({ value: d, label: dialectName(d === 'ckb' ? 'sorani' : 'kurmanci') }))}
+            />
+          )}
+          <ChipRadio
+            label={t('stories.setup.questions')}
+            value={quizQuestions}
+            onChange={setQuizQuestions}
+            options={QUIZ_QUESTION_COUNTS.map((n) => ({ value: n, label: t('stories.setup.questionCount', { count: n }) }))}
+          />
+        </>
+      )}
+
       {target.kind !== 'lobby' && game === 'stories' && (
         <>
           {target.kind === 'new' && (
@@ -586,7 +619,7 @@ export function InviteForm({
           type="submit"
           size="lg"
           block
-          disabled={busy || !storyReady || !partyReady || (target.kind === 'lobby' && friends.length === 0)}
+          disabled={busy || !storyReady || !partyReady || !quizReady || (target.kind === 'lobby' && friends.length === 0)}
         >
           {busy ? t('play.invite.sending') : submitLabel}
         </Button>

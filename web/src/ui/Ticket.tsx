@@ -1,6 +1,6 @@
 import { useEffect, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { playGameHue, type PlayGame } from '@kurda/shared';
-import { BookIcon, ChainIcon, HelpIcon, ImpostorIcon, TicketIcon, TilesIcon, WaveformIcon } from '../components/icons';
+import { BookIcon, ChainIcon, HelpIcon, ImpostorIcon, TicketIcon, TilesIcon, UsersIcon, WaveformIcon } from '../components/icons';
 
 /**
  * The ticket every invitation on the website is drawn as: a stub on the starting side and a body, torn along a
@@ -94,6 +94,7 @@ const GAME_GLYPH: Record<PlayGame, (p: { size?: number }) => React.JSX.Element> 
   'last-letter': ChainIcon,
   impostor: ImpostorIcon,
   'who-am-i': HelpIcon,
+  quiz: UsersIcon,
 };
 
 /** The mark on a game ticket's stub; a ticket glyph for anything that is not a game. */

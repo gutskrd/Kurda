@@ -36,6 +36,7 @@ const DEEPER = [
   '/app/games/last-letter',
   '/app/games/impostor',
   '/app/games/who-am-i',
+  '/app/games/quiz',
   '/app/rankings',
   '/app/rankings/league',
   '/app/badges',

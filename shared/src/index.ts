@@ -1275,6 +1275,9 @@ export * from './games/clues.js';
 export * from './games/multi/order.js';
 export * from './games/impostor/rules.js';
 export * from './games/impostor/couch.js';
+
+/** Şeva Pirsan, the quiz night: a host presents, players answer on their own phones, a podium at the end. */
+export * from './games/quiz/rules.js';
 export * from './pending-signup.js';
 
 /** How a notification is sorted into the list's filters and pictured at the end of its row. */

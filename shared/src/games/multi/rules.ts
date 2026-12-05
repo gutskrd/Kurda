@@ -17,6 +17,8 @@ export interface RulesSeat {
   team: number | null;
   /** a computer player ('hevalo'), or null for a person */
   bot: string | null;
+  /** the person who opened the room, for a game where the host presents rather than plays (a quiz night) */
+  host?: boolean;
 }
 
 /** What starting a game hands the rules. */

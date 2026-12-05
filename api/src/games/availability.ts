@@ -15,6 +15,7 @@ import {
   WHO_AM_I_MIN_TEMPLATES,
   availableDifficulties,
   courseSpelling,
+  quizWordUsable,
   type GameAvailability,
   type GameContentKind,
   type GameDialect,
@@ -44,7 +45,7 @@ const MAIN_KIND: Partial<Record<LearnGameId, GameContentKind>> = {
 };
 
 /** Content without levels: these count one pool at every level. */
-const UNLEVELLED: ReadonlySet<LearnGameId> = new Set(['hear-it', 'last-letter']);
+const UNLEVELLED: ReadonlySet<LearnGameId> = new Set(['hear-it', 'last-letter', 'quiz']);
 
 /** Question templates Who Am I? needs before an identity is any use. */
 const WHO_AM_I_TEMPLATES = WHO_AM_I_MIN_TEMPLATES;
@@ -73,7 +74,7 @@ export class GameAvailabilityService {
   }
 
   private async count(dialect: GameDialect): Promise<GamesAvailability> {
-    const [rows, sentences, passages, recordings, dictionary] = await Promise.all([
+    const [rows, sentences, passages, recordings, dictionary, vocabulary] = await Promise.all([
       this.db.query<{ kind: string; level: number; n: number }>(
         // only the kinds a game is made of today: rows written for a game that is gone are not counted for anything
         `SELECT kind, level, count(*)::int AS n FROM game_content
@@ -85,6 +86,7 @@ export class GameAvailabilityService {
       this.sources.storyPassages(dialect),
       this.sources.recordings(dialect),
       this.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM dict_entries WHERE in_games AND dialect = $1`, [courseSpelling(dialect)]),
+      this.sources.vocabulary(dialect),
     ]);
     const own = new Map(
       await Promise.all(Object.entries(this.counters).map(async ([id, counter]) => [id, await counter!.count(dialect)] as const)),
@@ -113,6 +115,9 @@ export class GameAvailabilityService {
           return flat(dictionary.rows[0]?.n ?? 0);
         case 'who-am-i':
           return total('question_template') >= WHO_AM_I_TEMPLATES ? (byKind.get('identity') ?? zero()) : zero();
+        case 'quiz':
+          // the words a question can be made of: those with a meaning to offer among the options
+          return flat(vocabulary.filter((w) => quizWordUsable(w)).length);
         default: {
           const kind = MAIN_KIND[id];
           return kind ? (byKind.get(kind) ?? zero()) : zero();

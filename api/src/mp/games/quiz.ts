@@ -1,0 +1,113 @@
+import type pg from 'pg';
+import { z } from 'zod';
+import {
+  QUIZ_DEFAULT_QUESTIONS,
+  QUIZ_MIN_PLAYERS,
+  QUIZ_MIN_WORDS,
+  QUIZ_OPTIONS,
+  QUIZ_QUESTION_COUNTS,
+  QUIZ_SEATS_PLUS,
+  quizDeck,
+  quizPlayerSeats,
+  quizRoomSize,
+  quizRules,
+  quizWordUsable,
+  type QuizBoard,
+  type QuizMove,
+  type QuizOutcome,
+  type QuizQuestionCount,
+  type QuizSettings,
+  type QuizState,
+} from '@kurda/shared';
+import { isPremiumActive, premiumUntilSql } from '../../cosmetics/access.js';
+import { TrustedSources } from '../../games/sources.js';
+import { AppError } from '../../plugins/errors.js';
+import type { GameModule, LobbyChoices } from '../module.js';
+
+/**
+ * Şeva Pirsan, the quiz night, on the server (shared/src/games/quiz/rules.ts). The host presents and never answers;
+ * everyone else answers on their own phone. Questions are dealt at the start from approved Kurdish only: the words of
+ * published lessons and approved story glossaries (TrustedSources.vocabulary), each asked with its own meaning and three
+ * others'. Nothing is typed.
+ *
+ * A room seats QUIZ_SEATS_PLUS players when its host is a Hevalo+ member and QUIZ_SEATS_FREE otherwise, decided here
+ * from the host's membership when the room is made (`roomSize`); a bigger room asked for by a free host is made at the
+ * free size. A room of family is open to the host's children (`family`), and its podium pays (`podium`).
+ */
+
+type Executor = Pick<pg.Pool, 'query'>;
+
+const questions = z.custom<QuizQuestionCount>((v) => (QUIZ_QUESTION_COUNTS as readonly unknown[]).includes(v), {
+  message: `one of ${QUIZ_QUESTION_COUNTS.join(', ')}`,
+});
+
+const lobbySchema = z
+  .object({
+    dialect: z.enum(['kmr', 'ckb']).default('kmr'),
+    questions: questions.default(QUIZ_DEFAULT_QUESTIONS),
+    // the players the host would seat, the host left out; the host's membership caps it (`roomSize`)
+    players: z.number().int().min(QUIZ_MIN_PLAYERS).max(QUIZ_SEATS_PLUS).optional(),
+    access: z.enum(['friends', 'open']).default('friends'),
+  })
+  .transform(
+    (s): LobbyChoices<QuizSettings> => ({
+      settings: { dialect: s.dialect, questions: s.questions },
+      dialect: s.dialect,
+      maxPlayers: quizRoomSize(s.players ?? QUIZ_SEATS_PLUS),
+      access: s.access,
+    }),
+  );
+
+const moveSchema = z.object({ choice: z.number().int().min(0).max(QUIZ_OPTIONS - 1) });
+type RawMove = z.infer<typeof moveSchema>;
+
+/** The approved words a night can be dealt from in a dialect. */
+async function wordsOf(db: Executor, dialect: 'kmr' | 'ckb') {
+  return (await new TrustedSources(db).vocabulary(dialect)).filter(quizWordUsable);
+}
+
+/** Whether this account is a Hevalo+ member now, by its own plan, a store subscription or a family plan. */
+export async function hostIsMember(db: Executor, hostId: string, now: Date = new Date()): Promise<boolean> {
+  const row = await db.query<{ until: Date | null }>(`SELECT ${premiumUntilSql('u')} AS until FROM users u WHERE u.id = $1`, [hostId]);
+  return isPremiumActive(row.rows[0]?.until ?? null, now);
+}
+
+export const quizModule: GameModule<QuizState, QuizMove, QuizSettings, QuizBoard, QuizOutcome, RawMove> = {
+  game: 'quiz',
+  rules: quizRules,
+  lobbySchema,
+  moveSchema,
+  minPlayers: quizRoomSize(QUIZ_MIN_PLAYERS),
+  maxPlayers: quizRoomSize(QUIZ_SEATS_PLUS),
+  teams: 0,
+  xpSource: 'game_quiz_place',
+  family: true,
+  podium: true,
+
+  async roomSize(db, hostId, requested) {
+    return Math.min(requested, quizRoomSize(quizPlayerSeats(await hostIsMember(db, hostId))));
+  },
+
+  summary(dialect) {
+    return { dialect: dialect === 'kmr' ? 'kurmanci' : 'sorani' };
+  },
+
+  publicSettings(settings) {
+    return { dialect: settings.dialect, questions: settings.questions };
+  },
+
+  /** The night's questions, drawn with the game's seed; a dialect without enough approved words refuses the start. */
+  async deal(db, settings, { dialect, seed }) {
+    const deck = quizDeck(await wordsOf(db, dialect), settings.questions, seed);
+    if (!deck) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved words for this many questions yet');
+    return { ...settings, deck };
+  },
+
+  async prepare(_db, _state, _seat, { raw }) {
+    return { move: { choice: raw.choice }, text: null };
+  },
+
+  async availability(db, dialect) {
+    return { group: (await wordsOf(db, dialect)).length >= QUIZ_MIN_WORDS, solo: false };
+  },
+};

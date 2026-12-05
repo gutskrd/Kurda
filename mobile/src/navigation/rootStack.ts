@@ -132,6 +132,10 @@ export type RootStackParamList = {
    * on this phone, or with friends online.
    */
   WhoAmI: { id?: string; way?: 'phone' | 'friends' } | undefined;
+  /** Şeva Pirsan, the quiz night: an id for a room (a code, an invite, a card); nothing for the start. */
+  Quiz: { id?: string } | undefined;
+  /** A child's profile in a quiz night its own family hosts (quiz/FamilyQuizScreen), joined by the room's code. */
+  FamilyQuiz: undefined;
   /** An id when an invite link opened it (`/app/games/stories?id=…`): it hands over to that game. */
   Stories: { id?: string } | undefined;
   StoryReader: { slug: string };

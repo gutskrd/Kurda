@@ -6,7 +6,7 @@
 import type { PlayGame } from './play.js';
 
 /** The Games page's games, by the names the page gives them (its emblems). */
-export const DAILY_PLAY_GAMES = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i'] as const;
+export const DAILY_PLAY_GAMES = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz'] as const;
 export type DailyPlayGame = (typeof DAILY_PLAY_GAMES)[number];
 
 /** Plays a day of each game without Hevalo+. */

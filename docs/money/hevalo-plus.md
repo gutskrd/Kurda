@@ -180,7 +180,7 @@ kept, so it is back on when they return.
 - A child signs in on the parent's phone (a profile switch; going back to the parent needs the family PIN) or on
   their own phone with a short pairing code the parent shows. The parent sees and removes the child's devices.
 - A child can learn: lessons, practice, stories read aloud, riddles, proverbs, the alphabet, the dictionary, the
-  tree, streaks, XP, badges, earned looks and one-phone games, and later family quiz rooms. A child cannot chat, add
+  tree, streaks, XP, badges, earned looks and one-phone games, and quiz nights their family hosts. A child cannot chat, add
   friends, post, write letters, play online with anyone outside the family, appear on rankings or be found by
   others. Nothing about a child is shown outside the family.
 - **Purchases are off on child profiles.** A child can ask; the parent approves on their own phone and pays there,
@@ -203,11 +203,21 @@ a known adult who is not a member. Without Redis nothing is counted, as with eve
 
 ## Quiz nights
 
-A host (any account) opens a room; players join by code or link. Free hosts seat 8, members 50. The host's phone shows
-the question and the scores; players answer on their own phones. Players without an account join with a nickname
-(filtered) and earn nothing; there is no chat. Question packs cover the language, culture, history and Newroz, with
-native review; hosts may write their own questions, filtered like posts. Children join only rooms hosted by their
-family.
+Şeva Pirsan ("night of questions"). A host (any account) opens a room; players join by code or link. A free host's
+room seats 8 players and a member's 50, the host's own seat on top; the server decides this from the host's
+membership when the room is made, never from the app (`api/src/mp/games/quiz.ts`). The host's screen shows the
+question, its clock, how many have answered and the scores; players pick one of four meanings on their own phones, and
+a quicker right answer scores more. The night ends on a podium. There is no chat. A host who is not a member sees one
+quiet line that members' rooms seat 50, with a link to read about Hevalo+, and only where Hevalo+ may be offered.
+
+Questions come only from approved Kurdish: the words of published lessons and approved story glossaries, each asked
+with its own meaning and three others'; the unused `quiz_questions` table is not read. Playing needs an account, as in
+every online game. Placement XP and the podium's Zêr follow the earning table above. Children join only rooms their
+own family hosts, through their own routes (`/me/family/quiz`); others in the room see a child as "Player N" unless
+they are family. The cover art is deliberately minimal for now.
+
+Later: hosts' own questions (filtered like posts), packs on culture, history and Newroz with native review, and
+guests joining with a filtered nickname.
 
 ## Offline
 

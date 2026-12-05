@@ -34,6 +34,7 @@ const TONES: Readonly<Record<GameEmblem, string>> = {
   'last-letter': '#5468d4',
   impostor: '#8a5bd6',
   'who-am-i': '#2fa7a0',
+  quiz: '#e0604f',
 };
 
 function coverOf(game: GameEmblem): Cover {

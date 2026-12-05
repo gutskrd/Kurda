@@ -144,7 +144,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('What Would You Say?, no longer par
           expect(res.status, res.raw).toBe(200);
           const ids = (res.body as GamesAvailability).games.map((g) => g.id as string);
           expect(ids).not.toContain(RETIRED);
-          expect(ids).toEqual(['build-sentence', 'memory-thief', 'hear-it', 'detective', 'last-letter', 'impostor', 'who-am-i']);
+          expect(ids).toEqual(['build-sentence', 'memory-thief', 'hear-it', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz']);
         }
       }
     });
