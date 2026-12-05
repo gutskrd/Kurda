@@ -3,7 +3,7 @@
  * stars glint in turn and a little gold dust rises. Each part is a small picture laid over the still on the picture's
  * own 1280 × 720 grid and played on transform and opacity alone, as a gift's round is (gift-loop.ts), so nothing is
  * drawn again. Every part starts and ends the round unseen, so the still is its first frame and an app can swap one
- * for the other unseen; Reduce Motion keeps the still. The parts are drawn by scripts/cosmetic-art/royal.mjs.
+ * for the other unseen; Reduce Motion keeps the still. The parts are drawn by scripts/generate-royal-loop.mjs.
  */
 import { giftLoop, giftLoopSweepLayers, type GiftLoop, type GiftLoopBeat, type GiftLoopBox, type GiftLoopLayer, type GiftLoopPlan } from './gift-loop.js';
 import { hashOf } from './svg.js';
@@ -83,12 +83,13 @@ export const ROYAL_LOOP: GiftLoop = giftLoop(ROUND, () => ({
 }));
 
 /**
- * A part's file under /cosmetics: `backgrounds/plus-qedife-1x2y3z/sheen0.webp`, in a folder named for the shape of the
- * round, so an app that knows an older round never stacks a newer one's parts, and simply keeps the still.
+ * A part's file under /cosmetics: `royal-loops/qedife-1x2y3z/sheen0.webp`, in a folder named for the shape of the
+ * round, so an app that knows an older round never stacks a newer one's parts, and simply keeps the still. The
+ * folder is scripts/generate-royal-loop.mjs's own.
  */
 export function royalLoopKey(part: string): string {
   const shape = JSON.stringify([ROYAL_LOOP_FRAME, ROYAL_LOOP.layers.map((l) => [l.name, l.box])]);
-  return `backgrounds/plus-qedife-${hashOf(shape)}/${part}.webp`;
+  return `royal-loops/qedife-${hashOf(shape)}/${part}.webp`;
 }
 
 /** The round as an app stacks it over the still: the still's grid, and each part with its picture. */

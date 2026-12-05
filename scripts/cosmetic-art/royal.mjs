@@ -442,7 +442,7 @@ export const ROYAL_FRAMES = [
 
 // ─────────────────────────────────────────────────────────────── the royal field
 
-/** Royal velvet, lit where the emblem stands and deepest at the edges, in the violet of Hevalo+'s night plate, and its brocade's thread. */
+/** Royal velvet, lit where the emblem stands and deepest at the edges, in the violet of Hevalo+'s night plate, and its damask's thread. */
 const VELVET = { heart: '#2c1670', mid: '#170a45', edge: '#070320', thread: '#6b4fd8' };
 
 /**
@@ -475,58 +475,181 @@ function emblem() {
 const path = (outlines) => outlines.map((o) => `M${o.map(pt).join(' L')} Z`).join(' ');
 
 /**
- * The brocade woven into the velvet, a shade lighter than the cloth: hooked, stepped diamonds as a Kurdish kilim has
- * them, each round an eight-point star, set a half drop apart and fading out round the emblem so nothing crowds it.
+ * The damask woven into the velvet, tone on tone as a jacquard is: filled, stepped diamonds as a Kurdish kilim has
+ * them, each round an eight-point star and hooked at its sides, set a half drop apart; each motif is woven a shade
+ * lighter on its upper side and a shade deeper on its lower, so it catches the light only as the cloth does, and it
+ * fades out round the emblem so nothing crowds it.
  */
-function brocade(cv) {
-  const [w, h] = [128, 112];
+function damask(cv, colour, [dx, dy] = [0, 0]) {
+  const [w, h] = [176, 150];
   let motifs = '';
   let hooked = '';
   for (let c = -1; c <= 1280 / w + 1; c++) {
     for (let r = -1; r <= 720 / h + 1; r++) {
-      const x = c * w;
-      const y = r * h + (c % 2 ? h / 2 : 0);
-      motifs += `${steppedDiamond(x, y, 64, 56, 4)} ${steppedDiamond(x, y, 40, 34, 3)} `;
-      hooked += hooks(x, y, 64, 56, 1, 8, VELVET.thread, 2);
-      const s = 8;
+      const x = c * w + dx;
+      const y = r * h + (c % 2 ? h / 2 : 0) + dy;
+      motifs += `${steppedDiamond(x, y, 84, 72, 5)} ${steppedDiamond(x, y, 58, 50, 4)} ${steppedDiamond(x, y, 30, 26, 3)} `;
+      hooked += hooks(x, y, 84, 72, 1, 10, colour, 3.2);
+      const s = 7;
       const i = s * 0.34;
       motifs += `M${pt([x, y - s])} L${pt([x + i, y - i])} L${pt([x + s, y])} L${pt([x + i, y + i])} L${pt([x, y + s])} L${pt([x - i, y + i])} L${pt([x - s, y])} L${pt([x - i, y - i])} Z `;
+      // the small diamond the weave puts between four motifs
+      motifs += `${steppedDiamond(x + w / 2, y + h / 4, 22, 20, 2)} `;
     }
   }
   const fade = cv.id('fade');
-  cv.def(`<radialGradient id="${fade}g" gradientUnits="userSpaceOnUse" cx="640" cy="348" r="620" gradientTransform="translate(640 348) scale(1 0.6) translate(-640 -348)"><stop offset="0.3" stop-color="#000"/><stop offset="0.7" stop-color="#fff"/></radialGradient><mask id="${fade}"><rect width="1280" height="720" fill="url(#${fade}g)"/></mask>`);
-  cv.add(`<g mask="url(#${fade})"><path d="${motifs}" fill="none" stroke="${VELVET.thread}" stroke-width="2" fill-rule="evenodd"/>${hooked}</g>`);
+  cv.def(`<radialGradient id="${fade}g" gradientUnits="userSpaceOnUse" cx="640" cy="352" r="640" gradientTransform="translate(640 352) scale(1 0.62) translate(-640 -352)"><stop offset="0.34" stop-color="#000"/><stop offset="0.74" stop-color="#fff"/></radialGradient><mask id="${fade}"><rect width="1280" height="720" fill="url(#${fade}g)"/></mask>`);
+  cv.add(`<g mask="url(#${fade})"><path d="${motifs}" fill="${colour}" fill-rule="evenodd"/>${hooked}</g>`);
 }
 
 /**
- * The royal field: royal velvet with a kilim brocade woven faintly into it, and the emblem struck in gold leaf on it:
- * lit along its upper edges, dark along its lower ones, and standing a little proud of the cloth.
+ * A fine gold rule either side of the emblem, as a crest is set off on a page: drawn out from beside the stags and
+ * fading into the cloth, with a lozenge where it begins and a grain of gold at its middle.
+ */
+function rules(cv) {
+  const y = (EMBLEM.top + EMBLEM.bottom) / 2 + 4;
+  for (const side of [-1, 1]) {
+    const near = EMBLEM.cx + side * 150;
+    const far = EMBLEM.cx + side * 400;
+    const id = cv.id('rule');
+    cv.def(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${near}" y1="0" x2="${far}" y2="0"><stop offset="0" stop-color="${gold(0.95)}"/><stop offset="0.55" stop-color="${gold(0.7)}" stop-opacity="0.75"/><stop offset="1" stop-color="${gold(0.5)}" stop-opacity="0"/></linearGradient>`);
+    cv.add(`<path d="M${near + side * 14} ${n(y - 2.6)} H${far} M${near + side * 14} ${n(y + 2.6)} H${n(far - side * 70)}" stroke="url(#${id})" stroke-width="1.1" fill="none"/>`);
+    // a lozenge where the rule begins, lit on its upper face, and a grain of gold either side of its middle
+    cv.add(`<path d="M${near} ${n(y - 6.5)} L${n(near + 10)} ${y} L${near} ${n(y + 6.5)} L${n(near - 10)} ${y} Z" fill="${gold(0.82)}" stroke="${gold(0.3)}" stroke-width="0.8"/>`);
+    cv.add(`<path d="M${n(near - 10)} ${y} L${near} ${n(y - 6.5)} L${n(near + 10)} ${y} Z" fill="${gold(1)}" fill-opacity="0.75"/>`);
+    cv.add(`<circle cx="${n(near - side * 17)}" cy="${y}" r="1.8" fill="${gold(0.9)}"/>`);
+    const mid = EMBLEM.cx + side * 255;
+    cv.add(`<circle cx="${mid}" cy="${y}" r="2.2" fill="${gold(0.85)}" fill-opacity="0.85"/>`);
+  }
+}
+
+/** Gold dust settled into the nap: fine grains everywhere, gathering toward the emblem, a few catching the light. */
+function dust(cv, rnd) {
+  let fine = '';
+  let bright = '';
+  for (let i = 0; i < 520; i++) {
+    // half the grains gather round the emblem, half lie anywhere on the cloth
+    const near = i % 2 === 0;
+    const x = near ? EMBLEM.cx + (rnd() + rnd() + rnd() - 1.5) * 520 : rnd() * 1280;
+    const y = near ? 352 + (rnd() + rnd() + rnd() - 1.5) * 300 : rnd() * 720;
+    const r = 0.5 + rnd() * rnd() * 1.6;
+    const o = 0.12 + rnd() * 0.38;
+    fine += `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill-opacity="${n(o)}"/>`;
+    if (rnd() < 0.05) bright += `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 2.6)}" fill-opacity="${n(o * 0.6)}"/>`;
+  }
+  cv.add(`<g fill="${gold(0.92)}">${fine}</g>`);
+  cv.add(`<g fill="${gold(1)}" filter="${softly(cv, 1.6)}">${bright}</g>`);
+}
+
+/** The emblem as one path, the stags' outlines and the stars', with what a part of the round needs of it. */
+export function royalEmblem() {
+  const { figures, stars, k } = emblem();
+  return { shapes: `${path(figures)} ${path(stars)}`, figures, stars, k, bounds: bounds([...figures, ...stars]) };
+}
+
+/** The gold leaf the emblem is struck in: polished, lit from the upper left, with the two bright streaks a sheet of leaf catches. */
+const leafStops = [[0, gold(0.78)], [0.16, gold(1)], [0.27, gold(0.86)], [0.44, gold(0.58)], [0.58, gold(0.92)], [0.7, gold(0.68)], [1, gold(0.44)]];
+
+/**
+ * The royal field: deep royal velvet, crushed so its nap catches the light in soft drifts, a damask woven into it tone
+ * on tone, a soft light falling on it from above, and the emblem struck in polished gold leaf in the middle, set off
+ * by a fine gold rule either side and a little gold dust in the cloth.
  */
 export function royalField(rnd) {
-  const { figures, stars, k } = emblem();
-  const shapes = `${path(figures)} ${path(stars)}`;
-  const [, y0, , y1] = bounds([...figures, ...stars]);
+  const { shapes, stars, k, bounds: [, y0, , y1] } = royalEmblem();
   const s = new Scene(rnd);
   s.layer({}, (cv) => {
-    cv.add(`<rect width="1280" height="720" fill="${radial(cv, [[0, VELVET.heart], [0.42, VELVET.mid], [1, VELVET.edge]], 640, 348, 760)}"/>`);
-    // the nap catching the light in a broad soft band across the middle, as velvet does
-    cv.add(`<ellipse cx="640" cy="330" rx="520" ry="150" fill="#6a4fd0" fill-opacity="0.14" filter="${softly(cv, 60)}"/>`);
+    cv.add(`<rect width="1280" height="720" fill="${radial(cv, [[0, VELVET.heart], [0.38, VELVET.mid], [1, VELVET.edge]], 640, 340, 780)}"/>`);
   });
-  s.layer({ opacity: 0.28 }, brocade);
-  // the gold's shadow on the cloth, and its warmth on the velvet round the middle star
-  s.layer({ blur: 4, opacity: 0.6 }, (cv) => cv.add(`<path d="${shapes}" fill="#05011a" fill-rule="evenodd" transform="translate(0 ${n(5 * k * 3)})"/>`));
-  s.layer({ blur: 26, blend: 'screen', opacity: 0.55 }, (cv) => cv.add(`<path d="${path([stars[0]])}" fill="#f6c24a"/>`));
+  // the velvet crushed: drifts where its nap lies toward the light and away from it
+  s.layer({ blur: 46 }, (cv) => {
+    let drifts = '';
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * 1280;
+      const y = rnd() * 720;
+      const turn = -35 + rnd() * 70;
+      const light = i % 3 !== 0;
+      drifts += `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(120 + rnd() * 220)}" ry="${n(18 + rnd() * 40)}" transform="rotate(${n(turn)} ${n(x)} ${n(y)})" fill="${light ? '#7b62e6' : '#030110'}" fill-opacity="${n(light ? 0.06 + rnd() * 0.06 : 0.18 + rnd() * 0.12)}"/>`;
+    }
+    cv.add(drifts);
+  });
+  // the damask: its deep side, then its lit side a little above it
+  s.layer({ blur: 1.2, opacity: 0.38 }, (cv) => damask(cv, '#04010f', [0, 2]));
+  s.layer({ blur: 0.6, opacity: 0.2 }, (cv) => damask(cv, VELVET.thread));
+  // the light from above, in a soft cone that pools round the emblem
+  s.layer({ blur: 60, blend: 'screen', opacity: 0.32 }, (cv) => {
+    cv.add(`<path d="M560 -40 L720 -40 L900 470 L380 470 Z" fill="${linear(cv, [[0, '#9c86ff', 0.5], [0.7, '#6a50d8', 0.3], [1, '#6a50d8', 0]], 0, -40, 0, 470)}"/>`);
+    cv.add(`<ellipse cx="640" cy="372" rx="300" ry="120" fill="#7c62f0" fill-opacity="0.5"/>`);
+  });
+  s.layer({}, (cv) => dust(cv, rnd));
+  s.layer({ blur: 0.4 }, rules);
+  // the gold's shadow on the cloth, and its warmth on the velvet round it and round the great star
+  s.layer({ blur: 5, opacity: 0.7 }, (cv) => cv.add(`<path d="${shapes}" fill="#03010d" fill-rule="evenodd" transform="translate(0 ${n(5 * k * 3)})"/>`));
+  s.layer({ blur: 34, blend: 'screen', opacity: 0.22 }, (cv) => cv.add(`<path d="${shapes}" fill="#f2b84a" fill-rule="evenodd"/>`));
+  s.layer({ blur: 26, blend: 'screen', opacity: 0.6 }, (cv) => cv.add(`<path d="${path([stars[0]])}" fill="#f6c24a"/>`));
   s.layer({}, (cv) => {
-    // lit from the upper left, with the bright streak a sheet of leaf catches
-    const leaf = linear(cv, [[0, gold(0.9)], [0.3, gold(0.97)], [0.42, gold(0.8)], [0.7, gold(0.62)], [1, gold(0.46)]], 480, y0, 800, y1);
+    const leaf = linear(cv, leafStops, 500, y0, 780, y1);
     cv.add(`<path d="${shapes}" fill="${leaf}" fill-rule="evenodd"/>`);
     // the edge struck into the leaf: a dark line under it and a bright one on its upper side
     const clip = within(cv, shapes);
-    cv.add(`<g clip-path="${clip}"><path d="${shapes}" fill="none" stroke="${gold(1)}" stroke-width="1.6" stroke-opacity="0.75" transform="translate(-0.6 -0.9)"/>`);
-    cv.add(`<path d="${shapes}" fill="none" stroke="${gold(0.22)}" stroke-width="1.6" stroke-opacity="0.6" transform="translate(0.6 0.9)"/></g>`);
-    cv.add(`<path d="${shapes}" fill="none" stroke="${gold(0.3)}" stroke-width="0.7" stroke-opacity="0.8" fill-rule="evenodd"/>`);
+    cv.add(`<g clip-path="${clip}"><path d="${shapes}" fill="none" stroke="${gold(1)}" stroke-width="1.8" stroke-opacity="0.85" transform="translate(-0.7 -1)"/>`);
+    cv.add(`<path d="${shapes}" fill="none" stroke="${gold(0.18)}" stroke-width="1.8" stroke-opacity="0.65" transform="translate(0.7 1)"/></g>`);
+    cv.add(`<path d="${shapes}" fill="none" stroke="${gold(0.28)}" stroke-width="0.7" stroke-opacity="0.85" fill-rule="evenodd"/>`);
   });
-  return s.done({ bloom: { threshold: 0.8, strength: 0.3, radius: 18, tint: '#ffe2a0' }, vignette: { strength: 0.4, colour: '#05011a' }, grain: 0.008 });
+  return s.done({
+    bloom: { threshold: 0.78, strength: 0.34, radius: 18, tint: '#ffe2a0' },
+    grade: { contrast: 0.08, saturation: 1.04 },
+    vignette: { strength: 0.5, colour: '#03010d' },
+    grain: 0.009,
+  });
+}
+
+// ─────────────────────────────────────────────────────────────── the living round's parts
+
+/** The light the round throws on the gold: warm white, so it reads as polish on the leaf rather than as paint. */
+const SHINE = { core: '#fffdf4', warm: '#fff0c4', glow: '#ffd77a' };
+
+/** Where the light's band runs: its middle crosses from the left wing tips to the right ones, leaning as the leaf's streaks do. */
+const SWEEP = { from: 530, to: 750, y: 352, lean: 24 };
+
+/**
+ * The emblem lit where the light then is, `phase` 0 at the left wing tips to 1 at the right: a broad soft band with a
+ * thin streak a little behind it, as a sheet of leaf catches the light twice, kept to the gold.
+ */
+export function royalSheen(phase) {
+  const { shapes } = royalEmblem();
+  const x = SWEEP.from + (SWEEP.to - SWEEP.from) * phase;
+  const band = (id, w, peak) =>
+    `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${-w}" y1="0" x2="${w}" y2="0"><stop offset="0" stop-color="${SHINE.warm}" stop-opacity="0"/><stop offset="0.36" stop-color="${SHINE.warm}" stop-opacity="${n(peak * 0.42)}"/><stop offset="0.5" stop-color="${SHINE.core}" stop-opacity="${peak}"/><stop offset="0.64" stop-color="${SHINE.warm}" stop-opacity="${n(peak * 0.42)}"/><stop offset="1" stop-color="${SHINE.warm}" stop-opacity="0"/></linearGradient>`;
+  return (
+    `<defs><clipPath id="gold"><path d="${shapes}" clip-rule="evenodd"/></clipPath>${band('broad', 38, 0.92)}${band('thin', 7, 0.7)}</defs>` +
+    `<g clip-path="url(#gold)"><g transform="translate(${n(x)} ${SWEEP.y}) rotate(${SWEEP.lean})">` +
+    `<rect x="-38" y="-170" width="76" height="340" fill="url(#broad)"/><rect x="-36" y="-170" width="14" height="340" fill="url(#thin)"/></g></g>`
+  );
+}
+
+/**
+ * A star's flare round `at`, reaching `r` from its middle: a long fine cross of light, longer up and down as the star
+ * is, a fainter cross between its arms, and a warm glow at its heart.
+ */
+export function royalFlare([x, y], r) {
+  const arm = (dx, dy, w) =>
+    `M${n(x - dx)} ${n(y - dy)} Q${n(x + dy * w)} ${n(y - dx * w)} ${n(x + dx)} ${n(y + dy)} Q${n(x - dy * w)} ${n(y + dx * w)} ${n(x - dx)} ${n(y - dy)} Z`;
+  return (
+    `<defs><radialGradient id="heart" gradientUnits="userSpaceOnUse" cx="${n(x)}" cy="${n(y)}" r="${n(r * 0.5)}"><stop offset="0" stop-color="${SHINE.core}" stop-opacity="0.95"/><stop offset="0.35" stop-color="${SHINE.warm}" stop-opacity="0.6"/><stop offset="1" stop-color="${SHINE.glow}" stop-opacity="0"/></radialGradient></defs>` +
+    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 0.5)}" fill="url(#heart)"/>` +
+    `<path d="${arm(0, r, 0.06)} ${arm(r * 0.74, 0, 0.07)}" fill="${SHINE.core}"/>` +
+    `<path d="${arm(r * 0.36, r * 0.36, 0.1)} ${arm(r * 0.36, -r * 0.36, 0.1)}" fill="${SHINE.warm}" fill-opacity="0.55"/>` +
+    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(Math.max(1, r * 0.09))}" fill="#ffffff"/>`
+  );
+}
+
+/** A mote of gold dust round `at`, `r` across its glow: bright at its middle and soft at its edge. */
+export function royalMote([x, y], r) {
+  return (
+    `<defs><radialGradient id="mote" gradientUnits="userSpaceOnUse" cx="${n(x)}" cy="${n(y)}" r="${n(r)}"><stop offset="0" stop-color="${SHINE.core}"/><stop offset="0.4" stop-color="${SHINE.glow}" stop-opacity="0.8"/><stop offset="1" stop-color="${gold(0.6)}" stop-opacity="0"/></radialGradient></defs>` +
+    `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#mote)"/>`
+  );
 }
 
 /** The members' backgrounds: drawn and written as the shop's are, under names of their own. */

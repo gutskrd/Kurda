@@ -1,6 +1,19 @@
+/**
+ * The royal velvet's living round (royal-loop.ts) and the files drawn from it: every part the round names is shipped at
+ * its box's size, within its budget, with nothing else beside it, and the script draws the same file again.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { giftLoopPoseAt } from './gift-loop.js';
 import { ROYAL_LOOP, ROYAL_LOOP_FRAME, royalLoopCover, royalLoopKey, royalLoopPicture } from './royal-loop.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const LOOP_DIR = 'web/public/cosmetics/royal-loops';
 
 describe('royal velvet’s living round', () => {
   it('starts and ends on the still, every part unseen', () => {
@@ -34,5 +47,45 @@ describe('royal velvet’s living round', () => {
     const tall = royalLoopCover(300, 400);
     expect(tall.scale).toBeCloseTo(400 / 720);
     expect(tall.x).toBeCloseTo((300 - 1280 * tall.scale) / 2);
+  });
+});
+
+describe('royal velvet’s living round’s files', () => {
+  it('holds every part at its box’s size with its transparency, within its budget, and nothing else', async () => {
+    const expected = new Set<string>();
+    let total = 0;
+    for (const { name, box } of ROYAL_LOOP.layers) {
+      const key = royalLoopKey(name);
+      expected.add(key.replace('royal-loops/', ''));
+      const file = join(ROOT, 'web/public/cosmetics', key);
+      const meta = await sharp(file).metadata();
+      expect([meta.format, meta.width, meta.height, meta.hasAlpha], key).toEqual(['webp', box[2], box[3], true]);
+      const size = statSync(file).size;
+      expect(size, key).toBeLessThanOrEqual((name.startsWith('sheen') ? 16 : 6) * 1024);
+      total += size;
+    }
+    // The whole round weighs no more than the still it plays over.
+    expect(total).toBeLessThanOrEqual(statSync(join(ROOT, 'web/public/cosmetics/backgrounds/plus-qedife.webp')).size * 1.25);
+    const shipped = readdirSync(join(ROOT, LOOP_DIR), { recursive: true }).map(String).filter((f) => f.endsWith('.webp'));
+    expect(new Set(shipped)).toEqual(expected);
+  });
+
+  it('is what the script draws: drawn again, the same picture', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'hevalo-royal-'));
+    try {
+      execFileSync(process.execPath, [join(ROOT, 'scripts/generate-royal-loop.mjs'), '--out', out, '--only', 'sheen4'], { cwd: ROOT, stdio: 'pipe' });
+      const file = royalLoopKey('sheen4');
+      const [again, shipped] = await Promise.all([
+        sharp(join(out, 'web/public/cosmetics', file)).ensureAlpha().raw().toBuffer(),
+        sharp(join(ROOT, 'web/public/cosmetics', file)).ensureAlpha().raw().toBuffer(),
+      ]);
+      expect(again.length).toBe(shipped.length);
+      let worst = 0;
+      for (let i = 0; i < again.length; i++) worst = Math.max(worst, Math.abs(again[i]! - shipped[i]!));
+      // Byte for byte with the same encoder; within a hair with another build of it.
+      expect(worst).toBeLessThanOrEqual(2);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
   });
 });
