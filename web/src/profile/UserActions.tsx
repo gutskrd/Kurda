@@ -110,7 +110,8 @@ export function UserActions({
         title={t('moderation.more')}
         onClick={() => setPanel(panel ? null : 'menu')}
       >
-        <MoreIcon size={18} />
+        {/* The app's header button: the bold three dots at its 22px glyph size. */}
+        <MoreIcon weight="bold" />
       </button>
 
       {panel === 'menu' && (
