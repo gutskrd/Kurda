@@ -25,7 +25,10 @@ export function TagPill({
       title={meaning ? t('tag.withMeaning', { word: tag.label, meaning }) : tag.label}
     >
       {plus ? <MembersIcon size={14} className="tag-pill-crown" /> : <span className="tag-pill-mark" aria-hidden="true" />}
-      <span lang={plus ? undefined : 'ku'}>{tag.label}</span>
+      {/* Isolated, so a right-to-left page keeps the Latin word and the + of Hevalo+ in their own order. */}
+      <bdi className="tag-pill-word" lang={plus ? undefined : 'ku'}>
+        {tag.label}
+      </bdi>
       {meaning && <span className="sr-only">{`, ${meaning}`}</span>}
     </span>
   );
