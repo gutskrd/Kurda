@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { APP_LOCALE_CODES, LESSON_LANGS, normalizeKurdish, resolveLessonLang } from '@kurda/shared';
+import { APP_LOCALE_CODES, LESSON_LANGS, isPlusOnly, normalizeKurdish, resolveLessonLang } from '@kurda/shared';
 import { CURRENT_POLICY_VERSION } from '../gdpr/consent.js';
 import { DELETION_GRACE_DAYS, GdprService, exportJobId } from '../gdpr/service.js';
 import { appleTokens } from '../auth/apple-tokens.js';
@@ -27,7 +27,7 @@ import { leaveThisWeek, returnThisWeek } from '../leagues/service.js';
 import { TIME_ZONE_MESSAGE, storableTimeZone } from '../streaks/time-zones.js';
 import { RequestValidationError } from '../plugins/validation.js';
 import { knownUnsupervised, supervisionOf } from '../parental/supervision.js';
-import { premiumUntilSql } from '../cosmetics/access.js';
+import { isPremiumActive, premiumUntilSql } from '../cosmetics/access.js';
 import { childSessionOf } from '../family/children.js';
 import { childRefused } from '../family/child-gate.js';
 import { currentRequest } from '../security/context.js';
@@ -229,6 +229,9 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
     // Settle the streak on read so a lapsed day shows as broken.
     const streak = await streaks.get(row.id, row.timezone);
     const publicDto = toPublicProfileDto(profile, app.storage);
+    // a royal piece is worn only while a member, here as everywhere; the hourly take-off then clears it (royal-take-off.ts)
+    const member = isPremiumActive(row.plus_until ?? null);
+    const worn = (sku: string | null): string | null => (isPlusOnly(sku) && !member ? null : sku);
     return {
       ...toMe(row),
       streak,
@@ -247,9 +250,9 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
       premiumIconEnabled: row.premium_icon_enabled,
       country: row.country,
       selectedAvatarKey: row.selected_avatar_key,
-      equippedBackgroundSku: row.equipped_background_sku,
-      equippedIconSku: row.equipped_icon_sku,
-      equippedTagSku: row.equipped_tag_sku,
+      equippedBackgroundSku: worn(row.equipped_background_sku),
+      equippedIconSku: worn(row.equipped_icon_sku),
+      equippedTagSku: worn(row.equipped_tag_sku),
       // the word tag as others see it, worn only while owned
       tag: publicDto.tag ?? null,
       premiumUntil: row.plus_until ?? null,
