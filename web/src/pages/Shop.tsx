@@ -18,7 +18,7 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { useApiGet } from '../lib/useApi';
 import { describeError, requestId } from '../lib/api';
-import type { ApiError, PurchaseResult, ShopItem } from '../lib/types';
+import type { ApiError, ApiResult, PublicProfile, PurchaseResult, ShopItem } from '../lib/types';
 import { ErrorState } from '../components/states';
 import { PickFriendSkeleton, ShopSkeleton } from '../components/skeletons';
 import { Button } from '../components/Button';
@@ -60,7 +60,11 @@ import { DEFAULT_SHOP_VIEW, shopViewFiltered, useShopView } from '../shop/useSho
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { SendError } from '../reports/SendError';
-import { isKnownAdult } from '../gifts/nudges';
+import { isKnownAdult, isPlusMember, plusOfferAllowed } from '../gifts/nudges';
+import { PLUS_PAGE_OPEN } from '../plus/open';
+import { failureText, useOptimistic } from '../lib/optimistic';
+import { showNotice } from '../lib/notice';
+import { PlusPackCard, PlusPackSheet, royalSet, wearsAll, type RoyalState } from '../shop/PlusPack';
 import { VaultEntry } from '../vault/VaultEntry';
 
 /**
@@ -147,7 +151,7 @@ export function Shop(): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   // Stock, ownership and balance are fetched fresh: a remembered shelf would offer again what was just bought.
-  const shop = useApiGet<{ items: ShopItem[] }>('/shop', { fresh: true });
+  const shop = useApiGet<{ items: ShopItem[]; members?: ShopItem[] }>('/shop', { fresh: true });
   const inventory = useApiGet<InventoryWithNotice>('/me/inventory', { fresh: true });
   const wallet = useApiGet<{ balances: { zer: number } }>('/me/wallet', { fresh: true });
   // Bundles are priced for you (less what you own of them), so they are read fresh too.
@@ -177,6 +181,24 @@ export function Shop(): React.JSX.Element {
   const [unwrapped, setUnwrapped] = useState<BundleView | null>(null);
   /** A look being tried on, and what its preview offers beside Close. */
   const [preview, setPreview] = useState<{ look: PreviewLook; footer?: React.ReactNode } | null>(null);
+
+  // Hevalo+'s royal set leads the bundles; a member's own profile says whether all of it is worn already.
+  const royal = useMemo(() => royalSet(shop.data?.members), [shop.data]);
+  const member = isPlusMember(user);
+  const [royalOpen, setRoyalOpen] = useState(false);
+  const ownProfile = useApiGet<PublicProfile>(royal && member && user ? `/users/${user.id}` : null, { fresh: true });
+  const [royalWorn, wearRoyal] = useOptimistic<boolean>(
+    royal !== null && ownProfile.data != null && wearsAll(royal, ownProfile.data),
+    (want) => (want && royal ? putSet(royal) : Promise.resolve({ ok: true as const, data: null })),
+    {
+      onSaved: () => ownProfile.reload(),
+      onFailed: (error) => {
+        showNotice(failureText(error, t));
+        ownProfile.reload();
+      },
+    },
+  );
+  const royalState: RoyalState = !member ? 'locked' : royalWorn ? 'wearing' : 'member';
 
   const zer = known ?? wallet.data?.balances?.zer ?? null;
   /** Whether this can be paid for now. */
@@ -241,16 +263,21 @@ export function Shop(): React.JSX.Element {
     if (res.error.code === 'PRICE_CHANGED' || res.error.code === 'ALREADY_OWNED') bundles.reload();
   }
 
-  /** Puts a bought bundle's whole set on at once; true when every part went on. */
-  async function wearSet(bundle: BundleView): Promise<boolean> {
+  /** Puts a whole set on at once through the usual equip calls; the first refusal, if any part did not go on. */
+  async function putSet(set: Pick<BundleView, 'parts'>): Promise<ApiResult<unknown>> {
     const kinds = ['background', 'icon', 'frame', 'tag'] as const;
     const results = await Promise.all(
       kinds.map((kind) => {
-        const part = partOf(bundle, kind);
-        return part ? client.put(`/me/cosmetics/${kind}`, { sku: part.sku }) : Promise.resolve({ ok: true as const });
+        const part = partOf(set, kind);
+        return part ? client.put(`/me/cosmetics/${kind}`, { sku: part.sku }) : Promise.resolve({ ok: true as const, data: null });
       }),
     );
-    return results.every((r) => r.ok);
+    return results.find((r) => !r.ok) ?? { ok: true, data: null };
+  }
+
+  /** Puts a bought bundle's whole set on at once; true when every part went on. */
+  async function wearSet(bundle: BundleView): Promise<boolean> {
+    return (await putSet(bundle)).ok;
   }
 
   /** Plays the celebration once, then clears it so it can play again. */
@@ -409,6 +436,7 @@ export function Shop(): React.JSX.Element {
       {/* Bundles lead the shop: a set that belongs together, priced for you. */}
       <BundleRow
         view={bundles.data}
+        lead={royal && <PlusPackCard set={royal} state={royalState} onOpen={() => setRoyalOpen(true)} />}
         onOpen={(b) => {
           setBundleError(null);
           setOpenBundle(b);
@@ -483,6 +511,16 @@ export function Shop(): React.JSX.Element {
         }}
         onClose={() => setOpenBundle(null)}
       />
+      {royal && (
+        <PlusPackSheet
+          set={royal}
+          open={royalOpen}
+          state={royalState}
+          offerPlus={PLUS_PAGE_OPEN && plusOfferAllowed(user)}
+          onWear={() => wearRoyal(true)}
+          onClose={() => setRoyalOpen(false)}
+        />
+      )}
       <ProfilePreview look={preview?.look ?? null} footer={preview?.footer} onClose={() => setPreview(null)} />
       {unwrapped && <BundleMoment bundle={unwrapped} onWear={() => wearSet(unwrapped)} onClose={() => setUnwrapped(null)} />}
 

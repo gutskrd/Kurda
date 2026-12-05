@@ -15,6 +15,10 @@ import type { BundleView, BundlesView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
+import { navigation } from '../play/testing/navigation';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED } from '../checkout/checkout';
+import { onNotice } from '../theme/notice';
 import type { ShopItem } from './format';
 import { ShopScreen } from './ShopScreen';
 
@@ -152,5 +156,147 @@ describe('a word tag in the phone’s shop', () => {
     fireEvent.click(card);
     fireEvent.click(await screen.findByRole('button', { name: 'Try it on your profile' }));
     expect(await screen.findByTestId('profile-preview')).toBeTruthy();
+  });
+});
+
+describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
+  /** Hevalo+'s royal set as `GET /shop` lists it under `members`. */
+  const ROYAL: ShopItem[] = [
+    { sku: 'icon-plus-tac', name: 'Tac', description: 'Crown', category: 'icon', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/icons/plus-tac.png', premiumOnly: true },
+    { sku: 'frame-plus-tac', name: 'Xeleka Tacê', description: 'Crown ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/frames/plus-tac.png', premiumOnly: true },
+    { sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', description: 'Royal velvet', category: 'background', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/backgrounds/plus-qedife.webp', premiumOnly: true },
+    { sku: 'tag-plus', name: 'Hevalo+', description: 'Member', category: 'tag', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: null, premiumOnly: true },
+  ];
+  const WEARING_ROYAL = { background: { sku: 'bg-plus-qedife' }, icon: { sku: 'icon-plus-tac' }, frameSku: 'frame-plus-tac', tag: { sku: 'tag-plus', label: 'Hevalo+', meaning: 'Member' } };
+  const AHEAD = '2099-01-01T00:00:00Z';
+  const before = testAuth.user;
+  afterEach(() => {
+    testAuth.user = before;
+    navigation.navigate.mockReset();
+  });
+
+  /** A known adult's open checkout, the one way the phone shows Hevalo+ to someone. */
+  const openCheckout = (): CheckoutApi => {
+    const none = () => undefined;
+    return {
+      state: { ...CLOSED, availability: 'open', products: {}, membership: { member: false, until: null, via: null, subscription: null }, platform: 'apple' },
+      buy: none, restore: none, manage: none, redeemCode: none, retry: none, wake: none, dismiss: none, refreshMembership: none, giftsTold: none,
+    };
+  };
+
+  function openRoyal(who: Partial<typeof testAuth.user>, { members = ROYAL, worn = {}, equip = ok({}) as unknown, checkout = false, bundles = [teaHouse()] } = {}) {
+    testAuth.user = { ...before, ...who };
+    const client = fakeClient({
+      'GET /shop': ok({ items: CATALOGUE, members }),
+      'GET /shop/bundles': ok({ bundles, nudges: who.knownAdult === true }),
+      'GET /me/wallet': ok({ balances: { zer: 1000 } }),
+      'GET /me/inventory': ok({ items: [], refreshedItems: [] }),
+      'GET /me/gifts': ok({ gifts: [], unseen: 0 }),
+      'GET /users/me': ok({ userId: 'me', username: 'rojda', tag: null, ...worn }),
+      'PUT /me/cosmetics/background': equip as never,
+      'PUT /me/cosmetics/icon': equip as never,
+      'PUT /me/cosmetics/frame': equip as never,
+      'PUT /me/cosmetics/tag': equip as never,
+    });
+    testAuth.client = client;
+    const shop = <ShopScreen onExit={() => undefined} onEarnMore={() => undefined} />;
+    renderWithProviders(checkout ? <CheckoutContextProvider value={openCheckout()}>{shop}</CheckoutContextProvider> : shop);
+    return client;
+  }
+  /** Whether anything tried to buy: the set is never sold, as a bundle or piece by piece. */
+  const bought = (client: ReturnType<typeof fakeClient>) => client.calls.some((c) => /\/shop\/(bundles\/)?purchase/.test(c.path));
+
+  it('comes first in the row with the gold tag for a price, and a member wears all of it at once', async () => {
+    const client = openRoyal({ knownAdult: true, premiumUntil: AHEAD });
+    const row = await screen.findByTestId('bundle-row');
+    const royal = await within(row).findByTestId('bundle-plus');
+    expect(row.querySelector('[data-testid^="bundle-"]')).toBe(royal);
+    expect(within(royal).getByLabelText('Hevalo+')).toBeTruthy();
+    expect(within(royal).queryByText(/Zêr/)).toBeNull();
+    expect(within(royal).getByText('Part of your membership')).toBeTruthy();
+
+    fireEvent.click(royal);
+    for (const words of ['The royal set', 'Qedîfeya Şahane', 'Xeleka Tacê', 'Tac', 'Royal velvet', 'Crown ring', 'Crown', 'Member']) {
+      expect((await screen.findAllByText(words)).length).toBeGreaterThan(0);
+    }
+    expect(screen.queryByText(/on its own|Buy for/)).toBeNull();
+    expect(screen.queryByTestId('bundle-plus-see')).toBeNull();
+    fireEvent.click(screen.getByTestId('bundle-plus-wear'));
+    expect((await screen.findAllByText('You’re wearing it')).length).toBeGreaterThan(0);
+    const worn = client.calls.filter((c) => c.method === 'PUT').map((c) => [c.path, (c.body as { sku: string }).sku]);
+    expect(worn.sort()).toEqual([
+      ['/me/cosmetics/background', 'bg-plus-qedife'],
+      ['/me/cosmetics/frame', 'frame-plus-tac'],
+      ['/me/cosmetics/icon', 'icon-plus-tac'],
+      ['/me/cosmetics/tag', 'tag-plus'],
+    ]);
+    expect(bought(client)).toBe(false);
+  });
+
+  it('tells a member already wearing all of it so, and puts nothing on by itself', async () => {
+    const client = openRoyal({ knownAdult: true, premiumUntil: AHEAD }, { worn: WEARING_ROYAL });
+    const royal = await screen.findByTestId('bundle-plus');
+    expect(await within(royal).findByText('You’re wearing it')).toBeTruthy();
+    expect(client.calls.some((c) => c.method === 'PUT')).toBe(false);
+    expect(bought(client)).toBe(false);
+  });
+
+  it('takes the set back off and says it was not saved when the server refuses', async () => {
+    const said: string[] = [];
+    const stop = onNotice((text) => said.push(text));
+    const client = openRoyal({ knownAdult: true, premiumUntil: AHEAD }, { equip: fail({ code: 'PREMIUM_REQUIRED', status: 403 }) });
+    fireEvent.click(await screen.findByTestId('bundle-plus'));
+    fireEvent.click(await screen.findByTestId('bundle-plus-wear'));
+    await waitFor(() => expect(said).toHaveLength(1));
+    expect(await screen.findByTestId('bundle-plus-wear')).toBeTruthy();
+    expect(screen.queryByText('You’re wearing it')).toBeNull();
+    expect(bought(client)).toBe(false);
+    stop();
+  });
+
+  it('shows an adult who is not a member the set locked, with the way to Hevalo+ while their checkout is open', async () => {
+    const client = openRoyal({ knownAdult: true, premiumUntil: null }, { checkout: true });
+    const royal = await screen.findByTestId('bundle-plus');
+    expect(within(royal).getByText('Only for Hevalo+ members')).toBeTruthy();
+    fireEvent.click(royal);
+    fireEvent.click(await screen.findByTestId('bundle-plus-see'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+    expect(screen.queryByTestId('bundle-plus-wear')).toBeNull();
+    expect(client.calls.some((c) => c.method === 'PUT' || c.path.startsWith('/users/'))).toBe(false);
+    expect(bought(client)).toBe(false);
+  });
+
+  it('gives an adult no way to Hevalo+ while their checkout is closed', async () => {
+    openRoyal({ knownAdult: true, premiumUntil: null });
+    fireEvent.click(await screen.findByTestId('bundle-plus'));
+    expect((await screen.findAllByText('Only for Hevalo+ members')).length).toBeGreaterThan(1);
+    expect(screen.queryByTestId('bundle-plus-see')).toBeNull();
+  });
+
+  it('shows a child’s profile the set locked, with no way to Hevalo+ even where a checkout reads open', async () => {
+    const client = openRoyal({ kind: 'child', knownAdult: false, premiumUntil: null }, { checkout: true });
+    const royal = await screen.findByTestId('bundle-plus');
+    expect(within(royal).getByText('Only for Hevalo+ members')).toBeTruthy();
+    fireEvent.click(royal);
+    expect((await screen.findAllByText('Only for Hevalo+ members')).length).toBeGreaterThan(1);
+    expect(screen.queryByTestId('bundle-plus-see')).toBeNull();
+    expect(screen.queryByTestId('bundle-plus-wear')).toBeNull();
+    expect(bought(client)).toBe(false);
+  });
+
+  it('shows someone of unknown age the set locked, with no way to Hevalo+', async () => {
+    openRoyal({ premiumUntil: null }, { checkout: true });
+    fireEvent.click(await screen.findByTestId('bundle-plus'));
+    expect((await screen.findAllByText('Only for Hevalo+ members')).length).toBeGreaterThan(1);
+    expect(screen.queryByTestId('bundle-plus-see')).toBeNull();
+  });
+
+  it('still leads the row with no other bundles, and is left out when the server lists no set', async () => {
+    openRoyal({ knownAdult: true, premiumUntil: AHEAD }, { bundles: [] });
+    expect(await within(await screen.findByTestId('bundle-row')).findByTestId('bundle-plus')).toBeTruthy();
+    cleanup();
+    openRoyal({ knownAdult: true, premiumUntil: AHEAD }, { members: [] });
+    await screen.findByTestId('bundle-cayxane');
+    expect(screen.queryByTestId('bundle-plus')).toBeNull();
   });
 });

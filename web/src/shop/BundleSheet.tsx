@@ -3,10 +3,10 @@
  * the gifts for the bag, and the sum — to a known adult with the parts' worth struck through and the saving, worked
  * out by the server. Buy is here, beside the note that purchases are final, so this is the one question asked.
  */
-import { bundleWords, giftMeaning, shopItemDescription, type BundleView } from '@kurda/shared';
+import { PLUS_TAG_SKU, bundleWords, giftMeaning, shopItemDescription, type BundleView } from '@kurda/shared';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
-import { CoinIcon, EyeIcon } from '../components/icons';
+import { CoinIcon, EyeIcon, MembersIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { PictureFrame } from '../ranks/art';
 import { useAuth } from '../auth/AuthProvider';
@@ -17,10 +17,17 @@ import { RarityLabel } from './Rarity';
 import { ZerValue } from './ZerValue';
 
 /** A part's picture in the list, at a row's size: a frame round your face, a tag as its pill. */
-function PartArt({ part }: { part: BundleView['parts'][number] }): React.JSX.Element {
+export function PartArt({ part }: { part: BundleView['parts'][number] }): React.JSX.Element {
   const { user } = useAuth();
   const face = useAvatarSrc(user?.avatarUrl);
-  // the word itself is beside it, so the tag is shown by its pill's mark alone
+  // the word itself is beside it, so the tag is shown by its pill's mark alone: the members' tag by its gold and crown
+  if (part.sku === PLUS_TAG_SKU) {
+    return (
+      <span className="tag-pill is-plus tag-pill-mark-only">
+        <MembersIcon size={14} className="tag-pill-crown" />
+      </span>
+    );
+  }
   if (part.category === 'tag') return <span className="tag-pill tag-pill-mark-only"><span className="tag-pill-mark" /></span>;
   if (part.category === 'frame' && part.assetUrl) {
     return (

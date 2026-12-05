@@ -27,7 +27,10 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { describeError, isMaintenance } from '../api/errors';
-import type { ApiError } from '../api/types';
+import { sayNotSaved, useIntents } from '../api/optimistic';
+import type { ApiError, ApiResult } from '../api/types';
+import { isKnownAdult, isPlusMember } from '../gifts/nudges';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -69,6 +72,7 @@ import { YourTree, useShopTree } from './YourTree';
 import { MembersBox } from './MembersBox';
 import { ZerValue, useZerValue } from './value';
 import { BundleDetail, BundleRow, RarityText, partOf } from './Bundles';
+import { PlusPackCard, PlusPackDetail, royalSet, wearsAll, type RoyalState, type Worn } from './PlusPack';
 import { BundleMoment } from './BundleMoment';
 import { ProfilePreview, canTryOn, lookOf, type PreviewLook } from './ProfilePreview';
 import { TagPill } from '../profile/TagPill';
@@ -94,7 +98,8 @@ const GUTTER = layout.gutter;
  * The shop, sorted by kind: every item under its kind (Backgrounds, Icons, Frames, Tags, and "More" for an admin's own
  * categories) in the browser's order, each with a count and picture. Above the list, a search over names and meanings
  * ("cay" and "tea" both find Çay), one kind at a time, an order and "Within my Zêr"; received gifts sit above the
- * catalogue, and the search and kinds stick at the top once scrolled past. The bundles lead (Bundles.tsx), and over the
+ * catalogue, and the search and kinds stick at the top once scrolled past. The bundles lead (Bundles.tsx), Hevalo+'s
+ * royal set first among them (PlusPack.tsx), never sold and worn by a member from its own sheet; and over the
  * search are rows for your pen pal bird and your tree (YourBird, YourTree), read with the catalogue. Anything worn, and
  * any bundle, can be tried on your own profile from its sheet.
  *
@@ -103,7 +108,7 @@ const GUTTER = layout.gutter;
  * checkout is open also finds Hevalo+ and the Zêr packs there; `getZer` opens on the packs.
  */
 export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () => void; onEarnMore: () => void; getZer?: boolean }) {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -148,10 +153,18 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   useEffect(() => {
     if (checkout.balance !== null) setBalances({ zer: checkout.balance });
   }, [checkout.balance]);
+  // Hevalo+'s royal set, never sold: first in the bundles, worn by a member from its own sheet (PlusPack.tsx).
+  const [members, setMembers] = useState<ShopItem[]>([]);
+  const royal = useMemo(() => royalSet(members), [members]);
+  const member = isPlusMember(user);
+  const [royalOpen, setRoyalOpen] = useState(false);
+  const [royalWorn, setRoyalWorn] = useState(false);
+  // The way to Hevalo+ only for a known adult who is not a member, while their checkout is open.
+  const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN && isKnownAdult(user) && !member;
 
   const load = useCallback(() => {
     return Promise.all([
-      client.get<{ items: ShopItem[] }>('/shop'),
+      client.get<{ items: ShopItem[]; members?: ShopItem[] }>('/shop'),
       client.get<{ balances: Balances }>('/me/wallet'),
       letters.reload(),
       tree.reload(),
@@ -164,7 +177,10 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
         setOpenBundle((open) => (open ? (fresh.find((b) => b.id === open.id) ?? open) : open));
       }
       // Each description in the reader's language, so what is searched is what is read.
-      if (cat.ok) setItems(cat.data.items.map((item) => ({ ...item, description: shopItemDescription(item, locale) })));
+      if (cat.ok) {
+        setItems(cat.data.items.map((item) => ({ ...item, description: shopItemDescription(item, locale) })));
+        setMembers(cat.data.members ?? []);
+      }
       if (wallet.ok) {
         setBalances(wallet.data.balances);
         setPurseRead(true);
@@ -249,20 +265,49 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
     [client, load, t],
   );
 
-  /** Puts a bought bundle's whole set on at once; true when every part went on. */
-  const wearSet = useCallback(
-    async (bundle: BundleView): Promise<boolean> => {
+  /** Puts a whole set on at once, through the same equip calls as one piece; the first refusal, if any. */
+  const putSet = useCallback(
+    async (set: Pick<BundleView, 'parts'>): Promise<ApiResult<unknown>> => {
       const kinds = ['background', 'icon', 'frame', 'tag'] as const;
       const results = await Promise.all(
-        kinds.map((kind) => {
-          const part = partOf(bundle, kind);
-          return part ? client.put(`/me/cosmetics/${kind}`, { sku: part.sku }) : Promise.resolve({ ok: true as const });
+        kinds.map((kind): Promise<ApiResult<unknown>> => {
+          const part = partOf(set, kind);
+          return part ? client.put(`/me/cosmetics/${kind}`, { sku: part.sku }) : Promise.resolve({ ok: true, data: null });
         }),
       );
-      return results.every((r) => r.ok);
+      return results.find((r) => !r.ok) ?? { ok: true, data: null };
     },
     [client],
   );
+
+  /** Puts a bought bundle's whole set on at once; true when every part went on. */
+  const wearSet = useCallback(async (bundle: BundleView): Promise<boolean> => (await putSet(bundle)).ok, [putSet]);
+
+  // Whether a member wears the whole royal set now, read from their own profile, where what is worn is kept.
+  const readWorn = useCallback(() => {
+    if (!royal || !member || !user) return;
+    void client.get<Worn>(`/users/${user.id}`).then((res) => {
+      if (res.ok) setRoyalWorn(wearsAll(royal, res.data));
+    });
+  }, [client, royal, member, user]);
+  useEffect(readWorn, [readWorn]);
+
+  // "Wear the set" shows at once; a refusal takes it back, says why, and reads again what did go on.
+  const royalIntent = useIntents<'royal', boolean>(
+    async (_key, want) => {
+      if (!want || !royal) return { ok: true, data: null };
+      const res = await putSet(royal);
+      if (res.ok) setRoyalWorn(true);
+      return res;
+    },
+    {
+      failed: (failure) => {
+        sayNotSaved(failure, t);
+        readWorn();
+      },
+    },
+  );
+  const royalState: RoyalState = !member ? 'locked' : royalIntent.shown('royal', royalWorn) ? 'wearing' : 'member';
 
   /** The item's sheet goes, and with it the word that it was just bought. */
   const closeItem = useCallback(() => {
@@ -383,6 +428,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             {/* Bundles lead the shop: a set that belongs together, priced for you. */}
             <BundleRow
               view={bundles}
+              lead={royal ? (width) => <PlusPackCard set={royal} state={royalState} width={width} onOpen={() => setRoyalOpen(true)} /> : undefined}
               onOpen={(b) => {
                 setBundleError(null);
                 setTrying(null);
@@ -513,6 +559,21 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
               onGetZer={() => {
                 setOpenBundle(null);
                 setPacksOpen(true);
+              }}
+            />
+          ) : null}
+        </BottomSheet>
+
+        <BottomSheet visible={royalOpen && royal !== null} onClose={() => setRoyalOpen(false)} testID="bundle-plus-sheet">
+          {royal ? (
+            <PlusPackDetail
+              set={royal}
+              state={royalState}
+              offerPlus={offerPlus}
+              onWear={() => royalIntent.want('royal', true, royalWorn)}
+              onSeePlus={() => {
+                setRoyalOpen(false);
+                navigation.navigate('Plus');
               }}
             />
           ) : null}
