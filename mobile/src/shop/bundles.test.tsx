@@ -214,10 +214,18 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
     expect(within(royal).getAllByText('Hevalo+')).toHaveLength(1);
     expect(within(royal).queryByText(/Zêr/)).toBeNull();
     expect(within(royal).getByText('Part of your membership')).toBeTruthy();
+    expect(within(royal).getByText('A crown, an emerald ring, velvet and a gold tag')).toBeTruthy();
 
     fireEvent.click(royal);
-    for (const words of ['The royal set', 'Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac', 'Royal velvet', 'Emerald ring', 'Crown', 'Member']) {
-      expect((await screen.findAllByText(words)).length).toBeGreaterThan(0);
+    const words = [
+      'The royal set', 'Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac',
+      'Deep purple velvet with two winged gold stags under the stars',
+      'A gold ring around your picture, set with emeralds, rubies and a pearl',
+      'A gold crown with pearls, a ruby, an emerald and the sun',
+      'The gold Hevalo+ tag beside your name',
+    ];
+    for (const word of words) {
+      expect((await screen.findAllByText(word)).length).toBeGreaterThan(0);
     }
     expect(screen.queryByText(/on its own|Buy for/)).toBeNull();
     expect(screen.queryByTestId('bundle-plus-see')).toBeNull();

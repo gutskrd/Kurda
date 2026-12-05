@@ -575,14 +575,14 @@ describe('a member’s box in the Shop', () => {
     return client;
   };
 
-  it('shows this month’s box with what its Zêr are worth, its free gifts and its item, and marks it seen', async () => {
+  it('shows this month’s box with what its Zêr are worth, its bouquets of roses and its item, and marks it seen', async () => {
     const item = { sku: 'icon-made-lale', name: 'Lale', category: 'icon', assetUrl: '/cosmetics/icons/made-05-lale.png' };
-    const client = shop({ box: { month: '2026-11', zer: 250, freeGifts: 3, item, grantedAt: '2026-11-01T08:00:00Z', seen: false }, freeGifts: 3 });
+    const client = shop({ box: { month: '2026-11', zer: 1000, freeGifts: 3, item, grantedAt: '2026-11-01T08:00:00Z', seen: false }, freeGifts: 3 });
     expect(await screen.findByText('Your members’ box')).toBeTruthy();
     const box = within(screen.getByTestId('members-box'));
-    expect(box.getByText('250 Zêr')).toBeTruthy();
-    expect(box.getByText('≈ €2.50')).toBeTruthy();
-    expect(box.getByText('Free gifts: 3 · Lale to wear')).toBeTruthy();
+    expect(box.getByText('1,000 Zêr')).toBeTruthy();
+    expect(box.getByText('≈ €10')).toBeTruthy();
+    expect(box.getByText('Bouquets of roses to give: 3 · Lale to wear')).toBeTruthy();
     await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/me/members-box/seen')).toBe(true));
   });
 

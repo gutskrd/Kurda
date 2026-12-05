@@ -19,7 +19,7 @@ describe('the Hevalo+ page', () => {
     open();
     const perks = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(perks).toEqual([
-      '250 Zêr and 3 gifts in a box every month',
+      'A box every month: 1,000 Zêr and 3 bouquets of roses to give',
       'Earn Zêr from lessons, quests and streaks',
       'Two streak freezes and a free restore each month',
       'A crown, a royal frame and a gold Hevalo+ tag, worn only by members',

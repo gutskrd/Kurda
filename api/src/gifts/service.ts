@@ -2,7 +2,6 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import {
   BIG_GIFT_CONFIRM_ZER,
-  FREE_GIFT_MAX_PRICE,
   GIFT_CATEGORY,
   GIFT_MIN_FRIENDSHIP_HOURS,
   MAX_GIFT_QUANTITY,
@@ -14,6 +13,7 @@ import {
   giftsPerFriendCap,
   giftsReceivedCap,
   giftsSentCap,
+  isFreeGiftSku,
   isLimitedItem,
   plusGiftForSku,
   type EquippableCategory,
@@ -64,7 +64,7 @@ export interface SendGiftInput {
   idempotencyKey: string;
   /** The price the sender was shown; refused if it has changed. */
   expectedPrice?: number;
-  /** Pay with free gifts from the sender's members' boxes, one a gift, instead of Zêr. */
+  /** Pay with the bouquets of roses from the sender's members' boxes, one a gift, instead of Zêr. */
   useFreeGift?: boolean;
   /** Give it from the sender's gift bag, one from it a gift, instead of paying. */
   fromBag?: boolean;
@@ -353,8 +353,8 @@ export class GiftService {
       const skip = (userId: string, reason: SkipReason) => skipped.push({ userId, reason });
       let candidates = toIds.filter((to) => !had.has(to));
 
-      if (input.useFreeGift && item.price > FREE_GIFT_MAX_PRICE) {
-        throw new AppError('NOT_A_FREE_GIFT', 409, 'a free gift pays only for a smaller gift');
+      if (input.useFreeGift && !isFreeGiftSku(item.sku)) {
+        throw new AppError('NOT_A_FREE_GIFT', 409, 'a free gift is a bouquet of roses');
       }
       // A bag only ever holds gifts.
       if (input.fromBag && item.category !== GIFT_CATEGORY && !plus) throw bagEmpty();
@@ -938,7 +938,7 @@ export class GiftService {
         tier: giftTierFor({ price: i.price, limited: isLimitedItem(i.sku, i.availableTo) }),
         // in the order asked, so the picker can line it up with its chips
         alreadyOwnedBy: ids.filter((id) => owners.get(i.sku)?.includes(id)),
-        freeGiftEligible: i.price <= FREE_GIFT_MAX_PRICE,
+        freeGiftEligible: isFreeGiftSku(i.sku),
       })),
       bag: bag.filter((b) => items.some((i) => i.sku === b.sku)),
       balance: await this.deps.wallet.balances(fromId),

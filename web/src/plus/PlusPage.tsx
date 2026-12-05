@@ -73,7 +73,7 @@ export function PlusPage(): React.JSX.Element {
 
   const price = (cents: number): string => formatEuros(cents, locale);
   const perks: { icon: React.JSX.Element; text: string }[] = [
-    { icon: <GiftIcon size={22} />, text: t('plus.perk.box', { zer: MEMBERS_BOX_ZER, gifts: MEMBERS_BOX_FREE_GIFTS }) },
+    { icon: <GiftIcon size={22} />, text: t('plus.perk.box', { zer: MEMBERS_BOX_ZER.toLocaleString(locale), gifts: MEMBERS_BOX_FREE_GIFTS.toLocaleString(locale) }) },
     { icon: <SparkleIcon size={22} weight="regular" />, text: t('plus.perk.earn') },
     { icon: <IceIcon size={22} />, text: t('plus.perk.streak') },
     { icon: <PaletteIcon size={22} />, text: t('plus.perk.looks') },

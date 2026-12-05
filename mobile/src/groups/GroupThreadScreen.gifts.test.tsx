@@ -36,7 +36,7 @@ const item: GiftCatalogItem = {
   price: 300,
   tier: 'common',
   alreadyOwnedBy: [],
-  freeGiftEligible: true,
+  freeGiftEligible: false,
 };
 
 describe('GroupThreadScreen gifts', () => {

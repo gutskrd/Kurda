@@ -152,6 +152,8 @@ function pickerError(error: ApiError, t: Translate, fmt: (n: number) => string):
       return t('gift.error.friendsOnly');
     case 'BAG_EMPTY':
       return t('gift.error.bagEmpty');
+    case 'NO_FREE_GIFTS':
+      return t('gift.error.noFree');
     case 'GIFT_OVER_LIMIT':
       return t('gift.error.overLimit', { zer: fmt(details.maxPrice ?? 0) });
     case 'GIFT_SPEND_LIMIT':
@@ -167,11 +169,15 @@ function confirmDetails(details: unknown): GiftConfirmDetails | null {
   return d && typeof d.confirmToken === 'string' && typeof d.total === 'number' ? (d as GiftConfirmDetails) : null;
 }
 
-/** What is chosen: a gift from the bag, or one paid for in Zêr; Hevalo+ (`plus`) is always given from the bag. */
+/**
+ * What is chosen: a gift from the bag, one paid for in Zêr, or a bouquet of roses from a member's box (`free`); Hevalo+
+ * (`plus`) is always given from the bag.
+ */
 interface Choice {
   item: GiftCatalogItem;
   fromBag: boolean;
   plus?: PlusGiftId;
+  free?: boolean;
 }
 
 /** A Hevalo+ gift as the sheet shows and sends it: from its bag entry where there is one, from its own row where not. */
@@ -202,8 +208,9 @@ function plusShelf(offer: PlusGiftOffer | undefined, buyable: boolean, onPost: b
 
 /**
  * The gift sheet, from a chat's gift button or a post's. In a DM the gift is for the friend and on a post for its
- * author; in a group the sender first picks among the members who are friends (with "Select all"). It opens with the
- * gift bag, the small gifts everyone earns, with how many of each; then the gifts by shelf, cheapest first, each with
+ * author; in a group the sender first picks among the members who are friends (with "Select all"). It opens with a
+ * member's bouquets of roses from their box and the gift bag, the small gifts everyone earns, with how many of each;
+ * then the gifts by shelf, cheapest first, each with
  * its Kurmancî name and what it means in the reader's language, its price in Zêr with what that is worth in money, and a
  * lock with the reason where the safeguards (gift-safety.ts) rule it out. Once a gift is chosen, the footer shows it and
  * who it is for, how many each recipient is given (stepped or typed, up to what the day's caps, the Zêr or bag and the
@@ -313,6 +320,8 @@ function PickerFlow({
       setPicked((p) => {
         if (p?.plus) return p;
         const fresh = p ? items.find((i) => i.sku === p.item.sku) : undefined;
+        // the box's bouquets, all given meanwhile, are no longer there to choose
+        if (p?.free && !(fresh?.freeGiftEligible && (res.data.freeGifts ?? 0) > 0)) return null;
         return p && fresh ? { ...p, item: fresh } : null;
       });
     } else setShelfError(res.error);
@@ -326,6 +335,7 @@ function PickerFlow({
   const cost = (item: GiftCatalogItem): number => item.price * getting(item).length;
   const lockOf = (item: GiftCatalogItem): GiftLock | null => giftLockFor(item, getting(item).length, shelf?.limits);
   const bagCount = (sku: string): number => shelf?.bag?.find((b) => b.sku === sku)?.count ?? 0;
+  const freeLeft = shelf?.freeGifts ?? 0;
   const plusCount = (id: PlusGiftId): number => shelf?.plus?.bag.find((b) => b.sku === PLUS_GIFTS.find((g) => g.id === id)?.sku)?.count ?? 0;
   // The day's caps: a send to recipients who can all be given nothing more for now is held before it is tried.
   const dayFull = (item: GiftCatalogItem): boolean => giftDayFull(shelf?.dayLeft ?? [], getting(item));
@@ -340,9 +350,10 @@ function PickerFlow({
     // Hevalo+ goes whole, one at a time
     if (choice.plus || !isGiftOnly(item.category) || item.alreadyOwnedBy.length > 0 || dayFull(item)) return 1;
     const to = getting(item);
-    const units = choice.fromBag ? bagCount(item.sku) : shelf && item.price > 0 ? Math.floor(shelf.balance.zer / item.price) : null;
+    const units = choice.fromBag ? bagCount(item.sku) : choice.free ? freeLeft : shelf && item.price > 0 ? Math.floor(shelf.balance.zer / item.price) : null;
     const dayLeft = (shelf?.dayLeft ?? []).filter((d) => to.includes(d.userId) && d.left > 0).map((d) => d.left);
-    return giftQuantityMax({ price: item.price, recipients: to.length, dayLeft, units, limits: shelf?.limits });
+    // the box's bouquets cost no Zêr, so no spending limit counts them
+    return giftQuantityMax({ price: item.price, recipients: to.length, dayLeft, units, limits: choice.free ? null : shelf?.limits });
   };
   const most = picked ? mostOf(picked) : 1;
   // A reload or a change of recipients can lower the most; the count follows it down. Nothing typed is no count.
@@ -353,11 +364,13 @@ function PickerFlow({
   const sendLock: GiftLock | null = !picked
     ? null
     : (giftLockFor(picked.item, getting(picked.item).length, shelf?.limits) ?? (shelf?.limits?.left != null && total > shelf.limits.left ? 'spend_limit' : null));
-  /** What the send costs beyond the purse; a bag's shortfall is the server's to say when it is sent. */
-  const missing = picked && !picked.fromBag && shelf && count !== null ? Math.max(0, total - shelf.balance.zer) : 0;
+  /** Whether the chosen send is paid in Zêr, rather than from the bag or the box's bouquets. */
+  const paid = picked !== null && !picked.fromBag && !picked.free;
+  /** What the send costs beyond the purse; a bag's or the box's shortfall is the server's to say when it is sent. */
+  const missing = paid && shelf && count !== null ? Math.max(0, total - shelf.balance.zer) : 0;
 
   // A different choice, or a different number of it, is a different send.
-  useEffect(() => setKey(requestId()), [picked?.item.sku, picked?.fromBag, chosen, count]);
+  useEffect(() => setKey(requestId()), [picked?.item.sku, picked?.fromBag, picked?.free, chosen, count]);
 
   async function send(confirmToken?: string): Promise<void> {
     if (!picked || busy || count === null) return;
@@ -385,7 +398,7 @@ function PickerFlow({
       // Hevalo+ was paid for in the store and has no price here
       ...(picked.plus ? {} : { expectedPrice: picked.item.price }),
       ...(count > 1 ? { quantity: count } : {}),
-      ...(picked.fromBag ? { fromBag: true } : {}),
+      ...(picked.fromBag ? { fromBag: true } : picked.free ? { useFreeGift: true } : {}),
       ...(confirmToken ? { confirmToken } : {}),
     };
     const res = await client.post<SendGiftResult & { message: DmMessage | GroupMessage | null }>(
@@ -401,7 +414,7 @@ function PickerFlow({
       }
       setConfirming(null);
       // What is on offer or in the purse changed meanwhile: read it again, so the next Send goes by what is there now.
-      const stale = ['PRICE_CHANGED', 'BAG_EMPTY', 'INSUFFICIENT_FUNDS', 'PLUS_GIFT_NOT_ALLOWED', 'PLUS_GIFT_DAY_LIMIT', 'PLUS_GIFT_FULL', 'PLUS_GIFT_FROM_BAG'];
+      const stale = ['PRICE_CHANGED', 'BAG_EMPTY', 'NO_FREE_GIFTS', 'INSUFFICIENT_FUNDS', 'PLUS_GIFT_NOT_ALLOWED', 'PLUS_GIFT_DAY_LIMIT', 'PLUS_GIFT_FULL', 'PLUS_GIFT_FROM_BAG'];
       if (stale.includes(res.error.code ?? '')) void loadShelf();
       setError((picked.plus ? plusError(res.error, t, nameOf.get(to[0]!) ?? person) : null) ?? pickerError(res.error, t, fmt) ?? res.error);
       return;
@@ -435,6 +448,8 @@ function PickerFlow({
   const items = shelf?.items ?? [];
   // The bag's gifts that can be given here, in the order the shelf has them.
   const bag = (shelf?.bag ?? []).filter((b) => b.count > 0 && items.some((i) => i.sku === b.sku));
+  // A member's bouquets of roses from their box, while there are some and the bouquet is on the shelf.
+  const bouquet = freeLeft > 0 ? items.find((i) => i.freeGiftEligible) : undefined;
   // Hevalo+ for a known adult may be bought in the phone app; anyone else is shown only what is in their bag
   const plusBuyable = PLUS_ON_SALE && shelf?.nudges === true;
   const plusOffer = shelf?.plus;
@@ -521,6 +536,22 @@ function PickerFlow({
                   </ul>
                 </section>
               )}
+              {bouquet && (
+                <section className="gift-shelf-section gift-bag gift-members-box" aria-labelledby="gift-box-title">
+                  <h3 className="gift-shelf-title" id="gift-box-title">
+                    {t('gift.free.title')}
+                  </h3>
+                  <ul className="gift-shelf" aria-labelledby="gift-box-title">
+                    <BagTile
+                      entry={{ sku: bouquet.sku, name: bouquet.name, assetUrl: bouquet.assetUrl, count: freeLeft }}
+                      countKey="gift.free.count"
+                      meaning={giftMeaning(bouquet.sku, locale)}
+                      selected={picked?.free === true}
+                      onChoose={(on) => choose(on ? { item: bouquet, fromBag: false, free: true } : null)}
+                    />
+                  </ul>
+                </section>
+              )}
               {bag.length > 0 || pluses.every((p) => p.entry === undefined) ? (
               <section className="gift-shelf-section gift-bag" aria-labelledby="gift-bag-title">
                 <h3 className="gift-shelf-title" id="gift-bag-title">
@@ -567,7 +598,7 @@ function PickerFlow({
                               : t('gift.picker.hasIt')
                             : null
                         }
-                        selected={picked?.fromBag === false && picked.item.sku === item.sku}
+                        selected={paid && picked?.item.sku === item.sku}
                         onChoose={(on) => choose(on ? { item, fromBag: false } : null)}
                       />
                     ))}
@@ -591,7 +622,7 @@ function PickerFlow({
               <div className="gift-confirm-row">
                 {most > 1 && (
                   <QuantityField
-                    key={`${picked.item.sku}:${picked.fromBag}`}
+                    key={`${picked.item.sku}:${picked.fromBag}:${picked.free === true}`}
                     value={count}
                     most={most}
                     disabled={busy}
@@ -605,6 +636,8 @@ function PickerFlow({
                 <p className="gift-confirm-sum">
                   {picked.fromBag ? (
                     <span className="gift-confirm-cost">{t('gift.bag.free')}</span>
+                  ) : picked.free ? (
+                    <span className="gift-confirm-cost">{t('gift.free.cost')}</span>
                   ) : count === null ? null : (
                     <>
                       <span className="gift-confirm-cost">
@@ -622,7 +655,7 @@ function PickerFlow({
                 </p>
               </div>
               )}
-              {!picked.fromBag && sendLock === 'spend_limit' && <p className="gift-confirm-short">{t('gift.lock.spendLimit')}</p>}
+              {paid && sendLock === 'spend_limit' && <p className="gift-confirm-short">{t('gift.lock.spendLimit')}</p>}
               {dayFull(picked.item) && dayNote && <p className="gift-confirm-short">{dayNote}</p>}
               <Button
                 block
@@ -630,7 +663,7 @@ function PickerFlow({
                 onClick={() => {
                   if (!justSettled.current) void send();
                 }}
-                disabled={busy || count === null || dayFull(picked.item) || (!picked.fromBag && sendLock !== null) || (picked.plus !== undefined && !plusCanGo(picked.plus))}
+                disabled={busy || count === null || dayFull(picked.item) || (paid && sendLock !== null) || (picked.plus !== undefined && !plusCanGo(picked.plus))}
               >
                 {busy
                   ? t('gift.sending')
@@ -687,14 +720,19 @@ function dayLeftNote(
   return t('gift.day.none', { name: nameOf(line.userId), time: whenMore(line.moreAt, locale) });
 }
 
-/** One kind of gift in the bag: free to give, with how many are left; Send says when there are too few for everyone. */
+/**
+ * One kind of gift in the bag, or the box's bouquets: free to give, with how many are left; Send says when there are too
+ * few for everyone.
+ */
 function BagTile({
   entry,
+  countKey = 'gift.bag.count',
   meaning,
   selected,
   onChoose,
 }: {
   entry: BagEntry;
+  countKey?: 'gift.bag.count' | 'gift.free.count';
   meaning: string | null;
   selected: boolean;
   onChoose: (on: boolean) => void;
@@ -715,7 +753,7 @@ function BagTile({
         </span>
         {meaning && <span className="gift-tile-desc">{meaning}</span>}
         <span className="gift-tile-price">
-          <CountWords shown={t('gift.bag.count', { count: short(entry.count) })} said={t('gift.bag.count', { count: whole(entry.count) })} />
+          <CountWords shown={t(countKey, { count: short(entry.count) })} said={t(countKey, { count: whole(entry.count) })} />
         </span>
         {selected && (
           <span className="gift-tile-check" aria-hidden>

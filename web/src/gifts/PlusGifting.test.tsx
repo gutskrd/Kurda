@@ -25,7 +25,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const CAY = { sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: '/cosmetics/gifts/made-01-cay.png', price: 1, tier: 'common' as const, alreadyOwnedBy: [], freeGiftEligible: true };
+const CAY = { sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: '/cosmetics/gifts/made-01-cay.png', price: 1, tier: 'common' as const, alreadyOwnedBy: [], freeGiftEligible: false };
 const MONTH_IN_BAG: BagEntry = { sku: 'plus-gift-month', name: 'Hevalo+ · Mehek', assetUrl: '/cosmetics/gifts/made-35-plus-month.png', count: 1 };
 const rojda = { userId: 'u-rojda', name: 'Rojda', avatarUrl: null };
 const dm = { kind: 'dm' as const, userId: 'u-rojda' };

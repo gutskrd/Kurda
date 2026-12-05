@@ -1,11 +1,11 @@
 /**
  * Gifts in the chat and onto posts against real Postgres: every rule a send goes through, what it changes, who is told,
- * a retry that must not pay twice, two friends gifting at once, unwrapping, the gifts themselves and a member's free gifts.
+ * a retry that must not pay twice, two friends gifting at once, unwrapping, the gifts themselves and a member's free bouquets.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { GIFT_DAY_CAPS, MAX_GIFT_QUANTITY, MEMBERS_BOX_FREE_GIFTS, drawnGifts, giftArtKey, giftInSeason, giftSku } from '@kurda/shared';
+import { FREE_GIFT_SKU, GIFT_DAY_CAPS, MAX_GIFT_QUANTITY, MEMBERS_BOX_FREE_GIFTS, drawnGifts, giftArtKey, giftInSeason, giftSku } from '@kurda/shared';
 import { MembersBoxService } from '../plus/members-box.js';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
@@ -1283,8 +1283,10 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       expect(res.statusCode).toBe(200);
       const { items, balance } = res.json();
       expect(items.map((i: { sku: string }) => i.sku)).toEqual(drawnGifts().map((g) => giftSku(g.id)).filter((sku) => giftInSeason(sku)));
-      expect(items[0]).toMatchObject({ sku: CAY, name: 'Çay', category: 'gift', price: 1, tier: 'common', alreadyOwnedBy: [], freeGiftEligible: true });
+      expect(items[0]).toMatchObject({ sku: CAY, name: 'Çay', category: 'gift', price: 1, tier: 'common', alreadyOwnedBy: [], freeGiftEligible: false });
       expect(items.at(-1)).toMatchObject({ sku: giftSku('kadiz'), price: 100_000, tier: 'grand', freeGiftEligible: false });
+      // a free gift from the members' box pays for the bouquet of roses and nothing else
+      expect(items.filter((i: { freeGiftEligible: boolean }) => i.freeGiftEligible).map((i: { sku: string }) => i.sku)).toEqual([FREE_GIFT_SKU]);
       // what is worn is bought in the shop and given from there, not from a chat's gift sheet
       expect(items.some((i: { sku: string }) => i.sku === BG || i.sku === POWER)).toBe(false);
       expect(balance).toEqual({ zer: 10_000 });
@@ -1487,24 +1489,25 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
       );
     });
 
-    it('pays for a small gift instead of Zêr, three a box', async () => {
+    it('pays for a bouquet of roses instead of Zêr, three a box', async () => {
       const before = await zer(member);
       expect((await call('GET', `/gifts/catalog?to=${pal.id}`, member)).json().freeGifts).toBe(MEMBERS_BOX_FREE_GIFTS);
-      const sent = await freeGift(PISIK, pal);
+      const sent = await freeGift(FREE_GIFT_SKU, pal);
       expect(sent.statusCode).toBe(200);
       expect(sent.json()).toMatchObject({ sent: [pal.id], freeGifts: MEMBERS_BOX_FREE_GIFTS - 1, balance: { zer: before } });
       const row = await pool.query(`SELECT paid_with FROM gifts WHERE from_user_id = $1`, [member.id]);
       expect(row.rows).toEqual([{ paid_with: 'free_gift' }]);
     });
 
-    it('does not pay for a dear gift, or more gifts than are left', async () => {
-      const dear = await freeGift(sku('dear'), pal);
-      expect(dear.json().code).toBe('NOT_A_FREE_GIFT');
+    it('does not pay for any other gift, dear or small, or more bouquets than are left', async () => {
+      for (const other of [sku('dear'), PISIK, CAY]) {
+        expect((await freeGift(other, pal)).json().code).toBe('NOT_A_FREE_GIFT');
+      }
       for (let i = 0; i < MEMBERS_BOX_FREE_GIFTS - 1; i++) {
-        await freeGift(CAY, pal);
+        expect((await freeGift(FREE_GIFT_SKU, pal)).statusCode).toBe(200);
       }
       // to another friend, since the day's three to one friend are given
-      const none = await freeGift(CAY, pal2);
+      const none = await freeGift(FREE_GIFT_SKU, pal2);
       expect(none.json().code).toBe('NO_FREE_GIFTS');
     });
   });
