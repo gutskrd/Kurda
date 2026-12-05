@@ -667,7 +667,7 @@ describe('GiftPickerSheet', () => {
     expect(await screen.findByText('Gifts on this post come from Rojda’s friends.')).toBeTruthy();
   });
 
-  it('sends several of a gift, as many as the Zêr covers, with the total on the button and the count in the request', async () => {
+  it('sends several of a gift, with the total on the button and the count in the request', async () => {
     const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 100, { dayLeft: [{ userId: 'u2', left: 20, moreAt: null }] }), 'POST /gifts': SENT });
     testAuth.client = client;
     const onSent = vi.fn();
@@ -678,14 +678,33 @@ describe('GiftPickerSheet', () => {
     expect(countField().value).toBe('1');
     expect(within(stepper).getByRole('button', { name: 'One fewer' }).getAttribute('aria-disabled')).toBe('true');
     expect(sum()).toBe('25 Zêr≈ €0.25You’ll have 75 Zêr left');
-    // 100 Zêr pays for four roses, and no more
-    for (let i = 0; i < 4; i += 1) fireEvent.click(within(stepper).getByRole('button', { name: 'One more' }));
+    for (let i = 0; i < 3; i += 1) fireEvent.click(within(stepper).getByRole('button', { name: 'One more' }));
     expect(countField().value).toBe('4');
-    expect(within(stepper).getByRole('button', { name: 'One more' }).getAttribute('aria-disabled')).toBe('true');
     expect(sum()).toBe('100 Zêr≈ €1You’ll have 0 Zêr left');
     fireEvent.click(screen.getByRole('button', { name: 'Send 4 × Gul' }));
     await waitFor(() => expect(onSent).toHaveBeenCalled());
     expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: GUL.sku, quantity: 4, expectedPrice: 25, toUserIds: ['u2'] });
+  });
+
+  it('counts past the purse, and at Send opens the Zêr packs for what that many still needs, sending nothing', async () => {
+    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 100), 'POST /gifts': SENT });
+    testAuth.client = client;
+    const store = packsOnSale();
+    renderWithProviders(
+      <store.Checkout>
+        <GiftPickerSheet visible chat={{ kind: 'dm', userId: 'u2' }} friends={[{ userId: 'u2', name: 'Rojda' }]} onClose={() => undefined} onSent={() => undefined} />
+      </store.Checkout>,
+    );
+    fireEvent.click(await screen.findByRole('radio', { name: /^Gul/ }));
+    fireEvent.change(countField(), { target: { value: '12' } });
+    expect(countField().value).toBe('12');
+    expect(screen.queryByTestId('gift-quantity-most')).toBeNull();
+    expect(screen.getByRole('button', { name: 'One more' }).getAttribute('aria-disabled')).not.toBe('true');
+    expect(sum()).toBe('300 Zêr≈ €3You have 100 Zêr');
+    fireEvent.click(screen.getByRole('button', { name: 'Send 12 × Gul' }));
+    const packs = await screen.findByTestId('zer-packs');
+    expect(within(packs).getByText('This gift needs 200 more Zêr.')).toBeTruthy();
+    expect(client.calls.some((c) => c.path === '/gifts')).toBe(false);
   });
 
   it('holds the count to what the day leaves the friend, and to what is in the bag', async () => {
@@ -709,7 +728,7 @@ describe('GiftPickerSheet', () => {
     expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: CAY.sku, fromBag: true, quantity: 2 });
   });
 
-  it('starts from one again when another gift is picked, and shows no count where only one can go', async () => {
+  it('starts from one again when another gift is picked, and shows no count where the day leaves only one', async () => {
     const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 30_000), 'POST /gifts': SENT });
     testAuth.client = client;
     dmSheet();
@@ -725,8 +744,8 @@ describe('GiftPickerSheet', () => {
     expect((client.calls.find((c) => c.path === '/gifts')?.body as Record<string, unknown>).quantity).toBeUndefined();
     cleanup();
 
-    // the moon is all 20,000 Zêr can buy, so it goes alone
-    testAuth.client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 20_000) });
+    // the day leaves her one more, so it goes alone, however little the purse holds
+    testAuth.client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 10, { dayLeft: [{ userId: 'u2', left: 1, moreAt: null }] }) });
     dmSheet();
     fireEvent.click(await screen.findByRole('radio', { name: /^Heyv/ }));
     expect(screen.queryByTestId('gift-quantity')).toBeNull();
@@ -807,11 +826,11 @@ describe('GiftPickerSheet', () => {
     dmSheet();
     fireEvent.click(await screen.findByRole('radio', { name: /^Gul/ }));
     fireEvent.change(countField(), { target: { value: '50' } });
-    // 100 Zêr is four roses
-    expect(countField().value).toBe('4');
-    expect(screen.getByTestId('gift-quantity-most').textContent).toBe('You can send up to 4 now.');
+    // the day leaves her twenty, whatever the purse holds
+    expect(countField().value).toBe('20');
+    expect(screen.getByTestId('gift-quantity-most').textContent).toBe('You can send up to 20 now.');
     expect(screen.getByRole('button', { name: 'One more' }).getAttribute('aria-disabled')).toBe('true');
-    expect(sendButton().textContent).toBe('Send 4 × Gul');
+    expect(sendButton().textContent).toBe('Send 20 × Gul');
   });
 
   it('holds the send while the number is empty or nought, and settles on one when the field is left', async () => {
