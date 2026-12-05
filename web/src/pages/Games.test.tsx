@@ -323,6 +323,49 @@ describe('Games hub', () => {
   });
 });
 
+/** Signed in with today’s free rounds as the server tells them (shared daily-play.ts), as someone who is or is not a known adult. */
+function signInWithPlays(plays: { unlimited: boolean; used: string[]; resetsInSec: number }, knownAdult = false): void {
+  localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.includes('/me/daily-plays')) return jsonResponse(200, plays);
+      if (url.includes('/me'))
+        return jsonResponse(200, { user: { id: 'me', username: 'ada', displayName: 'Ada', email: 'ada@example.com', emailVerified: true, knownAdult } });
+      return jsonResponse(200, {});
+    }),
+  );
+}
+
+describe('the day’s free rounds on the Games hub', () => {
+  it('postmarks a game whose free round is played, says when new ones come, and still opens it', async () => {
+    signInWithPlays({ unlimited: false, used: ['peyvok'], resetsInSec: 3 * 3600 + 20 * 60 });
+    renderApp(<Games />, ['/app/games']);
+    await screen.findByRole('link', { name: 'Pêşbaziya Nivîsandinê, Play' });
+    const press = await within(stampOf('Peyvok')).findByRole('button', { name: `${SAID.peyvok} Played today.` });
+    expect(stampOf('Peyvok').querySelector('.gp-postmark')).not.toBeNull();
+    expect(stampOf('Peyvên Hevserwa').querySelector('.gp-postmark')).toBeNull();
+    expect(within(stampOf('Peyvên Hevserwa')).getByRole('button')).toHaveAccessibleName(SAID.rhyme);
+    expect(screen.getByText(/^One free round of each game a day\. New rounds in 3 hours/)).toBeInTheDocument();
+    await userEvent.click(press);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('shows a known adult who is not a member the way past the count', async () => {
+    signInWithPlays({ unlimited: false, used: ['race'], resetsInSec: 600 }, true);
+    renderApp(<Games />, ['/app/games']);
+    expect(await screen.findByRole('link', { name: 'Play on with Hevalo+' })).toHaveAttribute('href', '/app/plus');
+  });
+
+  it('says nothing to a member, who plays without a count', async () => {
+    signInWithPlays({ unlimited: true, used: [], resetsInSec: 600 });
+    renderApp(<Games />, ['/app/games']);
+    await screen.findByRole('link', { name: 'Pêşbaziya Nivîsandinê, Play' });
+    expect(document.querySelector('.gp-postmark')).toBeNull();
+    expect(screen.queryByText(/One free round of each game a day/)).toBeNull();
+  });
+});
+
 describe('the game put forward', () => {
   const game = (id: GameEntry['id'], ready: boolean): GameEntry => ({ id, nameKey: 'games.title', lineKey: 'games.title', bodyKey: 'games.title', ways: [], company: ['solo'], ready });
 

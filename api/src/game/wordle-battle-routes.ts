@@ -5,6 +5,7 @@ import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
 import { WordleBattleService, type WordleBattleDeps } from './wordle-battle-service.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 
 const createBody = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
@@ -34,7 +35,8 @@ export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<Word
   /** Create a battle lobby (creator auto-joins); pick difficulty + player cap. */
   app.post('/wordle/battles', { schema: { body: createBody }, config: { rateLimit: { max: 20, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] }, async (req, reply) => {
     const body = req.body as z.infer<typeof createBody>;
-    const res = await battles.create(req.user!.id, body);
+    const userId = req.user!.id;
+    const res = await dailyPlayFor(app).around(userId, 'peyvok', () => battles.create(userId, body), (r) => r.ok);
     if (!res.ok) {
       if (res.reason === 'open-needs-adult') {
         return reply.code(403).send({ code: 'OPEN_GAMES_ADULTS_ONLY', message: 'only adults can open a game to everyone' });

@@ -5,6 +5,7 @@ import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
 import { RhymeMatchService, type RhymeMatchDeps } from './rhyme-match-service.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 
 const createBody = z.object({
   dialect: z.enum(['kurmanci', 'sorani']).default('kurmanci'),
@@ -32,7 +33,9 @@ export function registerRhymeMatchRoutes(app: FastifyInstance, deps: Omit<RhymeM
 
   /** Create a match lobby (creator auto-joins). */
   app.post('/rhyme/matches', { schema: { body: createBody }, config: { rateLimit: { max: 20, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] }, async (req, reply) => {
-    const res = await matches.create(req.user!.id, req.body as z.infer<typeof createBody>);
+    const userId = req.user!.id;
+    const body = req.body as z.infer<typeof createBody>;
+    const res = await dailyPlayFor(app).around(userId, 'rhyme', () => matches.create(userId, body), (r) => r.ok);
     if (!res.ok) {
       if (res.reason === 'open-needs-adult') {
         return reply.code(403).send({ code: 'OPEN_GAMES_ADULTS_ONLY', message: 'only adults can open a game to everyone' });

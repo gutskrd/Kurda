@@ -1,3 +1,4 @@
+import { dailyPlayFor } from '../plus/daily-play.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
@@ -110,7 +111,8 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
     { schema: { params: gameParam, body: gameBody }, config: perMinute(20), preHandler: [requireAccount, requireBirthMonth] },
     async (req, reply) => {
       const { game: g } = req.params as z.infer<typeof gameParam>;
-      return reply.code(201).send(await mp.createSolo(req.user!.id, g, req.body ?? {}));
+      const userId = req.user!.id;
+      return reply.code(201).send(await dailyPlayFor(app).around(userId, g, () => mp.createSolo(userId, g, req.body ?? {})));
     },
   );
 

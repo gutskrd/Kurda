@@ -22,7 +22,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { useDarkPage } from '../theme/useDarkPage';
 import { CloseButton } from '../components/CloseButton';
 import { PlusButton } from '../components/PlusButton';
-import { CheckIcon, GiftIcon, IceIcon, MembersIcon, PaletteIcon, SparkleIcon, UsersIcon } from '../components/icons';
+import { CheckIcon, GameIcon, GiftIcon, IceIcon, MembersIcon, PaletteIcon, SparkleIcon, UsersIcon } from '../components/icons';
 import { GiftItemArt, plusGiftArtUrl } from '../gifts/GiftArt';
 import type { MessageKey } from '../i18n/en';
 import './plus.css';
@@ -77,6 +77,7 @@ export function PlusPage(): React.JSX.Element {
     { icon: <SparkleIcon size={22} weight="regular" />, text: t('plus.perk.earn') },
     { icon: <IceIcon size={22} />, text: t('plus.perk.streak') },
     { icon: <PaletteIcon size={22} />, text: t('plus.perk.looks') },
+    { icon: <GameIcon size={22} />, text: t('plus.perk.games') },
     { icon: <UsersIcon size={22} />, text: t('plus.perk.family', { count: FAMILY.people }) },
   ];
 

@@ -111,6 +111,8 @@ export {
 /** Restoring a streak that ended: how it is won back, how long it is offered, and what a Hevalo+ member is given. */
 export * from './streak-repair.js';
 export * from './plus.js';
+/** One free play a day of each game without Hevalo+: the games, the refusal and the day's view. */
+export * from './daily-play.js';
 /** One currency: what Zêr is worth in money, and how it is earned. */
 export * from './zer.js';
 export * from './home-today.js';

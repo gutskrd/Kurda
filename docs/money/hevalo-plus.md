@@ -137,8 +137,8 @@ this account may still have it; otherwise it shows the plain prices. The price e
 full beside its monthly figure, and the crossed-out figure is what the same months cost at the monthly price.
 
 Members get: Zêr from learning and playing (only members earn it), the daily Zêr and the members' box; members-only
-icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; bigger quiz
-rooms (up to 50 players, others 8); lessons and audio downloaded for offline use. Paying is through the
+icons and backgrounds to wear, and the royal set (below); two streak freezes and a free restore a month; every game as
+often as they like (anyone else plays each once a day, see Games); bigger quiz rooms (up to 50 players, others 8); lessons and audio downloaded for offline use. Paying is through the
 phone stores (renewal terms, restore and manage links on the paywall). The server checks every store receipt and every
 renewal or refund notice with the store itself (`api/src/iap`); the apps never decide who is a member. A store
 subscription makes its buyer a member until its end; a family plan also covers the family its buyer owns, and starts
@@ -190,6 +190,16 @@ kept, so it is back on when they return.
   them.
 - Before child profiles are released: the privacy policy gains a children's section, Google Play's target audience
   is updated, and a privacy lawyer checks consent and data handling for the EU, the UK and the US.
+
+## Games
+
+Anyone plays each game on the Games page once a day for free; members play as often as they like. The count is kept
+per UTC day on the server (`api/src/plus/daily-play.ts`, @kurda/shared daily-play.ts). Starting a round, hosting a game
+with friends and offering a rematch use that game's play for the day; going back to a round already started and joining
+someone else's game never do, so a friend without Hevalo+ can always join. A start that fails hands the play back. The
+Games page postmarks a game once its free round is played and says when new ones come, with the way to Hevalo+ only for
+a known adult who is not a member. Without Redis nothing is counted, as with every daily ceiling, and
+`DAILY_FREE_PLAY=false` turns the count off; it is off by default only under tests.
 
 ## Quiz nights
 

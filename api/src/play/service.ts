@@ -6,6 +6,7 @@ import {
   MAX_INVITEES_PER_REQUEST,
   MAX_PENDING_PLAY_INVITES,
   REMATCH_OFFER_SECONDS,
+  dailyPlayOf,
   isRetiredGame,
   normalizeJoinCode,
   type ChatGameRef,
@@ -29,6 +30,7 @@ import { areFriendsSql } from '../users/age.js';
 import { canJoinEach } from './access.js';
 import { gameNotFound } from './errors.js';
 import { MULTI_GAME_TITLES } from '../mp/titles.js';
+import type { DailyPlayService, GiveBack } from '../plus/daily-play.js';
 import type { PlayEvents } from './events.js';
 import type { LobbyFacts, PlayAdapter } from './types.js';
 
@@ -48,6 +50,8 @@ export interface PlayDeps {
   now?: () => Date;
   log?: Log;
   publicUrl?: PublicUrl;
+  /** The day's free play of each game (plus/daily-play.ts): hosting, a next round and a first rematch offer use it. */
+  dailyPlay?: Pick<DailyPlayService, 'take'>;
 }
 
 /** How a game is named in an inbox entry's English fallback text; clients write their own from `data`. */
@@ -161,12 +165,20 @@ export class PlayService {
     if (invitees.length > 0 && (await this.pendingFrom(this.pool, hostId, this.now())) >= MAX_PENDING_PLAY_INVITES) {
       throw tooManyInvites();
     }
-    const lobbyId = await adapter.create(hostId, input.settings, { chatGroupId: groupId });
+    const giveBack = await this.takePlay(hostId, input.game);
+    let lobbyId: string;
+    try {
+      lobbyId = await adapter.create(hostId, input.settings, { chatGroupId: groupId });
+    } catch (err) {
+      await giveBack();
+      throw err;
+    }
     if (groupId) {
       try {
         await this.deps.groupChat.sendCard(hostId, groupId, { game: input.game, lobbyId }, this.publicUrl);
       } catch (err) {
         await adapter.cancel?.(hostId, lobbyId).catch(() => undefined);
+        await giveBack();
         throw err;
       }
     }
@@ -545,11 +557,25 @@ export class PlayService {
 
     if (facts.rematchKind === 'round') {
       if (facts.hostId !== userId) throw new AppError('NOT_HOST', 403, 'only the host can open the next round');
-      await adapter.openNextRound(userId, lobbyId);
+      const giveBack = await this.takePlay(userId, game);
+      try {
+        await adapter.openNextRound(userId, lobbyId);
+      } catch (err) {
+        await giveBack();
+        throw err;
+      }
     } else {
       const other = facts.memberIds.find((id) => id !== userId);
       if (!other) throw new AppError('NOT_A_PAIR', 409, 'a rematch is for two players');
-      const both = await this.recordOffer(game, lobbyId, userId, other);
+      // the first offer asks for a new game and uses the day's play; taking up the other's offer is joining it
+      const giveBack = (await this.offerStanding(game, lobbyId, other)) ? async () => undefined : await this.takePlay(userId, game);
+      let both: boolean;
+      try {
+        both = await this.recordOffer(game, lobbyId, userId, other);
+      } catch (err) {
+        await giveBack();
+        throw err;
+      }
       if (both) {
         try {
           await adapter.startPairRematch(lobbyId);
@@ -576,6 +602,22 @@ export class PlayService {
       await this.rematchChanged(facts);
     }
     return this.stateFor(userId, facts);
+  }
+
+  /** Takes the day's free play of the game behind a lobby of `game`, when it is one of the Games page's. */
+  private async takePlay(userId: string, game: PlayGame): Promise<GiveBack> {
+    const counted = dailyPlayOf(game);
+    if (!counted || !this.deps.dailyPlay) return async () => undefined;
+    return this.deps.dailyPlay.take(userId, counted);
+  }
+
+  /** Whether `userId` has an offer standing to play `lobbyId` again. */
+  private async offerStanding(game: PlayGame, lobbyId: string, userId: string): Promise<boolean> {
+    const res = await this.pool.query<{ created_at: Date; declined_at: Date | null }>(
+      `SELECT created_at, declined_at FROM play_rematches WHERE game = $1 AND lobby_id = $2 AND user_id = $3`,
+      [game, lobbyId, userId],
+    );
+    return standing(res.rows[0], this.now());
   }
 
   /** Records an offer; true when the other player's offer is standing too. */

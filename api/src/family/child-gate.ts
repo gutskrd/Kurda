@@ -118,6 +118,7 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'PUT /me/cosmetics/icon/visibility',
   // games played alone or passed round one phone
   'GET /games/availability',
+  'GET /me/daily-plays',
   'GET /games/build-sentence/ladder',
   'GET /games/solo/open',
   'POST /games/solo/sessions',

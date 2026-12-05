@@ -1,4 +1,4 @@
-import { batchedCardReads, type ChatGameRef, type DeclineReason, type InviteLists, type JoinedByCode, type LobbyCard, type PlayGame, type RematchState } from '@kurda/shared';
+import { batchedCardReads, type ChatGameRef, type DailyPlays, type DeclineReason, type InviteLists, type JoinedByCode, type LobbyCard, type PlayGame, type RematchState } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiError, ApiResult } from '../api/types';
 
@@ -41,6 +41,9 @@ export const inviteFriends = (
 ): Promise<ApiResult<{ ok: true; invited: number }>> => client.post('/play/invites', { game, lobbyId, userIds });
 
 export const listInvites = (client: ApiClient): Promise<ApiResult<InviteLists>> => client.get('/play/invites');
+
+/** Today's free rounds (shared daily-play.ts): which games' free round is played, and when new ones come. */
+export const dailyPlays = (client: ApiClient): Promise<ApiResult<DailyPlays>> => client.get('/me/daily-plays');
 
 export const acceptInvite = (client: ApiClient, inviteId: string): Promise<ApiResult<{ game: PlayGame; lobbyId: string }>> =>
   client.post(`/play/invites/${inviteId}/accept`);

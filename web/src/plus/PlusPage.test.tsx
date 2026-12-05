@@ -22,7 +22,8 @@ describe('the Hevalo+ page', () => {
       '250 Zêr and 3 gifts in a box every month',
       'Earn Zêr from lessons, quests and streaks',
       'Two streak freezes and a free restore each month',
-      'Icons and backgrounds only members wear',
+      'A crown, a royal frame and a gold Hevalo+ tag, worn only by members',
+      'Every game, as often as you like',
       'One family plan for up to 6 people',
     ]);
     expect(document.body.textContent).not.toMatch(/offline|quiz room|no ads|ad-free/i);

@@ -6,6 +6,7 @@ import { WordleService } from './wordle-service.js';
 import type { StreakService } from '../streaks/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { SavedWordsService, type SavedWordsBadges } from '../dictionary/saved-words-service.js';
+import { dailyPlayFor } from '../plus/daily-play.js';
 
 const difficultyBody = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
@@ -27,6 +28,7 @@ export function registerWordleRoutes(
   const onWordSaved = deps.milestones?.onWordSaved?.bind(deps.milestones);
   const savedWords = new SavedWordsService(app.db, undefined, onWordSaved ? { onWordSaved } : undefined);
   const wordle = new WordleService(app.db, { ...deps, savedWords });
+  const daily = dailyPlayFor(app);
 
   /** Start (or resume) today's shared daily puzzle at a difficulty: one daily word per difficulty. */
   app.post(
@@ -35,7 +37,8 @@ export function registerWordleRoutes(
     { schema: { body: difficultyBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
       const { difficulty } = req.body as z.infer<typeof difficultyBody>;
-      const res = await wordle.startDaily(req.user!.id, difficulty);
+      const userId = req.user!.id;
+      const res = await wordle.startDaily(userId, difficulty, { takePlay: () => daily.take(userId, 'peyvok') });
       if (!res.ok) {
         return reply.code(503).send({ code: 'EMPTY_POOL', message: 'no words available for play' });
       }
@@ -50,7 +53,8 @@ export function registerWordleRoutes(
     { schema: { body: difficultyBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
       const { difficulty } = req.body as z.infer<typeof difficultyBody>;
-      const res = await wordle.startPractice(req.user!.id, difficulty);
+      const userId = req.user!.id;
+      const res = await daily.around(userId, 'peyvok', () => wordle.startPractice(userId, difficulty), (r) => r.ok);
       if (!res.ok) {
         return reply.code(503).send({ code: 'EMPTY_POOL', message: 'no words available for play' });
       }

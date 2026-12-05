@@ -4,6 +4,7 @@ import { createTokenStorage, persistTokens, type TokenStorage } from './tokenSto
 import type { MessageKey } from '../i18n/en';
 import {
   ACCOUNT_HELD,
+  DAILY_PLAY_USED,
   isMissingRoute,
   isPictureRejection,
   isPlainPath,
@@ -489,7 +490,7 @@ function detailedCopy(error: ApiError, t: Translate): string | null {
   return null;
 }
 
-/** How long a lockout has left, from its header or, failing that, its details. */
+/** How long a lockout or a wait has left, from its header or, failing that, its details. */
 function lockedForSec(error: ApiError): number | null {
   const fromDetails = (error.details as { retryAfterSec?: unknown } | undefined)?.retryAfterSec;
   const sec = error.retryAfterSec ?? (typeof fromDetails === 'number' ? fromDetails : undefined);
@@ -520,6 +521,12 @@ export function describeError(error: ApiError, t: Translate, locale?: string): s
   if (error.code === 'LOCKED') {
     const sec = lockedForSec(error);
     if (sec !== null) return t('error.code.lockedFor', { duration: durationInWords(sec, t, lang) });
+  }
+
+  // Today's free round of a game is played: when the next comes, rather than "too many tries" (shared daily-play.ts).
+  if (error.code === DAILY_PLAY_USED) {
+    const sec = lockedForSec(error);
+    if (sec !== null) return t('error.code.dailyPlayUsed', { duration: durationInWords(sec, t, lang) });
   }
 
   // Every 429 carries a Retry-After, and a live countdown beats any sentence.

@@ -141,6 +141,44 @@
 [dir='rtl'] .gp-signin-go {
   transform: scaleX(-1);
 }
+/* Once a free round is played: when new ones come, under the shelf's word and as wide as the shelf. */
+.gp-daily {
+  max-width: calc(var(--gp-columns) * var(--gp-stamp) + (var(--gp-columns) - 1) * var(--gp-stamp-gap));
+  margin: var(--space-2) auto 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.4;
+}
+.gp-daily-plus {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.gp-daily-plus:hover {
+  text-decoration: underline;
+}
+/* A played stamp is cancelled like a posted one: rings and wavy lines in plain ink, over its upper corner, never in
+   the way of the press beneath. It sits on the same corner in either direction, as a postmark would. */
+.gp-postmark {
+  position: absolute;
+  top: 5%;
+  right: 3%;
+  width: 52%;
+  height: auto;
+  color: var(--ink-2);
+  opacity: 0.78;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+.gp-postmark-tick {
+  stroke-width: 3.2;
+}
+
 /* the first row's light fades out under the shelf's word, not over it */
 .gp-shelf {
   display: grid;
