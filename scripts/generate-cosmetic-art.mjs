@@ -63,9 +63,9 @@
  * each with its middle left for the face.
  * The royal set (cosmetic-art/royal.mjs), worn by Hevalo+ members and never
  * sold: a gold crown set with the flag's colours, a gold ring with the same
- * crown at its head, and a field where two of Hevalo's stags stand back to back
- * as heraldry under gold stars (cosmetic-art/heraldry.mjs) — an icon, a frame
- * and a background like the others, in files named plus-*.
+ * crown at its head, and royal velvet where two winged stags, traced from the
+ * owner's reference (cosmetic-art/stag.mjs), leap toward a star in gold leaf —
+ * an icon, a frame and a background like the others, in files named plus-*.
  * Stickers (512×512 WebP, here): the suns, a Kurdistan flag badge, the Hevalo
  * deer and a few words in a badge.
  *

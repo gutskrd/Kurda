@@ -109,6 +109,33 @@
   font-size: var(--text);
 }
 
+/* ---- Hevalo+'s royal set at the start of the row (shop/PlusPack.tsx) ------------------------------------------- */
+.bundle-plus-locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 600;
+}
+.bundle-card-body > .bundle-plus-state {
+  justify-items: start;
+}
+.bundle-plus-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.bundle-plus-foot .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* ---- the set worn together: background, your face in the frame, the icon, the tag, the gifts ---------------------- */
 .bundle-show {
   position: relative;
@@ -170,9 +197,9 @@
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
   z-index: 2;
 }
-/* on a picture the pill needs a ground of its own to be read */
-.bundle-show .tag-pill,
-.bundle-moment-tag.tag-pill {
+/* on a picture the pill needs a ground of its own to be read; the members' gold one carries its own */
+.bundle-show .tag-pill:not(.is-plus),
+.bundle-moment-tag.tag-pill:not(.is-plus) {
   background: var(--surface-solid);
   border-color: var(--border-strong);
 }

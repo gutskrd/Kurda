@@ -1,4 +1,4 @@
-/** The royal set against real Postgres: worn only while a member, never bought, shown again when membership returns. */
+/** The royal set against real Postgres: worn only while a member, never bought, and taken off when membership ends. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
@@ -6,6 +6,7 @@ import { PLUS_ONLY_SKUS, PLUS_TAG_SKU } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
+import { takeOffRoyalSet } from './royal-take-off.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -33,6 +34,22 @@ describe.skipIf(!DATABASE_URL)('the royal set (integration)', () => {
     app.inject({ method: 'PUT', url: `/me/cosmetics/${kind}`, headers: as(member.token), payload: { sku } });
   const membership = (interval: string) => pool.query(`UPDATE users SET premium_until = now() + $2::interval WHERE id = $1`, [member.id, interval]);
   const profile = async () => (await app.inject({ method: 'GET', url: `/users/${member.id}`, headers: as(viewer.token) })).json();
+  const me = async () => (await app.inject({ method: 'GET', url: '/me', headers: as(member.token) })).json().user;
+  const worn = async () =>
+    (
+      await pool.query(
+        `SELECT equipped_background_sku AS background, equipped_icon_sku AS icon, equipped_frame_sku AS frame, equipped_tag_sku AS tag, royal_worn_over AS over
+           FROM users WHERE id = $1`,
+        [member.id],
+      )
+    ).rows[0];
+  const anyOf = async (category: string) =>
+    (
+      await pool.query<{ sku: string }>(
+        `SELECT sku FROM shop_items WHERE category = $1 AND active AND asset_key IS NOT NULL AND sku <> ALL($2) ORDER BY sku LIMIT 1`,
+        [category, PLUS_ONLY_SKUS],
+      )
+    ).rows[0]!.sku;
 
   beforeAll(async () => {
     app = buildApp(config);
@@ -87,20 +104,61 @@ describe.skipIf(!DATABASE_URL)('the royal set (integration)', () => {
     expect(p.icon).toMatchObject({ sku: 'icon-plus-tac' });
   });
 
-  it('comes off everywhere once membership ends, and back on when it returns', async () => {
+  it('comes off everywhere the moment membership ends, and off the account within the hour', async () => {
+    // a member keeps it through the take-off
+    await takeOffRoyalSet(pool);
+    expect(await worn()).toMatchObject({ background: 'bg-plus-qedife', icon: 'icon-plus-tac', frame: 'frame-plus-tac', tag: PLUS_TAG_SKU });
     await membership('-1 day');
     const lapsed = await profile();
     expect(lapsed.frameSku).toBeNull();
     expect(lapsed.tag).toBeNull();
     expect(lapsed.background ?? null).toBeNull();
     expect(lapsed.icon ?? null).toBeNull();
-    // what was chosen is kept, so a member who comes back finds it on again
-    const kept = await pool.query(`SELECT equipped_frame_sku, equipped_tag_sku FROM users WHERE id = $1`, [member.id]);
-    expect(kept.rows[0]).toEqual({ equipped_frame_sku: 'frame-plus-tac', equipped_tag_sku: PLUS_TAG_SKU });
+    // nor does the wearer's own account call it worn while the take-off has yet to run
+    const own = await me();
+    expect([own.equippedBackgroundSku, own.equippedIconSku, own.equippedTagSku]).toEqual([null, null, null]);
+    expect(await takeOffRoyalSet(pool)).toBeGreaterThanOrEqual(1);
+    expect(await worn()).toEqual({ background: null, icon: null, frame: null, tag: null, over: null });
+    // a member who returns puts it on again; it does not come back by itself
     await membership('30 days');
     const back = await profile();
-    expect(back.frameSku).toBe('frame-plus-tac');
-    expect(back.tag).toMatchObject({ sku: PLUS_TAG_SKU });
+    expect(back.frameSku).toBeNull();
+    expect(back.tag).toBeNull();
+  });
+
+  it('gives each slot back what it wore before, while that is still the wearer’s own', async () => {
+    const [bg, frame] = [await anyOf('background'), await anyOf('frame')];
+    await pool.query(`INSERT INTO user_entitlements (user_id, sku, source) VALUES ($1, $2, 'grant'), ($1, $3, 'grant') ON CONFLICT DO NOTHING`, [
+      member.id,
+      bg,
+      frame,
+    ]);
+    expect((await wear('background', bg)).statusCode).toBe(200);
+    expect((await wear('frame', frame)).statusCode).toBe(200);
+    for (const [kind, sku] of [['icon', 'icon-plus-tac'], ['frame', 'frame-plus-tac'], ['background', 'bg-plus-qedife'], ['tag', PLUS_TAG_SKU]] as const) {
+      expect((await wear(kind, sku)).statusCode, sku).toBe(200);
+    }
+    // put on again, a royal piece keeps what it first went on over
+    expect((await wear('background', 'bg-plus-qedife')).statusCode).toBe(200);
+    expect((await worn()).over).toEqual({ background: bg, frame, icon: null, tag: null });
+    // the frame is no longer theirs by the time membership ends
+    await pool.query(`DELETE FROM user_entitlements WHERE user_id = $1 AND sku = $2`, [member.id, frame]);
+    await membership('-1 hour');
+    await takeOffRoyalSet(pool);
+    expect(await worn()).toEqual({ background: bg, icon: null, frame: null, tag: null, over: null });
+    expect((await profile()).background).toMatchObject({ sku: bg });
+    await pool.query(`DELETE FROM user_entitlements WHERE user_id = $1 AND sku = $2`, [member.id, bg]);
+    await membership('30 days');
+  });
+
+  it('forgets what a slot wore before once something else is put in it', async () => {
+    expect((await wear('icon', 'icon-plus-tac')).statusCode).toBe(200);
+    expect((await wear('tag', PLUS_TAG_SKU)).statusCode).toBe(200);
+    expect((await worn()).over).toEqual({ icon: null, tag: null });
+    expect((await wear('icon', null)).statusCode).toBe(200);
+    expect((await worn()).over).toEqual({ tag: null });
+    expect((await wear('tag', null)).statusCode).toBe(200);
+    expect((await worn()).over).toBeNull();
   });
 
   it('can be taken off by its wearer at any time', async () => {

@@ -18,7 +18,7 @@ import './bundles.css';
 import { useEdgeFade } from '../lib/edgeFade';
 
 /** The part of a bundle of one kind, if it has one. */
-export function partOf(bundle: BundleView, kind: 'background' | 'frame' | 'icon' | 'tag'): BundleView['parts'][number] | undefined {
+export function partOf(bundle: Pick<BundleView, 'parts'>, kind: 'background' | 'frame' | 'icon' | 'tag'): BundleView['parts'][number] | undefined {
   return bundle.parts.find((p) => p.category === kind);
 }
 
@@ -26,7 +26,7 @@ export function partOf(bundle: BundleView, kind: 'background' | 'frame' | 'icon'
  * The set worn together: the background behind, your face in the frame with the icon on its shoulder and the tag under
  * it, and the gifts in a column beside. Decorative: the card says the same in words.
  */
-export function BundleShowcase({ bundle, size = 'card' }: { bundle: BundleView; size?: 'card' | 'large' }): React.JSX.Element {
+export function BundleShowcase({ bundle, size = 'card' }: { bundle: Pick<BundleView, 'parts' | 'gifts'>; size?: 'card' | 'large' }): React.JSX.Element {
   const { user } = useAuth();
   const face = useAvatarSrc(user?.avatarUrl);
   const background = partOf(bundle, 'background');
@@ -54,7 +54,7 @@ export function BundleShowcase({ bundle, size = 'card' }: { bundle: BundleView; 
           )}
           {icon?.assetUrl && <img className="bundle-show-icon" src={icon.assetUrl} alt="" />}
         </span>
-        {tag && <TagPill tag={{ label: tag.name, meaning: tag.description }} className="bundle-show-tag" />}
+        {tag && <TagPill tag={{ sku: tag.sku, label: tag.name, meaning: tag.description }} className="bundle-show-tag" />}
       </span>
       {bundle.gifts.length > 0 && (
         <ul className="bundle-show-gifts">
@@ -127,12 +127,23 @@ function BundleCard({ bundle, nudges, best, onOpen }: { bundle: BundleView; nudg
   );
 }
 
-/** The bundles the shop leads with, in a row that scrolls sideways on a phone; nothing while there are none. */
-export function BundleRow({ view, onOpen }: { view: BundlesView | null; onOpen: (bundle: BundleView) => void }): React.JSX.Element | null {
+/**
+ * The bundles the shop leads with, in a row that scrolls sideways on a phone, after `lead` (the royal set, PlusPack.tsx)
+ * where there is one; nothing while there are none.
+ */
+export function BundleRow({
+  view,
+  lead,
+  onOpen,
+}: {
+  view: BundlesView | null;
+  lead?: React.ReactNode;
+  onOpen: (bundle: BundleView) => void;
+}): React.JSX.Element | null {
   const fade = useEdgeFade<HTMLDivElement>();
   const t = useT();
   const bundles = view?.bundles ?? [];
-  if (bundles.length === 0) return null;
+  if (bundles.length === 0 && !lead) return null;
   const best = bestValueBundle(bundles);
   return (
     <section className="bundle-row" aria-labelledby="bundles-heading">
@@ -141,6 +152,7 @@ export function BundleRow({ view, onOpen }: { view: BundlesView | null; onOpen: 
       </h2>
       <p className="muted bundle-row-sub">{t('bundle.subtitle')}</p>
       <div className="bundle-track" ref={fade}>
+        {lead}
         {bundles.map((b) => (
           <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} onOpen={() => onOpen(b)} />
         ))}

@@ -154,12 +154,13 @@ What keeps it paid for:
   device is emailed to the account's owner.
 - A family owner brings in at most 10 new adults and teens in any twelve months, so one plan cannot be passed round.
 
-The royal set is four pieces only members wear: a crown icon (Tac), a crown ring round the photo (Xeleka Tacê), a
+The royal set is four pieces only members wear: a crown icon (Tac), an emerald ring round the photo (Xeleka Zimrûtê), a
 royal velvet background (Qedîfeya Şahane) and a gold Hevalo+ word tag (`PLUS_ONLY_SKUS`, @kurda/shared plus.ts). They
 lead each tab of the member's looks and go on only when the member taps one. They are never sold, given or put in a
 bundle, and owning one by any other route counts for nothing: the server lets a member wear them and shows them on a
-profile only while the membership lasts. A member whose membership ends stops showing them at once; what they chose is
-kept, so it is back on when they return.
+profile only while the membership lasts. When a membership ends they stop showing at once, and within the hour they
+come off the account (api/src/cosmetics/royal-take-off.ts): each slot gets back what it wore before the royal piece went
+on, if that is still the member's own. A member who returns puts the set on again from its pack.
 
 ## Buying
 

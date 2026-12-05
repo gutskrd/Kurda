@@ -256,9 +256,9 @@ const DESCRIPTIONS: Record<string, Record<Exclude<AppLocale, 'en'>, string>> = {
     fr: 'Éclipse', nl: 'Zonsverduistering', tr: 'Güneş tutulması', ar: 'كسوف',
   },
   'Crown': { ku: 'Tac', ckb: 'تاج', de: 'Krone', es: 'Corona', fr: 'Couronne', nl: 'Kroon', tr: 'Taç', ar: 'تاج' },
-  'Crown ring': {
-    ku: 'Xeleka tacê', ckb: 'ئەڵقەی تاج', de: 'Kronenring', es: 'Aro de la corona',
-    fr: 'Anneau couronné', nl: 'Kroonring', tr: 'Taçlı halka', ar: 'حلقة التاج',
+  'Emerald ring': {
+    ku: 'Xeleka zimrûtê', ckb: 'ئەڵقەی زومڕووت', de: 'Smaragdring', es: 'Aro de esmeralda',
+    fr: 'Anneau d’émeraude', nl: 'Smaragdring', tr: 'Zümrüt halka', ar: 'حلقة الزمرد',
   },
   'Royal velvet': {
     ku: 'Qedîfeya şahane', ckb: 'مەخمەری شاهانە', de: 'Königlicher Samt', es: 'Terciopelo real',

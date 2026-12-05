@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { plusSealSvg } from '@kurda/shared';
+import { plusSealSvg, royalLoopPicture } from '@kurda/shared';
 import { assetUrl } from '../api/env';
+import { useReducedMotion } from '../a11y/useReducedMotion';
+import { RoyalLoop } from './RoyalLoop';
 import { radii } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
@@ -28,8 +30,17 @@ export function CosmeticBackground({
   style?: object;
 }): React.JSX.Element | null {
   const uri = assetUrl(background.url);
+  const reduce = useReducedMotion();
+  // The royal velvet also lives: its round lies over the still, both filling the place the still alone would.
+  const living = useMemo(() => (background.type === 'image' && !reduce ? royalLoopPicture(uri) : null), [background.type, uri, reduce]);
   if (background.type === 'video' || !uri) return null;
-  return <Image source={{ uri }} style={style} resizeMode="cover" accessibilityElementsHidden />;
+  if (!living) return <Image source={{ uri }} style={style} resizeMode="cover" accessibilityElementsHidden />;
+  return (
+    <View style={style} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+      <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+      <RoyalLoop key={uri} picture={living} testID="royal-loop" />
+    </View>
+  );
 }
 
 /**

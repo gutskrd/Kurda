@@ -108,7 +108,7 @@ export const MEMBERS_BOX_ITEMS: readonly string[] = [
 export const PLUS_TAG_SKU = 'tag-plus';
 
 /**
- * The royal set: a crown, a crown ring, royal velvet and the gold Hevalo+ tag. They are worn only while the wearer is a
+ * The royal set: a crown, an emerald ring, royal velvet and the gold Hevalo+ tag. They are worn only while the wearer is a
  * member and are never sold, given, boxed or kept, so wherever they are seen they mean "a member now".
  */
 export const PLUS_ONLY_SKUS: readonly string[] = ['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', PLUS_TAG_SKU];

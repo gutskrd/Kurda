@@ -1,16 +1,22 @@
 import { useMemo } from 'react';
-import { plusSealSvg } from '@kurda/shared';
+import { plusSealSvg, royalLoopPicture } from '@kurda/shared';
 import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
+import { playsMotion } from '../lib/motion';
+import { RoyalLoop } from './RoyalLoop';
 
 /**
  * Cosmetic render parts shared by the profile popup and the full profile, so both look the same. Presentation only;
  * the server resolves ownership.
  */
 
-/** Renders an equipped background as the right element for its media type. */
+/**
+ * Renders an equipped background as the right element for its media type. The royal velvet also lives: its round lies
+ * over the still, a sibling in the same positioned banner, wherever motion is wanted.
+ */
 export function CosmeticBackground({ background, className }: { background: ProfileBackground; className?: string }): React.JSX.Element {
   const cls = className ?? 'pcard-bg-media';
+  const living = useMemo(() => (background.type === 'image' && playsMotion() ? royalLoopPicture(background.url) : null), [background.type, background.url]);
   if (background.type === 'video') {
     return (
       <video
@@ -26,7 +32,14 @@ export function CosmeticBackground({ background, className }: { background: Prof
     );
   }
   // image + gif both render as <img> (gif animates natively)
-  return <img className={cls} src={background.url} alt="" aria-hidden="true" />;
+  const still = <img className={cls} src={background.url} alt="" aria-hidden="true" />;
+  if (!living) return still;
+  return (
+    <>
+      {still}
+      <RoyalLoop key={background.url} picture={living} />
+    </>
+  );
 }
 
 /** The level, a bar toward the next one, and a line saying what is left to earn, all from the server. */

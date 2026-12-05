@@ -3,6 +3,7 @@ import { KURDISH_TAG_SKU, isPlusOnly } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { isPremiumActive, premiumUntilSql } from './access.js';
 import { avatarRequiresPremium, isValidAvatarKey } from './avatars.js';
+import { wornOverSql } from './royal-take-off.js';
 
 interface AccessRow {
   category: string;
@@ -65,7 +66,7 @@ export class CosmeticsService {
     now: Date,
   ): Promise<void> {
     if (sku === null) {
-      await this.pool.query(`UPDATE users SET ${column} = NULL WHERE id = $1`, [userId]);
+      await this.pool.query(`UPDATE users SET ${column} = NULL, royal_worn_over = ${wornOverSql(expectedCategory, false)} WHERE id = $1`, [userId]);
       return;
     }
     const info = await this.accessInfo(userId, sku);
@@ -80,8 +81,9 @@ export class CosmeticsService {
     const member = isPremiumActive(info.premium_until, now);
     const access = royal ? member : info.owned || (info.premium_only && member);
     if (!access) throw new AppError('NO_ACCESS', 403, 'you do not have access to this item');
-    // FK (→ shop_items) guarantees the SKU exists at write time.
-    await this.pool.query(`UPDATE users SET ${column} = $2 WHERE id = $1`, [userId, sku]);
+    // FK (→ shop_items) guarantees the SKU exists at write time. A royal piece remembers what it went on over, for
+    // when membership ends (royal-take-off.ts).
+    await this.pool.query(`UPDATE users SET ${column} = $2, royal_worn_over = ${wornOverSql(expectedCategory, royal)} WHERE id = $1`, [userId, sku]);
   }
 
   equipBackground(userId: string, sku: string | null, now: Date = new Date()): Promise<void> {
