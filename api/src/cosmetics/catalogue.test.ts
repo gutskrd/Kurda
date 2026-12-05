@@ -81,6 +81,10 @@ interface OffersMigration {
   TAGS: [string, string, string, number, number][];
   BUNDLES: [string, string, number, number, string[], [string, number][]][];
 }
+/** The migration that put the backgrounds that shipped free on sale: [sku, its price]. */
+interface OnceFreeMigration {
+  ONCE_FREE: [string, number][];
+}
 
 const manifest = JSON.parse(readFileSync(join(ROOT, 'api', 'content', 'cosmetics.json'), 'utf8')) as Manifest;
 const rows = (): (Row & { category: 'background' | 'icon' })[] => [
@@ -100,6 +104,7 @@ describe('the cosmetic catalogue', () => {
   let framesOnSale: FramesMigration;
   let offers: OffersMigration;
   let animals: IconsMigration;
+  let onceFree: OnceFreeMigration;
   /** A price as the ladder migration left it: moved when it was still at the price it shipped at. */
   const laddered = (sku: string, price: number): number => offers.REPRICE.find(([s, from]) => s === sku && from === price)?.[2] ?? price;
 
@@ -115,6 +120,7 @@ describe('the cosmetic catalogue', () => {
     framesOnSale = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000431000_frames-to-buy.js')).href)) as FramesMigration;
     offers = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000890000_fairer-prices-and-bundles.js')).href)) as OffersMigration;
     animals = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000893000_animal-icons.js')).href)) as IconsMigration;
+    onceFree = (await import(pathToFileURL(join(ROOT, 'api', 'migrations', '1751000955000_no-free-backgrounds.js')).href)) as OnceFreeMigration;
   });
 
   it('names a file that exists for every asset key', () => {
@@ -163,25 +169,25 @@ describe('the cosmetic catalogue', () => {
     expect(selling.sort((a, b) => a.sku.localeCompare(b.sku))).toEqual(drawn.sort((a, b) => a.sku.localeCompare(b.sku)));
   });
 
-  it('prices the made pieces sensibly, with a few free backgrounds to start with', () => {
+  it('prices every made piece on its kind’s ladder, with no background free', () => {
     for (const r of made()) {
       if (r.category === 'background') {
         expect(r.sku.startsWith('bg-made-')).toBe(true);
         expect(r.type).toBe('image');
-        if (r.price === 0) expect(r.premiumOnly).toBe(false);
-        else {
-          expect(Object.values(PRICE_LADDER.background), r.sku).toContain(r.price);
-          expect(r.premiumOnly).toBe(true);
-        }
+        expect(Object.values(PRICE_LADDER.background), r.sku).toContain(r.price);
       } else {
         expect(r.sku.startsWith('icon-made-')).toBe(true);
         expect(Object.values(PRICE_LADDER.icon), r.sku).toContain(r.price);
-        expect(r.premiumOnly).toBe(true);
       }
+      expect(r.premiumOnly, r.sku).toBe(true);
     }
-    const free = made().filter((r) => r.category === 'background' && r.price === 0);
-    expect(free.length).toBeGreaterThanOrEqual(2);
-    expect(free.length).toBeLessThanOrEqual(5);
+    expect(manifest.backgrounds.filter((r) => r.price === 0).map((r) => r.sku)).toEqual([]);
+  });
+
+  it('puts on sale, at the ladder’s first step, the backgrounds that shipped free', () => {
+    const shippedFree = migration.MADE.filter((r) => r[1] === 'background' && r[5] === 0).map((r) => r[0]);
+    expect(onceFree.ONCE_FREE.map(([sku]) => sku).sort()).toEqual(shippedFree.sort());
+    for (const [sku, price] of onceFree.ONCE_FREE) expect(price, sku).toBe(PRICE_LADDER.background.classic);
   });
 
   it('keeps every old item, withdrawn, wearing a made piece’s art and name', () => {
@@ -198,7 +204,7 @@ describe('the cosmetic catalogue', () => {
     }
   });
 
-  it('is the catalogue migration 1751000161000 applies, under the names later migrations gave its pieces, at half its prices, laddered', () => {
+  it('is the catalogue migration 1751000161000 applies, under the names later migrations gave its pieces, at half its prices, laddered, none free', () => {
     // the animal icons came later, with their own migration (checked below)
     const later = new Set(animals.ICONS.map(([sku]) => sku));
     const fromManifest = made()
@@ -207,7 +213,12 @@ describe('the cosmetic catalogue', () => {
     const renamed = (row: MadeRow): MadeRow =>
       renames.flatMap((m) => m.RENAMED).reduce<MadeRow>((acc, r) => (acc[4] === r.assetKey && acc[2] === r.from[0] && acc[3] === r.from[1] ? [acc[0], acc[1], r.to[0], r.to[1], acc[4], acc[5], acc[6], acc[7]] : acc), row);
     const halved = (row: MadeRow): MadeRow => [row[0], row[1], row[2], row[3], row[4], laddered(row[0], row[5] / 2), row[6], row[7]];
-    expect(migration.MADE.map(renamed).map(halved).sort()).toEqual(fromManifest.sort());
+    // the ones that shipped free went on sale later, worn by members as every other background is
+    const sold = (row: MadeRow): MadeRow => {
+      const price = row[5] === 0 ? onceFree.ONCE_FREE.find(([sku]) => sku === row[0])?.[1] : undefined;
+      return price === undefined ? row : [row[0], row[1], row[2], row[3], row[4], price, true, row[7]];
+    };
+    expect(migration.MADE.map(renamed).map(halved).map(sold).sort()).toEqual(fromManifest.sort());
     const madeByAsset = new Map(made().map((r) => [r.assetKey, r.sku]));
     const fromRetired = Object.fromEntries(retired().map((r) => [r.sku, madeByAsset.get(r.assetKey)]));
     expect(migration.REPLACED_BY).toEqual(fromRetired);
@@ -245,8 +256,8 @@ describe('the cosmetic catalogue', () => {
       expect(Object.values(PRICE_LADDER[kinds.get(sku)!]), sku).toContain(to);
       expect(to, sku).toBeLessThan(from);
     }
-    // the animal icons went on sale after it, already on the ladder
-    const later = new Set(animals.ICONS.map(([sku]) => sku));
+    // the animal icons, and the backgrounds that shipped free, went on sale after it, already on the ladder
+    const later = new Set([...animals.ICONS.map(([sku]) => sku), ...onceFree.ONCE_FREE.map(([sku]) => sku)]);
     const shipped = [...manifest.backgrounds, ...manifest.icons, ...manifest.frames].filter((r) => r.price > 0 && !later.has(r.sku));
     expect(offers.REPRICE.map(([sku]) => sku).sort()).toEqual(shipped.map((r) => r.sku).sort());
   });

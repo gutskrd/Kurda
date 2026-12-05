@@ -18,7 +18,9 @@
   position: relative;
   height: 132px;
   overflow: hidden;
-  /* neither a background nor a horizon (a picture of the product, a face still loading): the page's own light */
+}
+/* with nothing worn the banner is the card's own surface; a worn background's light shows only while it loads */
+.pc--has-bg .pc-banner {
   background:
     radial-gradient(120% 160% at 15% 0%, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02) 62%),
     linear-gradient(180deg, #181b21, #0f1115);
@@ -31,20 +33,6 @@
   object-fit: cover;
   image-rendering: auto;
   pointer-events: none;
-}
-/* The square horizon picture is centred across the banner, so the sun and first ridge show at any banner shape. */
-.pc-horizon {
-  position: absolute;
-  inset-inline: 0;
-  top: 50%;
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.pc-horizon svg {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 /* The banner's far corner holds the menu about this person, with fingertip buttons on the solid surface over any sky. */
 .pc-corner {

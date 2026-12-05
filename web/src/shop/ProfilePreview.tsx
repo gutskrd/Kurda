@@ -70,7 +70,6 @@ export function ProfilePreview({ look, onClose, footer }: { look: PreviewLook | 
               frameUrl={look.frame ? look.frame.url : (mine?.frameUrl ?? null)}
               tag={look.tag ?? mine?.tag ?? null}
               level={mine?.level}
-              seed={user?.id}
             />
           </div>
           <p className="muted profile-preview-note">{t('shop.previewNote')}</p>

@@ -464,8 +464,8 @@
       "description": "Hevalo violet",
       "assetKey": "backgrounds/made-01-hevalo.webp",
       "type": "image",
-      "price": 0,
-      "premiumOnly": false,
+      "price": 120,
+      "premiumOnly": true,
       "displayOrder": 0
     },
     {
@@ -544,8 +544,8 @@
       "description": "Daybreak",
       "assetKey": "backgrounds/made-09-berbang.webp",
       "type": "image",
-      "price": 0,
-      "premiumOnly": false,
+      "price": 120,
+      "premiumOnly": true,
       "displayOrder": 8
     },
     {
@@ -614,8 +614,8 @@
       "description": "High pasture",
       "assetKey": "backgrounds/made-16-zozan.webp",
       "type": "image",
-      "price": 0,
-      "premiumOnly": false,
+      "price": 120,
+      "premiumOnly": true,
       "displayOrder": 15
     },
     {

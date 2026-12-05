@@ -397,7 +397,6 @@ function AccountProfile() {
       >
         <View style={styles.top}>
           <ProfileHead
-            seed={seed}
             width={windowWidth}
             background={me?.background}
             face={face}

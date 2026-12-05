@@ -309,7 +309,6 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                 return (
                   <>
                     <ProfileHead
-                      seed={profile.userId}
                       width={windowWidth}
                       face={
                         <Framed sku={profile.frameSku} url={profile.frameUrl} size={FRAMED} label={(tier) => t('season.frameOf', { tier: t(TIER_NAME_KEY[tier]) })}>

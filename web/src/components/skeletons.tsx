@@ -783,9 +783,8 @@ export function ProfileCardSkeleton(): React.JSX.Element {
 function ProfileHeadSkeleton({ own }: { own: boolean }): React.JSX.Element {
   return (
     <div className="ph">
-      <div className="ph-banner">
-        <Skeleton fill />
-      </div>
+      {/* most profiles wear no background, so the head holds the bare banner's place */}
+      <div className="ph-banner" />
       <div className="ph-top">
         <span className="ph-face">
           <Skeleton className="ph-face-img" circle />

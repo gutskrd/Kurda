@@ -2285,7 +2285,7 @@
 :root[data-theme='light'] .pc {
   --pc-ring: #ffffff;
 }
-:root[data-theme='light'] .pc-banner {
+:root[data-theme='light'] .pc--has-bg .pc-banner {
   background:
     radial-gradient(120% 160% at 15% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 62%),
     linear-gradient(180deg, #e9eef0, #dce3e7);

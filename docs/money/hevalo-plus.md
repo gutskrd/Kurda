@@ -65,7 +65,7 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 
 | What | Zêr |
 |---|---|
-| Backgrounds | 120 / 150 / 200 (a few free) |
+| Backgrounds | 120 / 150 / 200 (none free: a profile without one shows the app's own colour) |
 | Icons | 150 / 200 / 250 |
 | Word tags | 100 / 150 / 200 |
 | Frames | 250 / 350 / 450, the five showpieces 600 |

@@ -6,14 +6,13 @@ import { useT } from '../i18n/I18nProvider';
 import { FrameOverlay } from '../ranks/art';
 import { rankTierNamed } from '../ranks/names';
 import { useAvatarSrc } from '../art/overrides';
-import { Horizon } from './Horizon';
 import type { ProfileWordTag } from '@kurda/shared';
 import { TagPill } from '../profile/TagPill';
 
 /**
  * A person as Hevalo shows one: their background as a banner, their face overlapping it, their name and level
  * progress. The front page, the profile popup and the full profile all use it. The background stays in the banner so
- * the text sits on the app's own surface and stays legible; with none, a seeded horizon fills it. Presentation only:
+ * the text sits on the app's own surface and stays legible; with none, the banner is the surface itself. Presentation only:
  * the server settles ownership before a background or icon arrives.
  */
 interface ProfileCardProps {
@@ -31,8 +30,6 @@ interface ProfileCardProps {
   frameUrl?: string | null;
   /** The word tag worn by the name. */
   tag?: ProfileWordTag | null;
-  /** The person's id, seeding the horizon drawn when no background is worn; without it the banner is plain. */
-  seed?: string;
   /** On the banner's far corner: the menu about this person, and whatever closes the card. */
   corner?: ReactNode;
   /** Under the handle, such as where they are from. */
@@ -60,7 +57,6 @@ export function ProfileCard({
   frameSku,
   frameUrl,
   tag,
-  seed,
   corner,
   meta,
   aside,
@@ -75,7 +71,7 @@ export function ProfileCard({
   const Name = wide ? 'h1' : 'span';
   return (
     <div className={`pc${wide ? ' pc--wide' : ''}${background ? ' pc--has-bg' : ''}`}>
-      <div className="pc-banner">{background ? <CosmeticBackground background={background} /> : seed ? <Horizon seed={seed} /> : null}</div>
+      <div className="pc-banner">{background && <CosmeticBackground background={background} />}</div>
       {corner && <div className="pc-corner">{corner}</div>}
       <div className="pc-body">
         <div className="pc-id">

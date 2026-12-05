@@ -250,7 +250,6 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
         icon={icon}
         premium={premium}
         online={online}
-        seed={id}
         corner={corner}
         onOpen={openFull}
         frameSku={target.kind === 'me' ? null : (other?.frameSku ?? null)}

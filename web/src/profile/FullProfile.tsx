@@ -269,7 +269,6 @@ export function FullProfile({
     <div className="mkp-page">
       <div className="mkp-wrap">
         <ProfileHead
-          id={view.id}
           name={view.name}
           username={view.username}
           avatarUrl={view.avatarUrl}

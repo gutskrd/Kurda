@@ -18,6 +18,13 @@
   height: 128px;
   margin-inline: -16px;
   overflow: hidden;
+}
+/* with nothing worn the banner is the page itself, only tall enough to hold the face under the top bar; a worn
+   background's tint shows only while its picture loads */
+.ph:not(.ph--has-bg) .ph-banner {
+  height: 56px;
+}
+.ph--has-bg .ph-banner {
   background: var(--surface-2);
 }
 .ph-banner .pcard-bg-media {
