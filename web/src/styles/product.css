@@ -43,9 +43,11 @@
   display: flex;
   gap: 8px;
 }
-.pc-corner .user-actions-btn,
-.pc-corner .profile-menu-btn,
-.pc-corner-btn {
+/*
+ * The corner's buttons, here and on the profile page (profile.css `.ph-corner`), are the app's header buttons
+ * (shell.css `.nav-back`): a solid disc with the controls' soft shadow and an ink glyph, over any banner.
+ */
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn) {
   position: relative;
   display: inline-grid;
   place-items: center;
@@ -53,27 +55,35 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--r-pill);
   background: var(--surface-solid);
-  color: var(--ink-2);
+  box-shadow: var(--shadow-control);
+  color: var(--ink);
   cursor: pointer;
   transition:
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
     transform var(--dur) var(--ease-spring);
 }
-.pc-corner .user-actions-btn:hover,
-.pc-corner .profile-menu-btn:hover,
-.pc-corner-btn:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-solid);
+/* Hover darkens the disc a shade but keeps it solid, since the plain hover ground is see-through over a banner. */
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):hover {
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface-solid));
   color: var(--ink);
 }
-.pc-corner .user-actions-btn:active,
-.pc-corner .profile-menu-btn:active,
-.pc-corner-btn:active {
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):active {
   transform: scale(var(--press-scale));
+}
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn) {
+    transition: none;
+  }
+  :is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):active {
+    transform: none;
+  }
 }
 /* a menu in the corner hangs down into the card, from the button's own end */
 .pc-corner .user-menu {
