@@ -53,9 +53,18 @@ export function TagPill({
   );
 }
 
-/** The pill's diamond alone, where the word is written beside it. */
-export function TagMark(): React.JSX.Element {
-  const { colors } = useTheme();
+/** The pill's diamond alone, where the word is written beside it; the members' tag by its gold and crown. */
+export function TagMark({ sku }: { sku?: string }): React.JSX.Element {
+  const { colors, scheme } = useTheme();
+  if (sku === PLUS_TAG_SKU) {
+    const plus = PLUS_STYLE[scheme];
+    return (
+      <View style={[styles.pill, styles.markOnly, styles.plus, { borderColor: plus.edge }]}>
+        <LinearGradient colors={plus.fill} style={StyleSheet.absoluteFill} />
+        <Icon name="crown" size={14} color={plus.ink} weight="bold" />
+      </View>
+    );
+  }
   return (
     <View style={[styles.pill, styles.markOnly, { borderColor: colors.separator, backgroundColor: colors.surfaceRaised }]}>
       <View style={[styles.mark, { borderColor: colors.textPrimary }]} />

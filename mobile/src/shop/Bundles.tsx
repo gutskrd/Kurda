@@ -31,7 +31,7 @@ import { ZerValue, useZerValue } from './value';
 import { FadeEdges } from '../theme/FadeEdges';
 
 /** The part of a bundle of one kind, if it has one. */
-export function partOf(bundle: BundleView, kind: 'background' | 'frame' | 'icon' | 'tag'): BundleView['parts'][number] | undefined {
+export function partOf(bundle: Pick<BundleView, 'parts'>, kind: 'background' | 'frame' | 'icon' | 'tag'): BundleView['parts'][number] | undefined {
   return bundle.parts.find((p) => p.category === kind);
 }
 
@@ -72,7 +72,7 @@ export function WornFace({ frameUrl, iconUrl, size }: { frameUrl?: string | null
 }
 
 /** The set worn together over its background, with the gifts in a column beside it. Decorative: the words say the same. */
-export function BundleShowcase({ bundle, width }: { bundle: BundleView; width: number }): React.JSX.Element {
+export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'parts' | 'gifts'>; width: number }): React.JSX.Element {
   const { colors } = useTheme();
   const background = assetUrl(partOf(bundle, 'background')?.assetUrl);
   const tag = partOf(bundle, 'tag');
@@ -83,7 +83,7 @@ export function BundleShowcase({ bundle, width }: { bundle: BundleView; width: n
       {background ? <Image source={{ uri: background }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
       <View style={styles.wearer}>
         <WornFace frameUrl={partOf(bundle, 'frame')?.assetUrl} iconUrl={partOf(bundle, 'icon')?.assetUrl} size={ring} />
-        {tag ? <TagPill tag={{ label: tag.name, meaning: tag.description }} solid style={styles.center} /> : null}
+        {tag ? <TagPill tag={{ sku: tag.sku, label: tag.name, meaning: tag.description }} solid style={styles.center} /> : null}
       </View>
       {bundle.gifts.length > 0 ? (
         <View style={[styles.gifts, { backgroundColor: colors.background }]}>
@@ -173,18 +173,36 @@ function BundleCard({ bundle, nudges, best, width, onOpen }: { bundle: BundleVie
   );
 }
 
+/** A part's picture in a sheet's list: a tag by its pill's mark, a frame round your own face, anything else as itself. */
+export function PartArt({ part }: { part: BundleView['parts'][number] }): React.JSX.Element {
+  if (part.category === 'tag') return <TagMark sku={part.sku} />;
+  if (part.category === 'frame' && part.assetUrl) return <WornFace frameUrl={part.assetUrl} size={52} />;
+  return <ItemArt category={part.category} path={part.assetUrl} width={part.category === 'background' ? 72 : 48} />;
+}
+
 /** Room above and below the cards for what they reach, the scroller pulled back so nothing moves. */
 const CARD_ROOM = reachRoom(spacing.sm);
 
-/** The bundles the shop leads with, in a row scrolled sideways from the reading side; nothing while there are none. */
-export function BundleRow({ view, onOpen }: { view: BundlesView | null; onOpen: (bundle: BundleView) => void }): React.JSX.Element | null {
+/**
+ * The bundles the shop leads with, in a row scrolled sideways from the reading side, after `lead` (the royal set,
+ * PlusPack.tsx) drawn at a card's width where there is one; nothing while there are none.
+ */
+export function BundleRow({
+  view,
+  lead,
+  onOpen,
+}: {
+  view: BundlesView | null;
+  lead?: (width: number) => React.ReactNode;
+  onOpen: (bundle: BundleView) => void;
+}): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const { width } = useWindowDimensions();
   const scroller = useRef<ScrollView>(null);
   const bundles = view?.bundles ?? [];
-  if (bundles.length === 0) return null;
+  if (bundles.length === 0 && !lead) return null;
   const best = bestValueBundle(bundles);
   const card = Math.min(320, Math.round((Math.min(width, 680) - layout.gutter * 2) * 0.86));
   return (
@@ -204,6 +222,7 @@ export function BundleRow({ view, onOpen }: { view: BundlesView | null; onOpen: 
           }}
           contentContainerStyle={[styles.track, CARD_ROOM.content, { flexDirection: dir.row }]}
         >
+          {lead?.(card)}
           {bundles.map((b) => (
             <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} onOpen={() => onOpen(b)} />
           ))}
@@ -263,13 +282,7 @@ export function BundleDetail({
         return (
           <View key={p.sku} style={[styles.part, { flexDirection: dir.row, borderBottomColor: colors.separator }]}>
             <View style={styles.partArt}>
-              {p.category === 'tag' ? (
-                <TagMark />
-              ) : p.category === 'frame' && p.assetUrl ? (
-                <WornFace frameUrl={p.assetUrl} size={52} />
-              ) : (
-                <ItemArt category={p.category} path={p.assetUrl} width={p.category === 'background' ? 72 : 48} />
-              )}
+              <PartArt part={p} />
             </View>
             <View style={styles.partWords}>
               <Text style={[styles.partName, dir.free, { color: colors.textPrimary }]} accessibilityLanguage="ku">
@@ -387,3 +400,6 @@ const styles = StyleSheet.create({
   stretch: { alignSelf: 'stretch' },
   centred: { textAlign: 'center' },
 });
+
+/** The cards' and the sheet's looks, which the royal set (PlusPack.tsx) shares so it reads as one of the bundles. */
+export const bundleStyles = styles;
