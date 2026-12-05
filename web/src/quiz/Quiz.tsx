@@ -50,7 +50,7 @@ export function PlusSeatsLine(): React.JSX.Element | null {
   if (!PLUS_PAGE_OPEN || !isKnownAdult(user) || isPlusMember(user)) return null;
   return (
     <p className="quiz-plus-line muted">
-      {t('games.quiz.plusSeats', { count: QUIZ_SEATS_PLUS })} <Link to="/app/plus">{t('games.quiz.plusLink')}</Link>
+      {t('games.quiz.plusSeats', { count: QUIZ_SEATS_PLUS })} <Link to="/app/plus" className="reach-line">{t('games.quiz.plusLink')}</Link>
     </p>
   );
 }

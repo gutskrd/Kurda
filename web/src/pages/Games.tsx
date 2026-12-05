@@ -404,7 +404,7 @@ export function Games(): React.JSX.Element {
             {offerPlus && (
               <>
                 {' '}
-                <Link to="/app/plus" className="gp-daily-plus">
+                <Link to="/app/plus" className="gp-daily-plus reach-line">
                   {t('games.daily.plus')}
                 </Link>
               </>
