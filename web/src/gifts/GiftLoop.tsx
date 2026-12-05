@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { giftLoopMoves, giftLoopPicture, type GiftLoop, type GiftLoopKey, type GiftLoopLayer, type GiftLoopPicture } from '@kurda/shared';
 import { playsMotion } from '../lib/motion';
-import { useGiftLoopTurn } from './loopStage';
+import { useGiftLoopTurn, useLoopSight } from './loopStage';
 import './gift-loop.css';
 
 /**
@@ -24,33 +24,12 @@ export function hasGiftLoop(src: string | null | undefined): boolean {
 
 function Living({ src, picture, lazy }: { src: string; picture: GiftLoopPicture; lazy: boolean }): React.JSX.Element {
   const root = useRef<HTMLSpanElement>(null);
-  const [inView, setInView] = useState(0);
-  const [seen, setSeen] = useState(false);
+  const { share: inView, seen } = useLoopSight(root);
   const [loaded, setLoaded] = useState(0);
   const [failed, setFailed] = useState(false);
   const parts = picture.layers.length + (picture.base && picture.base !== src ? 1 : 0);
   const ready = !failed && loaded >= parts;
   const playing = useGiftLoopTurn(ready && inView > 0, inView);
-
-  useEffect(() => {
-    const el = root.current;
-    if (!el || typeof IntersectionObserver !== 'function') {
-      setInView(1);
-      setSeen(true);
-      return;
-    }
-    // How much of it shows, in quarters, which ranks it against the other gifts in view.
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        const share = entry?.isIntersecting ? Math.max(0.01, Math.round(entry.intersectionRatio * 4) / 4) : 0;
-        setInView(share);
-        if (share > 0) setSeen(true);
-      },
-      { threshold: [0, 0.25, 0.5, 0.75, 1] },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
 
   const onLoad = (): void => setLoaded((n) => n + 1);
   const onError = (): void => setFailed(true);
@@ -83,7 +62,7 @@ function Living({ src, picture, lazy }: { src: string; picture: GiftLoopPicture;
                 src={part}
                 alt=""
                 decoding="async"
-                style={partStyle(picture.id, layer)}
+                style={partStyle(picture.id, layer, GIFT_FRAME)}
                 onLoad={onLoad}
                 onError={onError}
               />
@@ -95,21 +74,25 @@ function Living({ src, picture, lazy }: { src: string; picture: GiftLoopPicture;
   );
 }
 
-const CANVAS = 120;
+/** A gift's frame: 120 units square. */
+const GIFT_FRAME = { w: 120, h: 120 } as const;
 const pct = (v: number, of: number): string => `${Math.round((v / of) * 100000) / 1000}%`;
 const keyframesName = (id: string, layer: string): string => `gift-loop-${id}-${layer}`;
 
-/** Where a layer's picture lies on the frame, the point it turns about, and its round. */
-function partStyle(id: string, layer: GiftLoopLayer): CSSProperties {
+/**
+ * Where a layer's picture lies on a `frame` of that many units, in shares of it so the parts scale with whatever shows
+ * the frame; the point it turns about; and its round, named for the loop `id`.
+ */
+export function partStyle(id: string, layer: GiftLoopLayer, frame: { w: number; h: number }): CSSProperties {
   const [x, y, w, h] = layer.box;
   const [ox, oy] = layer.origin;
   const first = layer.keys[0]!;
   const fades = layer.keys.some((k) => k.o !== first.o);
   return {
-    left: pct(x, CANVAS),
-    top: pct(y, CANVAS),
-    width: pct(w, CANVAS),
-    height: pct(h, CANVAS),
+    left: pct(x, frame.w),
+    top: pct(y, frame.h),
+    width: pct(w, frame.w),
+    height: pct(h, frame.h),
     transformOrigin: `${pct(ox - x, w)} ${pct(oy - y, h)}`,
     ...(fades || giftLoopMoves(layer) ? { animation: `${keyframesName(id, layer.name)} ${layer.ms}ms linear infinite both` } : {}),
     ...(!fades && first.o < 1 ? { opacity: first.o } : {}),
