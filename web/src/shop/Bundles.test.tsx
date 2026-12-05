@@ -237,13 +237,13 @@ describe('the Hevalo+ royal set at the start of the bundles', () => {
   /** Whether anything tried to buy: the set is never sold, as a bundle or piece by piece. */
   const bought = (calls: Call[]): boolean => calls.some((c) => /\/shop\/(bundles\/)?purchase/.test(c.url));
 
-  it('comes first in the row with the gold tag for a price, and a member wears all of it at once', async () => {
+  it('comes first in the row with no price, and a member wears all of it at once', async () => {
     const calls: Call[] = [];
     vi.stubGlobal('fetch', shopFetch(calls, { bundles: [teaHouse()], nudges: true }, { me: MEMBER, members: ROYAL }));
     renderApp(<Shop />, ['/app/shop']);
     const royal = await screen.findByRole('article', { name: 'The royal set' });
     expect(within(royal.closest('section')!).getAllByRole('article')[0]).toBe(royal);
-    expect(royal.querySelector('.bundle-plus-mark.is-plus')).not.toBeNull();
+    expect(royal.querySelectorAll('.is-plus')).toHaveLength(1);
     expect(royal).not.toHaveTextContent(/Zêr/);
     expect(await within(royal).findByText('Part of your membership')).toBeInTheDocument();
 

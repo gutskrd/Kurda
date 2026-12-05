@@ -1,12 +1,11 @@
 /**
  * Hevalo+'s royal set as the first pack in the phone shop's Bundles row (`GET /shop`'s `members`, shared plus.ts), as the
- * website shows it: a bundle's card with the gold Hevalo+ tag where its price would be, since it is never sold. A member
+ * website shows it: a bundle's card with what it is to the viewer where its price would be, since it is never sold. A member
  * can wear the whole set at once; anyone else sees it locked, and only a known adult whose checkout is open is shown the
  * way to Hevalo+.
  */
 import { PLUS_TAG_SKU, shopItemDescription, type BundleView } from '@kurda/shared';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import { TagPill } from '../profile/TagPill';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
@@ -54,10 +53,6 @@ export function wearsAll(set: RoyalSet, profile: Worn): boolean {
   return set.parts.every((p) => worn[p.category] === p.sku);
 }
 
-/** The gold mark that stands where a bundle shows its price. */
-function PlusMark(): React.JSX.Element {
-  return <TagPill tag={{ sku: PLUS_TAG_SKU, label: 'Hevalo+', meaning: null }} />;
-}
 
 /** What the set is to this viewer, in one line. */
 function RoyalLine({ state }: { state: RoyalState }): React.JSX.Element {
@@ -93,7 +88,6 @@ export function PlusPackCard({ set, state, width, onOpen }: { set: RoyalSet; sta
         <Text style={[s.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
           {title}
         </Text>
-        <PlusMark />
         <RoyalLine state={state} />
       </View>
     </PressableScale>
@@ -128,7 +122,6 @@ export function PlusPackDetail({
       <Text style={[s.detailName, dir.free, { color: colors.textPrimary }]} accessibilityRole="header">
         {t('bundle.plus.name')}
       </Text>
-      <PlusMark />
       <Text style={[s.story, dir.text, { color: colors.textPrimary }]}>{t('bundle.plus.story')}</Text>
 
       <Text style={[s.section, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">

@@ -1,6 +1,6 @@
 /**
  * Hevalo+'s royal set as the first pack in the shop's Bundles row (`GET /shop`'s `members`, shared plus.ts): the same
- * card as a bundle, with the gold Hevalo+ tag where a price would be, since it is never sold. A member can wear the
+ * card as a bundle, with what it is to the viewer where a price would be, since it is never sold. A member can wear the
  * whole set at once; anyone else sees it locked, and only a known adult who could join is shown the way to Hevalo+.
  */
 import { PLUS_TAG_SKU, shopItemDescription, type BundleView } from '@kurda/shared';
@@ -10,7 +10,6 @@ import { Modal } from '../components/Modal';
 import { LockIcon, MembersIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { PublicProfile, ShopItem } from '../lib/types';
-import { TagPill } from '../profile/TagPill';
 import { BundleShowcase } from './Bundles';
 import { PartArt } from './BundleSheet';
 
@@ -42,10 +41,6 @@ export function wearsAll(set: RoyalSet, profile: Pick<PublicProfile, 'background
   return set.parts.every((p) => worn[p.category] === p.sku);
 }
 
-/** The gold mark that stands where a bundle shows its price. */
-function PlusMark(): React.JSX.Element {
-  return <TagPill tag={{ sku: PLUS_TAG_SKU, label: 'Hevalo+', meaning: null }} className="bundle-plus-mark" />;
-}
 
 /** What the set is to this viewer, in one line. */
 function RoyalLine({ state }: { state: RoyalState }): React.JSX.Element {
@@ -73,7 +68,6 @@ export function PlusPackCard({ set, state, onOpen }: { set: RoyalSet; state: Roy
             {title}
           </h3>
         </div>
-        <PlusMark />
         <RoyalLine state={state} />
         <Button size="sm" variant="secondary" onClick={onOpen} aria-label={t('bundle.openNamed', { name: title })}>
           {t('bundle.open')}
@@ -110,7 +104,6 @@ export function PlusPackSheet({
       <div className="bundle-sheet">
         <BundleShowcase bundle={set} size="large" />
         <h2 className="bundle-sheet-name">{title}</h2>
-        <PlusMark />
         <p className="bundle-story">{t('bundle.plus.story')}</p>
 
         <h3 className="bundle-sheet-heading">{t('bundle.inside')}</h3>

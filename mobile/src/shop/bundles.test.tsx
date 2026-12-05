@@ -206,12 +206,12 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
   /** Whether anything tried to buy: the set is never sold, as a bundle or piece by piece. */
   const bought = (client: ReturnType<typeof fakeClient>) => client.calls.some((c) => /\/shop\/(bundles\/)?purchase/.test(c.path));
 
-  it('comes first in the row with the gold tag for a price, and a member wears all of it at once', async () => {
+  it('comes first in the row with no price, and a member wears all of it at once', async () => {
     const client = openRoyal({ knownAdult: true, premiumUntil: AHEAD });
     const row = await screen.findByTestId('bundle-row');
     const royal = await within(row).findByTestId('bundle-plus');
     expect(row.querySelector('[data-testid^="bundle-"]')).toBe(royal);
-    expect(within(royal).getByLabelText('Hevalo+')).toBeTruthy();
+    expect(within(royal).getAllByText('Hevalo+')).toHaveLength(1);
     expect(within(royal).queryByText(/Zêr/)).toBeNull();
     expect(within(royal).getByText('Part of your membership')).toBeTruthy();
 

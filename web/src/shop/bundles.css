@@ -109,12 +109,7 @@
   font-size: var(--text);
 }
 
-/* ---- Hevalo+'s royal set at the start of the row (shop/PlusPack.tsx): its gold tag where a price would be -------- */
-/* its own width, in the card's column and in the sheet's grid alike */
-.bundle-plus-mark {
-  align-self: flex-start;
-  justify-self: start;
-}
+/* ---- Hevalo+'s royal set at the start of the row (shop/PlusPack.tsx) ------------------------------------------- */
 .bundle-plus-locked {
   display: flex;
   align-items: center;
