@@ -6,7 +6,7 @@ import type { HueName } from '../hues.js';
 import type { PlayGame } from '../play.js';
 
 /** The games that have a cover, by their Games page names. */
-export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i'] as const;
+export const GAME_EMBLEMS = ['peyvok', 'rhyme', 'race', 'memory-thief', 'detective', 'last-letter', 'impostor', 'who-am-i', 'quiz'] as const;
 export type GameEmblem = (typeof GAME_EMBLEMS)[number];
 
 /**
@@ -23,6 +23,7 @@ export const HUE_OF: Readonly<Record<GameEmblem, HueName>> = {
   'last-letter': 'indigo',
   impostor: 'violet',
   'who-am-i': 'teal',
+  quiz: 'red',
 };
 
 export function isGameEmblem(v: unknown): v is GameEmblem {
@@ -36,6 +37,7 @@ export const PLAY_GAME_EMBLEM: Readonly<Partial<Record<PlayGame, GameEmblem>>> =
   'last-letter': 'last-letter',
   impostor: 'impostor',
   'who-am-i': 'who-am-i',
+  quiz: 'quiz',
 };
 
 /** A game's stamp hue; null for a story game, which has none and uses the page's violet. */

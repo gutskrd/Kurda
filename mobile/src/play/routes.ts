@@ -13,6 +13,7 @@ type LobbyRoute =
   | { name: 'LastLetter'; params: RootStackParamList['LastLetter'] }
   | { name: 'Impostor'; params: RootStackParamList['Impostor'] }
   | { name: 'WhoAmI'; params: RootStackParamList['WhoAmI'] }
+  | { name: 'Quiz'; params: RootStackParamList['Quiz'] }
   | { name: 'Tabs'; params: RootStackParamList['Tabs'] };
 
 /** Learn's Games view, where a link to a game no longer here lands. */
@@ -32,6 +33,8 @@ export function lobbyRoute(game: PlayGame, id: string): LobbyRoute {
       return { name: 'Impostor', params: { id } };
     case 'who-am-i':
       return { name: 'WhoAmI', params: { id } };
+    case 'quiz':
+      return { name: 'Quiz', params: { id } };
     default:
       // The types cover every game, but data stored before a game was retired may not.
       return GAMES_LIST;

@@ -59,11 +59,14 @@ const wait = (ms: number, stopped: () => boolean): Promise<void> =>
  *   when the game moves on, after 20 s, or just after its next deadline. Never in the background.
  * - Just after a turn's deadline (`deadlineOf`) the game is read once with its version, so the server settles it.
  * - `serverNow` gives the server-clock offset for every countdown.
+ *
+ * `base` reads the game at another address with the same shape, as a child's profile reads a quiz night its family
+ * hosts (`/me/family/quiz/:id`).
  */
 export function useGameView<Board, Outcome = unknown>(
   game: MultiGame,
   id: string,
-  opts: { deadlineOf?: (view: MultiView<Board>) => string | null } = {},
+  opts: { deadlineOf?: (view: MultiView<Board>) => string | null; base?: string } = {},
 ): GameViewHandle<Board, Outcome> {
   const { client } = useAuth();
   const connection = useRealtimeState();
@@ -76,7 +79,7 @@ export function useGameView<Board, Outcome = unknown>(
   const alive = useRef(true);
   const deadlineOf = useRef(opts.deadlineOf);
   deadlineOf.current = opts.deadlineOf;
-  const base = `/mp/${game}/${encodeURIComponent(id)}`;
+  const base = opts.base ?? `/mp/${game}/${encodeURIComponent(id)}`;
 
   useEffect(() => {
     alive.current = true;

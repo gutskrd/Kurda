@@ -7,8 +7,9 @@ import { assertNotPaused } from '../parental/supervision.js';
  * What a child profile may do, decided for every request in one place: a child's session reaches only the routes
  * listed here, each an exact `METHOD /route`, and is refused everything else, so a route added later is closed to
  * children until someone decides it belongs. A child learns (lessons, practice, stories read aloud, riddles, proverbs,
- * the alphabet, the dictionary, the tree, streaks, XP, badges, looks they own and games on one phone) and never meets
- * anyone: no chat, friends, posts, letters, online games, boards, profiles, uploads, gifts, shop or analytics.
+ * the alphabet, the dictionary, the tree, streaks, XP, badges, looks they own, games on one phone and quiz nights their
+ * own family hosts) and never meets anyone else: no chat, friends, posts, letters, other online games, boards, profiles,
+ * uploads, gifts, shop or analytics.
  *
  * A child's session is for the phone app alone, so any request from a browser (which always says its origin) is
  * refused too; outside production a developer's own machine may run the phone app in a browser.
@@ -142,6 +143,11 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /race',
   'POST /race/:id/finish',
   'GET /race/best',
+  // a quiz night hosted by their own family, answered on their own phone (mp/routes.ts)
+  'POST /me/family/quiz/join',
+  'GET /me/family/quiz/:id',
+  'POST /me/family/quiz/:id/moves',
+  'POST /me/family/quiz/:id/leave',
 ]);
 
 /**
@@ -178,6 +184,8 @@ export const RESTING_ROUTES: ReadonlySet<string> = new Set([
   'POST /rhyme/training/:id/end',
   'POST /race',
   'POST /race/:id/finish',
+  'POST /me/family/quiz/join',
+  'POST /me/family/quiz/:id/moves',
 ]);
 
 /** 403 CHILD_PROFILE: a part of Hevalo a child profile does not have. */

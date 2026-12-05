@@ -21,6 +21,7 @@ export const INVITE_NAME_KEY: Record<GameInviteType, MessageKey> = {
   'last-letter': 'games.lastLetter.name',
   impostor: 'games.impostor.name',
   'who-am-i': 'games.whoAmI.name',
+  quiz: 'games.quiz.name',
 };
 
 export const INVITE_BLURB_KEY: Record<GameInviteType, MessageKey> = {
@@ -30,6 +31,7 @@ export const INVITE_BLURB_KEY: Record<GameInviteType, MessageKey> = {
   'last-letter': 'games.invite.blurb.lastLetter',
   impostor: 'games.invite.blurb.impostor',
   'who-am-i': 'games.whoAmI.blurb',
+  quiz: 'games.quiz.blurb',
 };
 
 /**

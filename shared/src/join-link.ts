@@ -20,6 +20,7 @@ export const JOIN_LINK_SEGMENTS = {
   'last-letter': 'last-letter',
   impostor: 'impostor',
   'who-am-i': 'who-am-i',
+  quiz: 'quiz',
 } as const;
 
 export type JoinLinkSegment = keyof typeof JOIN_LINK_SEGMENTS;

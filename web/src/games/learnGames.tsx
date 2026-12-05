@@ -30,6 +30,7 @@ export const WEB_LEARN_GAMES: Partial<Record<LearnGameId, WebGame>> = {
   impostor: { href: '/app/games/impostor', nameKey: 'games.impostor.name', lineKey: 'games.invite.blurb.impostor', bodyKey: 'games.invite.blurb.impostor', modes: ['online'] },
   // never played alone: on one phone passed round a room, or with friends online, and its own page asks which
   'who-am-i': { href: '/app/games/who-am-i', nameKey: 'games.whoAmI.name', lineKey: 'games.card.whoAmI', bodyKey: 'games.whoAmI.blurb', modes: ['online'] },
+  quiz: { href: '/app/games/quiz', nameKey: 'games.quiz.name', lineKey: 'games.card.quiz', bodyKey: 'games.quiz.blurb', modes: ['online'] },
 };
 
 const PLAYABLE = Object.keys(WEB_LEARN_GAMES) as LearnGameId[];

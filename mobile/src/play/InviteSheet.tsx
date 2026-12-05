@@ -10,6 +10,8 @@ import {
   IMPOSTOR_DEFAULT_CLUE_SECONDS,
   MAX_INVITEES_PER_REQUEST,
   PLAY_GAMES,
+  QUIZ_DEFAULT_QUESTIONS,
+  QUIZ_QUESTION_COUNTS,
   impostorCategoriesInOrder,
   impostorCategoryTone,
   meaningIn,
@@ -149,6 +151,8 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   const impostorOffer = usePartyOffer('impostor', target.kind !== 'lobby') ?? [];
   // A Who Am I? table, where its content allows.
   const tableOffers = useMpAvailability('who-am-i', target.kind !== 'lobby');
+  // A quiz night, in the varieties with enough approved words to deal one.
+  const quizDialects = groupDialects(useMpAvailability('quiz', target.kind !== 'lobby'));
   // A Rhyme Match needs a variety with enough prompts: the chosen one when it has them.
   const rhymeDialects = useRhymeDialects(target.kind !== 'lobby' && game === 'rhyme-match');
   const rhymeDialect: StoryDialect = rhymeDialects.includes(dialect) ? dialect : rhymeDialects[0]!;
@@ -157,8 +161,10 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
       fixedGame === g ||
       ((g !== 'last-letter' || letterDialects.length > 0) &&
         (g !== 'impostor' || impostorOffer.length > 0) &&
-        (g !== 'who-am-i' || groupDialects(tableOffers).length > 0)),
+        (g !== 'who-am-i' || groupDialects(tableOffers).length > 0) &&
+        (g !== 'quiz' || quizDialects.length > 0)),
   );
+  const [quizQuestions, setQuizQuestions] = useState<string>(String(QUIZ_DEFAULT_QUESTIONS));
   const [partyLevel, setPartyLevel] = useState<GameDifficulty>('beginner');
   const [clueSeconds, setClueSeconds] = useState<string>(String(IMPOSTOR_DEFAULT_CLUE_SECONDS));
   // The category Impostor's word is drawn from; '' for any.
@@ -259,6 +265,11 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
       return { dialect: letterDialects.includes(wanted) || letterDialects.length === 0 ? wanted : letterDialects[0] };
     }
     if (game === 'who-am-i') return { ...partySettings };
+    if (game === 'quiz') {
+      // The room's size is left to the server, which seats as many as the host's membership allows.
+      const wanted = dialect === 'sorani' ? 'ckb' : 'kmr';
+      return { dialect: quizDialects.includes(wanted) || quizDialects.length === 0 ? wanted : quizDialects[0], questions: Number(quizQuestions) };
+    }
     return inviteSettings({ ...story, dialect });
   };
 
@@ -321,7 +332,8 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   };
 
   const needsFriend = target.kind === 'lobby' || target.kind === 'new' || target.kind === 'dm';
-  const disabled = needsFriend && picked.length === 0;
+  // A quiz night can be made with nobody picked: the room fills from its code, shown in the lobby.
+  const disabled = needsFriend && picked.length === 0 && !(target.kind === 'new' && game === 'quiz');
   const storyDisabled = game === 'stories' && target.kind !== 'lobby' && stories.length === 0;
   const partyDisabled = game === 'who-am-i' && target.kind !== 'lobby' && partySettings === null;
 
@@ -472,6 +484,18 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
                 value={clueSeconds}
                 onChange={setClueSeconds}
                 labelOf={(sec) => t('games.party.seconds', { count: Number(sec) })}
+              />
+            </View>
+          ) : null}
+          {game === 'quiz' ? (
+            <View style={styles.field}>
+              <SectionLabel>{t('stories.setup.questions')}</SectionLabel>
+              <Segmented<string>
+                groupLabel={t('stories.setup.questions')}
+                options={QUIZ_QUESTION_COUNTS.map(String)}
+                value={quizQuestions}
+                onChange={setQuizQuestions}
+                labelOf={(n) => t('stories.questionsCount', { count: Number(n) })}
               />
             </View>
           ) : null}

@@ -43,6 +43,7 @@ const HearIt = lazy(() => import('./games/HearIt').then((m) => ({ default: m.Hea
 const PracticeHub = lazy(() => import('./practice/PracticeHub').then((m) => ({ default: m.PracticeHub })));
 const Detective = lazy(() => import('./games/Detective').then((m) => ({ default: m.Detective })));
 const WhoAmI = lazy(() => import('./whoami/WhoAmI').then((m) => ({ default: m.WhoAmI })));
+const Quiz = lazy(() => import('./quiz/Quiz').then((m) => ({ default: m.Quiz })));
 const StoriesLibrary = lazy(() => import('./stories/StoriesLibrary').then((m) => ({ default: m.StoriesLibrary })));
 const StoryReader = lazy(() => import('./stories/StoryReader').then((m) => ({ default: m.StoryReader })));
 const StoryGame = lazy(() => import('./stories/StoryGame').then((m) => ({ default: m.StoryGame })));
@@ -348,6 +349,8 @@ export function AppRoutes(): React.JSX.Element {
         ))}
         {/* Who Am I?: a solo round, or a race with friends. */}
         <Route path="games/who-am-i" element={<RequireAccount what="gate.what.play"><WhoAmI /></RequireAccount>} />
+        {/* Şeva Pirsan: one host's screen, everyone's phone. */}
+        <Route path="games/quiz" element={<RequireAccount what="gate.what.playOthers"><Quiz /></RequireAccount>} />
         <Route path="rankings" element={<Rankings />} />
         <Route path="rankings/league" element={<RequireAccount what="gate.what.play"><LeaguePage /></RequireAccount>} />
         {/* Game ranks and seasons have ended: their old addresses, like the league's, land on the rankings. */}

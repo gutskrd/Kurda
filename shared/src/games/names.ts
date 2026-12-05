@@ -15,4 +15,5 @@ export const GAME_NAMES = {
   'last-letter': 'Tîpa Dawî',
   impostor: 'Xapînok',
   'who-am-i': 'Ez kî me?',
+  quiz: 'Şeva Pirsan',
 } as const;

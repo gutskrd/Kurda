@@ -58,6 +58,7 @@ const ACTION_KEY: Record<GameInviteType, MessageKey> = {
   'last-letter': 'games.lastLetter.join',
   impostor: 'games.impostor.join',
   'who-am-i': 'games.whoAmI.join',
+  quiz: 'games.quiz.join',
 };
 
 /**

@@ -45,6 +45,8 @@ const PLAY: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey 
   { route: 'BuildSentence', icon: 'tiles', label: 'games.sentence.name' },
   { route: 'HearIt', icon: 'ear', label: 'games.hear.name' },
   { route: 'Race', icon: 'keyboard', label: 'games.race.name' },
+  // with the family only: the server admits a child to no other room
+  { route: 'FamilyQuiz', icon: 'trophy', label: 'games.quiz.name' },
 ];
 const MINE: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey }> = [
   { route: 'Tree', icon: 'sparkle', label: 'tree.title' },

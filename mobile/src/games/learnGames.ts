@@ -13,7 +13,7 @@ import { LAST_LETTER_CARD, offeredDialects, useLastLetterAvailability } from '..
  */
 
 /** The screens the learning games open on (root stack routes). */
-export type LearnGameRoute = 'MemoryThief' | 'Detective' | 'LastLetter' | 'Impostor' | 'WhoAmI';
+export type LearnGameRoute = 'MemoryThief' | 'Detective' | 'LastLetter' | 'Impostor' | 'WhoAmI' | 'Quiz';
 
 /** One way to play a game whose one screen holds several: what its button says, and the way the screen opens on. */
 export interface PhoneGameWay {
@@ -48,6 +48,8 @@ export const PHONE_LEARN_GAMES: Partial<Record<LearnGameId, PhoneGame>> = {
       { key: 'who-am-i-friends', label: 'games.mode.friends', way: 'friends' },
     ],
   },
+  // One host's screen and everyone's phone; listed where enough approved words are in the learner's Kurdish.
+  quiz: { route: 'Quiz', name: 'games.quiz.name', line: 'games.card.quiz' },
 };
 
 const PLAYABLE = Object.keys(PHONE_LEARN_GAMES) as LearnGameId[];
