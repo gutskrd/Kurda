@@ -65,6 +65,8 @@ import { WordsScreen } from './src/words/WordsScreen';
 import { QuestsScreen } from './src/quests/QuestsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { LessonPlayerScreen } from './src/lesson/LessonPlayerScreen';
+import { DownloadsScreen } from './src/offline/DownloadsScreen';
+import { OfflineProvider } from './src/offline/OfflineProvider';
 import { PracticeScreen } from './src/practice/PracticeScreen';
 import { PracticeHubScreen } from './src/practice/PracticeHubScreen';
 import { JumpTestScreen } from './src/coursemap/JumpTestScreen';
@@ -464,6 +466,9 @@ function SignedInRoot() {
           )}
         </RootStack.Screen>
       ) : null}
+      <RootStack.Screen name="Downloads" options={card}>
+        {({ navigation }) => <DownloadsScreen onExit={backFrom(navigation)} onLesson={(lessonId, courseId) => navigation.navigate('Lesson', { lessonId, courseId })} />}
+      </RootStack.Screen>
       <RootStack.Screen name="NextLesson" options={{ presentation: 'fullScreenModal' }}>
         {({ navigation }) => (
           <NextLessonScreen
@@ -1120,12 +1125,15 @@ export default function App() {
               <ArtOverridesLoader />
               {/* The letter widget's token, made at sign-in and removed at any sign-out, outside the screens so none is missed. */}
               <LetterWidgetSync />
+              {/* Lessons kept for offline use, and those finished offline waiting to be sent, for both roots (offline/). */}
+              <OfflineProvider>
               {/* A supervised teen's limits and the minute beat, for every screen (parental/). */}
               <SupervisionProvider>
                 <EventThemeProvider>
                   <ThemedNavigation />
                 </EventThemeProvider>
               </SupervisionProvider>
+              </OfflineProvider>
             </AuthProvider>
           </I18nProvider>
         </ThemeProvider>

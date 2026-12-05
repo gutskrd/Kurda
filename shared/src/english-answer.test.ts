@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { englishKey } from './english-answer.js';
-import { gradingKey } from './exercises.js';
+import { gradingKey } from './lesson-grading.js';
 
 const key = (text: string): string => englishKey(gradingKey(text));
 

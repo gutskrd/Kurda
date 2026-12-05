@@ -272,3 +272,28 @@ export async function modelAudioAfterAnswer(db: Executor, type: ExerciseType, pa
   const voice = voiceOfRecording(row);
   return voice ? { modelAudioUrl: row.url, modelAudioVoice: voice } : { modelAudioUrl: row.url };
 }
+
+/** `modelAudioAfterAnswer` for a batch of exercises in order, from one query: what a downloaded lesson plays once each is answered. */
+export async function modelAudiosAfterAnswer(db: Executor, exercises: ReadonlyArray<{ type: ExerciseType; payload: unknown }>): Promise<ModelAudio[]> {
+  const keys = exercises.map((ex) => keyOf(primaryAudioTarget(ex.type, ex.payload)));
+  const wanted = [...new Set(keys.filter((k): k is string => k !== null))];
+  if (wanted.length === 0) return exercises.map(() => ({}));
+  const { rows } = await db.query<RecordingRow & { key: string }>(`SELECT key, ${RECORDING_COLUMNS} FROM lesson_audio WHERE key = ANY($1::text[])`, [wanted]);
+  const found = new Map(rows.map((r) => [r.key, r]));
+  return keys.map((key) => {
+    const row = key ? found.get(key) : undefined;
+    if (!row) return {};
+    const voice = voiceOfRecording(row);
+    return voice ? { modelAudioUrl: row.url, modelAudioVoice: voice } : { modelAudioUrl: row.url };
+  });
+}
+
+/** The size in bytes of each lesson recording a URL serves, where the stored file says it; what a download shows and checks. */
+export async function recordingSizes(db: Executor, urls: readonly string[]): Promise<Map<string, number>> {
+  if (urls.length === 0) return new Map();
+  const { rows } = await db.query<{ url: string; bytes: number }>(
+    `SELECT la.url, mu.content_length AS bytes FROM lesson_audio la JOIN media_uploads mu ON mu.key = la.media_key WHERE la.url = ANY($1::text[])`,
+    [urls],
+  );
+  return new Map(rows.map((r) => [r.url, Number(r.bytes)]));
+}

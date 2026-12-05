@@ -47,6 +47,7 @@ import { ChapterArt } from './PathScene';
 import { SkillNodeView, type StopChange, type StopStamp } from './SkillNodeView';
 import { StopCard, type StopActions } from './StopCard';
 import { UnitGuide } from './UnitGuide';
+import { UnitDownload } from '../offline/UnitDownload';
 import type { CourseMap, SkillNode } from './types';
 import { pageWidth } from '../theme/pageWidth';
 
@@ -208,6 +209,8 @@ export const LessonPath = memo(function LessonPath({
   const live = useMotionAlive();
   const path = useMemo(() => lessonPath(map, { due, offerJumps: true }), [map, due]);
   const courseId = map.course.id;
+  // Each unit's lessons as the road has them now, for its download (offline/UnitDownload.tsx).
+  const unitLessons = useMemo(() => new Map(map.units.map((u) => [u.unitId, u.skills.flatMap((s) => (s.lessons ?? []).map((l) => l.lessonId))])), [map]);
 
   /*
    * Worked out while the new path is drawn, so its first frame is the one the changes start from. Kept until the
@@ -647,6 +650,15 @@ export const LessonPath = memo(function LessonPath({
                   ) : (
                     <UnitDivider number={unit.number} title={unit.title} />
                   )}
+                  {/* Only a unit with a lesson open to play may be taken offline. */}
+                  {unit.stops.some((p) => p.stop.kind === 'skill' && p.stop.state !== 'locked') ? (
+                    <UnitDownload
+                      unitId={unit.unitId}
+                      title={unit.title}
+                      lessonIds={unitLessons.get(unit.unitId) ?? []}
+                      current={unit.stops.some((p) => p.stop.kind === 'skill' && p.stop.state === 'current')}
+                    />
+                  ) : null}
                   {unit.stops.length > 0 ? (
                     <View
                       style={[styles.path, i === 0 ? styles.pathUnderHead : null, { height: unit.height }]}

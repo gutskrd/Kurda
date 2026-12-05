@@ -1,3 +1,4 @@
+import { SELF_RATINGS, selfRatingGrade, type SelfRating } from '@kurda/shared';
 import type { Verdict } from './exercises.js';
 
 /**
@@ -7,8 +8,7 @@ import type { Verdict } from './exercises.js';
  */
 
 /** How the learner judged their recording: "Sounded right / Close / Try again". */
-export const SELF_RATINGS = ['good', 'close', 'retry'] as const;
-export type SelfRating = (typeof SELF_RATINGS)[number];
+export { SELF_RATINGS, type SelfRating };
 
 export interface PronunciationInput {
   /** the target phrase the learner was asked to say */
@@ -27,25 +27,16 @@ export interface PronunciationScorer {
 }
 
 /**
- * Maps the learner's self-rating to a verdict: good → correct, close → typo (accepted with a nudge), retry → wrong. A
- * client that sends no rating predates the contract and gets 'typo': it recorded something nobody heard, so neither
- * pass nor fail would be true.
+ * Maps the learner's self-rating to a verdict (@kurda/shared `selfRatingGrade`, which grading and the phone's offline
+ * lessons use): good → correct, close → typo (accepted with a nudge), retry → wrong, no rating → typo.
  *
  * None of this is evidence the server can check, which is why speaking answers never move the spaced-review schedule.
  */
 export class SelfRatingScorer implements PronunciationScorer {
   score(input: PronunciationInput): PronunciationScore {
-    switch (input.selfRating) {
-      case 'good':
-        return { verdict: 'correct', accepted: true };
-      case 'retry':
-        return { verdict: 'wrong', accepted: false };
-      case 'close':
-      case undefined:
-        return { verdict: 'typo', accepted: true };
-    }
+    return selfRatingGrade(input.selfRating);
   }
 }
 
-/** The scorer grading uses until a real pronunciation model exists. */
+/** The scorer a pronunciation model would replace; grading reads the self-rating the same way (`selfRatingGrade`). */
 export const defaultScorer: PronunciationScorer = new SelfRatingScorer();

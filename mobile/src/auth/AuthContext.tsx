@@ -23,6 +23,7 @@ import { notifyGuestRefused } from './guestRefused';
 import { unregisterThisDevice } from '../push/thisDevice';
 import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
+import { keptAccount } from '../offline/account';
 
 export interface SessionUser {
   id: string;
@@ -113,6 +114,11 @@ export interface ClaimInput {
 interface AuthContextValue {
   status: AuthStatus;
   user: SessionUser | null;
+  /**
+   * Signed in from the account this phone kept beside its downloaded lessons, as Hevalo could not be reached when the
+   * app opened (offline/account.ts); false once /me has answered.
+   */
+  fromPhone: boolean;
   /**
    * Signed in as a guest (`user.guest`). A guest is `signedIn` like anyone; places that need an account ask through the
    * account gate (auth/AccountGate).
@@ -305,6 +311,7 @@ export function AuthProvider({
   const { t, locale } = useI18n();
   const [status, setStatus] = useState<AuthStatus>('restoring');
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [fromPhone, setFromPhone] = useState(false);
   const [ageStop, setAgeStop] = useState<AgeStopKind | null>(null);
   const [suspension, setSuspension] = useState<SuspendedErrorDetails | null>(null);
   // A restore asked again once Hevalo or the network is back.
@@ -361,6 +368,7 @@ export function AuthProvider({
       if (me.ok) {
         unreached.current = 0;
         setUser(me.data.user);
+        setFromPhone(false);
         setStatus('signedIn');
       } else if (isUpdateRequired(me.error)) {
         // An app too old to be used, not a failed session: it waits under the update screen, restored if that is lifted.
@@ -373,6 +381,13 @@ export function AuthProvider({
         // asked again as soon as it may answer, so a tapped notification is still followed once in.
         const wait = Math.min(RESTORE_RETRY_MAX_MS, RESTORE_RETRY_MS * 2 ** unreached.current);
         unreached.current += 1;
+        // With lessons downloaded, the app opens meanwhile on the account it kept beside them, so they can be played.
+        const kept = await keptAccount();
+        if (kept && !cancelled) {
+          setUser(kept);
+          setFromPhone(true);
+          setStatus('signedIn');
+        }
         if (!cancelled) stopWaiting = whenReachable(() => setRestoreRound((n) => n + 1), wait);
       } else {
         // ApiClient already cleared storage on auth failures.
@@ -402,6 +417,7 @@ export function AuthProvider({
       refreshToken: payload.tokens.refreshToken,
     });
     setUser(payload.user);
+    setFromPhone(false);
     setStatus('signedIn');
     // Signing in answers with the account's identity only; the rest of it (the avatar, leagues, age) follows from /me.
     void client.get<{ user: SessionUser }>('/me').then((me) => {
@@ -412,6 +428,7 @@ export function AuthProvider({
   const value: AuthContextValue = {
     status,
     user,
+    fromPhone,
     isGuest: user?.guest === true,
     isChild: user?.kind === 'child',
     client,
@@ -536,6 +553,7 @@ export function AuthProvider({
       await client.endSession();
       await storage.clear();
       setUser(null);
+      setFromPhone(false);
       setStatus('signedOut');
     },
     childSignIn: async (code) => {

@@ -211,8 +211,15 @@ family.
 
 ## Offline
 
-Members download a unit's lessons and audio to the phone; answers given offline are sent when the phone is back
-online, as today.
+Members download a unit's lessons and audio to the phone app, up to 5 units at a time. The size is shown before each
+download, and Downloads lists what the phone keeps, the room it takes and a way to remove each unit. A lesson played
+with no connection is graded on the phone with the server's own grading and kept in an outbox, which is sent when the
+phone is back online and retried with growing waits. The server grades every answer again against the lesson as it was
+downloaded and is the only judge (`api/src/offline`): it awards everything an online lesson earns, on the day the
+lesson arrives, and a lesson sent twice counts once. A lesson finished more than 14 days before it arrives, or before
+its download, is not counted. Downloads are removed at sign-out and when the membership ends. Children and teens
+download only while their family's limits allow, and their offline minutes count once sent. Non-members see one quiet
+line under the unit they are in, which opens Hevalo+. The website has no downloads.
 
 ## Culture library
 

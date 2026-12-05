@@ -4559,7 +4559,36 @@ export type TranslationKey =
   | 'landing.who.reply.self'
   | 'landing.who.reply.curious'
   | 'road.build.hello'
-  | 'road.build.level';
+  | 'road.build.level'
+  // --- lessons kept for offline use (offline/) ---
+  | 'offline.download'
+  | 'offline.downloading'
+  | 'offline.kept'
+  | 'offline.update'
+  | 'offline.stopped'
+  | 'offline.unfinished'
+  | 'offline.locked'
+  | 'offline.ask.title'
+  | 'offline.ask.update'
+  | 'offline.ask.size'
+  | 'offline.ask.limit'
+  | 'offline.ask.go'
+  | 'offline.full'
+  | 'offline.downloads'
+  | 'offline.none'
+  | 'offline.noneBody'
+  | 'offline.room'
+  | 'offline.unitSize'
+  | 'offline.removeWhich'
+  | 'offline.removeHint'
+  | 'offline.waiting.one'
+  | 'offline.waiting'
+  | 'offline.roadAway'
+  | 'offline.needsConnection'
+  | 'offline.damaged'
+  | 'offline.results.title'
+  | 'offline.results.score'
+  | 'offline.results.kept';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

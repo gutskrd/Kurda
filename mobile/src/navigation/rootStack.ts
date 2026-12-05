@@ -32,6 +32,8 @@ export type RootStackParamList = {
   Lesson: { lessonId: string; courseId?: string };
   /** Finds the lesson Learn would start and opens it in its place (learn/NextLessonScreen): a new account's first. */
   NextLesson: undefined;
+  /** The units this phone keeps for offline use, whose lessons open from here with no connection (offline/DownloadsScreen). */
+  Downloads: undefined;
   /** Hevalo+: what members get, the plans and their checkout (plus/PlusScreen); `plan` is the one chosen as it opens. */
   Plus: { plan?: PlusPlanId } | undefined;
   /**
