@@ -290,7 +290,7 @@ export class SocialService {
               COALESCE(s.current_streak, 0) AS streak,
               -- the league tier only while they take part, and only once they have one
               CASE WHEN ${inLeaguesSql('u')} THEN ul.tier END AS tier,
-              -- a frame is worn only while owned (a grant taken back takes it off), the crown ring only while a member
+              -- a frame is worn only while owned (a grant taken back takes it off), the emerald ring only while a member
               CASE WHEN ${wornSql('u', 'equipped_frame_sku', 'pl.plus_until > now()')} THEN u.equipped_frame_sku END AS frame_sku,
               -- and its picture, for a frame from the shop (a season frame has none)
               CASE WHEN ${wornSql('u', 'equipped_frame_sku', 'pl.plus_until > now()')}

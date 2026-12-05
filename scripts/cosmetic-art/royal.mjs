@@ -1,6 +1,6 @@
 /**
  * The royal set, worn only by Hevalo+ members and never sold: a gold crown set with the flag's colours, a gold
- * ring with the same crown at its head, and royal velvet where two winged stags leap toward a star in gold leaf
+ * ring with a great emerald at its head, and royal velvet where two winged stags leap toward a star in gold leaf
  * (the stag is traced in stag.mjs). They are drawn as the shop's pieces are, but kept in lists of their own,
  * so the shop's lists and their files' numbers stay as they are.
  */
@@ -113,6 +113,70 @@ function emerald(cv, [x, y], hw, hh, cut, collar = 5) {
   }
   const k = Math.min(1, hw / 15);
   cv.add(`<path d="M${n(x - hw + cut + 1 * k)} ${n(y - hh + 2 * k)} L${n(x - hw + 2 * k)} ${n(y - hh + cut + 2 * k)} L${n(x - hw + 2 * k)} ${n(y)}" fill="none" stroke="#eafff2" stroke-width="${n(2.4 * k)}" stroke-opacity="0.85" stroke-linecap="round"/>`);
+}
+
+/**
+ * The great emerald, stood upright: a step cut whose steps fall away from its table on every side, each face lit as
+ * it turns toward the light at the upper left, the green glowing up through it at the lower right; held in an
+ * eight-sided bezel of gold by four claws at its cut corners.
+ */
+function greatEmerald(cv, [x, y], hw, hh, cut) {
+  const corners = (w, h, c) => [[x - w + c, y - h], [x + w - c, y - h], [x + w, y - h + c], [x + w, y + h - c], [x + w - c, y + h], [x - w + c, y + h], [x - w, y + h - c], [x - w, y - h + c]];
+  const oct = (w, h, c) => poly(corners(w, h, c));
+  const bezel = oct(hw + 5.5, hh + 5.5, cut + 2.2);
+  cv.add(`<path d="${bezel}" fill="${INK}" fill-opacity="0.6" transform="translate(2.5 3.5)" filter="${softly(cv, 2.6)}"/>`);
+  cv.add(`<path d="${bezel}" fill="${linear(cv, [[0, gold(1)], [0.35, gold(0.8)], [0.7, gold(0.5)], [1, gold(0.28)]], x - hw, y - hh, x + hw, y + hh)}" stroke="${INK}" stroke-width="1.5"/>`);
+  cv.add(`<path d="${oct(hw + 4.2, hh + 4.2, cut + 1.7)}" fill="none" stroke="${gold(1)}" stroke-width="1" stroke-opacity="0.7" transform="translate(-0.5 -0.6)"/>`);
+  cv.add(`<path d="${oct(hw + 1.4, hh + 1.4, cut + 0.5)}" fill="${INK}" fill-opacity="0.75"/>`);
+  // the steps: three rings of faces from the girdle in to the table, each face as bright as it turns to the light
+  const green = (l) => {
+    const stops = [[-1.2, '#011c0c'], [-0.4, '#04461f'], [0.2, '#0a8040'], [0.7, '#2fc474'], [1, '#b2f9d2']];
+    for (let i = 1; i < stops.length; i++) {
+      if (l <= stops[i][0]) {
+        const [a0, c0] = stops[i - 1];
+        const [a1, c1] = stops[i];
+        const k = (l - a0) / (a1 - a0);
+        const p = [1, 3, 5].map((j) => parseInt(c0.slice(j, j + 2), 16));
+        const q = [1, 3, 5].map((j) => parseInt(c1.slice(j, j + 2), 16));
+        return `#${p.map((c, j) => Math.round(c + (q[j] - c) * k).toString(16).padStart(2, '0')).join('')}`;
+      }
+    }
+    return stops[stops.length - 1][1];
+  };
+  const facing = [-90, -45, 0, 45, 90, 135, 180, -135];
+  const steps = [1, 0.8, 0.62, 0.46];
+  let faces = '';
+  let edges = '';
+  for (let s = 0; s < steps.length - 1; s++) {
+    const o = corners(hw * steps[s], hh * steps[s], cut * steps[s]);
+    const i = corners(hw * steps[s + 1], hh * steps[s + 1], cut * steps[s + 1]);
+    for (let f = 0; f < 8; f++) {
+      const g = (f + 1) % 8;
+      // faces nearer the table catch less of the light and more of the stone's own green
+      const l = Math.cos(rad(facing[(f + 1) % 8] + 135)) * (1 - s * 0.18) + (s === 1 ? -0.2 : 0);
+      faces += `<path d="${poly([o[f], o[g], i[g], i[f]])}" fill="${green(l)}"/>`;
+      edges += `M${pt(o[g])} L${pt(i[g])} `;
+    }
+  }
+  cv.add(faces);
+  const table = oct(hw * 0.46, hh * 0.46, cut * 0.46);
+  cv.add(`<path d="${table}" fill="${linear(cv, [[0, '#2fbf72'], [0.5, '#0f8a48'], [1, '#07572d']], x - hw * 0.4, y - hh * 0.46, x + hw * 0.4, y + hh * 0.46)}"/>`);
+  // the light that comes back up through the stone, at its lower right
+  cv.add(`<ellipse cx="${n(x + hw * 0.25)}" cy="${n(y + hh * 0.35)}" rx="${n(hw * 0.5)}" ry="${n(hh * 0.4)}" fill="#6ff2ac" fill-opacity="0.35" filter="${softly(cv, 3)}"/>`);
+  for (const k of steps) edges += `${oct(hw * k, hh * k, cut * k)} `;
+  cv.add(`<path d="${edges}" fill="none" stroke="#c9ffe2" stroke-width="0.8" stroke-opacity="0.4" stroke-linejoin="round"/>`);
+  cv.add(`<path d="${oct(hw, hh, cut)}" fill="none" stroke="#01200e" stroke-width="1.2"/>`);
+  // the table's shine: a sheet of light across its upper left and a bright point
+  cv.add(`<path d="${poly([[x - hw * 0.4, y - hh * 0.3], [x - hw * 0.05, y - hh * 0.46], [x + hw * 0.12, y - hh * 0.46], [x - hw * 0.4, y - hh * 0.05]])}" fill="#eafff3" fill-opacity="0.55"/>`);
+  cv.add(`<path d="M${n(x - hw + cut + 1)} ${n(y - hh + 2.2)} L${n(x - hw + 2.2)} ${n(y - hh + cut + 1.6)} L${n(x - hw + 2.2)} ${n(y - hh * 0.2)}" fill="none" stroke="#f2fff8" stroke-width="2.4" stroke-opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>`);
+  // the claws, one over each cut corner, lit along their upper left
+  const o = corners(hw, hh, cut);
+  for (const [a, b, turn] of [[0, 7, -45], [1, 2, 45], [3, 4, 135], [5, 6, -135]]) {
+    const [cx, cy] = lerp(o[a], o[b], 0.5);
+    const out = [cx + Math.cos(rad(turn - 90)) * 1.6, cy + Math.sin(rad(turn - 90)) * 1.6];
+    cv.add(`<ellipse cx="${n(out[0])}" cy="${n(out[1])}" rx="3.6" ry="4.6" transform="rotate(${turn} ${n(out[0])} ${n(out[1])})" fill="${radial(cv, [[0, gold(1)], [0.55, gold(0.7)], [1, gold(0.3)]], out[0] - 1.5, out[1] - 1.8, 6)}" stroke="${INK}" stroke-width="1.1"/>`);
+    cv.add(`<circle cx="${n(out[0] - 1.1)}" cy="${n(out[1] - 1.4)}" r="1.1" fill="#fffbe8" fill-opacity="0.9"/>`);
+  }
 }
 
 /** The sun of twenty-one gold rays and its disc, raised on a round of white enamel `R` across in a gold bezel. */
@@ -264,8 +328,10 @@ export const ROYAL_ICONS = [
 
 /** The crown ring's band, from its edge at the face out. */
 const BAND = { inner: 172, outer: 200, mid: 186 };
+/** Where the great emerald's middle stands, out from the ring's: its bezel's inner edge just clear of the face. */
+const HEAD = 206;
 
-/** The stones round the ring, from its upper right on round its foot: the crown takes the place at its head. */
+/** The stones round the ring, from its upper right on round its foot: the great emerald takes the place at its head. */
 const STONES = [[-45, 'ruby'], [0, 'emerald'], [45, 'ruby'], [90, 'sun'], [135, 'ruby'], [180, 'emerald'], [225, 'ruby']];
 
 /** A curl of wire leaving the stem `r` out at `a` degrees, heading the way the ring runs, and winding `hand` way into a spiral. */
@@ -285,11 +351,11 @@ function curl(r, a, hand, r0) {
 export const ROYAL_FRAMES = [
   {
     key: 'tac',
-    ku: 'Xeleka Tacê',
-    en: 'Crown ring',
+    ku: 'Xeleka Zimrûtê',
+    en: 'Emerald ring',
     // a ring of gold as a jeweller makes one: hammered, a twisted wire round its outer edge and a beaded one round
     // its inner, a scroll of fine wire running round between them; stones set round it — rubies, emeralds and the
-    // sun on white enamel at its foot — and the crown sitting on it at its head
+    // sun on white enamel at its foot — and a great emerald standing at its head
     still(rnd) {
       const s = new Still(rnd);
       const field = ring(193, 179);
@@ -367,9 +433,8 @@ export const ROYAL_FRAMES = [
           } else sunStone(cv, at, 14.5);
         }
       });
-      // the crown sitting on the ring at its head, its shade on the gold under it
-      s.paint((cv) => cv.add(`<ellipse cx="260" cy="90" rx="48" ry="6" fill="#1c0c02" fill-opacity="0.55"/>`), { blur: 3 });
-      paintCrown(s, rnd, { at: [0, -213], scale: 0.31, shadow: false, tall: 0.85 });
+      // the great emerald at the ring's head, standing out past its outer edge so the face stays clear
+      s.paint((cv) => greatEmerald(cv, P(-90, HEAD), 21, 28, 7.5));
       return s.done({ finish: { paint: 0.8, grain: 0.01, contrast: 0.08, saturation: 1.03, ink: { colour: INK, width: 2 } } });
     },
   },

@@ -54,7 +54,7 @@ const CATALOGUE: ShopItem[] = [
 /** Hevalo+'s royal set as `GET /shop` lists it under `members`. */
 const ROYAL: ShopItem[] = [
   { sku: 'icon-plus-tac', name: 'Tac', description: 'Crown', category: 'icon', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/icons/plus-tac.png' },
-  { sku: 'frame-plus-tac', name: 'Xeleka Tacê', description: 'Crown ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/frames/plus-tac.png' },
+  { sku: 'frame-plus-tac', name: 'Xeleka Zimrûtê', description: 'Emerald ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/frames/plus-tac.png' },
   { sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', description: 'Royal velvet', category: 'background', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: '/cosmetics/backgrounds/plus-qedife.webp' },
   { sku: 'tag-plus', name: 'Hevalo+', description: 'Member', category: 'tag', currency: 'zer', price: 0, isUnique: true, premiumOnly: true, assetUrl: null },
 ];
@@ -249,7 +249,7 @@ describe('the Hevalo+ royal set at the start of the bundles', () => {
 
     await userEvent.click(within(royal).getByRole('button', { name: 'See what’s inside The royal set' }));
     const sheet = await screen.findByRole('dialog', { name: 'The royal set' });
-    for (const words of ['Qedîfeya Şahane', 'Xeleka Tacê', 'Tac', 'Royal velvet', 'Crown ring', 'Crown', 'Member']) {
+    for (const words of ['Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac', 'Royal velvet', 'Emerald ring', 'Crown', 'Member']) {
       expect(within(sheet).getByText(words)).toBeInTheDocument();
     }
     expect(sheet).not.toHaveTextContent(/on its own|Buy for|Every purchase is final/);

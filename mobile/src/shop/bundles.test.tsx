@@ -163,7 +163,7 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
   /** Hevalo+'s royal set as `GET /shop` lists it under `members`. */
   const ROYAL: ShopItem[] = [
     { sku: 'icon-plus-tac', name: 'Tac', description: 'Crown', category: 'icon', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/icons/plus-tac.png', premiumOnly: true },
-    { sku: 'frame-plus-tac', name: 'Xeleka Tacê', description: 'Crown ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/frames/plus-tac.png', premiumOnly: true },
+    { sku: 'frame-plus-tac', name: 'Xeleka Zimrûtê', description: 'Emerald ring', category: 'frame', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/frames/plus-tac.png', premiumOnly: true },
     { sku: 'bg-plus-qedife', name: 'Qedîfeya Şahane', description: 'Royal velvet', category: 'background', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: '/cosmetics/backgrounds/plus-qedife.webp', premiumOnly: true },
     { sku: 'tag-plus', name: 'Hevalo+', description: 'Member', category: 'tag', currency: 'zer', price: 0, isUnique: true, inStock: true, assetUrl: null, premiumOnly: true },
   ];
@@ -216,7 +216,7 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
     expect(within(royal).getByText('Part of your membership')).toBeTruthy();
 
     fireEvent.click(royal);
-    for (const words of ['The royal set', 'Qedîfeya Şahane', 'Xeleka Tacê', 'Tac', 'Royal velvet', 'Crown ring', 'Crown', 'Member']) {
+    for (const words of ['The royal set', 'Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac', 'Royal velvet', 'Emerald ring', 'Crown', 'Member']) {
       expect((await screen.findAllByText(words)).length).toBeGreaterThan(0);
     }
     expect(screen.queryByText(/on its own|Buy for/)).toBeNull();

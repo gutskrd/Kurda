@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MEMBERS_BOX_ITEMS, PLUS_ONLY_SKUS, PLUS_TAG_SKU, isPlusOnly } from './plus.js';
 
 describe('the royal set', () => {
-  it('is the crown, the crown ring, royal velvet and the gold Hevalo+ tag', () => {
+  it('is the crown, the emerald ring, royal velvet and the gold Hevalo+ tag', () => {
     expect(PLUS_ONLY_SKUS).toEqual(['icon-plus-tac', 'frame-plus-tac', 'bg-plus-qedife', 'tag-plus']);
     expect(PLUS_ONLY_SKUS).toContain(PLUS_TAG_SKU);
   });
