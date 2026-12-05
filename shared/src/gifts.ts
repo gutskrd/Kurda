@@ -221,7 +221,7 @@ export interface GiftCatalogItem {
   tier: GiftTier;
   /** recipients, by user id, who already own this unique item */
   alreadyOwnedBy: string[];
-  /** a free gift from a members' box can pay for it (`FREE_GIFT_MAX_PRICE`) */
+  /** a free gift from a members' box can pay for it: the bouquet of roses (`FREE_GIFT_SKU`) */
   freeGiftEligible: boolean;
 }
 

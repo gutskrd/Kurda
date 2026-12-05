@@ -31,7 +31,7 @@ const sendBody = z
     idempotencyKey: z.string().min(8).max(120),
     /** the price the picker showed; refused if it changed */
     expectedPrice: z.number().int().min(0).max(10_000_000).optional(),
-    /** pay with free gifts from the members' box */
+    /** pay with the bouquets of roses from the members' box */
     useFreeGift: z.boolean().optional(),
     /** give it from the gift bag */
     fromBag: z.boolean().optional(),

@@ -25,7 +25,7 @@ const gift = (id: string, name: string, price: number, over: Partial<GiftCatalog
   price,
   tier: price >= 20_000 ? 'grand' : 'common',
   alreadyOwnedBy: [],
-  freeGiftEligible: price <= 150,
+  freeGiftEligible: id === 'deste-gul',
   ...over,
 });
 
@@ -35,6 +35,7 @@ const GUL = gift('gul', 'Gul', 25);
 const PISIK = gift('pisik', 'Pisîk', 150);
 const BELEM = gift('belem', 'Belem', 2_000);
 const HEYV = gift('heyv', 'Heyv', 20_000);
+const DESTE = gift('deste-gul', 'Desteya gulan', 500);
 const SHELF = [CAY, QEHWE, GUL, PISIK, BELEM, HEYV];
 const OPEN: GiftSendLimits = { maxPrice: null, left: null, confirmFrom: 2_000 };
 
@@ -48,6 +49,8 @@ interface Stub {
   items?: GiftCatalogItem[];
   bag?: BagEntry[];
   balance?: number;
+  /** the bouquets of roses left from a member's boxes */
+  freeGifts?: number;
   limits?: GiftSendLimits;
   hold?: string | null;
   dayLeft?: GiftDayLeft[];
@@ -59,7 +62,7 @@ interface Stub {
   balanceLater?: number;
 }
 
-function stub({ items = SHELF, bag = [], balance = 30_000, limits = OPEN, hold = null, dayLeft = [], nudges = true, sends, balanceLater }: Stub = {}): Call[] {
+function stub({ items = SHELF, bag = [], balance = 30_000, freeGifts = 0, limits = OPEN, hold = null, dayLeft = [], nudges = true, sends, balanceLater }: Stub = {}): Call[] {
   const calls: Call[] = [];
   const answers = sends ?? [[200, { batchId: 'b1', sent: ['u-rojda'], skipped: [], balance: { zer: balance - 25 }, freeGifts: 0, message: null }]];
   let n = 0;
@@ -71,7 +74,7 @@ function stub({ items = SHELF, bag = [], balance = 30_000, limits = OPEN, hold =
       calls.push({ url, method: init?.method ?? 'GET', body });
       if (url.includes('/gifts/catalog')) {
         const zer = shelves++ > 0 && balanceLater !== undefined ? balanceLater : balance;
-        return jsonResponse(200, { items, bag, balance: { zer }, freeGifts: 0, hold, limits, dayLeft, nudges });
+        return jsonResponse(200, { items, bag, balance: { zer }, freeGifts, hold, limits, dayLeft, nudges });
       }
       if (url.endsWith('/gifts')) {
         const [status, answer] = answers[Math.min(n++, answers.length - 1)]!;
@@ -112,6 +115,36 @@ describe('the gift sheet', () => {
     expect(within(moon).getByText('≈ €200')).toBeInTheDocument();
     expect(within(moon).getByText('Grand')).toBeInTheDocument();
     expect(screen.getByLabelText('You have 30,000 Zêr')).toBeInTheDocument();
+  });
+
+  it('gives a member’s bouquets of roses from their box for nothing, under a title of their own before the bag', async () => {
+    const calls = stub({ items: [...SHELF, DESTE], freeGifts: 3, balance: 100 });
+    const user = userEvent.setup();
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+
+    const box = await screen.findByRole('list', { name: 'Your members’ box' });
+    expect((await screen.findAllByRole('heading', { level: 3 })).map((h) => h.textContent).slice(0, 2)).toEqual(['Your members’ box', 'Your bag']);
+    expect(within(box).getByText('3 free to give')).toBeInTheDocument();
+    await user.click(within(box).getByText('Desteya gulan').closest('button')!);
+    expect(within(footer()).getByText('From your members’ box, free')).toBeInTheDocument();
+
+    // fewer Zêr than the bouquet costs does not hold it: the box pays
+    await user.click(sendButton());
+    await waitFor(() => expect(sends(calls)).toHaveLength(1));
+    expect(sends(calls)[0]!.body).toMatchObject({ sku: DESTE.sku, useFreeGift: true, toUserIds: ['u-rojda'] });
+    expect(sends(calls)[0]!.body).not.toHaveProperty('fromBag');
+  });
+
+  it('says so when the box’s bouquets ran out meanwhile, and reads the shelf again', async () => {
+    const calls = stub({ items: [...SHELF, DESTE], freeGifts: 1, sends: [[409, { code: 'NO_FREE_GIFTS', message: 'none left' }]] });
+    const user = userEvent.setup();
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+
+    const box = await screen.findByRole('list', { name: 'Your members’ box' });
+    await user.click(within(box).getByText('Desteya gulan').closest('button')!);
+    await user.click(sendButton());
+    expect(await screen.findByText('There aren’t enough free bouquets left for that.')).toBeInTheDocument();
+    await waitFor(() => expect(calls.filter((c) => c.url.includes('/gifts/catalog'))).toHaveLength(2));
   });
 
   it('shows what there is to pay with by the price, and how many gifts are left for a friend today when few are', async () => {

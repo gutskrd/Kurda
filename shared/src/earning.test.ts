@@ -10,7 +10,18 @@ import {
   quizPodiumZer,
   streakMilestonesBetween,
 } from './earning.js';
-import { MEMBERS_BOX_FREE_GIFTS, MEMBERS_BOX_ITEMS, MEMBERS_BOX_ZER, PLUS_ON_SALE, memberPay, membersBoxItem, membersBoxMonth } from './plus.js';
+import { drawnGiftArtKey, giftOfSku } from './gift-catalogue.js';
+import {
+  FREE_GIFT_SKU,
+  MEMBERS_BOX_FREE_GIFTS,
+  MEMBERS_BOX_ITEMS,
+  MEMBERS_BOX_ZER,
+  PLUS_ON_SALE,
+  isFreeGiftSku,
+  memberPay,
+  membersBoxItem,
+  membersBoxMonth,
+} from './plus.js';
 
 describe('earning Zêr', () => {
   it('pays only members, and never takes anything from anyone else', () => {
@@ -64,8 +75,16 @@ describe('earning Zêr', () => {
 
 describe('the members’ box', () => {
   it('holds what the money model promises', () => {
-    expect(MEMBERS_BOX_ZER).toBe(250);
+    expect(MEMBERS_BOX_ZER).toBe(1000);
     expect(MEMBERS_BOX_FREE_GIFTS).toBe(3);
+  });
+
+  it('gives bouquets of roses to give, a drawn gift sold all year that anyone may be given', () => {
+    const bouquet = giftOfSku(FREE_GIFT_SKU);
+    expect(bouquet).toMatchObject({ id: 'deste-gul', name: 'Desteya gulan', limited: false, adultsOnly: false });
+    expect(drawnGiftArtKey(FREE_GIFT_SKU)).not.toBeNull();
+    expect(isFreeGiftSku(FREE_GIFT_SKU)).toBe(true);
+    expect(isFreeGiftSku('gift-gul')).toBe(false);
   });
 
   it('has a different members-only item each month of the year, icons and backgrounds in turn', () => {

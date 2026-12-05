@@ -40,7 +40,7 @@ only to an account the server knows is an adult and only while Hevalo+ is on sal
 | Source | Hevalo+ member |
 |---|---|
 | Daily Zêr (the 7-day cycle) | 5, 10, 10, 15, 15, 20, 50 |
-| Members' box, once each paid month | 250 Zêr, 3 free gifts, that month's members-only icon or background |
+| Members' box, once each paid month | 1,000 Zêr, 3 bouquets of roses (Desteya gulan) to give free, that month's members-only icon or background |
 | Daily quest chests | common 6–10, rare 10–20, epic 20–35 |
 | Tree harvest | 15 |
 | Streak milestones: 7, 14, 30, 60, 100, 200, 365 days | 40, 60, 120, 150, 250, 400, 800 |
@@ -99,10 +99,11 @@ more needs a second admin's approval.
   music, boats, houses and legends (Kawa's hammer, a painting of Şahmaran) to the moon at 20,000, the sun at 50,000
   and the Milky Way at 100,000 (€1,000). Each shows its Kurmancî name with its meaning in the reader's language, so a
   gift teaches a word. A gift is offered once its picture is painted. The Newroz fire is sold for March only. The gift stickers are retired and stay with whoever holds or gave
-  one. A free gift from the members' box pays for one gift of up to 150 Zêr. Shop items can still be given from the
-  shop.
-- The gift sheet opens with the gift bag, then the gifts by shelf, cheapest first, each with its euro value. What
-  cannot go shows a lock and why. "Get Zêr" appears only while Zêr is on sale, in the phone app, and only to a known
+  one. A free gift from the members' box is one bouquet of roses (Desteya gulan, 500 Zêr) given at no cost, on the
+  website and in the phone app; it pays for no other gift and, like a gift from the bag, can never be sold on. Shop
+  items can still be given from the shop.
+- The gift sheet opens with a member's free bouquets and the gift bag, then the gifts by shelf, cheapest first, each
+  with its euro value. What cannot go shows a lock and why. "Get Zêr" appears only while Zêr is on sale, in the phone app, and only to a known
   adult. A received gift offers a known adult "Send one back", which opens on the bag; nobody under 18 or of unknown
   age is offered it.
 - A gift of 20,000 Zêr or more opens on the whole screen as a night sky (still under Reduce Motion) and stays on show,
@@ -148,7 +149,7 @@ What keeps it paid for:
 
 - The free week makes someone a member, but the members' box waits for the first paid period, so starting and
   cancelling trials collects nothing (`plus_subscriptions.trial`, as each store reports it).
-- A refunded plan ends at once, and the boxes given in the period paid back lose their unused free gifts and give back
+- A refunded plan ends at once, and the boxes given in the period paid back lose their unused bouquets and give back
   their Zêr as far as the balance allows, as a refunded pack's Zêr does.
 - One account is signed in on at most ten devices: an eleventh ends the one used longest ago, and a sign-in from a new
   device is emailed to the account's owner.

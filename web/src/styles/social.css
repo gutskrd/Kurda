@@ -1868,8 +1868,10 @@ button.gift-bubble:active {
   color: var(--gold-ink);
   border: 1px solid color-mix(in srgb, var(--stage-gold) 55%, transparent);
 }
-/* Hevalo+ as a gift: its own row first under a gold title, each tile edged in the member's gold until it is chosen */
-.gift-plus .gift-shelf-title {
+/* Hevalo+ as a gift: its own row first under a gold title, each tile edged in the member's gold until it is chosen;
+   a member's bouquets from their box sit under the same gold title */
+.gift-plus .gift-shelf-title,
+.gift-members-box .gift-shelf-title {
   color: var(--gold-ink);
 }
 .gift-limit-line.gift-plus-hold {

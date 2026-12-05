@@ -82,7 +82,7 @@ async function reduceMotion(on: boolean): Promise<void> {
 const t = (key: TranslationKey, vars: Record<string, string | number> = {}): string => TRANSLATIONS.en[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k]));
 
 const AZAD = { userId: 'u-azad', username: 'azad', displayName: 'Azad', avatarUrl: null };
-const GUL: GiftCatalogItem = { sku: 'gift-gul', name: 'Gul', category: 'gift', assetUrl: '/cosmetics/gifts/gul.png', price: 25, tier: 'common', alreadyOwnedBy: [], freeGiftEligible: true };
+const GUL: GiftCatalogItem = { sku: 'gift-gul', name: 'Gul', category: 'gift', assetUrl: '/cosmetics/gifts/gul.png', price: 25, tier: 'common', alreadyOwnedBy: [], freeGiftEligible: false };
 const MONTH: BagEntry = { sku: 'plus-gift-month', name: 'Hevalo+ · Mehek', assetUrl: null, count: 1 };
 const YEAR: BagEntry = { sku: 'plus-gift-year', name: 'Hevalo+ · Salek', assetUrl: null, count: 1 };
 const STORE_ID: Readonly<Record<PlusGiftId, string>> = { month: 'app.hevalo.gift.plus.month', year: 'app.hevalo.gift.plus.year' };

@@ -177,7 +177,7 @@ const gift = (id: string, name: string, price: number, over: Partial<GiftCatalog
   price,
   tier: price >= 20_000 ? 'grand' : 'common',
   alreadyOwnedBy: [],
-  freeGiftEligible: price <= 150,
+  freeGiftEligible: id === 'deste-gul',
   ...over,
 });
 const CAY = gift('cay', 'Çay', 1);
@@ -186,6 +186,8 @@ const PISIK = gift('pisik', 'Pisîk', 150);
 const BELEM = gift('belem', 'Belem', 2_000);
 const HEYV = gift('heyv', 'Heyv', 20_000);
 const SHELF = [CAY, GUL, PISIK, BELEM, HEYV];
+/** The bouquet of roses, the one gift a member's box pays for. */
+const DESTE = gift('deste-gul', 'Desteya gulan', 500);
 
 /** The catalogue as GET /gifts/catalog answers it, with the bag and what the send may cost. */
 const shelfOf = (
@@ -320,8 +322,8 @@ describe('GiftPickerSheet', () => {
     dmSheet();
     expect(await screen.findByText(`${shown} in your bag`)).toBeTruthy();
     expect(within(screen.getByTestId('gift-bag')).getByRole('radio', { name: `Çay, A glass of tea, ${whole} in your bag, From your bag, free` })).toBeTruthy();
-    const free = screen.getByText(`${shown} free`);
-    expect(free.getAttribute('aria-label')).toBe(`${whole} free`);
+    const free = screen.getByText(`Free bouquets: ${shown}`);
+    expect(free.getAttribute('aria-label')).toBe(`Free bouquets: ${whole}`);
     expect(getComputedStyle(free).whiteSpace).toBe('nowrap');
   });
 
@@ -628,18 +630,21 @@ describe('GiftPickerSheet', () => {
     expect(screen.queryByRole('radio', { name: /^Gul/ })).toBeNull();
   });
 
-  it('lets a member pay for a small gift with a free one from their box', async () => {
-    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 100, { freeGifts: 2 }), 'POST /gifts': SENT });
+  it('lets a member give a bouquet of roses from their box, and nothing else, for free', async () => {
+    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf([...SHELF, DESTE], 100, { freeGifts: 2 }), 'POST /gifts': SENT });
     testAuth.client = client;
     const onSent = vi.fn();
     dmSheet(onSent);
-    expect(await screen.findByText('2 free')).toBeTruthy();
+    expect(await screen.findByText('Free bouquets: 2')).toBeTruthy();
+    // a free one pays for no other gift
     fireEvent.click(screen.getByRole('radio', { name: /^Pisîk/ }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Use a free gift' }));
-    expect(sum()).toBe('From your free gifts: 1');
-    fireEvent.click(screen.getByRole('button', { name: 'Send 1 × Pisîk' }));
+    expect(screen.queryByRole('checkbox', { name: 'Use a free bouquet' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /^Desteya gulan/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use a free bouquet' }));
+    expect(sum()).toBe('From your free bouquets: 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Send 1 × Desteya gulan' }));
     await waitFor(() => expect(onSent).toHaveBeenCalled());
-    expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: PISIK.sku, useFreeGift: true });
+    expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: DESTE.sku, useFreeGift: true });
   });
 
   it('gives onto a post, asking for its catalogue by the post and sending to it', async () => {
@@ -728,20 +733,20 @@ describe('GiftPickerSheet', () => {
     expect(screen.getByRole('button', { name: 'Send 1 × Heyv' })).toBeTruthy();
   });
 
-  it('lets free gifts pay for no more than there are of them', async () => {
-    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 30_000, { freeGifts: 2 }), 'POST /gifts': SENT });
+  it('lets free bouquets pay for no more than there are of them', async () => {
+    const client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf([...SHELF, DESTE], 30_000, { freeGifts: 2 }), 'POST /gifts': SENT });
     testAuth.client = client;
     dmSheet();
-    fireEvent.click(await screen.findByRole('radio', { name: /^Gul/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: /^Desteya gulan/ }));
     for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: 'One more' }));
-    expect(sendButton().textContent).toBe('Send 5 × Gul');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Use a free gift' }));
-    expect(sendButton().textContent).toBe('Send 2 × Gul');
-    expect(sum()).toBe('From your free gifts: 2');
+    expect(sendButton().textContent).toBe('Send 5 × Desteya gulan');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use a free bouquet' }));
+    expect(sendButton().textContent).toBe('Send 2 × Desteya gulan');
+    expect(sum()).toBe('From your free bouquets: 2');
     expect(screen.getByRole('button', { name: 'One more' }).getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Send 2 × Gul' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send 2 × Desteya gulan' }));
     await waitFor(() => expect(client.calls.some((c) => c.path === '/gifts')).toBe(true));
-    expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: GUL.sku, useFreeGift: true, quantity: 2 });
+    expect(client.calls.find((c) => c.path === '/gifts')?.body).toMatchObject({ sku: DESTE.sku, useFreeGift: true, quantity: 2 });
   });
 
   it('asks a second time for a big send of several, and sends it again with the same count and key', async () => {

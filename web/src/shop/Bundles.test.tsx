@@ -246,11 +246,19 @@ describe('the Hevalo+ royal set at the start of the bundles', () => {
     expect(royal.querySelectorAll('.is-plus')).toHaveLength(1);
     expect(royal).not.toHaveTextContent(/Zêr/);
     expect(await within(royal).findByText('Part of your membership')).toBeInTheDocument();
+    expect(within(royal).getByText('A crown, an emerald ring, velvet and a gold tag')).toBeInTheDocument();
 
     await userEvent.click(within(royal).getByRole('button', { name: 'See what’s inside The royal set' }));
     const sheet = await screen.findByRole('dialog', { name: 'The royal set' });
-    for (const words of ['Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac', 'Royal velvet', 'Emerald ring', 'Crown', 'Member']) {
-      expect(within(sheet).getByText(words)).toBeInTheDocument();
+    const words = [
+      'Qedîfeya Şahane', 'Xeleka Zimrûtê', 'Tac',
+      'Deep purple velvet with two winged gold stags under the stars',
+      'A gold ring around your picture, set with emeralds, rubies and a pearl',
+      'A gold crown with pearls, a ruby, an emerald and the sun',
+      'The gold Hevalo+ tag beside your name',
+    ];
+    for (const word of words) {
+      expect(within(sheet).getByText(word)).toBeInTheDocument();
     }
     expect(sheet).not.toHaveTextContent(/on its own|Buy for|Every purchase is final/);
     expect(within(sheet).queryByRole('link')).toBeNull();

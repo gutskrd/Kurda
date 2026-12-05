@@ -33,6 +33,20 @@ export interface Worn {
 
 const ORDER = ['background', 'frame', 'icon', 'tag'];
 
+/**
+ * What each piece is, in the reader's language: the stored words only translate the Kurmancî name, which leaves a
+ * Kurmancî reader nothing under it.
+ */
+const PART_WORDS = {
+  icon: 'bundle.plus.part.icon',
+  frame: 'bundle.plus.part.frame',
+  background: 'bundle.plus.part.background',
+  tag: 'bundle.plus.part.tag',
+} as const;
+
+const partWords = (category: string): (typeof PART_WORDS)[keyof typeof PART_WORDS] | null =>
+  category in PART_WORDS ? PART_WORDS[category as keyof typeof PART_WORDS] : null;
+
 /** The royal set from `GET /shop`'s `members`, in a bundle's order; null when there is none to show. */
 export function royalSet(members: readonly ShopItem[] | undefined): RoyalSet | null {
   const parts = (members ?? [])
@@ -88,6 +102,7 @@ export function PlusPackCard({ set, state, width, onOpen }: { set: RoyalSet; sta
         <Text style={[s.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
           {title}
         </Text>
+        <Text style={[s.title, dir.text, { color: colors.textSecondary }]}>{t('bundle.plus.title')}</Text>
         <RoyalLine state={state} />
       </View>
     </PressableScale>
@@ -128,7 +143,8 @@ export function PlusPackDetail({
         {t('bundle.inside')}
       </Text>
       {set.parts.map((p) => {
-        const meaning = shopItemDescription(p, locale);
+        const words = partWords(p.category);
+        const meaning = words ? t(words) : shopItemDescription(p, locale);
         return (
           <View key={p.sku} style={[s.part, { flexDirection: dir.row, borderBottomColor: colors.separator }]}>
             <View style={s.partArt}>

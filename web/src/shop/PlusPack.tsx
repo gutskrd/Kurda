@@ -21,6 +21,20 @@ export type RoyalState = 'wearing' | 'member' | 'locked';
 
 const ORDER = ['background', 'frame', 'icon', 'tag'];
 
+/**
+ * What each piece is, in the reader's language: the stored words only translate the Kurmancî name, which leaves a
+ * Kurmancî reader nothing under it.
+ */
+const PART_WORDS = {
+  icon: 'bundle.plus.part.icon',
+  frame: 'bundle.plus.part.frame',
+  background: 'bundle.plus.part.background',
+  tag: 'bundle.plus.part.tag',
+} as const;
+
+const partWords = (category: string): (typeof PART_WORDS)[keyof typeof PART_WORDS] | null =>
+  category in PART_WORDS ? PART_WORDS[category as keyof typeof PART_WORDS] : null;
+
 /** The royal set from `GET /shop`'s `members`, in a bundle's order; null when there is none to show. */
 export function royalSet(members: readonly ShopItem[] | undefined): RoyalSet | null {
   const parts = (members ?? [])
@@ -68,6 +82,7 @@ export function PlusPackCard({ set, state, onOpen }: { set: RoyalSet; state: Roy
             {title}
           </h3>
         </div>
+        <p className="bundle-title">{t('bundle.plus.title')}</p>
         <RoyalLine state={state} />
         <Button size="sm" variant="secondary" onClick={onOpen} aria-label={t('bundle.openNamed', { name: title })}>
           {t('bundle.open')}
@@ -109,7 +124,8 @@ export function PlusPackSheet({
         <h3 className="bundle-sheet-heading">{t('bundle.inside')}</h3>
         <ul className="bundle-parts">
           {set.parts.map((p) => {
-            const meaning = shopItemDescription(p, locale);
+            const words = partWords(p.category);
+            const meaning = words ? t(words) : shopItemDescription(p, locale);
             return (
               <li key={p.sku} className={`bundle-part bundle-part-${p.category}`}>
                 <span className="bundle-part-art" aria-hidden="true">

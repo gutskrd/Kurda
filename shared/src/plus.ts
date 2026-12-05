@@ -78,12 +78,17 @@ export function formatEuros(cents: number, locale: string): string {
   }
 }
 
-/** The members' box, once each month a member is a member: Zêr, free gifts, and that month's members-only item. */
-export const MEMBERS_BOX_ZER = 250;
+/** The members' box, once each month a member is a member: Zêr, bouquets of roses to give, and that month's members-only item. */
+export const MEMBERS_BOX_ZER = 1000;
 export const MEMBERS_BOX_FREE_GIFTS = 3;
 
-/** A free gift from the box pays for one gift priced up to this: the gifts from a glass of tea to the kitten. */
-export const FREE_GIFT_MAX_PRICE = 150;
+/** The gift a free gift from the box pays for: one bouquet of roses (Desteya gulan) for a friend. */
+export const FREE_GIFT_SKU = 'gift-deste-gul';
+
+/** Whether a free gift from the box can pay for this gift. */
+export function isFreeGiftSku(sku: string): boolean {
+  return sku === FREE_GIFT_SKU;
+}
 
 /**
  * Each calendar month's members-only icon or background, January first, chosen from the items only members wear and

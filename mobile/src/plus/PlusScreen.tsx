@@ -35,7 +35,7 @@ import { HeaderButton } from '../navigation/HeaderButton';
 import { display } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { openLegal } from '../legal/links';
-import { formatDay, isRTL } from '../i18n/format';
+import { formatDay, formatNumber, isRTL } from '../i18n/format';
 import { isKnownAdult } from '../gifts/nudges';
 import { readFamily } from '../family/api';
 import { useCheckout } from '../checkout/CheckoutProvider';
@@ -216,7 +216,7 @@ function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; 
   // a plan is offered only where it could be bought now, or soon once the store or Hevalo can be reached again
   const offer = !membership?.member && !onHold && (open || loading || closed?.retry === true);
   const perks: { icon: IconName; text: string }[] = [
-    { icon: 'gift', text: t('plus.perk.box', { zer: MEMBERS_BOX_ZER, gifts: MEMBERS_BOX_FREE_GIFTS }) },
+    { icon: 'gift', text: t('plus.perk.box', { zer: formatNumber(MEMBERS_BOX_ZER, locale), gifts: formatNumber(MEMBERS_BOX_FREE_GIFTS, locale) }) },
     { icon: 'sparkle', text: t('plus.perk.earn') },
     { icon: 'ice', text: t('plus.perk.streak') },
     { icon: 'palette', text: t('plus.perk.looks') },

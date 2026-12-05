@@ -23,7 +23,7 @@ interface BoxRow {
 }
 
 /**
- * The members' box: once each calendar month a member's membership is paid for, `MEMBERS_BOX_ZER` Zêr, three free gifts
+ * The members' box: once each calendar month a member's membership is paid for, `MEMBERS_BOX_ZER` Zêr, three bouquets of roses
  * and that month's members-only item (shared `MEMBERS_BOX_ITEMS`), given on their first visit of the month. A store's free
  * trial gives none, so starting and cancelling trials collects nothing. One row per member and month is the gate: the
  * row, the Zêr under a key naming the month and the item commit together, so it is given exactly once however many

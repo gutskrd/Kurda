@@ -209,7 +209,7 @@ describe('not enough Zêr', () => {
 describe('Hevalo+ in the shop', () => {
   it('shows a known adult what members get each month, with the way to the plans', () => {
     show(<PlusRow />, checkoutOf());
-    expect(screen.getByTestId('shop-plus-offer').textContent).toContain('Members get 250 Zêr and 3 gifts every month');
+    expect(screen.getByTestId('shop-plus-offer').textContent).toContain('Members get 1,000 Zêr and 3 bouquets of roses to give every month');
     fireEvent.click(screen.getByRole('button', { name: 'See Hevalo+' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Plus');
   });
