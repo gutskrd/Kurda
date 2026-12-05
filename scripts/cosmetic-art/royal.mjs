@@ -1,15 +1,15 @@
 /**
  * The royal set, worn only by Hevalo+ members and never sold: a gold crown set with the flag's colours, a gold
- * ring with the same crown at its head, and a royal field where Hevalo's stags stand as heraldry under gold stars
- * (the figures are drawn by heraldry.mjs). They are drawn as the shop's pieces are, but kept in lists of their own,
+ * ring with the same crown at its head, and royal velvet where two winged stags leap toward a star in gold leaf
+ * (the stag is traced in stag.mjs). They are drawn as the shop's pieces are, but kept in lists of their own,
  * so the shop's lists and their files' numbers stay as they are.
  */
 import { crescent, rim, softly, specks, strokes, within } from './brush.mjs';
 import { linear, radial } from './icons.mjs';
-import { n, pt, sunRays } from './kit.mjs';
+import { hooks, n, pt, steppedDiamond, sunRays } from './kit.mjs';
 import { BOX, P, ring, round, tangent } from './ring.mjs';
 import { Scene } from './backgrounds.mjs';
-import { bounds, cut, pathOf, stag, star } from './heraldry.mjs';
+import { bounds, stag, star } from './stag.mjs';
 import { Still } from './still.mjs';
 
 const rad = (deg) => (deg * Math.PI) / 180;
@@ -377,61 +377,91 @@ export const ROYAL_FRAMES = [
 
 // ─────────────────────────────────────────────────────────────── the royal field
 
-/**
- * The royal background's colourways, all Hevalo+'s own colours: its ink and gold (shared themes.ts `PLUS_STYLE`,
- * `REWARD_GOLD`) on the warm paper its page lifts the chosen plan onto, or its gold on the night plate's ink (shared
- * palette.ts `PLATES.night`). Each ground is one flat colour, so nothing bands.
- */
-export const ROYAL_INKS = {
-  paper: { ground: '#FFF7E8', figure: '#2A1D05', star: '#E3A21A', shade: '#2A1D05' },
-  night: { ground: '#150A48', figure: '#F2B632', star: '#F8D374', shade: '#000000' },
-};
+/** Royal velvet, lit where the emblem stands and deepest at the edges, in the violet of Hevalo+'s night plate, and its brocade's thread. */
+const VELVET = { heart: '#2c1670', mid: '#170a45', edge: '#070320', thread: '#6b4fd8' };
 
 /**
  * Where the emblem stands: in the middle, inside the band a profile's banner shows at every width (a phone shows the
  * middle 420 rows of the picture, a wide screen only the middle 238), and clear of the menu in the banner's upper
  * corner and of the face rising into its lower one, even a framed face on the phone, which rises highest.
  */
-const EMBLEM = { cx: 640, top: 252, bottom: 444 };
-
-/** The twin stags: back to back and facing out, each with his near fore leg raised, three stars between their racks. */
-function twins() {
-  const s = stag('proud');
-  const [x0, y0] = bounds(s.outlines);
-  const k = (EMBLEM.bottom - EMBLEM.top) / -y0;
-  const place = (o, facing) => o.map(([x, y]) => [EMBLEM.cx + facing * (6 + (x - x0) * k), EMBLEM.bottom + y * k]);
-  const figures = [...s.outlines.map((o) => place(o, -1)), ...s.outlines.map((o) => place(o, 1))];
-  const span = EMBLEM.bottom - EMBLEM.top;
-  const stars = [star([EMBLEM.cx, EMBLEM.top + span * 0.29], span * 0.145), ...[-1, 1].map((side) => star([EMBLEM.cx + side * span * 0.2, EMBLEM.top + span * 0.43], span * 0.062))];
-  return { figures, stars };
-}
+const EMBLEM = { cx: 640, top: 262, bottom: 442 };
 
 /**
- * The winged stag: springing toward a single star ahead of him and above, his wings raised over his back, cut from
- * paper with scissors.
+ * The emblem in the stag's own units about the middle: two of the traced stags leaping toward each other, wings
+ * raised, a star between their heads and a smaller one over each back.
  */
-function winged(rnd) {
-  const s = stag('leap', { winged: true });
-  const lone = star([176, -196], 25);
-  const [x0, y0, x1, y1] = bounds([...s.outlines, lone]);
+function emblem() {
+  const gap = 22;
+  const twins = [stag([-gap - 401, 0], 1, 1), stag([gap + 401, 0], 1, -1)];
+  // in the stag's units his feet stand on y 0 and his antlers reach y -567
+  const stars = [star([0, -560], 70), star([-66, -626], 22), star([66, -626], 22)];
+  const all = [...twins.flatMap((t) => t.solid), ...stars];
+  const [x0, y0, x1, y1] = bounds(all);
   const k = (EMBLEM.bottom - EMBLEM.top) / (y1 - y0);
   const place = (o) => o.map(([x, y]) => [EMBLEM.cx + (x - (x0 + x1) / 2) * k, EMBLEM.top + (y - y0) * k]);
-  return { figures: s.outlines.map((o) => cut(place(o), rnd, { step: 8, jag: 1.5 })), stars: [cut(place(lone), rnd, { step: 5, jag: 0.7 })], shadow: true };
+  return {
+    figures: twins.flatMap((t) => [...t.solid, ...t.holes]).map(place),
+    stars: stars.map(place),
+    k,
+  };
+}
+
+const path = (outlines) => outlines.map((o) => `M${o.map(pt).join(' L')} Z`).join(' ');
+
+/**
+ * The brocade woven into the velvet, a shade lighter than the cloth: hooked, stepped diamonds as a Kurdish kilim has
+ * them, each round an eight-point star, set a half drop apart and fading out round the emblem so nothing crowds it.
+ */
+function brocade(cv) {
+  const [w, h] = [128, 112];
+  let motifs = '';
+  let hooked = '';
+  for (let c = -1; c <= 1280 / w + 1; c++) {
+    for (let r = -1; r <= 720 / h + 1; r++) {
+      const x = c * w;
+      const y = r * h + (c % 2 ? h / 2 : 0);
+      motifs += `${steppedDiamond(x, y, 64, 56, 4)} ${steppedDiamond(x, y, 40, 34, 3)} `;
+      hooked += hooks(x, y, 64, 56, 1, 8, VELVET.thread, 2);
+      const s = 8;
+      const i = s * 0.34;
+      motifs += `M${pt([x, y - s])} L${pt([x + i, y - i])} L${pt([x + s, y])} L${pt([x + i, y + i])} L${pt([x, y + s])} L${pt([x - i, y + i])} L${pt([x - s, y])} L${pt([x - i, y - i])} Z `;
+    }
+  }
+  const fade = cv.id('fade');
+  cv.def(`<radialGradient id="${fade}g" gradientUnits="userSpaceOnUse" cx="640" cy="348" r="620" gradientTransform="translate(640 348) scale(1 0.6) translate(-640 -348)"><stop offset="0.3" stop-color="#000"/><stop offset="0.7" stop-color="#fff"/></radialGradient><mask id="${fade}"><rect width="1280" height="720" fill="url(#${fade}g)"/></mask>`);
+  cv.add(`<g mask="url(#${fade})"><path d="${motifs}" fill="none" stroke="${VELVET.thread}" stroke-width="2" fill-rule="evenodd"/>${hooked}</g>`);
 }
 
 /**
- * The royal field: Hevalo's stags drawn flat as heraldry on a plain ground, `figure` 'twins' or 'winged', in the
- * `inks` colourway 'paper' or 'night'. Cut paper lies a hair above its ground, so it throws the faintest shadow.
+ * The royal field: royal velvet with a kilim brocade woven faintly into it, and the emblem struck in gold leaf on it:
+ * lit along its upper edges, dark along its lower ones, and standing a little proud of the cloth.
  */
-export function royalField(rnd, { figure = 'twins', inks = 'paper' } = {}) {
-  const c = ROYAL_INKS[inks];
-  const { figures, stars, shadow = false } = figure === 'twins' ? twins() : winged(rnd);
+export function royalField(rnd) {
+  const { figures, stars, k } = emblem();
+  const shapes = `${path(figures)} ${path(stars)}`;
+  const [, y0, , y1] = bounds([...figures, ...stars]);
   const s = new Scene(rnd);
-  s.layer({}, (cv) => cv.add(`<rect width="1280" height="720" fill="${c.ground}"/>`));
-  if (shadow) s.layer({ blur: 2.2, opacity: inks === 'paper' ? 0.2 : 0.45 }, (cv) => cv.add(`<path d="${pathOf([...figures, ...stars])}" fill="${c.shade}" transform="translate(2 3)"/>`));
-  s.layer({}, (cv) => cv.add(`<path d="${pathOf(figures)}" fill="${c.figure}"/>`));
-  s.layer({}, (cv) => cv.add(`<path d="${pathOf(stars)}" fill="${c.star}"/>`));
-  return s.done({ grain: 0.006 });
+  s.layer({}, (cv) => {
+    cv.add(`<rect width="1280" height="720" fill="${radial(cv, [[0, VELVET.heart], [0.42, VELVET.mid], [1, VELVET.edge]], 640, 348, 760)}"/>`);
+    // the nap catching the light in a broad soft band across the middle, as velvet does
+    cv.add(`<ellipse cx="640" cy="330" rx="520" ry="150" fill="#6a4fd0" fill-opacity="0.14" filter="${softly(cv, 60)}"/>`);
+  });
+  s.layer({ opacity: 0.28 }, brocade);
+  // the gold's shadow on the cloth, and its warmth on the velvet round the middle star
+  s.layer({ blur: 4, opacity: 0.6 }, (cv) => cv.add(`<path d="${shapes}" fill="#05011a" fill-rule="evenodd" transform="translate(0 ${n(5 * k * 3)})"/>`));
+  s.layer({ blur: 26, blend: 'screen', opacity: 0.55 }, (cv) => cv.add(`<path d="${path([stars[0]])}" fill="#f6c24a"/>`));
+  s.layer({}, (cv) => {
+    // lit from the upper left, with the bright streak a sheet of leaf catches
+    const leaf = linear(cv, [[0, gold(0.9)], [0.3, gold(0.97)], [0.42, gold(0.8)], [0.7, gold(0.62)], [1, gold(0.46)]], 480, y0, 800, y1);
+    cv.add(`<path d="${shapes}" fill="${leaf}" fill-rule="evenodd"/>`);
+    // the edge struck into the leaf: a dark line under it and a bright one on its upper side
+    const clip = within(cv, shapes);
+    cv.add(`<g clip-path="${clip}"><path d="${shapes}" fill="none" stroke="${gold(1)}" stroke-width="1.6" stroke-opacity="0.75" transform="translate(-0.6 -0.9)"/>`);
+    cv.add(`<path d="${shapes}" fill="none" stroke="${gold(0.22)}" stroke-width="1.6" stroke-opacity="0.6" transform="translate(0.6 0.9)"/></g>`);
+    cv.add(`<path d="${shapes}" fill="none" stroke="${gold(0.3)}" stroke-width="0.7" stroke-opacity="0.8" fill-rule="evenodd"/>`);
+  });
+  return s.done({ bloom: { threshold: 0.8, strength: 0.3, radius: 18, tint: '#ffe2a0' }, vignette: { strength: 0.4, colour: '#05011a' }, grain: 0.008 });
 }
 
 /** The members' backgrounds: drawn and written as the shop's are, under names of their own. */
@@ -440,8 +470,8 @@ export const ROYAL_BACKGROUNDS = [
     key: 'qedife',
     ku: 'Qedîfeya Şahane',
     en: 'Royal velvet',
-    // two of Hevalo's stags as heraldry, back to back and facing out, in ink on warm paper, with three gold stars
-    // between their racks
-    scene: (rnd) => royalField(rnd, { figure: 'twins', inks: 'paper' }),
+    // two winged stags traced from the owner's reference, struck in gold leaf on royal velvet, leaping toward the star
+    // between them
+    scene: (rnd) => royalField(rnd),
   },
 ];
