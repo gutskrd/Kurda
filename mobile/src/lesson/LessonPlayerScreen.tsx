@@ -51,7 +51,7 @@ import { NO_MOMENTS, lessonMoments, type LessonMoments, type Standing, type Stre
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { AnswerQueue } from './queue';
-import type { AnswerResult, Exercise, RetryResult, SelfRating, SessionResults, SessionView } from './types';
+import type { Exercise, SelfRating, SessionResults, SessionView } from './types';
 import type { ApiClient } from '../api/client';
 import type { CourseMap } from '../coursemap/types';
 import { useI18n } from '../i18n/I18nContext';
@@ -68,14 +68,11 @@ import { Hills } from './components/Hills';
 import { lessonTitle } from './lessonTitle';
 import { CARD } from './valley';
 import { LessonLanguageSheet, asksForLessonLang } from './LessonLanguage';
+import { serverTransport, type SessionPaths, type SessionTransport } from './transport';
+import { useOffline } from '../offline/OfflineContext';
+import { OfflineLesson } from '../offline/OfflineLesson';
 
-/** Endpoint paths for a playable session; lessons and practice differ only here. */
-export interface SessionPaths {
-  answers: (sessionId: string) => string;
-  /** A second try at a missed item: graded, never recorded. */
-  retry: (sessionId: string) => string;
-  complete: (sessionId: string) => string;
-}
+export type { SessionPaths } from './transport';
 
 const LESSON_PATHS: SessionPaths = {
   answers: (id) => `/sessions/${id}/answers`,
@@ -141,14 +138,21 @@ function LessonSession({
 }: { lessonId: string; courseId?: string; onExit: () => void } & LessonWaysOn) {
   const { client } = useAuth();
   const { t } = useI18n();
+  const offline = useOffline();
+  // The downloaded unit holding this lesson: played from this phone while Hevalo cannot be reached (offline/).
+  const kept = offline?.unitOf(lessonId) ?? null;
+  const [onPhone, setOnPhone] = useState(() => kept !== null && offline?.online === false);
   const [loaded, setLoaded] = useState<{ view: SessionView; memory: ResumeMemory } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   // The lesson's name from its course map: null while loading, undefined if unavailable.
   const [title, setTitle] = useState<string | null | undefined>(courseId ? null : undefined);
 
+  // Gone offline before the lesson arrived: the downloaded copy, rather than a wait for a server out of reach.
+  if (!onPhone && !loaded && kept && offline?.online === false) setOnPhone(true);
+
   useEffect(() => {
-    if (!courseId) {
+    if (!courseId || onPhone) {
       setTitle(undefined);
       return;
     }
@@ -160,15 +164,20 @@ function LessonSession({
     return () => {
       active = false;
     };
-  }, [client, courseId, lessonId]);
+  }, [client, courseId, lessonId, onPhone]);
 
+  const downloaded = kept !== null;
+  const canKeep = offline?.supported === true;
   useEffect(() => {
+    if (onPhone) return;
     let active = true;
     setLoadError(null);
     void client.get<SessionView>(`/lessons/${encodeURIComponent(lessonId)}/session`).then(async (res) => {
       if (!active) return;
       if (!res.ok) {
-        setLoadError(describeError(res.error, t));
+        if (res.error.kind === 'network' && downloaded) setOnPhone(true);
+        // Offline on the phone app: said as what it is, a lesson that needs a connection, rather than a failure.
+        else setLoadError(res.error.kind === 'network' && canKeep ? t('offline.needsConnection') : describeError(res.error, t));
         return;
       }
       const reasked = await readReasked(res.data.sessionId);
@@ -177,8 +186,9 @@ function LessonSession({
     return () => {
       active = false;
     };
-  }, [client, lessonId, attempt]);
+  }, [client, lessonId, attempt, onPhone]);
 
+  if (onPhone && kept) return <OfflineLesson unit={kept} lessonId={lessonId} onExit={onExit} onNext={waysOn.onNext} />;
   if (loadError) {
     return (
       <GradientBackground>
@@ -271,6 +281,8 @@ type SessionPlayerProps = {
   title?: string | null;
   /** What a finished session shows instead of a lesson's results (a jump test says whether it passed). */
   renderResults?: (results: SessionResults) => React.ReactNode;
+  /** Who grades the answers: the server through `paths` unless given, as for a downloaded lesson played offline. */
+  transport?: SessionTransport;
 } & LessonWaysOn;
 
 /** The player itself, inside the lesson's valley (`SessionPlayer`). */
@@ -287,8 +299,10 @@ function SessionPlayerBody({
   onPractise,
   onPath,
   renderResults,
+  transport,
 }: SessionPlayerProps) {
   const { client, isGuest } = useAuth();
+  const send = useMemo(() => transport ?? serverTransport(client, paths), [transport, client, paths]);
   const { colors } = useTheme();
   const valley = useValley();
   const { t, locale } = useI18n();
@@ -441,7 +455,7 @@ function SessionPlayerBody({
   useEffect(() => {
     if (state.status !== 'finished' || results) return;
     setCompleteFailed(false);
-    void client.post<SessionResults>(paths.complete(view.sessionId)).then((res) => {
+    void send.complete(view.sessionId).then((res) => {
       if (!res.ok) {
         setCompleteFailed(true);
         return;
@@ -462,7 +476,7 @@ function SessionPlayerBody({
       }
     });
     // Once as the session finishes, and again on a retry.
-  }, [state.status, results, client, view.sessionId, paths, completeAttempt]);
+  }, [state.status, results, client, view.sessionId, send, completeAttempt]);
 
   // What was typed, so the feedback can show it beside the right answer.
   const given =
@@ -534,7 +548,7 @@ function SessionPlayerBody({
     const body = { exerciseId: ex.id, answer: encodeAnswer(draft) };
     // A second try is graded and never recorded, so it is not queued either; offline, the learner simply tries again.
     if (reask) {
-      const res = await client.post<RetryResult>(paths.retry(view.sessionId), body);
+      const res = await send.retry(view.sessionId, body);
       setSubmitting(false);
       if (res.ok) {
         setStall(null);
@@ -546,7 +560,7 @@ function SessionPlayerBody({
       else setStall(res.error.kind === 'network' ? 'offline' : 'failed');
       return;
     }
-    const res = await client.post<AnswerResult>(paths.answers(view.sessionId), body);
+    const res = await send.answer(view.sessionId, body);
     setSubmitting(false);
     if (res.ok) {
       // A retry that went through puts the verdict back where the retry was.
@@ -559,7 +573,7 @@ function SessionPlayerBody({
     } else {
       setStall('failed'); // Offer a retry for transient server errors too.
     }
-  }, [ex, draft, submitting, client, view.sessionId, queue, paths, reask, given]);
+  }, [ex, draft, submitting, send, view.sessionId, queue, reask, given]);
 
   const retry = useCallback(async () => {
     if (queue.isEmpty()) {
@@ -568,10 +582,7 @@ function SessionPlayerBody({
     }
     setSubmitting(true);
     const sent = await queue.flush(async (pending) => {
-      const res = await client.post<AnswerResult>(paths.answers(view.sessionId), {
-        exerciseId: pending.exerciseId,
-        answer: pending.answer,
-      });
+      const res = await send.answer(view.sessionId, { exerciseId: pending.exerciseId, answer: pending.answer });
       return res.ok ? res.data : null;
     });
     setSubmitting(false);
@@ -581,7 +592,7 @@ function SessionPlayerBody({
       heard({ exerciseType: ex?.type, accepted: last.accepted, verdict: last.verdict });
       dispatch({ type: 'ANSWERED', result: last, given });
     }
-  }, [queue, client, view.sessionId, paths, check, given, ex]);
+  }, [queue, send, view.sessionId, check, given, ex]);
 
   // Pairs graded as made (`pairOf`): the last pair submits the answer itself, once, with no Check.
   const answersItself = ex?.type === 'match_pairs' && pairKey(ex.lefts ?? [], ex.rights ?? [], ex.pairOf) !== null;

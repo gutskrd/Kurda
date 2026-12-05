@@ -8,6 +8,7 @@ import { LessonSessionService, type EarnGranter } from './sessions.js';
 import { learnerLangOf, lessonText, newWordsIn } from './lesson-i18n.js';
 import type { XpService } from '../xp/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
+import { registerOfflineRoutes } from '../offline/routes.js';
 
 const answerBodySchema = z.object({
   exerciseId: lowerUuid(),
@@ -24,6 +25,8 @@ export function registerLessonRoutes(
   // perfect first completions ask for their Zêr inside `complete`; the rule is switched off, so none is paid unless an admin switches it on
   const sessions = new LessonSessionService(app.db, { xp, earn, milestones });
   const content = new ContentRepository(app.db);
+  // lessons played offline are completed by the same service, so they earn exactly what an online lesson earns
+  registerOfflineRoutes(app, sessions);
 
   /** A skill's markdown grammar note for the "Tips" tab, and the words its lessons bring in, for its guide, in the learner's lesson language. */
   app.get(

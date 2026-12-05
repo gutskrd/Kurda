@@ -10,6 +10,7 @@ import { BuildSentenceScreen } from '../games/BuildSentenceScreen';
 import { HearItScreen } from '../games/HearItScreen';
 import { NextLessonScreen } from '../learn/NextLessonScreen';
 import { LessonPlayerScreen } from '../lesson/LessonPlayerScreen';
+import { DownloadsScreen } from '../offline/DownloadsScreen';
 import { ProverbRoundScreen } from '../lore/ProverbRoundScreen';
 import { ProverbScreen } from '../lore/ProverbScreen';
 import { ProverbsScreen } from '../lore/ProverbsScreen';
@@ -90,6 +91,9 @@ export function ChildRoot(): React.JSX.Element {
               onPath={home(navigation)}
             />
           )}
+        </ChildStack.Screen>
+        <ChildStack.Screen name="Downloads" options={card}>
+          {({ navigation }) => <DownloadsScreen onExit={backFrom(navigation)} onLesson={(lessonId, courseId) => navigation.navigate('Lesson', { lessonId, courseId })} />}
         </ChildStack.Screen>
         <ChildStack.Screen name="NextLesson" options={{ presentation: 'fullScreenModal' }}>
           {({ navigation }) => <NextLessonScreen onLesson={(lessonId, courseId) => navigation.replace('Lesson', { lessonId, courseId })} onLearn={home(navigation)} />}

@@ -6,23 +6,22 @@ import {
   GAP,
   SPEAKERS,
   WORD_PICTURES,
-  answerKey,
   conversationSpeaker,
   learnerPart,
-  foldDiacritics,
   lessonAudioKey,
-  meaningKey,
-  meaningLooseKey,
-  meaningWordKey,
-  normalizeKurdish,
   splitGap,
+  type AnswerCheck,
+  type CheckResult,
   type ConversationPayload,
   type ExerciseAsk,
   type LessonLang,
+  answerSchemas,
+  gradeAnswer,
+  gradingKey,
+  pairsText,
+  PUNCTUATION,
 } from '@kurda/shared';
 import type { ExerciseType } from './repository.js';
-import { englishKey } from './english-answer.js';
-import { SELF_RATINGS, defaultScorer } from './speaking-scorer.js';
 
 /**
  * Exercise payload schemas and server-side answer checkers. The client never decides correctness: authoring and import
@@ -302,31 +301,8 @@ export function validateExercisePayload(type: ExerciseType, payload: unknown): u
 
 // ---------- answer schemas (submission-time) ----------
 
-export const answerSchemas = {
-  multiple_choice: z.object({ choice: z.number().int().min(0) }),
-  translate: z.object({ text: z.string().max(500) }),
-  /** left→right pairing the learner made, as the two texts of each pair. */
-  match_pairs: z.object({
-    matches: z
-      .array(z.object({ left: z.string().max(120), right: z.string().max(120) }))
-      .max(8),
-  }),
-  /** listening is transcription — same shape as translate */
-  listening: z.object({ text: z.string().max(500) }),
-  /**
-   * Speaking submits the learner's own rating after hearing their take beside the native model. The take stays on their
-   * device: nothing on the server listens to it, and storing learners' voices (minors' included) would serve no
-   * purpose. `audioKey` is still read from older clients that uploaded the take and sent no rating.
-   */
-  speaking: z.object({
-    audioKey: z.string().min(1).max(300).optional(),
-    selfRating: z.enum(SELF_RATINGS).optional(),
-  }),
-  /** free-text writing */
-  writing: z.object({ text: z.string().max(1000) }),
-  /** the answer to the question after the conversation, as a position in the order shown */
-  conversation: z.object({ choice: z.number().int().min(0) }),
-} as const;
+/** What a learner may send for each type, shared with the phone's offline grading (@kurda/shared lesson-grading.ts). */
+export { answerSchemas };
 
 // ---------- client-safe sanitization ----------
 
@@ -470,238 +446,54 @@ export function sanitizeExercise(
 /** 'correct' | 'typo' (right word, diacritic slip) | 'wrong'. */
 export type Verdict = 'correct' | 'typo' | 'wrong';
 
-export interface CheckResult {
-  verdict: Verdict;
-  /**
-   * True when correct, and for a typo unless the item is strict (a typo counts as right with a nudge). Never true when
-   * wrong.
-   */
-  accepted: boolean;
-  /** Canonical correct answer to show on reveal. */
-  correction?: string;
-}
+export type { CheckResult };
+
+/** Grading's text keys and punctuation, for what reads answers the way grading does (tiles, prompt words). */
+export { PUNCTUATION, gradingKey };
 
 /**
- * `choice` is a position in the order the learner saw (`optionOrder(…, seed)`). A conversation's question is graded the
- * same way.
+ * What grading needs of a stored exercise (`AnswerCheck`, @kurda/shared lesson-grading.ts), the payload already in the
+ * learner's language. A multiple-choice item's right option is given as its place in the order `seed` shows, so the
+ * check means the same to the server and to a phone holding it for a downloaded lesson. Throws for a payload that is not
+ * a valid one of its type.
  */
-function checkMultipleChoice(payload: Pick<MultipleChoicePayload, 'options' | 'correctIndex'>, choice: number, seed: string): CheckResult {
-  const picked = optionOrder(payload.options.length, seed)[choice];
-  const correct = picked === payload.correctIndex;
-  return {
-    verdict: correct ? 'correct' : 'wrong',
-    accepted: correct,
-    correction: correct ? undefined : payload.options[payload.correctIndex],
-  };
-}
-
-/**
- * Latin and Arabic-script punctuation as a regex character class: what grading reads as a space and what a word tile is
- * trimmed of.
- */
-export const PUNCTUATION = String.raw`[.,!?;:"'“”‘’()¡¿…—–\-؟،؛«»]`;
-
-const PUNCTUATION_ANYWHERE = new RegExp(PUNCTUATION, 'gu');
-
-/**
- * A typed answer as grading compares it: `answerKey` (NFC, lowercase, keyboard variants), then punctuation stripped and
- * spaces collapsed.
- */
-export function gradingKey(text: string): string {
-  return answerKey(text).replace(PUNCTUATION_ANYWHERE, ' ').replace(/\s+/g, ' ').trim();
-}
-
-/**
- * Diacritic-tolerant text check. Answers compare by `gradingKey`, so case, punctuation, spacing, invisible formatting
- * and the Soranî keyboard used do not matter (a tile-built answer has no punctuation and is as right as the sentence).
- * An exact match with any accepted answer is correct, and so, for an English answer, is one that differs only in its
- * articles or contractions (`englishKey`). A match only after folding Kurdish diacritics (ê→e, ş→s, …) is a 'typo',
- * accepted with a nudge unless the item is strict. Otherwise wrong.
- *
- * `meaning` is the language of an answer that is a meaning rather than Kurdish. English is graded as above; any other
- * lesson language by its own rules (`meaningKey`), with its forgiven marks a 'typo' (`meaningLooseKey`).
- */
-function gradeText(acceptedAnswers: string[], text: string, { strict = false, meaning }: { strict?: boolean; meaning?: LessonLang } = {}): CheckResult {
-  if (meaning !== undefined && meaning !== 'en') return gradeMeaning(meaning, acceptedAnswers, text, strict);
-  const english = meaning === 'en';
-  const answer = gradingKey(text);
-  const accepted = acceptedAnswers.map(gradingKey);
-  if (answer.length > 0 && accepted.includes(answer)) {
-    return { verdict: 'correct', accepted: true };
-  }
-  if (english && answer.length > 0) {
-    const key = englishKey(answer);
-    if (key.length > 0 && accepted.some((a) => englishKey(a) === key)) return { verdict: 'correct', accepted: true };
-  }
-  const foldedAnswer = foldDiacritics(answer);
-  const foldedAccepted = accepted.map((a) => foldDiacritics(a));
-  const correction = closestAnswer(acceptedAnswers, text, (t) => foldDiacritics(gradingKey(t)).split(' '));
-  if (answer.length > 0 && foldedAccepted.includes(foldedAnswer)) {
-    return { verdict: 'typo', accepted: !strict, correction };
-  }
-  return { verdict: 'wrong', accepted: false, correction };
-}
-
-/**
- * The accepted answer to show as the correction: the one sharing the most words with what was given, the first on a
- * tie, so a learner who wrote a name or a word one accepted way is set beside that way rather than another.
- */
-function closestAnswer(acceptedAnswers: string[], given: string, words: (text: string) => string[]): string | undefined {
-  const mine = new Set(words(given));
-  let best = acceptedAnswers[0];
-  let most = -1;
-  for (const answer of acceptedAnswers) {
-    const shared = new Set(words(answer).filter((w) => w !== '' && mine.has(w))).size;
-    if (shared > most) [best, most] = [answer, shared];
-  }
-  return best;
-}
-
-/** A typed meaning in a lesson language other than English, compared as that language is (shared lesson-langs.ts). */
-function gradeMeaning(lang: LessonLang, acceptedAnswers: string[], text: string, strict: boolean): CheckResult {
-  const answer = meaningKey(lang, text);
-  if (answer.length > 0 && acceptedAnswers.some((a) => meaningKey(lang, a) === answer)) return { verdict: 'correct', accepted: true };
-  const loose = meaningLooseKey(lang, text);
-  const correction = closestAnswer(acceptedAnswers, text, (t) => meaningKey(lang, t).split(' ').map((w) => meaningWordKey(lang, w)));
-  if (loose.length > 0 && acceptedAnswers.some((a) => meaningLooseKey(lang, a) === loose)) {
-    return { verdict: 'typo', accepted: !strict, correction };
-  }
-  return { verdict: 'wrong', accepted: false, correction };
-}
-
-function checkTranslate(payload: TranslatePayload, text: string, meaningLang: LessonLang): CheckResult {
-  return gradeText(payload.accepted, text, { strict: payload.strict, meaning: payload.ask === 'to-english' ? meaningLang : undefined });
-}
-
-/** Listening is graded on the transcription, same rules as translate. */
-function checkListening(payload: ListeningPayload, text: string): CheckResult {
-  return gradeText(payload.accepted, text, { strict: payload.strict });
-}
-
-/**
- * Speaking is graded by the pronunciation scorer, currently the learner's own rating after hearing their take beside
- * the native model (speaking-scorer.ts). An answer with neither a rating nor (from older clients) a recording is wrong,
- * so skipping is never a pass.
- */
-function checkSpeaking(payload: SpeakingPayload, answer: SpeakingAnswer): CheckResult {
-  if (!answer.selfRating && !answer.audioKey) return { verdict: 'wrong', accepted: false };
-  const score = defaultScorer.score({
-    reference: payload.reference,
-    selfRating: answer.selfRating,
-  });
-  return {
-    verdict: score.verdict,
-    accepted: score.accepted,
-    correction: score.verdict === 'correct' ? undefined : payload.reference,
-  };
-}
-
-/**
- * Free-text writing is graded like translate. Copying the prompt back is 'wrong', checked before the accepted answers
- * so it cannot match one.
- */
-function checkWriting(payload: WritingPayload, text: string): CheckResult {
-  const answer = gradingKey(text);
-  if (answer.length > 0 && answer === gradingKey(payload.prompt)) {
-    // pasted the prompt — no credit
-    return { verdict: 'wrong', accepted: false, correction: payload.accepted[0] };
-  }
-  return gradeText(payload.accepted, text, { strict: payload.strict });
-}
-
-/**
- * Which of a match-pairs side's texts a submitted text is: the exact one, else the only one with the same `answerKey`;
- * null when none or ambiguous.
- *
- * Clients send back the cards they were shown, so the exact text usually decides. `answerKey` covers a client that
- * re-encoded a card (an Arabic kaf for a Kurdish one) and is trusted only when it points to one card, because cards can
- * share a key ("A" and "a", or words differing only in a final ھ and ە).
- */
-function resolveCard(sent: string, cards: string[]): string | null {
-  const exact = normalizeKurdish(sent);
-  if (cards.includes(exact)) return exact;
-  const key = answerKey(sent);
-  const candidates = new Set(cards.filter((card) => answerKey(card) === key));
-  return candidates.size === 1 ? [...candidates][0]! : null;
-}
-
-/** Every pair of a match-pairs item, as feedback and results show the right answer. */
-function pairsText(payload: MatchPairsPayload): string {
-  return payload.pairs.map((pair) => `${pair.left} = ${pair.right}`).join(', ');
-}
-
-/**
- * Right only when every pair the learner made is one of the item's pairs, each used once, and all are made. A wrong
- * matching returns every right pair, as a wrong typed answer returns the right text.
- */
-function checkMatchPairs(
-  payload: MatchPairsPayload,
-  matches: Array<{ left: string; right: string }>,
-): CheckResult {
-  const pairs = payload.pairs.map((p) => ({ left: normalizeKurdish(p.left), right: normalizeKurdish(p.right) }));
-  const lefts = pairs.map((p) => p.left);
-  const rights = pairs.map((p) => p.right);
-  const unmade = [...pairs];
-  const allRight =
-    matches.length === pairs.length &&
-    matches.every((m) => {
-      const left = resolveCard(m.left, lefts);
-      const right = resolveCard(m.right, rights);
-      const i = unmade.findIndex((p) => p.left === left && p.right === right);
-      if (left === null || right === null || i < 0) return false;
-      unmade.splice(i, 1);
-      return true;
-    });
-  return allRight ? { verdict: 'correct', accepted: true } : { verdict: 'wrong', accepted: false, correction: pairsText(payload) };
-}
-
-type SpeakingAnswer = z.infer<(typeof answerSchemas)['speaking']>;
-
-/**
- * Grade one answer server-side. `payload` and `answer` are raw stored and submitted JSON, validated here so a malformed
- * answer is 'wrong', never a crash. `seed` is the one the exercise was delivered with (`${sessionId}:${exerciseId}`): a
- * multiple-choice answer is a position in that shuffled order. `meaningLang` is the language a to-English item's
- * meanings are typed in, its payload already in that language (content/lesson-i18n.ts `checkAnswerIn`).
- */
-export function checkAnswer(type: ExerciseType, payload: unknown, answer: unknown, seed: string, meaningLang: LessonLang = 'en'): CheckResult {
-  const validPayload = PAYLOAD_SCHEMAS[type].safeParse(payload);
-  if (!validPayload.success) throw new Error(`stored payload for ${type} is invalid`);
-
-  const parsedAnswer = answerSchemas[type].safeParse(answer);
-  if (!parsedAnswer.success) return { verdict: 'wrong', accepted: false };
-
+export function answerCheckOf(type: ExerciseType, payload: unknown, seed: string, meaningLang: LessonLang = 'en'): AnswerCheck {
+  const valid = PAYLOAD_SCHEMAS[type].safeParse(payload);
+  if (!valid.success) throw new Error(`stored payload for ${type} is invalid`);
   switch (type) {
     case 'multiple_choice':
-    case 'conversation':
-      return checkMultipleChoice(
-        validPayload.data as MultipleChoicePayload | ConversationPayload,
-        (parsedAnswer.data as { choice: number }).choice,
-        seed,
-      );
-    case 'translate':
-      return checkTranslate(
-        validPayload.data as TranslatePayload,
-        (parsedAnswer.data as { text: string }).text,
-        meaningLang,
-      );
-    case 'listening':
-      return checkListening(
-        validPayload.data as ListeningPayload,
-        (parsedAnswer.data as { text: string }).text,
-      );
+    case 'conversation': {
+      const p = valid.data as Pick<MultipleChoicePayload, 'options' | 'correctIndex'>;
+      return { type, correct: optionOrder(p.options.length, seed).indexOf(p.correctIndex), correction: p.options[p.correctIndex]! };
+    }
+    case 'translate': {
+      const p = valid.data as TranslatePayload;
+      return { type, accepted: p.accepted, ...(p.strict ? { strict: true } : {}), ...(p.ask === 'to-english' ? { meaning: meaningLang } : {}) };
+    }
+    case 'listening': {
+      const p = valid.data as ListeningPayload;
+      return { type, accepted: p.accepted, ...(p.strict ? { strict: true } : {}) };
+    }
+    case 'writing': {
+      const p = valid.data as WritingPayload;
+      return { type, accepted: p.accepted, prompt: p.prompt, ...(p.strict ? { strict: true } : {}) };
+    }
     case 'speaking':
-      return checkSpeaking(validPayload.data as SpeakingPayload, parsedAnswer.data as SpeakingAnswer);
-    case 'writing':
-      return checkWriting(
-        validPayload.data as WritingPayload,
-        (parsedAnswer.data as { text: string }).text,
-      );
+      return { type, reference: (valid.data as SpeakingPayload).reference };
     case 'match_pairs':
-      return checkMatchPairs(
-        validPayload.data as MatchPairsPayload,
-        (parsedAnswer.data as { matches: Array<{ left: string; right: string }> }).matches,
-      );
+      return { type, pairs: (valid.data as MatchPairsPayload).pairs.map((pair) => ({ left: pair.left, right: pair.right })) };
   }
+}
+
+/**
+ * Grade one answer server-side, with the one grading function the phone uses for a downloaded lesson (`gradeAnswer`).
+ * `payload` and `answer` are raw stored and submitted JSON: a malformed answer is 'wrong', never a crash. `seed` is the
+ * one the exercise was delivered with (`${sessionId}:${exerciseId}`): a multiple-choice answer is a position in that
+ * shuffled order. `meaningLang` is the language a to-English item's meanings are typed in, its payload already in that
+ * language (content/lesson-i18n.ts `checkAnswerIn`).
+ */
+export function checkAnswer(type: ExerciseType, payload: unknown, answer: unknown, seed: string, meaningLang: LessonLang = 'en'): CheckResult {
+  return gradeAnswer(answerCheckOf(type, payload, seed, meaningLang), answer);
 }
 
 /**
@@ -740,7 +532,7 @@ export function revealExercise(type: ExerciseType, payload: unknown): { prompt?:
     }
     case 'match_pairs': {
       const p = parsed.data as MatchPairsPayload;
-      return { correction: pairsText(p) };
+      return { correction: pairsText(p.pairs) };
     }
   }
 }

@@ -1,6 +1,4 @@
-import { answerKey, letterKey, meaningKey, type LessonLang, type PromptToken } from '@kurda/shared';
-import { englishKey } from './english-answer.js';
-import { gradingKey } from './exercises.js';
+import { answerKey, englishKey, gradingKey, letterKey, meaningKey, type LessonLang, type PromptToken } from '@kurda/shared';
 import { itemWords, langOf, leaning, lexiconOf, oneWord, varietyOf, type Lang, type Lexicon, type SessionItem, type Variety } from './item-words.js';
 import { glossaryKey, roadGlossary, type Glossary, type GlossaryEntry } from './road-glossary.js';
 

@@ -26,6 +26,16 @@ export function formatNumber(value: number, locale: Locale): string {
   }
 }
 
+/** A download's size in megabytes ("4.2 MB"), at least 0.1, with the unit in the reader's language where Intl knows it. */
+export function formatSize(bytes: number, locale: Locale): string {
+  const mb = Math.max(0.1, Math.round(bytes / 100_000) / 10);
+  try {
+    return new Intl.NumberFormat(locale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(mb);
+  } catch {
+    return `${formatNumber(mb, locale)} MB`;
+  }
+}
+
 /**
  * A count of people or things as every count on a screen is written (300, then "3.4K", "5.6M"), in the reader's
  * language and as the website writes it. A screen reader is given the whole number (`formatNumber`) beside it.

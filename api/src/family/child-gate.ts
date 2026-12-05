@@ -47,6 +47,9 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
   'POST /sessions/:id/complete',
   'POST /sessions/:id/retry',
   'GET /skills/:id/grammar',
+  // lessons downloaded to do offline, on a family plan, and the answers sent once back online
+  'GET /offline/units/:id',
+  'POST /offline/attempts',
   'GET /review/queue',
   // practice
   'GET /practice/due',
@@ -148,7 +151,9 @@ export const CHILD_ROUTES: ReadonlySet<string> = new Set([
  * What a child's session may not begin while Hevalo rests for them, at their parent's bedtime or once the day's
  * minutes are used (403 PARENTAL_PAUSED, which the apps answer with their resting screen): a lesson, practice, a
  * placement or jump test, a game, a riddle or proverb, and reading a story on. A lesson or practice already under way
- * is finished, as the phone's resting screen waits for it; everything the resting screen reads stays open.
+ * is finished, as the phone's resting screen waits for it, and a lesson played offline is still counted when sent;
+ * everything the resting screen reads stays open. A download of lessons checks this itself, for every supervised
+ * learner (offline/service.ts).
  */
 export const RESTING_ROUTES: ReadonlySet<string> = new Set([
   'GET /lessons/:id/session',

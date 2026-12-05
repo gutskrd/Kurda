@@ -398,6 +398,11 @@ export {
   type Selection,
   type TypedHint,
 } from './lesson-answers.js';
+/** How an answer is graded: one function for the server and for a downloaded lesson played offline. */
+export * from './lesson-grading.js';
+export { englishKey } from './english-answer.js';
+/** Lessons downloaded for offline use: what a download holds, what is sent back, and the limits. */
+export * from './offline.js';
 /** Grammar notes ("Tips"), parsed once for the phone and the browser. */
 export { parseInline, parseMarkdown, parseTip, type Block, type Span, type TipCard, type TipExample } from './grammar-markdown.js';
 /** Group role rules, which every app reads to decide what to show. */

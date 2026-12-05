@@ -34,6 +34,8 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { EmptyState } from '../theme/EmptyState';
+import { useOffline } from '../offline/OfflineContext';
+import { WaitingNote } from '../offline/WaitingNote';
 import type { Streak } from '../streak/format';
 import { KeptStreakSheet, useKeptStreak } from '../streak/KeptStreak';
 import { ReminderNudge } from '../push/ReminderNudge';
@@ -74,6 +76,8 @@ export function LessonsView({
   const dir = useDirection();
   const reduceMotion = useReducedMotion();
   const tabBarInset = useTabBarInset();
+  // Lessons downloaded on this phone, which play when the road cannot be drawn for want of a connection.
+  const hasDownloads = (useOffline()?.units.length ?? 0) > 0;
   const [due, setDue] = useState<number | null>(null);
   // A review left part-way through, to pick up where it stopped rather than start another beside it.
   const [openReview, setOpenReview] = useState<string | null>(null);
@@ -311,6 +315,19 @@ export function LessonsView({
   };
 
   if (failed && !courses) {
+    if (hasDownloads) {
+      return (
+        <View style={styles.away}>
+          <EmptyState
+            art="offline"
+            title={t('net.loadFailed')}
+            body={t('offline.roadAway')}
+            action={{ label: t('offline.downloads'), onPress: () => navigation.navigate('Downloads') }}
+            secondary={{ label: t('common.retry'), onPress: () => setReloadKey((k) => k + 1) }}
+          />
+        </View>
+      );
+    }
     return <ErrorRetry onRetry={() => setReloadKey((k) => k + 1)} />;
   }
 
@@ -331,6 +348,7 @@ export function LessonsView({
       >
         <View style={styles.header}>
           <ReminderNudge hold={kept.pending} />
+          <WaitingNote opens />
           <LearnRoad goal={goal} onSaved={(g) => onGoalSaved?.(g)} />
           <View style={[styles.top, { flexDirection: dir.row }]}>
             {courses?.length === 1 && entry ? (
@@ -480,6 +498,7 @@ function LearnTools(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  away: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.xs },
   header: { gap: layout.rowGap, marginBottom: spacing.sm },
   // The course's name at the reading edge and the pill at the far end, under the bell's.
