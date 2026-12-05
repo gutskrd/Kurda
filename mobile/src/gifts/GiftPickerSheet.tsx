@@ -437,9 +437,9 @@ function WhatStep({
   // A member's free gifts pay for a small gift, one a recipient, only when there are enough for everyone it goes to.
   const canUseFree = picked !== null && !picked.fromBag && picked.item.freeGiftEligible && (catalog?.freeGifts ?? 0) >= giving(picked.item);
   const free = useFree && canUseFree;
-  // The most of the chosen gift each recipient may get: what the day's caps leave each of them, what pays for it (the
-  // Zêr, that bag entry or the free gifts) and the spending limit. Only the gifts come several at once, and Hevalo+ one
-  // at a time.
+  // The most of the chosen gift each recipient may get: what the day's caps leave each of them, that bag entry or the
+  // free gifts, and the spending limit. The Zêr never caps it: a send beyond the purse offers more Zêr when it is sent.
+  // Only the gifts come several at once, and Hevalo+ one at a time.
   const getting = picked ? (post ? ids : ids.filter((id) => !owners(picked.item).includes(id))) : [];
   const most =
     picked && catalog && !pickedPlus && isGiftOnly(picked.item.category)
@@ -448,13 +448,7 @@ function WhatStep({
           recipients: giving(picked.item),
           // a friend whose day is full is skipped by the send, so they do not hold the others to one each
           dayLeft: (catalog.dayLeft ?? []).filter((d) => getting.includes(d.userId) && d.left > 0).map((d) => d.left),
-          units: picked.fromBag
-            ? bagCount(picked.item.sku)
-            : free
-              ? catalog.freeGifts
-              : picked.item.price > 0
-                ? Math.floor(catalog.balance.zer / picked.item.price)
-                : null,
+          units: picked.fromBag ? bagCount(picked.item.sku) : free ? catalog.freeGifts : null,
           limits: picked.fromBag || free ? null : catalog.limits,
         })
       : 1;

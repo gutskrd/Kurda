@@ -213,10 +213,10 @@ function plusShelf(offer: PlusGiftOffer | undefined, buyable: boolean, onPost: b
  * then the gifts by shelf, cheapest first, each with
  * its Kurmancî name and what it means in the reader's language, its price in Zêr with what that is worth in money, and a
  * lock with the reason where the safeguards (gift-safety.ts) rule it out. Once a gift is chosen, the footer shows it and
- * who it is for, how many each recipient is given (stepped or typed, up to what the day's caps, the Zêr or bag and the
- * spending limit allow: shared `giftQuantityMax`), what the whole send costs and the Zêr left after it, over one wide
- * button that says what it sends. A gift beyond the purse looks like the rest and can be chosen; the website sells
- * nothing, so its Send opens a small sheet on where Zêr comes from (ZerShortSheet). A big send is confirmed once more
+ * who it is for, how many each recipient is given (stepped or typed, up to what the day's caps, the bag or bouquets and
+ * the spending limit allow, never the purse: shared `giftQuantityMax`), what the whole send costs and the Zêr left after
+ * it, over one wide button that says what it sends. A gift or a count beyond the purse can be chosen like any other; the
+ * website sells nothing, so its Send opens a small sheet on where Zêr comes from (ZerShortSheet). A big send is confirmed once more
  * with its money amount, by the server's own token. Nothing is preselected.
  */
 export function GiftPicker({
@@ -350,7 +350,8 @@ function PickerFlow({
     // Hevalo+ goes whole, one at a time
     if (choice.plus || !isGiftOnly(item.category) || item.alreadyOwnedBy.length > 0 || dayFull(item)) return 1;
     const to = getting(item);
-    const units = choice.fromBag ? bagCount(item.sku) : choice.free ? freeLeft : shelf && item.price > 0 ? Math.floor(shelf.balance.zer / item.price) : null;
+    // the purse never caps a gift paid in Zêr: a send beyond it asks for more Zêr when it is sent
+    const units = choice.fromBag ? bagCount(item.sku) : choice.free ? freeLeft : null;
     const dayLeft = (shelf?.dayLeft ?? []).filter((d) => to.includes(d.userId) && d.left > 0).map((d) => d.left);
     // the box's bouquets cost no Zêr, so no spending limit counts them
     return giftQuantityMax({ price: item.price, recipients: to.length, dayLeft, units, limits: choice.free ? null : shelf?.limits });
