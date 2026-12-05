@@ -1,16 +1,15 @@
 /**
  * The royal set, worn only by Hevalo+ members and never sold: a gold crown set with the flag's colours, a gold
- * ring with the same crown at its head, and royal velvet brocaded in gold (its scene is drawn here, its cloth by
- * velvet.mjs). They are drawn as the shop's pieces are, but kept in lists of their own, so the shop's lists and
- * their files' numbers stay as they are.
+ * ring with the same crown at its head, and a royal field where Hevalo's stags stand as heraldry under gold stars
+ * (the figures are drawn by heraldry.mjs). They are drawn as the shop's pieces are, but kept in lists of their own,
+ * so the shop's lists and their files' numbers stay as they are.
  */
 import { crescent, rim, softly, specks, strokes, within } from './brush.mjs';
 import { linear, radial } from './icons.mjs';
-import { Canvas, between, n, pt, random, sunRays } from './kit.mjs';
+import { n, pt, sunRays } from './kit.mjs';
 import { BOX, P, ring, round, tangent } from './ring.mjs';
 import { Scene } from './backgrounds.mjs';
-import { glow } from './nature.mjs';
-import { hemAt } from './velvet.mjs';
+import { bounds, cut, pathOf, stag, star } from './heraldry.mjs';
 import { Still } from './still.mjs';
 
 const rad = (deg) => (deg * Math.PI) / 180;
@@ -376,176 +375,63 @@ export const ROYAL_FRAMES = [
   },
 ];
 
-// ─────────────────────────────────────────────────────────────── the velvet
+// ─────────────────────────────────────────────────────────────── the royal field
 
-/** The brocade's lattice: ogee cells `cw` across and `ch` tall, each row of them shifted half a cell from the last. */
-const CELL = { cw: 290, ch: 400 };
-/** How wide the flat pattern is drawn: wider than the picture, as the folds take some of it up. */
-const SPAN = 1700;
+/**
+ * The royal background's colourways, all Hevalo+'s own colours: its ink and gold (shared themes.ts `PLUS_STYLE`,
+ * `REWARD_GOLD`) on the warm paper its page lifts the chosen plan onto, or its gold on the night plate's ink (shared
+ * palette.ts `PLATES.night`). Each ground is one flat colour, so nothing bands.
+ */
+export const ROYAL_INKS = {
+  paper: { ground: '#FFF7E8', figure: '#2A1D05', star: '#E3A21A', shade: '#2A1D05' },
+  night: { ground: '#150A48', figure: '#F2B632', star: '#F8D374', shade: '#000000' },
+};
 
-/** One side of an ogee cell, from its point at `a` to its widest at `b`: an S, upright where it leaves and arrives. */
-const ogee = (a, b) => `M${pt(a)} C${pt([a[0], a[1] + (b[1] - a[1]) * 0.55])} ${pt([b[0], b[1] - (b[1] - a[1]) * 0.55])} ${pt(b)}`;
+/**
+ * Where the emblem stands: in the middle, inside the band a profile's banner shows at every width (a phone shows the
+ * middle 420 rows of the picture, a wide screen only the middle 238), and clear of the menu in the banner's upper
+ * corner and of the face rising into its lower one, even a framed face on the phone, which rises highest.
+ */
+const EMBLEM = { cx: 640, top: 252, bottom: 444 };
 
-/** A boteh, the almond with its tip curled over, at (x, y), `size` tall, standing up or (turned 180) hanging. */
-function boteh([x, y], size, turn) {
-  const k = size / 60;
-  const at = (px, py) => [x + px * k, y + py * k];
-  const shape = (s) => `M${pt(at(0, 26 * s))} C${pt(at(-24 * s, 26 * s))} ${pt(at(-26 * s, -6 * s))} ${pt(at(-11 * s, -18 * s))} C${pt(at(-4 * s, -24 * s))} ${pt(at(4 * s, -30 * s))} ${pt(at(2 * s, -40 * s))} C${pt(at(14 * s, -32 * s))} ${pt(at(20 * s, -12 * s))} ${pt(at(16 * s, 6 * s))} C${pt(at(13 * s, 18 * s))} ${pt(at(9 * s, 26 * s))} ${pt(at(0, 26 * s))} Z`;
-  const curl = `M${pt(at(2, -40))} C${pt(at(-6, -50))} ${pt(at(-16, -44))} ${pt(at(-12, -36))}`;
-  let dots = '';
-  for (const [px, py] of [[0, 14], [-6, 4], [2, -6], [6, 4]]) dots += `<circle cx="${n(at(px, py)[0])}" cy="${n(at(px, py)[1])}" r="${n(2.2 * k)}"/>`;
-  return `<g transform="rotate(${turn} ${n(x)} ${n(y)})"><path d="${shape(1)}" fill="none" stroke-width="${n(3.2 * k)}"/><path d="${curl}" fill="none" stroke-width="${n(2.6 * k)}" stroke-linecap="round"/><path d="${shape(0.55)}" fill="none" stroke-width="${n(1.8 * k)}"/><g stroke="none">${dots}</g></g>`;
-}
-
-/** A palmette at (x, y): five lobes fanned upward from a cup, the middle one tallest. */
-function palmette([x, y], size) {
-  const k = size / 30;
-  let lobes = '';
-  for (const [a, len] of [[-64, 0.62], [-32, 0.82], [0, 1], [32, 0.82], [64, 0.62]]) {
-    const tip = [x + Math.sin(rad(a)) * 24 * len * k, y - 4 * k - Math.cos(rad(a)) * 24 * len * k];
-    const side = [Math.cos(rad(a)) * 4.6 * k, Math.sin(rad(a)) * 4.6 * k];
-    const base = [x, y - 3 * k];
-    lobes += `M${pt(base)} Q${pt([(base[0] + tip[0]) / 2 - side[0], (base[1] + tip[1]) / 2 - side[1]])} ${pt(tip)} Q${pt([(base[0] + tip[0]) / 2 + side[0], (base[1] + tip[1]) / 2 + side[1]])} ${pt(base)} Z `;
-  }
-  const cup = `M${n(x - 9 * k)} ${n(y - 4 * k)} Q${n(x)} ${n(y + 9 * k)} ${n(x + 9 * k)} ${n(y - 4 * k)} Q${n(x)} ${n(y + 2 * k)} ${n(x - 9 * k)} ${n(y - 4 * k)} Z`;
-  return `<path d="${lobes}" stroke="none"/><path d="${cup}" stroke="none"/>`;
+/** The twin stags: back to back and facing out, each with his near fore leg raised, three stars between their racks. */
+function twins() {
+  const s = stag('proud');
+  const [x0, y0] = bounds(s.outlines);
+  const k = (EMBLEM.bottom - EMBLEM.top) / -y0;
+  const place = (o, facing) => o.map(([x, y]) => [EMBLEM.cx + facing * (6 + (x - x0) * k), EMBLEM.bottom + y * k]);
+  const figures = [...s.outlines.map((o) => place(o, -1)), ...s.outlines.map((o) => place(o, 1))];
+  const span = EMBLEM.bottom - EMBLEM.top;
+  const stars = [star([EMBLEM.cx, EMBLEM.top + span * 0.29], span * 0.145), ...[-1, 1].map((side) => star([EMBLEM.cx + side * span * 0.2, EMBLEM.top + span * 0.43], span * 0.062))];
+  return { figures, stars };
 }
 
 /**
- * The brocade, flat: an ogee lattice of doubled gold cord; in every cell the sun of twenty-one rays in a ring, a
- * boteh standing above it and another hanging below; a palmette where the cells meet. Gold only, on nothing — the
- * velvet painter lights it as metal and lays it over the folds.
+ * The winged stag: springing toward a single star ahead of him and above, his wings raised over his back, cut from
+ * paper with scissors.
  */
-function brocade() {
-  const cv = new Canvas(SPAN, 720);
-  const { cw, ch } = CELL;
-  const cells = [];
-  for (let r = -2; r <= Math.ceil(720 / (ch / 2)) + 2; r++) {
-    for (let c = -1; c <= Math.ceil(SPAN / cw) + 1; c++) cells.push([c * cw + (r % 2 ? cw / 2 : 0) + 40, r * (ch / 2) + 60]);
-  }
-  let lattice = '';
-  for (const [x, y] of cells) lattice += `${ogee([x, y - ch / 2], [x - cw / 2, y])} ${ogee([x, y - ch / 2], [x + cw / 2, y])} `;
-  cv.add(`<path d="${lattice}" fill="none" stroke="#b8893a" stroke-width="5.4"/>`);
-  cv.add(`<path d="${lattice}" fill="none" stroke="#4a2e08" stroke-width="1.4"/>`);
-  let suns = '';
-  let rings = '';
-  let botehs = '';
-  let palmettes = '';
-  for (const [x, y] of cells) {
-    suns += `${sunRays(x, y, 15, 34, 21, 0.1)} M${n(x - 10.5)} ${n(y)} A10.5 10.5 0 1 0 ${n(x + 10.5)} ${n(y)} A10.5 10.5 0 1 0 ${n(x - 10.5)} ${n(y)} Z `;
-    rings += `M${n(x - 40)} ${n(y)} A40 40 0 1 0 ${n(x + 40)} ${n(y)} A40 40 0 1 0 ${n(x - 40)} ${n(y)} Z `;
-    botehs += boteh([x, y - 112], 62, 0) + boteh([x, y + 112], 62, 180);
-    palmettes += palmette([x + cw / 2, y + 6], 32);
-  }
-  cv.add(`<path d="${suns}" fill="#e2b04c"/>`);
-  cv.add(`<path d="${rings}" fill="none" stroke="#d6a442" stroke-width="3.2"/>`);
-  cv.add(`<g stroke="#dcaa46" fill="#dcaa46">${botehs}</g>`);
-  cv.add(`<g fill="#e6b652">${palmettes}</g>`);
-  return cv.svg();
+function winged(rnd) {
+  const s = stag('leap', { winged: true });
+  const lone = star([176, -196], 25);
+  const [x0, y0, x1, y1] = bounds([...s.outlines, lone]);
+  const k = (EMBLEM.bottom - EMBLEM.top) / (y1 - y0);
+  const place = (o) => o.map(([x, y]) => [EMBLEM.cx + (x - (x0 + x1) / 2) * k, EMBLEM.top + (y - y0) * k]);
+  return { figures: s.outlines.map((o) => cut(place(o), rnd, { step: 8, jag: 1.5 })), stars: [cut(place(lone), rnd, { step: 5, jag: 0.7 })], shadow: true };
 }
 
-/** The swag across the top of the picture: where its ends are, how far it sags, and how its cloth lies. */
-const SWAG = { x0: 520, y0: -60, x1: 1360, y1: 110, sag: 240, top: -160, folds: 3.6, depth: 24, belly: 40 };
-
-/** The swag's hem as a line: points along it `step` apart, each with the way down from it, beginning where it shows. */
-function hemLine(step) {
-  const raw = [];
-  for (let x = SWAG.x0 + 4; x <= 1300; x += 1) raw.push([x, hemAt(SWAG, x)]);
-  const out = [];
-  let since = step;
-  for (let i = 1; i < raw.length; i++) {
-    since += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
-    if (since < step || raw[i][1] < -30) continue;
-    since = 0;
-    const t = unit2([raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]]);
-    out.push({ at: raw[i], along: t, down: [-t[1], t[0]] });
-  }
-  return out;
-}
-const unit2 = ([x, y]) => {
-  const l = Math.hypot(x, y);
-  return [x / l, y / l];
-};
-const off = (p, by) => [p.at[0] + p.down[0] * by, p.at[1] + p.down[1] * by];
-
-/** The fringe's cords: hanging from under the braid, `step` apart, each `long` give or take. */
-function cords(rnd, step, long, start) {
-  return hemLine(step).slice(start).map((p) => ({ top: off(p, 12), long: long + between(rnd, -5, 5), sway: between(rnd, -1.5, 1.5) }));
-}
-
-/** A bullion cord hanging from `top`: a tube of gold, twisted, dark down its far side, bright down its near side. */
-function cordMarks({ top, long, sway }) {
-  const [x, y] = top;
-  const foot = [x + sway, y + long];
-  const tube = `M${pt(top)} L${pt(foot)}`;
-  let twist = '';
-  for (let d = 3; d < long - 2; d += 3.4) {
-    const t = d / long;
-    const cx = x + sway * t;
-    twist += `M${n(cx - 2.3)} ${n(y + d - 1.3)} L${n(cx + 2.3)} ${n(y + d + 1.3)} `;
-  }
-  return { tube, twist, foot };
-}
-
-/** The gold braid along the swag's hem and the bullion fringe under it, or, with `shadow`, only their shape in black. */
-function trimming(rnd, shadow) {
-  const hem = hemLine(2);
-  const line = (by) => `M${hem.map((p) => pt(off(p, by))).join(' L')}`;
-  const back = cords(rnd, 6.2, 60, 1);
-  const front = cords(rnd, 6.2, 66, 0).map((c, i) => ({ ...c, top: [c.top[0] + 3.1, c.top[1] + 0.6 + (i % 2) * 0.4] }));
-  if (shadow) {
-    let all = '';
-    for (const c of [...back, ...front]) all += `M${pt(c.top)} L${pt([c.top[0] + c.sway, c.top[1] + c.long])} `;
-    return `<path d="${line(3)}" fill="none" stroke="#000" stroke-width="20"/><path d="${all}" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/>`;
-  }
-  let out = '';
-  // the cords at the back, in the braid's shadow, then those in front
-  for (const [set, base, lit, dark, width] of [[back, '#7a4e14', '#b8862e', '#3a2206', 4.4], [front, '#b88426', '#f8dc8a', '#4a2c08', 4.8]]) {
-    let tubes = '';
-    let shine = '';
-    let twists = '';
-    let ends = '';
-    for (const c of set) {
-      const { tube, twist, foot } = cordMarks(c);
-      tubes += `${tube} `;
-      shine += `M${pt([c.top[0] - 1, c.top[1] + 2])} L${pt([foot[0] - 1, foot[1] - 2])} `;
-      twists += twist;
-      ends += `<circle cx="${n(foot[0])}" cy="${n(foot[1])}" r="${n(width * 0.62)}"/>`;
-    }
-    out += `<path d="${tubes}" fill="none" stroke="${dark}" stroke-width="${n(width + 1.6)}" stroke-linecap="round"/>`;
-    out += `<path d="${tubes}" fill="none" stroke="${base}" stroke-width="${width}" stroke-linecap="round"/>`;
-    out += `<path d="${shine}" fill="none" stroke="${lit}" stroke-width="1.4" stroke-opacity="0.85" stroke-linecap="round"/>`;
-    out += `<path d="${twists}" fill="none" stroke="${dark}" stroke-width="1" stroke-opacity="0.75"/>`;
-    out += `<g fill="${base}" stroke="${dark}" stroke-width="1">${ends}</g>`;
-  }
-  // the heading the cords hang from: a row of small gold knots
-  let knots = '';
-  for (const p of hemLine(7)) knots += `<circle cx="${n(off(p, 12)[0])}" cy="${n(off(p, 12)[1])}" r="3.4"/>`;
-  out += `<g fill="#d8a640" stroke="#4a2c08" stroke-width="1">${knots}</g>`;
-  // the braid: a band of gold woven in lozenges, a dark edge and a bright lip along either side of it
-  out += `<path d="${line(2)}" fill="none" stroke="#3a2206" stroke-width="21"/>`;
-  out += `<path d="${line(2)}" fill="none" stroke="#c48e2c" stroke-width="18"/>`;
-  for (const by of [-5.5, 9.5]) out += `<path d="${line(by)}" fill="none" stroke="#f4d27c" stroke-width="1.6" stroke-opacity="0.9"/>`;
-  let lozenges = '';
-  let seeds = '';
-  for (const p of hemLine(11)) {
-    const c = off(p, 2);
-    const [ax, ay] = p.along;
-    const [dx, dy] = p.down;
-    lozenges += `M${pt([c[0] - ax * 5.6, c[1] - ay * 5.6])} L${pt([c[0] + dx * 5, c[1] + dy * 5])} L${pt([c[0] + ax * 5.6, c[1] + ay * 5.6])} L${pt([c[0] - dx * 5, c[1] - dy * 5])} Z `;
-    seeds += `<circle cx="${n(c[0] + ax * 5.5)}" cy="${n(c[1] + ay * 5.5)}" r="1.4"/>`;
-  }
-  out += `<path d="${lozenges}" fill="#f0c862" stroke="#5a3608" stroke-width="1"/>`;
-  out += `<g fill="#5a3608">${seeds}</g>`;
-  // a twisted cord along its top edge
-  let twist = '';
-  for (const p of hemLine(3.2)) {
-    const a = off(p, -9.5);
-    twist += `M${pt([a[0] - p.along[0] * 1.6 - p.down[0] * 2.4, a[1] - p.along[1] * 1.6 - p.down[1] * 2.4])} L${pt([a[0] + p.along[0] * 1.6 + p.down[0] * 2.4, a[1] + p.along[1] * 1.6 + p.down[1] * 2.4])} `;
-  }
-  out += `<path d="${line(-9.5)}" fill="none" stroke="#b07a22" stroke-width="5.4"/>`;
-  out += `<path d="${twist}" fill="none" stroke="#f2cf78" stroke-width="1.5" stroke-linecap="round"/>`;
-  return out;
+/**
+ * The royal field: Hevalo's stags drawn flat as heraldry on a plain ground, `figure` 'twins' or 'winged', in the
+ * `inks` colourway 'paper' or 'night'. Cut paper lies a hair above its ground, so it throws the faintest shadow.
+ */
+export function royalField(rnd, { figure = 'twins', inks = 'paper' } = {}) {
+  const c = ROYAL_INKS[inks];
+  const { figures, stars, shadow = false } = figure === 'twins' ? twins() : winged(rnd);
+  const s = new Scene(rnd);
+  s.layer({}, (cv) => cv.add(`<rect width="1280" height="720" fill="${c.ground}"/>`));
+  if (shadow) s.layer({ blur: 2.2, opacity: inks === 'paper' ? 0.2 : 0.45 }, (cv) => cv.add(`<path d="${pathOf([...figures, ...stars])}" fill="${c.shade}" transform="translate(2 3)"/>`));
+  s.layer({}, (cv) => cv.add(`<path d="${pathOf(figures)}" fill="${c.figure}"/>`));
+  s.layer({}, (cv) => cv.add(`<path d="${pathOf(stars)}" fill="${c.star}"/>`));
+  return s.done({ grain: 0.006 });
 }
 
 /** The members' backgrounds: drawn and written as the shop's are, under names of their own. */
@@ -554,58 +440,8 @@ export const ROYAL_BACKGROUNDS = [
     key: 'qedife',
     ku: 'Qedîfeya Şahane',
     en: 'Royal velvet',
-    // royal velvet hanging in soft folds, deep violet, brocaded in gold — an ogee lattice, the sun in every cell,
-    // boteh and palmette — a swag of it across the top right with a gold braid and a heavy bullion fringe, and a
-    // shaft of warm light falling across it from a high window; the gold kept faint and the room dim at the left,
-    // where a name and a face are laid over it
-    scene(rnd) {
-      const s = new Scene(rnd);
-      const light = { angle: 0.62, at: [700, 360], width: 340, colour: '#ffe2b4' };
-      const d = [Math.cos(light.angle), Math.sin(light.angle)];
-      const nrm = [-d[1], d[0]];
-      const edge = (t, side) => [light.at[0] + d[0] * t + nrm[0] * side * (light.width / 2), light.at[1] + d[1] * t + nrm[1] * side * (light.width / 2)];
-      const shaftPath = `M${pt(edge(-1800, -1))} L${pt(edge(1800, -1))} L${pt(edge(1800, 1))} L${pt(edge(-1800, 1))} Z`;
-      // (the fringe is cut once, so its shadow falls from the same cords)
-      const cut = s.seed();
-      s.painted('velvet', {}, {
-        brocade: brocade(),
-        span: SPAN,
-        folds: [
-          { wave: 290, depth: 30, lean: 0.06, phase: 0.4 },
-          { wave: 170, depth: 15, lean: -0.05, phase: 2.1 },
-          { wave: 104, depth: 6, lean: 0.1, phase: 4 },
-        ],
-        swag: SWAG,
-        quiet: { x: 300, y: 500, rx: 520, ry: 300, keep: 0.2 },
-        colours: { body: '#3a1468', sheen: '#7660ac', glint: '#fff0c4' },
-        light: [-0.55, -0.5, 0.67],
-      });
-      s.layer({ blur: 6 }, (cv) => cv.add(`<g transform="translate(9 12)" opacity="0.55">${trimming(random(cut), true)}</g>`));
-      s.layer({ blur: 0.4 }, (cv) => cv.add(trimming(random(cut), false)));
-      // the room's shade everywhere the light does not fall
-      s.layer({ blur: 44 }, (cv) => cv.add(`<path d="M-200,-200 H1480 V920 H-200 Z ${shaftPath}" fill="#0a0312" fill-opacity="0.5" fill-rule="evenodd"/>`));
-      // the light itself, strongest where it comes in high on the left, brightening the cloth in its own colours
-      const shaft = (cv, strength) => {
-        const g = cv.id('shaft');
-        cv.def(`<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="${n(light.at[0] - d[0] * 900)}" y1="${n(light.at[1] - d[1] * 900)}" x2="${n(light.at[0] + d[0] * 900)}" y2="${n(light.at[1] + d[1] * 900)}"><stop offset="0" stop-color="${light.colour}" stop-opacity="${n(0.6 * strength)}"/><stop offset="0.55" stop-color="${light.colour}" stop-opacity="${n(0.34 * strength)}"/><stop offset="1" stop-color="${light.colour}" stop-opacity="${n(0.14 * strength)}"/></linearGradient>`);
-        cv.add(`<path d="${shaftPath}" fill="url(#${g})"/>`);
-      };
-      s.layer({ blur: 30, blend: 'light' }, (cv) => {
-        shaft(cv, 1);
-        // (and what spills from it up under the swag, enough to show its folds)
-        glow(cv, { x: 960, y: 110, r: 420, colour: light.colour, opacity: 0.32 });
-      });
-      s.layer({ blur: 30, blend: 'screen' }, (cv) => {
-        shaft(cv, 0.22);
-        glow(cv, { x: light.at[0] - d[0] * 760, y: light.at[1] - d[1] * 760, r: 560, colour: light.colour, opacity: 0.4 });
-      });
-      return s.done({
-        bloom: { threshold: 0.72, strength: 0.4, radius: 22, tint: '#ffd890' },
-        diffuse: { radius: 16, strength: 0.16, soften: 0.06 },
-        grade: { lift: [0.012, 0.004, 0.02], gain: [1.02, 0.99, 1], saturation: 1.05, contrast: 0.12, shadows: ['#12041e', 0.35], highlights: ['#fff0d8', 0.12] },
-        vignette: { strength: 0.45, colour: '#06010c' },
-        grain: 0.01,
-      });
-    },
+    // two of Hevalo's stags as heraldry, back to back and facing out, in ink on warm paper, with three gold stars
+    // between their racks
+    scene: (rnd) => royalField(rnd, { figure: 'twins', inks: 'paper' }),
   },
 ];
