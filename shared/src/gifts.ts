@@ -282,8 +282,8 @@ export function giftLockFor(item: Pick<GiftCatalogItem, 'price'>, recipients: nu
 
 /**
  * The most of one gift the sheet lets a send hold for each recipient: no more than the day's caps leave for any of them,
- * than what pays for it covers (`units`: how many the sender's Zêr, bag or free gifts pay for in all, null when not
- * known), than the spending limit leaves, or than `MAX_GIFT_QUANTITY`. Never under 1: a gift that cannot go at all is
+ * than what pays for it covers (`units`: how many the sender's bag or free gifts hold in all, null for a gift paid in Zêr,
+ * since a send beyond the purse is offered more Zêr instead), than the spending limit leaves, or than `MAX_GIFT_QUANTITY`. Never under 1: a gift that cannot go at all is
  * held back by its own lines, not by its count.
  */
 export function giftQuantityMax(input: {

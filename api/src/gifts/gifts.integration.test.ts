@@ -833,15 +833,17 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
 
   describe('the daily caps', () => {
     const { adult: ADULT, young: YOUNG } = GIFT_DAY_CAPS;
-    /** Gifts given earlier, straight into the table, so a test starts near a cap without sending each one. */
+    /**
+     * Gifts given earlier, a second apart, straight into the table, so a test starts near a cap without sending each one.
+     * One statement for them all: thousands of round trips would outlast the test's time on a busy runner.
+     */
     const pastGifts = async (from: Account, to: Account, n: number, hoursAgo = 1): Promise<void> => {
-      for (let i = 0; i < n; i++) {
-        await pool.query(
-          `INSERT INTO gifts (from_user_id, to_user_id, sku, price, currency, created_at)
-           VALUES ($1, $2, $3, 20, 'zer', now() - make_interval(hours => $4) + make_interval(secs => $5))`,
-          [from.id, to.id, POWER, hoursAgo, i],
-        );
-      }
+      await pool.query(
+        `INSERT INTO gifts (from_user_id, to_user_id, sku, price, currency, created_at)
+         SELECT $1, $2, $3, 20, 'zer', now() - make_interval(hours => $4) + make_interval(secs => i)
+           FROM generate_series(0, $5::int - 1) AS i`,
+        [from.id, to.id, POWER, hoursAgo, n],
+      );
     };
     const dayLeft = async (from: Account, to: Account) =>
       (await call('GET', `/gifts/catalog?to=${to.id}`, from)).json().dayLeft as { userId: string; left: number; moreAt: string | null }[];
@@ -913,7 +915,8 @@ describe.skipIf(!DATABASE_URL)('gifts in the chat (integration)', () => {
         await befriend(ben, o);
         others.push(o);
       }
-      for (let i = 0; i < ADULT.sent - 2; i++) await pastGifts(ben, others[i % others.length]!, 1);
+      const earlier = ADULT.sent - 2;
+      for (const [j, o] of others.entries()) await pastGifts(ben, o, Math.ceil((earlier - j) / others.length));
       expect((await dayLeft(ben, friends[0]!))[0]!.left).toBe(2);
       const gid = await group('Cap club', ben, friends);
       const res = await giftGroup(ben, gid, friends, POWER);

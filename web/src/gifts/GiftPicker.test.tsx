@@ -464,8 +464,8 @@ describe('several of one gift at once', () => {
     for (let i = 0; i < times; i++) await userEvent.click(button());
   };
 
-  it('counts up to what the day’s caps and the Zêr allow, prices the whole send, and sends that many', async () => {
-    const calls = stub({ balance: 230, dayLeft: [{ userId: 'u-rojda', left: 20, moreAt: null }] });
+  it('counts up to what the day’s caps allow, prices the whole send, and sends that many', async () => {
+    const calls = stub({ balance: 1_000, dayLeft: [{ userId: 'u-rojda', left: 20, moreAt: null }] });
     renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
     expect(count()).toHaveValue('1');
@@ -478,18 +478,35 @@ describe('several of one gift at once', () => {
     expect(sendButton()).toHaveAccessibleName('Send 3 × Gul');
     expect(within(footer()).getByText('75 Zêr')).toBeInTheDocument();
     expect(within(footer()).getByText('≈ €0.75')).toBeInTheDocument();
-    expect(within(footer()).getByText('You’ll have 155 Zêr left')).toBeInTheDocument();
+    expect(within(footer()).getByText('You’ll have 925 Zêr left')).toBeInTheDocument();
     await press(fewer, 1);
     expect(count()).toHaveValue('2');
 
-    // 230 Zêr of 25-Zêr roses is nine; past that the button rests and keeps the keyboard where it is
-    await press(more, 10);
-    expect(count()).toHaveValue('9');
+    // the day’s caps leave her twenty; past that the button rests and keeps the keyboard where it is
+    await press(more, 20);
+    expect(count()).toHaveValue('20');
     expect(more()).toHaveAttribute('aria-disabled', 'true');
     expect(more()).toHaveFocus();
-    expect(within(footer()).getByText('225 Zêr')).toBeInTheDocument();
+    expect(within(footer()).getByText('500 Zêr')).toBeInTheDocument();
     await userEvent.click(sendButton());
-    expect(sends(calls)[0]!.body).toMatchObject({ sku: GUL.sku, quantity: 9, expectedPrice: 25, toUserIds: ['u-rojda'] });
+    expect(sends(calls)[0]!.body).toMatchObject({ sku: GUL.sku, quantity: 20, expectedPrice: 25, toUserIds: ['u-rojda'] });
+  });
+
+  it('counts past the purse, and at Send says how much more Zêr that many needs, sending nothing', async () => {
+    const calls = stub({ balance: 230, nudges: true });
+    renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
+    await userEvent.click(count());
+    await userEvent.keyboard('12');
+    expect(count()).toHaveValue('12');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(within(footer()).getByText('300 Zêr')).toBeInTheDocument();
+    expect(within(footer()).getByText('You have 230 Zêr')).toBeInTheDocument();
+    expect(sendButton()).toHaveAccessibleName('Send 12 × Gul');
+    await userEvent.click(sendButton());
+    const short = screen.getByRole('dialog', { name: 'This gift needs 70 more Zêr' });
+    expect(within(short).getByText('You can buy Zêr in the Hevalo app on your phone.')).toBeInTheDocument();
+    expect(sends(calls)).toHaveLength(0);
   });
 
   it('stops at what the day’s caps leave for the friend, and at what the spending limit leaves', async () => {
@@ -509,14 +526,13 @@ describe('several of one gift at once', () => {
   });
 
   it('gives each friend in a group that many, priced for them all', async () => {
-    const calls = stub({ balance: 230 });
+    const calls = stub();
     const people = [rojda, { userId: 'u-baran', name: 'baran', avatarUrl: null }];
     renderApp(<GiftPicker open onClose={() => undefined} chat={{ kind: 'group', groupId: 'g1' }} people={people} onSent={() => undefined} />);
     await userEvent.click(screen.getByLabelText('Select all'));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
-    // nine roses' worth of Zêr is four each for two
-    await press(more, 6);
+    await press(more, 3);
     expect(count()).toHaveValue('4');
     expect(footer()).toHaveTextContent('Gul for rojda, baran');
     expect(sendButton()).toHaveAccessibleName('Send 4 × Gul');
@@ -551,12 +567,12 @@ describe('several of one gift at once', () => {
     expect(sends(calls)[0]!.body!.quantity).toBeUndefined();
   });
 
-  it('shows no stepper when only one can go: one gift’s worth of Zêr, or something one of a kind', async () => {
+  it('shows the stepper when the Zêr pays for only one, and none for something one of a kind', async () => {
     stub({ balance: 30 });
     const first = renderApp(<GiftPicker open onClose={() => undefined} chat={dm} people={[rojda]} onSent={() => undefined} />);
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
     expect(footer()).toHaveTextContent('Gul for rojda');
-    expect(screen.queryByRole('group', { name: 'How many' })).toBeNull();
+    expect(more()).toHaveAttribute('aria-disabled', 'false');
     first.unmount();
 
     // something a friend here already has is one of a kind, and goes one at a time
@@ -640,12 +656,12 @@ describe('several of one gift at once', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Gul/ }));
     await userEvent.click(count());
     await userEvent.keyboard('50');
-    // 230 Zêr of 25-Zêr roses is nine
-    expect(count()).toHaveValue('9');
-    expect(screen.getByRole('status')).toHaveTextContent('You can send up to 9 now.');
-    expect(count()).toHaveAccessibleDescription('You can send up to 9 now.');
+    // the day’s caps leave her twenty, whatever the purse holds
+    expect(count()).toHaveValue('20');
+    expect(screen.getByRole('status')).toHaveTextContent('You can send up to 20 now.');
+    expect(count()).toHaveAccessibleDescription('You can send up to 20 now.');
     expect(more()).toHaveAttribute('aria-disabled', 'true');
-    expect(sendButton()).toHaveAccessibleName('Send 9 × Gul');
+    expect(sendButton()).toHaveAccessibleName('Send 20 × Gul');
     expect(sendButton()).toBeEnabled();
   });
 
