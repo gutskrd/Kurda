@@ -47,11 +47,12 @@ export const PROVIDER: ProviderIdentity = {
   userContact: { email: 'support@hevalo.app', languages: ['English', 'Nederlands', 'Kurmancî'] },
   authorityContact: { email: 'contact@zagrosian.com', languages: ['English', 'Nederlands'] },
   copyrightEmail: 'contact@zagrosian.com',
+  // Registered as DMCA-1088705 in December 2026; the designation lapses unless renewed within three years.
   dmcaAgent: {
-    name: '[DMCA designated agent — name]',
-    address: '[DMCA designated agent — postal address]',
-    email: '[copyright@your-domain]',
-    phone: '[DMCA designated agent — phone]',
+    name: 'Copyright Agent, Zagrosian',
+    address: 'Westerengstraat 7, 6669 BE Dodewaard, Netherlands',
+    email: 'contact@zagrosian.com',
+    phone: '+31 6 38066158',
   },
   governingLaw: 'the Netherlands',
 };
