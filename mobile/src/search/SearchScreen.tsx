@@ -249,6 +249,8 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const peopleShown = asksPeople ? people : NOBODY;
   const wordsShown = asksWords ? words : NO_WORDS;
   const nothing = typed && !looking && !failure && peopleShown.length === 0 && wordsShown.length === 0 && lessons.length === 0 && games.length === 0;
+  // People or words were wanted but not yet asked for, so nothing found means nothing searched yet.
+  const tooShort = (wanted.includes('people') && !asksPeople) || (wanted.includes('words') && !asksWords);
 
   const section = (labelKey: TranslationKey, rows: React.ReactNode[]) =>
     rows.length === 0 ? null : (
@@ -474,9 +476,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         {/* Still waiting on the server: its rows in grey, where they will be. */}
         {looking && peopleShown.length === 0 && wordsShown.length === 0 ? <ResultsSkeleton /> : null}
 
-        {nothing ? (
-          <EmptyState title={t('search.empty', { query: term })} />
-        ) : null}
+        {nothing ? <EmptyState title={tooShort ? t('search.keepTyping') : t('search.empty', { query: term })} /> : null}
 
         {typed && !looking && failure ? <ErrorRetry message={describeError(failure, t)} onRetry={() => setAttempt((n) => n + 1)} /> : null}
       </ScrollView>

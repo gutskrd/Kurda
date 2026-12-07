@@ -112,6 +112,25 @@ describe('a picture’s comments', () => {
   });
 });
 
+describe('a picture that cannot be read', () => {
+  /* A deleted picture will not come back on a retry, so its old link leads back instead. */
+  it('says a deleted picture is gone and offers the way back, not a retry', async () => {
+    const { onExit } = open({ 'GET /images/i1': fail({ status: 404, kind: 'client', message: 'not found' }) });
+    expect(await screen.findByText('That picture could not be found.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.click(screen.getByText('Back'));
+    expect(onExit).toHaveBeenCalled();
+  });
+
+  it('says why it could not be read otherwise, and tries again', async () => {
+    let calls = 0;
+    open({ 'GET /images/i1': () => (++calls === 1 ? fail({ status: 500, kind: 'server' }) : ok(PICTURE)) });
+    expect(await screen.findByText('Something went wrong on our end. Please try again shortly.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('comment c1')).toBeTruthy();
+  });
+});
+
 describe('your own picture', () => {
   it('is deleted from its menu with the website’s call — no Edit, since a caption is not edited here — and the page closes', async () => {
     const { client, onExit } = open({ 'DELETE /images/i1': ok({ ok: true }) });

@@ -440,6 +440,25 @@ describe('deleting your own comment', () => {
   });
 });
 
+describe('a post that cannot be read', () => {
+  /* A deleted post will not come back on a retry, so its old link leads back instead. */
+  it('says a deleted post is gone and offers the way back, not a retry', async () => {
+    const { onExit } = open({ 'GET /library/posts/p1': fail({ status: 404, kind: 'client', message: 'not found' }) });
+    expect(await screen.findByText('That post could not be found.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.click(screen.getByText('Back'));
+    expect(onExit).toHaveBeenCalled();
+  });
+
+  it('says why it could not be read otherwise, and tries again', async () => {
+    let calls = 0;
+    open({ 'GET /library/posts/p1': () => (++calls === 1 ? fail({ status: 500, kind: 'server' }) : ok(POST)) });
+    expect(await screen.findByText('Something went wrong on our end. Please try again shortly.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Rovî û Gur')).toBeTruthy();
+  });
+});
+
 describe('deleting your own post', () => {
   it('is in the post’s menu with Edit, says it can’t be undone, and goes back once it is gone', async () => {
     const heard: DeletedPost[] = [];

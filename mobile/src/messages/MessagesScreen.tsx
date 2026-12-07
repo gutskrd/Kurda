@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
@@ -50,6 +50,12 @@ import { useUnread } from './unread';
 import { useHiddenByBlock } from '../social/blocks';
 import { BirdBadge } from '../letters/LetterParts';
 import { LETTERS_HOME_PATH } from '../letters/homePath';
+import { useRealtimeListener } from '../realtime/RealtimeProvider';
+
+/** The live events that change a row: a new message, a read receipt, a group's new message. */
+const LIST_EVENTS = new Set(['dm', 'dm_read', 'group_msg']);
+/** How long the list waits after such an event, so a burst of them reads it once. */
+const LIVE_RELOAD_MS = 400;
 
 interface RequestRow {
   userId: string;
@@ -143,6 +149,25 @@ export function MessagesScreen(): React.JSX.Element {
     useCallback(() => {
       void load();
     }, [load]),
+  );
+
+  // Kept up to date while open, as the website's list is.
+  const liveReload = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (liveReload.current) clearTimeout(liveReload.current);
+    },
+    [],
+  );
+  useRealtimeListener(
+    useCallback(
+      (event) => {
+        if (!LIST_EVENTS.has(event.type)) return;
+        if (liveReload.current) clearTimeout(liveReload.current);
+        liveReload.current = setTimeout(() => void load(), LIVE_RELOAD_MS);
+      },
+      [load],
+    ),
   );
 
   const refresh = useCallback(async () => {

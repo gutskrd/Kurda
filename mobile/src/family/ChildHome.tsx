@@ -19,6 +19,7 @@ import { Pressable } from '../theme/Pressable';
 import { heldDim } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useOffline } from '../offline/OfflineContext';
 import { askParent } from './api';
 import { PinPrompt } from './PinSheet';
 
@@ -52,6 +53,8 @@ const MINE: ReadonlyArray<{ route: Place; icon: IconName; label: TranslationKey 
   { route: 'Tree', icon: 'sparkle', label: 'tree.title' },
   { route: 'Badges', icon: 'medal', label: 'badges.title' },
 ];
+/** Lessons kept for offline use, which a family's Hevalo+ lets a child download as it lets anyone in it. */
+const DOWNLOADS: { route: Place; icon: IconName; label: TranslationKey } = { route: 'Downloads', icon: 'download', label: 'offline.downloads' };
 
 /**
  * Child mode's home: a greeting with the child's avatar, their streak and XP, the one main button to the next
@@ -72,6 +75,7 @@ export function ChildHome(): React.JSX.Element {
   const [gridWidth, setGridWidth] = useState(0);
   const tileWidth = gridWidth > 0 ? (gridWidth - TILE_GAP) / 2 : undefined;
   const parent = user?.child?.parentName ?? '';
+  const member = useOffline()?.member === true;
 
   useFocusEffect(
     useCallback(() => {
@@ -154,7 +158,7 @@ export function ChildHome(): React.JSX.Element {
         <Text style={[styles.section, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
           {t('child.section.mine')}
         </Text>
-        {tiles(MINE)}
+        {tiles(member ? [...MINE, DOWNLOADS] : MINE)}
 
         <View style={[styles.ask, { backgroundColor: colors.glassFill, shadowColor: colors.softShadow }]} testID="child-ask">
           <View style={[styles.askHead, { flexDirection: dir.row }]}>
