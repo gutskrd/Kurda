@@ -1,18 +1,22 @@
 /**
- * A sheet of letter paper (the model is shared/src/letter-paper.ts): its tone, ruling, fibres and the pen, brush or
- * marker strokes on it, but never its text, which each app sets in its own type so Kurmancî and Soranî shape properly.
+ * A sheet of letter paper (the model is shared/src/letter-paper.ts): its tone, ruling, fibres, the pen, brush or marker
+ * strokes on it and the stickers stuck over them, but never its text, which each app sets in its own type so Kurmancî
+ * and Soranî shape properly.
  * Drawn in page units (`PAPER_W` across) so writing lands on the lines at any size. The web, the phone, the admin
  * console and the server (for the home-screen widget, via sharp) all draw it, so it uses only a rectangle, paths and a
  * title: no patterns or filters.
  */
 import { DEFAULT_PAPER, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, paintColor, paperColors, strokeLayers } from '../letter-paper.js';
-import type { LetterPaper, PaperStroke } from '../letter-paper.js';
+import type { LetterPaper, PaperSticker, PaperStroke } from '../letter-paper.js';
+import { stickerInner } from './stickers.js';
 import { escapeXml, hashOf, n, n2, prefixFor, seeded } from './svg.js';
 
 export interface LetterPaperOptions {
   paper: LetterPaper;
   /** The strokes drawn on it, in page units. */
   strokes?: readonly PaperStroke[];
+  /** The stickers stuck on it, in page units; one stuck on a post's picture (`on`) is not on the paper and is left out. */
+  stickers?: readonly PaperSticker[];
   /** The sheet's length in page units: one page by default, up to `PAPER_H * PAPER_PAGES` for a long letter. */
   length?: number;
   /**
@@ -124,6 +128,20 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
       }
     }
     parts.push(`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${lines.join('')}</g>`);
+  }
+
+  const stuck = (opts.stickers ?? []).filter((k) => k.on === undefined);
+  if (stuck.length > 0) {
+    // Copies of one sticker share its gradients, so each kind's are written once, with the first copy.
+    const defined = new Set<string>();
+    const placed = stuck.map((k) => {
+      const inner = stickerInner(k.kind);
+      const cut = inner.indexOf('</defs>') + '</defs>'.length;
+      const defs = defined.has(k.kind) ? '' : inner.slice(0, cut);
+      defined.add(k.kind);
+      return `${defs}<g transform="translate(${n(k.x)} ${n(k.y)}) rotate(${n(k.turn)}) scale(${n2(k.size / 100)}) translate(-50 -50)">${inner.slice(cut)}</g>`;
+    });
+    parts.push(placed.join(''));
   }
 
   const t = `${prefix}t`;

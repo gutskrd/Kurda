@@ -5,7 +5,7 @@
  * `GET /me/library/drafts` finds what they saved.
  */
 import { stripControlChars } from './sanitize.js';
-import { checkLetterDecor, type DecorCheck, type LetterDecor } from './letter-paper.js';
+import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker } from './letter-paper.js';
 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
@@ -72,6 +72,8 @@ export interface PostContent {
   sourceCredit?: string | null;
   /** something is drawn on its paper, which is a post even without words */
   drawn?: boolean;
+  /** a sticker is stuck on its paper, which is a post without words as a drawing is */
+  stuck?: boolean;
 }
 
 /** A field that has a length limit. */
@@ -79,7 +81,7 @@ export type PostTextField = 'title' | 'body' | 'altText' | 'sourceCredit';
 
 /** Why a post cannot be posted yet; `code` is the API's 422 error code, so one message table serves both. */
 export type PostProblem =
-  /** no words, no pictures and nothing drawn */
+  /** no words, no pictures, and nothing drawn or stuck on its paper */
   | { code: 'EMPTY_POST' }
   /** a çîrok or a helbest without a name */
   | { code: 'TITLE_REQUIRED' }
@@ -108,7 +110,7 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   const type = derivePostType(post);
   const maxPictures = limits.maxPictures ?? SLIDESHOW_MAX_PICTURES;
 
-  if (!postTextLength(post.body) && pictures.length === 0 && !post.drawn) problems.push({ code: 'EMPTY_POST' });
+  if (!postTextLength(post.body) && pictures.length === 0 && !post.drawn && !post.stuck) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
   if (pictures.length > maxPictures) problems.push({ code: 'TOO_MANY_PICTURES', max: maxPictures });
   if (post.meme && pictures.length === 0) problems.push({ code: 'MEME_NEEDS_PICTURE' });
@@ -193,6 +195,30 @@ export function checkPostDecor(raw: unknown, opts: { pictures: number }): DecorC
   const onPaper = (checked.value.stickers ?? []).some((s) => s.on === undefined);
   if (checked.value.notes.length > 0 || onPaper) return { ok: false, problem: 'drawing-not-here' };
   return checked;
+}
+
+/** The stickers stuck on a decor's paper rather than on a picture. */
+export function paperStickers(decor: Pick<LetterDecor, 'stickers'> | null | undefined): PaperSticker[] {
+  return (decor?.stickers ?? []).filter((s) => s.on === undefined);
+}
+
+/**
+ * A decor with the stickers on a post's pictures moved to where those pictures now stand. `from` names each picture in
+ * the order the stickers count from and `to` in the new order (media keys, or any names that stay with a picture); a
+ * sticker whose picture is not in `to` comes off, and those on the paper stay put. The API answers each reader with the
+ * stickers counted along the pictures it sends them, and an edit that moves or drops pictures moves their stickers too.
+ */
+export function moveStickers(decor: LetterDecor, from: readonly string[], to: readonly string[]): LetterDecor {
+  if (!decor.stickers?.some((s) => s.on !== undefined)) return decor;
+  const at = new Map(to.map((key, i) => [key, i]));
+  const stickers = decor.stickers.flatMap((s) => {
+    if (s.on === undefined) return [s];
+    const key = from[s.on];
+    const on = key === undefined ? undefined : at.get(key);
+    return on === undefined ? [] : [{ ...s, on }];
+  });
+  const rest: LetterDecor = { paper: decor.paper, strokes: decor.strokes, notes: decor.notes };
+  return stickers.length > 0 ? { ...rest, stickers } : rest;
 }
 
 /**
@@ -296,7 +322,8 @@ export function isEmptyDraft(draft: PostDraft): boolean {
     !postTextLength(draft.sourceCredit) &&
     draft.pictures.length === 0 &&
     !draft.decor?.strokes.length &&
-    !draft.decor?.notes.length
+    !draft.decor?.notes.length &&
+    !draft.decor?.stickers?.length
   );
 }
 

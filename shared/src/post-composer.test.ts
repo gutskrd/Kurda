@@ -14,6 +14,8 @@ import {
   derivePostType,
   emptyPostDraft,
   isEmptyDraft,
+  moveStickers,
+  paperStickers,
   parsePostDraft,
   pictureUploadPath,
   postDraftStorageKey,
@@ -23,6 +25,7 @@ import {
   toCreatePostRequest,
   type PostDraft,
 } from './post-composer.js';
+import { DEFAULT_PAPER, type LetterDecor, type PaperSticker } from './letter-paper.js';
 
 const picture = (altText = '') => ({ altText });
 
@@ -76,6 +79,12 @@ describe('whether a post can be posted', () => {
     expect(canPost({ body: 'Silav!' })).toEqual({ ok: true, type: 'gotin' });
     // pictures alone are a post: the text may be empty when there is one
     expect(canPost({ body: '', pictures: [picture()] })).toEqual({ ok: true, type: 'gotin' });
+  });
+
+  it('takes a drawing or a sticker on the paper for something to post, as words are', () => {
+    expect(canPost({ body: '', drawn: true })).toEqual({ ok: true, type: 'gotin' });
+    expect(canPost({ body: '', stuck: true })).toEqual({ ok: true, type: 'gotin' });
+    expect(canPost({ body: ' ', drawn: false, stuck: false })).toEqual({ ok: false, problem: { code: 'EMPTY_POST' } });
   });
 
   it('refuses a chosen story or poem without a name', () => {
@@ -164,6 +173,12 @@ describe('drafts on the device', () => {
     expect(isEmptyDraft(draft({ pictures: [{ mediaKey: null, localUri: 'file:///a.jpg', altText: '', ownWork: true }] }))).toBe(false);
   });
 
+  it('keeps a draft with only a sticker on its paper', () => {
+    const decor = { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'heart' as const, x: 500, y: 400, size: 170, turn: 0 }] };
+    expect(isEmptyDraft(draft({ decor }))).toBe(false);
+    expect(isEmptyDraft(draft({ decor: { ...decor, stickers: [] } }))).toBe(true);
+  });
+
   it('reads back what it wrote, from text or a parsed value', () => {
     const d = draft({ type: 'poem', title: 'Nav', body: 'rêz', meme: false, sourceCredit: 'Cegerxwîn' });
     expect(parsePostDraft(JSON.stringify(d))).toEqual(d);
@@ -248,5 +263,30 @@ describe('the request for a finished draft', () => {
       meme: true,
       sourceCredit: 'Wêne: Rojda',
     });
+  });
+});
+
+describe('stickers on a post’s pictures', () => {
+  const at = (on: number | undefined, kind: PaperSticker['kind'] = 'star'): PaperSticker => ({ kind, x: 300, y: 200, size: 150, turn: 5, ...(on === undefined ? {} : { on }) });
+  const decor = (stickers: PaperSticker[]): LetterDecor => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers });
+
+  it('follows each picture to its new place, and comes off with a picture taken away', () => {
+    const moved = moveStickers(decor([at(0, 'tea'), at(1, 'heart'), at(2, 'moon')]), ['a', 'b', 'c'], ['c', 'a']);
+    expect(moved.stickers).toEqual([at(1, 'tea'), at(0, 'moon')]);
+  });
+
+  it('leaves the stickers on the paper where they are, and leaves out a list that empties', () => {
+    expect(moveStickers(decor([at(undefined, 'rose'), at(0)]), ['a'], []).stickers).toEqual([at(undefined, 'rose')]);
+    const bare = moveStickers(decor([at(0)]), ['a'], ['b']);
+    expect(bare).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [] });
+    expect('stickers' in bare).toBe(false);
+    // nothing on a picture, nothing to move
+    const still = decor([at(undefined)]);
+    expect(moveStickers(still, ['a'], [])).toBe(still);
+  });
+
+  it('tells the stickers on the paper from those on pictures', () => {
+    expect(paperStickers(decor([at(undefined, 'rose'), at(1)]))).toEqual([at(undefined, 'rose')]);
+    expect(paperStickers(null)).toEqual([]);
   });
 });
