@@ -25,7 +25,7 @@ interface PracticeStart {
   answered?: Record<string, RecordedAnswer>;
   completed?: boolean;
   empty?: boolean;
-  suggestion?: { lessonId: string; title: string } | null;
+  suggestion?: { lessonId: string; title: string; courseId?: string | null } | null;
 }
 
 /**
@@ -98,7 +98,10 @@ export function PracticeScreen({
     const kind = !chosen && mode && mode !== 'review';
     const suggestion = !kind ? start.suggestion : null;
     const next = suggestion
-      ? { label: t('practice.startLabel', { title: suggestion.title }), onPress: () => navigation.replace('Lesson', { lessonId: suggestion.lessonId }) }
+      ? {
+          label: t('practice.startLabel', { title: suggestion.title }),
+          onPress: () => navigation.replace('Lesson', { lessonId: suggestion.lessonId, courseId: suggestion.courseId ?? undefined }),
+        }
       : null;
     return (
       <Centered>

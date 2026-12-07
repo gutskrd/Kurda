@@ -50,7 +50,7 @@ function Held({ exercise }: { exercise: Exercise }): React.JSX.Element {
   const props = { exercise, text, onChangeText: setText, disabled: false, dialect: exercise.dialect };
   return (
     <>
-      {exercise.type === 'listening' ? <ListeningExercise {...props} onSkip={() => undefined} /> : <TranslateExercise {...props} />}
+      {exercise.type === 'listening' ? <ListeningExercise {...props} /> : <TranslateExercise {...props} />}
       <output data-testid="answer">{text}</output>
     </>
   );

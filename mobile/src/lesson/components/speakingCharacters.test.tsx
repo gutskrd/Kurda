@@ -67,7 +67,7 @@ const noop = () => undefined;
 describe('the lesson’s speaking characters', () => {
   it('shows who says a listening clip beside its bubble, and says it with the sound', async () => {
     renderWithProviders(
-      <ListeningExercise exercise={listening({ audioVoice: SAID })} text="" onChangeText={noop} onSkip={noop} disabled={false} />,
+      <ListeningExercise exercise={listening({ audioVoice: SAID })} text="" onChangeText={noop} disabled={false} />,
     );
     await settle();
     expect(screen.getByRole('img', { name: 'Said by Xezo' })).toBeTruthy();
@@ -95,7 +95,7 @@ describe('the lesson’s speaking characters', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       renderWithProviders(
-        <ListeningExercise exercise={listening({ audioVoice: SAID })} text="" onChangeText={noop} onSkip={noop} disabled={false} />,
+        <ListeningExercise exercise={listening({ audioVoice: SAID })} text="" onChangeText={noop} disabled={false} />,
       );
       await settle();
       fireEvent.click(screen.getByRole('button', { name: 'Play audio' }));
@@ -114,7 +114,7 @@ describe('the lesson’s speaking characters', () => {
   });
 
   it('brings Hevalo in to listen, his head in at the window, when nobody has been chosen to say the clip', async () => {
-    renderWithProviders(<ListeningExercise exercise={listening()} text="" onChangeText={noop} onSkip={noop} disabled={false} />);
+    renderWithProviders(<ListeningExercise exercise={listening()} text="" onChangeText={noop} disabled={false} />);
     await settle();
     expect(screen.getByRole('button', { name: 'Play audio' })).toBeTruthy();
     expect(screen.queryByRole('img', { name: /^Said by/ })).toBeNull();
@@ -129,7 +129,7 @@ describe('the lesson’s speaking characters', () => {
   it('shows nobody for a speaker this version of the app cannot draw', async () => {
     const stranger = { speaker: 'somebody' } as unknown as RecordingVoice;
     renderWithProviders(
-      <ListeningExercise exercise={listening({ audioVoice: stranger })} text="" onChangeText={noop} onSkip={noop} disabled={false} />,
+      <ListeningExercise exercise={listening({ audioVoice: stranger })} text="" onChangeText={noop} disabled={false} />,
     );
     await settle();
     expect(screen.queryByRole('img', { name: /^Said by/ })).toBeNull();
@@ -187,7 +187,7 @@ describe('the lesson’s speaking characters', () => {
   });
 
   it('stands the character on a small stage of their own beside the bubble, and says it again when tapped', async () => {
-    renderWithProviders(<ListeningExercise exercise={listening({ audioVoice: SAID })} text="" onChangeText={noop} onSkip={noop} disabled={false} />);
+    renderWithProviders(<ListeningExercise exercise={listening({ audioVoice: SAID })} text="" onChangeText={noop} disabled={false} />);
     await settle();
     expect(within(screen.getByTestId('prompt-scene')).getByTestId('character-stage')).toBeTruthy();
     // Drawn whole, for the stage's bottom edge to cut at the waist, never only the head.

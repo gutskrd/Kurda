@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable, ReachReset } from '../theme/Pressable';
+import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
 import { useListening } from '../recording/audioSession';
+import { SubmitAnswerContext } from './components/submitAnswer';
 import {
   answerMarkedInPlace,
   feedbackKind,
@@ -63,6 +64,7 @@ import { deviceStore } from '../keyboard/deviceStore';
 import { useQuietInvites } from '../play/quietInvites';
 import { useDirection } from '../reports/direction';
 import { Loading } from '../theme/Loading';
+import { EmptyState } from '../theme/EmptyState';
 import { pressedDim } from '../theme/motion';
 import { PressableScale } from '../theme/MotionParts';
 import { useValley } from './ValleyScope';
@@ -235,21 +237,30 @@ export function SessionLoading({ onExit }: { onExit: () => void }): React.JSX.El
 }
 
 function SessionLoadingBody({ onExit }: { onExit: () => void }): React.JSX.Element {
-  const { t } = useI18n();
-  const topInset = useScreenTopInset();
-  const dir = useDirection();
   return (
     <GradientBackground>
-      <Hills top={topInset - HILLS_ABOVE} />
-      <View style={[styles.header, { flexDirection: dir.row, paddingTop: topInset }]}>
-        <CloseButton label={t('common.close')} onPress={onExit} />
-      </View>
+      <PlayerTop onExit={onExit} />
       <View style={styles.loading}>
         <Skeleton width="55%" height={22} />
         <SkeletonLines count={3} />
         <Skeleton height={140} radius={radii.lg} />
       </View>
     </GradientBackground>
+  );
+}
+
+/** The hills and the ✕ where the player has them, for the screens before and after its exercises. */
+function PlayerTop({ onExit }: { onExit: () => void }): React.JSX.Element {
+  const { t } = useI18n();
+  const topInset = useScreenTopInset();
+  const dir = useDirection();
+  return (
+    <>
+      <Hills top={topInset - HILLS_ABOVE} />
+      <View style={[styles.header, { flexDirection: dir.row, paddingTop: topInset }]}>
+        <CloseButton label={t('common.close')} onPress={onExit} />
+      </View>
+    </>
   );
 }
 
@@ -647,6 +658,11 @@ function SessionPlayerBody({
   // Pairs graded as made (`pairOf`): the last pair submits the answer itself, once, with no Check.
   const answersItself = ex?.type === 'match_pairs' && pairKey(ex.lefts ?? [], ex.rights ?? [], ex.pairOf) !== null;
   const sentItself = useRef<number | null>(null);
+  // Return on a typed answer checks it, as the Check button would.
+  const submitTyped = useCallback(() => {
+    if (canCheck && state.status === 'answering') void check();
+  }, [canCheck, state.status, check]);
+
   useEffect(() => {
     if (!answersItself || !canCheck || state.status !== 'answering' || sentItself.current === state.index) return;
     sentItself.current = state.index;
@@ -677,6 +693,7 @@ function SessionPlayerBody({
     return (
       <GradientBackground>
         <Stuck
+          art="empty"
           title={t('lesson.closed.title')}
           // A lesson's session lapses after a day; a review's closes only when it is finished.
           detail={t(kind === 'lesson' ? 'lesson.closed.body' : 'review.closed.body')}
@@ -722,6 +739,8 @@ function SessionPlayerBody({
   if (state.status === 'finished') {
     return (
       <GradientBackground>
+        {/* The answers are in, so leaving here loses nothing; the ✕ stays where it was for a slow connection. */}
+        <PlayerTop onExit={onExit} />
         <View style={styles.centered}>
           <Loading size="large" />
           <Text style={[styles.tallying, { color: colors.textSecondary }]}>{t('lesson.tallying')}</Text>
@@ -835,29 +854,30 @@ function SessionPlayerBody({
           Only the exercise turns, as the intro's slides do; the bar above and the footer below stay. Each step is its own
           slide, held as it leaves rather than redrawn, so it goes exactly as it stood (ExerciseSlide).
         */}
-        <SlideSwap id={String(state.index)} direction="forward" mirrored={dir.rtl} held>
-          {ex && !passedOver ? (
-            <ExerciseSlide
-              exercise={ex}
-              dialect={view.dialect}
-              answering={state.status === 'answering'}
-              feedback={state.feedback}
-              verdict={verdict}
-              draft={{
-                choice,
-                onChoice: setChoice,
-                text,
-                onText: setText,
-                match,
-                onMatch: setMatch,
-                selfRating,
-                onRate: setSelfRating,
-                onRecorded: setRecorded,
-                onSkip: () => dispatch({ type: 'SKIP' }),
-              }}
-            />
-          ) : null}
-        </SlideSwap>
+        <SubmitAnswerContext.Provider value={submitTyped}>
+          <SlideSwap id={String(state.index)} direction="forward" mirrored={dir.rtl} held>
+            {ex && !passedOver ? (
+              <ExerciseSlide
+                exercise={ex}
+                dialect={view.dialect}
+                answering={state.status === 'answering'}
+                feedback={state.feedback}
+                verdict={verdict}
+                draft={{
+                  choice,
+                  onChoice: setChoice,
+                  text,
+                  onText: setText,
+                  match,
+                  onMatch: setMatch,
+                  selfRating,
+                  onRate: setSelfRating,
+                  onRecorded: setRecorded,
+                }}
+              />
+            ) : null}
+          </SlideSwap>
+        </SubmitAnswerContext.Provider>
       </ScrollView>
 
         {stall ? (
@@ -874,35 +894,37 @@ function SessionPlayerBody({
             </Text>
           </PressableScale>
         ) : (
-          <FeedbackFooter
-            feedback={shownFeedback}
-            answersItself={answersItself}
-            staged={staged}
-            standIn={standIn}
-            answerInPlace={answerInPlace}
-            dialect={ex?.dialect ?? view.dialect}
-            meaningAnswer={meaningAnswerOf(ex)}
-            hint={hint}
-            praise={praise}
-            onWhy={view.grammarMd && ex?.type !== 'speaking' ? () => setShowTips(true) : undefined}
-            putOff={putOffLink}
-            putAway={
-              awayAt !== null && state.putAway
-                ? {
-                    label: t(state.putAway.type === 'listening' ? 'lesson.skipAll.listening' : 'lesson.skipAll.speaking'),
-                    onUndo: () => {
-                      dispatch({ type: 'UNSKIP' });
-                      if (state.putAway?.type === 'listening') setUnheard(false);
-                      setAwayAt(null);
-                    },
-                  }
-                : null
-            }
-            canCheck={canCheck}
-            submitting={submitting}
-            onCheck={check}
-            onContinue={goOn}
-          />
+          <PressAtOnce>
+            <FeedbackFooter
+              feedback={shownFeedback}
+              answersItself={answersItself}
+              staged={staged}
+              standIn={standIn}
+              answerInPlace={answerInPlace}
+              dialect={ex?.dialect ?? view.dialect}
+              meaningAnswer={meaningAnswerOf(ex)}
+              hint={hint}
+              praise={praise}
+              onWhy={view.grammarMd && ex?.type !== 'speaking' ? () => setShowTips(true) : undefined}
+              putOff={putOffLink}
+              putAway={
+                awayAt !== null && state.putAway
+                  ? {
+                      label: t(state.putAway.type === 'listening' ? 'lesson.skipAll.listening' : 'lesson.skipAll.speaking'),
+                      onUndo: () => {
+                        dispatch({ type: 'UNSKIP' });
+                        if (state.putAway?.type === 'listening') setUnheard(false);
+                        setAwayAt(null);
+                      },
+                    }
+                  : null
+              }
+              canCheck={canCheck}
+              submitting={submitting}
+              onCheck={check}
+              onContinue={goOn}
+            />
+          </PressAtOnce>
         )}
         {celebrating !== null ? (
           // A run milestone, over the lesson between this exercise and the next.
@@ -920,19 +942,32 @@ function SessionPlayerBody({
 }
 
 /** Something the lesson needed did not arrive (the lesson or its results), said plainly with a retry and a way out. */
-function Stuck({ title, detail, onRetry, onExit }: { title: string; detail?: string; onRetry?: () => void; onExit: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
+/** A lesson that cannot go on as it is, said as the app says every such screen: Hevalo, the words, another try and a way back. */
+function Stuck({
+  title,
+  detail,
+  art = 'offline',
+  onRetry,
+  onExit,
+}: {
+  title: string;
+  detail?: string;
+  /** `offline` for something that failed, `empty` for a session that simply ended. */
+  art?: 'empty' | 'offline';
+  onRetry?: () => void;
+  onExit: () => void;
+}): React.JSX.Element {
   const { t } = useI18n();
+  const back = { label: t('common.back'), onPress: onExit };
   return (
     <View style={styles.centered}>
-      <Text style={[styles.errorText, { color: colors.textPrimary }]} accessibilityRole="header">
-        {title}
-      </Text>
-      {detail ? <Text style={[styles.errorDetail, { color: colors.textSecondary }]}>{detail}</Text> : null}
-      <View style={styles.stuckActions}>
-        {onRetry ? <ClayButton label={t('common.retry')} tone="primary" size="large" onPress={onRetry} /> : null}
-        <ClayButton label={t('common.back')} onPress={onExit} />
-      </View>
+      <EmptyState
+        art={art}
+        title={title}
+        body={detail}
+        action={onRetry ? { label: t('common.retry'), onPress: onRetry } : back}
+        secondary={onRetry ? back : undefined}
+      />
     </View>
   );
 }
@@ -1068,9 +1103,6 @@ const styles = StyleSheet.create({
   tallying: { fontSize: typography.sizes.text },
   leaveBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   leaveActions: { gap: spacing.sm, marginTop: spacing.sm },
-  errorText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
-  errorDetail: { fontSize: typography.sizes.text, textAlign: 'center' },
-  stuckActions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
   offline: {
     margin: spacing.lg,
     padding: spacing.md,

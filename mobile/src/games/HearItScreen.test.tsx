@@ -16,7 +16,15 @@ vi.mock('../lesson/useAudio', () => ({
   canPlayAudio: () => true,
   useAudio: (url: string | undefined) => {
     if (url && !audio.loaded.includes(url)) audio.loaded.push(url);
-    return { supported: true, error: audio.error, playing: false, clock: null, source: url ?? null, play: () => audio.played.push(url!) };
+    return {
+      supported: true,
+      error: audio.error,
+      playing: false,
+      clock: null,
+      source: url ?? null,
+      play: () => audio.played.push(url!),
+      reload: () => undefined,
+    };
   },
 }));
 

@@ -9,7 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('expo-file-system/legacy', () => ({ FileSystemUploadType: { BINARY_CONTENT: 0 }, uploadAsync: async () => ({ status: 500, body: '' }) }));
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -135,12 +135,13 @@ describe('your own picture', () => {
   it('is deleted from its menu with the website’s call — no Edit, since a caption is not edited here — and the page closes', async () => {
     const { client, onExit } = open({ 'DELETE /images/i1': ok({ ok: true }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(screen.queryByRole('button', { name: 'Edit post' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete post' }));
-    // The question, in the sheet (your own comment under it has a Delete of its own).
-    const sheet = within(screen.getByRole('heading', { name: 'Delete this post?' }).parentElement!);
-    expect(sheet.getByText('This can’t be undone.')).toBeTruthy();
-    fireEvent.click(sheet.getByRole('button', { name: 'Delete' }));
+    // The system's menu, then its dialog asking.
+    const buttons = (call: number) => (alert.mock.calls[call] as [string, string, Button[]])[2];
+    expect(buttons(0).map((b) => b.text)).toEqual(['Delete post', 'Cancel']);
+    act(() => buttons(0).find((b) => b.text === 'Delete post')!.onPress!());
+    expect(alert.mock.calls[1]?.slice(0, 2)).toEqual(['Delete this post?', 'This can’t be undone.']);
+    expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);
+    act(() => buttons(1).find((b) => b.text === 'Delete')!.onPress!());
     await waitFor(() => expect(onExit).toHaveBeenCalled());
     expect(client.calls.find((c) => c.method === 'DELETE')?.path).toBe('/images/i1');
   });

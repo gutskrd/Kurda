@@ -111,6 +111,21 @@ describe('a lesson that cannot reach the server', () => {
     expect(onExit).not.toHaveBeenCalled();
   });
 
+  it('can be closed while the results are still being added up', async () => {
+    testAuth.client = fakeClient({
+      ...standing,
+      'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
+      'POST /sessions/s1/complete': () => new Promise<ApiResult<never>>(() => undefined),
+    });
+    const onExit = vi.fn();
+    renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={onExit} />);
+    await answerFirst();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Adding it up…')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
   // A headerless full-screen modal: while loading, the ✕ is the only way out.
   it('can be closed while it is still loading', async () => {
     testAuth.client = fakeClient({ ...standing, 'GET /lessons/l1/session': () => new Promise<ApiResult<never>>(() => undefined) });
@@ -442,6 +457,19 @@ describe('a typed miss', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Why? Read the tips' }));
     expect(await screen.findByText('Fruit')).toBeTruthy();
   });
+  it('is checked by the keyboard’s Return, with no reach for the button', async () => {
+    const client = fakeClient({ ...standing, 'POST /sessions/s1/answers': ok({ verdict: 'wrong', accepted: false, correction: 'sêv', duplicate: false }) });
+    testAuth.client = client;
+    renderWithProviders(<SessionPlayer view={typed} paths={paths} onExit={() => undefined} />);
+    const field = await screen.findByLabelText('Your translation');
+    // Nothing typed, nothing sent.
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(client.calls.some((c) => c.path === '/sessions/s1/answers')).toBe(false);
+    fireEvent.change(field, { target: { value: 'sev' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(await screen.findByText('You wrote')).toBeTruthy();
+    expect(client.calls.filter((c) => c.path === '/sessions/s1/answers')).toHaveLength(1);
+  });
 });
 
 describe('the verdict', () => {
@@ -651,6 +679,23 @@ describe('listening', () => {
     await answerFirst();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(FakeAudio.of('https://media.test/spas.mp3')?.paused).toBe(false));
+  });
+
+  it('says so when its clip did not load, and fetches it again on a tap rather than slipping away', async () => {
+    FakeAudio.made = [];
+    vi.stubGlobal('Audio', FakeAudio);
+    testAuth.client = fakeClient(standing);
+    renderWithProviders(<SessionPlayer view={twoToHear} paths={paths} onExit={() => undefined} />);
+    await waitFor(() => expect(FakeAudio.of('https://media.test/silav.mp3')).toBeDefined());
+    act(() => FakeAudio.of('https://media.test/silav.mp3')!.fail());
+
+    // Still the same exercise, with a word on what happened and the way past it in the footer.
+    expect(await screen.findByText('The recording didn’t load.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Can’t listen now' })).toBeTruthy();
+    const before = FakeAudio.made.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(FakeAudio.made.length).toBe(before + 1));
+    expect(screen.queryByText('The recording didn’t load.')).toBeNull();
   });
 });
 

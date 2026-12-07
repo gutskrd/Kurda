@@ -64,6 +64,8 @@ const ROWS_GAP = 2;
 interface LessonRow {
   /** The lesson a tap opens; a skill with none is not offered. */
   lessonId: string;
+  /** Its course, so the lesson's results offer the next one on its path. */
+  courseId: string;
   title: string;
 }
 
@@ -169,7 +171,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       for (const row of flattenMap(map.data)) {
         // A locked skill has no first lesson to open, so it is not offered.
         if (row.kind === 'node' && row.node.firstLessonId) {
-          rows.push({ lessonId: row.node.firstLessonId, title: row.node.title });
+          rows.push({ lessonId: row.node.firstLessonId, courseId: map.data.course.id, title: row.node.title });
         }
       }
       setAllLessons(rows);
@@ -450,7 +452,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
               glyph('book'),
               l.title,
               null,
-              () => navigation.navigate('Lesson', { lessonId: l.lessonId }),
+              () => navigation.navigate('Lesson', { lessonId: l.lessonId, courseId: l.courseId }),
               l.title,
             ),
           ),

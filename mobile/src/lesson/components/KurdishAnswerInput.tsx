@@ -8,6 +8,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { TextInput } from '../../theme/Text';
+import { useSubmitAnswer } from './submitAnswer';
 import { isSoraniDialect, typingKeys, type LessonLang } from '@kurda/shared';
 import { meaningText } from '../meaningText';
 import { KeyBar } from '../../keyboard/KeyBar';
@@ -62,6 +63,9 @@ export function KurdishAnswerInput({
   const { colors } = useTheme();
   const valley = useValley();
   const sorani = isSoraniDialect(dialect);
+  // Return checks a one-line answer, so a typed answer needs no reach for the button.
+  const submit = useSubmitAnswer();
+  const sends = !multiline && submit !== null;
   const selection = useRef<Selection>({ start: text.length, end: text.length });
   const [place, setPlace] = useState<Selection | undefined>(undefined);
 
@@ -95,6 +99,9 @@ export function KurdishAnswerInput({
           selection={place}
           editable={!disabled}
           multiline={multiline}
+          returnKeyType={sends ? 'go' : undefined}
+          submitBehavior={sends ? 'submit' : undefined}
+          onSubmitEditing={sends ? () => submit() : undefined}
           placeholder={placeholder}
           placeholderTextColor={placeholderTextColor}
           autoCapitalize="none"

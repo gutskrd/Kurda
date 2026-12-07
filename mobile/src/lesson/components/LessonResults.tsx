@@ -52,6 +52,7 @@ import { PlayDisc } from './ModelButton';
 import { useAudio } from '../useAudio';
 import { CARD } from '../valley';
 import { usePageWidth } from '../../theme/pageWidth';
+import { useHardwareBack } from '../../navigation/hardwareBack';
 
 interface Props {
   results: SessionResults;
@@ -183,6 +184,8 @@ export function LessonResults({
     if (after.steps.length > 1) setAfter({ ...after, steps: after.steps.slice(1) });
     else after.then();
   };
+  // Android's back leaves as Done does, by way of the streak and quests moments, and goes on from one of them.
+  useHardwareBack(after ? onward : go(onDone));
 
   const scale = plan.travel ? moment.art.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) : 1;
   const opacity = moment.art.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
@@ -208,7 +211,10 @@ export function LessonResults({
   const gradeWord = t(`lesson.results.grade.${grade}` as TranslationKey);
   // Known from the results alone, so the title never changes once the standing arrives.
   const outcome = resultsOutcome({ perfect: perfect || moments.perfect === true, accuracy: results.accuracy });
-  const title = t(outcome === 'perfect' ? 'lesson.results.perfect' : outcome === 'great' ? 'lesson.results.great' : 'lesson.complete');
+  // A review is practice: it finishes as a review, never as a lesson.
+  const title = t(
+    outcome === 'perfect' ? 'lesson.results.perfect' : outcome === 'great' ? 'lesson.results.great' : lesson ? 'lesson.complete' : 'lesson.results.reviewDone',
+  );
   const stronger: TranslationKey = !dialect
     ? 'lesson.results.stronger'
     : isSoraniDialect(dialect)

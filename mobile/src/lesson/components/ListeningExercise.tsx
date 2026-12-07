@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
@@ -26,8 +26,6 @@ interface Props {
   exercise: Exercise;
   text: string;
   onChangeText: (text: string) => void;
-  /** Puts the exercise off when its clip cannot play, without counting it wrong ("can't listen now" is the footer's). */
-  onSkip: () => void;
   disabled: boolean;
   /** The course's variety of Kurdish, for the key bar. */
   dialect?: string | null;
@@ -42,12 +40,11 @@ interface Props {
  * sits in the footer beside Check. With word tiles the answer is built from them, unless this device prefers
  * typing; otherwise it is typed with the Kurdish key bar.
  */
-export function ListeningExercise({ exercise, text, onChangeText, onSkip, disabled, dialect, verdict = null }: Props) {
+export function ListeningExercise({ exercise, text, onChangeText, disabled, dialect, verdict = null }: Props) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const audio = useAudio(exercise.audioUrl);
-  const skippedRef = useRef(false);
   const voice = knownVoice(exercise.audioVoice);
   const bank = exercise.bank && exercise.bank.length > 0 ? exercise.bank : null;
   const [mode, setMode] = useAnswerMode();
@@ -63,14 +60,8 @@ export function ListeningExercise({ exercise, text, onChangeText, onSkip, disabl
     if (!playing) setSlow(false);
   }, [playing]);
 
-  // A download or playback failure skips the exercise once.
+  // A clip that did not load says so and can be fetched again; "Can't listen now" in the footer is the way past it.
   const cannotPlay = !audio.supported || audio.error;
-  useEffect(() => {
-    if (audio.error && !skippedRef.current) {
-      skippedRef.current = true;
-      onSkip();
-    }
-  }, [audio.error, onSkip]);
 
   // Back on the tiles, the answer is what they say again.
   useEffect(() => {
@@ -103,7 +94,18 @@ export function ListeningExercise({ exercise, text, onChangeText, onSkip, disabl
         onReplay={playable ? atSpeed : undefined}
         bubble={playable ? { onPress: atSpeed, label: t('lesson.listen.play') } : null}
         below={
-          exercise.ask ? (
+          audio.error ? (
+            <View style={[styles.failed, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
+              <Text style={[styles.failedText, dir.text, { color: colors.textSecondary }]}>{t('lesson.listen.failed')}</Text>
+              <Pressable
+                onPress={audio.reload}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.slow, pressed && styles.pressed]}
+              >
+                <Text style={[styles.slowText, { color: colors.textPrimary }]}>{t('common.retry')}</Text>
+              </Pressable>
+            </View>
+          ) : exercise.ask ? (
             <SlowButton onPress={slowly} disabled={!playable} lit={slow && audio.playing} />
           ) : (
             <Pressable
@@ -198,6 +200,8 @@ const styles = StyleSheet.create({
   wave: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: WAVE },
   bar: { width: 3, borderRadius: radii.pill },
   slow: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.sm },
+  failed: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, flexWrap: 'wrap' },
+  failedText: { fontSize: typography.sizes.text },
   slowText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.4 },
   pressed: { opacity: pressedDim },
   prompt: { fontSize: typography.sizes.text },

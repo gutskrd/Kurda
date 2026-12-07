@@ -31,7 +31,8 @@ const modals = files.flatMap(({ file, text }) => [...text.matchAll(/<Modal\b(?:=
 
 describe('every Modal', () => {
   it('closes on Android’s back', () => {
-    expect(modals.length).toBeGreaterThanOrEqual(15);
+    // Proof the scan finds them at all; most pop-ups are now the shared sheet, which is one Modal itself.
+    expect(modals.length).toBeGreaterThanOrEqual(10);
     expect(modals.filter(({ tag }) => !/\bonRequestClose=/.test(tag)).map(({ file }) => file)).toEqual([]);
   });
 
