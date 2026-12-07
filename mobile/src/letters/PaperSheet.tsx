@@ -1,20 +1,20 @@
 import { memo, useMemo, useState } from 'react';
-import { StyleSheet, View, type GestureResponderHandlers, type TextStyle, type ViewStyle } from 'react-native';
-import { Text } from '../theme/Text';
+import { Animated, StyleSheet, View, type GestureResponderHandlers, type TextStyle, type ViewStyle } from 'react-native';
+import { ArabicScript, Text } from '../theme/Text';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import {
   DEFAULT_PAPER,
+  DEFAULT_WRITING_FONT,
   NOTE_TEXT,
   PAPER_H,
   PAPER_RULE,
   PAPER_TEXT,
   PAPER_W,
-  STROKE_LOOK,
   isRtlText,
   letterPaperSvg,
   paintColor,
   paperColors,
-  strokePath,
+  strokeLayers,
   type Ink,
   type LetterDecor,
   type LetterPaper,
@@ -24,6 +24,7 @@ import {
   type PaperStroke,
   type PaperStyle,
   type PaperTone,
+  type WritingFont,
 } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -33,10 +34,13 @@ import { fontScaleCap, layout, radii, typography } from '../theme/tokens';
 import { Icon } from '../theme/Icon';
 import { DRAWING_DEEPEST, NOTE_WIDTH, WRITING_TOP, pagesFor, writingInsets } from './paperKit';
 import { usePageWidth } from '../theme/pageWidth';
+import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
+import { SheetShade } from '../writing/SheetShade';
 
 /**
  * A sheet of letter paper, as read and as written on (LetterComposer.tsx): the paper from the shared picture
- * (art/letter-paper.ts), the drawing, the writing on its rules, and the notes. The website draws the same page.
+ * (art/letter-paper.ts) with a real sheet's bend and grain over it, the drawing, the writing on its rules in the face
+ * its writer chose, and the notes. The website draws the same page.
  *
  * The page is laid out in its own units (shared PAPER_W wide) and scaled to the screen, so writing wraps exactly
  * where it did for its writer on any phone. Paper keeps its colours in dark mode. The writing and notes are real
@@ -82,10 +86,12 @@ export const PAINT_NAME: Readonly<Record<Paint, TranslationKey>> = {
 };
 export const inkName = (ink: Ink): TranslationKey => PAINT_NAME[ink];
 
-/** The sheet described in words: its paper, and whether something is drawn or stuck on it. */
+/** The sheet described in words: its paper, its face unless the app's own, and whether something is drawn or stuck on it. */
 export function describePaper(t: Translate, decor: { paper: LetterPaper; strokes: readonly PaperStroke[]; notes: readonly PaperNote[] }): string {
   const { paper, strokes, notes } = decor;
   const parts = [t('letters.paper.describe', { tone: t(TONE_NAME[paper.tone]), style: t(STYLE_NAME[paper.style]) })];
+  const font = fontOf(paper);
+  if (font !== DEFAULT_WRITING_FONT) parts.push(t('letters.paper.describeFace', { face: t(FONT_NAME[font]) }));
   if (strokes.length > 0) parts.push(t('letters.paper.hasDrawing'));
   if (notes.length === 1) parts.push(t('letters.paper.hasNote'));
   else if (notes.length > 1) parts.push(t('letters.paper.hasNotes', { count: notes.length }));
@@ -106,9 +112,13 @@ export function useSheetColors(paper: LetterPaper): PaperColors {
   return useMemo(() => paperColors(paper, scheme), [paper, scheme]);
 }
 
-/** The writing's type at `scale` points per page unit: the page's own size, lines one rule apart. */
-export function writingType(scale: number): TextStyle {
-  return { fontSize: PAPER_TEXT * scale, lineHeight: PAPER_RULE * scale, includeFontPadding: false };
+/**
+ * The writing's type at `scale` points per page unit, in its face: the page's own size, lines one rule apart. `text`
+ * chooses the face's half for its script (writing/faces.ts). Set it inside `ArabicScript` false, so the sheet keeps
+ * its measure whatever the reader's language.
+ */
+export function writingType(scale: number, font?: WritingFont | null, text = ''): TextStyle {
+  return faceStyle(font, text, PAPER_TEXT * scale, PAPER_RULE * scale);
 }
 
 /** The writing's frame: from its first line down, inset as the paper's style asks. */
@@ -123,7 +133,10 @@ export function writingDirection(body: string, screenRtl: boolean): TextStyle {
   return { writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' };
 }
 
-/** The paper with its rules, margin, squares or dots, plus the drawing when it is only being looked at. */
+/**
+ * The paper with its rules, margin, squares or dots and a real sheet's bend and grain, plus the drawing when it is
+ * only being looked at, drawn as the composer draws it (`StrokeLines`).
+ */
 export const PaperPicture = memo(function PaperPicture({
   paper,
   strokes,
@@ -140,32 +153,51 @@ export const PaperPicture = memo(function PaperPicture({
   const drawn = Math.min(length, DRAWING_DEEPEST);
   // Titled in the reader's language (it would default to English), though screen readers read the sheet around it.
   const title = describePaper(t, { paper, strokes: NONE, notes: NONE_NOTES });
-  const xml = useMemo(() => (width > 0 ? letterPaperSvg({ paper, strokes, length: drawn, width, title }) : ''), [paper, strokes, drawn, width, title]);
+  const xml = useMemo(() => (width > 0 ? letterPaperSvg({ paper, length: drawn, width, title }) : ''), [paper, drawn, width, title]);
+  const colors = useMemo(() => paperColors(paper), [paper]);
   if (!xml) return null;
   return (
-    <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height: (drawn * width) / PAPER_W }]}>
-      <SvgXml xml={xml} width={width} height={(drawn * width) / PAPER_W} />
-    </View>
-  );
-});
-
-/** One stroke as the shared picture draws it: the brush with a soft edge, the marker translucent. */
-const StrokeShape = memo(function StrokeShape({ stroke, tone }: { stroke: Pick<PaperStroke, 'tool' | 'color' | 'width' | 'points'>; tone: PaperTone }) {
-  const d = strokePath(stroke);
-  if (!d) return null;
-  const look = STROKE_LOOK[stroke.tool] ?? STROKE_LOOK.pen;
-  const color = paintColor(stroke.color, tone);
-  return (
     <>
-      {look.halo ? <Path d={d} stroke={color} strokeWidth={stroke.width * look.halo.width} strokeOpacity={look.halo.opacity} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
-      <Path d={d} stroke={color} strokeWidth={stroke.width} strokeOpacity={look.opacity} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height: (drawn * width) / PAPER_W }]}>
+        <SvgXml xml={xml} width={width} height={(drawn * width) / PAPER_W} />
+      </View>
+      <SheetShade colors={colors} length={length} width={width} />
+      {strokes && strokes.length > 0 ? <StrokeLines strokes={strokes} live={null} tone={paper.tone} length={length} width={width} /> : null}
     </>
   );
 });
 
+/** One stroke, every pass of its paint as the shared rules lay it down (`strokeLayers`): a pencil's grain, a crayon's wax. */
+const StrokeShape = memo(function StrokeShape({ stroke, tone }: { stroke: Pick<PaperStroke, 'tool' | 'color' | 'width' | 'points'>; tone: PaperTone }) {
+  const color = paintColor(stroke.color, tone);
+  return (
+    <>
+      {strokeLayers(stroke).map((layer, i) =>
+        layer.d ? (
+          <Path
+            key={i}
+            d={layer.d}
+            stroke={color}
+            strokeWidth={layer.width}
+            strokeOpacity={layer.opacity}
+            strokeLinecap={layer.cap}
+            strokeLinejoin="round"
+            strokeDasharray={layer.dash ? `${layer.dash[0]} ${layer.dash[1]}` : undefined}
+            fill="none"
+          />
+        ) : null,
+      )}
+    </>
+  );
+});
+
+/** How strongly lines under the eraser still show while it is on them, before they fade away. */
+export const RUBBED = 0.3;
+
 /**
- * The drawing as native lines over the paper while it is being made, so adding a line draws only that line and the
- * one under the finger (`live`) follows it without redrawing the page.
+ * The drawing as native lines over the paper, so adding a line draws only that line and the one under the finger
+ * (`live`) follows it without redrawing the page. Lines the eraser is on (`rubbed`, by place) are set apart at
+ * `fade`, which falls to nothing as they go.
  */
 export function StrokeLines({
   strokes,
@@ -173,22 +205,33 @@ export function StrokeLines({
   tone,
   length,
   width,
+  rubbed,
+  fade,
 }: {
   strokes: readonly PaperStroke[];
   live: Pick<PaperStroke, 'tool' | 'color' | 'width' | 'points'> | null;
   tone: PaperTone;
   length: number;
   width: number;
+  rubbed?: ReadonlySet<number>;
+  fade?: Animated.Value;
 }): React.JSX.Element {
   const drawn = Math.min(length, DRAWING_DEEPEST);
+  const height = (drawn * width) / PAPER_W;
+  const out = rubbed && rubbed.size > 0 ? rubbed : null;
   return (
-    <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height: (drawn * width) / PAPER_W }]}>
-      <Svg width={width} height={(drawn * width) / PAPER_W} viewBox={`0 0 ${PAPER_W} ${drawn}`} testID="letter-paper-strokes">
-        {strokes.map((s, i) => (
-          <StrokeShape key={i} stroke={s} tone={tone} />
-        ))}
+    <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height }]}>
+      <Svg width={width} height={height} viewBox={`0 0 ${PAPER_W} ${drawn}`} testID="letter-paper-strokes">
+        {strokes.map((s, i) => (out?.has(i) ? null : <StrokeShape key={i} stroke={s} tone={tone} />))}
         {live ? <StrokeShape key="live" stroke={live} tone={tone} /> : null}
       </Svg>
+      {out ? (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade ?? RUBBED }]}>
+          <Svg width={width} height={height} viewBox={`0 0 ${PAPER_W} ${drawn}`} testID="letter-paper-rubbed">
+            {strokes.map((s, i) => (out.has(i) ? <StrokeShape key={i} stroke={s} tone={tone} /> : null))}
+          </Svg>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -277,6 +320,7 @@ export function LetterOnPaper({
   testID?: string;
 }): React.JSX.Element {
   const { t, rtl } = useI18n();
+  useWritingFaces();
   const paper = decor?.paper ?? DEFAULT_PAPER;
   const strokes = decor?.strokes ?? NONE;
   const notes = decor?.notes ?? NONE_NOTES;
@@ -310,14 +354,16 @@ export function LetterOnPaper({
         </View>
       </View>
       <View pointerEvents="box-none" style={writingFrame(paper.style, scale)}>
-        <Text
-          allowFontScaling={false}
-          selectable
-          onLayout={(e) => setWritten(e.nativeEvent.layout.height)}
-          style={[writingType(scale), writingDirection(body, rtl), { color: colors.ink }]}
-        >
-          {body}
-        </Text>
+        <ArabicScript.Provider value={false}>
+          <Text
+            allowFontScaling={false}
+            selectable
+            onLayout={(e) => setWritten(e.nativeEvent.layout.height)}
+            style={[writingType(scale, fontOf(paper), body), writingDirection(body, rtl), { color: colors.ink }]}
+          >
+            {body}
+          </Text>
+        </ArabicScript.Provider>
       </View>
       {notes.map((note, i) => (
         <NoteMark key={i} note={note} tone={paper.tone} scale={scale} label={t('letters.paper.noteSaid', { text: note.text })} testID={`letter-note-${i}`} />

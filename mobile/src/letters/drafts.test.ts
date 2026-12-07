@@ -87,6 +87,16 @@ describe('letters being written, kept on the phone', () => {
     expect(draftOf('me', NEW_LETTER)?.body).toBe('Silav!\n\nEz Rojda me.');
   });
 
+  it('keeps the face a letter is written in, and drops one it does not know', async () => {
+    await loadLetterDrafts('me');
+    keepDraft('me', NEW_LETTER, { ...words('Silav hevalo'), paper: { ...DEFAULT_PAPER, font: 'typewriter' } });
+    keepDraft('me', threadDraft(T), { ...words('Spas!'), paper: { ...DEFAULT_PAPER, font: 'gothic' as never } });
+    await reopen('me');
+    expect(draftOf('me', NEW_LETTER)?.paper).toEqual({ ...DEFAULT_PAPER, font: 'typewriter' });
+    // A face from a newer app this one cannot set leaves the words on the plain paper rather than losing them.
+    expect(draftOf('me', threadDraft(T))).toMatchObject({ body: 'Spas!', paper: DEFAULT_PAPER });
+  });
+
   it('lets a month-old draft go', async () => {
     await loadLetterDrafts('me');
     keepDraft('me', NEW_LETTER, words('Silav hevalo'));

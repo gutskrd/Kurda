@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
-import { Text, TextInput } from '../theme/Text';
+import { Animated, Keyboard, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
+import { ArabicScript, Text, TextInput } from '../theme/Text';
 import {
   DEFAULT_PAPER,
   DRAW_TOOLS,
@@ -13,6 +13,7 @@ import {
   PAPER_H,
   PAPER_RULE,
   PAPER_STYLES,
+  PAPER_TEXT,
   PAPER_TONES,
   PAPER_W,
   checkLetterDecor,
@@ -24,6 +25,7 @@ import {
   type LetterProblem,
   type Paint,
   type PaperNote,
+  type PaperStroke,
   type PaperTone,
 } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
@@ -32,17 +34,25 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
-import { radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
+import { timing } from '../theme/animate';
+import { duration } from '../theme/motion';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { useCourseDialect } from '../learn/courseDialect';
 import {
   EMPTY_DRAWING,
   PEN_SIZES,
   PenLine,
+  RUB_REACH,
+  Rub,
   WRITING_FOOT,
+  WRITING_TOP,
   addStroke,
   canDrawMore,
   clearDrawing,
+  eraseStrokes,
   moveNote,
   pagesFor,
   placeForNote,
@@ -51,6 +61,7 @@ import {
   turnNote,
   undo,
   widthFor,
+  writingInsets,
   type Drawing,
   type PenSize,
 } from './paperKit';
@@ -58,6 +69,7 @@ import {
   NoteMark,
   PAINT_NAME,
   PaperPicture,
+  RUBBED,
   STYLE_NAME,
   StrokeLines,
   TONE_NAME,
@@ -69,7 +81,13 @@ import {
   writingFrame,
   writingType,
 } from './PaperSheet';
-import { Choice, Glyph, InkSample, MiniSheet, PaintDot, SizeDot, SwatchRow, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
+import { Choice, EraserSample, Glyph, InkSample, MiniSheet, PaintDot, SizeDot, SwatchRow, ToolAction, ToolBar, ToolSample, type PaperTool } from './PaperTools';
+import { CaretMirror } from '../writing/CaretMirror';
+import { Carriage, useCarriage } from '../writing/Carriage';
+import { countLabel } from '../writing/caret';
+import { FirstLine, useTypeOut } from '../writing/FirstLine';
+import { FontChips } from '../writing/FontChips';
+import { faceFamily, fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
 import type { PaperHost } from './usePaperScroll';
 import { DECOR_PROBLEM } from './errors';
 import { draftOf, keepDraft } from './drafts';
@@ -78,8 +96,10 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 
 /**
  * Writing a letter on its own sheet of paper, as on the website. Four tools sit above the sheet, where a drawing hand
- * does not cover them: Write (type on the rules), Draw (pen, brush or marker, with undo, redo and an undoable
- * clear), Text (notes placed by a tap, dragged, and restyled), and Paper (lines, colour and ink).
+ * does not cover them: Write (type on the rules in one of four faces, a typewriter's carriage riding the line being
+ * written), Draw (pen, brush, marker, pencil or crayon and an eraser, with undo, redo and an undoable clear), Text
+ * (notes placed by a tap, dragged, and restyled), and Paper (lines, colour and ink). An empty page offers a first line
+ * in the writer's Kurdish (writing/FirstLine.tsx).
  *
  * Drawing holds the page still; two fingers scroll it instead, and a hand resting on the glass is ignored. On a first
  * letter to a stranger Draw is locked and says why: drawings travel only between pen pals.
@@ -124,9 +144,29 @@ type Touch = Pick<NativeTouchEvent, 'identifier' | 'pageX' | 'pageY'>;
 /** A touch's id as a string, whichever type the platform reports. */
 const nameOf = (touch: Pick<Touch, 'identifier'>): string => String(touch.identifier ?? 0);
 
-/** The finger on the paper: its line, the sheet's screen offset, and the touches seen, to tell a resting hand from two fingers. */
+/** What a finger on the paper holds: a drawing tool, or the eraser. */
+type PenTool = DrawTool | 'eraser';
+const PEN_TOOLS: readonly PenTool[] = [...DRAW_TOOLS, 'eraser'];
+
+/** Each drawing tool by name, for its choice. */
+const PEN_NAME: Readonly<Record<DrawTool, TranslationKey>> = {
+  pen: 'letters.paper.pen',
+  brush: 'letters.paper.brush',
+  marker: 'letters.paper.marker',
+  pencil: 'letters.paper.pencil',
+  crayon: 'letters.paper.crayon',
+};
+
+/** No lines under the eraser. */
+const NONE_RUBBED: ReadonlySet<number> = new Set();
+
+/**
+ * The finger on the paper: its line or its pass of the eraser, the sheet's screen offset, and the touches seen, to tell
+ * a resting hand from two fingers.
+ */
 interface Hand {
   line: PenLine | null;
+  rub: Rub | null;
   id: string;
   ox: number;
   oy: number;
@@ -145,6 +185,9 @@ const dropFrame = (frame: unknown): void => {
 };
 
 const between = (touches: readonly Touch[]): number => touches.reduce((s, t) => s + t.pageY, 0) / Math.max(1, touches.length);
+
+/** Whether two lists hold the same lines in the same places, so an eraser's pass still lines up with the drawing. */
+const sameLines = (a: readonly PaperStroke[], b: readonly PaperStroke[]): boolean => a.length === b.length && a.every((s, i) => s === b[i]);
 
 /** A note with a stable key, so the same note stays under a finger while others come and go. */
 interface Placed {
@@ -198,8 +241,11 @@ function LetterPaperComposer({
   testID,
 }: LetterComposerProps): React.JSX.Element {
   const { t, rtl } = useI18n();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const dir = useDirection();
+  const reduce = useReducedMotion();
+  const dialect = useCourseDialect();
+  useWritingFaces();
   const id = (part: string): string | undefined => (testID ? `${testID}-${part}` : undefined);
 
   // A letter left unsent here reopens as it was left.
@@ -211,7 +257,7 @@ function LetterPaperComposer({
   const [paper, setPaper] = useState<LetterPaper>(left?.paper ?? firstPaper ?? DEFAULT_PAPER);
   // A kept drawing is replayed stroke by stroke, so it can be undone as it was made.
   const [drawing, setDrawing] = useState<Drawing>(() => (left && canDraw ? left.strokes.reduce(addStroke, EMPTY_DRAWING) : EMPTY_DRAWING));
-  const [pen, setPen] = useState<{ tool: DrawTool; size: PenSize; paint: Paint }>({ tool: 'pen', size: 'm', paint: (left?.paper ?? firstPaper ?? DEFAULT_PAPER).ink });
+  const [pen, setPen] = useState<{ tool: PenTool; size: PenSize; paint: Paint }>({ tool: 'pen', size: 'm', paint: (left?.paper ?? firstPaper ?? DEFAULT_PAPER).ink });
   const [placed, setPlaced] = useState<Placed[]>(() => (left ? left.notes.map((note, key) => ({ key, note })) : []));
   const [chosen, setChosen] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
@@ -221,6 +267,12 @@ function LetterPaperComposer({
   const [written, setWritten] = useState(0);
   const [width, setWidth] = useSheetWidth();
   const sheet = useSheetColors(paper);
+  const font = fontOf(paper);
+  // Where the caret is in the words, null at their end, where it almost always is.
+  const [caretAt, setCaretAt] = useState<number | null>(null);
+  const [focused, setFocused] = useState(false);
+  // The first lines on offer for an empty page are showing.
+  const [offering, setOffering] = useState(false);
 
   const input = useRef<TextInput>(null);
   const noteField = useRef<TextInput>(null);
@@ -228,8 +280,13 @@ function LetterPaperComposer({
   const canvas = useRef<View>(null);
   const typing = useRef(false);
   const nextKey = useRef(left?.notes.length ?? 0);
+  const bodyNow = useRef(body);
+  bodyNow.current = body;
+  const carriage = useCarriage(body);
+  const caretLine = carriage.caret?.line ?? null;
 
   const scale = width / PAPER_W;
+  const step = PAPER_RULE * scale;
   const notes = useMemo(() => placed.map((p) => p.note), [placed]);
   const kept = useMemo(() => placed.filter(hasWords).map((p) => p.note), [placed]);
   const decor = useMemo<LetterDecor>(() => ({ paper, strokes: [...drawing.strokes], notes: kept }), [paper, drawing.strokes, kept]);
@@ -254,6 +311,22 @@ function LetterPaperComposer({
     return () => clearTimeout(soon);
   }, [autoFocus]);
 
+  // A first line chosen for an empty page types itself out, then the keyboard comes up to go on from it.
+  const typeOut = useTypeOut(
+    (text) => {
+      setBody(text);
+      setCaretAt(null);
+    },
+    () => {
+      if (toolNow.current === 'write') input.current?.focus();
+    },
+  );
+  /** The writer's own keys, which stop a line still typing itself out where it got to. */
+  const write = (text: string): void => {
+    typeOut.stop();
+    setBody(text);
+  };
+
   // The page holds still while the pen is in hand, and is released when the paper is put away.
   useEffect(() => {
     host?.lock(drawingOn);
@@ -269,6 +342,7 @@ function LetterPaperComposer({
   const choose = (next: PaperTool): void => {
     setAsking(false);
     setNotesFull(false);
+    setOffering(false);
     if (next !== 'text') putDown();
     setTool(next);
     if (next === 'write') {
@@ -301,9 +375,29 @@ function LetterPaperComposer({
     [],
   );
 
+  // Lines under the eraser, shown faint while it is on them and faded out as it lifts.
+  const [rubbed, setRubbed] = useState<ReadonlySet<number>>(NONE_RUBBED);
+  const fade = useRef(new Animated.Value(RUBBED)).current;
+  // A pass of the eraser fading out: the lines it took, from the drawing as it was when the pass began.
+  const going = useRef<{ touched: ReadonlySet<number>; strokes: readonly PaperStroke[] } | null>(null);
+  /**
+   * Takes the faded lines out as one undoable step, unless the drawing changed meanwhile, and readies the next pass;
+   * returns the lines left, for a pass that begins before the drawing has caught up.
+   */
+  const finishRub = (): readonly PaperStroke[] => {
+    const g = going.current;
+    going.current = null;
+    fade.stopAnimation();
+    setRubbed(NONE_RUBBED);
+    fade.setValue(RUBBED);
+    if (!g) return drawing.strokes;
+    setDrawing((d) => (sameLines(d.strokes, g.strokes) ? eraseStrokes(d, g.touched) : d));
+    return g.strokes.filter((_, i) => !g.touched.has(i));
+  };
+
   // The responder is created once; this keeps what it reads current.
-  const now = useRef({ drawingOn, pen, scale, length, decor, host });
-  now.current = { drawingOn, pen, scale, length, decor, host };
+  const now = useRef({ drawingOn, pen, scale, length, decor, host, finishRub });
+  now.current = { drawingOn, pen, scale, length, decor, host, finishRub };
   const lift = useRef<() => void>(() => undefined);
   lift.current = () => {
     const h = hand.current;
@@ -312,7 +406,24 @@ function LetterPaperComposer({
       const stroke = h.line.done();
       setDrawing((d) => addStroke(d, stroke));
     }
+    if (h?.rub && !h.page && h.rub.touched.size > 0) {
+      going.current = { touched: new Set(h.rub.touched), strokes: h.rub.strokes };
+      if (reduce) finishRub();
+      else
+        timing(fade, 0, duration.base).start(({ finished }) => {
+          if (finished) finishRub();
+        });
+    } else if (h?.rub) {
+      setRubbed(NONE_RUBBED);
+    }
     redraw();
+  };
+
+  /** A pass of the eraser over `strokes` from where a finger is, in page units. */
+  const rubFrom = (strokes: readonly PaperStroke[], x: number, y: number): Rub => {
+    const rub = new Rub(strokes, RUB_REACH[now.current.pen.size], x, y);
+    setRubbed(rub.touched.size > 0 ? new Set(rub.touched) : NONE_RUBBED);
+    return rub;
   };
 
   const responder = useRef(
@@ -325,12 +436,17 @@ function LetterPaperComposer({
         const n = now.current;
         const ev = e.nativeEvent;
         const s = n.scale || 1;
+        // A pass still fading out is done with before the next begins.
+        const strokes = n.finishRub();
+        const tool = n.pen.tool;
         const left = pointsLeft(n.decor);
-        const line = left >= 2 ? new PenLine(n.pen.tool, n.pen.paint, widthFor(n.pen.tool, n.pen.size), ev.locationX / s, ev.locationY / s, n.length, left) : null;
+        const line =
+          tool !== 'eraser' && left >= 2 ? new PenLine(tool, n.pen.paint, widthFor(tool, n.pen.size), ev.locationX / s, ev.locationY / s, n.length, left) : null;
+        const rub = tool === 'eraser' ? rubFrom(strokes, ev.locationX / s, ev.locationY / s) : null;
         const seen = new Map<string, { x: number; y: number }>();
         for (const touch of (ev.touches ?? []) as Touch[]) seen.set(nameOf(touch), { x: touch.pageX, y: touch.pageY });
         // The sheet's screen offset, from where the finger landed; every later point is measured from it.
-        hand.current = { line, id: nameOf(ev), ox: ev.pageX - ev.locationX, oy: ev.pageY - ev.locationY, page: false, y: 0, seen };
+        hand.current = { line, rub, id: nameOf(ev), ox: ev.pageX - ev.locationX, oy: ev.pageY - ev.locationY, page: false, y: 0, seen };
         redraw();
       },
       onPanResponderMove: (e: GestureResponderEvent) => {
@@ -351,7 +467,7 @@ function LetterPaperComposer({
           }
           return;
         }
-        if (touches.length >= 2 && !h.line?.moved) {
+        if (touches.length >= 2 && !h.line?.moved && !h.rub?.moved) {
           // Two touches before anything is drawn: two fingers scrolling, or a resting hand and the drawing finger.
           const moved = (touch: Touch): boolean => {
             const was = h.seen.get(nameOf(touch));
@@ -362,6 +478,10 @@ function LetterPaperComposer({
           if (other && own && moved(own)) {
             h.page = true;
             h.line = null;
+            if (h.rub) {
+              h.rub = null;
+              setRubbed(NONE_RUBBED);
+            }
             h.y = between(touches);
             remember();
             redraw();
@@ -375,11 +495,19 @@ function LetterPaperComposer({
             redraw();
             return;
           }
+          if (other && h.rub) {
+            // As with the pen: the eraser is the finger that moves, and what the resting hand lay on is left alone.
+            h.id = nameOf(other);
+            h.rub = rubFrom(h.rub.strokes, (other.pageX - h.ox) / s, (other.pageY - h.oy) / s);
+            remember();
+            return;
+          }
           // Only the pen's finger moved, beside a resting hand, so it draws on.
         }
         // Once a line is under way, other touches are a resting hand and are ignored.
         const own = touches.find((touch) => nameOf(touch) === h.id);
         if (own && h.line?.to((own.pageX - h.ox) / s, (own.pageY - h.oy) / s)) redraw();
+        if (own && h.rub?.to((own.pageX - h.ox) / s, (own.pageY - h.oy) / s)) setRubbed(new Set(h.rub.touched));
         remember();
       },
       onPanResponderRelease: () => lift.current(),
@@ -477,6 +605,10 @@ function LetterPaperComposer({
   const keepCaretInSight = (): void => {
     if (typing.current) host?.reveal(caret.current);
   };
+  // A new line feeds the paper up a line at once, as a platen turns, so the line being written stays in sight.
+  useEffect(() => {
+    if (typing.current) host?.reveal(caret.current);
+  }, [caretLine, host]);
 
   // ── the panel under the tools
 
@@ -499,8 +631,22 @@ function LetterPaperComposer({
       </View>
     );
   } else if (tool === 'draw') {
+    const erasing = pen.tool === 'eraser';
     panel = (
       <View style={styles.panel}>
+        <SwatchRow label={t('letters.paper.draw')} testID={id('pens')}>
+          {PEN_TOOLS.map((each) => (
+            <Choice
+              key={each}
+              label={t(each === 'eraser' ? 'letters.paper.eraser' : PEN_NAME[each])}
+              checked={pen.tool === each}
+              onPress={() => setPen((p) => ({ ...p, tool: each }))}
+              testID={id(`pen-${each}`)}
+            >
+              {each === 'eraser' ? <EraserSample tone={paper.tone} /> : <ToolSample tool={each} paint={pen.paint} tone={paper.tone} />}
+            </Choice>
+          ))}
+        </SwatchRow>
         {asking ? (
           <View style={styles.ask} accessibilityLiveRegion="polite">
             <Text style={[styles.quiet, dir.text, { color: colors.textPrimary }]}>{t('letters.paper.clearAsk')}</Text>
@@ -520,10 +666,16 @@ function LetterPaperComposer({
           </View>
         ) : (
           <View style={[styles.line, { flexDirection: dir.row }]}>
-            <View style={[styles.group, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.draw')}>
-              {DRAW_TOOLS.map((each) => (
-                <Choice key={each} label={t(`letters.paper.${each}`)} checked={pen.tool === each} onPress={() => setPen((p) => ({ ...p, tool: each }))} testID={id(`pen-${each}`)}>
-                  <ToolSample tool={each} paint={pen.paint} tone={paper.tone} />
+            <View style={[styles.group, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.size')}>
+              {PEN_SIZES.map((size) => (
+                <Choice
+                  key={size}
+                  label={t(`letters.paper.size.${size}`)}
+                  checked={pen.size === size}
+                  onPress={() => setPen((p) => ({ ...p, size }))}
+                  testID={id(`size-${size}`)}
+                >
+                  <SizeDot tool={pen.tool} size={size} paint={pen.paint} tone={paper.tone} />
                 </Choice>
               ))}
             </View>
@@ -540,21 +692,21 @@ function LetterPaperComposer({
             </View>
           </View>
         )}
-        <View style={[styles.line, { flexDirection: dir.row }]}>
-          <View style={[styles.group, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('letters.paper.size')}>
-            {PEN_SIZES.map((size) => (
-              <Choice key={size} label={t(`letters.paper.size.${size}`)} checked={pen.size === size} onPress={() => setPen((p) => ({ ...p, size }))} testID={id(`size-${size}`)}>
-                <SizeDot tool={pen.tool} size={size} paint={pen.paint} tone={paper.tone} />
-              </Choice>
-            ))}
-          </View>
-          <View style={styles.fill}>{paints(pen.paint, (paint) => setPen((p) => ({ ...p, paint })))}</View>
-        </View>
-        <Text style={[styles.caption, dir.text, { color: room ? colors.textSecondary : colors.danger }]} accessibilityLiveRegion="polite" testID={id('draw-note')}>
-          {room ? t('letters.paper.twoFingers') : t('letters.paper.full')}
+        {/* The eraser has no colour; it says how it works instead. */}
+        {erasing ? null : paints(pen.paint, (paint) => setPen((p) => ({ ...p, paint })))}
+        <Text
+          style={[styles.caption, dir.text, { color: room || erasing ? colors.textSecondary : colors.danger }]}
+          accessibilityLiveRegion="polite"
+          testID={id('draw-note')}
+        >
+          {erasing ? t('letters.paper.eraserHint') : room ? t('letters.paper.twoFingers') : t('letters.paper.full')}
         </Text>
       </View>
     );
+  } else if (tool === 'write') {
+    // Each face shown in the script the letter is in, or will be: the course's, until the first word says.
+    const arabic = body.trim() ? hasArabic(body) : dialect === 'ckb';
+    panel = <FontChips value={font} onChange={(next) => changePaper(withFont(paper, next))} arabic={arabic} colors={sheet} testID={id('fonts')} />;
   } else if (tool === 'text' && chosenOne && chosenNote) {
     const key = chosenOne.key;
     panel = (
@@ -647,14 +799,40 @@ function LetterPaperComposer({
     );
   }
 
-  // The last written line and the two under it are kept above the keyboard.
-  const caretTop = Math.max(0, written - (WRITING_FOOT + PAPER_RULE * 2) * scale);
+  // ── the writing and its carriage
+
+  const placeholder = t('letters.placeholder');
+  // The face's half for the script of what the field holds, or of its placeholder while it is empty.
+  const type = writingType(scale, font, body || placeholder);
+  const direction = writingDirection(body, rtl);
+  const inset = writingInsets(paper.style);
+  const lineFrame = { top: WRITING_TOP * scale, step, start: direction.writingDirection === 'rtl' ? width - inset.right * scale : inset.left * scale };
+  const empty = body.length === 0;
+  const offerFirst = tool === 'write' && empty && !typeOut.typing;
+  // The carriage rides the page while it is written on, and waits at the start of an empty one.
+  const showCarriage = tool === 'write' && (focused || empty || typeOut.typing) && !offering;
+  // The caret's line, the one above it and the carriage under it are kept above the keyboard; until the caret is
+  // measured, the last written line and the two under it.
+  const caretTop = caretLine !== null ? lineFrame.top + Math.max(0, caretLine - 1) * step : Math.max(0, written - (WRITING_FOOT + PAPER_RULE * 2) * scale);
+  const caretHeight = caretLine !== null ? step * 3.4 : PAPER_RULE * 3 * scale;
 
   return (
     <View style={styles.block}>
-      <Text style={[styles.label, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-        {label}
-      </Text>
+      <View style={[styles.head, { flexDirection: dir.row }]}>
+        <Text style={[styles.label, styles.fill, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+          {label}
+        </Text>
+        {/* A typewriter's counter, quiet in a corner, in the face being written in. */}
+        <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          maxFontSizeMultiplier={fontScaleCap.fixedBox}
+          testID={id('count')}
+          style={[styles.count, faceFamily(font, '0'), { color: typed > LETTER_MAX ? colors.danger : colors.textSecondary }]}
+        >
+          {countLabel(typed, LETTER_MAX)}
+        </Text>
+      </View>
       <View ref={canvas} collapsable={false} style={styles.block}>
         <ToolBar tool={tool} onTool={choose} canDraw={canDraw} />
         {panel}
@@ -665,60 +843,94 @@ function LetterPaperComposer({
           testID={id('sheet')}
         >
           <PaperPicture paper={paper} length={length} width={width} />
-          <StrokeLines strokes={drawing.strokes} live={liveLine} tone={paper.tone} length={length} width={width} />
+          <StrokeLines strokes={drawing.strokes} live={liveLine} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
 
-          {/* The writing, on the rules, in the paper's ink. */}
-          <View pointerEvents={tool === 'write' ? 'box-none' : 'none'} style={StyleSheet.absoluteFill}>
-            <TextInput
-              ref={input}
-              value={body}
-              onChangeText={setBody}
-              multiline
-              scrollEnabled={false}
+          {/* The writing, on the rules, in the paper's ink and the face chosen; set at the sheet's measure in every language. */}
+          <ArabicScript.Provider value={false}>
+            <View pointerEvents={tool === 'write' ? 'box-none' : 'none'} style={StyleSheet.absoluteFill}>
+              <TextInput
+                ref={input}
+                value={body}
+                onChangeText={write}
+                onSelectionChange={(e) => {
+                  const end = e.nativeEvent.selection.end;
+                  setCaretAt(end < bodyNow.current.length ? end : null);
+                }}
+                multiline
+                scrollEnabled={false}
+                allowFontScaling={false}
+                maxLength={LETTER_MAX + 200}
+                placeholder={offering ? undefined : placeholder}
+                placeholderTextColor={sheet.muted}
+                accessibilityLabel={sheetLabel}
+                accessibilityHint={t('letters.hint')}
+                onFocus={() => {
+                  typing.current = true;
+                  setFocused(true);
+                  if (tool !== 'write') choose('write');
+                  keepCaretInSight();
+                }}
+                onBlur={() => {
+                  typing.current = false;
+                  setFocused(false);
+                  host?.reveal(null);
+                }}
+                onContentSizeChange={keepCaretInSight}
+                testID={id('input')}
+                style={[
+                  styles.writing,
+                  type,
+                  writingFrame(paper.style, scale),
+                  direction,
+                  { paddingBottom: WRITING_FOOT * scale, minHeight: PAPER_H * scale, color: sheet.ink },
+                ]}
+              />
+              <View ref={caret} collapsable={false} pointerEvents="none" onLayout={keepCaretInSight} style={[styles.caret, { top: caretTop, height: caretHeight }]} />
+            </View>
+            {tool === 'write' ? (
+              <CaretMirror
+                text={body}
+                caret={caretAt === null ? body.length : Math.min(caretAt, body.length)}
+                style={[type, direction]}
+                step={step}
+                inset={{ left: inset.left * scale, right: inset.right * scale }}
+                rtl={direction.writingDirection === 'rtl'}
+                onCaret={carriage.onCaret}
+              />
+            ) : null}
+            {/*
+              The writing's hidden twin in the same type and width, measured to know how far down the writing reaches. A
+              field's content size is not reliable across platforms, and the sheet length and new-note placement use this.
+            */}
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
               allowFontScaling={false}
-              maxLength={LETTER_MAX + 200}
-              placeholder={t('letters.placeholder')}
-              placeholderTextColor={sheet.muted}
-              accessibilityLabel={sheetLabel}
-              accessibilityHint={t('letters.hint')}
-              onFocus={() => {
-                typing.current = true;
-                if (tool !== 'write') choose('write');
+              onLayout={(e) => {
+                setWritten(e.nativeEvent.layout.height + WRITING_FOOT * scale);
                 keepCaretInSight();
               }}
-              onBlur={() => {
-                typing.current = false;
-                host?.reveal(null);
-              }}
-              onContentSizeChange={keepCaretInSight}
-              testID={id('input')}
-              style={[
-                styles.writing,
-                writingType(scale),
-                writingFrame(paper.style, scale),
-                writingDirection(body, rtl),
-                { paddingBottom: WRITING_FOOT * scale, minHeight: PAPER_H * scale, color: sheet.ink },
-              ]}
+              style={[styles.twin, type, writingFrame(paper.style, scale), direction]}
+            >
+              {body.endsWith('\n') || body.length === 0 ? `${body} ` : body}
+            </Text>
+          </ArabicScript.Provider>
+          {showCarriage ? (
+            <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={scheme === 'dark'} />
+          ) : null}
+          {offerFirst ? (
+            <FirstLine
+              open={offering}
+              onOpen={setOffering}
+              onPick={(line) => typeOut.type(line)}
+              font={font}
+              colors={sheet}
+              size={PAPER_TEXT * scale}
+              style={[styles.firstLine, { top: Math.max(2, lineFrame.top - FIRST_LINE_ABOVE), left: inset.left * scale, right: inset.right * scale }]}
+              testID={id('first-line')}
             />
-            <View ref={caret} collapsable={false} pointerEvents="none" style={[styles.caret, { top: caretTop, height: PAPER_RULE * 3 * scale }]} />
-          </View>
-          {/*
-            The writing's hidden twin in the same type and width, measured to know how far down the writing reaches. A
-            field's content size is not reliable across platforms, and the sheet length and new-note placement use this.
-          */}
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            pointerEvents="none"
-            allowFontScaling={false}
-            onLayout={(e) => {
-              setWritten(e.nativeEvent.layout.height + WRITING_FOOT * scale);
-              keepCaretInSight();
-            }}
-            style={[styles.twin, writingType(scale), writingFrame(paper.style, scale), writingDirection(body, rtl)]}
-          >
-            {body.endsWith('\n') || body.length === 0 ? `${body} ` : body}
-          </Text>
+          ) : null}
 
           {/* The paper without a pen in hand: a tap adds a note (Text) or picks up the pen to write. */}
           {tool === 'text' ? (
@@ -754,12 +966,7 @@ function LetterPaperComposer({
         </View>
       </View>
 
-      <View style={[styles.foot, { flexDirection: dir.row }]}>
-        <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('letters.hint')}</Text>
-        <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.count, { color: typed > LETTER_MAX ? colors.danger : colors.textSecondary }]}>
-          {typed} / {LETTER_MAX}
-        </Text>
-      </View>
+      <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('letters.hint')}</Text>
       {said ? (
         <Text accessibilityLiveRegion="polite" testID={id('problem')} style={[styles.problem, dir.text, { color: colors.danger }]}>
           {said}
@@ -772,6 +979,9 @@ function LetterPaperComposer({
     </View>
   );
 }
+
+/** How far above the first line "Need a first line?" sits, in points: its own height and a little air. */
+const FIRST_LINE_ABOVE = 34;
 
 /** The size of the "A" each note size shows as, in points. */
 const LETTER_A: Readonly<Record<PaperNote['size'], number>> = { s: 13, m: 17, l: 23 };
@@ -856,6 +1066,7 @@ function NoteOnSheet({
 
 const styles = StyleSheet.create({
   block: { gap: spacing.sm },
+  head: { alignItems: 'baseline', gap: spacing.sm },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   panel: { gap: spacing.xs + 2 },
   line: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
@@ -876,9 +1087,9 @@ const styles = StyleSheet.create({
   writing: { minHeight: MIN_TOUCH_TARGET, textAlignVertical: 'top', includeFontPadding: false },
   caret: { position: 'absolute', left: 0, right: 0 },
   twin: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 },
-  foot: { justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
-  hint: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
-  count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
+  firstLine: { position: 'absolute' },
+  hint: { fontSize: typography.sizes.text, lineHeight: 23 },
+  count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'], writingDirection: 'ltr' },
   problem: { fontSize: typography.sizes.text, lineHeight: 23 },
   actions: { alignItems: 'center', gap: spacing.sm },
   send: { flex: 1 },

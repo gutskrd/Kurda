@@ -37,8 +37,11 @@ import type { PaperHost } from './usePaperScroll';
 import {
   EMPTY_DRAWING,
   PenLine,
+  RUB_REACH,
+  Rub,
   addStroke,
   clearDrawing,
+  eraseStrokes,
   moveNote,
   pagesFor,
   pointsLeft,
@@ -46,6 +49,9 @@ import {
   turnNote,
   undo,
 } from './paperKit';
+import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
+import { memoryStore } from '../keyboard/deviceStore';
+import { DarkScheme } from '../theme/ThemeProvider';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -59,6 +65,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetCourseDialect();
 });
 
 describe('the paper’s arithmetic', () => {
@@ -81,6 +88,49 @@ describe('the paper’s arithmetic', () => {
     expect(redo(d)).toBe(d);
     // Nothing to clear adds no undo step.
     expect(clearDrawing(EMPTY_DRAWING)).toBe(EMPTY_DRAWING);
+  });
+
+  it('rubs out the lines one pass of the eraser touched as one step, and an undo puts each back in its place', () => {
+    const a = line([10, 10, 50, 50]);
+    const b = line([100, 100, 200, 100]);
+    const c = line([300, 300, 400, 400]);
+    let d = [a, b, c].reduce(addStroke, EMPTY_DRAWING);
+    // Places named twice or not in the drawing are taken once or not at all.
+    d = eraseStrokes(d, [2, 0, 0, 9]);
+    expect(d.strokes).toEqual([b]);
+    d = undo(d);
+    expect(d.strokes).toEqual([a, b, c]);
+    d = redo(d);
+    expect(d.strokes).toEqual([b]);
+    // Rubbing nothing adds no step, and a rub after an undo starts a new branch.
+    expect(eraseStrokes(d, [])).toBe(d);
+    d = eraseStrokes(undo(d), [1]);
+    expect(d.strokes).toEqual([a, c]);
+    expect(d.undone).toEqual([]);
+    // A clear after a rub undoes to the rubbed drawing, and a second undo brings the rubbed line back.
+    d = undo(undo(clearDrawing(d)));
+    expect(d.strokes).toEqual([a, b, c]);
+  });
+
+  it('finds the lines an eraser passes over, by their painted width and its reach, testing only its newest step', () => {
+    const across = line([100, 100, 300, 100], { width: 10 });
+    const far = line([100, 400, 300, 400]);
+    const wide = line([500, 200, 700, 200], { tool: 'brush', width: 40 });
+    // Forty units above the line is out of the small eraser's reach, and in the large one's.
+    const rub = new Rub([across, far, wide], RUB_REACH.s, 200, 60);
+    expect(rub.touched.size).toBe(0);
+    expect(rub.moved).toBe(false);
+    expect(new Rub([across], RUB_REACH.l, 200, 60).touched.has(0)).toBe(true);
+    // Crossing the line between two of its points touches it.
+    expect(rub.to(200, 140)).toBe(true);
+    expect([...rub.touched]).toEqual([0]);
+    expect(rub.moved).toBe(true);
+    // Over it again tells nothing new.
+    expect(rub.to(200, 60)).toBe(false);
+    // A wide brush line is touched at its painted edge, not only its middle.
+    expect(rub.to(600, 232)).toBe(true);
+    expect([...rub.touched].sort()).toEqual([0, 2]);
+    expect(rub.touched.has(1)).toBe(false);
   });
 
   it('takes a finger’s points only as far apart as a line needs, on the sheet, and no more than the letter can carry', () => {
@@ -398,6 +448,129 @@ describe('the composer', () => {
     await writeAndSend();
     expect(sent[0]!.decor.notes.map((n) => n.text)).toEqual(Array.from({ length: NOTES_MAX }, (_, i) => `Not ${i + 1}`));
   });
+
+  it('writes in the face chosen under Write, keeps it with the paper, and says so to a screen reader', async () => {
+    const sent = compose();
+    for (const name of ['Clean', 'Typewriter', 'Handwriting', 'Book']) expect(screen.getByRole('radio', { name })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Clean' }).getAttribute('aria-checked')).toBe('true');
+    // Each face is a live sample of itself.
+    expect(screen.getByTestId('c-fonts-typewriter').textContent).toBe('Aa');
+    fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
+    expect(screen.getByRole('radio', { name: 'Typewriter' }).getAttribute('aria-checked')).toBe('true');
+    // The carriage's head is a type head now, and the sheet names its face.
+    expect(screen.getByTestId('writing-head-typewriter')).toBeTruthy();
+    expect(screen.getByTestId('c-input').getAttribute('aria-label')).toBe('Your letter. Paper: Cream, Lined. Font: Typewriter.');
+    await writeAndSend();
+    expect(sent[0]!.decor.paper).toEqual({ ...DEFAULT_PAPER, font: 'typewriter' });
+  });
+
+  it('keeps no face on a letter written in the app’s own', async () => {
+    const sent = compose({ paper: { ...DEFAULT_PAPER, font: 'book' } });
+    expect(screen.getByTestId('writing-head-book')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Clean' }));
+    expect(screen.getByTestId('writing-head-clean')).toBeTruthy();
+    await writeAndSend();
+    expect(sent[0]!.decor.paper).toEqual(DEFAULT_PAPER);
+    expect(sent[0]!.decor.paper).not.toHaveProperty('font');
+  });
+
+  it('counts the letters as a typewriter does, and has the carriage wait at the start of an empty page', () => {
+    renderWithProviders(
+      <DarkScheme>
+        <LetterComposer label="Your letter" busy={false} onSend={() => undefined} canDraw testID="c" />
+      </DarkScheme>,
+    );
+    expect(screen.getByTestId('c-count').textContent).toBe('0 / 1\u202f500');
+    expect(screen.getByTestId('writing-carriage')).toBeTruthy();
+    // On a dark screen the carriage carries a lamp.
+    expect(screen.getByTestId('writing-lamp')).toBeTruthy();
+    fireEvent.change(screen.getByTestId('c-input'), { target: { value: ' Silav! ' } });
+    expect(screen.getByTestId('c-count').textContent).toBe('6 / 1\u202f500');
+    // The carriage stays with the writing tool.
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    expect(screen.queryByTestId('writing-carriage')).toBeNull();
+  });
+
+  it('offers a first line in the Kurdish being learnt on an empty page, and types the one chosen onto it', async () => {
+    const sent = compose();
+    const input = screen.getByTestId('c-input') as HTMLTextAreaElement;
+    expect(input.getAttribute('placeholder')).toBe('Begin here.');
+    fireEvent.click(screen.getByRole('button', { name: 'Need a first line?' }));
+    // The placeholder steps aside for the lines, each with its meaning.
+    expect(input.getAttribute('placeholder')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Silav! Tu çawa yî?, Hello! How are you?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Roj baş! Tu çawa yî?, Good morning! How are you?' }));
+    // Under Reduce Motion it is on the paper at once.
+    await waitFor(() => expect(input.value).toBe('Roj baş! Tu çawa yî?'));
+    expect(screen.queryByRole('button', { name: 'Need a first line?' })).toBeNull();
+    fireEvent.click(screen.getByTestId('c-send'));
+    expect(sent[0]!.body).toBe('Roj baş! Tu çawa yî?');
+  });
+
+  it('offers Soranî first lines to a learner of Soranî, and shows each face in its script', () => {
+    rememberCourseDialect('ckb', memoryStore());
+    compose();
+    expect(screen.getByTestId('c-fonts-hand').textContent).toBe('ئا');
+    fireEvent.click(screen.getByRole('button', { name: 'Need a first line?' }));
+    expect(screen.getByRole('button', { name: 'سڵاو! چۆنیت؟, Hello! How are you?' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Silav!/ })).toBeNull();
+  });
+
+  it('draws with a pencil’s grain and a crayon’s wax, each in passes of its own', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Pencil' }));
+    await draw([
+      [20, 20],
+      [80, 40],
+    ]);
+    // A soft graphite line and the grain over it.
+    await waitFor(() => expect(linesDrawn()).toBe(2));
+    fireEvent.click(screen.getByRole('radio', { name: 'Crayon' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Small' }));
+    await draw([
+      [20, 120],
+      [80, 140],
+    ]);
+    // A faint middle and two waxy passes either side of it.
+    await waitFor(() => expect(linesDrawn()).toBe(5));
+    await writeAndSend();
+    expect(sent[0]!.decor.strokes.map((s) => [s.tool, s.width])).toEqual([
+      ['pencil', 4],
+      ['crayon', 12],
+    ]);
+  });
+
+  it('rubs out the lines a finger passes over with the eraser, as one step that undo brings back', async () => {
+    const sent = compose();
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    await draw([
+      [20, 20],
+      [80, 20],
+    ]);
+    await draw([
+      [20, 200],
+      [80, 200],
+    ]);
+    await waitFor(() => expect(linesDrawn()).toBe(2));
+    fireEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
+    // The eraser has no colour; it says how it works instead.
+    expect(screen.queryByTestId('c-paints')).toBeNull();
+    expect(screen.getByTestId('c-draw-note').textContent).toBe('Drag across a line to rub it out. Undo brings it back.');
+    await draw([
+      [50, 5],
+      [50, 40],
+    ]);
+    await waitFor(() => expect(linesDrawn()).toBe(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(linesDrawn()).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(linesDrawn()).toBe(1);
+    await writeAndSend();
+    // The line left is the lower one.
+    expect(sent[0]!.decor.strokes).toHaveLength(1);
+    expect(sent[0]!.decor.strokes[0]!.points[1]).toBeGreaterThan(500);
+  });
 });
 
 const letter = (over: Partial<LetterItem> = {}): LetterItem => ({
@@ -418,8 +591,8 @@ describe('a letter as it is read', () => {
     const sheet = screen.getByTestId('letter-l2');
     const markup = sheet.querySelector('[data-markup]')?.getAttribute('data-markup') ?? '';
     expect(markup).toContain(paperColors(decor.paper).sheet);
-    // The drawing is on the paper, under the writing.
-    expect(markup).toContain('M100 300');
+    // The drawing is on the paper, under the writing, laid down as the composer draws it.
+    expect(sheet.querySelector('[data-testid="letter-paper-strokes"] path')?.getAttribute('d')).toContain('M100 300');
     expect(screen.getByText('Silav Rojda! Ez Baran im, ji Hewlêrê.')).toBeTruthy();
     expect(screen.getByText('Bihar xweş e')).toBeTruthy();
     expect(screen.getByLabelText(/^Letter from Baran, .+\. Paper: Sky blue, Dotted\. There’s a drawing on it\. There’s a note on it\.$/)).toBeTruthy();
