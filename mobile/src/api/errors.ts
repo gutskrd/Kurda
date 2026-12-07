@@ -251,9 +251,12 @@ export function describeError(error: ApiError, t: Translate): string {
       return error.message && error.message !== 'session expired' ? error.message : t('error.sessionExpired');
     case 'client':
     default:
-      return error.message || t('error.generic');
+      return error.message && !WORDLESS.test(error.message) ? error.message : t('error.generic');
   }
 }
+
+// What the client says when a reply carried no message of its own, such as an error page from a proxy on the way.
+const WORDLESS = /^request failed \(\d+\)$/;
 
 /**
  * The sentence `describeError` gives, unless it would pass the server's own words through (English, or not words
@@ -262,7 +265,7 @@ export function describeError(error: ApiError, t: Translate): string {
  */
 export function describeErrorOr(error: ApiError, t: Translate, fallback: TranslationKey): string {
   const said = describeError(error, t);
-  return said === error.message ? t(fallback) : said;
+  return said === error.message || WORDLESS.test(error.message) ? t(fallback) : said;
 }
 
 /**
