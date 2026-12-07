@@ -38,6 +38,10 @@ const CARD_PAD = spacing.lg;
 const CODE_MAX = 320;
 /** Your face over the code. */
 const FACE = 64;
+/** Everything on the page but the code, so on a short phone the whole card and both buttons fit without scrolling. */
+const AROUND_CODE = 420;
+/** The smallest the code is drawn, still far larger than a camera needs. */
+const CODE_MIN = 200;
 
 /** The code as both apps draw it, in its own ink on its own paper, so it scans whatever the phone's scheme. */
 export function FriendCodeArt({ text, size, label }: { text: string; size: number; label: string }): React.JSX.Element {
@@ -91,6 +95,7 @@ export function FriendCodeScreen({ onExit }: { onExit: () => void }): React.JSX.
   const { t } = useI18n();
   const dir = useDirection();
   const width = usePageWidth();
+  const { height } = useWindowDimensions();
   const topInset = useScreenTopInset();
   const bottomInset = useScreenBottomInset(spacing.lg);
   const drag = useDragDownToClose(onExit);
@@ -98,7 +103,7 @@ export function FriendCodeScreen({ onExit }: { onExit: () => void }): React.JSX.
 
   const name = user.displayName || user.username;
   const url = friendCodeUrl(SITE_ORIGIN, user.id);
-  const code = Math.min(CODE_MAX, width - 2 * (layout.gutter + CARD_PAD));
+  const code = Math.min(CODE_MAX, width - 2 * (layout.gutter + CARD_PAD), Math.max(CODE_MIN, height - AROUND_CODE));
   const share = (): void => void Share.share({ message: t('friendCode.shareMessage', { url }) });
 
   return (
@@ -131,7 +136,10 @@ export function FriendCodeScreen({ onExit }: { onExit: () => void }): React.JSX.
             <View style={styles.code}>
               <FriendCodeArt text={friendCodeText(url)} size={code} label={t('friendCode.codeOf', { name })} />
             </View>
-            <Text style={[styles.line, { color: FRIEND_CODE_INK.soft }]}>{t('friendCode.scanToAdd')}</Text>
+            {/* Lines of even length, so a wrapped sentence never leaves one word alone under the code. */}
+            <Text style={[styles.line, { color: FRIEND_CODE_INK.soft }]} textBreakStrategy="balanced" lineBreakStrategyIOS="push-out">
+              {t('friendCode.scanToAdd')}
+            </Text>
           </View>
           <View style={styles.actions}>
             <ClayButton label={t('friendCode.share')} icon="share" tone="primary" size="large" onPress={share} testID="friend-code-share" />

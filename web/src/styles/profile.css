@@ -666,17 +666,21 @@
   margin: 4px 0 0;
   color: var(--fcode-soft);
 }
-/* The code's own paper is the quiet zone, so it runs to the card's edges less a little. */
+/*
+ * The code's own paper is the quiet zone, so it runs to the card's edges less a little. On a short screen it gives up
+ * height to keep the card and Share in view, down to a size any camera still reads.
+ */
 .fcode-art {
   display: block;
   width: 100%;
-  max-width: 340px;
+  max-width: min(340px, max(200px, 100dvh - 440px));
   height: auto;
   margin-top: 12px;
 }
 .fcode-line {
   margin: 4px 0 0;
   color: var(--fcode-soft);
+  text-wrap: balance;
 }
 @media (prefers-reduced-motion: reduce) {
   .fcode-screen {
