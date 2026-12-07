@@ -74,12 +74,12 @@ export const de: EmailLanguage = {
     },
     'account-suspended': {
       subject: 'Dein Hevalo-Konto ist gesperrt',
-      text: 'Hallo {username},\n\ndein Hevalo-Konto ist bis {until} gesperrt. {statement}\n\nDie Regel: {rule}.\n\n{content}\n\n{review}\n\nDu findest, wir haben uns geirrt? Innerhalb von sechs Monaten kannst du einen Menschen bitten, sich die Sache noch einmal anzusehen. Melde dich an, um die Begründung zu lesen und eine Überprüfung zu beantragen: {link}\n\nDort kannst du auch eine Kopie deiner Daten anfordern oder die Löschung deines Kontos beantragen.\n\nDein Hevalo-Team',
+      text: 'Hallo {username},\n\ndein Hevalo-Konto ist bis {until} gesperrt. {statement}\n\nDie Regel: {rule}.\n\n{content}\n\n{review}\n\nDu findest, wir haben uns geirrt? Innerhalb von sechs Monaten kannst du einen Menschen bitten, sich die Sache noch einmal anzusehen. Melde dich an, um die Begründung zu lesen und eine Überprüfung zu beantragen: {link}\n\nDu kannst diese Entscheidung auch vor Gericht bringen oder einer zertifizierten außergerichtlichen Streitbeilegungsstelle vorlegen.\n\nDort kannst du auch eine Kopie deiner Daten anfordern oder die Löschung deines Kontos beantragen.\n\nDein Hevalo-Team',
       button: 'Bei Hevalo anmelden',
     },
     'account-closed': {
       subject: 'Dein Hevalo-Konto wurde geschlossen',
-      text: 'Hallo {username},\n\ndein Hevalo-Konto wurde geschlossen, und du kannst es nicht mehr nutzen. {statement}\n\nDie Regel: {rule}.\n\n{content}\n\n{review}\n\nDu findest, wir haben uns geirrt? Innerhalb von sechs Monaten kannst du einen Menschen bitten, sich die Sache noch einmal anzusehen. Melde dich an, um die Begründung zu lesen und eine Überprüfung zu beantragen: {link}\n\nDort kannst du auch eine Kopie deiner Daten anfordern oder die Löschung deines Kontos beantragen.\n\nDein Hevalo-Team',
+      text: 'Hallo {username},\n\ndein Hevalo-Konto wurde geschlossen, und du kannst es nicht mehr nutzen. {statement}\n\nDie Regel: {rule}.\n\n{content}\n\n{review}\n\nDu findest, wir haben uns geirrt? Innerhalb von sechs Monaten kannst du einen Menschen bitten, sich die Sache noch einmal anzusehen. Melde dich an, um die Begründung zu lesen und eine Überprüfung zu beantragen: {link}\n\nDu kannst diese Entscheidung auch vor Gericht bringen oder einer zertifizierten außergerichtlichen Streitbeilegungsstelle vorlegen.\n\nDort kannst du auch eine Kopie deiner Daten anfordern oder die Löschung deines Kontos beantragen.\n\nDein Hevalo-Team',
       button: 'Bei Hevalo anmelden',
     },
     'parental-ended': {

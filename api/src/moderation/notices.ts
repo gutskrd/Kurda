@@ -17,7 +17,8 @@ import {
  * same functions and cannot drift.
  *
  * A sanctioned person is told what happened, which rule, until when, whether it came from a report or our own checks,
- * whether a person reviewed it, and how to appeal (DSA Art. 17). A reporter is told only that we acted or that it does
+ * whether a person reviewed it, how to appeal, and that a court or a certified out-of-court body can also be asked
+ * (DSA Art. 17). A reporter is told only that we acted or that it does
  * not break the rules, never what the other person got. Calm, plain and short enough for a child. The text is English;
  * `data` carries the same facts for apps that render their own words.
  */
@@ -30,6 +31,9 @@ export interface Notice {
 
 /** The inbox category moderation notices are filed under. */
 export const SAFETY_CATEGORY = 'safety';
+
+/** The redress outside Hevalo every statement of reasons names besides the review (DSA Art. 17(3)(f) and Art. 21). */
+export const OUTSIDE_REDRESS = 'You can also take this decision to a court, or to a certified out-of-court dispute settlement body.';
 
 /** A fixed, unambiguous time for text that cannot know the reader's zone ("14 Oct 2026, 18:00 UTC"). */
 export function formatUtc(at: Date): string {
@@ -125,6 +129,7 @@ export function sanctionNotice(input: SanctionNoticeInput): Notice {
         // Only a takedown has one; a warning or a limit under the same rule is reviewed like any other
         'Made it yourself, or allowed to use it? You can send a counter-notice from hevalo.app/copyright, or ask for a review from Account standing, within six months.'
       : 'Think we got it wrong? You can ask for a review from Account standing within six months.',
+    OUTSIDE_REDRESS,
   ].join('\n\n');
   return {
     title: TITLES[input.kind],
@@ -207,14 +212,14 @@ export function pictureReviewNotice(
 ): Notice {
   const data = { kind: 'picture_review' as const, outcome, surface, asked, target };
   if (outcome === 'upheld') {
-    return { title: 'Your picture was checked', body: 'A person checked your picture. It can’t be shared on Hevalo.', data };
+    return { title: 'Your picture was checked', body: `A person checked your picture. It can’t be shared on Hevalo.\n\n${OUTSIDE_REDRESS}`, data };
   }
   // a post's picture that never made it onto a post can simply be shared now
   const next = asked || (surface === 'post' && !target) ? 'You can share it now.' : APPROVED_NEXT[surface];
   return { title: 'Your picture was checked', body: `Your picture was checked and it’s fine. ${next}`, data };
 }
 
-/** The answer to an appeal. */
+/** The answer to an appeal; a decision that still stands, whole or in part, names the redress outside Hevalo again. */
 export function appealDecidedNotice(appealId: string, outcome: AppealOutcome, note: string): Notice {
   const lead =
     outcome === 'overturned'
@@ -224,7 +229,7 @@ export function appealDecidedNotice(appealId: string, outcome: AppealOutcome, no
         : 'We looked at your request again. Our decision stands.';
   return {
     title: 'Your review request was answered',
-    body: [lead, note.trim()].filter(Boolean).join('\n\n'),
+    body: [lead, note.trim(), outcome === 'overturned' ? '' : OUTSIDE_REDRESS].filter(Boolean).join('\n\n'),
     data: { kind: 'appeal_decided', appealId, outcome },
   };
 }

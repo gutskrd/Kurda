@@ -77,12 +77,12 @@ export const fr: EmailLanguage = {
     },
     'account-suspended': {
       subject: 'Ton compte Hevalo est suspendu',
-      text: 'Bonjour {username},\n\nTon compte Hevalo est suspendu jusqu’au {until}. {statement}\n\nLa règle : {rule}.\n\n{content}\n\n{review}\n\nTu penses que nous nous sommes trompés ? Dans les six mois, tu peux demander qu’une personne réexamine la décision. Connecte-toi pour en lire la raison et demander un réexamen : {link}\n\nDepuis cette page, tu peux aussi demander une copie de tes données ou la suppression de ton compte.\n\nL’équipe Hevalo',
+      text: 'Bonjour {username},\n\nTon compte Hevalo est suspendu jusqu’au {until}. {statement}\n\nLa règle : {rule}.\n\n{content}\n\n{review}\n\nTu penses que nous nous sommes trompés ? Dans les six mois, tu peux demander qu’une personne réexamine la décision. Connecte-toi pour en lire la raison et demander un réexamen : {link}\n\nTu peux aussi porter cette décision devant un tribunal, ou la soumettre à un organisme certifié de règlement extrajudiciaire des litiges.\n\nDepuis cette page, tu peux aussi demander une copie de tes données ou la suppression de ton compte.\n\nL’équipe Hevalo',
       button: 'Se connecter à Hevalo',
     },
     'account-closed': {
       subject: 'Ton compte Hevalo a été fermé',
-      text: 'Bonjour {username},\n\nTon compte Hevalo a été fermé, et tu ne peux plus l’utiliser. {statement}\n\nLa règle : {rule}.\n\n{content}\n\n{review}\n\nTu penses que nous nous sommes trompés ? Dans les six mois, tu peux demander qu’une personne réexamine la décision. Connecte-toi pour en lire la raison et demander un réexamen : {link}\n\nDepuis cette page, tu peux aussi demander une copie de tes données ou la suppression de ton compte.\n\nL’équipe Hevalo',
+      text: 'Bonjour {username},\n\nTon compte Hevalo a été fermé, et tu ne peux plus l’utiliser. {statement}\n\nLa règle : {rule}.\n\n{content}\n\n{review}\n\nTu penses que nous nous sommes trompés ? Dans les six mois, tu peux demander qu’une personne réexamine la décision. Connecte-toi pour en lire la raison et demander un réexamen : {link}\n\nTu peux aussi porter cette décision devant un tribunal, ou la soumettre à un organisme certifié de règlement extrajudiciaire des litiges.\n\nDepuis cette page, tu peux aussi demander une copie de tes données ou la suppression de ton compte.\n\nL’équipe Hevalo',
       button: 'Se connecter à Hevalo',
     },
     'parental-ended': {
