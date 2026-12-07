@@ -48,7 +48,7 @@ import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from './sending';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
-import { Loading } from '../theme/Loading';
+import { PageFoot } from '../theme/PageFoot';
 
 const MAX_LEN = 2000;
 /** The messages the server sends a page (api/src/chat/routes.ts); a shorter page reaches the conversation's start. */
@@ -102,6 +102,7 @@ export function ChatScreen({
   // Older pages, read as the thread is scrolled back; the ref keeps two scroll events from asking for one page twice.
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [exhausted, setExhausted] = useState(false);
+  const [olderFailed, setOlderFailed] = useState(false);
   const pagingOlder = useRef(false);
   const [sendError, setSendError] = useState<ApiError | null>(null);
   const [picking, setPicking] = useState(false);
@@ -203,22 +204,26 @@ export function ChatScreen({
     }, [client, userId, markRead]),
   );
 
-  /** Older messages, from the top: the list is inverted, so its end is the past. */
-  const loadOlder = useCallback(async () => {
+  /** Older messages, from the top: the list is inverted, so its end is the past. One that did not come waits for Try again. */
+  const loadOlder = useCallback(async (again = false) => {
     const oldest = messages[0];
-    if (pagingOlder.current || exhausted || !oldest) return;
+    if (pagingOlder.current || exhausted || !oldest || (olderFailed && !again)) return;
     pagingOlder.current = true;
     setLoadingOlder(true);
+    setOlderFailed(false);
     const res = await client.get<{ messages: ChatMessage[] }>(`/chat/${userId}/messages?before=${encodeURIComponent(oldest.createdAt)}`);
     pagingOlder.current = false;
     setLoadingOlder(false);
-    if (!res.ok) return;
+    if (!res.ok) {
+      setOlderFailed(true);
+      return;
+    }
     if (res.data.messages.length < HISTORY_PAGE) setExhausted(true);
     setMessages((prev) => {
       const held = new Set(prev.map((m) => m.id));
       return [...res.data.messages.filter((m) => !held.has(m.id)), ...prev];
     });
-  }, [client, userId, messages, exhausted]);
+  }, [client, userId, messages, exhausted, olderFailed]);
 
   useChatSocket(
     useCallback(
@@ -444,7 +449,7 @@ export function ChatScreen({
                 // Under the newest message, where theirs is about to land (an inverted list's header is its foot).
                 ListHeaderComponent={<TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />}
                 // Above the oldest message held: the older ones on their way.
-                ListFooterComponent={loadingOlder ? <Loading style={styles.older} /> : null}
+                ListFooterComponent={<PageFoot state={loadingOlder ? 'loading' : olderFailed ? 'failed' : 'more'} onRetry={() => void loadOlder(true)} />}
                 renderItem={({ item }) => {
                   const mine = item.senderId === me;
                   return (
@@ -590,7 +595,6 @@ const styles = StyleSheet.create({
   // The runs keep their own distance (chat/MessageRow.tsx); the tails reach a little into the margin.
   list: { paddingHorizontal: spacing.md - 4, paddingVertical: spacing.md },
   welcome: { flexGrow: 1 },
-  older: { marginVertical: spacing.md },
   // The error in the middle of what the thread would fill.
   failed: { flexGrow: 1, justifyContent: 'center' },
   // Your own words at the end of the line and theirs at its start, whichever side that is.

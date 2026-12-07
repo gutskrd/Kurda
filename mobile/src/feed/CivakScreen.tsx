@@ -39,7 +39,7 @@ import {
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { EmptyState } from '../theme/EmptyState';
 import { FilterChip, FilterChips } from '../theme/FilterSheet';
-import { Loading } from '../theme/Loading';
+import { PageFoot } from '../theme/PageFoot';
 import { EventBanner } from '../events/EventBanner';
 import { TodayCard } from '../home/TodayCard';
 import { HeldBanner } from '../reports/HeldNotice';
@@ -88,6 +88,7 @@ export function CivakScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [end, setEnd] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
 
   const [filtering, setFiltering] = useState(false);
 
@@ -149,6 +150,7 @@ export function CivakScreen({
       if (res.ok) {
         setItems(res.data.items ?? []);
         setEnd((res.data.items ?? []).length < PAGE);
+        setMoreFailed(false);
         setError(null);
       } else {
         setError(res.error);
@@ -167,6 +169,7 @@ export function CivakScreen({
       forget();
       setItems(res.data.items ?? []);
       setEnd((res.data.items ?? []).length < PAGE);
+      setMoreFailed(false);
       setError(null);
     }
     setRefreshing(false);
@@ -180,9 +183,11 @@ export function CivakScreen({
     await refresh();
   }, [refresh]);
 
-  const loadMore = useCallback(async () => {
-    if (loadingMore || end || !items) return;
+  // A page that did not come waits for Try again, rather than being asked for over and over as the list settles.
+  const loadMore = useCallback(async (again = false) => {
+    if (loadingMore || end || !items || (moreFailed && !again)) return;
     setLoadingMore(true);
+    setMoreFailed(false);
     const res = await fetchPage(items.length);
     if (res.ok) {
       const batch = res.data.items ?? [];
@@ -193,9 +198,9 @@ export function CivakScreen({
         return [...prev, ...batch.filter((i) => !seen.has(i.key))];
       });
       setEnd(batch.length < PAGE);
-    }
+    } else setMoreFailed(true);
     setLoadingMore(false);
-  }, [fetchPage, loadingMore, end, items]);
+  }, [fetchPage, loadingMore, end, items, moreFailed]);
 
   /** Replace one card in place, so a like does not reload the wall. */
   const replace = useCallback((next: FeedItem) => {
@@ -230,12 +235,13 @@ export function CivakScreen({
 
         <FlatList
           ref={listRef}
+          testID="civak-list"
           data={shown}
           keyExtractor={(i) => i.key}
           renderItem={renderItem}
           contentContainerStyle={{ paddingBottom: tabBarInset }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(onPull)} tintColor={colors.textSecondary} />}
-          onEndReached={loadMore}
+          onEndReached={() => void loadMore()}
           onEndReachedThreshold={0.5}
           onScroll={tabScroll}
           scrollEventThrottle={64}
@@ -325,7 +331,9 @@ export function CivakScreen({
             )
           }
           ListFooterComponent={
-            loadingMore ? <Loading style={{ marginVertical: spacing.md }} /> : null
+            items && items.length > 0 ? (
+              <PageFoot state={loadingMore ? 'loading' : moreFailed ? 'failed' : end ? 'end' : 'more'} onRetry={() => void loadMore(true)} endLabel={t('list.end')} />
+            ) : null
           }
         />
         <FeedFilterSheet visible={filtering} value={filter} onApply={choose} onClose={() => setFiltering(false)} />

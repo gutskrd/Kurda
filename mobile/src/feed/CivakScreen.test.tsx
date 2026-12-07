@@ -244,3 +244,38 @@ describe('Home', () => {
     );
   });
 });
+
+describe('the wall’s far end', () => {
+  /** Scrolls the wall to its bottom, as a thumb would, so it asks for the next page. */
+  function toBottom(): void {
+    const list = screen.getByTestId('civak-list');
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 4000 });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 800 });
+    Object.defineProperty(list, 'offsetHeight', { configurable: true, value: 800 });
+    list.scrollTop = 3200;
+    fireEvent.scroll(list);
+  }
+
+  it('says when the next page did not come, and brings it on Try again', async () => {
+    const page = Array.from({ length: 20 }, (_, i) => post(`p${i}`));
+    let tries = 0;
+    const client = open({
+      items: page,
+      extra: { 'GET /feed?section=all&limit=20&offset=20': (() => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ items: [post('last')] }))) as never },
+    });
+    await screen.findByText('Post p0');
+    toBottom();
+    expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
+    // Not asked for again by itself as the list settles.
+    toBottom();
+    expect(client.calls.filter((c) => c.path.endsWith('offset=20'))).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(await screen.findByText('Post last')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load more.')).toBeNull();
+    // A short page is the end of the wall, and it says so.
+    expect(screen.getByText('You’re all caught up.')).toBeTruthy();
+  });
+});
+

@@ -906,6 +906,8 @@ export const fr: Catalog = {
   'practice.empty.title': 'Rien à réviser pour l’instant',
   'practice.empty.body': 'Termine une leçon pour commencer à constituer ton paquet de révision.',
   'common.retry': 'Réessayer',
+  'list.moreFailed': 'Impossible d’en charger plus.',
+  'list.end': 'Tu as tout vu.',
   'lesson.translate.prompt': 'Traduis ceci',
   'lesson.speak.reRecord': 'Réenregistrer',
   'error.offline': 'Impossible de joindre Hevalo pour l’instant. Vérifie ta connexion et réessaie.',

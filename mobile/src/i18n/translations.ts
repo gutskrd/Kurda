@@ -1374,6 +1374,8 @@ export type TranslationKey =
   | 'lesson.listen.answerLabel'
   | 'lesson.listen.skip'
   | 'lesson.listen.failed'
+  | 'list.moreFailed'
+  | 'list.end'
   | 'lesson.match.prompt'
   | 'lesson.choose.prompt'
   | 'lesson.listen.tapPrompt'

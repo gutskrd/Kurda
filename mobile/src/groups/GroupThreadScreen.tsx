@@ -52,6 +52,7 @@ import { ClearedLine, WelcomeCard } from './Welcome';
 import { StandingCard, type Banned } from './Standing';
 import { AddFriendsSheet } from './AddFriendsSheet';
 import { Loading } from '../theme/Loading';
+import { PageFoot } from '../theme/PageFoot';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 
@@ -161,6 +162,7 @@ export function GroupThreadScreen({
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [exhausted, setExhausted] = useState(false);
+  const [olderFailed, setOlderFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The history could not be read at all: said, with the way to ask again, rather than passing for an empty group.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
@@ -308,15 +310,17 @@ export function GroupThreadScreen({
     );
   }, [client, groupId, me, nameParam]);
 
-  /** Older messages, from the top. The list is inverted, so "end" is the past. */
-  const loadOlder = useCallback(async () => {
+  /** Older messages, from the top. The list is inverted, so "end" is the past. One that did not come waits for Try again. */
+  const loadOlder = useCallback(async (again = false) => {
     const oldest = messages[0];
-    if (loadingOlder || exhausted || !oldest) return;
+    if (loadingOlder || exhausted || !oldest || (olderFailed && !again)) return;
     setLoadingOlder(true);
+    setOlderFailed(false);
     const res = await groupHistory(client, groupId, oldest.createdAt);
     setLoadingOlder(false);
     if (!res.ok) {
       if (isOutside(res.error)) goOutside(res.error);
+      else setOlderFailed(true);
       return;
     }
     if (res.data.messages.length === 0) {
@@ -324,7 +328,7 @@ export function GroupThreadScreen({
       return;
     }
     setMessages((prev) => [...(res.data.messages as Message[]), ...prev]);
-  }, [client, groupId, messages, loadingOlder, exhausted, goOutside]);
+  }, [client, groupId, messages, loadingOlder, exhausted, olderFailed, goOutside]);
 
   /**
    * The room's live events. Our own send shows at once as on its way (chat/sending.ts) and takes the server's copy from
@@ -636,14 +640,14 @@ export function GroupThreadScreen({
                 contentContainerStyle={styles.list}
                 onScroll={onScroll}
                 scrollEventThrottle={64}
-                onEndReached={loadOlder}
+                onEndReached={() => void loadOlder()}
                 onEndReachedThreshold={0.4}
                 // Under the newest message, where theirs is about to land (an inverted list's head is its foot).
                 ListHeaderComponent={<TypingBubble names={typing} named />}
                 // The top of the history: older messages on their way, or above everything held, who cleared the chat.
                 ListFooterComponent={
-                  loadingOlder ? (
-                    <Loading style={{ marginVertical: spacing.md }} />
+                  loadingOlder || olderFailed ? (
+                    <PageFoot state={loadingOlder ? 'loading' : 'failed'} onRetry={() => void loadOlder(true)} />
                   ) : view.kind === 'everyone' ? (
                     <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} />
                   ) : null

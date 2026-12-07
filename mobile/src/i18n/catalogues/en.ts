@@ -906,6 +906,8 @@ export const en: Catalog = {
   'practice.empty.title': 'Nothing to review yet',
   'practice.empty.body': 'Finish a lesson first. What you learn there comes back here to review.',
   'common.retry': 'Try again',
+  'list.moreFailed': 'Couldn’t load more.',
+  'list.end': 'You’re all caught up.',
   'lesson.translate.prompt': 'Translate this',
   'lesson.speak.reRecord': 'Record again',
   'error.offline': 'Can’t reach Hevalo right now. Check your connection and try again.',

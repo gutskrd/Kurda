@@ -22,7 +22,7 @@ import { useQuietRefocus } from './keep';
 import { FeedCard, FeedSkeleton } from './FeedCard';
 import type { FeedItem } from './types';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
-import { Loading } from '../theme/Loading';
+import { PageFoot } from '../theme/PageFoot';
 
 const PAGE = 20;
 
@@ -45,6 +45,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [end, setEnd] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
 
   const fetchPage = useCallback((offset: number) => getSaved(client, { limit: PAGE, offset }), [client]);
 
@@ -75,6 +76,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
       if (res.ok) {
         setItems(res.data.items ?? []);
         setEnd((res.data.items ?? []).length < PAGE);
+        setMoreFailed(false);
         setError(null);
       } else {
         setError(res.error);
@@ -92,23 +94,26 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
       forget();
       setItems(res.data.items ?? []);
       setEnd((res.data.items ?? []).length < PAGE);
+      setMoreFailed(false);
       setError(null);
     }
     setRefreshing(false);
     // `forget` is the same function for as long as the screen is there.
   }, [fetchPage]);
 
-  const loadMore = useCallback(async () => {
-    if (loadingMore || end || !items) return;
+  // A page that did not come waits for Try again, rather than being asked for over and over as the list settles.
+  const loadMore = useCallback(async (again = false) => {
+    if (loadingMore || end || !items || (moreFailed && !again)) return;
     setLoadingMore(true);
+    setMoreFailed(false);
     const res = await fetchPage(items.length);
     if (res.ok) {
       const batch = res.data.items ?? [];
       setItems((prev) => (prev ? [...prev, ...batch] : batch));
       setEnd(batch.length < PAGE);
-    }
+    } else setMoreFailed(true);
     setLoadingMore(false);
-  }, [fetchPage, loadingMore, end, items]);
+  }, [fetchPage, loadingMore, end, items, moreFailed]);
 
   /** Keep the totals, but drop anything that has just been unsaved. */
   const changed = useCallback((next: FeedItem) => {
@@ -151,7 +156,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
             onScroll={onScroll}
             scrollEventThrottle={64}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(refresh)} tintColor={colors.textSecondary} />}
-            onEndReached={loadMore}
+            onEndReached={() => void loadMore()}
             onEndReachedThreshold={0.5}
             ListEmptyComponent={
               // What belongs here, and the way to the posts there are to keep.
@@ -161,9 +166,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
                 action={{ label: t('saved.empty.browse'), onPress: () => navigation.popTo('Tabs', { screen: 'Home' }) }}
               />
             }
-            ListFooterComponent={
-              loadingMore ? <Loading style={{ marginVertical: spacing.md }} /> : null
-            }
+            ListFooterComponent={<PageFoot state={loadingMore ? 'loading' : moreFailed ? 'failed' : 'more'} onRetry={() => void loadMore(true)} />}
           />
         </AsyncBoundary>
       </View>

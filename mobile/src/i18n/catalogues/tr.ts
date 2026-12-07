@@ -906,6 +906,8 @@ export const tr: Catalog = {
   'practice.empty.title': 'Henüz tekrar edilecek bir şey yok',
   'practice.empty.body': 'Tekrar desteni oluşturmaya başlamak için bir dersi bitir.',
   'common.retry': 'Tekrar dene',
+  'list.moreFailed': 'Daha fazlası yüklenemedi.',
+  'list.end': 'Her şeyi gördün.',
   'lesson.translate.prompt': 'Bunu çevir',
   'lesson.speak.reRecord': 'Yeniden kaydet',
   'error.offline': 'Şu anda Hevalo’ya ulaşılamıyor. Bağlantını kontrol edip tekrar dene.',

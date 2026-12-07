@@ -905,6 +905,8 @@ export const ckb: Catalog = {
   'practice.empty.title': 'هێشتا هیچ شتێک بۆ پێداچوونەوە نییە',
   'practice.empty.body': 'وانەیەک تەواو بکە تا شتت بۆ پێداچوونەوە هەبێت.',
   'common.retry': 'دووبارە هەوڵ بدەرەوە',
+  'list.moreFailed': 'زیاتر بار نەکرا.',
+  'list.end': 'هەموو شتێکت بینی.',
   'lesson.translate.prompt': 'ئەمە وەربگێڕە',
   'lesson.speak.reRecord': 'دووبارە تۆمار بکە',
   'error.offline': 'ئێستا پەیوەندی بە Hevaloوە ناکرێت. ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەرەوە.',

@@ -905,6 +905,8 @@ export const nl: Catalog = {
   'practice.empty.title': 'Nog niets om te herhalen',
   'practice.empty.body': 'Rond een les af om je herhaalstapel op te bouwen.',
   'common.retry': 'Opnieuw proberen',
+  'list.moreFailed': 'Meer laden is mislukt.',
+  'list.end': 'Je hebt alles gezien.',
   'lesson.translate.prompt': 'Vertaal dit',
   'lesson.speak.reRecord': 'Opnieuw opnemen',
   'error.offline': 'Hevalo is nu niet bereikbaar. Controleer je verbinding en probeer het opnieuw.',

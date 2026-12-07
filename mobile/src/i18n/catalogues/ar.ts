@@ -905,6 +905,8 @@ export const ar: Catalog = {
   'practice.empty.title': 'لا شيء للمراجعة بعد',
   'practice.empty.body': 'أكمل درسًا لتبدأ ببناء مجموعة المراجعة.',
   'common.retry': 'حاول مرة أخرى',
+  'list.moreFailed': 'تعذّر تحميل المزيد.',
+  'list.end': 'لقد شاهدت كل شيء.',
   'lesson.translate.prompt': 'ترجم هذا',
   'lesson.speak.reRecord': 'إعادة التسجيل',
   'error.offline': 'تعذّر الوصول إلى Hevalo الآن. تحقق من اتصالك وحاول مرة أخرى.',

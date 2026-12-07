@@ -241,6 +241,25 @@ describe('a long conversation', () => {
     expect(olderReads(client.calls)).toHaveLength(1);
   });
 
+  it('says when the older messages did not come, asks no more by itself, and brings them on Try again', async () => {
+    const page = Array.from({ length: 30 }, (_, i) => from(`m${i}`, 'u2', `new ${i}`, 30 - i));
+    let tries = 0;
+    const client = open({
+      'GET /chat/u2/messages': ok({ messages: page }),
+      [`GET /chat/u2/messages?before=${encodeURIComponent(page[0]!.createdAt)}`]: () =>
+        tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ messages: [from('o1', 'u2', 'Silav', 120)] }),
+    });
+    await screen.findByText('new 29');
+    await scrollBack();
+    expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
+    expect(olderReads(client.calls)).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(await screen.findByText('Silav')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load more.')).toBeNull();
+  });
+
   it('asks for nothing older when the first page already holds the whole conversation', async () => {
     const client = open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 2), from('m2', 'me', 'Baş im', 1)] }) });
     await screen.findByText('Silav');

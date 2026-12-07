@@ -907,6 +907,8 @@ export const es: Catalog = {
   'practice.empty.title': 'Todavía no hay nada que repasar',
   'practice.empty.body': 'Termina una lección para empezar a formar tu lista de repaso.',
   'common.retry': 'Reintentar',
+  'list.moreFailed': 'No se pudo cargar más.',
+  'list.end': 'Ya lo has visto todo.',
   'lesson.translate.prompt': 'Traduce esto',
   'lesson.speak.reRecord': 'Grabar otra vez',
   'error.offline': 'Ahora mismo no se puede conectar con Hevalo. Comprueba tu conexión e inténtalo de nuevo.',

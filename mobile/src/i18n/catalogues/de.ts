@@ -906,6 +906,8 @@ export const de: Catalog = {
   'practice.empty.title': 'Noch nichts zu wiederholen',
   'practice.empty.body': 'Schließ eine Lektion ab, dann gibt es hier etwas zu wiederholen.',
   'common.retry': 'Erneut versuchen',
+  'list.moreFailed': 'Mehr konnte nicht geladen werden.',
+  'list.end': 'Du hast alles gesehen.',
   'lesson.translate.prompt': 'Übersetze das',
   'lesson.speak.reRecord': 'Neu aufnehmen',
   'error.offline': 'Hevalo ist gerade nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.',

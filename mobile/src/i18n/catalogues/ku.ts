@@ -908,6 +908,8 @@ export const ku: Catalog = {
   'practice.empty.title': 'Hê tiştek ji bo dubarekirinê tune',
   'practice.empty.body': 'Waneyekê biqedîne û dubarekirina te dest pê dike.',
   'common.retry': 'Dîsa biceribîne',
+  'list.moreFailed': 'Zêdetir nehat barkirin.',
+  'list.end': 'Te her tişt dît.',
   'lesson.translate.prompt': 'Vê wergerîne',
   'lesson.speak.reRecord': 'Dîsa tomar bike',
   'error.offline': 'Niha em nagihîjin Hevalo. Girêdana xwe kontrol bike û dîsa biceribîne.',
