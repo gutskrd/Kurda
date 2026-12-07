@@ -71,6 +71,49 @@ describe('the pacing', () => {
   });
 
   it('keeps its numbers as briefed', () => {
-    expect(PACING).toEqual({ minGapMs: 60, burstWindowMs: 2000, burstMax: 4, celebrateGapMs: 2000 });
+    expect(PACING).toEqual({ minGapMs: 60, burstWindowMs: 2000, burstMax: 4, celebrateGapMs: 2000, strikeGapMs: 30 });
+  });
+});
+
+describe('a typewriter’s key strikes', () => {
+  it('keep up with fast typing, one in every 30 ms at most', () => {
+    const p = createPacer();
+    expect(p.allow('strike', 1000)).toBe(true);
+    expect(p.allow('strike', 1029)).toBe(false);
+    expect(p.allow('strike', 1030)).toBe(true);
+    // a whole quick sentence, never capped as a run of taps would be
+    for (let t = 1100; t < 4000; t += 70) expect(p.allow('strike', t)).toBe(true);
+  });
+
+  it('never use up the allowance of the other light buzzes', () => {
+    const p = createPacer();
+    for (let t = 0; t < 1000; t += 40) p.allow('strike', t);
+    for (const t of [1100, 1200, 1300, 1400]) expect(p.allow('select', t)).toBe(true);
+    expect(p.allow('tap', 1500)).toBe(false);
+  });
+
+  it('never hold back a buzz that says more, even the lightest tick', () => {
+    const p = createPacer();
+    expect(p.allow('strike', 1000)).toBe(true);
+    expect(p.allow('select', 1005)).toBe(true);
+    const q = createPacer();
+    expect(q.allow('strike', 1000)).toBe(true);
+    expect(q.allow('tap', 1010)).toBe(true);
+  });
+
+  it('give way to any other buzz just felt: a carriage return’s knock is not doubled by its key', () => {
+    const p = createPacer();
+    expect(p.allow('tap', 1000)).toBe(true);
+    expect(p.allow('strike', 1030)).toBe(false);
+    expect(p.allow('strike', 1060)).toBe(true);
+    // and a dropped strike leaves the next free to come 30 ms after the last one felt
+    expect(p.allow('strike', 1090)).toBe(true);
+  });
+
+  it('are forgotten with the rest', () => {
+    const p = createPacer();
+    expect(p.allow('strike', 1000)).toBe(true);
+    p.reset();
+    expect(p.allow('strike', 1001)).toBe(true);
   });
 });

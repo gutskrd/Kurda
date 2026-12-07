@@ -8,6 +8,7 @@ export type { HapticEvent } from './hapticPacing';
  * The phone's haptics, by meaning. Screens say what happened (`haptic('correct')`, `haptic('celebrate')`), and
  * the feel is decided here by what each system generator means:
  *
+ *   strike     the lightest, crispest knock: a typewriter's key, while writing in its face (writing/typewriterFeel.ts)
  *   select     selection tick: a choice changing (segmented control, chip, radio, picker, stepper, switch, tab)
  *   tap        light impact: something landing or sent (a sheet settling, a hold that took, a refresh pulled on
  *              Android, a bird landing on the letters sill when its flight was shown, a message, post, like, reaction,
@@ -21,9 +22,10 @@ export type { HapticEvent } from './hapticPacing';
  *              message or post); not for a field still being typed in
  *
  * Each accompanies a visible change. Nothing else buzzes: scrolling, typing, opening something, arrivals, timers,
- * or anything that happens by itself. A buzz is also dropped when too soon after another or too many at once
- * (`hapticPacing.ts`), while backgrounded, or when Settings → Vibration is off. Without the native module (web,
- * tests, an older binary) every call is a no-op.
+ * or anything that happens by itself. The typewriter's keys are the one deliberate exception to typing, so its face
+ * feels like the machine; they keep a pace of their own and never crowd out the rest. A buzz is also dropped when too
+ * soon after another or too many at once (`hapticPacing.ts`), while backgrounded, or when Settings → Vibration is
+ * off. Without the native module (web, tests, an older binary) every call is a no-op.
  */
 
 type Driver = (event: HapticEvent) => void;
@@ -77,6 +79,12 @@ const nativeDriver: Driver = (event) => {
   if (!h) return;
   const android = Platform.OS === 'android';
   switch (event) {
+    case 'strike':
+      // iOS's rigid impact is its shortest and sharpest, as a type bar's knock is; Android has a keyboard key's own
+      // feedback, which matches the keys under the finger, and a light knock where a view cannot give it.
+      return android
+        ? quietly(() => h.performAndroidHapticsAsync('keyboard-tap'), () => h.impactAsync('light'))
+        : quietly(() => h.impactAsync('rigid'));
     case 'select':
       return android ? quietly(() => h.performAndroidHapticsAsync('clock-tick')) : quietly(() => h.selectionAsync());
     case 'tap':
