@@ -1,3 +1,4 @@
+import { signatureLayout } from '@kurda/shared';
 import { stickerImage } from './stickers';
 import { fontStack, layoutLines, type FontKey } from './photoText';
 import { clamp, type CropRect } from './frame';
@@ -63,29 +64,10 @@ export const SIZE_RANGE = { min: 0.03, max: 0.3 } as const;
 export const ROTATION_RANGE = { min: 0, max: 360 } as const;
 export const STROKE_RANGE = { min: 0.004, max: 0.06 } as const;
 
-/**
- * The corner the server's signature mark covers, shaded in the editor so nothing important is placed under it; matches
- * the server: about 5.5% of the shorter edge, inset 2.8%.
- */
-const SIGNATURE_ZONE = { heightShare: 0.055, insetShare: 0.028, minHeight: 22, maxHeight: 56 } as const;
-
-export function signatureBox(width: number, height: number, handle: string): {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-} {
-  const shortEdge = Math.min(width, height);
-  const h = Math.round(
-    Math.min(SIGNATURE_ZONE.maxHeight, Math.max(SIGNATURE_ZONE.minHeight, shortEdge * SIGNATURE_ZONE.heightShare)),
-  );
-  const pad = Math.round(h * 0.34);
-  const glyph = Math.round(h * 0.62);
-  const font = Math.round(h * 0.46);
-  const text = Math.ceil((handle.length + 1) * font * 0.62);
-  const w = pad + glyph + Math.round(pad * 0.5) + text + pad;
-  const inset = Math.round(shortEdge * SIGNATURE_ZONE.insetShare);
-  return { x: Math.max(0, width - w - inset), y: Math.max(0, height - h - inset), w, h };
+/** The corner the server's signature mark covers, shaded in the editor so nothing important is placed under it. */
+export function signatureBox(width: number, height: number, handle: string): { x: number; y: number; w: number; h: number } {
+  const { x, y, w, h } = signatureLayout(width, height, handle);
+  return { x, y, w, h };
 }
 
 let counter = 0;
