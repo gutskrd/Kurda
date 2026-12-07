@@ -136,7 +136,7 @@ export function PostCamera({
       if (!alive.current) return;
       if (!taken?.uri) throw new Error('no photo');
       setShot({ uri: taken.uri, width: taken.width, height: taken.height });
-      latest.current.onPicture({ uri: taken.uri, contentType: 'image/jpeg' });
+      latest.current.onPicture({ uri: taken.uri, contentType: 'image/jpeg', width: taken.width, height: taken.height });
     } catch {
       // No photo came back: the shutter works again, and the buzz says nothing was taken.
       shooting.current = false;

@@ -12,10 +12,10 @@ import {
   PICTURE_CHECKS_PATH,
   POST_ALT_MAX,
   SLIDESHOW_MAX_PICTURES_PLUS,
+  STICKERS_MAX,
   canPost,
   checksLeftOf,
   derivePostType,
-  isEmptyDraft,
   limitConcurrency,
   slideshowMaxPictures,
   type LetterDecor,
@@ -65,6 +65,7 @@ import {
   fromPost,
   fromStoredDraft,
   hasChanges,
+  isEmptyComposerDraft,
   movePicture,
   pictureId,
   postContent,
@@ -72,6 +73,7 @@ import {
   toPostRequest,
   toStoredDraft,
   toUpdateRequest,
+  withPictureStickers,
   withPictures,
   type ComposerPicture,
   type ComposerState,
@@ -81,6 +83,7 @@ import { haptic } from '../feedback/haptics';
 import { PictureRefusal } from '../pictures/PictureReview';
 import { PostCamera } from './PostCamera';
 import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
+import { PictureStickers } from './PictureStickers';
 import { EMPTY_DRAWING, type Drawing } from '../letters/paperKit';
 import { PaperDesk, decorOf, drawingFrom, placedFrom, type DeskWords, type Placed } from '../letters/PaperDesk';
 import { paperStickers, stuckFrom, type Stuck } from '../letters/stickerKit';
@@ -96,10 +99,12 @@ const UPLOADS_AT_ONCE = 3;
 const MEASURE_WAIT_MS = 250;
 const PLANE_WAIT_MS = 3500;
 
-/** A picture somebody picked, before it is kept and uploaded. */
+/** A picture somebody picked, before it is kept and uploaded; its size when the picker or camera says it. */
 export interface PickedPicture {
   uri: string;
   contentType: string;
+  width?: number;
+  height?: number;
 }
 
 /** What the desk says of a post's notes and tools, where a letter's words would not fit. */
@@ -137,7 +142,7 @@ async function pickFromLibrary(room: number): Promise<PickedPicture[]> {
     quality: 0.9,
   });
   if (picked.canceled) return [];
-  return picked.assets.slice(0, room).map((a) => ({ uri: a.uri, contentType: a.mimeType ?? typeOf(a.uri) }));
+  return picked.assets.slice(0, room).map((a) => ({ uri: a.uri, contentType: a.mimeType ?? typeOf(a.uri), width: a.width, height: a.height }));
 }
 
 /**
@@ -204,6 +209,8 @@ export function ComposeScreen({
   const [notice, setNotice] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [altFor, setAltFor] = useState<string | null>(null);
+  // The picture open large to stick stickers on.
+  const [stickersFor, setStickersFor] = useState<string | null>(null);
   const [serverDrafts, setServerDrafts] = useState<ComposerPost[]>([]);
   const [draftsOpen, setDraftsOpen] = useState(false);
   // The camera over the composer; never for an account that may not post, which is told why instead.
@@ -212,8 +219,8 @@ export function ComposeScreen({
   const took = useRef(false);
 
   // The paper a post without pictures is written on, and what is drawn and stuck on it; a post with pictures keeps
-  // only its colour and face, for the caption. Kept apart from the draft while writing, and joined to it (`full`) to
-  // save and to send.
+  // only its colour and face, for the caption, and each picture its own stickers. Kept apart from the draft while
+  // writing, and joined to it (`full`) to save and to send. Stickers on the paper wait unsent under pictures.
   const [paper, setPaper] = useState<LetterPaper>(DEFAULT_PAPER);
   // A written post leaves as a paper plane (PaperPlane.tsx): the sheet it is folded from, where it was on screen and
   // how far it has got, the desk faded while it is away, and what to do once it has flown.
@@ -228,7 +235,7 @@ export function ComposeScreen({
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [stuck, setStuck] = useState<Stuck[]>([]);
   const decor = useMemo(() => decorOf(paper, drawing, placed, stuck), [paper, drawing, placed, stuck]);
-  const full = useMemo<ComposerState>(() => ({ ...state, draft: { ...state.draft, decor } }), [state, decor]);
+  const full = useMemo<ComposerState>(() => withPictureStickers({ ...state, draft: { ...state.draft, decor } }), [state, decor]);
   /** Puts a kept or posted paper back on the desk, its drawing replayed so it can be undone as it was made. */
   const restorePaper = (kept: LetterDecor | null | undefined): void => {
     setPaper(kept?.paper ?? DEFAULT_PAPER);
@@ -316,6 +323,8 @@ export function ComposeScreen({
           progress: 1,
           mediaKey: res.mediaKey,
           review: res.review,
+          // The stored picture's own shape, which its stickers are laid out on.
+          ...(res.width && res.height ? { aspect: res.width / res.height } : {}),
           // The web build's picked file lives only as long as the tab; the uploaded copy outlasts it, unless it is held,
           // when its link is private and lasts minutes.
           ...(Platform.OS === 'web' && res.url && res.review === 'clear' ? { localUri: res.url } : {}),
@@ -352,6 +361,7 @@ export function ComposeScreen({
         progress: 0,
         error: null,
         existing: false,
+        ...(p.width && p.height ? { aspect: p.width / p.height } : {}),
       };
       setState((s) =>
         s.pictures.length >= maxRef.current
@@ -504,7 +514,7 @@ export function ComposeScreen({
   const uploading = state.pictures.some((p) => p.status === 'uploading');
   const failedPicture = state.pictures.some((p) => p.status === 'failed');
   const patch = original ? toUpdateRequest(original, full) : null;
-  const changed = mode === 'new' ? !isEmptyDraft(toStoredDraft(full)) : hasChanges(patch);
+  const changed = mode === 'new' ? !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch);
   const kind = derivePostType(state.draft);
   const hasContent = !!state.draft.body.trim() || !!state.draft.title.trim() || state.pictures.length > 0 || drawnOrNoted(decor);
   // With pictures the post is its prints and a caption; without, a sheet of paper.
@@ -714,6 +724,7 @@ export function ComposeScreen({
   const titleMissing = !check.ok && check.problem.code === 'TITLE_REQUIRED' && (state.draft.type === 'story' || state.draft.type === 'poem');
   const postLabel = mode === 'edit' ? t('composer.save') : mode === 'finish' ? t('composer.publish') : t('post.button');
   const altPicture = state.pictures.find((p) => p.id === altFor) ?? null;
+  const stickerPicture = state.pictures.find((p) => p.id === stickersFor) ?? null;
 
   return (
     <GradientBackground>
@@ -816,6 +827,10 @@ export function ComposeScreen({
                   onDescribe={setAltFor}
                   onRetry={(p) => void startUpload(p)}
                   onMove={placePicture}
+                  onStickers={(id) => {
+                    Keyboard.dismiss();
+                    setStickersFor(id);
+                  }}
                 />
                 <CaptionStrip
                   body={state.draft.body}
@@ -1024,6 +1039,20 @@ export function ComposeScreen({
             </View>
           </ReachReset>
         </Modal>
+      ) : null}
+
+      {stickerPicture ? (
+        <PictureStickers
+          picture={stickerPicture}
+          index={state.pictures.indexOf(stickerPicture)}
+          total={state.pictures.length}
+          // A post holds so many stickers in all, those on its other pictures counted.
+          room={STICKERS_MAX - state.pictures.reduce((n, p) => n + (p === stickerPicture ? 0 : (p.stickers?.length ?? 0)), 0)}
+          onDone={(stickers) => {
+            patchPicture(stickerPicture.id, { stickers });
+            setStickersFor(null);
+          }}
+        />
       ) : null}
 
       {altPicture ? (

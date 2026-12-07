@@ -1,4 +1,5 @@
 import {
+  DEFAULT_PAPER,
   DEFAULT_WRITING_FONT,
   DRAW_TOOLS,
   INKS,
@@ -10,8 +11,10 @@ import {
   POST_BODY_MAX,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
+  STICKERS,
   cleanPostText,
   emptyPostDraft,
+  isEmptyDraft,
   isPlainDecor,
   isWritingFont,
   postTextLength,
@@ -20,6 +23,7 @@ import {
   type LetterDecor,
   type LetterPaper,
   type PaperNote,
+  type PaperSticker,
   type PaperStroke,
   type PostContent,
   type PostDraft,
@@ -31,12 +35,14 @@ import {
   type WrittenPostType,
 } from '@kurda/shared';
 import type { ComposerPost } from './api';
+import { decorWithStickers, numberedStickers, paperStickers, stickersOn } from '../letters/stickerKit';
 
 /**
  * The composer's state, kept apart from the screen so it can be tested. What is written is a `PostDraft`
  * (`@kurda/shared` post-composer), so the limits, counting and request are the API's own. Each picture also carries its
- * live upload state (uploading, progress, failure), which is never saved. The paper, face, drawing and notes are the
- * draft's `decor`; a post with pictures keeps only their paper and face (shared `checkPostDecor`).
+ * live upload state (uploading, progress, failure), which is never saved. The paper, face, drawing, notes and stickers
+ * are the draft's `decor`; a post with pictures keeps only their paper and face, and the stickers on the pictures
+ * themselves (shared `checkPostDecor`). While writing, each picture holds its own stickers, so they go wherever it goes.
  */
 
 export type PictureStatus = 'uploading' | 'done' | 'failed';
@@ -55,6 +61,10 @@ export interface ComposerPicture extends PostPictureDraft {
   review?: PictureReviewState;
   /** Refused by the check: why, and whether a person can be asked to look. */
   rejection?: PictureRejection | null;
+  /** The stickers stuck on it, in its own units (`on` is its place, given as the post is saved or sent). */
+  stickers?: PaperSticker[];
+  /** Its width over its height, once known. */
+  aspect?: number;
 }
 
 export interface ComposerState {
@@ -116,9 +126,10 @@ export const UPLOAD_KEEP_MS = 20 * 60 * 60 * 1000;
 export function fromStoredDraft(draft: PostDraft, now: number = Date.now()): ComposerState {
   const stale = now - draft.savedAt > UPLOAD_KEEP_MS;
   const pictures = draft.pictures
-    .map((p): ComposerPicture | null => {
+    .map((p, i): ComposerPicture | null => {
       const mediaKey = stale ? null : p.mediaKey;
       if (!mediaKey && !p.localUri) return null;
+      const stickers = stickersOn(draft.decor?.stickers, i);
       return {
         ...p,
         mediaKey,
@@ -127,10 +138,13 @@ export function fromStoredDraft(draft: PostDraft, now: number = Date.now()): Com
         progress: mediaKey ? 1 : 0,
         error: null,
         existing: false,
+        ...(stickers.length > 0 ? { stickers } : {}),
       };
     })
     .filter((p): p is ComposerPicture => p !== null);
-  return { draft: { ...draft, pictures: [], meme: draft.meme && pictures.length > 0 }, pictures };
+  // Each picture took its own stickers; the paper keeps those on the paper.
+  const decor = draft.decor ? decorWithStickers(draft.decor, paperStickers(draft.decor.stickers)) : draft.decor;
+  return { draft: { ...draft, decor, pictures: [], meme: draft.meme && pictures.length > 0 }, pictures };
 }
 
 export function emptyComposer(now: number = Date.now()): ComposerState {
@@ -162,9 +176,11 @@ export function editablePictures(post: Pick<ComposerPost, 'media'>): ComposerPos
   return post.media.filter((m) => m.state !== 'removed');
 }
 
-/** A post being edited (or an old draft being finished), as the composer's state. */
+/** A post being edited (or an old draft being finished), as the composer's state; each picture takes its stickers. */
 export function fromPost(post: ComposerPost): ComposerState {
   const pictures: ComposerPicture[] = editablePictures(post).map((m) => ({
+    ...stuckOn(post, m),
+    ...(m.width && m.height ? { aspect: m.width / m.height } : {}),
     id: pictureId(),
     mediaKey: m.mediaKey,
     localUri: m.url,
@@ -186,10 +202,32 @@ export function fromPost(post: ComposerPost): ComposerState {
       body: post.body,
       meme: post.meme,
       sourceCredit: post.sourceCredit ?? '',
-      decor: post.decor ?? null,
+      decor: post.decor ? decorWithStickers(post.decor, paperStickers(post.decor.stickers)) : null,
     },
     pictures,
   };
+}
+
+/** The stickers on one of a post's pictures, by its place among all the post's pictures. */
+function stuckOn(post: ComposerPost, media: ComposerPost['media'][number]): { stickers?: PaperSticker[] } {
+  const stickers = stickersOn(post.decor?.stickers, post.media.indexOf(media));
+  return stickers.length > 0 ? { stickers } : {};
+}
+
+/**
+ * The state with each picture's stickers on the draft's paper, marked with the picture's place, as it is saved and sent.
+ * Those on the paper itself stay with them.
+ */
+export function withPictureStickers(state: ComposerState): ComposerState {
+  const onPictures = numberedStickers(state.pictures);
+  const decor = state.draft.decor ?? (onPictures.length > 0 ? { paper: DEFAULT_PAPER, strokes: [], notes: [] } : null);
+  if (!decor) return state;
+  return { ...state, draft: { ...state.draft, decor: decorWithStickers(decor, [...paperStickers(decor.stickers), ...onPictures]) } };
+}
+
+/** Whether a draft holds nothing to keep: the shared test, and no sticker either. */
+export function isEmptyComposerDraft(draft: PostDraft): boolean {
+  return isEmptyDraft(draft) && !draft.decor?.stickers?.length;
 }
 
 /**
@@ -237,13 +275,16 @@ export function drawnOrNoted(decor: LetterDecor | null | undefined): boolean {
 }
 
 /**
- * The paper a post goes up with: none when it adds nothing to plain paper, and over pictures only the paper and face,
- * since a drawing or notes cannot go there.
+ * The paper a post goes up with: none when it adds nothing to plain paper, and over pictures only the paper and face
+ * and the stickers on the pictures, since a drawing, notes or stickers on the paper cannot go there. Stickers on the
+ * paper wait, unsent, in case the pictures are taken out again.
  */
 export function decorToSend(draft: { decor?: LetterDecor | null; pictures: readonly unknown[] }): LetterDecor | null {
   const decor = draft.decor;
   if (!decor) return null;
-  const kept: LetterDecor = draft.pictures.length > 0 ? { paper: decor.paper, strokes: [], notes: [] } : decor;
+  const count = draft.pictures.length;
+  const stickers = (decor.stickers ?? []).filter((s) => (count > 0 ? s.on !== undefined && s.on < count : s.on === undefined));
+  const kept = decorWithStickers(count > 0 ? { paper: decor.paper, strokes: [], notes: [] } : decor, stickers);
   return isPlainDecor(kept) ? null : kept;
 }
 
@@ -258,6 +299,7 @@ function decorKey(decor: LetterDecor | null): string {
     font ?? DEFAULT_WRITING_FONT,
     decor.strokes.map((s) => [s.tool, s.color, s.width, s.points]),
     decor.notes.map((n) => [n.text, n.x, n.y, n.size, n.color, n.turn]),
+    (decor.stickers ?? []).map((k) => [k.kind, k.x, k.y, k.size, k.turn, k.on ?? null]),
   ]);
 }
 
@@ -277,9 +319,9 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => type
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /**
- * A draft's paper as this phone kept it, read back leniently: an unknown paper reads as none, and a line or note that
- * is not one is left out. Notes are not held to the rules here, since one half written may hold what the rules refuse;
- * the composer says so as it is written, and the server checks what is sent.
+ * A draft's paper as this phone kept it, read back leniently: an unknown paper reads as none, and a line, note or
+ * sticker that is not one is left out. Notes are not held to the rules here, since one half written may hold what the
+ * rules refuse; the composer says so as it is written, and the server checks what is sent.
  */
 export function readStoredDecor(raw: unknown): LetterDecor | null {
   if (!isRecord(raw) || !isRecord(raw.paper)) return null;
@@ -296,5 +338,11 @@ export function readStoredDecor(raw: unknown): LetterDecor | null {
     if (!isRecord(n) || typeof n.text !== 'string' || !oneOf(NOTE_SIZES, n.size) || !oneOf(PAINTS, n.color) || !isNum(n.x) || !isNum(n.y) || !isNum(n.turn)) return [];
     return [{ text: n.text, x: n.x, y: n.y, size: n.size, color: n.color, turn: n.turn }];
   });
-  return { paper, strokes, notes };
+  const stickers = (Array.isArray(raw.stickers) ? raw.stickers : []).flatMap((k: unknown): PaperSticker[] => {
+    if (!isRecord(k) || !oneOf(STICKERS, k.kind) || !isNum(k.x) || !isNum(k.y) || !isNum(k.size) || !isNum(k.turn)) return [];
+    if (k.on !== undefined && (!Number.isInteger(k.on) || (k.on as number) < 0)) return [];
+    const sticker: PaperSticker = { kind: k.kind, x: k.x, y: k.y, size: k.size, turn: k.turn };
+    return [k.on === undefined ? sticker : { ...sticker, on: k.on as number }];
+  });
+  return decorWithStickers({ paper, strokes, notes }, stickers);
 }

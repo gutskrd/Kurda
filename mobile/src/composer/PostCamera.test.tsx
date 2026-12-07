@@ -83,7 +83,7 @@ describe('the camera for a post', () => {
     expect(shutter().getAttribute('aria-disabled')).not.toBe('true');
 
     fireEvent.click(shutter());
-    await waitFor(() => expect(ways.onPicture).toHaveBeenCalledWith({ uri: 'file:///cache/Camera/shot.jpg', contentType: 'image/jpeg' }));
+    await waitFor(() => expect(ways.onPicture).toHaveBeenCalledWith({ uri: 'file:///cache/Camera/shot.jpg', contentType: 'image/jpeg', width: 1536, height: 2048 }));
     expect(camera.take).toHaveBeenCalledTimes(1);
     expect(camera.take).toHaveBeenCalledWith({ quality: 0.7, exif: false });
 

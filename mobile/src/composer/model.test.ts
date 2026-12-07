@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PAPER, POST_DRAFT_VERSION, canPost, emptyPostDraft, type LetterDecor, type PostDraft } from '@kurda/shared';
+import { DEFAULT_PAPER, POST_DRAFT_VERSION, canPost, emptyPostDraft, type LetterDecor, type PaperSticker, type PostDraft } from '@kurda/shared';
 import type { ComposerPost } from './api';
 import {
   UPLOAD_KEEP_MS,
@@ -9,6 +9,7 @@ import {
   fromPost,
   fromStoredDraft,
   hasChanges,
+  isEmptyComposerDraft,
   movePicture,
   postContent,
   readStoredDecor,
@@ -16,7 +17,10 @@ import {
   toPostRequest,
   toStoredDraft,
   toUpdateRequest,
+  withPictureStickers,
+  withPictures,
   type ComposerPicture,
+  type ComposerState,
 } from './model';
 
 const pic = (over: Partial<ComposerPicture> = {}): ComposerPicture => ({
@@ -229,5 +233,80 @@ describe('the paper a post is written on', () => {
     const back = readStoredDecor({ ...drawn, strokes: [stroke, { tool: 'laser', color: 'sun', width: 3, points: [1, 2] }, { ...stroke, points: [1, 2, 3] }], notes: [note, { text: 7 }] });
     expect(back).toEqual(drawn);
     expect(readStoredDecor({ paper: { ...DEFAULT_PAPER, font: 'clean' } })).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [] });
+  });
+});
+
+describe('stickers on a post', () => {
+  const tea: PaperSticker = { kind: 'tea', x: 500, y: 600, size: 170, turn: -6 };
+  const moon: PaperSticker = { kind: 'moon', x: 300, y: 200, size: 220, turn: 12 };
+  const rose: PaperSticker = { kind: 'rose', x: 700, y: 900, size: 150, turn: 0 };
+  const plain = (stickers: PaperSticker[]): LetterDecor => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers });
+  /** A post of three pictures, the first and last with a sticker each, and a sticker left on the paper from before them. */
+  const three = (): ComposerState => ({
+    draft: { ...emptyPostDraft(1), decor: plain([tea]) },
+    pictures: [pic({ id: 'a', mediaKey: 'k/a', stickers: [moon] }), pic({ id: 'b', mediaKey: 'k/b' }), pic({ id: 'c', mediaKey: 'k/c', stickers: [rose] })],
+  });
+  const sent = (state: ComposerState) => toPostRequest(withPictures(withPictureStickers(state)))?.decor?.stickers;
+
+  it('sends the stickers on the paper of a post without pictures, and over pictures only those on the pictures', () => {
+    expect(decorToSend({ decor: plain([tea, { ...moon, on: 0 }]), pictures: [] })).toEqual(plain([tea]));
+    expect(decorToSend({ decor: plain([tea, { ...moon, on: 0 }, { ...rose, on: 3 }]), pictures: [pic()] })).toEqual(plain([{ ...moon, on: 0 }]));
+    // Stickers on the paper alone add nothing under pictures, so the paper goes up as none.
+    expect(decorToSend({ decor: plain([tea]), pictures: [pic()] })).toBeNull();
+    // Nor do they make a post by themselves: the server counts only words, pictures and a drawing.
+    expect(canPost(postContent({ ...emptyPostDraft(1), decor: plain([tea]) })).ok).toBe(false);
+  });
+
+  it('numbers each picture’s stickers by its place as the post goes up, so they follow it when it moves or is taken out', () => {
+    expect(sent(three())).toEqual([
+      { ...moon, on: 0 },
+      { ...rose, on: 2 },
+    ]);
+    expect(sent(movePicture(three(), 2, 0))).toEqual([
+      { ...rose, on: 0 },
+      { ...moon, on: 1 },
+    ]);
+    expect(sent({ ...three(), pictures: three().pictures.filter((p) => p.id !== 'a') })).toEqual([{ ...rose, on: 1 }]);
+    // With every picture taken out, the stickers on the paper are back.
+    expect(sent({ ...three(), pictures: [] })).toEqual([tea]);
+  });
+
+  it('keeps each picture’s stickers in its draft, and brings them back on it, the paper keeping its own', () => {
+    const kept = toStoredDraft(withPictureStickers(three()), 5);
+    expect(kept.decor?.stickers).toEqual([tea, { ...moon, on: 0 }, { ...rose, on: 2 }]);
+    const back = fromStoredDraft(kept, 10);
+    expect(back.pictures.map((p) => p.stickers)).toEqual([[moon], undefined, [rose]]);
+    expect(back.draft.decor?.stickers).toEqual([tea]);
+    // A picture that could not come back takes its stickers with it, and the rest are numbered afresh.
+    const lost = fromStoredDraft({ ...kept, pictures: kept.pictures.map((p, i) => (i === 0 ? { ...p, mediaKey: null, localUri: null } : p)) }, 10);
+    expect(withPictureStickers(lost).draft.decor?.stickers).toEqual([tea, { ...rose, on: 1 }]);
+  });
+
+  it('opens an edited post with each picture’s stickers on it, and sends its paper only once they change', () => {
+    const before = post({
+      media: [
+        { mediaKey: 'k1', url: 'u1', altText: null, width: 800, height: 600 },
+        { mediaKey: 'k2', url: 'u2', altText: null, width: 600, height: 800 },
+      ],
+      decor: plain([{ ...moon, on: 1 }]),
+    });
+    const opened = fromPost(before);
+    expect(opened.pictures.map((p) => [p.stickers, p.aspect])).toEqual([
+      [undefined, 800 / 600],
+      [[moon], 600 / 800],
+    ]);
+    expect(opened.draft.decor?.stickers).toBeUndefined();
+    expect(toUpdateRequest(before, withPictureStickers(opened))).toEqual({});
+    // A sticker moved on its picture sends the paper again, and the pictures stay as they are.
+    const moved = { ...opened, pictures: opened.pictures.map((p, i) => (i === 1 ? { ...p, stickers: [{ ...moon, x: 320 }] } : p)) };
+    expect(toUpdateRequest(before, withPictureStickers(moved))).toEqual({ decor: plain([{ ...moon, x: 320, on: 1 }]) });
+  });
+
+  it('reads kept stickers back leniently, and keeps a draft that holds only stickers', () => {
+    const odd = [{ ...rose, kind: 'unknown' }, { ...rose, on: -1 }, { ...rose, on: 1.5 }, { ...rose, x: 'far' }, 'rose'];
+    expect(readStoredDecor({ ...plain([tea, { ...moon, on: 1 }]), stickers: [tea, { ...moon, on: 1 }, ...odd] })).toEqual(plain([tea, { ...moon, on: 1 }]));
+    expect(readStoredDecor({ paper: DEFAULT_PAPER, strokes: [], notes: [] })).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [] });
+    expect(isEmptyComposerDraft({ ...emptyPostDraft(1), decor: plain([tea]) })).toBe(false);
+    expect(isEmptyComposerDraft({ ...emptyPostDraft(1), decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } })).toBe(true);
   });
 });

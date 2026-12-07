@@ -27,7 +27,7 @@ vi.mock('expo-camera', async () => {
 });
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, paperColors, postDraftStorageKey, writingFace, type LetterDecor } from '@kurda/shared';
+import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, STICKERS_MAX, STICKER_SIZE, paperColors, postDraftStorageKey, writingFace, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -988,5 +988,134 @@ describe('pictures as prints', () => {
     await waitFor(() =>
       expect(posted(client)).toEqual({ type: 'gotin', body: '', media: [{ mediaKey: 'images/0.webp' }], decor: { paper: DRAWN.paper, strokes: [], notes: [] } }),
     );
+  });
+});
+
+describe('stickers on a post', () => {
+  /** Pictures added and uploaded, 800 by 600 each as the upload says. */
+  async function withPictures(client: ReturnType<typeof fakeClient>, ...uris: string[]) {
+    testAuth.client = client;
+    const p = pictures(...uris);
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(uris.length));
+    await act(async () => uris.forEach((_, i) => p.done(i)));
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    return p;
+  }
+  /** Opens a picture large, sticks on the stickers named, and puts it back with Done. */
+  function stickOn(picture: string, ...names: string[]): void {
+    fireEvent.click(screen.getByRole('button', { name: `Add stickers to ${picture}` }));
+    expect(screen.getByTestId('picture-stickers')).toBeTruthy();
+    for (const name of names) fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByTestId('picture-stickers-done'));
+    expect(screen.queryByTestId('picture-stickers')).toBeNull();
+  }
+  /** The middle of a picture 800 by 600, in its own units. */
+  const MIDDLE = { x: 500, y: 375 };
+  const drawnOn = (testID: string) => screen.getByTestId(testID).querySelectorAll('svg[data-xml="drawn"]').length;
+
+  it('sticks stickers on a picture opened from its print, shows them on it, and posts them with it without sending the picture again', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    const p = await withPictures(client, 'file:///one.jpg', 'file:///two.jpg');
+    // A tap on the picture itself opens it too.
+    fireEvent.click(screen.getByTestId('composer-print-0'));
+    expect(screen.getByText('Add stickers')).toBeTruthy();
+    // The picture large, named as on its print.
+    expect(screen.getByTestId('picture-stickers').querySelector('[role="img"][aria-label="Picture 1 of 2"]')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('picture-stickers-done'));
+
+    stickOn('picture 2 of 2', 'Hevalo the deer', 'Gift');
+    expect(drawnOn('composer-print-1-stickers')).toBe(2);
+    expect(screen.queryByTestId('composer-print-0-stickers')).toBeNull();
+    // The print's sticker button says how many it carries.
+    expect(screen.getByTestId('composer-print-1-add-stickers').textContent).toBe('2');
+
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(posted(client)).toEqual({
+        type: 'gotin',
+        body: '',
+        media: [{ mediaKey: 'images/0.webp' }, { mediaKey: 'images/1.webp' }],
+        decor: {
+          paper: DEFAULT_PAPER,
+          strokes: [],
+          notes: [],
+          stickers: [
+            { kind: 'hevalo', x: MIDDLE.x, y: MIDDLE.y, size: STICKER_SIZE, turn: -6, on: 1 },
+            { kind: 'gift', x: 475, y: 398, size: STICKER_SIZE, turn: 5, on: 1 },
+          ],
+        },
+      }),
+    );
+    expect(p.upload).toHaveBeenCalledTimes(2);
+  });
+
+  it('moves a picture’s stickers with it when the pictures are reordered, and lets them go with a picture taken out', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    await withPictures(client, 'file:///a.jpg', 'file:///b.jpg', 'file:///c.jpg');
+    stickOn('picture 1 of 3', 'Trophy');
+    stickOn('picture 3 of 3', 'Open book');
+    // The first picture moves after the second, and the last is taken out.
+    fireEvent.click(screen.getByRole('button', { name: 'Describe picture 1 of 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move picture 1 later' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove picture 3 of 3' }));
+    expect(drawnOn('composer-print-1-stickers')).toBe(1);
+
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(posted(client)).toMatchObject({
+        media: [{ mediaKey: 'images/1.webp' }, { mediaKey: 'images/0.webp' }],
+        decor: { stickers: [{ kind: 'trophy', on: 1 }] },
+      }),
+    );
+  });
+
+  it('counts the stickers on the post’s other pictures against what it can hold, and says so', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    await withPictures(client, 'file:///a.jpg', 'file:///b.jpg');
+    stickOn('picture 1 of 2', ...Array.from({ length: STICKERS_MAX - 1 }, () => 'Hevalo the deer'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add stickers to picture 2 of 2' }));
+    const tile = () => screen.getByRole('button', { name: 'Gift' });
+    expect(tile().getAttribute('aria-disabled')).not.toBe('true');
+    fireEvent.click(tile());
+    expect(tile().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByTestId('picture-stickers-tray-hint').textContent).toBe(`A post can hold ${STICKERS_MAX} stickers. Remove one to add another.`);
+    fireEvent.click(tile());
+    fireEvent.click(screen.getByTestId('picture-stickers-done'));
+    fireEvent.click(postButton());
+    await waitFor(() => expect((posted(client) as { decor: LetterDecor }).decor.stickers).toHaveLength(STICKERS_MAX));
+  });
+
+  it('sticks stickers on a post’s paper, keeps them in its draft, and brings them back with it', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created({ body: 'Silav' })) });
+    testAuth.client = client;
+    const store = memoryStore();
+    const { unmount } = renderWithProviders(<ComposeScreen onExit={() => undefined} store={store} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Kurdish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pomegranate' }));
+    await waitFor(() => expect(screen.getByTestId('composer-paper-sticker-0')).toBeTruthy());
+    await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.stickers).toHaveLength(1));
+    const stuck = JSON.parse(store.data.get(KEY)!).decor.stickers[0] as PaperSticker;
+    expect(stuck).toMatchObject({ kind: 'pomegranate', size: STICKER_SIZE });
+    unmount();
+
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={store} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(screen.getByTestId('composer-paper-sticker-0')).toBeTruthy());
+    fireEvent.click(postButton());
+    await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [stuck] } }));
+  });
+
+  it('says a post refused for too many stickers in the stickers’ own number', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': fail({ code: 'DECOR_TOO_MANY_STICKERS', status: 422 }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
+    fireEvent.click(postButton());
+    expect(await screen.findByText(`A post can hold ${STICKERS_MAX} stickers. Remove one to add another.`)).toBeTruthy();
   });
 });

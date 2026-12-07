@@ -21,7 +21,8 @@ import { useDirection } from '../reports/direction';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { radii, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
-import { Choice, MiniSheet, SwatchRow } from '../letters/PaperTools';
+import { Choice, Glyph, MiniSheet, SwatchRow } from '../letters/PaperTools';
+import { PictureStickerLayer } from '../letters/StickerArt';
 import { TONE_NAME, useSheetColors, writingDirection } from '../letters/PaperSheet';
 import { FontChips } from '../writing/FontChips';
 import { faceStyle, fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
@@ -30,9 +31,10 @@ import type { ComposerPicture } from './model';
 
 /**
  * A post's pictures in the composer, as instant prints: each one big on its white card with a deeper foot and a slight
- * tilt, swiped between, carrying its upload, its check and its description. Under them the caption is written on a
- * strip of the chosen paper in the chosen face, with the faces and paper colours beside it. With several pictures, a
- * row of small prints below is held and dragged to change their order; a screen reader moves each print by its actions.
+ * tilt, swiped between, carrying its upload, its check, its description and its stickers (a tap on the print opens it
+ * large to stick them on, PictureStickers.tsx). Under them the caption is written on a strip of the chosen paper in the
+ * chosen face, with the faces and paper colours beside it. With several pictures, a row of small prints below is held
+ * and dragged to change their order; a screen reader moves each print by its actions.
  */
 
 /** Each print leans a little its own way, as prints dropped on a table do. */
@@ -44,8 +46,9 @@ const FOOT = 34;
 const PRINT_SHARE = 0.86;
 /** Each page keeps room round its print, so the print's buttons reach as far as they would anywhere. */
 const PAGE_ROOM = reachRoom(0);
-/** A small print in the row that orders them. */
+/** A small print in the row that orders them, and its photo inside the white edge and the ring. */
 const THUMB = 56;
+const THUMB_PHOTO = THUMB - 2 * 2 - 3 * 2;
 
 /** Where a picture stands, in words: uploading, failed, or held for a person. */
 function statusOf(picture: ComposerPicture, t: ReturnType<typeof useI18n>['t']): string | null {
@@ -62,6 +65,7 @@ export function PrintPager({
   onDescribe,
   onRetry,
   onMove,
+  onStickers,
 }: {
   pictures: readonly ComposerPicture[];
   /** The print in front, by place. */
@@ -71,6 +75,8 @@ export function PrintPager({
   onDescribe: (id: string) => void;
   onRetry: (picture: ComposerPicture) => void;
   onMove: (from: number, to: number) => void;
+  /** Opens a picture large to stick stickers on it. */
+  onStickers: (id: string) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const dir = useDirection();
@@ -123,6 +129,7 @@ export function PrintPager({
                 onDescribe={() => onDescribe(p.id)}
                 onRetry={() => onRetry(p)}
                 onMove={(to) => onMove(index, to)}
+                onStickers={() => onStickers(p.id)}
               />
             </View>
           );
@@ -140,9 +147,9 @@ export function PrintPager({
 }
 
 /**
- * One picture as an instant print: remove, describe, and how its upload is going. A refused one is dimmed with no
- * retry, since the same picture would be refused again (the reason is said under the pictures); a held one says it is
- * checked before others see it.
+ * One picture as an instant print: remove, describe, stickers, and how its upload is going. A refused one is dimmed with
+ * no retry, since the same picture would be refused again (the reason is said under the pictures), and takes no
+ * stickers; a held one says it is checked before others see it. Its stickers are cut by the square as the picture is.
  */
 function Print({
   picture,
@@ -153,6 +160,7 @@ function Print({
   onDescribe,
   onRetry,
   onMove,
+  onStickers,
 }: {
   picture: ComposerPicture;
   index: number;
@@ -163,14 +171,18 @@ function Print({
   onDescribe: () => void;
   onRetry: () => void;
   onMove: (to: number) => void;
+  onStickers: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const dir = useDirection();
   const n = { n: index + 1, total };
   const described = picture.altText.trim().length > 0;
   const refused = picture.status === 'failed' && !!picture.rejection;
   const held = picture.status === 'done' && picture.review === 'held';
   const status = statusOf(picture, t);
+  const stuckOn = (picture.stickers?.length ?? 0) > 0;
+  const side = (width ?? PRINT_GUESS) - EDGE * 2;
   // A screen reader moves a print with its actions, as a finger does in the row of small prints.
   const actions =
     total > 1
@@ -187,16 +199,19 @@ function Print({
     <View style={[styles.print, width ? { width } : styles.printGuess, { backgroundColor: PRINT_WHITE, shadowColor: colors.textPrimary, transform: [{ rotate: TILTS[index % TILTS.length] ?? '0deg' }] }]}>
       <View style={[styles.photo, { backgroundColor: colors.controlTrack }]}>
         {picture.localUri ? (
-          <View
-            accessible
+          // A tap on the picture opens it large for stickers; a screen reader has the button on the foot for that.
+          <Pressable
+            onPress={refused ? undefined : onStickers}
             accessibilityRole="image"
             accessibilityLabel={`${t('composer.picture.label', n)}${status ? `: ${status}` : ''}`}
             accessibilityActions={actions}
             onAccessibilityAction={onAction}
-            style={styles.fill}
+            style={({ pressed }) => [styles.fill, pressed && !refused && heldDim]}
+            testID={`composer-print-${index}`}
           >
             <Image source={{ uri: picture.localUri }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
-          </View>
+            <PictureStickerLayer stickers={picture.stickers} uri={picture.localUri} aspect={picture.aspect} fit="cover" box={{ width: side, height: side }} testID={`composer-print-${index}-stickers`} />
+          </Pressable>
         ) : null}
         {picture.status === 'uploading' ? (
           <View style={[styles.shade, { backgroundColor: colors.scrim }]} pointerEvents="none">
@@ -241,8 +256,8 @@ function Print({
           </View>
         </Pressable>
       </View>
-      {/* The description sits on the print's foot, where a print is written on. */}
-      <View style={styles.foot}>
+      {/* The description and the stickers sit on the print's foot, where a print is written on. */}
+      <View style={[styles.foot, { flexDirection: dir.row }]}>
         <Pressable
           onPress={onDescribe}
           accessibilityRole="button"
@@ -254,10 +269,27 @@ function Print({
             <Text style={[styles.pillText, styles.altText, { color: PRINT_INK }]}>{t('composer.alt.badge')}</Text>
           </View>
         </Pressable>
+        {picture.localUri && !refused ? (
+          <Pressable
+            onPress={onStickers}
+            accessibilityRole="button"
+            accessibilityLabel={t('composer.stickers.addTo', n)}
+            style={({ pressed }) => [styles.alt, pressed && heldDim]}
+            testID={`composer-print-${index}-add-stickers`}
+          >
+            <View style={[styles.pill, { backgroundColor: stuckOn ? colors.pickedFill : colors.controlTrack }]}>
+              <Glyph kind="sticker" color={stuckOn ? colors.pickedInk : PRINT_INK} size={14} />
+              {stuckOn ? <Text style={[styles.pillText, styles.count, { color: colors.pickedInk }]}>{picture.stickers!.length}</Text> : null}
+            </View>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
 }
+
+/** A print's width before its page is measured. */
+const PRINT_GUESS = 290;
 
 /** A print's card is white whatever the theme, and what is written on it dark, as on the camera's print. */
 const PRINT_WHITE = '#FFFFFF';
@@ -369,7 +401,12 @@ export function PrintRow({
               dragging === p.id && styles.lifted,
             ]}
           >
-            {p.localUri ? <Image source={{ uri: p.localUri }} style={styles.thumbPhoto} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
+            {p.localUri ? (
+              <View style={styles.thumbPhoto}>
+                <Image source={{ uri: p.localUri }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+                <PictureStickerLayer stickers={p.stickers} uri={p.localUri} aspect={p.aspect} fit="cover" box={{ width: THUMB_PHOTO, height: THUMB_PHOTO }} />
+              </View>
+            ) : null}
           </Pressable>
         </View>
       ))}
@@ -455,9 +492,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 5,
   },
-  printGuess: { width: 290 },
+  printGuess: { width: PRINT_GUESS },
   photo: { width: '100%', aspectRatio: 1, overflow: 'hidden' },
-  foot: { height: FOOT, justifyContent: 'center' },
+  foot: { height: FOOT, alignItems: 'center', gap: spacing.xs },
   // The bar across the picture's middle, clear of the corner button.
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing.lg },
   track: { height: 6, borderRadius: radii.pill, overflow: 'hidden' },
@@ -466,6 +503,7 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.sm },
   pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   altText: { fontWeight: typography.weights.bold, letterSpacing: 0.4 },
+  count: { fontVariant: ['tabular-nums'] },
   failed: { gap: spacing.sm, padding: spacing.md },
   failedText: { fontSize: typography.sizes.text, textAlign: 'center' },
   retry: { minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill, justifyContent: 'center' },
@@ -477,7 +515,7 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: radii.pill },
   row: { flexWrap: 'wrap', gap: spacing.sm },
   thumb: { width: THUMB, height: THUMB, padding: 3, borderWidth: 2, borderRadius: radii.xs },
-  thumbPhoto: { flex: 1 },
+  thumbPhoto: { flex: 1, overflow: 'hidden' },
   // Picked up to be moved: a little larger, a little lifted.
   lifted: { transform: [{ scale: 1.1 }], opacity: 0.92 },
   caption: { gap: spacing.sm },
