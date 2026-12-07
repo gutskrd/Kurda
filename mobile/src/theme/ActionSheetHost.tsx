@@ -11,7 +11,7 @@ import { useTheme } from './ThemeProvider';
 import { radii, spacing, typography } from './tokens';
 
 /**
- * The app's own action sheet, opened by a "⋯" or long press on Android and the web (theme/actionSheet.ts says why
+ * The app's own action sheet, opened by a long press on Android and the web (theme/actionSheet.ts says why
  * iOS uses the system's). Mounted once at the root and shown by `showActions`. Every action is listed, destructive
  * ones last in red; the ✕, the scrim or the back button dismiss it with nothing done. A chosen action runs once the
  * sheet has gone, so what it opens is not drawn under the leaving sheet.

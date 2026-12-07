@@ -15,8 +15,8 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, lineOf } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { HeaderButton } from '../navigation/HeaderButton';
-import { showActions } from '../theme/actionSheet';
+import { HeaderMenu } from '../navigation/HeaderButton';
+import type { SheetAction } from '../theme/actionSheet';
 import { useBlock } from '../social/blocks';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
@@ -308,33 +308,31 @@ export function ChatScreen({
   );
 
   // The person, not one message: their profile, a report, or a block.
-  const personMenu = useCallback(() => {
-    showActions({
-      title: name,
-      cancel: t('common.cancel'),
-      actions: [
-        { label: t('chat.viewProfile'), onPress: () => navigation.navigate('UserProfile', { userId }) },
-        { label: t('report.title.named', { name }), onPress: () => setReportingPerson(true) },
-        {
-          label: t('report.done.block', { name }),
-          destructive: true,
-          onPress: () =>
-            Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [
-              { text: t('common.cancel'), style: 'cancel' },
-              {
-                text: t('moderation.block'),
-                style: 'destructive',
-                // Blocked: the conversation is over for you at once; a refusal is said wherever you are.
-                onPress: () => {
-                  blockNow(userId);
-                  onExit();
-                },
+  const personActions = useMemo<SheetAction[]>(
+    () => [
+      { label: t('chat.viewProfile'), symbol: 'person.crop.circle', onPress: () => navigation.navigate('UserProfile', { userId }) },
+      { label: t('report.title.named', { name }), symbol: 'exclamationmark.bubble', onPress: () => setReportingPerson(true) },
+      {
+        label: t('report.done.block', { name }),
+        symbol: 'hand.raised',
+        destructive: true,
+        onPress: () =>
+          Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+              text: t('moderation.block'),
+              style: 'destructive',
+              // Blocked: the conversation is over for you at once; a refusal is said wherever you are.
+              onPress: () => {
+                blockNow(userId);
+                onExit();
               },
-            ]),
-        },
-      ],
-    });
-  }, [blockNow, name, navigation, onExit, t, userId]);
+            },
+          ]),
+      },
+    ],
+    [blockNow, name, navigation, onExit, t, userId],
+  );
 
   const send = useCallback(async () => {
     const body = draft.trim();
@@ -410,9 +408,7 @@ export function ChatScreen({
           titleHint={t('chat.viewProfile')}
           onBack={onExit}
           hairline
-          right={
-            <HeaderButton icon="more" label={t('chat.moreAbout', { name })} onPress={personMenu} />
-          }
+          right={<HeaderMenu label={t('chat.moreAbout', { name })} title={name} actions={personActions} cancel={t('common.cancel')} />}
         />
 
         {loading ? (

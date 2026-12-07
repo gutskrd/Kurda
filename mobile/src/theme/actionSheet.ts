@@ -1,10 +1,13 @@
 import { ActionSheetIOS, Alert, Platform } from 'react-native';
+import type { MenuAction } from '@react-native-menu/menu';
 
 export interface SheetAction {
   label: string;
   onPress: () => void;
   /** Shown in red: something that cannot be undone in a tap (block, delete). */
   destructive?: boolean;
+  /** Its picture in the system menu on iOS, by the system's own symbol name (`trash`, `hand.raised`). */
+  symbol?: string;
 }
 
 /** What a "⋯" asks for: its title, its actions, and the label for going back without one. */
@@ -15,10 +18,11 @@ export interface ActionRequest {
 }
 
 /**
- * A short list of actions on something (a person, a post) rising from the bottom, the one way every "⋯" and long
- * press asks. On iOS it is the system action sheet; elsewhere the app's own (ActionSheetHost, mounted once at the
- * root), since Android's system dialog shows at most three buttons. The system dialog is only a fallback while no
- * sheet is mounted. Destructive actions go last, in red, as the platform orders them.
+ * A short list of actions on something (a person, a post) rising from the bottom: what a long press asks, and what a
+ * screen reader opens by name (a "⋯" button itself hangs the system's menu, ActionMenu). On iOS it is the system
+ * action sheet; elsewhere the app's own (ActionSheetHost, mounted once at the root), since Android's system dialog
+ * shows at most three buttons. The system dialog is only a fallback while no sheet is mounted. Destructive actions go
+ * last, in red, as the platform orders them.
  */
 export function showActions({ title, actions, cancel }: ActionRequest): void {
   const ordered = orderActions(actions);
@@ -56,6 +60,24 @@ export function showActions({ title, actions, cancel }: ActionRequest): void {
 /** The destructive actions after the others, each group in its given order. */
 export function orderActions(actions: readonly SheetAction[]): SheetAction[] {
   return [...actions.filter((a) => !a.destructive), ...actions.filter((a) => a.destructive)];
+}
+
+/**
+ * Actions as the system menu takes them (theme/ActionMenu.native.tsx), already ordered: each is named by its place, so
+ * the one chosen is found again by `chosenAction`. Pictures are iOS's alone, since Android's menus show none.
+ */
+export function menuActions(ordered: readonly SheetAction[], os: string): MenuAction[] {
+  return ordered.map((a, i) => ({
+    id: String(i),
+    title: a.label,
+    ...(a.destructive ? { attributes: { destructive: true } } : {}),
+    ...(a.symbol && os === 'ios' ? { image: a.symbol } : {}),
+  }));
+}
+
+/** The action the system menu says was chosen, by the name `menuActions` gave it. */
+export function chosenAction(ordered: readonly SheetAction[], id: string): SheetAction | undefined {
+  return /^\d+$/.test(id) ? ordered[Number(id)] : undefined;
 }
 
 type Host = (request: ActionRequest) => void;

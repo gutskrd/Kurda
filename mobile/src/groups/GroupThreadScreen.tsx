@@ -16,7 +16,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText, lineOf } from '../theme/Skeleton';
 import { EmptyState } from '../theme/EmptyState';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
+import { ActionPill, HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
 import { GroupAvatar } from './GroupAvatar';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
@@ -47,7 +47,6 @@ import { restrictionOf } from '../reports/sendErrors';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from '../chat/sending';
-import { showActions } from '../theme/actionSheet';
 import { afterClear, clearedSince, clearedView, useClearChat, useClearedHere } from './clearing';
 import { ClearedLine, WelcomeCard } from './Welcome';
 import { StandingCard, type Banned } from './Standing';
@@ -541,9 +540,9 @@ export function GroupThreadScreen({
    */
   const menu = member
     ? [
-        ...(role !== 'owner' ? [{ label: t('groups.report'), onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
-        { label: t('groups.clear.forMe'), destructive: true, onPress: () => clearChat('me') },
-        ...(canModerateGroup(role) ? [{ label: t('groups.clear.forEveryone'), destructive: true, onPress: () => clearChat('everyone') }] : []),
+        ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
+        { label: t('groups.clear.forMe'), symbol: 'trash', destructive: true, onPress: () => clearChat('me') },
+        ...(canModerateGroup(role) ? [{ label: t('groups.clear.forEveryone'), symbol: 'trash', destructive: true, onPress: () => clearChat('everyone') }] : []),
       ]
     : [];
   const view = clearedView(cleared);
@@ -572,12 +571,12 @@ export function GroupThreadScreen({
             member && menu.length > 0 ? (
               <ActionPill>
                 <HeaderButton icon="people" label={t('groups.info')} onPress={onOpenMembers} />
-                <HeaderButton icon="more" label={t('groups.chatOptions')} onPress={() => showActions({ title: name, actions: menu, cancel: t('common.cancel') })} />
+                <HeaderMenu label={t('groups.chatOptions')} title={name} actions={menu} cancel={t('common.cancel')} />
               </ActionPill>
             ) : member ? (
               <HeaderButton icon="people" label={t('groups.info')} onPress={onOpenMembers} />
             ) : menu.length > 0 ? (
-              <HeaderButton icon="more" label={t('groups.chatOptions')} onPress={() => showActions({ title: name, actions: menu, cancel: t('common.cancel') })} />
+              <HeaderMenu label={t('groups.chatOptions')} title={name} actions={menu} cancel={t('common.cancel')} />
             ) : undefined
           }
         />

@@ -36,6 +36,7 @@ import type { LibraryComment, LibraryPost } from './types';
 import { DEFAULT_PAPER, paperColors, writingFace } from '@kurda/shared';
 import { LibraryPostScreen } from './LibraryPostScreen';
 import { watchNotices } from '../testing/notices';
+import { watchDialogs } from '../testing/dialogs';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -464,15 +465,16 @@ describe('deleting your own post', () => {
   it('is in the post’s menu with Edit, says it can’t be undone, and goes back once it is gone', async () => {
     const heard: DeletedPost[] = [];
     const stop = onPostDeleted((p) => heard.push(p));
+    const dialogs = watchDialogs();
     const { client, onExit } = open({ 'DELETE /library/posts/p1': ok({ ...POST, status: 'removed' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(screen.getByRole('button', { name: 'Edit post' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete post' }));
-    expect(screen.getByRole('heading', { name: 'Delete this post?' })).toBeTruthy();
-    expect(screen.getByText('This can’t be undone.')).toBeTruthy();
+    expect(dialogs.choices(0)).toEqual(['Edit post', 'Delete post', 'Cancel']);
+    dialogs.press(0, 'Delete post');
+    expect(dialogs.title(1)).toBe('Delete this post?');
+    expect(dialogs.message(1)).toBe('This can’t be undone.');
     expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    dialogs.press(1, 'Delete');
     await waitFor(() => expect(onExit).toHaveBeenCalled());
     expect(client.calls.find((c) => c.method === 'DELETE')?.path).toBe('/library/posts/p1');
     expect(heard).toEqual([{ targetType: 'library', id: 'p1' }]);
@@ -484,10 +486,11 @@ describe('deleting your own post', () => {
     const heard: DeletedPost[] = [];
     const stop = onPostDeleted((p) => heard.push(p));
     let answer: (r: unknown) => void = () => undefined;
+    const dialogs = watchDialogs();
     const { onExit } = open({ 'DELETE /library/posts/p1': () => new Promise((resolve) => (answer = resolve)) } as never);
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete post' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    dialogs.press(0, 'Delete post');
+    dialogs.press(1, 'Delete');
     // Gone before the server has answered.
     expect(onExit).toHaveBeenCalledTimes(1);
     await act(async () => answer(fail({ status: 500, kind: 'server', message: 'boom' })));

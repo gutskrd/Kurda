@@ -9,7 +9,8 @@ import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
 import { HeartBurst, heldDim } from '../theme/MotionParts';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { MIN_TOUCH_TARGET, REACH_OPEN } from '../a11y/a11y';
+import { ActionMenu } from '../theme/ActionMenu';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
@@ -325,15 +326,14 @@ export const FeedCard = memo(function FeedCard({
               {`${badge} · ${when}`}
             </Text>
           </View>
-          <Pressable
-            onPress={menu.open ?? (() => setReporting(true))}
-            accessibilityRole="button"
-            accessibilityLabel={menu.open ? t('post.menu') : t('moderation.reportPost')}
-            reach="open"
-            style={({ pressed }) => [styles.more, pressed && heldDim]}
-          >
-            <Icon name="more" size={22} color={colors.textPrimary} />
-          </Pressable>
+          {/* Your own post's menu hangs from the "⋯"; on anybody else's it reports the post. */}
+          {menu.actions ? (
+            <ActionMenu actions={menu.actions} cancel={t('common.cancel')} hitSlop={{ top: REACH_OPEN, bottom: REACH_OPEN }}>
+              {(openMenu) => <MoreButton label={t('post.menu')} onPress={openMenu} />}
+            </ActionMenu>
+          ) : (
+            <MoreButton label={t('moderation.reportPost')} onPress={() => setReporting(true)} />
+          )}
         </ReachGroup>
       </View>
 
@@ -381,7 +381,6 @@ export const FeedCard = memo(function FeedCard({
 
       <PostActions item={item} engage={engage} onComment={open} />
 
-      {menu.sheet}
       {reporting ? (
         <ReportSheet
           visible
@@ -398,6 +397,16 @@ export const FeedCard = memo(function FeedCard({
  * A post written on paper (PostPaper.tsx): the title in its face over the sheet, or, over pictures, title and words on
  * a strip of the paper's colour.
  */
+/** The "⋯" at a post's top corner. */
+function MoreButton({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} reach="open" style={({ pressed }) => [styles.more, pressed && heldDim]}>
+      <Icon name="more" size={22} color={colors.textPrimary} />
+    </Pressable>
+  );
+}
+
 function WrittenWords({
   decor,
   title,

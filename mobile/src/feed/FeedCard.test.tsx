@@ -22,6 +22,7 @@ import { DOUBLE_TAP_MS, FeedCard } from './FeedCard';
 import { CivakScreen } from './CivakScreen';
 import type { FeedItem } from './types';
 import { watchNotices } from '../testing/notices';
+import { watchDialogs } from '../testing/dialogs';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => {
@@ -61,10 +62,10 @@ async function longPress(card: HTMLElement) {
 
 describe('your own post on the wall', () => {
   it('opens Edit and Delete on a long press, without opening the post', async () => {
+    const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item()} />);
     await longPress(screen.getByRole('button', { name: 'Poem: Şev' }));
-    expect(screen.getByRole('button', { name: 'Edit post' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Delete post' })).toBeTruthy();
+    expect(dialogs.choices(0)).toEqual(['Edit post', 'Delete post', 'Cancel']);
     expect(navigation.navigate).not.toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
   });
 
@@ -73,13 +74,15 @@ describe('your own post on the wall', () => {
     const stop = onPostDeleted((p) => heard.push(p));
     const client = fakeClient({ 'DELETE /images/i1': ok({ ok: true }) });
     testAuth.client = client;
+    const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item({ key: 'image:i1', id: 'i1', targetType: 'image', kind: 'meme', title: null })} />);
     await longPress(screen.getByRole('button', { name: /^Meme/ }));
     // A picture's caption is not edited on the phone.
-    expect(screen.queryByRole('button', { name: 'Edit post' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete post' }));
-    expect(screen.getByText('This can’t be undone.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(dialogs.choices(0)).toEqual(['Delete post', 'Cancel']);
+    dialogs.press(0, 'Delete post');
+    expect(dialogs.message(1)).toBe('This can’t be undone.');
+    expect(client.calls).toEqual([]);
+    dialogs.press(1, 'Delete');
     await waitFor(() => expect(heard).toEqual([{ targetType: 'image', id: 'i1' }]));
     expect(client.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['DELETE /images/i1']);
     stop();
@@ -326,14 +329,15 @@ describe('a post in the chain', () => {
   });
 
   it('opens the menu from the ⋯ on your own, and reporting from it on somebody else’s', () => {
+    const dialogs = watchDialogs();
     renderWithProviders(<FeedCard item={item()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
-    expect(screen.getByRole('button', { name: 'Delete post' })).toBeTruthy();
+    expect(dialogs.choices(0)).toEqual(['Edit post', 'Delete post', 'Cancel']);
     cleanup();
     renderWithProviders(<FeedCard item={item({ author: { id: 'u-azad', username: 'azad', displayName: null, avatarUrl: null } })} />);
     expect(screen.queryByRole('button', { name: 'Post options' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Report this post' }));
-    expect(screen.queryByRole('button', { name: 'Delete post' })).toBeNull();
+    expect(dialogs.count()).toBe(1);
   });
 });
 
