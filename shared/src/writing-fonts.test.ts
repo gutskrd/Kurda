@@ -67,13 +67,25 @@ describe('the pencil and the crayon', () => {
 describe('a post’s decor', () => {
   it('may carry a drawing, notes and stickers when written, and only a face over pictures', () => {
     const note = { text: 'Silav', x: 500, y: 400, size: 'm', color: 'navy', turn: 0 };
-    expect(checkPostDecor(decor({ font: 'book' }, { strokes: [line], notes: [note] }), { pictures: false }).ok).toBe(true);
-    expect(checkPostDecor(decor({ font: 'hand' }), { pictures: true }).ok).toBe(true);
-    expect(checkPostDecor(decor({}, { strokes: [line] }), { pictures: true })).toEqual({ ok: false, problem: 'drawing-not-here' });
-    expect(checkPostDecor(decor({}, { notes: [note] }), { pictures: true })).toEqual({ ok: false, problem: 'drawing-not-here' });
+    expect(checkPostDecor(decor({ font: 'book' }, { strokes: [line], notes: [note] }), { pictures: 0 }).ok).toBe(true);
+    expect(checkPostDecor(decor({ font: 'hand' }), { pictures: 2 }).ok).toBe(true);
+    expect(checkPostDecor(decor({}, { strokes: [line] }), { pictures: 2 })).toEqual({ ok: false, problem: 'drawing-not-here' });
+    expect(checkPostDecor(decor({}, { notes: [note] }), { pictures: 2 })).toEqual({ ok: false, problem: 'drawing-not-here' });
     const sticker = { kind: 'heart', x: 500, y: 400, size: 170, turn: 0 };
-    expect(checkPostDecor(decor({}, { stickers: [sticker] }), { pictures: false }).ok).toBe(true);
-    expect(checkPostDecor(decor({}, { stickers: [sticker] }), { pictures: true })).toEqual({ ok: false, problem: 'drawing-not-here' });
+    expect(checkPostDecor(decor({}, { stickers: [sticker] }), { pictures: 0 }).ok).toBe(true);
+    expect(checkPostDecor(decor({}, { stickers: [sticker] }), { pictures: 2 })).toEqual({ ok: false, problem: 'drawing-not-here' });
+  });
+
+  it('sticks stickers on a post’s pictures, by the picture and in its own units', () => {
+    const onPicture = { kind: 'tea', x: 900, y: 1200, size: 240, turn: -8, on: 1 };
+    const kept = checkPostDecor(decor({}, { stickers: [onPicture] }), { pictures: 2 });
+    expect(kept.ok && kept.value.stickers).toEqual([onPicture]);
+    // a picture the post does not have, or no pictures at all
+    expect(checkPostDecor(decor({}, { stickers: [{ ...onPicture, on: 2 }] }), { pictures: 2 })).toEqual({ ok: false, problem: 'shape' });
+    expect(checkPostDecor(decor({}, { stickers: [onPicture] }), { pictures: 0 })).toEqual({ ok: false, problem: 'shape' });
+    expect(checkPostDecor(decor({}, { stickers: [{ ...onPicture, on: 0.5 }] }), { pictures: 2 })).toEqual({ ok: false, problem: 'shape' });
+    expect(checkPostDecor(decor({}, { stickers: [{ ...onPicture, x: 1001 }] }), { pictures: 2 })).toEqual({ ok: false, problem: 'off-page' });
+    expect(checkPostDecor(decor({}, { stickers: [{ ...onPicture, y: 4001 }] }), { pictures: 2 })).toEqual({ ok: false, problem: 'off-page' });
   });
 
   it('counts a drawing alone as something to post', () => {

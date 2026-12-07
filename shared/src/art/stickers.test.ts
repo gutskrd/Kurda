@@ -3,13 +3,16 @@ import { STICKERS } from '../letter-paper.js';
 import { STICKER_LABELS, stickerInner, stickerSvg } from './stickers.js';
 
 describe('the stickers', () => {
-  it('draws every sticker as a small, plain drawing any number of which can share a page', () => {
+  it('draws every sticker as a small drawing any number of which can share a page', () => {
     for (const kind of STICKERS) {
       const svg = stickerSvg({ kind });
       expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"')).toBe(true);
-      // no ids to collide, nothing a phone draws unlike a browser
-      expect(svg).not.toMatch(/\sid=|<(filter|mask|pattern|text|style|image)\b|url\(/);
-      expect(svg.length).toBeLessThan(6000);
+      // nothing a phone draws unlike a browser, and ids only of its own, so copies share identical ones
+      expect(svg).not.toMatch(/<(filter|mask|pattern|text|style|image)\b/);
+      const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
+      for (const id of ids) expect(id.startsWith(`stk-${kind}-`)).toBe(true);
+      for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(ref);
+      expect(svg.length).toBeLessThan(10_000);
       expect(STICKER_LABELS[kind].length).toBeGreaterThan(2);
     }
   });
@@ -23,7 +26,7 @@ describe('the stickers', () => {
 
   it('gives the drawing alone, to set inside another', () => {
     const inner = stickerInner('tea');
-    expect(inner.startsWith('<g')).toBe(true);
+    expect(inner.startsWith('<defs>')).toBe(true);
     expect(inner).not.toContain('<svg');
   });
 

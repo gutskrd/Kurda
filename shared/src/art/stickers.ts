@@ -1,30 +1,51 @@
 /**
- * The stickers a sheet may carry (letter-paper.ts `STICKERS`): small, plump pictures cut from vinyl, each a few flat
- * forms with at most one patch of light and one of shade, inside a white die-cut edge that keeps it clear on any paper,
- * with one soft shade under it where it lifts off the page. Drawn in a 100-unit square with the picture centred, so an
- * app places a sticker by its centre and width and turns it about that centre. No ids, so any number share a page.
+ * The stickers a sheet or a picture may carry (letter-paper.ts `STICKERS`), drawn after the owner's reference: thick
+ * vinyl stickers, each a few chunky forms shaded gently from light to deep, inside a rim in a pale tint of the
+ * sticker's own colour that stands on a deeper edge, with a soft shade under the whole. The app's own things (the deer,
+ * the streak's flame, Zêr, gifts, the letters' pigeon), Kurdish ones (tea, the saz and def, Newroz, a kilim, govend) and a
+ * few for any mood. Drawn in a 100-unit square with the picture centred, so an app places a sticker by its centre and
+ * width and turns it about that centre. Gradient ids carry the sticker's name, so copies of one share identical ones.
  */
 import { escapeXml, n, n2 } from './svg.js';
+import { deerMarkPath } from './deer-mark.js';
 import type { StickerKind } from '../letter-paper.js';
 
 /** The square every sticker is drawn in. */
 export const STICKER_BOX = 100;
-/** How far the white edge reaches past the picture. */
-const CUT = 4.6;
+/** How far the rim reaches past the picture, all round. */
+const RIM = 5.6;
+/** How much of the square the picture and its rim fill. */
+const FIT = 0.9;
 
-/** One form: a filled shape, or a line with round ends; `soft` is its own opacity, for a patch of light. */
+/** A flat colour, or a run from one colour at the top to another at the bottom of the form. */
+type Paint = string | readonly [top: string, bottom: string];
+
+/** One form: a shape, or a line with round ends when `line` is its width; `soft` is its opacity. */
 interface Form {
   d: string;
-  fill?: string;
+  paint: Paint;
   line?: number;
   soft?: number;
-  /** Left out of the die-cut, for marks that lie inside the picture anyway. */
+  /** Inside the picture: left out of the rim. */
   inner?: boolean;
+  transform?: string;
 }
 
-const fill = (d: string, color: string, soft?: number): Form => ({ d, fill: color, soft, inner: true });
-const body = (d: string, color: string): Form => ({ d, fill: color });
-const line = (d: string, color: string, width: number, inner = true): Form => ({ d, fill: color, line: width, inner });
+interface Sticker {
+  /** The rim, from its top to its bottom, and the deeper edge it stands on. */
+  rim: readonly [string, string];
+  deep: string;
+  forms: Form[];
+  /** A shape the inner forms are cut to, for a picture inside a round badge. */
+  clip?: string;
+  /** The whole sticker turned, in degrees, for a long thing best laid on a slant. */
+  turn?: number;
+}
+
+const shape = (d: string, paint: Paint, more: Partial<Form> = {}): Form => ({ d, paint, ...more });
+const mark = (d: string, paint: Paint, more: Partial<Form> = {}): Form => ({ d, paint, inner: true, ...more });
+const stroke = (d: string, paint: string, width: number, inner = true): Form => ({ d, paint, line: width, inner });
+const glint = (cx: number, cy: number, rx: number, ry: number, deg = -35, soft = 0.55): Form => mark(tilted(cx, cy, rx, ry, deg), '#ffffff', { soft });
 
 // ───────────────────────────────────────────────────────────── shapes
 
@@ -34,7 +55,7 @@ function ellipse(cx: number, cy: number, rx: number, ry: number): string {
   return `M${n(cx - rx)} ${n(cy)}A${n(rx)} ${n(ry)} 0 1 0 ${n(cx + rx)} ${n(cy)}A${n(rx)} ${n(ry)} 0 1 0 ${n(cx - rx)} ${n(cy)}Z`;
 }
 
-/** An ellipse turned `deg` degrees about its centre, as a path of four arcs. */
+/** An ellipse turned `deg` degrees about its centre. */
 function tilted(cx: number, cy: number, rx: number, ry: number, deg: number): string {
   const a = (deg * Math.PI) / 180;
   const p = (x: number, y: number): string => `${n(cx + x * Math.cos(a) - y * Math.sin(a))} ${n(cy + x * Math.sin(a) + y * Math.cos(a))}`;
@@ -63,10 +84,13 @@ function starPoints(cx: number, cy: number, outer: number, inner: number, points
   return out;
 }
 
-/**
- * A crescent: the disc at (cx, cy) radius r with the disc at (bx, by) radius rb taken out of it. The two circles must
- * cross; the lit edge runs the long way round the first.
- */
+/** A four-pointed twinkle, its points pinched in to the centre. */
+function twinkle(cx: number, cy: number, r: number): string {
+  const q = r * 0.12;
+  return `M${n(cx)} ${n(cy - r)}Q${n(cx + q)} ${n(cy - q)} ${n(cx + r)} ${n(cy)}Q${n(cx + q)} ${n(cy + q)} ${n(cx)} ${n(cy + r)}Q${n(cx - q)} ${n(cy + q)} ${n(cx - r)} ${n(cy)}Q${n(cx - q)} ${n(cy - q)} ${n(cx)} ${n(cy - r)}Z`;
+}
+
+/** The disc at (cx, cy) radius r with the disc at (bx, by) radius rb taken out; the circles must cross. */
 function crescent(cx: number, cy: number, r: number, bx: number, by: number, rb: number): string {
   const d = Math.hypot(bx - cx, by - cy);
   const a = (r * r - rb * rb + d * d) / (2 * d);
@@ -78,8 +102,8 @@ function crescent(cx: number, cy: number, r: number, bx: number, by: number, rb:
   return `M${n(p1[0])} ${n(p1[1])}A${n(r)} ${n(r)} 0 1 0 ${n(p2[0])} ${n(p2[1])}A${n(rb)} ${n(rb)} 0 0 1 ${n(p1[0])} ${n(p1[1])}Z`;
 }
 
-/** A pointed leaf from `a` to `b`, `wide` across at its middle, curving the same way on both sides. */
-function leafShape(ax: number, ay: number, bx: number, by: number, wide: number): string {
+/** A pointed leaf or petal from `a` to `b`, `wide` across at its widest. */
+function leaf(ax: number, ay: number, bx: number, by: number, wide: number): string {
   const [mx, my] = [(ax + bx) / 2, (ay + by) / 2];
   const len = Math.hypot(bx - ax, by - ay);
   const [nx, ny] = [-(by - ay) / len, (bx - ax) / len];
@@ -88,242 +112,381 @@ function leafShape(ax: number, ay: number, bx: number, by: number, wide: number)
 }
 
 /** A heart with its point at the bottom, `w` wide, its top at `top`. */
-function heartShape(cx: number, top: number, w: number): string {
+function heart(cx: number, top: number, w: number): string {
   const s = w / 70;
   const p = (x: number, y: number): string => `${n(cx + x * s)} ${n(top + y * s)}`;
   return `M${p(0, 66)}C${p(-28, 46)} ${p(-38, 30)} ${p(-34, 16)}C${p(-30, 2)} ${p(-12, -2)} ${p(0, 12)}C${p(12, -2)} ${p(30, 2)} ${p(34, 16)}C${p(38, 30)} ${p(28, 46)} ${p(0, 66)}Z`;
 }
 
-/** A small glint of light: a soft white oval, turned along the form it lies on. */
-const glint = (cx: number, cy: number, rx: number, ry: number, deg = -35, soft = 0.9): Form => fill(tilted(cx, cy, rx, ry, deg), '#ffffff', soft);
+/** A diamond on its point, its corners rounded. */
+function diamond(cx: number, cy: number, r: number, round: number): string {
+  const k = round / Math.SQRT2;
+  return (
+    `M${n(cx - k)} ${n(cy - r + k)}Q${n(cx)} ${n(cy - r)} ${n(cx + k)} ${n(cy - r + k)}L${n(cx + r - k)} ${n(cy - k)}Q${n(cx + r)} ${n(cy)} ${n(cx + r - k)} ${n(cy + k)}` +
+    `L${n(cx + k)} ${n(cy + r - k)}Q${n(cx)} ${n(cy + r)} ${n(cx - k)} ${n(cy + r - k)}L${n(cx - r + k)} ${n(cy + k)}Q${n(cx - r)} ${n(cy)} ${n(cx - r + k)} ${n(cy - k)}Z`
+  );
+}
+
+const GOLD: Paint = ['#ffe17a', '#f2a51d'];
+const LEAF: Paint = ['#7fd66b', '#3f9f4a'];
 
 // ───────────────────────────────────────────────────────────── the stickers
 
-const ART: Readonly<Record<StickerKind, () => Form[]>> = {
-  heart: () => [
-    body(heartShape(50, 18, 74), '#f2546a'),
-    fill(`M50 84C61 76 72 66 79 55C75 64 65 74 50 84Z`, '#cf3653'),
-    glint(30, 33, 7.5, 4.5),
-    fill(circle(40, 28, 2.2), '#ffffff', 0.9),
-  ],
-  star: () => {
-    const pts = starPoints(50, 53, 39, 18, 5);
-    return [
-      { d: poly(pts), fill: '#ffc93c', line: 7 },
-      fill(poly([[50, 53], pts[4]!, pts[5]!, pts[6]!]), '#f4a521'),
-      fill(poly([[50, 53], pts[6]!, pts[7]!, pts[8]!]), '#f4a521'),
-      glint(39, 41, 5.5, 3.2, -40),
-    ];
-  },
-  sparkle: () => [
-    body('M44 14Q48 44 78 48Q48 52 44 84Q40 52 10 48Q40 44 44 14Z', '#ffcf3f'),
-    fill('M44 48Q48 52 44 84Q40 52 44 48Z', '#f3ab25'),
-    fill('M44 48Q48 52 78 48Q48 44 44 48Z', '#f3ab25'),
-    body('M77 58Q79 70 90 72Q79 74 77 86Q75 74 64 72Q75 70 77 58Z', '#ff8fb3'),
-    body('M76 14Q77.5 22 85 23.5Q77.5 25 76 33Q74.5 25 67 23.5Q74.5 22 76 14Z', '#8fc8ff'),
-  ],
-  sun: () => {
-    const rays: Form[] = [];
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      rays.push(line(`M${n(50 + c * 29)} ${n(50 + s * 29)}L${n(50 + c * 39)} ${n(50 + s * 39)}`, i % 2 === 0 ? '#ff9f2e' : '#ffbe3b', 7.5, false));
+const ART: Readonly<Record<StickerKind, () => Sticker>> = {
+  // ── Hevalo's own
+
+  hevalo: () => ({
+    rim: ['#dcf8e8', '#b4ebcc'],
+    deep: '#1d8a52',
+    forms: [
+      shape(circle(50, 50, 36), ['#56d68f', '#1e9a5a']),
+      mark(crescent(50, 50, 36, 46, 44, 34.5), '#178049', { soft: 0.35 }),
+      mark(deerMarkPath(), '#ffffff', { transform: 'translate(21 19) scale(0.58)' }),
+    ],
+  }),
+  streak: () => ({
+    rim: ['#ffe9d6', '#ffd2b0'],
+    deep: '#e0612a',
+    forms: [
+      shape('M50 10C59 24 79 34 77 60C76 77 65 89 50 89C35 89 23 78 23 61C23 47 31 41 35 30C39 36 41 42 44 45C44 33 46 21 50 10Z', ['#ffb648', '#ff5833']),
+      mark('M50 44C57 54 65 61 64 72C63 81 57 87 50 87C43 87 37 82 37 73C37 64 46 57 50 44Z', ['#fff2a6', '#ffc23a']),
+      glint(36, 52, 3.4, 8, 20),
+    ],
+  }),
+  zer: () => ({
+    rim: ['#fff3c9', '#ffe08f'],
+    deep: '#d18b12',
+    forms: [
+      shape(circle(50, 50, 35), GOLD),
+      mark(circle(50, 50, 27), ['#ffd54f', '#f6b32a']),
+      stroke(`M${n(50 - 27)} 50A27 27 0 1 0 ${n(50 + 27)} 50A27 27 0 1 0 ${n(50 - 27)} 50`, '#e09a17', 2.4),
+      mark(deerMarkPath(), '#d48712', { transform: 'translate(32.5 31) scale(0.35)' }),
+      glint(33, 31, 7, 3.6, -40),
+    ],
+  }),
+  gift: () => ({
+    rim: ['#ffe3e9', '#ffc9d4'],
+    deep: '#d6466a',
+    forms: [
+      shape('M50 37C42 22 27 22 29 32C31 39 42 39 50 37Z', GOLD),
+      shape('M50 37C58 22 73 22 71 32C69 39 58 39 50 37Z', GOLD),
+      shape(rounded(23, 47, 54, 37, 5), ['#ff6f84', '#e23a5c']),
+      shape(rounded(18, 36, 64, 15, 4.5), ['#ff8c9d', '#f04f6c']),
+      mark(rounded(45, 36, 10, 48, 1.5), ['#ffe48a', '#f5ae25']),
+      mark(rounded(23, 51, 54, 3.4, 1.7), '#c52f50', { soft: 0.45 }),
+      mark(circle(50, 36.5, 4.6), ['#ffd75a', '#f09c1a']),
+      glint(28, 41, 5, 2, -8),
+    ],
+  }),
+  chest: () => ({
+    rim: ['#ffeedb', '#f7d7b2'],
+    deep: '#a5612c',
+    forms: [
+      shape('M17 50V40C17 26 30 21 50 21C70 21 83 26 83 40V50Z', ['#e19a5d', '#b26a35']),
+      shape(rounded(17, 47, 66, 35, 5), ['#c9824a', '#97552a']),
+      mark(rounded(25, 21.6, 7, 60.4, 2), ['#ffe07a', '#f0a81c']),
+      mark(rounded(68, 21.6, 7, 60.4, 2), ['#ffe07a', '#f0a81c']),
+      mark(rounded(17, 46, 66, 6.4, 2), ['#ffe07a', '#f0a81c']),
+      mark(rounded(42, 41, 16, 19, 4), ['#fff0a8', '#f4b22e']),
+      mark('M50 46.5A3 3 0 1 1 49.9 46.5ZM48.6 50H51.4L52.2 55H47.8Z', '#7a4416'),
+      glint(31, 30, 6, 2.4, -12),
+    ],
+  }),
+  pigeon: () => ({
+    rim: ['#eef3fc', '#d4e0f4'],
+    deep: '#7b8fb8',
+    forms: [
+      shape('M27 66L11 80L32 77Z', ['#8d9fc4', '#6a7ea8']),
+      shape(ellipse(44, 60, 27, 21), ['#c9d5ea', '#93a6ca']),
+      shape(circle(63, 37, 14), ['#cdd8ec', '#a3b4d4']),
+      mark('M51 45C54 54 61 58 70 57C65 62 56 62 51 57Z', ['#8fe3c2', '#9b82e3']),
+      mark('M24 60C30 50 44 48 55 53C63 57 66 65 63 71C54 75 40 75 31 71C26 68 22 64 24 60Z', ['#a7b7d8', '#7d91bb']),
+      shape(rounded(72, 35, 21, 14, 2.4), ['#ffffff', '#eef1f7']),
+      mark('M72.6 36L82.5 43.5L92.4 36', '#c6cfdf', { line: 1.8, inner: true }),
+      mark(heart(82.5, 40, 7), '#ef4d5c'),
+      shape('M74 37L80 39.5L74 42Z', '#f39b4a'),
+      mark(circle(66, 33, 2.8), '#2f3247'),
+      mark(circle(66.9, 32.2, 1), '#ffffff'),
+      stroke('M40 80V88', '#f0868d', 2.8, false),
+      stroke('M50 80V88', '#f0868d', 2.8, false),
+    ],
+  }),
+  book: () => ({
+    rim: ['#e5ecff', '#c8d5ff'],
+    deep: '#3b52cf',
+    forms: [
+      shape('M50 33C40 27 24 27 11 31V81C24 77 40 77 50 83C60 77 76 77 89 81V31C76 27 60 27 50 33Z', ['#6a87ff', '#3d56d8']),
+      mark('M50 30C41 24 27 24 16 27V75C27 72 41 72 50 77Z', ['#ffffff', '#e3eaf8']),
+      mark('M50 30C59 24 73 24 84 27V75C73 72 59 72 50 77Z', ['#f8fbff', '#dbe4f5']),
+      stroke('M22 38C30 36 38 36 44 39', '#b7c6e6', 2.2),
+      stroke('M22 47C30 45 38 45 44 48', '#b7c6e6', 2.2),
+      stroke('M22 56C30 54 38 54 44 57', '#b7c6e6', 2.2),
+      stroke('M56 39C62 36 70 36 78 38', '#b7c6e6', 2.2),
+      stroke('M56 48C62 45 70 45 78 47', '#b7c6e6', 2.2),
+      mark('M68 25H76V45L72 41L68 45Z', ['#ff7a8c', '#e23a5c']),
+    ],
+  }),
+  trophy: () => ({
+    rim: ['#fff3c9', '#ffe08f'],
+    deep: '#c98411',
+    forms: [
+      stroke('M31 29C17 29 17 49 33 48', '#f2b52a', 5.4, false),
+      stroke('M69 29C83 29 83 49 67 48', '#f2b52a', 5.4, false),
+      shape('M28 20H72V35C72 52 61 60 50 60C39 60 28 52 28 35Z', GOLD),
+      shape(rounded(45, 58, 10, 12, 2), ['#f6c13c', '#dc8f12']),
+      shape(rounded(31, 69, 38, 13, 4), ['#8f63f7', '#5b33c8']),
+      mark(rounded(39, 73, 22, 4.6, 2.3), '#c8b4ff', { soft: 0.7 }),
+      mark(poly(starPoints(50, 38, 9, 4, 5)), '#fff4c2'),
+      glint(35, 30, 3, 7, 10),
+    ],
+  }),
+
+  // ── Kurdish
+
+  tea: () => ({
+    rim: ['#ffeadf', '#ffd4c0'],
+    deep: '#d2683a',
+    forms: [
+      shape(ellipse(50, 82, 35, 8.6), ['#ffffff', '#e8eef8']),
+      mark(ellipse(50, 80.6, 28, 5.4), '#f6f8fc'),
+      stroke('M15.5 83.5A35 8.6 0 0 0 84.5 83.5', '#4f7fe0', 2.4),
+      shape('M31 18H69C68 31 61 38 61 48C61 59 68 65 66 76C62 80.5 38 80.5 34 76C32 65 39 59 39 48C39 38 32 31 31 18Z', ['#fffaf4', '#f1e5d6']),
+      mark('M36.6 33H63.4C61 39 58 42 58 48C58 58 64 65 62.6 74C59 77 41 77 37.4 74C36 65 42 58 42 48C42 42 39 39 36.6 33Z', ['#ff8f3e', '#c43a16']),
+      mark(ellipse(50, 33, 13.4, 1.6), '#ffb37a'),
+      glint(41.5, 52, 1.6, 7, 8, 0.7),
+    ],
+  }),
+  saz: () => ({
+    rim: ['#ffeedc', '#ffd8b4'],
+    deep: '#ad5d1d',
+    turn: -38,
+    forms: [
+      shape(rounded(46.4, 6, 7.2, 52, 3.6), ['#94521f', '#6a3510']),
+      shape(rounded(43.5, 3, 13, 13, 3.5), ['#7a4216', '#5a2b0b']),
+      shape('M50 52C65 52 73 64 71 76C69 87 59 94 50 94C41 94 31 87 29 76C27 64 35 52 50 52Z', ['#f6ab5c', '#b75d1c']),
+      mark(circle(50, 73, 5.4), '#5a2a0c'),
+      mark(rounded(43, 84, 14, 3, 1.5), '#5a2a0c'),
+      stroke('M48.6 9V84.5', '#fbe9cc', 0.9),
+      stroke('M51.4 9V84.5', '#fbe9cc', 0.9),
+      stroke('M46.4 22H53.6M46.4 31H53.6M46.4 39H53.6M46.4 46H53.6', '#c98d55', 1.1),
+      shape(circle(41.5, 7, 2.6), '#f2c36b'),
+      shape(circle(58.5, 7, 2.6), '#f2c36b'),
+      shape(circle(41.5, 13, 2.6), '#f2c36b'),
+      shape(circle(58.5, 13, 2.6), '#f2c36b'),
+      glint(39, 68, 3, 7, 25),
+    ],
+  }),
+  def: () => {
+    const rings: Form[] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 + Math.PI / 10;
+      rings.push(stroke(`M${n(50 + Math.cos(a) * 26.5 - 2.6)} ${n(50 + Math.sin(a) * 26.5)}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0`, '#d9a441', 1.6));
     }
-    return [...rays, body(circle(50, 50, 24), '#ffc83a'), fill(crescent(50, 50, 24, 44, 44, 23), '#f7a928'), glint(41, 41, 6.5, 4)];
-  },
-  moon: () => [
-    body(crescent(46, 52, 33, 63, 40, 27), '#ffd76a'),
-    fill(crescent(46, 52, 33, 52, 45, 30), '#f2b73f'),
-    glint(26, 48, 3.4, 7, 15),
-    body(poly(starPoints(76, 70, 9, 4, 4)), '#fff1b3'),
-    body(poly(starPoints(82, 30, 6, 2.6, 4)), '#fff1b3'),
-  ],
-  cloud: () => {
-    const shape = `M22 70C12 70 8 62 9 56C10 48 17 44 24 45C24 33 34 26 44 28C50 18 66 17 73 28C83 28 91 37 89 47C95 51 95 60 91 65C88 69 84 70 80 70Z`;
-    return [
-      body(shape, '#eef6ff'),
-      fill(`M9.5 58C12 66 18 70 22 70H80C84 70 88 69 91 65C92 63 92.5 61 93 59C88 63 82 63 78 63H24C17 63 12 61 9.5 58Z`, '#c9def4'),
-      glint(36, 39, 7, 3.6, -20, 1),
-      fill(circle(28, 57, 3.6), '#ffb3c7', 0.85),
-      fill(circle(72, 57, 3.6), '#ffb3c7', 0.85),
-      line('M41 54Q44 57 47 54', '#4a5a78', 2.6),
-      line('M53 54Q56 57 59 54', '#4a5a78', 2.6),
-    ];
-  },
-  rainbow: () => {
-    const band = (r: number): string => `M${n(50 - r)} 70A${n(r)} ${n(r)} 0 0 1 ${n(50 + r)} 70`;
-    const puff = (cx: number): string => `M${n(cx - 13)} 76C${n(cx - 15)} 70 ${n(cx - 9)} 65 ${n(cx - 4)} 67C${n(cx - 2)} 61 ${n(cx + 7)} 61 ${n(cx + 9)} 67C${n(cx + 14)} 66 ${n(cx + 17)} 72 ${n(cx + 13)} 76Z`;
-    return [
-      line(band(35), '#ff6b78', 7.6, false),
-      line(band(27.5), '#ffad47', 7.6),
-      line(band(20), '#ffd84a', 7.6),
-      line(band(12.5), '#5fc8a8', 7.6),
-      body(puff(16), '#f4f9ff'),
-      body(puff(84), '#f4f9ff'),
-      fill(`M${n(3)} 76H29C28 74 26 73 24 73.5H6C5 74 4 75 3 76Z`, '#d3e4f6'),
-      fill(`M${n(71)} 76H97C96 74 94 73 92 73.5H74C73 74 72 75 71 76Z`, '#d3e4f6'),
-    ];
+    return {
+      rim: ['#ffefdd', '#ffdcbc'],
+      deep: '#9f5620',
+      forms: [
+        shape(circle(50, 50, 36), ['#dd9a56', '#a55a22']),
+        mark(circle(50, 50, 29.5), ['#fff4de', '#f0d6a8']),
+        ...rings,
+        mark(diamond(50, 50, 12, 2), ['#ef5a66', '#c3303f']),
+        mark(diamond(50, 50, 5.4, 1), '#fff4de'),
+        glint(36, 33, 6, 2.6, -40, 0.7),
+      ],
+    };
   },
   narcissus: () => {
-    const petals: Form[] = [];
-    for (let i = 0; i < 6; i++) {
+    const petal = (i: number, len: number, wide: number): string => {
       const a = -Math.PI / 2 + (i * Math.PI) / 3;
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      petals.push(body(leafShape(50 + c * 6, 44 + s * 6, 50 + c * 33, 44 + s * 33, 22), '#fffaf0'));
-    }
-    const shadeOf = (i: number): Form => {
-      const a = -Math.PI / 2 + (i * Math.PI) / 3;
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      return fill(leafShape(50 + c * 10, 44 + s * 10, 50 + c * 32, 44 + s * 32, 8), '#f1e3bf');
+      return leaf(50 + Math.cos(a) * 5, 42 + Math.sin(a) * 5, 50 + Math.cos(a) * len, 42 + Math.sin(a) * len, wide);
     };
-    return [
-      line('M50 70Q49 80 46 92', '#5aa651', 5, false),
-      body(leafShape(46, 92, 30, 66, 9), '#6cbf5e'),
-      ...petals,
-      ...[0, 1, 2, 3, 4, 5].map(shadeOf),
-      body(circle(50, 44, 12.5), '#ffb63a'),
-      fill(circle(50, 44, 8), '#f08a24'),
-      fill(circle(50, 44, 4.2), '#ffd24d'),
-    ];
+    return {
+      rim: ['#e7f8dc', '#c8ecb3'],
+      deep: '#4e9d40',
+      forms: [
+        shape(leaf(48, 92, 28, 62, 11), LEAF),
+        shape(leaf(52, 92, 72, 64, 10), LEAF),
+        stroke('M50 64Q50 80 50 92', '#4c9c46', 5, false),
+        ...[0, 1, 2, 3, 4, 5].map((i) => shape(petal(i, 32, 22), ['#ffffff', '#f2e9cf'])),
+        mark(circle(50, 42, 12.5), ['#ffd35a', '#ff9b20']),
+        mark(circle(50, 42, 7.6), ['#ff9a2e', '#e8721a']),
+        mark(circle(50, 42, 3.6), '#ffe27a'),
+      ],
+    };
   },
-  tulip: () => [
-    line('M50 56Q51 74 50 92', '#4f9e4c', 5.2, false),
-    body('M50 90C44 84 30 76 22 60C34 62 44 70 50 82Z', '#62b85a'),
-    body('M50 92C56 82 66 72 78 66C74 78 62 88 50 92Z', '#4f9e4c'),
-    body('M28 26C34 32 40 34 44 30C46 22 50 16 50 16C50 16 54 22 56 30C60 34 66 32 72 26C76 42 72 60 50 62C28 60 24 42 28 26Z', '#ff5f6d'),
-    fill('M50 16C54 22 56 30 56 30C60 34 66 32 72 26C76 42 72 60 50 62C58 52 58 34 50 16Z', '#df3d55'),
-    glint(35, 41, 3.4, 7.5, 10),
-  ],
-  leaf: () => [
-    body(leafShape(22, 80, 80, 18, 46), '#62bf6a'),
-    fill(`M22 80Q${n(64)} ${n(66)} 80 18Q${n(70)} ${n(56)} 22 80Z`, '#46a057'),
-    line('M24 78Q50 52 76 22', '#d8f5c8', 2.6),
-    line('M44 57L36 46', '#d8f5c8', 2),
-    line('M54 46L46 35', '#d8f5c8', 2),
-    line('M44 57L56 60', '#d8f5c8', 2),
-    line('M55 45L67 47', '#d8f5c8', 2),
-    line('M22 80L14 88', '#7b5a3a', 4.2, false),
-  ],
-  pomegranate: () => [
-    body('M42 24L40 15L46 19L50 12L54 19L60 15L58 24Z', '#c23048'),
-    body(circle(50, 55, 32), '#e8445a'),
-    fill(crescent(50, 55, 32, 41, 46, 31), '#c4304a'),
-    body('M40 27H60L58 32H42Z', '#c23048'),
-    glint(35, 44, 7, 4.4, -40),
-    fill(circle(45, 36, 2), '#ffffff', 0.85),
-    body(leafShape(60, 25, 82, 14, 12), '#62b85a'),
-  ],
-  cherries: () => [
-    line('M33 62Q40 34 62 18', '#5d8a3c', 3.6, false),
-    line('M67 66Q66 40 62 18', '#5d8a3c', 3.6, false),
-    body(leafShape(62, 18, 86, 26, 14), '#62b85a'),
-    fill(leafShape(62, 18, 86, 26, 4), '#46a057'),
-    body(circle(32, 68, 16), '#e93a4f'),
-    fill(crescent(32, 68, 16, 27, 63, 15.5), '#c4253f'),
-    glint(26, 62, 4.2, 2.6),
-    body(circle(67, 71, 16), '#f04d5e'),
-    fill(crescent(67, 71, 16, 62, 66, 15.5), '#c4253f'),
-    glint(61, 65, 4.2, 2.6),
-  ],
-  tea: () => [
-    body(ellipse(50, 83, 36, 8.5), '#ffffff'),
-    fill(ellipse(50, 83, 36, 8.5), '#e9eef6'),
-    fill(ellipse(50, 81.5, 30, 6), '#ffffff'),
-    line(`M${n(14.8)} 84A36 8.5 0 0 0 ${n(85.2)} 84`, '#5b86e0', 2.4),
-    body('M31 22H69C68 34 61 41 61 50C61 60 68 66 66 77C62 81 38 81 34 77C32 66 39 60 39 50C39 41 32 34 31 22Z', '#fbf3ea'),
-    fill('M37 38H63C61 43 58 46 58 51C58 60 64 66 62.5 74.5C59 77.5 41 77.5 37.5 74.5C36 66 42 60 42 51C42 46 39 43 37 38Z', '#d8551f'),
-    fill('M50 38H63C61 43 58 46 58 51C58 60 64 66 62.5 74.5C60 76.5 55 77.2 50 77.3Z', '#b8401a'),
-    fill(rounded(31, 20, 38, 4.4, 2.2), '#e3c98f'),
-    glint(41.5, 54, 1.8, 7, 8, 0.75),
-    line('M44 15Q40 10 44 6', '#c9d7ea', 2.4, false),
-    line('M55 15Q59 10 55 5', '#c9d7ea', 2.4, false),
-  ],
-  butterfly: () => [
-    body(tilted(33, 36, 17, 21, -25), '#a58bf0'),
-    body(tilted(67, 36, 17, 21, 25), '#a58bf0'),
-    body(tilted(36, 66, 13, 15, 25), '#ff8fb3'),
-    body(tilted(64, 66, 13, 15, -25), '#ff8fb3'),
-    fill(tilted(32, 34, 8, 10, -25), '#c9b5ff'),
-    fill(tilted(68, 34, 8, 10, 25), '#c9b5ff'),
-    fill(circle(36, 68, 4.4), '#ffd166'),
-    fill(circle(64, 68, 4.4), '#ffd166'),
-    body(rounded(46.5, 30, 7, 46, 3.5), '#3d3a5c'),
-    line('M48 31Q42 20 38 17', '#3d3a5c', 2.2, false),
-    line('M52 31Q58 20 62 17', '#3d3a5c', 2.2, false),
-    body(circle(38, 17, 2.4), '#3d3a5c'),
-    body(circle(62, 17, 2.4), '#3d3a5c'),
-  ],
-  bee: () => [
-    body(tilted(40, 30, 11, 15, -25), '#dff1ff'),
-    body(tilted(60, 28, 11, 15, 22), '#dff1ff'),
-    fill(tilted(40, 30, 5, 9, -25), '#ffffff'),
-    fill(tilted(60, 28, 5, 9, 22), '#ffffff'),
-    body('M83 58L91 60L83 63Z', '#3b3324'),
-    body(ellipse(52, 58, 31, 23), '#ffc83a'),
-    fill('M37 37.5C41 36 45 35.4 47 35.3V80.7C45 80.6 41 80 37 78.5Z', '#3b3324'),
-    fill('M58 35.4C61 35.7 64 36.6 66 37.6V78.4C64 79.4 61 80.3 58 80.6Z', '#3b3324'),
-    fill(crescent(52, 58, 31, 47, 51, 30), '#f0a62a'),
-    body(circle(27, 58, 13), '#3b3324'),
-    fill(circle(23, 55, 2.6), '#ffffff'),
-    fill(circle(22, 63, 3), '#ff9eb5', 0.8),
-    line('M22 46Q18 38 13 36', '#3b3324', 2.2, false),
-    body(circle(13, 36, 2.4), '#3b3324'),
-  ],
-  mountains: () => [
-    body(circle(70, 32, 11), '#ffc83a'),
-    body(poly([[8, 80], [36, 30], [52, 56], [64, 42], [92, 80]]), '#6a86d8'),
-    fill(poly([[36, 30], [52, 56], [44, 80], [8, 80]]), '#6a86d8'),
-    fill(poly([[36, 30], [52, 56], [46, 80], [40, 80]]), '#4d69bd'),
-    fill(poly([[64, 42], [92, 80], [72, 80]]), '#4d69bd'),
-    fill('M36 30L28 44.4L33 42L37 46L41 41.5L44.8 45.8Z', '#ffffff'),
-    fill('M64 42L58 50L62 49L65 52L68 48.5L70.5 50.2Z', '#ffffff'),
-    body('M4 80C18 70 32 72 50 77C66 72 82 70 96 80Z', '#6cbf5e'),
-    fill(rounded(4, 78, 92, 6, 3), '#4fa250'),
-  ],
-  envelope: () => [
-    body(rounded(12, 26, 76, 52, 7), '#fff2d6'),
-    fill('M12.5 74L42 52L58 52L87.5 74C86 76.5 84 78 81 78H19C16 78 14 76.5 12.5 74Z', '#f4dfb0'),
-    fill('M12.8 30C14 27.5 16 26 19 26H81C84 26 86 27.5 87.2 30L54 55C51.6 56.8 48.4 56.8 46 55Z', '#f9e6bd'),
-    line('M14 31L46 55C48.4 56.8 51.6 56.8 54 55L86 31', '#e2c483', 2),
-    body(circle(50, 56, 11.5), '#e8454f'),
-    fill(heartShape(50, 50, 13), '#ff8a92'),
-  ],
-  pigeon: () => [
-    body('M30 72L18 84L36 80Z', '#7f93b4'),
-    body(ellipse(52, 60, 28, 22), '#a9bad6'),
-    fill('M34 63C40 56 52 54 62 58C70 61 74 68 72 74C64 78 50 78 40 75C34 72 32 67 34 63Z', '#8ea2c4'),
-    body(circle(70, 38, 15), '#a9bad6'),
-    fill('M57 46C60 54 66 57 74 56C70 60 62 60 57 56Z', '#7fc7a7'),
-    fill('M58 49C61 55 67 57.5 73 57C69 59.4 62 59 58 55.6Z', '#b48bd8', 0.8),
-    body('M84 37L93 40L84 43Z', '#f5a35a'),
-    fill(circle(75, 35, 3.2), '#2f3247'),
-    fill(circle(76, 34, 1.1), '#ffffff'),
-    fill(circle(69, 43, 3), '#ffb0c0', 0.75),
-    line('M48 82V90', '#f08a8f', 2.8, false),
-    line('M58 82V90', '#f08a8f', 2.8, false),
-  ],
+  pomegranate: () => ({
+    rim: ['#ffe1e5', '#ffc6ce'],
+    deep: '#c62f4a',
+    forms: [
+      shape(leaf(59, 24, 84, 12, 13), LEAF),
+      shape('M40 29L37 15L45 20L50 11L55 20L63 15L60 29Z', ['#ef4d63', '#b8233e']),
+      shape(circle(50, 57, 31), ['#ff6b6b', '#d22a4a']),
+      mark(crescent(50, 57, 31, 43, 49, 30), '#b31f3c', { soft: 0.45 }),
+      glint(36, 46, 7, 4.2, -40),
+      mark(circle(44, 39, 1.8), '#ffffff', { soft: 0.8 }),
+    ],
+  }),
+  mountains: () => ({
+    rim: ['#e0efff', '#c3dbfb'],
+    deep: '#4673c6',
+    clip: circle(50, 50, 36),
+    forms: [
+      shape(circle(50, 50, 36), ['#5aa6f2', '#c7e6ff']),
+      mark(circle(66, 34, 8.5), ['#fff09a', '#ffc53a']),
+      mark(poly([[4, 84], [36, 34], [56, 62], [68, 48], [98, 84]]), ['#8496f4', '#4b5bd0']),
+      mark('M36 34L27.6 47L33 45L37 49L41 44.5L44.6 47.4Z', '#ffffff'),
+      mark('M68 48L62.4 56.4L66 55.4L69 58L72 54.6L74.4 55.4Z', '#ffffff'),
+      mark('M8 90C20 70 36 68 52 74C66 68 82 68 94 90Z', ['#73d68e', '#3a9f5a']),
+    ],
+  }),
+  newroz: () => ({
+    rim: ['#ffe8cf', '#ffd1a3'],
+    deep: '#cf531e',
+    forms: [
+      shape(rounded(16, 72, 68, 11, 5.5), ['#a8662f', '#7a4219'], { transform: 'rotate(-14 50 77.5)' }),
+      shape(rounded(16, 72, 68, 11, 5.5), ['#b8743a', '#86491d'], { transform: 'rotate(14 50 77.5)' }),
+      shape('M50 8C56 22 72 30 72 50C72 58 69 64 64 69C66 60 63 54 58 50C59 60 55 68 50 72C45 68 41 60 42 50C37 54 34 60 36 69C31 64 28 58 28 50C28 36 38 30 42 20C44 26 46 30 48 32C48 22 49 15 50 8Z', ['#ffcf45', '#ff4f2a']),
+      mark('M50 34C55 44 62 50 61 60C60 67 56 71 50 72C44 71 40 67 39 60C38 50 45 44 50 34Z', ['#fff4b0', '#ffc23a']),
+      glint(37, 46, 2.4, 6, 20, 0.5),
+    ],
+  }),
+  kilim: () => ({
+    rim: ['#fdeadb', '#f6cfae'],
+    deep: '#b2283a',
+    forms: [
+      shape(diamond(50, 50, 39, 8), ['#ef5b62', '#b8283a']),
+      mark(diamond(50, 50, 27, 3), '#fbe6c6'),
+      mark(diamond(50, 50, 21, 2.4), ['#2f4fa8', '#1f3478']),
+      mark(diamond(50, 50, 12, 1.6), '#f2b632'),
+      mark(diamond(50, 50, 4.6, 0.8), '#b8283a'),
+      stroke('M50 15V21M50 79V85M15 50H21M79 50H85', '#fbe6c6', 2.4),
+      glint(36, 32, 6, 2.2, -45, 0.45),
+    ],
+  }),
+  dancer: () => ({
+    rim: ['#ffe1ee', '#ffc4dc'],
+    deep: '#cf2f6a',
+    forms: [
+      shape('M72 13C80 11 87 15 90 22C84 20 79 23 75 21C79 26 78 33 72 36C74 29 70 24 68 20Z', ['#ffe27a', '#f5a51f']),
+      shape(circle(44, 22, 9.4), ['#ff8fb8', '#f05a92']),
+      shape(
+        'M38 33C44 30 50 31 54 34L67 21C69 19 72 20 72 23C72 25 71 26 70 27L58 42C60 50 62 56 70 76C72 82 66 86 50 86C34 86 28 82 30 76C34 62 36 54 36 46L22 56C20 57.6 17 57 16.6 54.6C16.4 53 17 52 18 51.3Z',
+        ['#ff86b3', '#e2306f'],
+      ),
+      shape(rounded(38, 84, 8, 7, 3), '#e2306f'),
+      shape(rounded(54, 84, 8, 7, 3), '#e2306f'),
+      mark('M36 60C42 63 58 63 64 60L65 64C58 67 42 67 35 64Z', '#ffd0e2', { soft: 0.85 }),
+      glint(40, 44, 2.4, 7, 15, 0.5),
+    ],
+  }),
+  rose: () => ({
+    rim: ['#ffe1e7', '#ffc7d1'],
+    deep: '#c22d4b',
+    forms: [
+      stroke('M50 64Q49 78 50 92', '#46a050', 5, false),
+      shape(leaf(49, 80, 26, 70, 14), LEAF),
+      shape(leaf(51, 76, 74, 64, 13), LEAF),
+      shape('M50 14C66 14 78 24 78 40C78 56 66 66 50 66C34 66 22 56 22 40C22 24 34 14 50 14Z', ['#ff6f84', '#d42e52']),
+      mark('M50 24C60 24 67 31 67 40C67 49 60 55 51 55C43 55 37 50 37 43C37 37 41 33 47 33C52 33 55 36 55 40', '#a8173c', { line: 3, inner: true }),
+      mark('M30 34C34 52 46 60 62 60', '#a8173c', { line: 2.6, inner: true, soft: 0.6 }),
+      glint(33, 28, 6, 2.6, -35),
+    ],
+  }),
+
+  // ── for any mood
+
+  heart: () => ({
+    rim: ['#ffe2e8', '#ffc4d0'],
+    deep: '#de4f74',
+    forms: [shape(heart(50, 17, 74), ['#ff7d92', '#e5325b']), glint(30, 32, 7.4, 4.4), mark(circle(40.6, 26.6, 2.2), '#ffffff', { soft: 0.8 })],
+  }),
+  star: () => {
+    const pts = starPoints(50, 54, 40, 18.5, 5);
+    return {
+      rim: ['#fff6d2', '#ffe28e'],
+      deep: '#e09f16',
+      forms: [shape(poly(pts), ['#ffe36e', '#ffad1c'], { line: 7 }), mark(poly(starPoints(50, 54, 21, 10, 5)), '#fff1a8', { soft: 0.6 }), glint(40, 40, 5.4, 2.8, -40)],
+    };
+  },
+  sparkle: () => ({
+    rim: ['#fff7d9', '#ffe7a8'],
+    deep: '#eaa531',
+    forms: [
+      shape(twinkle(42, 50, 36), ['#ffe680', '#ffb22a']),
+      shape(twinkle(78, 74, 14), ['#ffc8df', '#ff6fa8']),
+      shape(twinkle(78, 24, 11), ['#c4e5ff', '#5fb0ff']),
+      glint(36, 44, 2.6, 5, -45),
+    ],
+  }),
+  moon: () => ({
+    rim: ['#8d98ea', '#6470d0'],
+    deep: '#2b3080',
+    forms: [
+      shape(circle(50, 50, 36), ['#3f4cb0', '#212a70']),
+      mark(crescent(46, 52, 25, 59, 42, 21), ['#ffe58a', '#f6b42c']),
+      mark(poly(starPoints(70, 66, 6, 2.4, 4)), '#fff3c2'),
+      mark(poly(starPoints(68, 30, 4.4, 1.8, 4)), '#fff3c2'),
+      mark(circle(30, 30, 1.6), '#fff3c2'),
+      mark(circle(76, 48, 1.3), '#fff3c2'),
+    ],
+  }),
+  rainbow: () => {
+    const band = (r: number): string => `M${n(50 - r)} 70A${n(r)} ${n(r)} 0 0 1 ${n(50 + r)} 70`;
+    const puff = (cx: number): string =>
+      `M${n(cx - 14)} 80C${n(cx - 17)} 73 ${n(cx - 10)} 66 ${n(cx - 4)} 69C${n(cx - 2)} 61 ${n(cx + 8)} 61 ${n(cx + 10)} 68C${n(cx + 16)} 67 ${n(cx + 19)} 75 ${n(cx + 14)} 80Z`;
+    return {
+      rim: ['#eaf5ff', '#cde3fb'],
+      deep: '#7ea9df',
+      forms: [
+        stroke(band(34), '#ff6577', 8.4, false),
+        stroke(band(25.6), '#ffab45', 8.4),
+        stroke(band(17.2), '#ffd84a', 8.4),
+        stroke(band(8.8), '#58c9a4', 8.4),
+        shape(puff(20), ['#ffffff', '#d7e7fa']),
+        shape(puff(80), ['#ffffff', '#d7e7fa']),
+      ],
+    };
+  },
+  cloud: () => ({
+    rim: ['#d2e8ff', '#a8cffa'],
+    deep: '#5f95d6',
+    forms: [
+      shape('M22 72C11 72 7 63 8 57C9 49 16 45 23 46C23 34 33 27 43 29C49 18 66 17 73 29C83 29 91 38 89 48C95 52 95 62 91 67C88 71 84 72 80 72Z', ['#ffffff', '#d3e6fa']),
+      glint(36, 40, 7, 3.4, -20, 0.9),
+      mark(circle(29, 59, 3.6), '#ffaec4', { soft: 0.85 }),
+      mark(circle(71, 59, 3.6), '#ffaec4', { soft: 0.85 }),
+      stroke('M40 55Q44 59 48 55', '#41506e', 2.8),
+      stroke('M52 55Q56 59 60 55', '#41506e', 2.8),
+    ],
+  }),
 };
 
 /** What each sticker shows, said to a screen reader until an app passes a translated name. */
 export const STICKER_LABELS: Readonly<Record<StickerKind, string>> = {
+  hevalo: 'Hevalo the deer',
+  streak: 'A streak flame',
+  zer: 'A Zêr coin',
+  gift: 'A gift',
+  chest: 'A treasure chest',
+  pigeon: 'A pigeon with a letter',
+  book: 'An open book',
+  trophy: 'A trophy',
+  tea: 'A glass of tea',
+  saz: 'A saz',
+  def: 'A def drum',
+  narcissus: 'A narcissus',
+  pomegranate: 'A pomegranate',
+  mountains: 'Mountains',
+  newroz: 'The Newroz fire',
+  kilim: 'A kilim motif',
+  dancer: 'A govend dancer',
+  rose: 'A rose',
   heart: 'A heart',
   star: 'A star',
   sparkle: 'Sparkles',
-  sun: 'The sun',
   moon: 'The moon and stars',
-  cloud: 'A smiling cloud',
   rainbow: 'A rainbow',
-  narcissus: 'A narcissus',
-  tulip: 'A tulip',
-  leaf: 'A leaf',
-  pomegranate: 'A pomegranate',
-  cherries: 'Cherries',
-  tea: 'A glass of tea',
-  butterfly: 'A butterfly',
-  bee: 'A bee',
-  mountains: 'Mountains',
-  envelope: 'A sealed letter',
-  pigeon: 'A pigeon',
+  cloud: 'A smiling cloud',
 };
 
 export interface StickerOptions {
@@ -334,48 +497,59 @@ export interface StickerOptions {
   title?: string;
 }
 
-const closed = (f: Form): boolean => f.d.trimEnd().endsWith('Z');
+const closed = (f: Form): boolean => f.d.trimEnd().endsWith('Z') && f.line === undefined;
+const place = (f: Form): string => (f.transform ? ` transform="${f.transform}"` : '');
 
-/** The forms' outline grown by `extra` all round: the die-cut, and the shade under it. */
+/** The outline of the picture grown by `extra` all round, in one paint: the rim, its edge and the shade. */
 function grown(forms: readonly Form[], paint: string, extra: number): string {
   return forms
     .filter((f) => !f.inner)
     .map((f) => {
-      const width = n((f.line ?? 0) + extra);
-      return `<path d="${f.d}" fill="${closed(f) ? paint : 'none'}" stroke="${paint}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const fill = f.line === undefined ? paint : 'none';
+      return `<path d="${f.d}" fill="${fill}" stroke="${paint}" stroke-width="${n((f.line ?? 0) + extra)}" stroke-linecap="round" stroke-linejoin="round"${place(f)}/>`;
     })
     .join('');
 }
 
-/** The forms as painted. */
-function painted(forms: readonly Form[]): string {
-  return forms
-    .map((f) => {
-      const soft = f.soft !== undefined && f.soft < 1 ? ` opacity="${n2(f.soft)}"` : '';
-      if (f.line === undefined) return `<path d="${f.d}" fill="${f.fill}"${soft}/>`;
-      const inside = closed(f) ? f.fill : 'none';
-      return `<path d="${f.d}" fill="${inside}" stroke="${f.fill}" stroke-width="${n(f.line)}" stroke-linecap="round" stroke-linejoin="round"${soft}/>`;
-    })
-    .join('');
-}
-
-/** A sticker as a whole SVG document, its white edge and soft shade included. */
+/** The sticker as a whole SVG document: shade, edge, rim, then the picture. */
 export function stickerSvg({ kind, size = STICKER_BOX, title }: StickerOptions): string {
   const make = ART[kind];
   if (!make) throw new RangeError(`art: no sticker ${String(kind)}`);
-  const forms = make();
+  const art = make();
+  const id = (i: number | string): string => `stk-${kind}-${i}`;
+  let defs = `<linearGradient id="${id('rim')}" x1="0" y1="0" x2="0" y2="${STICKER_BOX}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${art.rim[0]}"/><stop offset="1" stop-color="${art.rim[1]}"/></linearGradient>`;
+  if (art.clip) defs += `<clipPath id="${id('clip')}"><path d="${art.clip}"/></clipPath>`;
+  const painted = art.forms
+    .map((f, i) => {
+      let paint: string;
+      if (typeof f.paint === 'string') paint = f.paint;
+      else {
+        defs += `<linearGradient id="${id(i)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.paint[0]}"/><stop offset="1" stop-color="${f.paint[1]}"/></linearGradient>`;
+        paint = `url(#${id(i)})`;
+      }
+      const soft = f.soft !== undefined && f.soft < 1 ? ` opacity="${n2(f.soft)}"` : '';
+      const path = closed(f)
+        ? `<path d="${f.d}" fill="${paint}"${soft}${place(f)}/>`
+        : `<path d="${f.d}" fill="${f.d.trimEnd().endsWith('Z') && f.line !== undefined ? paint : 'none'}" stroke="${paint}" stroke-width="${n(f.line ?? 0)}" stroke-linecap="round" stroke-linejoin="round"${soft}${place(f)}/>`;
+      return art.clip && f.inner ? `<g clip-path="url(#${id('clip')})">${path}</g>` : path;
+    })
+    .join('');
   const label = title ? `<title>${escapeXml(title)}</title>` : '';
   const role = title ? ' role="img"' : ' aria-hidden="true"';
+  // Drawn a little inside the square, so the rim and its shade stay in it.
+  const turn = `translate(50 50) scale(${FIT})${art.turn ? ` rotate(${n(art.turn)})` : ''} translate(-50 -50)`;
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${n(size)}" height="${n(size)}" viewBox="0 0 ${STICKER_BOX} ${STICKER_BOX}"${role}>${label}` +
-    `<g opacity="0.16" transform="translate(0.6 2.2)">${grown(forms, '#3a2a18', CUT * 2 + 1.4)}</g>` +
-    `<g>${grown(forms, '#ffffff', CUT * 2)}</g>` +
-    painted(forms) +
-    `</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${n(size)}" height="${n(size)}" viewBox="0 0 ${STICKER_BOX} ${STICKER_BOX}"${role}>${label}<defs>${defs}</defs>` +
+    `<g transform="${turn}">` +
+    `<g opacity="0.2" transform="translate(0.8 3.6)">${grown(art.forms, '#24123a', RIM * 2 + 1.6)}</g>` +
+    `<g transform="translate(0 1.9)">${grown(art.forms, art.deep, RIM * 2)}</g>` +
+    grown(art.forms, `url(#${id('rim')})`, RIM * 2) +
+    painted +
+    `</g></svg>`
   );
 }
 
-/** A sticker's drawing alone, without the document around it, to set inside another drawing at (0, 0)–(100, 100). */
+/** A sticker's drawing alone, without the document round it, to set inside another drawing at (0, 0)–(100, 100). */
 export function stickerInner(kind: StickerKind): string {
   return stickerSvg({ kind }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 }

@@ -183,11 +183,12 @@ interface Row {
 
 /**
  * A decor as sent, checked against how many pictures its post will have: the decor to keep, null when it adds nothing to
- * plain paper, or why it cannot be. A post with pictures may carry paper and a face but nothing drawn and no notes.
+ * plain paper, or why it cannot be. A post with pictures may carry paper, a face and stickers on its pictures, but
+ * nothing drawn and no notes.
  */
 export function postDecor(raw: unknown, pictures: number): { ok: true; decor: LetterDecor | null } | { ok: false; problem: DecorProblem } {
   if (raw === undefined || raw === null) return { ok: true, decor: null };
-  const checked = checkPostDecor(raw, { pictures: pictures > 0 });
+  const checked = checkPostDecor(raw, { pictures });
   if (!checked.ok) return checked;
   return { ok: true, decor: isPlainDecor(checked.value) ? null : checked.value };
 }

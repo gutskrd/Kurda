@@ -234,6 +234,8 @@ describe('checking a decor', () => {
     expect(problem(decor({ stickers: [sticker({ x: PAPER_W + 1 })] }))).toBe('off-page');
     expect(problem(decor({ stickers: 'heart' as never }))).toBe('shape');
     expect(problem(decor({ stickers: [{ ...sticker(), size: '170' as never }] }))).toBe('shape');
+    // a letter has no pictures to stick one on
+    expect(problem(decor({ stickers: [sticker({ on: 0 })] }))).toBe('shape');
   });
 
   it('names the error code the server answers with', () => {

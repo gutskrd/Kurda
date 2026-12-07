@@ -182,13 +182,16 @@ export interface UpdatePostRequest {
 }
 
 /**
- * A post's decor as received, checked as a letter's is and returned as it will be kept. A post's paper is a letter's:
- * paper, ink and face, lines drawn, notes and stickers stuck on. On a post with pictures it is the caption's face alone,
- * so lines, notes and stickers are refused there ('drawing-not-here').
+ * A post's decor as received, checked as a letter's is and returned as it will be kept. A written post's paper is a
+ * letter's: paper, ink and face, lines drawn, notes and stickers stuck on. A post with `pictures` has the caption's paper
+ * and face, and stickers on the pictures themselves; lines, notes and stickers on its paper are refused there
+ * ('drawing-not-here').
  */
-export function checkPostDecor(raw: unknown, opts: { pictures: boolean }): DecorCheck {
-  const checked = checkLetterDecor(raw, { strokes: !opts.pictures });
-  if (checked.ok && opts.pictures && (checked.value.notes.length > 0 || (checked.value.stickers?.length ?? 0) > 0)) return { ok: false, problem: 'drawing-not-here' };
+export function checkPostDecor(raw: unknown, opts: { pictures: number }): DecorCheck {
+  const checked = checkLetterDecor(raw, { strokes: opts.pictures === 0, pictures: opts.pictures });
+  if (!checked.ok || opts.pictures === 0) return checked;
+  const onPaper = (checked.value.stickers ?? []).some((s) => s.on === undefined);
+  if (checked.value.notes.length > 0 || onPaper) return { ok: false, problem: 'drawing-not-here' };
   return checked;
 }
 

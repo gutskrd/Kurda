@@ -88,38 +88,31 @@ export interface PaperNote {
 }
 
 /**
- * The stickers a sheet may carry: small die-cut pictures from the app's own art (art/stickers.ts), so unlike a drawing
- * they need no picture check and may go anywhere notes may.
+ * The stickers a sheet or a post's picture may carry: thick die-cut pictures from the app's own art (art/stickers.ts), so
+ * unlike a drawing they need no picture check and may go anywhere notes may. In three trays: Hevalo's own things,
+ * Kurdish ones, and a few for any mood (`STICKER_SETS`).
  */
-export const STICKERS = [
-  'heart',
-  'star',
-  'sparkle',
-  'sun',
-  'moon',
-  'cloud',
-  'rainbow',
-  'narcissus',
-  'tulip',
-  'leaf',
-  'pomegranate',
-  'cherries',
-  'tea',
-  'butterfly',
-  'bee',
-  'mountains',
-  'envelope',
-  'pigeon',
-] as const;
+export const STICKER_SETS = {
+  hevalo: ['hevalo', 'streak', 'zer', 'gift', 'chest', 'pigeon', 'book', 'trophy'],
+  kurdish: ['tea', 'saz', 'def', 'narcissus', 'pomegranate', 'mountains', 'newroz', 'kilim', 'dancer', 'rose'],
+  mood: ['heart', 'star', 'sparkle', 'moon', 'rainbow', 'cloud'],
+} as const;
+export type StickerSet = keyof typeof STICKER_SETS;
+export const STICKERS = [...STICKER_SETS.hevalo, ...STICKER_SETS.kurdish, ...STICKER_SETS.mood] as const;
 export type StickerKind = (typeof STICKERS)[number];
 
-/** A sticker on the page: its centre and width in page units, turned −45…45 degrees. */
+/**
+ * A sticker on the page: its centre and width in page units, turned −45…45 degrees. One stuck on a post's picture says
+ * which (`on`, counting from 0 in the post's order), and its centre and width are then in the picture's own units:
+ * `PICTURE_W` across it and the same units down, so it keeps its place and shape at any size the picture is shown.
+ */
 export interface PaperSticker {
   kind: StickerKind;
   x: number;
   y: number;
   size: number;
   turn: number;
+  on?: number;
 }
 
 /**
@@ -163,6 +156,9 @@ export const STICKER_SIZE = 170;
 export const STICKER_SIZES: readonly [min: number, max: number] = [80, 320];
 /** How far a sticker may be turned either way, in degrees. */
 export const STICKER_TURN_MAX = 45;
+/** A picture's width in its own units, for the stickers on it; the tallest picture a sticker reaches down is 1 : 4. */
+export const PICTURE_W = 1000;
+const PICTURE_DEEP = PICTURE_W * 4;
 /**
  * The whole decor as compact JSON, in bytes. A point costs about ten bytes, so a drawing may reach this before the points
  * limit; the apps show either as a full page.
@@ -380,10 +376,11 @@ const onPage = (x: number, y: number): boolean => x >= 0 && x <= PAPER_W && y >=
 
 /**
  * Checks a decor as received and returns it as it will be kept: only known fields, whole-unit numbers (a turn to a tenth of
- * a degree), notes' text cleaned. `strokes: false` is a first letter to a stranger, which may carry no drawing. The cheap
- * counts run before the walks over every point, so an oversized decor is refused at once.
+ * a degree), notes' text cleaned. `strokes: false` is a first letter to a stranger, which may carry no drawing;
+ * `pictures` is how many pictures stickers may be stuck on (none on a letter). The cheap counts run before the walks over
+ * every point, so an oversized decor is refused at once.
  */
-export function checkLetterDecor(raw: unknown, opts: { strokes: boolean }): DecorCheck {
+export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; pictures?: number }): DecorCheck {
   const fail = (problem: DecorProblem): DecorCheck => ({ ok: false, problem });
   if (!isRecord(raw) || !isRecord(raw.paper)) return fail('shape');
   const { style, tone, ink, font } = raw.paper;
@@ -451,8 +448,15 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean }): Deco
     const size = Math.round(k.size);
     if (size < STICKER_SIZES[0] || size > STICKER_SIZES[1] || Math.abs(k.turn) > STICKER_TURN_MAX) return fail('shape');
     const [x, y] = [Math.round(k.x), Math.round(k.y)];
-    if (!onPage(x, y)) return fail('off-page');
-    stickers.push({ kind: k.kind, x, y, size, turn: Math.round(k.turn * 10) / 10 || 0 });
+    const turn = Math.round(k.turn * 10) / 10 || 0;
+    if (k.on === undefined || k.on === null) {
+      if (!onPage(x, y)) return fail('off-page');
+      stickers.push({ kind: k.kind, x, y, size, turn });
+      continue;
+    }
+    if (!Number.isInteger(k.on) || (k.on as number) < 0 || (k.on as number) >= (opts.pictures ?? 0)) return fail('shape');
+    if (x < 0 || x > PICTURE_W || y < 0 || y > PICTURE_DEEP) return fail('off-page');
+    stickers.push({ kind: k.kind, x, y, size, turn, on: k.on as number });
   }
 
   // The app's own face is kept as no face at all, so a decor reads the same to an app from before faces.
