@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   PanResponder,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -34,6 +33,7 @@ import { SHEET_MAX, detentHeights, dragOffset, leaveMs, restingOffsets, settleSh
 import { useTheme } from './ThemeProvider';
 import { layout, radii, spacing, typography } from './tokens';
 import { heldDim } from './MotionParts';
+import { KEYBOARD_ROOM } from './keyboard';
 
 export type { SheetDetent } from './sheetMotion';
 
@@ -307,7 +307,7 @@ export function BottomSheet({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => dismiss()} statusBarTranslucent>
       {/* The sheet is not beside its opener's controls, so their reach group caps nothing here. */}
       <ReachReset>
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.fill} behavior={KEYBOARD_ROOM}>
           <Animated.View style={[styles.scrim, { backgroundColor: colors.scrim, opacity: dim }]}>
             <Pressable style={styles.fill} onPress={onScrim} accessibilityRole="button" accessibilityLabel={t('social.close')} />
           </Animated.View>

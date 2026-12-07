@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
 import { giftSenderName, type GiftCard, type GiftTier } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
@@ -47,6 +47,7 @@ import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from './sending';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 const MAX_LEN = 2000;
 /** The face beside the name in the header: big enough to know them by, small enough for a bar. */
@@ -369,7 +370,7 @@ export function ChatScreen({
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior={KEYBOARD_ROOM}>
         {/* Report and block at the top of the conversation, about the person, as well as on a held message about that message. */}
         <ScreenHeader
           title={name}

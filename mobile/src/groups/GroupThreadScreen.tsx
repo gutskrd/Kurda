@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { canModerateGroup, giftSenderName, type GiftCard, type GiftTier, type GroupChatCleared } from '@kurda/shared';
@@ -54,6 +54,7 @@ import { StandingCard, type Banned } from './Standing';
 import { AddFriendsSheet } from './AddFriendsSheet';
 import { Loading } from '../theme/Loading';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 const MAX_LEN = 2000;
 
@@ -557,7 +558,7 @@ export function GroupThreadScreen({
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior={KEYBOARD_ROOM}>
         <ScreenHeader
           title={notFound ? t('groups.missing.title') : name}
           titleAvatar={notFound ? undefined : <GroupAvatar name={name} size={30} photoUrl={group.photoUrl} />}

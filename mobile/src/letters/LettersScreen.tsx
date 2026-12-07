@@ -3,7 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { plusOfferAllowed } from '../gifts/nudges';
 import { PLUS_PAGE_OPEN } from '../plus/open';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   BIRD_OUT_DAYS,
@@ -66,6 +66,7 @@ import { HeldNote, PictureRefusal } from '../pictures/PictureReview';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { isHeld, rejectionOf } from '../pictures/review';
 import { usePageWidth } from '../theme/pageWidth';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 /** The window's maximum width; below it, the screen's width decides. */
 const WINDOW_MAX = 300;
@@ -718,7 +719,7 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   return (
     <GradientBackground>
       <ScreenHeader title={t('letters.title')} onBack={onExit} hairline right={<LetterWidgetButton />} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
         <ScrollView {...page.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {!data || !scene || !look || !draftsReady ? (
             home.error && !data ? (

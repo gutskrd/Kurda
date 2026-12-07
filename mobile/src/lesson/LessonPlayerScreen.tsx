@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import {
@@ -71,6 +71,7 @@ import { LessonLanguageSheet, asksForLessonLang } from './LessonLanguage';
 import { serverTransport, type SessionPaths, type SessionTransport } from './transport';
 import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 export type { SessionPaths } from './transport';
 
@@ -708,7 +709,7 @@ function SessionPlayerBody({
   return (
     <GradientBackground>
       {/* Check rides above the keyboard while an answer is typed. */}
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior={KEYBOARD_ROOM}>
         {/* The hills behind the bar and the lesson's name, drawn first so everything sits over them. */}
         <Hills top={topInset - HILLS_ABOVE} />
         <View style={[styles.header, { flexDirection: dir.row, paddingTop: topInset }]}>

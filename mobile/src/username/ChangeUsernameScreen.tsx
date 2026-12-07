@@ -18,6 +18,7 @@ import { formatDay, restrictionOf } from '../reports/sendErrors';
 import { SendErrorNotice } from '../reports/SendError';
 import { Field } from '../screens/auth/AuthForm';
 import { Loading } from '../theme/Loading';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 /** GET /me/username's answer (the server's `UsernameStatus`). */
 interface UsernameStatus {
@@ -171,7 +172,7 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={topInset}>
+      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset : 0}>
         <ScreenHeader title={t('auth.username')} onBack={onExit} />
         {status === null ? (
           loadError ? (

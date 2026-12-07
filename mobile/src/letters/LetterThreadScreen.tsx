@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { Alert, AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   LETTERS_CHANGED,
@@ -37,6 +37,7 @@ import { keepDraft, threadDraft, useLetterDrafts } from './drafts';
 import { onLetterNotice } from './letterPushes';
 import { HeldNote, PictureRefusal } from '../pictures/PictureReview';
 import { isHeld, rejectionOf } from '../pictures/review';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 /** The minimum gap between re-reads when the app returns to the front. */
 const FRONT_GAP_MS = 5000;
@@ -209,7 +210,7 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
         hairline
         right={thread ? <HeaderButton icon="more" label={t('moderation.moreAbout', { name })} onPress={more} testID="letters-more" /> : undefined}
       />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
         <ScrollView {...page.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {!thread || !draftsReady ? (
             error && !thread ? (

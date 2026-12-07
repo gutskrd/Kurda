@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { display } from '../../theme/fonts';
 import { useI18n } from '../../i18n/I18nContext';
 import { BackButton } from '../../navigation/BackButton';
 import { useDirection } from '../../reports/direction';
+import { KEYBOARD_ROOM } from '../../theme/keyboard';
 
 /** The height of Hevalo's window over the sign-in choice; its width follows. */
 const WINDOW_HEIGHT = 150;
@@ -68,7 +69,7 @@ export function AuthScreenShell({
           <BackButton onPress={onBack} />
         </View>
       ) : null}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
         {/* Scrolls once the form is taller than the screen (e.g. sign-up on a small phone), and stays centred otherwise. */}
         <ScrollView
           // Padding clears the back button above and matches below, so a form that fits stays centred.
