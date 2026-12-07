@@ -1231,6 +1231,8 @@ export * from './art/giver-seal.js';
 export * from './gift-wall.js';
 /** Xezîne, the gift vault's door: locked, latched or open, its opening, and the coins' moment once a gift is sold. */
 export * from './art/vault-door.js';
+/** The ways into a post, drawn for the phone's chooser: a little camera, a fan of instant prints and a typewriter. */
+export { POST_WAYS, postWaySvg, type PostWay, type PostWayArtOptions } from './art/post-ways.js';
 /** How big the fire burns: its stages from cold logs to the Newroz fire, by the streak's days or a run of right answers. */
 export {
   COLD_FIRE,
