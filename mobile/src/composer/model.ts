@@ -303,9 +303,10 @@ function decorKey(decor: LetterDecor | null): string {
   ]);
 }
 
-/** What the shared checks read: the draft, and whether a line is drawn on it, which is a post even without words. */
+/** What the shared checks read: the draft, and whether a line is drawn or a sticker stuck on its sheet, either a post even without words. */
 export function postContent(draft: PostDraft): PostContent {
-  return { ...draft, drawn: draft.pictures.length === 0 && (draft.decor?.strokes.length ?? 0) > 0 };
+  const sheet = draft.pictures.length === 0;
+  return { ...draft, drawn: sheet && (draft.decor?.strokes.length ?? 0) > 0, stuck: sheet && paperStickers(draft.decor?.stickers).length > 0 };
 }
 
 /** The request for a finished draft with its paper (null when plain), or null while a picture is still uploading. */

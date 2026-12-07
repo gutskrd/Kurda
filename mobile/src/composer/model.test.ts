@@ -253,8 +253,9 @@ describe('stickers on a post', () => {
     expect(decorToSend({ decor: plain([tea, { ...moon, on: 0 }, { ...rose, on: 3 }]), pictures: [pic()] })).toEqual(plain([{ ...moon, on: 0 }]));
     // Stickers on the paper alone add nothing under pictures, so the paper goes up as none.
     expect(decorToSend({ decor: plain([tea]), pictures: [pic()] })).toBeNull();
-    // Nor do they make a post by themselves: the server counts only words, pictures and a drawing.
-    expect(canPost(postContent({ ...emptyPostDraft(1), decor: plain([tea]) })).ok).toBe(false);
+    // A sheet with only a sticker on it is a post, as a drawing is; under pictures, stickers on the paper make nothing.
+    expect(canPost(postContent({ ...emptyPostDraft(1), decor: plain([tea]) })).ok).toBe(true);
+    expect(postContent({ ...emptyPostDraft(1), decor: plain([tea]), pictures: [{ mediaKey: 'k/a', localUri: null, altText: '', ownWork: true }] }).stuck).toBe(false);
   });
 
   it('numbers each picture’s stickers by its place as the post goes up, so they follow it when it moves or is taken out', () => {

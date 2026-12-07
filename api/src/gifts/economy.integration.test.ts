@@ -132,12 +132,13 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
   });
 
   describe('the gifts on sale', () => {
-    it('are the thirty-four gifts at their prices, the Newroz fire for March only, and the stickers retired', async () => {
+    it('are the thirty-four gifts at their prices, the deer off sale, the Newroz fire for March only, and the stickers retired', async () => {
       const rows = await pool.query<{ sku: string; name: string; price: number; category: string; available_to: Date | null; active: boolean }>(
         `SELECT sku, name, price, category, available_to, active FROM shop_items WHERE category = 'gift' ORDER BY price, display_order`,
       );
       expect(rows.rows.map((r) => [r.sku, r.name, r.price])).toEqual(GIFTS.map((g) => [giftSku(g.id), g.name, g.price]));
-      expect(rows.rows.every((r) => r.active)).toBe(true);
+      // a retired gift stays in the table for those who were given one, and is on sale no longer
+      expect(rows.rows.filter((r) => !r.active).map((r) => r.sku)).toEqual(GIFTS.filter((g) => g.retired).map((g) => giftSku(g.id)));
       // the Newroz fire's March is the catalogue's, every year, not a date written into the table
       expect(rows.rows.filter((r) => r.available_to)).toEqual([]);
       expect(GIFTS.filter((g) => g.months).map((g) => [g.id, g.months])).toEqual([['pet', [3]]]);
@@ -153,7 +154,9 @@ describe.skipIf(!DATABASE_URL)('the gift economy (integration)', () => {
       const pal = await person('sheetpal');
       await befriend(giver, pal);
       const items = (await call('GET', `/gifts/catalog?to=${pal.id}`, giver)).json().items as Array<{ sku: string; assetUrl: string | null }>;
-      const inSeason = GIFTS.map((g) => giftSku(g.id)).filter((sku) => giftInSeason(sku) && drawnGiftArtKey(sku) !== null);
+      const inSeason = GIFTS.filter((g) => !g.retired)
+        .map((g) => giftSku(g.id))
+        .filter((sku) => giftInSeason(sku) && drawnGiftArtKey(sku) !== null);
       expect(items.map((i) => i.sku).sort()).toEqual(inSeason.sort());
       expect(items.every((i) => i.assetUrl?.startsWith('/cosmetics/gifts/made-'))).toBe(true);
     });
