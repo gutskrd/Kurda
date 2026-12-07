@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { Text } from '../theme/Text';
 import { leagueWin, tierAbove, tierBelow, type LeagueTier, type LeagueWeekResult } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -173,6 +174,8 @@ export function LeagueCeremony({
       {/* Drawn over the page, not beside its controls: their groups' caps stop here. */}
       <ReachReset>
         <DarkScheme>
+          {/* Light at the top over the dark stage, whatever the app's own scheme. */}
+          <StatusBar style="light" />
           <View style={[styles.backdrop, { backgroundColor: STAGE }]} accessibilityViewIsModal>
             <View style={[styles.column, { maxWidth: 420 }]}>
               <View style={[styles.artStage, { width: stage, height: glowSize }]}>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { friendCodeUserId } from '@kurda/shared';
@@ -102,6 +103,8 @@ export function ScanCodeScreen({ onExit }: { onExit: () => void }): React.JSX.El
   return (
     <ReachReset>
       <View style={[styles.screen, { backgroundColor: live ? OVER_CAMERA.ground : colors.background }]} testID="scan-code">
+        {/* Light at the top over the camera, as the camera page does. */}
+        {live ? <StatusBar style="light" /> : null}
         {live ? (
           <CameraView
             style={StyleSheet.absoluteFill}
