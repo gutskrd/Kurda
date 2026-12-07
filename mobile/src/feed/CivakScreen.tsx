@@ -9,7 +9,6 @@ import { Rise, heldDim } from '../theme/MotionParts';
 import { useListEntrance } from '../theme/animate';
 import { refreshFelt } from '../feedback/haptics';
 import { useAuth } from '../auth/AuthContext';
-import { useAccountGate } from '../auth/AccountGate';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { GradientBackground } from '../theme/glass';
 import type { TabNavigation } from '../navigation/rootStack';
@@ -44,6 +43,7 @@ import { Loading } from '../theme/Loading';
 import { EventBanner } from '../events/EventBanner';
 import { TodayCard } from '../home/TodayCard';
 import { HeldBanner } from '../reports/HeldNotice';
+import { usePostChooser } from '../composer/PostChooser';
 
 const PAGE = 20;
 
@@ -66,17 +66,17 @@ export function CivakScreen({
   onFilterShown?: () => void;
 } = {}): React.JSX.Element {
   const { client } = useAuth();
-  // A guest reads the wall; writing on it is the account's (auth/AccountGate).
-  const { require } = useAccountGate();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const { refresh: refreshBadges } = useUnread();
 
   const navigation = useNavigation<TabNavigation>();
-  const compose = useCallback(() => {
-    if (require('post')) navigation.navigate('Compose');
-  }, [require, navigation]);
+  /*
+   * Every way to a new post from here starts at the chooser: a photo taken now, photos chosen, or words. A guest reads
+   * the wall, and writing on it is the account's, so the chooser offers a guest an account instead (auth/AccountGate).
+   */
+  const { open: compose, sheet: chooser } = usePostChooser();
   const listRef = useRef<FlatList<FeedItem>>(null);
   // Tapping Home while on Home goes back to the newest post.
   useScrollToTop(listRef);
@@ -329,6 +329,7 @@ export function CivakScreen({
           }
         />
         <FeedFilterSheet visible={filtering} value={filter} onApply={choose} onClose={() => setFiltering(false)} />
+        {chooser}
       </View>
     </GradientBackground>
   );
