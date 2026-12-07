@@ -1,6 +1,6 @@
 import type { PictureReviewTarget, PictureSurface } from '@kurda/shared';
 import type { MediaStorage } from '../media/storage.js';
-import { pictureStateSql } from '../media/postMedia.js';
+import { drawingWaitsSql, pictureStateSql } from '../media/postMedia.js';
 import { surfaceOfKind } from './image-scan.js';
 import { pictureReviewNotice } from './notices.js';
 import { evidenceObjectKey } from './pseudonym.js';
@@ -10,9 +10,10 @@ import type { Executor } from './tx.js';
 /**
  * The one way a picture becomes public after a person (or a second automatic look) cleared it, and the storage steps
  * around holding and releasing pictures. In the decision's transaction `releasePicture` clears it and publishes what
- * waited for it (a held post, a waiting profile or group photo swapped in, a held letter delivered); after the commit
- * `runPicturePublishing` copies its bytes from private storage to the public bucket, and the five-minute sweep
- * retries what failed. A picture hidden by reports is moved the other way by `runHoldMoves`.
+ * waited for it (a post held for it as one of its pictures or as its drawing, a waiting profile or group photo swapped
+ * in, a held letter delivered); after the commit `runPicturePublishing` copies its bytes from private storage to the
+ * public bucket, and the five-minute sweep retries what failed. A picture hidden by reports is moved the other way by
+ * `runHoldMoves`.
  */
 
 export interface ReleasedPicture {
@@ -62,13 +63,15 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
     [keys],
   );
   target ??= at('image_post', picturePosts.rows[0]?.id);
-  // a written post waits until every one of its pictures is cleared or taken down
+  // a written post waits until every one of its pictures, and its drawing, is cleared or taken down
   const written = await db.query<{ id: string }>(
     `UPDATE library_posts p SET status = 'published', published_at = COALESCE(p.published_at, now()), updated_at = now()
       WHERE p.status = 'held'
-        AND EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = p.id AND pm.media_key = ANY($1::text[]))
+        AND (p.drawing_key = ANY($1::text[])
+             OR EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = p.id AND pm.media_key = ANY($1::text[])))
         AND NOT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
                          WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held')
+        AND NOT ${drawingWaitsSql('p')}
       RETURNING p.id`,
     [keys],
   );
@@ -79,6 +82,7 @@ export async function releasePicture(db: Executor, key: string, opts: ReleaseOpt
       `SELECT id, 'image_post' AS type FROM image_posts WHERE image_media_id = $1 AND status <> 'removed'
        UNION ALL SELECT pm.post_id, 'library_post' FROM library_post_media pm JOIN library_posts p ON p.id = pm.post_id
                   WHERE pm.media_key = $1 AND p.status <> 'removed'
+       UNION ALL SELECT id, 'library_post' FROM library_posts WHERE drawing_key = $1 AND status <> 'removed'
        LIMIT 1`,
       [key],
     );

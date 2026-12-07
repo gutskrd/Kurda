@@ -18,6 +18,14 @@ export function pictureStateSql(m: string): string {
 }
 
 /**
+ * SQL: the drawing on written post `p` waits for a person (its picture, `drawing_key`, is held), which makes the post
+ * wait as a held picture does.
+ */
+export function drawingWaitsSql(p: string): string {
+  return `EXISTS (SELECT 1 FROM media_uploads d WHERE d.key = ${p}.drawing_key AND ${pictureStateSql('d')} = 'held')`;
+}
+
+/**
  * How many pictures `userId` may put on a post now: more while they have Hevalo+, however they have it. A post asking
  * for no more than everyone may have needs no lookup.
  */
