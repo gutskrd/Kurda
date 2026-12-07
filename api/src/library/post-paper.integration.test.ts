@@ -12,6 +12,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { GdprService } from '../gdpr/service.js';
 import { StubImageScanner } from '../moderation/image-scanner.js';
+import { LibraryService } from './service.js';
 import { memoryStorage, seedPictureUpload } from '../test/media.js';
 import { moderationKit, type Person } from '../test/moderation-kit.js';
 
@@ -142,6 +143,14 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('posts on paper (integration)', () 
     // a drawing is something written, so it is on the written half of the wall
     const written = (await call('GET', '/feed?section=gotin&limit=50', null)).json().items as Item[];
     expect(written.find((i) => i.id === made.json().id)?.decor?.strokes).toHaveLength(1);
+  });
+
+  it('posts no drawing where nothing can check it, and writes nothing', async () => {
+    const me = await person('unchecked');
+    await expect(new LibraryService(pool).create(me.id, 'user', { type: 'gotin', body: '', decor: drawing() })).rejects.toMatchObject({
+      code: 'MEDIA_UPLOAD_FAILED',
+    });
+    expect(await postsBy(me)).toBe(0);
   });
 
   it('keeps a post whose drawing a person must check from its readers, and puts it up once approved', async () => {

@@ -294,8 +294,10 @@ export class LibraryService {
    * ask a person about, and a day's checks spent 429 RATE_LIMITED.
    */
   private async checkDrawing(authorId: string, decor: LetterDecor | null, words: string): Promise<string | null> {
+    if (!drawnOn(decor)) return null;
+    // Without the check nothing drawn may go up unseen, so the post waits for the writer to try again.
     const pictures = this.deps.pictures;
-    if (!pictures || !drawnOn(decor)) return null;
+    if (!pictures) throw new AppError('MEDIA_UPLOAD_FAILED', 502, 'could not send the drawing; please try again');
     const checked = await pictures.checkDrawing(authorId, await letterDrawingPng(decor), words || null, 'post');
     if (checked.state === 'refused') {
       throw new ShapedError('IMAGE_REJECTED', 422, REFUSAL_MESSAGES[checked.reason], { ...uploadRefusal(checked.reason, checked.reviewId) });
@@ -318,7 +320,7 @@ export class LibraryService {
     // The drawing is checked before the post is written, since the check takes a while; a post that would be refused
     // for the day's count anyway is refused before it spends one.
     let drawing: string | null = null;
-    if (drawnOn(decor) && this.deps.pictures) {
+    if (drawnOn(decor)) {
       if (authorRole !== 'admin') await assertPostsToday(this.pool, authorId);
       drawing = await this.checkDrawing(authorId, decor, words);
     }
@@ -448,7 +450,7 @@ export class LibraryService {
       if (!checkedLines.has(lines)) checkedLines.set(lines, await this.checkDrawing(authorId, decor, words));
       return checkedLines.get(lines) ?? null;
     };
-    if (this.deps.pictures && patch.decor !== undefined && patch.decor !== null) {
+    if (patch.decor !== undefined && patch.decor !== null) {
       const before = await this.current(id);
       const edit = before ? mergeEdit(before, patch) : null;
       if (before && edit?.decor.ok && isNewDrawing(before, edit.decor.decor)) {
