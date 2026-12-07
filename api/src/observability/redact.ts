@@ -1,5 +1,5 @@
 /**
- * What never reaches log storage: credentials and the addresses that name a person. pino matches redaction paths
+ * What never reaches log storage: credentials, and the email and network addresses that name a person. pino matches redaction paths
  * exactly, so `*.email` covers `{ user: { email } }` but not a top-level `{ email }`; each key is listed at the top
  * and one level down. Shared by the request logger and the job worker's.
  */
@@ -35,13 +35,13 @@ interface LoggedRequest {
   url?: string;
   headers?: Record<string, unknown>;
   host?: string;
-  ip?: string;
-  socket?: { remotePort?: number };
 }
 
 /**
  * The request logger's serializers: Fastify's own fields for a request, with its address through `redactUrl`, because
  * the stores' notifications carry their token in the query string (iap/routes.ts) and the request line logs the address.
+ * The client's IP address and port are left out: rate limits and the security log keep the address under their own
+ * timers, and a request log has no need of it.
  */
 export const LOG_SERIALIZERS = {
   req: (req: LoggedRequest) => ({
@@ -49,8 +49,6 @@ export const LOG_SERIALIZERS = {
     url: typeof req.url === 'string' ? redactUrl(req.url) : req.url,
     version: typeof req.headers?.['accept-version'] === 'string' ? req.headers['accept-version'] : undefined,
     host: req.host,
-    remoteAddress: req.ip,
-    remotePort: req.socket?.remotePort,
   }),
 };
 
