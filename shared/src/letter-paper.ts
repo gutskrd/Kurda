@@ -87,11 +87,50 @@ export interface PaperNote {
   turn: number;
 }
 
-/** A letter's paper, drawing and notes; a letter without one (null) is on `DEFAULT_PAPER` with nothing drawn. */
+/**
+ * The stickers a sheet may carry: small die-cut pictures from the app's own art (art/stickers.ts), so unlike a drawing
+ * they need no picture check and may go anywhere notes may.
+ */
+export const STICKERS = [
+  'heart',
+  'star',
+  'sparkle',
+  'sun',
+  'moon',
+  'cloud',
+  'rainbow',
+  'narcissus',
+  'tulip',
+  'leaf',
+  'pomegranate',
+  'cherries',
+  'tea',
+  'butterfly',
+  'bee',
+  'mountains',
+  'envelope',
+  'pigeon',
+] as const;
+export type StickerKind = (typeof STICKERS)[number];
+
+/** A sticker on the page: its centre and width in page units, turned −45…45 degrees. */
+export interface PaperSticker {
+  kind: StickerKind;
+  x: number;
+  y: number;
+  size: number;
+  turn: number;
+}
+
+/**
+ * A letter's paper, drawing, notes and stickers; a letter without one (null) is on `DEFAULT_PAPER` with nothing drawn.
+ * `stickers` is left out when there are none, so a decor reads the same to an app from before stickers.
+ */
 export interface LetterDecor {
   paper: LetterPaper;
   strokes: PaperStroke[];
   notes: PaperNote[];
+  stickers?: PaperSticker[];
 }
 
 // ───────────────────────────────────────────────────────────── limits
@@ -117,6 +156,13 @@ export const NOTE_MAX = 80;
 export const NOTE_TURN_MAX = 15;
 /** A note's type size in page units, for each of its sizes. */
 export const NOTE_TEXT: Readonly<Record<NoteSize, number>> = { s: 30, m: 42, l: 58 };
+/** Stickers on one sheet. */
+export const STICKERS_MAX = 12;
+/** A sticker's width in page units: as first placed, and at its smallest and largest. */
+export const STICKER_SIZE = 170;
+export const STICKER_SIZES: readonly [min: number, max: number] = [80, 320];
+/** How far a sticker may be turned either way, in degrees. */
+export const STICKER_TURN_MAX = 45;
 /**
  * The whole decor as compact JSON, in bytes. A point costs about ten bytes, so a drawing may reach this before the points
  * limit; the apps show either as a full page.
@@ -295,12 +341,13 @@ export type DecorProblem =
   /** a point or a note off the page (`simplifyStroke` keeps lines on it) */
   | 'off-page'
   | 'too-many-notes'
+  | 'too-many-stickers'
   | 'note-empty'
   | 'note-long'
   /** a note, or all notes read together, hold a way to be reached */
   | 'note-contact'
   | 'note-link'
-  /** a first letter to a stranger, or a post with pictures, which may not carry a drawing */
+  /** a first letter to a stranger, which may not carry a drawing; or a post with pictures, which carries only its paper */
   | 'drawing-not-here';
 
 export type DecorCheck = { ok: true; value: LetterDecor } | { ok: false; problem: DecorProblem };
@@ -344,10 +391,12 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean }): Deco
   if (font !== undefined && font !== null && !isWritingFont(font)) return fail('shape');
   const rawStrokes = raw.strokes ?? [];
   const rawNotes = raw.notes ?? [];
-  if (!Array.isArray(rawStrokes) || !Array.isArray(rawNotes)) return fail('shape');
+  const rawStickers = raw.stickers ?? [];
+  if (!Array.isArray(rawStrokes) || !Array.isArray(rawNotes) || !Array.isArray(rawStickers)) return fail('shape');
   if (rawStrokes.length > DECOR_STROKES_MAX) return fail('too-many-strokes');
   if (rawStrokes.length > 0 && !opts.strokes) return fail('drawing-not-here');
   if (rawNotes.length > NOTES_MAX) return fail('too-many-notes');
+  if (rawStickers.length > STICKERS_MAX) return fail('too-many-stickers');
 
   const strokes: PaperStroke[] = [];
   let total = 0;
@@ -396,9 +445,19 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean }): Deco
   if (notes.length > 1 && together === 'contact') return fail('note-contact');
   if (notes.length > 1 && together === 'link') return fail('note-link');
 
+  const stickers: PaperSticker[] = [];
+  for (const k of rawStickers) {
+    if (!isRecord(k) || !oneOf(STICKERS, k.kind) || !isNum(k.x) || !isNum(k.y) || !isNum(k.size) || !isNum(k.turn)) return fail('shape');
+    const size = Math.round(k.size);
+    if (size < STICKER_SIZES[0] || size > STICKER_SIZES[1] || Math.abs(k.turn) > STICKER_TURN_MAX) return fail('shape');
+    const [x, y] = [Math.round(k.x), Math.round(k.y)];
+    if (!onPage(x, y)) return fail('off-page');
+    stickers.push({ kind: k.kind, x, y, size, turn: Math.round(k.turn * 10) / 10 || 0 });
+  }
+
   // The app's own face is kept as no face at all, so a decor reads the same to an app from before faces.
   const paper: LetterPaper = font && font !== DEFAULT_WRITING_FONT ? { style, tone, ink, font } : { style, tone, ink };
-  const value: LetterDecor = { paper, strokes, notes };
+  const value: LetterDecor = stickers.length > 0 ? { paper, strokes, notes, stickers } : { paper, strokes, notes };
   if (decorBytes(value) > DECOR_BYTES_MAX) return fail('too-big');
   return { ok: true, value };
 }
@@ -408,12 +467,13 @@ export function decorErrorCode(problem: DecorProblem): string {
   return `DECOR_${problem.toUpperCase().replace(/-/g, '_')}`;
 }
 
-/** Whether a decor adds nothing to no decor at all (default paper, nothing drawn, no notes); such a decor is stored as none. */
+/** Whether a decor adds nothing to no decor at all (default paper, nothing drawn or stuck on); such a decor is stored as none. */
 export function isPlainDecor(decor: LetterDecor): boolean {
   const p = decor.paper;
   return (
     decor.strokes.length === 0 &&
     decor.notes.length === 0 &&
+    (decor.stickers?.length ?? 0) === 0 &&
     p.style === DEFAULT_PAPER.style &&
     p.tone === DEFAULT_PAPER.tone &&
     p.ink === DEFAULT_PAPER.ink &&

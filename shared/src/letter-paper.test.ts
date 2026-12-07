@@ -17,6 +17,9 @@ import {
   PAPER_TONES,
   PAPER_TOP,
   PAPER_W,
+  STICKERS,
+  STICKERS_MAX,
+  STICKER_SIZES,
   STROKE_WIDTHS,
   WIDGET_EXCERPT_MAX,
   checkLetterDecor,
@@ -35,12 +38,14 @@ import {
   type DecorProblem,
   type LetterDecor,
   type PaperNote,
+  type PaperSticker,
   type PaperStroke,
 } from './letter-paper.js';
 
 const paper = { style: 'margin', tone: 'sky', ink: 'teal' } as const;
 const line = (over: Partial<PaperStroke> = {}): PaperStroke => ({ tool: 'pen', color: 'navy', width: 4, points: [100, 200, 140, 230, 200, 260], ...over });
 const note = (over: Partial<PaperNote> = {}): PaperNote => ({ text: 'Silav hevalê min!', x: 500, y: 400, size: 'm', color: 'crimson', turn: -6, ...over });
+const sticker = (over: Partial<PaperSticker> = {}): PaperSticker => ({ kind: 'pomegranate', x: 820, y: 260, size: 170, turn: 12, ...over });
 const decor = (over: Partial<LetterDecor> = {}): LetterDecor => ({ paper, strokes: [line()], notes: [note()], ...over });
 const problem = (raw: unknown, strokes = true): DecorProblem | null => {
   const r = checkLetterDecor(raw, { strokes });
@@ -211,6 +216,26 @@ describe('checking a decor', () => {
     expect(problem(decor({ strokes: [] }), false)).toBeNull();
   });
 
+  it('sticks stickers on any letter, a first one too, and keeps them as placed', () => {
+    const first = checkLetterDecor(decor({ strokes: [], stickers: [sticker({ x: 820.4, size: 169.6, turn: 12.34 })] }), { strokes: false });
+    expect(first.ok && first.value.stickers).toEqual([{ kind: 'pomegranate', x: 820, y: 260, size: 170, turn: 12.3 }]);
+    // none is left out, so a decor without stickers reads as it always has
+    const none = checkLetterDecor(decor({ stickers: [] }), { strokes: true });
+    expect(none.ok && 'stickers' in none.value).toBe(false);
+  });
+
+  it('holds stickers to the app’s own pictures, their sizes, their turn and the page', () => {
+    expect(problem(decor({ stickers: Array.from({ length: STICKERS_MAX + 1 }, () => sticker()) }))).toBe('too-many-stickers');
+    expect(problem(decor({ stickers: Array.from({ length: STICKERS_MAX }, (_, i) => sticker({ kind: STICKERS[i % STICKERS.length]! })) }))).toBeNull();
+    expect(problem(decor({ stickers: [{ ...sticker(), kind: 'skull' as never }] }))).toBe('shape');
+    expect(problem(decor({ stickers: [sticker({ size: STICKER_SIZES[0] - 1 })] }))).toBe('shape');
+    expect(problem(decor({ stickers: [sticker({ size: STICKER_SIZES[1] + 1 })] }))).toBe('shape');
+    expect(problem(decor({ stickers: [sticker({ turn: 46 })] }))).toBe('shape');
+    expect(problem(decor({ stickers: [sticker({ x: PAPER_W + 1 })] }))).toBe('off-page');
+    expect(problem(decor({ stickers: 'heart' as never }))).toBe('shape');
+    expect(problem(decor({ stickers: [{ ...sticker(), size: '170' as never }] }))).toBe('shape');
+  });
+
   it('names the error code the server answers with', () => {
     expect(decorErrorCode('note-contact')).toBe('DECOR_NOTE_CONTACT');
     expect(decorErrorCode('drawing-not-here')).toBe('DECOR_DRAWING_NOT_HERE');
@@ -221,6 +246,8 @@ describe('checking a decor', () => {
     expect(isPlainDecor({ paper: DEFAULT_PAPER, strokes: [], notes: [] })).toBe(true);
     expect(isPlainDecor({ paper: { ...DEFAULT_PAPER, ink: 'gold' }, strokes: [], notes: [] })).toBe(false);
     expect(isPlainDecor(decor({ paper: DEFAULT_PAPER, strokes: [] }))).toBe(false);
+    expect(isPlainDecor({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [sticker()] })).toBe(false);
+    expect(isPlainDecor({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [] })).toBe(true);
     expect(paperOf(null)).toEqual(DEFAULT_PAPER);
     expect(paperOf(decor())).toEqual(paper);
   });

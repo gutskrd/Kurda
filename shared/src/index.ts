@@ -1233,6 +1233,8 @@ export * from './gift-wall.js';
 export * from './art/vault-door.js';
 /** The ways into a post, drawn for the phone's chooser: a little camera, a fan of instant prints and a typewriter. */
 export { POST_WAYS, postWaySvg, type PostWay, type PostWayArtOptions } from './art/post-ways.js';
+/** Stickers for a sheet: small die-cut pictures, placed by their centre, width and turn. */
+export { STICKER_BOX, STICKER_LABELS, stickerInner, stickerSvg, type StickerOptions } from './art/stickers.js';
 /** How big the fire burns: its stages from cold logs to the Newroz fire, by the streak's days or a run of right answers. */
 export {
   COLD_FIRE,

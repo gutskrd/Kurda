@@ -65,12 +65,15 @@ describe('the pencil and the crayon', () => {
 });
 
 describe('a post’s decor', () => {
-  it('may carry a drawing and notes when written, and only a face over pictures', () => {
+  it('may carry a drawing, notes and stickers when written, and only a face over pictures', () => {
     const note = { text: 'Silav', x: 500, y: 400, size: 'm', color: 'navy', turn: 0 };
     expect(checkPostDecor(decor({ font: 'book' }, { strokes: [line], notes: [note] }), { pictures: false }).ok).toBe(true);
     expect(checkPostDecor(decor({ font: 'hand' }), { pictures: true }).ok).toBe(true);
     expect(checkPostDecor(decor({}, { strokes: [line] }), { pictures: true })).toEqual({ ok: false, problem: 'drawing-not-here' });
     expect(checkPostDecor(decor({}, { notes: [note] }), { pictures: true })).toEqual({ ok: false, problem: 'drawing-not-here' });
+    const sticker = { kind: 'heart', x: 500, y: 400, size: 170, turn: 0 };
+    expect(checkPostDecor(decor({}, { stickers: [sticker] }), { pictures: false }).ok).toBe(true);
+    expect(checkPostDecor(decor({}, { stickers: [sticker] }), { pictures: true })).toEqual({ ok: false, problem: 'drawing-not-here' });
   });
 
   it('counts a drawing alone as something to post', () => {
