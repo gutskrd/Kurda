@@ -2,9 +2,10 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LeagueView, LeagueWeekResult } from '@kurda/shared';
-import { Share } from 'react-native';
+import { AccessibilityInfo, Share } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { readReducedMotion } from '../a11y/useReducedMotion';
 import type { DeviceStore } from '../keyboard/deviceStore';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
@@ -185,6 +186,9 @@ describe('the league week’s ceremony', () => {
       resetHaptics();
       resetSounds();
       patchReactNativeWeb({ reduceMotion: true });
+      // Read as the app reads it at start, so the screen does not begin from the first run’s answer.
+      readReducedMotion();
+      await AccessibilityInfo.isReduceMotionEnabled();
       renderWithProviders(<LeagueMoment league={view(closed())} store={memoryStore()} />);
       expect(await screen.findByTestId('league-strip')).toBeTruthy();
       expect(screen.queryByTestId('league-burst')).toBeNull();
