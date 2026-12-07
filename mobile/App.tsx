@@ -423,9 +423,10 @@ function SignedInRoot() {
         // A place already open is returned to, not stacked again (navigation/returnTo).
         UNSTABLE_router={rootRouter}
         // Every page is wrapped in `Arrive`, which grows a press-opened page out of what was pressed.
-        screenLayout={({ children, route, options }) => (
+        screenLayout={({ children, route, options, navigation }) => (
           <Arrive routeKey={route.key} grows={options.animation === 'fade'}>
-            {children}
+            {/* A page that throws shows its own recovery, with the way back it came; the tabs have one per tab. */}
+            <AppErrorBoundary onBack={route.name === 'Tabs' ? undefined : () => navigation.goBack()}>{children}</AppErrorBoundary>
           </Arrive>
         )}
       >

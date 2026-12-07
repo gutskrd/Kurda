@@ -5,6 +5,7 @@ import type { TabParamList } from './rootStack';
 import type { TabScreens } from './nativeTabs';
 import { TabBar } from './TabBar';
 import { TABS } from './tabs';
+import { AppErrorBoundary } from '../errors/AppErrorBoundary';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -27,7 +28,12 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
       {/* In the order TABS gives, which the tests hold it to. */}
       {TABS.map((tab) => (
         <Tab.Screen key={tab.name} name={tab.name}>
-          {({ route, navigation }) => (screens[tab.name] as TabScreens['Home'])({ route: route as never, setParams: (params) => navigation.setParams(params as never) })}
+          {({ route, navigation }) => (
+            // A tab that throws shows its own recovery above the tab bar, which stays to move on.
+            <AppErrorBoundary>
+              {(screens[tab.name] as TabScreens['Home'])({ route: route as never, setParams: (params) => navigation.setParams(params as never) })}
+            </AppErrorBoundary>
+          )}
         </Tab.Screen>
       ))}
     </Tab.Navigator>

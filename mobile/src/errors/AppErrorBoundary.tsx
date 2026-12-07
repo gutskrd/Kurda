@@ -14,9 +14,10 @@ import { reportRenderError } from './crashReporting';
  * Catches render errors so a throw shows a recovery screen instead of a blank app; a phone has no reload button.
  * Mounted once around the screens, inside the providers (the fallback needs the palette and translator) and under
  * the NavigationContainer, so recovering re-enters the navigator at its initial route rather than the screen that
- * threw.
+ * threw. Each page and each tab also has its own, so one page that throws keeps the rest of the app running and
+ * offers its way back (`onBack`) beside another try.
  */
-export class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+export class AppErrorBoundary extends Component<{ children: ReactNode; onBack?: () => void }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 
   static getDerivedStateFromError(error: Error): { error: Error } {
@@ -33,12 +34,12 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
   render(): ReactNode {
     const { error } = this.state;
     if (!error) return this.props.children;
-    return <CrashScreen error={error} onRetry={this.retry} />;
+    return <CrashScreen error={error} onRetry={this.retry} onBack={this.props.onBack} />;
   }
 }
 
 /** A function component so the fallback can use the theme and translator hooks; the boundary itself must be a class. */
-function CrashScreen({ error, onRetry }: { error: Error; onRetry: () => void }) {
+function CrashScreen({ error, onRetry, onBack }: { error: Error; onRetry: () => void; onBack?: () => void }) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -58,6 +59,7 @@ function CrashScreen({ error, onRetry }: { error: Error; onRetry: () => void }) 
 
       {/* The app's primary button; the boundary sits inside the providers, so the palette is available. */}
       <ClayButton label={t('common.retry')} tone="primary" size="large" onPress={onRetry} style={styles.buttonWrap} testID="crash-retry" />
+      {onBack ? <ClayButton label={t('common.back')} variant="outline" size="large" onPress={onBack} style={styles.back} testID="crash-back" /> : null}
     </ScrollView>
   );
 }
@@ -68,4 +70,5 @@ const styles = StyleSheet.create({
   body: { fontSize: typography.sizes.text, textAlign: 'center', lineHeight: 23 },
   detail: { fontSize: typography.sizes.text, textAlign: 'center', fontStyle: 'italic' },
   buttonWrap: { alignSelf: 'stretch', marginTop: spacing.md },
+  back: { alignSelf: 'stretch' },
 });

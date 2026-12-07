@@ -11,6 +11,7 @@ import { nativeTabOptions, tabOrder, type TabScreens } from './nativeTabs';
 import { useKeyboardShown } from './tabBarLayout';
 import { resetTabBar } from './tabBarScroll';
 import { noteTabBarRoom } from './tabRoom';
+import { AppErrorBoundary } from '../errors/AppErrorBoundary';
 
 const Tab = createNativeBottomTabNavigator<TabParamList>();
 
@@ -52,7 +53,12 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
       {tabOrder(rtl).map((tab) => (
         <Tab.Screen key={tab.name} name={tab.name} options={nativeTabOptions(tab, t(tab.labelKey), { messages, gifts: counts.gifts })}>
           {({ route, navigation }) => (
-            <TabPage>{(screens[tab.name] as TabScreens['Home'])({ route: route as never, setParams: (params) => navigation.setParams(params as never) })}</TabPage>
+            <TabPage>
+              {/* A tab that throws shows its own recovery under the tab bar, which stays to move on. */}
+              <AppErrorBoundary>
+                {(screens[tab.name] as TabScreens['Home'])({ route: route as never, setParams: (params) => navigation.setParams(params as never) })}
+              </AppErrorBoundary>
+            </TabPage>
           )}
         </Tab.Screen>
       ))}
