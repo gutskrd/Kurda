@@ -154,7 +154,8 @@ function StandingDecisions({
           ))}
         </>
       ) : null}
-      {nothing ? <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t('standing.none')}</Text> : null}
+      {/* With decisions on record, the redress the law gives besides our own review. */}
+      <Text style={[styles.empty, dir.text, { color: colors.textSecondary }]}>{t(nothing ? 'standing.none' : 'standing.redress')}</Text>
       {standing.reportAppeals.length > 0 ? (
         <>
           <Text style={[styles.section, dir.text, { color: colors.textSecondary }]}>{t('standing.reportAppeals')}</Text>

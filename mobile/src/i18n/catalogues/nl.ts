@@ -1515,6 +1515,7 @@ export const nl: Catalog = {
   'picture.refused.selfHarm': 'Deze afbeelding lijkt zelfbeschadiging te tonen, dus we kunnen hem niet delen. Als je het moeilijk hebt: je staat er niet alleen voor.',
   'picture.refused.hate': 'Deze afbeelding lijkt hatelijke symbolen of woorden te tonen. Die zijn niet toegestaan op Hevalo.',
   'picture.refused.other': 'Deze afbeelding kan niet op Hevalo worden gedeeld.',
+  'picture.automatic': 'Onze automatische controle heeft dit besloten.',
   'picture.ask.button': 'Laat een mens het bekijken',
   'picture.ask.note': 'Moeten we nog iets weten? (optioneel)',
   'picture.ask.thanks': 'Bedankt. Een mens bekijkt het en laat het je weten.',
@@ -2023,6 +2024,8 @@ export const nl: Catalog = {
   'standing.lifted': 'Opgeheven op {when}',
   'standing.reviewBy': 'Je kunt tot {when} om herbeoordeling vragen.',
   'standing.reportAppeals': 'Je verzoeken over meldingen',
+  'standing.redress':
+    'Naast een herbeoordeling bij ons aanvragen kun je elk besluit ook voorleggen aan de rechter of aan een gecertificeerde instantie voor buitengerechtelijke geschillenbeslechting.',
   'warning.title': 'Een waarschuwing over je account',
   'warning.body': 'Dit is een waarschuwing over een van onze regels: {rule}. Een waarschuwing beperkt niets aan je account.',
   'warning.ok': 'Begrepen',
@@ -3372,6 +3375,7 @@ export const nl: Catalog = {
   'error.code.passwordBreached': 'Dit wachtwoord is opgedoken in een datalek en is daarom niet veilig. Kies een ander.',
   'error.code.captchaRequired':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid een paar minuten en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
+  'error.code.age16Required': 'Alleen mensen van 16 jaar of ouder kunnen deze tag toevoegen.',
   'error.code.lockedMinute':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid ongeveer een minuut en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
   'error.code.lockedMinutes':

@@ -16,6 +16,10 @@
 .pcheck-refused-why {
   margin: 0;
 }
+.pcheck-refused-how {
+  margin: 0;
+  color: var(--ink-2);
+}
 .pcheck-help {
   color: var(--primary);
   font-weight: 600;

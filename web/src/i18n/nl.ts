@@ -241,6 +241,7 @@ export const nl: Catalogue = {
     'Deze afbeelding lijkt zelfbeschadiging te tonen, dus we kunnen deze niet delen. Maak je iets zwaars mee? Je staat er niet alleen voor.',
   'pictureCheck.refused.hate': 'Deze afbeelding lijkt haatdragende symbolen of woorden te tonen, en die zijn niet toegestaan op Hevalo.',
   'pictureCheck.refused.other': 'Deze afbeelding kan niet op Hevalo worden gedeeld.',
+  'pictureCheck.automatic': 'Onze automatische controle heeft dit besloten.',
   'pictureCheck.ask': 'Laat een mens ernaar kijken',
   'pictureCheck.ask.note': 'Moeten we nog iets weten? (optioneel)',
   'pictureCheck.ask.send': 'Versturen',
@@ -1141,6 +1142,8 @@ export const nl: Catalogue = {
   'standing.appeal.error.textRequired': 'Vertel ons in een paar woorden waar we opnieuw naar moeten kijken.',
   'standing.appeal.error.signIn': 'Deze pagina stond lang open. Log opnieuw in om een herbeoordeling te vragen.',
   'standing.reportAppeals': 'Herbeoordelingen waar je om vroeg',
+  'standing.redress':
+    'Naast een herbeoordeling bij ons aanvragen kun je elk besluit ook voorleggen aan de rechter of aan een gecertificeerde instantie voor buitengerechtelijke geschillenbeslechting.',
   'warning.title': 'Een waarschuwing over je account',
   'warning.intro': 'We laten je dit één keer zien. Er staat niets op pauze, maar als het weer gebeurt, kan dat wel.',
   'warning.ok': 'Begrepen',
@@ -4168,6 +4171,7 @@ export const nl: Catalogue = {
   'error.code.passwordBreached': 'Dit wachtwoord is opgedoken in een datalek en is daarom niet veilig. Kies een ander.',
   'error.code.captchaRequired':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid een paar minuten en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
+  'error.code.age16Required': 'Alleen mensen van 16 jaar of ouder kunnen deze tag toevoegen.',
   'error.code.lockedFor':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid ongeveer {duration} en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
   'error.code.wrongPassword': 'Je huidige wachtwoord klopt niet.',

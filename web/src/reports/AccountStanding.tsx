@@ -129,7 +129,12 @@ function StandingBody({
         </section>
       )}
 
-      {standing.active.length === 0 && standing.past.length === 0 && <p className="muted standing-none">{t('standing.none')}</p>}
+      {standing.active.length === 0 && standing.past.length === 0 ? (
+        <p className="muted standing-none">{t('standing.none')}</p>
+      ) : (
+        // The redress the law gives besides our own review.
+        <p className="muted standing-redress">{t('standing.redress')}</p>
+      )}
 
       {standing.reportAppeals.length > 0 && (
         <section className="standing-group" aria-labelledby="standing-report-appeals">

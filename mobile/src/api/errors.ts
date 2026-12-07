@@ -43,6 +43,8 @@ export const CODE_COPY: Record<string, TranslationKey> = {
    * calm pause and the reset that does not wait (the login form offers it).
    */
   CAPTCHA_REQUIRED: 'error.code.captchaRequired',
+  // A sensitive tag (age, gender, ethnicity) for someone not known to be 16 or over.
+  AGE_16_REQUIRED: 'error.code.age16Required',
   // A new password found in a data leak: sign-up, reset and change.
   PASSWORD_BREACHED: 'error.code.passwordBreached',
   // Changing the password while signed in (POST /me/password).

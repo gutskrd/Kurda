@@ -475,7 +475,8 @@
 .standing-group .friend-heading {
   margin: 0;
 }
-.standing-none {
+.standing-none,
+.standing-redress {
   margin-top: 20px;
 }
 .sanction {

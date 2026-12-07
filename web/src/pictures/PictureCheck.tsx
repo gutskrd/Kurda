@@ -61,6 +61,7 @@ export function PictureRefusal({ rejection, className }: { rejection: PictureRej
       <p className="pcheck-refused-why" role="alert">
         {t(REFUSED[rejection.reason])}
       </p>
+      {rejection.decidedBy === 'automatic' && <p className="pcheck-refused-how">{t('pictureCheck.automatic')}</p>}
       {rejection.reason === 'self_harm' && (
         <a className="pcheck-help reach-line" href={HELPLINE_URL} target="_blank" rel="noopener noreferrer">
           {t('report.help.link')}

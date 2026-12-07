@@ -399,7 +399,9 @@ export class ApiClient {
         ...(envelope.details !== undefined ? { details: envelope.details } : {}),
         // A refused picture's reason and review sit beside the code rather than in `details`.
         ...(isPictureRejection(envelope)
-          ? { rejection: { code: envelope.code, message: envelope.message ?? '', reason: envelope.reason, reviewId: envelope.reviewId } }
+          ? {
+              rejection: { code: envelope.code, message: envelope.message ?? '', reason: envelope.reason, reviewId: envelope.reviewId, decidedBy: envelope.decidedBy },
+            }
           : {}),
       },
     };
@@ -436,6 +438,8 @@ export const CODE_COPY: Record<string, MessageKey> = {
   INVALID_BIRTH_MONTH: 'error.code.invalidBirthMonth',
   BIRTH_DATE_ALREADY_SET: 'error.code.birthDateAlreadySet',
   VISIBILITY_NOT_ALLOWED: 'error.code.visibilityNotAllowed',
+  // A sensitive tag (age, gender, ethnicity) for someone not known to be 16 or over.
+  AGE_16_REQUIRED: 'error.code.age16Required',
   LEARN_FIRST: 'error.code.learnFirst',
   // Sign-up, reset and change.
   PASSWORD_BREACHED: 'error.code.passwordBreached',
