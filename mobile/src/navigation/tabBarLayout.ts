@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from '../theme/tokens';
+import { useMeasuredTabBarRoom } from './tabRoom';
 
 /**
  * Tab bar geometry, in one place so the bar and the scrollable tab screens agree on how much bottom space to reserve.
@@ -20,10 +21,30 @@ export function tabBarLift(bottomInset: number): number {
   return Math.max(bottomInset - 8, 12);
 }
 
-/** Bottom padding a scrollable tab screen needs so its last row clears the floating bar, with a little air over it. */
+/**
+ * Whether the tabs sit on the system's own tab bar (TabShell.native.tsx) rather than the app's floating one, which the
+ * web build keeps (TabShell.tsx).
+ */
+export const SYSTEM_TAB_BAR = Platform.OS === 'ios' || Platform.OS === 'android';
+
+/** The system bar's usual height over the home indicator, until a tab has measured the real one. */
+const SYSTEM_BAR_GUESS = Platform.OS === 'ios' ? 49 : 80;
+
+/**
+ * Bottom padding a scrollable tab screen needs so its last row clears the tab bar, with a little air over it. Each tab
+ * on the system bar has a safe area of its own that already reaches over the bar.
+ */
 export function useTabBarInset(): number {
   const insets = useSafeAreaInsets();
-  return tabBarLift(insets.bottom) + TAB_BAR_HEIGHT + spacing.md;
+  return (SYSTEM_TAB_BAR ? insets.bottom : tabBarLift(insets.bottom) + TAB_BAR_HEIGHT) + spacing.md;
+}
+
+/** How far up from the screen's bottom edge the tab bar reaches, for what floats over the tabs (gifts/BagNews.tsx). */
+export function useTabBarRoom(): number {
+  const insets = useSafeAreaInsets();
+  const measured = useMeasuredTabBarRoom();
+  if (!SYSTEM_TAB_BAR) return tabBarLift(insets.bottom) + TAB_BAR_HEIGHT;
+  return measured ?? insets.bottom + SYSTEM_BAR_GUESS;
 }
 
 /** Top padding a custom-header screen needs so its header clears the status bar and the notch or Dynamic Island. */

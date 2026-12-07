@@ -14,7 +14,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import type { RootNavigation } from '../navigation/rootStack';
-import { TAB_BAR_HEIGHT, tabBarLift } from '../navigation/tabBarLayout';
+import { useTabBarRoom } from '../navigation/tabBarLayout';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { useRealtimeReconnect } from '../realtime/RealtimeProvider';
@@ -50,6 +50,7 @@ export function InviteBanner(): React.JSX.Element | null {
   const { client, isGuest } = useAuth();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const barRoom = useTabBarRoom();
   const onTabs = useOnTabs();
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
   const quiet = useInvitesQuieted();
@@ -140,7 +141,7 @@ export function InviteBanner(): React.JSX.Element | null {
 
   if (!invite || quiet) return null;
   // Low on the screen so the header stays free: above the tab bar on a tab, above the bottom edge on a pushed screen.
-  const bottom = onTabs ? tabBarLift(insets.bottom) + TAB_BAR_HEIGHT + spacing.sm : insets.bottom + spacing.md;
+  const bottom = onTabs ? barRoom + spacing.sm : insets.bottom + spacing.md;
   // Keyed by invite, so a new front invite starts open whatever was done with the last.
   return (
     <InviteCard

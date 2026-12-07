@@ -10,7 +10,6 @@ import {
   type LinkingOptions,
   type Theme,
 } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
@@ -22,11 +21,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AccountGateProvider, GuestWall, useAccountGate } from './src/auth/AccountGate';
 import { AUTH_INITIAL_ROUTE, type AuthStackParamList } from './src/navigation/authStack';
-import { TABS, legacyTabPath, linkingScreens } from './src/navigation/tabs';
+import { legacyTabPath, linkingScreens } from './src/navigation/tabs';
 import { holdLink, launchLinkKeeper, linkHolding, takeHeldLink } from './src/navigation/heldLink';
 import { firstRunRouter, rootRouter } from './src/navigation/returnTo';
 import { cardOptions, stackOptions } from './src/navigation/stackOptions';
-import { TabBar } from './src/navigation/TabBar';
+import { TabShell } from './src/navigation/TabShell';
+import type { TabScreens } from './src/navigation/nativeTabs';
 import { prepareAudioSession } from './src/recording/useMicRecorder';
 import { MenuProvider, SideMenu, type MenuGroup } from './src/navigation/SideMenu';
 import { SafeAreaFloor } from './src/navigation/SafeAreaFloor';
@@ -42,7 +42,6 @@ import {
   userProfileRouteId,
   type RootNavigation,
   type RootStackParamList,
-  type TabParamList,
 } from './src/navigation/rootStack';
 import { ForgotPasswordForm, ForgotPasswordScreen } from './src/screens/auth/ForgotPasswordScreen';
 import { FirstRunFlow } from './src/screens/auth/FirstRunFlow';
@@ -117,7 +116,6 @@ import { useOnboarding } from './src/onboarding/introSteps';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { Arrive, originOf } from './src/theme/origin';
 import { useReducedMotion } from './src/a11y/useReducedMotion';
-import { duration } from './src/theme/motion';
 import { OfflineBanner } from './src/net/OfflineBanner';
 import { NoticeToasts } from './src/theme/NoticeToasts';
 import { AppErrorBoundary } from './src/errors/AppErrorBoundary';
@@ -178,7 +176,6 @@ import { SupervisionProvider } from './src/parental/supervision';
 import { ChildRoot } from './src/family/ChildRoot';
 import { ChildCodeScreen } from './src/family/ChildCodeScreen';
 
-const Tab = createBottomTabNavigator<TabParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
@@ -333,12 +330,43 @@ function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof us
 }
 
 
+/**
+ * What each tab shows. Home and Learn take the half of the wall, or the view, to open on and clear it once shown; with
+ * chat switched off by a parent, Messages is one calm page rather than a list the server refuses.
+ */
+const tabScreens: TabScreens = {
+  Home: ({ route, setParams }) => (
+    <CivakScreen
+      section={route.params?.section}
+      kind={route.params?.kind}
+      onFilterShown={() => setParams({ section: undefined, kind: undefined })}
+    />
+  ),
+  Learn: ({ route, setParams }) => (
+    <LearnScreen
+      view={route.params?.view}
+      onViewShown={() => setParams({ view: undefined })}
+      code={route.params?.code}
+      onCodeShown={() => setParams({ code: undefined })}
+    />
+  ),
+  Messages: () => <MessagesTab />,
+  Profile: () => <ProfileScreen />,
+};
+
+function MessagesTab(): React.JSX.Element {
+  const { t } = useI18n();
+  return (
+    <ParentalWall part="chat" tabTitle={t('nav.messages')}>
+      <MessagesScreen />
+    </ParentalWall>
+  );
+}
+
 function SignedInTabs() {
   const navigation = useNavigation<RootNavigation>();
-  const { t } = useI18n();
   const { require } = useAccountGate();
   const groups = useMenuGroups(navigation, require);
-  const reduceMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => setMenuOpen(true), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -353,55 +381,7 @@ function SignedInTabs() {
   return (
     <MenuProvider value={openMenu}>
     <SlideProvider value={openSlide}>
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        // Tabs cross-fade for `duration.base` rather than cutting, which reads as a flicker; no animation under Reduce Motion.
-        animation: reduceMotion ? 'none' : 'fade',
-        transitionSpec: { animation: 'timing', config: { duration: duration.base } },
-      }}
-      // The tabs in a bar floating over the page's bottom, with the badges.
-      tabBar={(props) => <TabBar {...props} />}
-    >
-      {/* In the order TABS gives, which the tests hold it to. */}
-      {TABS.map((tab) =>
-        tab.name === 'Learn' ? (
-          <Tab.Screen key={tab.name} name="Learn">
-            {({ route, navigation: tabs }) => (
-              <LearnScreen
-                view={route.params?.view}
-                onViewShown={() => tabs.setParams({ view: undefined })}
-                code={route.params?.code}
-                onCodeShown={() => tabs.setParams({ code: undefined })}
-              />
-            )}
-          </Tab.Screen>
-        ) : tab.name === 'Home' ? (
-          <Tab.Screen key={tab.name} name="Home">
-            {({ route, navigation: tabs }) => (
-              <CivakScreen
-                section={route.params?.section}
-                kind={route.params?.kind}
-                onFilterShown={() => tabs.setParams({ section: undefined, kind: undefined })}
-              />
-            )}
-          </Tab.Screen>
-        ) : (
-          <Tab.Screen key={tab.name} name={tab.name}>
-            {/* With chat switched off by a parent, Messages is one calm page rather than a list the server refuses. */}
-            {() =>
-              tab.name === 'Messages' ? (
-                <ParentalWall part="chat" tabTitle={t('nav.messages')}>
-                  <MessagesScreen />
-                </ParentalWall>
-              ) : (
-                <ProfileScreen />
-              )
-            }
-          </Tab.Screen>
-        ),
-      )}
-    </Tab.Navigator>
+      <TabShell screens={tabScreens} />
       {/* The profile menu comes in from the end, the side its button is on. */}
       <SideMenu open={menuOpen} onClose={closeMenu} groups={groups} side="end" />
       {/* Your people, opened by Messages' new-message button: tap a friend to write to them. */}

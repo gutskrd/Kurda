@@ -41,6 +41,7 @@ const MAP = {
   'home-fill': { glyph: 'House', weight: 'fill', note: 'the Home tab, while you are on it' },
   'book-fill': { glyph: 'BookOpen', weight: 'fill', note: 'the Learn tab, while you are on it' },
   'send-fill': { glyph: 'PaperPlaneTilt', weight: 'fill', note: 'the Messages tab, while you are on it' },
+  'person-fill': { glyph: 'User', weight: 'fill', note: 'the Profile tab in the system bar, while you are on it' },
 
   // --- The rest of the web façade: same glyph, same job ---
   chat: { glyph: 'ChatCircle', note: 'web ChatsIcon' },
