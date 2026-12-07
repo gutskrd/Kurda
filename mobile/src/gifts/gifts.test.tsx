@@ -565,6 +565,18 @@ describe('GiftPickerSheet', () => {
     expect(screen.queryByText('Who is it for?')).toBeNull();
   });
 
+  it('rises at once in a group while the friends here are still being read, then opens on the one being thanked', async () => {
+    testAuth.client = fakeClient({ 'GET /gifts/catalog?to=u3': shelfOf() });
+    const sheet = (friends: { userId: string; name: string }[] | null) => (
+      <GiftPickerSheet visible chat={{ kind: 'group', groupId: 'g1' }} friends={friends} initialChosen={['u3']} onClose={() => undefined} onSent={() => undefined} />
+    );
+    const { rerender } = renderWithProviders(sheet(null));
+    expect(screen.getByTestId('gift-who-loading')).toBeTruthy();
+    rerender(sheet([{ userId: 'u2', name: 'Rojda' }, { userId: 'u3', name: 'Azad' }]));
+    expect(await screen.findByRole('radio', { name: /^Gul/ })).toBeTruthy();
+    expect(screen.queryByTestId('gift-who-loading')).toBeNull();
+  });
+
   it('says so when friends cannot be given anything here', () => {
     testAuth.client = fakeClient();
     renderWithProviders(<GiftPickerSheet visible chat={{ kind: 'group', groupId: 'g1' }} friends={[]} onClose={() => undefined} onSent={() => undefined} />);

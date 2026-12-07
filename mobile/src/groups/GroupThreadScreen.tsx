@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { canModerateGroup, giftSenderName, type GiftCard, type GiftTier, type GroupChatCleared } from '@kurda/shared';
@@ -726,9 +726,9 @@ export function GroupThreadScreen({
       ) : null}
 
       <GiftPickerSheet
-        visible={picking && friends !== null}
+        visible={picking}
         chat={{ kind: 'group', groupId }}
-        friends={friends ?? []}
+        friends={friends}
         initialChosen={backTo}
         onClose={() => setPicking(false)}
         onSent={(result, item, to) => {
@@ -739,11 +739,6 @@ export function GroupThreadScreen({
           setGiftNote(result.skipped.length > 0 ? skippedText(result.skipped, friends ?? [], t) : null);
         }}
       />
-      {picking && friends === null ? (
-        <View style={[styles.picking, { backgroundColor: colors.scrim }]}>
-          <ActivityIndicator color={colors.textOnPrimary} />
-        </View>
-      ) : null}
 
       {unwrapping ? (
         <GiftUnwrap
@@ -848,5 +843,4 @@ const styles = StyleSheet.create({
   heldRow: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   // A plain glyph beside the field, as the tools by a message field are; the touch target is still 44pt.
   giftBtn: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  picking: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
 });
