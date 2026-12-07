@@ -5,6 +5,7 @@
  * `GET /me/library/drafts` finds what they saved.
  */
 import { stripControlChars } from './sanitize.js';
+import { checkLetterDecor, type DecorCheck, type LetterDecor } from './letter-paper.js';
 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
@@ -69,6 +70,8 @@ export interface PostContent {
   /** marked as a meme for the Memes filter; only a post with pictures can be */
   meme?: boolean;
   sourceCredit?: string | null;
+  /** something is drawn on its paper, which is a post even without words */
+  drawn?: boolean;
 }
 
 /** A field that has a length limit. */
@@ -76,7 +79,7 @@ export type PostTextField = 'title' | 'body' | 'altText' | 'sourceCredit';
 
 /** Why a post cannot be posted yet; `code` is the API's 422 error code, so one message table serves both. */
 export type PostProblem =
-  /** no words and no pictures */
+  /** no words, no pictures and nothing drawn */
   | { code: 'EMPTY_POST' }
   /** a çîrok or a helbest without a name */
   | { code: 'TITLE_REQUIRED' }
@@ -105,7 +108,7 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   const type = derivePostType(post);
   const maxPictures = limits.maxPictures ?? SLIDESHOW_MAX_PICTURES;
 
-  if (!postTextLength(post.body) && pictures.length === 0) problems.push({ code: 'EMPTY_POST' });
+  if (!postTextLength(post.body) && pictures.length === 0 && !post.drawn) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
   if (pictures.length > maxPictures) problems.push({ code: 'TOO_MANY_PICTURES', max: maxPictures });
   if (post.meme && pictures.length === 0) problems.push({ code: 'MEME_NEEDS_PICTURE' });
@@ -155,6 +158,8 @@ export interface CreatePostRequest {
   meme?: boolean;
   sourceCredit?: string | null;
   language?: string;
+  /** The paper, face and drawing it is written on (`checkPostDecor`); left out or null, plain. */
+  decor?: LetterDecor | null;
   /** false saves a server draft, kept for apps from before device drafts */
   publish?: boolean;
 }
@@ -172,6 +177,19 @@ export interface UpdatePostRequest {
   meme?: boolean;
   sourceCredit?: string | null;
   language?: string;
+  /** Replaces the paper, face and drawing; null makes the post plain, and leaving it out keeps what it has. */
+  decor?: LetterDecor | null;
+}
+
+/**
+ * A post's decor as received, checked as a letter's is and returned as it will be kept. A post's paper is a letter's:
+ * paper, ink and face, lines drawn and notes stuck on. On a post with pictures it is the caption's face alone, so lines
+ * and notes are refused there ('drawing-not-here').
+ */
+export function checkPostDecor(raw: unknown, opts: { pictures: boolean }): DecorCheck {
+  const checked = checkLetterDecor(raw, { strokes: !opts.pictures });
+  if (checked.ok && opts.pictures && checked.value.notes.length > 0) return { ok: false, problem: 'drawing-not-here' };
+  return checked;
 }
 
 /**
@@ -252,6 +270,8 @@ export interface PostDraft {
   pictures: PostPictureDraft[];
   meme: boolean;
   sourceCredit: string;
+  /** The paper, face and drawing chosen so far; drafts from before decor have none. */
+  decor?: LetterDecor | null;
   /** ms since the epoch */
   savedAt: number;
 }
@@ -271,7 +291,9 @@ export function isEmptyDraft(draft: PostDraft): boolean {
     !postTextLength(draft.title) &&
     !postTextLength(draft.body) &&
     !postTextLength(draft.sourceCredit) &&
-    draft.pictures.length === 0
+    draft.pictures.length === 0 &&
+    !draft.decor?.strokes.length &&
+    !draft.decor?.notes.length
   );
 }
 

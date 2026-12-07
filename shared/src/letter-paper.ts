@@ -13,6 +13,7 @@ import { letterProblem } from './letters.js';
 import { normalizeKurdish } from './kurdish-text.js';
 import { isRecord, stripControlChars } from './sanitize.js';
 import { mix } from './art/svg.js';
+import { DEFAULT_WRITING_FONT, isWritingFont, type WritingFont } from './writing-fonts.js';
 
 // ───────────────────────────────────────────────────────────── the page
 
@@ -47,14 +48,19 @@ export type Ink = (typeof INKS)[number];
 export const PAINTS = [...INKS, 'sun', 'leaf', 'rosehip', 'sea', 'sand', 'white'] as const;
 export type Paint = (typeof PAINTS)[number];
 
-/** pen: a fine line; brush: wide, soft paint; marker: translucent, like a highlighter. */
-export const DRAW_TOOLS = ['pen', 'brush', 'marker'] as const;
+/**
+ * pen: a fine line; brush: wide, soft paint; marker: translucent, like a highlighter; pencil: thin graphite with a grain;
+ * crayon: a broad waxy line that lets the paper show through. `strokeLayers` says how each is drawn.
+ */
+export const DRAW_TOOLS = ['pen', 'brush', 'marker', 'pencil', 'crayon'] as const;
 export type DrawTool = (typeof DRAW_TOOLS)[number];
 
 export interface LetterPaper {
   style: PaperStyle;
   tone: PaperTone;
   ink: Ink;
+  /** The face the words are set in (writing-fonts.ts); left out for the app's own face, so older apps read it unchanged. */
+  font?: WritingFont;
 }
 
 /** The paper a letter is on until its writer chooses another. */
@@ -99,6 +105,8 @@ export const STROKE_WIDTHS: Readonly<Record<DrawTool, readonly [min: number, max
   pen: [2, 10],
   brush: [12, 60],
   marker: [8, 30],
+  pencil: [2, 8],
+  crayon: [10, 34],
 };
 /** Notes on one letter. */
 export const NOTES_MAX = 8;
@@ -115,11 +123,16 @@ export const NOTE_TEXT: Readonly<Record<NoteSize, number>> = { s: 30, m: 42, l: 
  */
 export const DECOR_BYTES_MAX = 64 * 1024;
 
-/** How each tool lays paint down: the line's opacity, and for the brush a wider, fainter edge. */
+/**
+ * How each tool lays paint down: the line's opacity, and for the brush a wider, fainter edge. The pencil's and crayon's
+ * texture is more than one line; `strokeLayers` draws every tool in full and is what a renderer should use.
+ */
 export const STROKE_LOOK: Readonly<Record<DrawTool, { opacity: number; halo: { width: number; opacity: number } | null }>> = {
   pen: { opacity: 1, halo: null },
   brush: { opacity: 0.9, halo: { width: 1.3, opacity: 0.28 } },
   marker: { opacity: 0.45, halo: null },
+  pencil: { opacity: 0.6, halo: null },
+  crayon: { opacity: 0.5, halo: null },
 };
 
 // ───────────────────────────────────────────────────────────── colours
@@ -287,7 +300,7 @@ export type DecorProblem =
   /** a note, or all notes read together, hold a way to be reached */
   | 'note-contact'
   | 'note-link'
-  /** a first letter to a stranger, which may not carry a drawing */
+  /** a first letter to a stranger, or a post with pictures, which may not carry a drawing */
   | 'drawing-not-here';
 
 export type DecorCheck = { ok: true; value: LetterDecor } | { ok: false; problem: DecorProblem };
@@ -326,8 +339,9 @@ const onPage = (x: number, y: number): boolean => x >= 0 && x <= PAPER_W && y >=
 export function checkLetterDecor(raw: unknown, opts: { strokes: boolean }): DecorCheck {
   const fail = (problem: DecorProblem): DecorCheck => ({ ok: false, problem });
   if (!isRecord(raw) || !isRecord(raw.paper)) return fail('shape');
-  const { style, tone, ink } = raw.paper;
+  const { style, tone, ink, font } = raw.paper;
   if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return fail('shape');
+  if (font !== undefined && font !== null && !isWritingFont(font)) return fail('shape');
   const rawStrokes = raw.strokes ?? [];
   const rawNotes = raw.notes ?? [];
   if (!Array.isArray(rawStrokes) || !Array.isArray(rawNotes)) return fail('shape');
@@ -382,7 +396,9 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean }): Deco
   if (notes.length > 1 && together === 'contact') return fail('note-contact');
   if (notes.length > 1 && together === 'link') return fail('note-link');
 
-  const value: LetterDecor = { paper: { style, tone, ink }, strokes, notes };
+  // The app's own face is kept as no face at all, so a decor reads the same to an app from before faces.
+  const paper: LetterPaper = font && font !== DEFAULT_WRITING_FONT ? { style, tone, ink, font } : { style, tone, ink };
+  const value: LetterDecor = { paper, strokes, notes };
   if (decorBytes(value) > DECOR_BYTES_MAX) return fail('too-big');
   return { ok: true, value };
 }
@@ -395,7 +411,14 @@ export function decorErrorCode(problem: DecorProblem): string {
 /** Whether a decor adds nothing to no decor at all (default paper, nothing drawn, no notes); such a decor is stored as none. */
 export function isPlainDecor(decor: LetterDecor): boolean {
   const p = decor.paper;
-  return decor.strokes.length === 0 && decor.notes.length === 0 && p.style === DEFAULT_PAPER.style && p.tone === DEFAULT_PAPER.tone && p.ink === DEFAULT_PAPER.ink;
+  return (
+    decor.strokes.length === 0 &&
+    decor.notes.length === 0 &&
+    p.style === DEFAULT_PAPER.style &&
+    p.tone === DEFAULT_PAPER.tone &&
+    p.ink === DEFAULT_PAPER.ink &&
+    (p.font ?? DEFAULT_WRITING_FONT) === DEFAULT_WRITING_FONT
+  );
 }
 
 /** The paper a letter is on, from its decor or the default. */
@@ -424,6 +447,49 @@ export function strokePath(stroke: Pick<PaperStroke, 'points'>): string {
   if (count === 2) return `${d}L${num(x(1))} ${num(y(1))}`;
   for (let i = 1; i < count - 1; i++) d += `Q${num(x(i))} ${num(y(i))} ${num((x(i) + x(i + 1)) / 2)} ${num((y(i) + y(i + 1)) / 2)}`;
   return `${d}L${num(x(count - 1))} ${num(y(count - 1))}`;
+}
+
+/** One pass of paint along a line: its path, width and opacity in page units, its cap, and for a broken line its dash and gap. */
+export interface StrokeLayer {
+  d: string;
+  width: number;
+  opacity: number;
+  cap: 'round' | 'butt';
+  dash: [number, number] | null;
+}
+
+/** A line's points moved by dx, dy, for a pass laid a little off the line's middle. */
+function shifted(points: readonly number[], dx: number, dy: number): number[] {
+  return points.map((v, i) => v + (i % 2 === 0 ? dx : dy));
+}
+
+/**
+ * Every pass of paint that draws `stroke`, bottom first, so the website, the phone and the server's drawing picture lay
+ * each tool down alike: a pencil is a soft graphite line with a broken grain over it, a crayon two waxy passes either
+ * side of a faint middle with gaps where the paper shows through.
+ */
+export function strokeLayers(stroke: Pick<PaperStroke, 'tool' | 'width' | 'points'>): StrokeLayer[] {
+  const w = stroke.width;
+  const d = strokePath(stroke);
+  const one = (width: number, opacity: number, extra: Partial<StrokeLayer> = {}): StrokeLayer => ({ d, width, opacity, cap: 'round', dash: null, ...extra });
+  switch (stroke.tool) {
+    case 'brush':
+      return [one(w * 1.3, 0.28), one(w, 0.9)];
+    case 'marker':
+      return [one(w, 0.45)];
+    case 'pencil':
+      return [one(w, 0.45), one(w * 0.6, 0.55, { cap: 'butt', dash: [w * 1.4, w * 0.9] })];
+    case 'crayon': {
+      const [dx, dy] = [w * 0.18, w * 0.12];
+      return [
+        one(w * 0.8, 0.32),
+        { d: strokePath({ points: shifted(stroke.points, -dx, -dy) }), width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.9, w * 0.35] },
+        { d: strokePath({ points: shifted(stroke.points, dx, dy) }), width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.7, w * 0.45] },
+      ];
+    }
+    default:
+      return [one(w, 1)];
+  }
 }
 
 /** The distance from point p to the segment a–b. */
