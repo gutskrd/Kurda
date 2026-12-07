@@ -10,7 +10,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { TONES, mix } from '../coursemap/path';
 import { haptic } from '../feedback/haptics';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useScreenBottomInset, useScreenTopInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
@@ -195,7 +195,7 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
         <View style={[styles.corner, { alignItems: dir.row === 'row-reverse' ? 'flex-start' : 'flex-end' }]} accessible accessibilityLabel={t('quests.chest.balance', { count: formatNumber(opening.balance, locale) })}>
           <View style={[styles.balance, { flexDirection: dir.row, backgroundColor: 'rgba(0,0,0,0.14)' }]}>
             <Icon name="coin" size={18} color={colors.gold} />
-            <Text style={[styles.balanceText, { color: ink }]}>{formatNumber(balance, locale)}</Text>
+            <Text style={[styles.balanceText, { color: ink }]}>{formatCompact(balance, locale)}</Text>
           </View>
         </View>
       ) : null}

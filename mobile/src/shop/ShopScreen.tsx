@@ -56,7 +56,7 @@ import {
   type ShopItem,
 } from './format';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import type { Locale } from '../i18n/translations';
 import { GiftSheet } from './GiftSheet';
 import { ReceivedGifts } from './ReceivedGifts';
@@ -685,8 +685,8 @@ function priceWords(item: ShopItem, t: (key: 'shop.free') => string, locale: Loc
 }
 
 /**
- * A number in the purse, moving to its new value when it changes (straight there under Reduce Motion), grouped and in
- * the reader's own digits.
+ * A number in the purse, moving to its new value when it changes (straight there under Reduce Motion), in the reader's
+ * own digits: short once it is large (12.3K) so the header never crowds its title, whole to a screen reader.
  */
 function Counted({ value, style }: { value: number; style: StyleProp<TextStyle> }): React.JSX.Element {
   const { locale } = useI18n();
@@ -695,7 +695,7 @@ function Counted({ value, style }: { value: number; style: StyleProp<TextStyle> 
   const shown = useCountUp(span.to, { from: span.from });
   return (
     <Text style={style} accessibilityLabel={formatNumber(value, locale)}>
-      {formatNumber(shown, locale)}
+      {formatCompact(shown, locale)}
     </Text>
   );
 }
@@ -754,7 +754,7 @@ function ShopCard({ item, balances, onPress }: { item: ShopItem; balances: Balan
         ) : (
           <>
             <Icon name="coin" size={16} color={colors.gold} />
-            <Text style={[styles.price, { color: affordable ? colors.textPrimary : colors.textSecondary }]}>{formatNumber(item.price, locale)}</Text>
+            <Text style={[styles.price, { color: affordable ? colors.textPrimary : colors.textSecondary }]}>{formatCompact(item.price, locale)}</Text>
           </>
         )}
       </View>

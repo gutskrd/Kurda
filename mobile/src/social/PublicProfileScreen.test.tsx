@@ -119,7 +119,7 @@ describe('who somebody is', () => {
     });
     renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
     // shortened beside their face, and said whole to a screen reader
-    expect(await screen.findByText('1.4K')).toBeTruthy();
+    expect(await screen.findByText('1.3K')).toBeTruthy();
     expect(screen.getByLabelText('1,385 XP')).toBeTruthy();
   });
 

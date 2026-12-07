@@ -13,7 +13,7 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { useI18n } from '../i18n/I18nContext';
-import { formatCountdown, formatNumber, remainingUntil } from '../i18n/format';
+import { formatCompact, formatCountdown, formatNumber, remainingUntil } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { timing } from '../theme/animate';
@@ -225,7 +225,7 @@ function QuestRow({ quest, busy, fresh, onClaim }: { quest: QuestView; busy: boo
             {parts.map((p) => (
               <View key={p.currency} style={styles.rewardPart}>
                 <Icon name="coin" size={16} color={colors.gold} />
-                <Text style={[styles.rewardText, { color: colors.textSecondary }]}>{formatNumber(p.amount, locale)}</Text>
+                <Text style={[styles.rewardText, { color: colors.textSecondary }]}>{formatCompact(p.amount, locale)}</Text>
               </View>
             ))}
           </View>

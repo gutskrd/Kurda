@@ -12,7 +12,7 @@ import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { HeaderButton } from '../navigation/HeaderButton';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useTabBarInset } from '../navigation/tabBarLayout';
@@ -500,7 +500,7 @@ function ShelfChip({ label, onPress, count }: { label: string; onPress: () => vo
       <Text style={[styles.chipText, { color: colors.textPrimary }]} numberOfLines={1}>
         {label}
       </Text>
-      <Text style={[styles.chipCount, { color: colors.textSecondary }]}>{formatNumber(count, locale)}</Text>
+      <Text style={[styles.chipCount, { color: colors.textSecondary }]}>{formatCompact(count, locale)}</Text>
     </Pressable>
   );
 }

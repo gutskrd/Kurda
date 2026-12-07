@@ -9,7 +9,7 @@ import { sayNotSaved } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatDay, formatNumber } from '../i18n/format';
+import { formatCompact, formatDay, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { lessonsLabel } from '../parental/format';
@@ -259,7 +259,9 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
             <Text style={[styles.boardName, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
               {row.userId === user?.id ? t('family.board.you', { name: row.name }) : row.name}
             </Text>
-            <Text style={[styles.xp, { color: colors.textPrimary }]}>{t('family.board.xp', { xp: formatNumber(row.xp, locale) })}</Text>
+            <Text style={[styles.xp, { color: colors.textPrimary }]} accessibilityLabel={t('family.board.xp', { xp: formatNumber(row.xp, locale) })}>
+              {t('family.board.xp', { xp: formatCompact(row.xp, locale) })}
+            </Text>
           </View>
         ))}
       </SettingsSection>

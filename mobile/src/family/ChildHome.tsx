@@ -7,7 +7,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation, RootStackParamList } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
@@ -140,7 +140,9 @@ export function ChildHome(): React.JSX.Element {
                 {streak > 0 ? `${formatNumber(streak, locale)} ${streak === 1 ? t('daily.view.unitOne') : t('daily.view.unit')}` : t('child.streakNone')}
               </Text>
               <Icon name="bolt" size={18} color={colors.textSecondary} />
-              <Text style={[styles.stat, { color: colors.textSecondary }]}>{t('family.board.xp', { xp: formatNumber(mine?.xp ?? 0, locale) })}</Text>
+              <Text style={[styles.stat, { color: colors.textSecondary }]} accessibilityLabel={t('family.board.xp', { xp: formatNumber(mine?.xp ?? 0, locale) })}>
+                {t('family.board.xp', { xp: formatCompact(mine?.xp ?? 0, locale) })}
+              </Text>
             </View>
           </View>
         </Pressable>

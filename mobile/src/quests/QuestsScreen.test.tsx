@@ -102,7 +102,8 @@ describe('a chest', () => {
 
       expect(await screen.findByRole('heading', { name: '+12 Zêr' })).toBeTruthy();
       expect(screen.getByLabelText('You have 1,252 Zêr')).toBeTruthy();
-      await waitFor(() => expect(screen.getByText('1,252')).toBeTruthy());
+      // Short in its corner, cut down so it never reads as more than is held.
+      await waitFor(() => expect(screen.getByText('1.2K')).toBeTruthy());
       await waitFor(() => expect(felt).toContain('celebrate'));
       expect(felt.filter((e) => e === 'celebrate')).toHaveLength(1);
 

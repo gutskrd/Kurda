@@ -9,7 +9,7 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { goalFraction } from './format';
 
 let rings = 0;
@@ -68,7 +68,7 @@ export function GoalRing({
       style={{ width: size, height: size }}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={t('leagues.goalA11y', { xp, goal })}
+      accessibilityLabel={t('leagues.goalA11y', { xp: formatNumber(xp, locale), goal: formatNumber(goal, locale) })}
       accessibilityValue={{ min: 0, max: goal, now: Math.min(xp, goal) }}
     >
       <Svg width={size} height={size}>
@@ -100,10 +100,10 @@ export function GoalRing({
         ) : showNumbers ? (
           <>
             <Text style={[styles.xp, { color: colors.textPrimary, fontSize: size >= 100 ? typography.sizes.title : typography.sizes.text }]} numberOfLines={1}>
-              {formatNumber(xp, locale)}
+              {formatCompact(xp, locale)}
             </Text>
             <Text style={[styles.of, { color: colors.textSecondary }]} numberOfLines={1}>
-              {t('leagues.goalOf', { goal: formatNumber(goal, locale) })}
+              {t('leagues.goalOf', { goal: formatCompact(goal, locale) })}
             </Text>
           </>
         ) : null}

@@ -342,7 +342,7 @@ function AccountProfile() {
   ];
   const yoursMore: ProfileFact[] = [
     { key: 'freezes', label: t('profile.stat.freezes'), value: stats ? number(stats.freezes) : null },
-    { key: 'zer', label: 'Zêr', value: settled ? (number(zer) ?? '—') : null, onPress: () => navigation.navigate('Shop') },
+    { key: 'zer', label: 'Zêr', value: settled ? (short(zer) ?? '—') : null, whole: whole(zer), onPress: () => navigation.navigate('Shop') },
   ];
 
   // What you posted, played, liked, reposted and saved; a pull asks for it again.

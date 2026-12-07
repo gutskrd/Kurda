@@ -98,8 +98,8 @@ describe('the gifts on a post', () => {
 
   it.each([
     [300, '300', '300', '299', '299'],
-    [3400, '3.4K', '3,400', '3.4K', '3,399'],
-    [5_600_000, '5.6M', '5,600,000', '5.6M', '5,599,999'],
+    [3400, '3.4K', '3,400', '3.3K', '3,399'],
+    [5_600_000, '5.6M', '5,600,000', '5.5M', '5,599,999'],
   ])('shows %i gifts as %s on one line, and says the whole numbers', (n, shown, whole, othersShown, othersWhole) => {
     renderWithProviders(<PostGiftsRow item={item()} gifts={gifts({ count: n, senders: n })} />);
     const count = screen.getByText(shown, { exact: true });

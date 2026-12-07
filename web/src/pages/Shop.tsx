@@ -720,7 +720,7 @@ function ShopGrid({
         const affordable = canAfford(tile);
         // Short on the tile's small button and price (12.3K), whole to screen readers and in the buy confirmation.
         const missing = !affordable && zer !== null ? tile.price - zer : null;
-        const short = missing === null ? null : compactCount(missing, locale);
+        const short = missing === null ? null : compactCount(missing, locale, 'up');
         const art = (
           <>
             <TileArt

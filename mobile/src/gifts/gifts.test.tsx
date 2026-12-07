@@ -304,7 +304,9 @@ describe('GiftPickerSheet', () => {
     testAuth.client = fakeClient({ 'GET /gifts/catalog?to=u2': shelfOf(SHELF, 30_000, { bag: [{ sku: CAY.sku, name: 'Çay', assetUrl: null, count: 3 }] }) });
     dmSheet();
     expect(screen.getByText('A gift for Rojda')).toBeTruthy();
-    expect(await screen.findByText('30,000')).toBeTruthy();
+    // Short on its chip, whole to a screen reader.
+    expect(await screen.findByText('30K')).toBeTruthy();
+    expect(screen.getByLabelText('You have 30,000 Zêr')).toBeTruthy();
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
     expect(headings.slice(headings.indexOf('Your bag'))).toEqual(['Your bag', 'Tea and treats', 'Flowers', 'Animals', 'The sky', 'Boats']);
     expect(within(screen.getByTestId('gift-bag')).getByRole('radio', { name: 'Çay, A glass of tea, 3 in your bag, From your bag, free' })).toBeTruthy();

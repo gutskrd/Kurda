@@ -227,8 +227,8 @@ describe('the collection', () => {
 
   it.each([
     [300, '×300', '×300', 'and 298 more', 'and 298 more'],
-    [3400, '×3.4K', '×3,400', 'and 3.4K more', 'and 3,398 more'],
-    [5_600_000, '×5.6M', '×5,600,000', 'and 5.6M more', 'and 5,599,998 more'],
+    [3400, '×3.4K', '×3,400', 'and 3.3K more', 'and 3,398 more'],
+    [5_600_000, '×5.6M', '×5,600,000', 'and 5.5M more', 'and 5,599,998 more'],
   ])('writes a gift that came %i times short on its tile, whole beside who gave it, and says it whole', async (n, shown, whole, more, moreWhole) => {
     const received = collection().received;
     const many = { ...received, items: [{ ...received.items[0]!, name: 'Çay', count: n }] };

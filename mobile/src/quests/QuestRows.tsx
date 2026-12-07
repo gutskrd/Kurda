@@ -4,7 +4,7 @@ import { Text } from '../theme/Text';
 import { justDone, type QuestRow } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { springTo, timing, useCountUp } from '../theme/animate';
@@ -106,7 +106,8 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
    * each part reads on what lies under it.
    */
   const held = fill.interpolate({ inputRange: [0, 1], outputRange: [dir.rtl ? -width : width, 0] });
-  const counted = `${formatNumber(count, locale)} / ${formatNumber(row.target, locale)}`;
+  // Short once large (1.2K / 1.5K), so the count fits on the bar; the row's label says it whole.
+  const counted = `${formatCompact(count, locale)} / ${formatCompact(row.target, locale)}`;
 
   return (
     <Animated.View

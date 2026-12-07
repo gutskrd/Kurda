@@ -606,11 +606,11 @@ function WhatStep({
 
   return (
     <>
-      <View style={[styles.balance, { flexDirection: dir.row }]} accessibilityLabel={t('gift.picker.balance', { zer: amount(catalog.balance.zer) })}>
+      <View style={[styles.balance, { flexDirection: dir.row }]} accessible accessibilityLabel={t('gift.picker.balance', { zer: amount(catalog.balance.zer) })}>
         <Text style={[styles.balanceLabel, { color: colors.textSecondary }]}>{t('gift.picker.youHave')}</Text>
         <View style={[styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
           <Icon name="coin" size={14} color={colors.gold} />
-          <Text style={[styles.chipText, { color: colors.textPrimary }]}>{amount(catalog.balance.zer)}</Text>
+          <Text style={[styles.chipText, { color: colors.textPrimary }]}>{formatCompact(catalog.balance.zer, locale)}</Text>
         </View>
         {catalog.freeGifts > 0 ? (
           <View style={[styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
@@ -1022,7 +1022,9 @@ function GiftTile({
         {meaning ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{meaning}</Text> : null}
         <View style={[styles.priceRow, { flexDirection: dir.row }]}>
           <Icon name={lock ? 'lock' : 'coin'} size={14} color={lock ? colors.textSecondary : colors.gold} />
-          <Text style={[styles.price, { color: colors.textPrimary }]}>{formatNumber(item.price, locale)}</Text>
+          <Text style={[styles.price, { color: colors.textPrimary }]} accessibilityLabel={formatNumber(item.price, locale)}>
+            {formatCompact(item.price, locale)}
+          </Text>
         </View>
         <ZerValue zer={item.price} style={dir.text} />
         {why ? <Text style={[styles.owned, dir.text, { color: colors.textSecondary }]}>{why}</Text> : null}

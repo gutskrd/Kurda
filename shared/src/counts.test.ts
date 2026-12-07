@@ -18,19 +18,32 @@ describe('compactCount', () => {
     expect(compactCount(5_600_000, 'en')).toBe('5.6M');
   });
 
-  it('shows a count that rounds up to a thousand of one unit in the next', () => {
-    expect(compactCount(999_950, 'en')).toBe('1M');
-    expect(compactCount(999_950, 'de')).toMatch(/^1\sMio\.$/);
-    expect(compactCount(999_950, 'ku')).toBe('1M');
+  it('cuts down, so a balance never reads as more than it holds', () => {
+    expect(compactCount(1240, 'en')).toBe('1.2K');
+    expect(compactCount(1299, 'en')).toBe('1.2K');
+    expect(compactCount(19_999, 'en')).toBe('19.9K');
+    expect(compactCount(999_950, 'en')).toBe('999K');
+    expect(compactCount(1_999_999, 'de')).toMatch(/^1,9\sMio\.$/);
+    expect(compactCount(12_399, 'de')).toMatch(/^12,3\sTsd\.$/);
+    expect(compactCount(1299, 'ku')).toBe('1,2K');
+    expect(compactCount(-2599, 'en')).toBe('-2.5K');
+  });
+
+  it('cuts up when asked, so what is still needed never reads as less, and shows a thousand of one unit in the next', () => {
+    expect(compactCount(4050, 'en', 'up')).toBe('4.1K');
+    expect(compactCount(4000, 'en', 'up')).toBe('4K');
+    expect(compactCount(999_950, 'en', 'up')).toBe('1M');
+    expect(compactCount(999_950, 'de', 'up')).toMatch(/^1\sMio\.$/);
+    expect(compactCount(999_950, 'ku', 'up')).toBe('1M');
   });
 
   it('gives Kurmancî and Soranî the letters every social app shows, in their own digits', () => {
     expect(compactCount(3400, 'ku')).toBe('3,4K');
     expect(compactCount(5_600_000, 'ku')).toBe('5,6M');
-    expect(compactCount(1_250_000_000, 'ku')).toBe('1,3B');
+    expect(compactCount(1_250_000_000, 'ku')).toBe('1,2B');
     expect(compactCount(300, 'ckb')).toBe('٣٠٠');
     expect(compactCount(3400, 'ckb')).toBe('٣٫٤K');
-    expect(compactCount(1_250_000_000, 'ckb')).toBe('١٫٣B');
+    expect(compactCount(1_250_000_000, 'ckb')).toBe('١٫٢B');
   });
 
   it('writes the short form in the reader’s language, German with Tsd. where its own short form keeps thousands whole', () => {

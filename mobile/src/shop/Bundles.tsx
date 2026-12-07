@@ -15,7 +15,7 @@ import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { TagMark, TagPill } from '../profile/TagPill';
 import { PictureFramed, framedAvatarSize } from '../ranks/art';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { NotEnoughZer } from '../checkout/NotEnoughZer';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
@@ -115,11 +115,13 @@ export function BundlePrice({ bundle, nudges }: { bundle: BundleView; nudges: bo
             style={[styles.worth, { color: colors.textSecondary }]}
             accessibilityLabel={t('bundle.worthSpoken', { zer: formatNumber(worth, locale) })}
           >
-            {`${formatNumber(worth, locale)} ${ZER}`}
+            {`${formatCompact(worth, locale)} ${ZER}`}
           </Text>
         ) : null}
         <Icon name="coin" size={16} color={colors.gold} />
-        <Text style={[styles.price, { color: colors.textPrimary }]}>{`${formatNumber(price, locale)} ${ZER}`}</Text>
+        <Text style={[styles.price, { color: colors.textPrimary }]} accessibilityLabel={`${formatNumber(price, locale)} ${ZER}`}>
+          {`${formatCompact(price, locale)} ${ZER}`}
+        </Text>
         <ZerValue zer={price} />
       </View>
       {struck ? (
