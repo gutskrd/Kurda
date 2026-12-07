@@ -404,28 +404,32 @@ export const ku: Catalogue = {
   'provider.forCopyright': 'Ji bo mafê nivîskariyê',
   'provider.languages': 'Bi van zimanan binivîse: {languages}',
   'terms.summary.title': 'Bi kurtî',
-  'terms.summary.kind': 'Dilnerm be. Zordarî, kîn, gef û naveroka mezinan qedexe ne.',
+  'terms.summary.kind': 'Dilnerm be. Zordarî, kîn, gef, naveroka zayendî û her tiştê ku xwe êşandinê han dide qedexe ne.',
   'terms.summary.own':
     'Tiştên ku te çêkirine biweşîne. Gotin an wêneyê kesekî din? Tenê heke destûra te hebe, û bibêje yê kê ye.',
-  'terms.summary.yours': 'Tiştê ku tu dişînî yê te dimîne. Em wî tenê nîşanî wan kesan didin ku mîhengên te destûrê didin.',
+  'terms.summary.yours':
+    'Tiştê ku tu diweşînî yê te dimîne. Şandiyên civakê yên mezinan ji her kesî re vekirî ne; tiştên ku ciwan dinivîsin tenê ji hevalên wan re tên nîşandan.',
   'terms.summary.rules':
-    'Heke tu rêzikan bişikînî, dibe ku em postan rakin an hesabê te sînordar bikin. Em her tim sedemê ji te re dibêjin, û tu dikarî bixwazî ku em dîsa lê binêrin.',
+    'Heke tu rêzikan bişikînî, dibe ku em şandiyan rakin an hesabê te sînordar bikin. Em sedemê ji te re dibêjin, û heke tu bixwazî, mirovek dîsa lê dinêre.',
+  'terms.who.title': 'Kî dikare Hevalo bi kar bîne',
+  'terms.who.body':
+    'Heke tu 13 salî an mezintir bî, tu dikarî hesabekî çêkî. Ji bo zarokekî 6 heta 12 salî, dêûbavek dikare di sepana Hevalo de profîleke zarokan çêke. Hesabek ji bo kesekî tenê ye, û meh û sala jidayikbûnê ya ku tu didî divê rast be: ew diyar dikin ka Hevalo çi nîşanî te dide û kî dikare xwe bigihîne te. Heke qanûnên sizayên navneteweyî nehêlin ku em Hevalo pêşkêşî te bikin, tu nikarî wê bi kar bînî.',
   'terms.summary.zer': 'Zêr tenê di nav Hevalo de tê bikaranîn: nabe pere û nayê veguhastin derveyî Hevalo.',
   'terms.summary.leave': 'Tu dikarî her dem ji Mîhengan hesabê xwe jê bibî.',
   'terms.provider.title': 'Kî Hevalo pêşkêş dike',
   'terms.provider.lead': 'Hevalo ji aliyê vê ve tê pêşkêşkirin:',
   'terms.warranty.title': 'Tenê tiştên ku destûra te heye biweşîne',
   'terms.warranty.body':
-    'Dema tu tiştekî dişînî, tu soz didî ku te ew çêkiriye, an destûra te heye ku wî biweşînî: bikaranîna wî azad e, destûra te heye, an qanûn destûrê dide, wek gotineke kurt bi çavkaniya wê. Bê destûr wêne, huner, gotinên stranan an wergerên kesên din neweşîne.',
+    'Dema tu tiştekî diweşînî, tu soz didî ku te ew çêkiriye, an destûra te heye ku wî biweşînî: bikaranîna wî azad e, destûra te heye, an qanûn destûrê dide, wek gotineke kurt bi çavkaniya wê. Bê destûra wan wêne, huner, gotinên stranan an wergerên kesên din neweşîne, û wêneyê kesekî tenê biweşîne heke ew pê razî bûbe.',
   'terms.licence.title': 'Tu çi destûrê didî me',
   'terms.licence.body':
-    'Ji bo xebitandina Hevalo, divê em tiştê ku tu dişînî hilînin, kopî bikin (mezinahiyên biçûktir, kopiyên ewlehiyê, kopiyên li ser rajekarên ku wî digihînin) û nîşanî wan kesan bidin ku mîhengên te destûrê didin. Tenê ev e: em wî nafiroşin û di reklaman de bi kar naynin. Dema tu wî jê bibî ev diqede, ji bilî kopiyên ewlehiyê û kopiyên ku qanûn ji me dixwaze demeke kurt bihêlin.',
-  'terms.notices.title': 'Agahdariyên mafê nivîskariyê',
+    'Ji bo xebitandina Hevalo, divê em tiştê ku tu diweşînî hilînin, kopî bikin (mezinahiyên biçûktir, kopiyên ewlehiyê, kopiyên li ser rajekarên ku wî digihînin) û li cihê ku te weşandiye nîşan bidin. Tenê ev e ya ku tu destûrê didî me: em wî nafiroşin û di reklaman de bi kar naynin. Ev dema ku tu wî jê dibî diqede, ji bilî kopiyên ewlehiyê, ku di nav 7 rojan de bi yên nû tên guhertin, û kopiyên ku qanûn me neçar dike bihêlin.',
+  'terms.notices.title': 'Ragihandina naveroka neqanûnî',
   'terms.notices.body':
-    'Her kesê ku dihizire tiştek li vir karê wî kopî dike, dikare li rûpela Mafê nivîskariyê, bê hesab, ji me re bibêje. Heke em ji ber agahdariyekê şandiya te rakin, em sedemê ji te re dibêjin, û tu dikarî bersiveke dijber bişînî an nirxandinê bixwazî.',
+    'Her kes, bêyî hesab jî, dikare tiştekî li ser Hevalo yê ku dihizire neqanûnî ye ji me re bibêje. Endam dikarin wî di sepanê de ragihînin. Kesên din dikarin ji navnîşana “Ji bo endaman” a di bin “Çawa xwe bigihînî me” de re binivîsin, û bibêjin ew li ku ye, çima neqanûnî ye, nav û navnîşana e-nameyê ya xwe, û ku ew bi niyeta baş bawer dikin ku gotinên wan rast û temam in; ji bo ragihandina materyalên îstismara zayendî ya zarokan nav û navnîşana e-nameyê ne pêwîst in. Ji bo mafê nivîskariyê, rûpela Mafê nivîskariyê bi kar bîne. Em piştrast dikin ku agahdarî gihîştiye me, bi baldarî û bê derengî biryar didin, ji şandêr re dibêjin me çi biryar da û gelo ew xweber bû, û ji yê ku weşandiye re dibêjin çima. Heke em pê bihesin ku jiyan an ewlehiya kesekî di xeterê de ye, em ji polîsan re dibêjin.',
   'terms.notices.link': 'Biçe rûpela Mafê nivîskariyê',
   'terms.moderationHow':
-    'Dema em tiştekî radikin an hesabê te sînordar dikin, em ji te re dibêjin çima û kîjan rêzik hat şikandin. Li ser rapor û agahdariyên mafê nivîskariyê kesek biryarê dide; hin kontrol, wek sînorên şandina pir bilez, xweber in. Tu dikarî di nav şeş mehan de ji Rewşa hesab nirxandinê bixwazî.',
+    'Em ji te re dibêjin me çi kir, ew li ser kîjan rêzikê bû, çima, û gelo biryar bi awayekî xweber hat dayîn an na. Tu dikarî di nav şeş mehan de ji Rewşa hesab nirxandinê bixwazî: kesekî ku biryara yekem nedaye dîsa lê dinêre, û em encamê ji te re dibêjin. Tu dikarî bi heman awayî, an bi nivîsandina ji me re, gilî bikî: li ser biryarekê, li ser ka me çawa bi rapora te re tevgeriya, an li ser kontrolên me yên xweber; mirovek her gilîyî dixwîne û bersiv dide. Tu dikarî biryarekê bibî dadgehê jî.',
   'terms.repeat.title': 'Kopîkirina dubare',
   'terms.repeat.body':
     'Heke di nav diwanzdeh mehan de sê agahdariyên mafê nivîskariyê li dijî şandiyên te werin pejirandin, dibe ku em hesabê te bigirin. Rakirineke ku piştî nirxandinê an bersiveke dijber hat betalkirin, nayê hejmartin.',
@@ -434,12 +438,15 @@ export const ku: Catalogue = {
     'Paşxane û îkonên firoşgehê wêneyên ji bo profîla te ne, ji aliyê Hevalo ve hatine çêkirin. Dibe ku em tiştekî ji nû ve xêz bikin an ji firoşgehê derxin. Tiştên ku yên te ne, bi wêneyê nû yên te dimînin, û dema em tiştên ku te kirîne biguherînin, em ji te re dibêjin.',
   'terms.contact.title': 'Çawa xwe bigihînî me',
   'terms.contact.lead': 'Bi yek ji zimanên li jêr ji me re binivîse. Kesek bersiv dide.',
-  'terms.law.title': 'Kîjan qanûn derbas dibe',
+  'terms.law.title': 'Kîjan qanûn derbas dibe, û tu dikarî serî li ku bidî',
   'terms.law.body':
-    'Ev merc di bin qanûna Holendayê de ne. Heke tu li welatekî din ê Yekîtiya Ewropayê dijî, parastina ku qanûna xerîdarên welatê te dide jî ji te re dimîne.',
+    'Ev merc di bin qanûna Holendayê de ne. Heke tu li welatekî din dijî, parastina ku qanûna welatê te dide te û nikare ji te were standin jî ji te re dimîne. Heke em li hev nekin, pêşî ji me re binivîse û em ê hewl bidin ku bi hev re çareser bikin. Tu dikarî serî li dadgeha cihê ku tu lê dijî an li dadgeheke Holendayê jî bidî.',
+  'terms.stores.title': 'Sepanên ji Apple û Google',
+  'terms.stores.body':
+    'Heke tu sepana Hevalo ji App Store an Google Play bi kar tînî, mercên wê firoşgehê jî li ser daxistinê derbas dibin. Li ser iPhone an iPadê, lîsansa standard a Apple ya ji bo sepanan li kêleka van mercan derbas dibe. Apple û Google ji Hevalo an piştgiriya wê ne berpirsiyar in.',
   'terms.responsibility.title': 'Em ji çi berpirsiyar in',
   'terms.responsibility.body':
-    'Hevalo tiştên ku endam parve dikin nîşan dide, lê em berî ku ew xuya bibin her tiştî kontrol nakin, û her endam ji tiştên ku parve dike berpirsiyar e. Dema ku em pê dihesin ku tiştek li dijî qanûnê an van mercan e, em zû tevdigerin. Em dixebitin ku Hevalo baş bixebite, lê em nikarin soz bidin ku ew her tim amade an bê şaşî be. Em ji zirara ku em bi qestî an bi xemsariyeke giran didin berpirsiyar in, û ji her tiştê din ê ku qanûn me jê berpirsiyar dike. Tiştek li vir mafên ku qanûn dide te ji te nastîne.',
+    'Hevalo tiştên ku endam diweşînin nîşan dide, lê em berî ku ew xuya bibin her tiştî kontrol nakin, û her endam ji tiştên ku diweşîne berpirsiyar e. Dema ku em pê dihesin ku tiştek li dijî qanûnê an van mercan e, em zû tevdigerin. Em dixebitin ku Hevalo baş bixebite, lê em nikarin soz bidin ku ew her tim amade an bê şaşî be. Em ji Hevalo bi qasî ku qanûna cihê tu lê dijî me berpirsiyar dike berpirsiyar in, û tiştek di van mercan de mafên ku qanûn dide te ji te nastîne.',
   'about.providerTitle': 'Kî Hevalo pêşkêş dike',
   'about.copyrightNote': 'Tiştek li vir karê te kopî dike?',
   'civak.title': 'Civak',
@@ -3542,9 +3549,19 @@ export const ku: Catalogue = {
   'meta.about.title': 'Derbarê Hevalo de',
   'meta.about.description': 'Çima Hevalo heye, îro çi dike û paşê çi tê: cihek ji bo fêrbûna kurdî, pêşî kurmancî, bi lîstik, heval û civakê.',
   'meta.privacy.title': 'Nihênî · Hevalo',
-  'meta.privacy.description': 'Hevalo çi tomar dike, çima, û biryara çi di destê te de ye. Reklam tune, şopandin di sepan û malperên din de tune, û daneyên te tu caran nayên firotin.',
+  'meta.privacy.description':
+    'Hevalo çi tomar dike, çima, heta kengê, û biryara çi di destê te de ye. Reklam tune, cookie tune, şopandin di sepan û malperên din de tune, û daneyên te tu caran nayên firotin.',
   'meta.terms.title': 'Merc · Hevalo',
-  'meta.terms.description': 'Rêzikên Hevalo bi zimanekî sade: hesabê te, tu çawa bi kesên din re tevdigerî, tiştên ku tu diweşînî, û Zêr çawa dixebite.',
+  'meta.terms.description':
+    'Mercên bikaranîna Hevalo, bi zimanekî sade: kî dikare tevlî bibe, divê tu çawa bi kesên din re tevbigerî, tiştên ku tu diweşînî, çavdêrî çawa dixebite, Zêr û mafên te.',
+  'legal.updated': 'Cara dawî di {date} de hat nûkirin',
+  'legal.contents': 'Di vê rûpelê de',
+  'reconsent.title': 'Me mercên bikaranînê û polîtîkaya nihêniyê nû kirin',
+  'reconsent.body':
+    'Niha ew zelaltir dibêjin em çi diparêzin û çima, kontrolên me yên otomatîk çawa dixebitin, tu dikarî li hember wan çi bikî û heke Hevalo biguhere an were girtin dê çi bibe. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
+  'reconsent.agree': 'Qebûl bike û bidomîne',
+  'reconsent.leave': 'Ez qebûl nakim: hesabê min jê bibe',
+  'reconsent.failed': 'Ev nebû. Ji kerema xwe dîsa biceribîne.',
   'nav.community': 'Civak',
   'nav.about': 'Derbarê me de',
   'footer.explore': 'Bigere',
@@ -3783,22 +3800,60 @@ export const ku: Catalogue = {
   'teach.sources.lead': 'Hemû lêkolînên ku ev rûpel navê wan tîne, bi tevahî. Sernav wek ku hatine weşandin in, bi îngilîzî.',
   'privacy.kicker': 'Nihênî',
   'privacy.title': 'Daneyên te, bi zimanekî sade.',
-  'privacy.lead': 'Hevalo hatiye çêkirin da ku alîkariya te bike ku tu fêrî kurdî bibî, ne da ku te bişopîne. Em reklaman nîşan nadin, daneyên te nafiroşin, û te di sepan û malperên din de naşopînin.',
+  'privacy.lead':
+    'Hevalo hatiye çêkirin da ku alîkariya te bike ku tu fêrî kurdî bibî, ne da ku te bişopîne. Em reklaman nîşan nadin, daneyên te nafiroşin, û te di sepan û malperên din de naşopînin. Ev rûpel dibêje em çi tomar dikin, çima, heta kengê, û tu dikarî li ser wê çi bikî.',
   'privacy.collect.title': 'Em çi tomar dikin',
-  'privacy.collect.body':
-    'Hesabê te (navnîşana e-nameyê, navê bikarhêner, navê xuyayî, meh û sala ku tu tê de ji dayik bûyî, û qada demê ya te), tiştên ku tu bixwazî li profîla xwe zêde bikî (derbarê te, welat, wêne, etîket), tiştên ku tu diweşînî (şandî, şîrove, peyam, wêne û tomar), pêşketina te (XP, rêze û encamên lîstikan) û tiştên ku tu di sepanê de dikirî. Ji bo ku hesab ewle bimînin, em her wiha ji bo her amûra ku tu pê têdikevî nasnameyeke bêserûber tomar dikin (û heke tu destûrê bidî agahdariyan, nîşana wê ya agahdariyan), û navnîşan û welatê ku her têketinek jê hatiye. Hejmara telefonê tenê heke tu bixwazî yekê piştrast bikî, û wê demê jî bi şêweyekî heşkirî (hash) tê tomarkirin. Heke tu dêûbav î, her wiha malbata ku tu saz dikî û profîlên ku tu ji bo zarokên xwe çêdikî, wek ku di bin “Zarok” de hatiye ravekirin.',
+  'privacy.collect.account':
+    'Hesabê te: navnîşana e-nameyê, navê bikarhêner, navê xuyayî, meh û sala ku tu tê de ji dayik bûyî, ziman û qada demê ya te, û şîfreya te, ku tenê bi şêweyekî heşkirî (hash) û nexwendbar tê tomarkirin. Heke tu bi Apple an Google têkevî, ew navnîşana e-nameyê û navê te didin me, û em tomar dikin ka te kîjan hesabê xwe yê li cem wan girê daye; ji bo Apple em her wiha mifteyeke şîfrekirî jî diparêzin, da ku dema tu hesabê xwe jê dibî em karibin wê girêdanê bi dawî bikin.',
+  'privacy.collect.profile':
+    'Tiştên ku tu bixwazî lê zêde bikî: çend gotin derbarê xwe de, welat, wêneyê profîlê û etîket. Hin etîket, wek koka etnîkî, zayend an koma temenê, tiştekî hestyar derbarê te de dibêjin: tu dikarî wan tenê lê zêde bikî heke tu 16 salî an mezintir bî û dema lê zêde dikî razîbûna xwe bidî, û tu dikarî wan her dem rakî.',
+  'privacy.collect.content': 'Tiştên ku tu diweşînî û dişînî: şandî, şîrove, peyam, name, wêne û tomarên dengî.',
+  'privacy.collect.learning':
+    'Fêrbûna te: wane, bersiv, XP, rêze, nîşan, encamên lîstikan û dara te, û cara dawî tu kengê çalak bûyî, ya ku hevalên te wek “serhêl” dibînin.',
+  'privacy.collect.security':
+    'Ji bo ku hesab ewle bimînin: ji bo her gerok an telefoneke ku tu pê têdikevî nasnameyeke bêserûber, navek ji bo wê ku ji gerok an telefonê tê (wek “Chrome li ser Windows”), heke tu destûrê bidî agahdariyan nîşana wê ya agahdariyan, û dem, navnîşana înternetê û welatê her têketinê. Heta ku tu têketî yî, em rojê carekê şêweyekî heşkirî (hash) yê wê tora ku tu bi kar tînî jî tomar dikin, da ku hesabên ku ketine destê kesekî din an ji bo hîlekirinê tên parvekirin bibînin.',
+  'privacy.collect.other':
+    'Dema tu ji me re dinivîsî: navnîşana e-nameyê ya te û tiştê ku te nivîsiye. Dema tu agahdariyeke mafê nivîskariyê dişînî an bersiva yekê didî: tiştên di agahdariyê de, tevî nav, navnîşan, hejmara telefonê û navnîşana e-nameyê ya te, û şêweyekî heşkirî yê navnîşana înternetê ya ku jê hatiye. Dema sepan têk diçe: guhertoya sepanê û ya pergalê û çi xelet çû, bêyî ku tu kî yî.',
+  'privacy.collect.guest':
+    'Li ser telefonê tu dikarî Hevalo bê hesab, wek mêvan, biceribînî. Mêvan tenê pêşketina fêrbûnê û şêweyekî heşkirî yê nasnameya telefonê diparêze, da ku heman telefon dîsa bigihîje mêvanê xwe; mêvanekî ku 60 rojan nehatibe bikaranîn tê girtin.',
+  'privacy.collect.sources':
+    'Hin ji van ji kesên din tên: ji Apple an Google dema tu bi wan têdikevî, ji dêûbavekî ku ji bo zarokê xwe profîlekê çêdike, ji endamên ku tiştekî ku te weşandiye ragihînin, û ji firoşgehên sepanan, ku derbarê kirînan de agahiyê didin me.',
+  'privacy.collect.required':
+    'Ji bo çêkirina hesabekî navnîşaneke e-nameyê û meh û sala jidayikbûna te lazim in; bêyî wan em nikarin hesabekî çêkin. Her tiştê ku tu li profîla xwe zêde dikî vebijarkî ye.',
   'privacy.why.title':
     'Çima em tomar dikin, û li ser kîjan bingehê',
-  'privacy.why.body':
-    'Ji bo xebitandina Hevalo: da ku tu têketî bimînî, pêşketina te were tomarkirin, tiştên ku tu diweşînî bigihîjin kesên ku tu hildibijêrî, û civak ewle bimîne. Temenê te diyar dike ka kî dikare te bibîne û ji te re binivîse, û nameyên te diçin ba kê. Kesên di bin 13 saliyê de nikarin hesabekî çêkin; li şûna wê, dêûbavek dikare ji bo zarokekî profîlekê çêke (binêre “Zarok”). Em her wiha di nav Hevalo de dihejmêrin ka taybetmendî çawa tên bikaranîn, da ku wê baştir bikin, tu caran ne ji bo reklamê.',
-  'privacy.why.basis':
-    'Li gorî GDPR-ê em xwe dispêrin van bingehan: peymana me ya bi te re, ji bo xebitandina hesabê te û her tiştê ku tu dixwazî Hevalo bike; berjewendiya me ya rewa ku Hevalo ewle bimîne û bixebite, ji bo çavdêriyê, tomarên ewlehiyê, dûrxistina kesên qedexekirî û hejmartina ka taybetmendî çawa tên bikaranîn; razîbûna te, ji bo agahdariyan û her tiştê vebijarkî yê ku tu bixwazî zêde bikî, ku tu dikarî her gav paşve bikişînî; razîbûna dêûbavekî, ji bo profîla zarokekî; û qanûnê, li cihê ku ew me neçar dike tiştekî hilînin an radest bikin.',
+  'privacy.why.contract':
+    'Ji bo ku em Hevalo ji bo te bixebitînin, li gorî peymana me ya bi te re: hesabê te, wane û pêşketina te, tiştên ku tu diweşînî û dişînî, hevalên te û nameyên te, bîrxistinên ku tu dixwazî, û her tiştê ku tu dikirî.',
+  'privacy.why.interest':
+    'Ji bo berjewendiya me ya rewa ku Hevalo ewle be û bixebite: çavdêrî, tomarên ewlehiyê, dûrxistina kesên qedexekirî, dîtina hîlekirinê û hesabên xweber, bersivdana e-name û agahdariyên mafê nivîskariyê, û hejmartina giştî ya ka taybetmendî çawa tên bikaranîn, da ku em wan baştir bikin. Em van li hember berjewendiyên te dipîvin, û tu dikarî îtiraz bikî (li jêr binêre).',
+  'privacy.why.consent':
+    'Tenê bi razîbûna te, ku tu dikarî her dem paşve bikişînî: etîketên hestyar, û tomarên berfireh ên ka tu Hevalo çawa bi kar tînî, heke em rojekê wan bixwazin. Ji bo kesên di bin 16 saliyê de yek ji van jî nabe. Profîla zarokekî li ser razîbûna dêûbavê wî ava dibe.',
+  'privacy.why.law':
+    'Ji ber ku qanûn dixwaze: parastina tomarên kirînê ji bo bacê, bersivdana fermanên derbasdar ên rayedarên Holendayê an Yekîtiya Ewropayê, û ragihandina naveroka ku destdirêjiya li ser zarokekî an gefeke li ser jiyana kesekî nîşan dide.',
+  'privacy.why.age':
+    'Temenê te diyar dike ka kî dikare te bibîne û ji te re binivîse, nameyên te diçin ba kê û kî dikare şandiyên te bixwîne. Kesên di bin 13 saliyê de nikarin hesabekî çêkin; li şûna wê, dêûbavek dikare ji bo zarokekî profîlekê çêke (binêre “Zarok”).',
+  'privacy.why.never':
+    'Em daneyên te tu caran ji bo reklamê bi kar naynin, tu caran wan nafiroşin û tu caran ji bo kesekî din dosyayekê li ser te amade nakin.',
+  'privacy.object.title': 'Mafê te yê îtirazê',
+  'privacy.object.body':
+    'Li cihê ku em xwe dispêrin berjewendiya xwe ya rewa, tu dikarî her dem, ji ber sedemên ku bi rewşa te ve girêdayî ne, bi nivîsandina ji me re îtiraz bikî. Wê demê em dev jê berdidin, ji bilî heke sedemên me yên mecbûrî hebin ku ji yên te girantir in, wek ku kesekî qedexekirî venegere, an heke ji bo dozeke hiqûqî daneyan hewce bikin.',
+  'privacy.auto.title': 'Biryarên xweber',
+  'privacy.auto.pictures':
+    'Her wêne berî ku kesekî din wî bibîne ji aliyê xizmeteke zekaya çêkirî ve tê kontrolkirin; tenê wêne ji xizmetê re tê şandin, tu caran ne ku tu kî yî. Wêneyê ku ew bi îhtîmaleke mezin an bi teqezî li dijî rêzikan dibîne, bêyî ku mirovek lê binêre tê redkirin; gava ew ne bawer be, mirovek biryarê dide. Heke redkirin xweber bûbe, ev ji te re tê gotin, û tu dikarî bixwazî ku mirovek dîsa lê binêre.',
+  'privacy.auto.limits':
+    'Hin sînor bi xweber dixebitin: weşandina pir bilez hesabekî ji bo saetekê bêdeng dike, û spama dubare wî ji bo rojekê radiwestîne. Wêneyê ku sê endam di nav rojekê de ragihînin, heta ku mirovek lê binêre tê veşartin.',
+  'privacy.auto.accounts':
+    'Ji bo dîtina hesabên xweber û yên ku hîle dikin, em li nîşanan dinêrin, wek bersivên ewqas bilez ku mirov nikare bide, saetên ku hesabek tê de çalak e û çend hesab heman amûrê bi kar tînin. Ev nîşan tenê hesabekî nîşan dikin da ku mirovek kontrol bike. Hesabek an têketineke nû ya ku bi zelalî bi kesekî qedexekirî re li hev tê, bi xweber tê redkirin; gava hevhatin ne zelal be, mirovek biryarê dide.',
+  'privacy.auto.review': 'Tu dikarî her dem bixwazî ku mirovek biryareke xweber binirxîne, wek ku di Mercan de hatiye ravekirin.',
   'privacy.visibility.title': 'Kî çi dibîne',
-  'privacy.visibility.body':
-    'Tu biryar didî ka kî dikare profîla te bibîne (her kes, tenê heval, an tu kes) û tu dikarî her kesî asteng bikî. Kesê ku tu asteng dikî êdî nikare te bibîne an bi te re têkilî deyne.',
+  'privacy.visibility.profile':
+    'Tu hildibijêrî ka kî profîla te dibîne: her kes li ser înternetê, endamên Hevalo, tenê heval, an tu kes. Ya standard “Endamên Hevalo” ye. Hevalên te dibînin ka tu serhêl î.',
+  'privacy.visibility.posts':
+    'Şandiyên civakê yên endamên 18 salî û mezintir dikarin ji aliyê her kesî ve, bêyî hesab jî, werin xwendin û dikarin di motorên lêgerînê de xuya bibin. Tiştên ku endamên di bin 18 saliyê de dinivîsin tenê ji wan û hevalên wan re tên nîşandan. Peyam û name tenê diçin ba kesên ku tu ji wan re dişînî.',
+  'privacy.visibility.block': 'Tu dikarî her kesî asteng bikî. Kesê ku tu asteng dikî êdî nikare te bibîne an bi te re têkilî deyne.',
   'privacy.safety.title': 'Ewlehî',
   'privacy.safety.body':
-    'Şandî û wêne dikarin bi awayekî xweber û ji aliyê çavdêran ve werin kontrolkirin, da ku destdirêjî û naveroka neqanûnî dûr bimîne. Her wêne berî ku kesekî din wî bibîne tê kontrolkirin: bi awayekî xweber, ji aliyê xizmeteke zekaya çêkirî ya ku ji bo me dixebite û tenê wêne jê re tê şandin, tu caran ne ku tu kî yî; û ji aliyê mirovekî ve, gava kontrol ne bawer be. Wêneyekî ku hat redkirin heta şeş mehan bi taybetî tê hilanîn, da ku tu karibî bixwazî ku dîsa lê were nêrîn, paşê tê jêbirin. Tiştê ku dikare zirarê bide zarokekî, heta ku qanûn dixwaze wek delîl tê hilanîn.',
+    'Çavdêr tiştên ku endam ragihînin kontrol dikin. Wêneyekî redkirî heta şeş mehan bi taybetî tê hilanîn, da ku tu karibî bixwazî ku dîsa lê were nêrîn, paşê tê jêbirin. Her tiştê ku dibe ku zirardîtina zarokekî nîşan bide, wek delîl tê hilanîn û, wek ku qanûn dixwaze, ji rayedaran re tê ragihandin.',
   'privacy.safety.messages':
     'Tîma me ya ewlehiyê dikare nameyekê an peyameke taybet tenê bixwîne gava kesekî ji axaftinê ew ragihandibe, gava kontroleke ewlehiyê ya xweber ew nîşan kiribe, an jî ji ber sedemeke taybet a ewlehiyê an qanûnî, wek zarokekî di xeterê de an daxwazeke rayedaran. Her car ku karmendên me yekê vedikin, ev tê tomarkirin. Name û peyam qet ji bo tiştekî din nayên xwendin, ji bo reklamê jî na.',
   'privacy.safety.returns':
@@ -3806,58 +3861,115 @@ export const ku: Catalogue = {
   'privacy.children.title':
     'Zarok',
   'privacy.children.teens':
-    'Ciwanên 13 heta 17 salî xwedî hesabên xwe ne, bi mîhengên hişktir ji bo ka kî dikare wan bibîne û ji wan re binivîse, û nameyên wan diçin ba kê. Ciwanek dikare dêûbavekî girê bide; ew dêûbav wê demê dema fêrbûnê, wane, XP û rêzeyê dibîne û dikare sînorekî rojane û dema xewê diyar bike, lê tu caran peyam, name, şandî, heval an jî bi kê re diaxive nabîne. Ciwan her gav dibîne ka kîjan dêûbav pê ve girêdayî ne.',
+    'Ciwanên 13 heta 17 salî xwedî hesabên xwe ne, bi mîhengên hişktir ji bo ka kî dikare wan bibîne û ji wan re binivîse, nameyên wan diçin ba kê û kî dikare tiştên ku ew dinivîsin bixwîne. Ciwanên di bin 16 saliyê de nikarin etîketên hestyar lê zêde bikin. Ciwanek dikare dêûbavekî girê bide; ew dêûbav wê demê dema fêrbûnê, wane, XP û rêzeya wî dibîne û dikare sînorekî rojane û dema xewê diyar bike, lê tu caran peyam, name, şandî, heval an jî bi kê re diaxive nabîne. Ciwan her gav dibîne ka kîjan dêûbav pê ve girêdayî ne.',
   'privacy.children.profiles':
-    'Zarokên di bin 13 saliyê de nikarin hesabekî çêkin. Dêûbavek dikare di sepana Hevalo de ji bo zarokekî 6 heta 12 salî profîlekê çêke, û gava wiya dike razîbûna dêûbav tê tomarkirin; paşê em ji bo piştrastkirinê e-nameyekê ji dêûbav re dişînin, bi girêdanekê ji bo jêbirina profîlê. Profîla zarokê tenê van tiştan dihewîne: navekî pêşîn an nasnavek, meh û sala jidayikbûnê, wêneyekî ku ji avatarên Hevalo bi xwe hatiye hilbijartin, fêrbûna zarokê (wane, bersiv, XP, rêze, nîşan û dar), zarok her roj çiqas sepanê bi kar tîne ji bo sînorên dêûbav, telefonên ku zarok bi wan têketî ye, û, heke dêûbav destûrê bide bîrxistinan, nîşaneke agahdariyan. Hevalo tu caran ji zarokekî navnîşana e-nameyê, hejmara telefonê, wêne, tomara dengî an cih naxwaze, û ji têketinên zarokekî tu navnîşaneke înternetê tomar nake.',
+    'Zarokên di bin 13 saliyê de nikarin hesabekî çêkin. Dêûbavek dikare di sepana Hevalo de ji bo zarokekî 6 heta 12 salî profîleke zarokan çêke, û gava wiya dike razîbûna dêûbav tê tomarkirin; paşê em ji bo piştrastkirinê e-nameyekê ji dêûbav re dişînin, bi girêdanekê ji bo jêbirina profîlê. Profîla zarokê tenê van tiştan dihewîne: navekî pêşîn an nasnavek, meh û sala jidayikbûnê, wêneyekî ku ji avatarên Hevalo bi xwe hatiye hilbijartin, fêrbûna zarokê (wane, bersiv, XP, rêze, nîşan û dara wî), zarok her roj çiqas sepanê bi kar tîne ji bo sînorên dêûbav, telefonên ku zarok bi wan têketî ye, û, heke dêûbav destûrê bide bîrxistinan, nîşaneke agahdariyan. Hevalo tu caran ji zarokekî navnîşana e-nameyê, hejmara telefonê, wêne, tomara dengî an cih naxwaze, û navnîşana înternetê ya ku zarokek bi kar tîne qet tomar nake.',
   'privacy.children.use':
     'Em van daneyan tenê ji bo fêrbûna zarokê û çavdêriya dêûbavan bi kar tînin. Zarok nikare sohbet bike, biweşîne, hevalan zêde bike, nameyan binivîse, bi kesekî derveyî malbata xwe re serhêl bilîze an di rêzbendiyan de xuya bibe, û tu tiştekî derbarê zarokekî de li derveyî malbatê nayê nîşandan. Li ser profîla zarokê tu tişt nayê kirîn: zarok tenê dikare bixwaze, û dêûbav biryarê dide. Daneyên zarokan tu caran ji bo reklamê nayên bikaranîn, nayên firotin û bi kesî re nayên parvekirin, ji bilî bi wan pargîdaniyan re ku mêvandariya Hevalo dikin, e-nameyên wê ji dêûbav re dişînin û agahdariyên wê digihînin; ew jî dikarin wan tenê ji bo vî karî ji bo me bi kar bînin.',
   'privacy.children.parents':
-    'Dêûbavek dikare her dem di sepanê de fêrbûna zarokê xwe bibîne, hemû daneyên zarokê daxe û profîlê jê bibe; jêbirin her tiştê derbarê zarokê de di cih de radike. Profîla zarokê ya ku 12 mehan nehatibe bikaranîn tê jêbirin, piştî ku em mehekê berê e-nameyekê ji dêûbav re bişînin; û dêûbavê ku hesabê xwe jê dibe, profîlên zarokên xwe jî pê re jê dibe. Piştî ku profîla zarokekî hat jêbirin, tu tiştê ku zarok kiriye nayê hilanîn, ji bilî tomarekê ku dêûbav razîbûn daye an paşve kişandiye, bêyî nav û dîroka jidayikbûna zarokê, ji bo sê salan. Pirs an daxwazên li ser daneyên zarokekî dikarin ji navnîşana e-nameyê ya li serê vê rûpelê re werin şandin.',
+    'Dêûbavek dikare her dem di sepanê de fêrbûna zarokê xwe bibîne, hemû daneyên zarokê daxe û profîlê jê bibe; jêbirin her tiştê derbarê zarokê de di cih de radike û nahêle ku tiştekî din were berhevkirin. Profîla zarokê ya ku 12 mehan nehatibe bikaranîn tê jêbirin, piştî ku em mehekê berê e-nameyekê ji dêûbav re bişînin; û dêûbavê ku hesabê xwe jê dibe, profîlên zarokên xwe jî pê re jê dibe. Piştî ku profîla zarokekî hat jêbirin, tu tiştê ku zarok kiriye nayê hilanîn, ji bilî tomarekê ku dêûbav razîbûn daye an paşve kişandiye, bêyî nav û dîroka jidayikbûna zarokê, ji bo sê salan. Ji bo pirs an daxwazên li ser daneyên zarokekî, tu dikarî bi navnîşana e-nameyê an hejmara telefonê ya li serê vê rûpelê xwe bigihînî me.',
+  'privacy.processors.lead': 'Çend pargîdanî ji bo Hevalo kar dikin û dikarin daneyên kesane tenê li gorî rêwerzên me bi kar bînin:',
+  'privacy.processors.hosting': 'pargîdaniya me ya mêvandariyê, ku rajekar û danegeha me li Dewletên Yekbûyî yên Amerîkayê dimeşîne;',
+  'privacy.processors.network': 'pargîdaniyeke torê, ku malperê digihîne û wêne û tomaran li ser rajekarên li seranserê cîhanê hiltîne;',
+  'privacy.processors.email': 'pargîdaniyeke e-nameyê, ku e-nameyên me dişîne û yên ku ji me re tên distîne, li Dewletên Yekbûyî;',
+  'privacy.processors.push': 'xizmetên ku agahdariyan digihînin telefonan, li Dewletên Yekbûyî;',
+  'privacy.processors.ai': 'pargîdaniya zekaya çêkirî ya ku xizmeta wê wêneyan kontrol dike, li Dewletên Yekbûyî, û tenê wêne jê re tê şandin.',
+  'privacy.processors.transfers':
+    'Ev pargîdanî navnîşanên înternetê dibînin da ku rûpel û peyaman bigihînin, û dibe ku wan demeke kurt di tomarên xwe de bihêlin. Li cihê ku dane ji Qada Aborî ya Ewropayê derdikevin, ew bi xalên peymanê yên standard ên Komîsyona Ewropayê tên parastin, an jî, heke pargîdanî li gorî wê hatibe pejirandin, bi Çarçoveya Nihêniya Daneyan a di navbera YE û DYA-yê de. Ji me bipirse û em ê navên van pargîdaniyan ji te re bibêjin û kopiyeke tedbîrên parastinê ji te re bişînin.',
+  'privacy.processors.own':
+    'Dema tu bi Apple an Google têdikevî, ji firoşgehên wan ên sepanan dikirî an li ser telefonên wan agahdariyan distînî, ew bi xwe biryarê didin ka bi daneyan çi dikin; polîtîkayên wan ên nihêniyê derbas dibin.',
+  'privacy.processors.authorities':
+    'Em daneyên kesane tenê gava qanûna Holendayê an ya Yekîtiya Ewropayê wiya bixwaze didin rayedaran. Daxwazeke ji cihekî din pêşî li gorî wê qanûnê tê kontrolkirin, û heke li gorî wê nebe tê redkirin. Em tu caran daneyên kesane nafiroşin û wan nadin reklamkeran an bazirganên daneyan.',
+  'privacy.storage.title': 'Hevalo çi li ser amûra te hiltîne',
+  'privacy.storage.body':
+    'Hevalo tu cookie danayne û tu amûrên reklamê an şopandinê bi kar nayne. Geroka an telefona te tenê tiştên ku Hevalo hewce dike da ku ji bo te bixebite diparêze: têketina te; piştî ku tu têkevî, nasnameyeke amûrê ya bêserûber, da ku amûra te nas bike û te ji têketinên ji amûrên nû hişyar bike; mîhengên te, wek ziman, xuyang û deng; reşnivîsên ku te hê neşandine; lêgerînên te yên dawî; û têbîniyên wek kîjan şîretan te berê dîtine. Li ser telefonê, têketin û nasnameya amûrê di embara ewle ya telefonê de tên parastin, û waneyên ku tu daxî li ser telefonê dimînin da ku bê înternetê jî bixebitin. Tiştek ji van nayê parvekirin, û tu dikarî wan di mîhengên geroka an telefona xwe de paqij bikî.',
   'privacy.processors.title':
     'Kî ji bo me bi daneyan re dixebite',
-  'privacy.processors.body':
-    'Çend pargîdanî ji bo Hevalo kar dikin û dikarin daneyên kesane tenê li gorî rêwerzên me bi kar bînin: pargîdaniya ku rajekar û danegeha me dimeşîne, ku li Dewletên Yekbûyî yên Amerîkayê ne; pargîdaniya ku malperê digihîne û wêne û tomaran hiltîne; pargîdaniya ku e-nameyên me dişîne; xizmetên ku agahdariyan digihînin telefonan; û xizmeta zekaya çêkirî ya ku wêneyan kontrol dike berî ku kesekî din wan bibîne. Li cihê ku dane ji Qada Aborî ya Ewropayê derdikevin, ew bi xalên peymanê yên standard ên Komîsyona Ewropayê an bi Çarçoveya Nihêniya Daneyan a di navbera YE û DYA-yê de tên parastin. Em tu caran daneyên kesane nafiroşin û wan nadin reklamkeran an bazirganên daneyan.',
   'privacy.permissions.title': 'Destûr',
   'privacy.permissions.body':
     'Li ser telefonê, Hevalo tenê gava tu tiştekî tomar dikî mîkrofona te dixwaze, û tenê gava tu wêneyekî hildibijêrî wêneyên te. Piştî waneyekê an ji Mîhengan dipirse ka dikare agahdariyan ji te re bişîne, û heke tu bibêjî na, her tiştê din wekî xwe dixebite. Ew tu caran cihê te, lîsteya têkiliyên te an kameraya te naxwaze.',
   'privacy.payments.title': 'Dayîn',
   'privacy.payments.body':
-    'Zêr û Hevalo+ di sepana Hevalo ya li ser telefona te de tên kirîn, ji aliyê kesên 18 salî û mezintir ve. Tu bi firoşgeha sepanan a telefona xwe didî, li gorî merc û rêzikên wê yên nihêniyê, û Hevalo agahiyên karta te qet nabîne û tomar nake. Firoşgeha sepanan tenê tiştê ku ji bo dayîna tiştê te kirî lazim e ji me re dibêje: ew çi bû, kengê bû û gelo pereyê wê hat vegerandin an na. Em vê tomara kirînên te heta wê demê diparêzin ku qanûna hesabdariyê dixwaze.',
+    'Hê tu tişt di Hevalo de nayê kirîn. Dema kirîn vebin, Zêr û Hevalo+ dê tenê di sepana Hevalo ya li ser telefona te de, ji kesên 18 salî û mezintir re werin firotin, û tu ê bi firoşgeha sepanan a telefona xwe bidî, li gorî merc û rêzikên wê yên nihêniyê. Hevalo agahiyên karta te qet nabîne û tomar nake. Firoşgeha sepanan tenê tiştê ku ji bo dayîna tiştê te kirî lazim e ji me re dibêje: ew çi bû, kengê bû û gelo pereyê wê hat vegerandin an na.',
   'privacy.retention.title':
     'Em heta kengê tomar dikin',
-  'privacy.retention.body':
-    'Hesabê te û tiştên ku tu lê zêde dikî, heta ku tu wan an hesabê xwe jê bibî tên parastin. Jêbirina hesabê te bi demeke bêhnvedanê ya 14 rojan dest pê dike, û heke tu di wê demê de dîsa têkevî, jêbirin tê betalkirin; piştî wê, agahiyên te yên kesane û tiştên ku te weşandine tên jêbirin, û tenê dîroka fêrbûnê ya bênav û tomarên çavdêriyê dimînin. Tomarên têketinê 90 rojan tên parastin, an salekê ji bo tiştekî gumanbar, û navnîşana înternetê ya di wan de 30 rojan; amûra ku tu pê têdikevî 180 rojan piştî têketina wê ya dawî tê bîranîn. Wêneyekî ku hat redkirin heta şeş mehan bi taybetî tê hilanîn. Nameyek an peyamek ku kontroleke ewlehiyê ya xweber nîşan kiribe, bi dosyaya xwe re heta salekê piştî biryara li ser dosyayê tê hilanîn, an heta ku hesabê te tê jêbirin, kîjan zûtir be. Ji bo profîlên zarokan rêzikên di bin “Zarok” de derbas dibin. Pargîdaniya me ya mêvandariyê kopiyên ewlehiyê di nav 7 rojan de bi yên nû diguherîne.',
+  'privacy.retention.account': 'Hesab, profîl û tiştên ku tu diweşînî: heta ku tu wan an hesabê xwe jê bibî.',
+  'privacy.retention.deletion':
+    'Jêbirina hesabê te bi demeke bêhnvedanê ya 14 rojan dest pê dike; heke tu di wê demê de dîsa têkevî, jêbirin tê betalkirin. Piştî wê, agahiyên te yên kesane, tiştên ku te weşandine û axaftinên te tên jêbirin, ji bo kesên ku tu bi wan re axivîbûyî jî. Dîroka fêrbûna te bêyî nav, navnîşana e-nameyê an tiştekî ku te nivîsiye dimîne, û tomarên çavdêriyê heta ku ji bo ewlehiyê hewce bin dimînin.',
+  'privacy.retention.security':
+    'Tomarên têketinê: 90 roj, an salek ji bo tiştekî gumanbar, û navnîşana înternetê ya di wan de 30 roj. Amûrek: 180 roj piştî têketina wê ya dawî. Têbîniyên rojane yên torê: 90 roj. Ev tomarên ewlehiyê piştî jêbirina hesabekî jî heta dawiya demên xwe dimînin, da ku endamên din werin parastin.',
+  'privacy.retention.safety':
+    'Wêneyekî redkirî: heta şeş mehan. Nameyek an peyamek ku kontroleke ewlehiyê ya xweber nîşan kiribe: heta salekê piştî biryara li ser dosyaya wê, an heta jêbirina hesabê te, heke ew zûtir be. Agahiyên ku nahêlin kesekî qedexekirî vegere: heta ku qedexe an rawestandin didome.',
+  'privacy.retention.mail':
+    'E-nameyên ku tu ji me re dişînî: du sal. Agahdariyên mafê nivîskariyê û bersivên dijber: sê sal piştî ku bi dawî dibin. Navnîşaneke e-nameyê ya ku e-nameyên me jê vegeriyan an xwest ku êdî e-name jê re neyên: tê parastin, da ku em qet dîsa jê re nenivîsin.',
+  'privacy.retention.records':
+    'Kopiya daneyên te ya ji bo daxistinê: 7 roj piştî ku tê amadekirin. Tomarên kirînê: heft sal, wek ku qanûna bacê ya Holendayê dixwaze. Tomarên teknîkî yên rajekarên me, bêyî navnîşana înternetê ya te: heta 30 rojan. Kopiyên di kopiyên ewlehiyê yên pargîdaniya me ya mêvandariyê de: di nav 7 rojan de bi yên nû tên guhertin. Mêvan: piştî 60 rojan bêyî bikaranînê. Profîlên zarokan: wek ku di bin “Zarok” de hatiye ravekirin.',
   'privacy.control.title':
     'Maf û bijartinên te',
   'privacy.control.body':
-    'Ji Mîhengan tu dikarî kopiyeke daneyên xwe daxî, agahiyên xwe rast bikî û hesabê xwe jê bibî. Her wiha mafê te heye ku bipirsî em çi derbarê te de hildigirin, ku ew werin rastkirin an jêbirin, ku bikaranîna wan sînordar bikî an li dijî wê derkevî, ku wan bi xwe re bibî, û ku her razîbûna ku te daye paşve bikişînî. Ji navnîşana e-nameyê ya li serê vê rûpelê re binivîse û em ê di nav mehekê de bersiv bidin. Heke tu difikirî ku em bi daneyên te bi awayekî xelet tevdigerin, tu dikarî ji dezgeha parastina daneyan a Holendayê (Autoriteit Persoonsgegevens) an ji ya cihê ku tu lê dijî re gilî bikî.',
+    'Di Mîhengan de tu dikarî kopiyeke daneyên xwe daxî, profîl û mîhengên xwe biguherînî û hesabê xwe jê bibî; ji bo guhertina navnîşana e-nameyê an meha jidayikbûna xwe, ji me re binivîse. Her wiha mafê te heye ku bipirsî em çi derbarê te de hildigirin û bi kê re parve dikin, ku ew werin rastkirin an jêbirin, ku bikaranîna wan sînordar bikî, ku îtiraz bikî, ku wan bi xwe re bibî, û ku her razîbûna ku te daye paşve bikişînî. Ji navnîşana e-nameyê ya li serê vê rûpelê re binivîse: em di nav mehekê de bersiv didin.',
+  'privacy.control.complain':
+    'Heke tu difikirî ku em bi daneyên te bi awayekî xelet tevdigerin, pêşî ji me re bibêje û em ê lê binêrin; em di nav çend rojan de piştrast dikin ku gilîyê te gihîştiye me. Tu dikarî her wiha ji dezgeha parastina daneyan a Holendayê (Autoriteit Persoonsgegevens), an ji dezgeha cihê ku tu lê dijî, wek Information Commissioner’s Office li Keyaniya Yekbûyî, gilî bikî.',
+  'privacy.protect.title': 'Em daneyan çawa diparêzin',
+  'privacy.protect.body':
+    'Girêdanên bi Hevalo re şîfrekirî ne, şîfreyên hesaban tenê bi şêweyekî heşkirî (hash) yê bihêz tên tomarkirin, û tenê çend kesên ku Hevalo dimeşînin, her yek ji bo karê xwe, dikarin bigihîjin daneyên kesane; vekirina peyameke taybet her car tê tomarkirin. Heke ewlehî were şikandin û daneyên te bikevin xeterê, em, wek ku qanûn dixwaze, ji te û ji dezgeha parastina daneyan re dibêjin.',
   'privacy.changes.title': 'Guhertin',
-  'privacy.changes.body': 'Heke ev polîtîka di xaleke girîng de biguhere, em ê dîsa razîbûna te bixwazin.',
+  'privacy.changes.body':
+    'Heke ev polîtîka bi awayekî girîng biguhere, em berî ku guhertin derbas bibe di Hevalo de ji te re dibêjin û dîsa razîbûna te dixwazin. Dîroka li jor nîşan dide ka cara dawî kengê guheriye.',
   'privacy.controller.title': 'Kî berpirsiyar e',
-  'privacy.controller.body': 'Zagrosian ji daneyên kesane yên ku Hevalo bi kar tîne berpirsiyar e: li gorî GDPR-ê ew “berpirsiyarê danûstandinê” ye. Hevalo navekî bazirganiyê yê Zagrosian e. Ji bo pirsên li ser daneyên xwe an ji bo bikaranîna mafên xwe, ji navnîşana e-nameyê ya li jêr re binivîse.',
+  'privacy.controller.body':
+    'Zagrosian, karsaziyeke ku li Holendayê qeydkirî ye, ji daneyên kesane yên ku Hevalo bi kar tîne berpirsiyar e: li gorî GDPR-ê ew “berpirsiyarê daneyan” e. Hevalo yek ji navên wê yên bazirganiyê ye. Ji bo ku tu li ser daneyên xwe bipirsî an mafên xwe bi kar bînî, ji navnîşana e-nameyê ya li jêr re binivîse.',
   'terms.kicker': 'Merc',
   'terms.title': 'Rêzik, bi zimanekî sade.',
-  'terms.lead': 'Ev rêzikên bikaranîna Hevalo ne. Bi çêkirina hesabekî tu wan dipejirînî.',
+  'terms.lead':
+    'Ev mercên bikaranîna Hevalo ne: peymana di navbera te û Zagrosian de. Bi çêkirina hesabekî tu wan dipejirînî. Heke tu di bin 18 saliyê de bî, wan bi dêûbavekî re bixwîne.',
   'terms.account.title': 'Hesabê te',
-  'terms.account.body': 'Agahiyên têketinê ji xwe re bihêle. Tu ji tiştên ku bi hesabê te tên kirin berpirsiyar î.',
+  'terms.account.body':
+    'Agahiyên têketinê ji xwe re bihêle, û heke tu difikirî ku kesekî din hesabê te bi kar tîne, ji me re bibêje; tu ji tiştên ku bi hesabê te tên kirin berpirsiyar î. Li ser telefonê tu dikarî Hevalo wek mêvan jî biceribînî: mêvan dikare fêr bibe, lê nikare biweşîne, peyaman bişîne an tiştekî bikire, û piştî 60 rojan bêyî bikaranînê tê girtin.',
+  'terms.people.lead': 'Hevalo civakeke fêrbûnê ye. Li vir nabe ku tu:',
+  'terms.people.harass': 'kesî tengav bikî, zordariyê lê bikî, gefan lê bixwî an xwe wek wî nîşan bidî, an jî agahiyên taybet ên kesekî parve bikî;',
+  'terms.people.hate': 'êrîşî mirovan bikî ji ber ku ew kî ne, wek koka wan a etnîkî, ol, zayend an meyla wan a zayendî;',
+  'terms.people.sexual': 'naveroka zayendî an tazîtiyê biweşînî, an her tiştê ku zarokekî bi awayekî zayendî nîşan dide;',
+  'terms.people.children': 'bi zarokekî re têkilî deynî da ku zirarê bigihînî wî, wî ji bo destdirêjiyê bixapînî an wî îstîsmar bikî;',
+  'terms.people.selfHarm': 'tiştekî biweşînî ku xwekuştin, xwe êşandin an nexweşiyên xwarinê han dide an nîşan dide;',
+  'terms.people.terror':
+    'pesnê terorê an tundrewiya bi tundûtûjî bidî an piştgiriya wan bikî (axaftina bi aştî li ser dîrok, çand û siyaseta kurdan li vir bi kêfxweşî tê pêşwazîkirin);',
+  'terms.people.illegal': 'tundûtûjî, xapandin an spam biweşînî, an tiştekî neqanûnî an tiştekî ku mafê te tune ku parve bikî;',
+  'terms.people.cheat': 'hîle bikî, botan bi kar bînî, an hewl bidî ku ji qedexeyekê birevî an ewlehiya Hevalo derbas bikî.',
+  'terms.people.abuse': 'Her tiştê ku destdirêjiya zayendî ya li ser zarokekî nîşan dide, di cih de tê rakirin û ji rayedaran re tê ragihandin.',
   'terms.people.title': 'Hevalekî baş be',
-  'terms.people.body': 'Hevalo civakek e. Tu kesî tengav neke, gef li kesî neke û xwe neke şûna kesekî din, û naveroka kînê, zayendî an tundûtûjî, spam an tiştekî neqanûnî neweşîne.',
   'terms.content.title': 'Tiştên ku tu diweşînî',
-  'terms.content.body': 'Tiştên ku tu dinivîsî, tomar dikî û bar dikî yên te dimînin. Bi weşandina wan, tu destûrê didî Hevalo ku wan nîşanî kesên ku mîhengên te destûr didin bide, heta ku ew serhêl bin.',
-  'terms.moderation.title': 'Gava rêzik tên şikandin',
-  'terms.moderation.body': 'Em dikarin her tiştê ku van rêzikan dişikîne rakin, û hesabên ku wisa dikin hişyar bikin, bêdeng bikin an rawestînin.',
+  'terms.content.body':
+    'Tiştên ku tu dinivîsî, tomar dikî û bar dikî yên te dimînin. Şandiyên civakê yên endamên 18 salî û mezintir dikarin ji aliyê her kesî ve, bêyî hesab jî, werin dîtin; tiştên ku endamên di bin 18 saliyê de dinivîsin tenê ji wan û hevalên wan re tên nîşandan. Peyam û name tenê diçin ba kesên ku tu ji wan re dişînî.',
+  'terms.moderation.title': 'Em Hevalo çawa ewle dihêlin',
+  'terms.moderation.body':
+    'Endam dikarin şandî, şîrove, peyam, name û profîlan di sepanê de ragihînin, û çavdêr tiştên ku tên ragihandin kontrol dikin. Tîma me ya ewlehiyê dikare peyamek an nameyeke ragihandî bixwîne; her car, ev tê tomarkirin.',
+  'terms.moderation.automatic':
+    'Hin kontrol xweber in. Her wêne berî ku kesekî din wî bibîne ji aliyê xizmeteke zekaya çêkirî ve tê kontrolkirin: wêneyê ku ew bi îhtîmaleke mezin an bi teqezî li dijî van mercan dibîne, bêyî ku mirovek lê binêre tê redkirin, û gava ew ne bawer be mirovek biryarê dide. Weşandina pir bilez hesabekî ji bo saetekê bêdeng dike, û spama dubare wî ji bo rojekê radiwestîne. Wêneyê ku sê endam di nav rojekê de ragihînin, heta ku mirovek lê binêre tê veşartin. Hesabekî nû yê ku bi zelalî bi kesekî qedexekirî re li hev tê, tê redkirin. Nîşanên hîlekirinê an yên hesabên xweber tenê hesabekî nîşan dikin da ku mirovek kontrol bike.',
+  'terms.moderation.actions':
+    'Dema ku tiştek van mercan dişikîne, em dikarin wî rakin an veşêrin, û hesabê hişyar bikin, bêdeng bikin, rawestînin an bigirin; em li gorî ka ew çiqas giran e û berê qewimiye an na, ya ku li hev tê hildibijêrin.',
+  'terms.reasons.title': 'Heke em li ser şandî an hesabê te biryarekê bidin',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr diravê Hevalo yê taybet e. Endamên Hevalo+ dema ku fêr dibin wê qezenc dikin, û her kesê 18 salî û mezintir dikare wê di sepana Hevalo ya li ser telefona xwe de bikire. Ew tenê di nav Hevalo de tê bikaranîn: nabe pere, bi pere nayê guhertin û nayê veguhastin derveyî Hevalo.',
+    'Zêr diravê Hevalo yê taybet e. Endamên Hevalo+ dema ku fêr dibin wê qezenc dikin, û endamên Hevalo+ yên mezin dikarin diyariyên ku ji wan re hatine dayîn bi Zêr ji Hevalo re bifiroşin. Dema kirîn vebin, kesên 18 salî û mezintir dê karibin wê di sepana Hevalo de bikirin jî. Zêr tenê di nav Hevalo de tê bikaranîn: nabe pere, bi pere nayê guhertin û nayê veguhastin derveyî Hevalo.',
   'terms.purchases.title': 'Kirîna Zêr û Hevalo+',
   'terms.purchases.body':
-    'Zêr û Hevalo+ tenê di sepana Hevalo ya li ser telefona te de, û tenê ji kesên 18 salî û mezintir re tên firotin. Tu bi firoşgeha sepanan a telefona xwe didî, ku dayînê bi rê ve dibe; Hevalo agahiyên karta te qet nabîne û tomar nake. Hevalo+ bi xwe nû dibe heta ku tu wê di firoşgeha sepanan de betal bikî, û heta dawiya dema ku te pereyê wê daye bi te re dimîne. Kirîn û vegerandina pereyan li gorî rêzikên firoşgeha sepanan û qanûna cihê ku tu lê dijî ne. Heke pereyê kirînekê were vegerandin, tiştê ku wê daye te, heta ku nehatibe xerckirin, tê paşve standin.',
-  'terms.final.title': 'Kirîn dawî ne',
-  'terms.final.body': 'Tiştên ku tu bi Zêr ji firoşgehê distînî, ji bo xwe an wek diyarî, dawî ne: nayên vegerandin û dîsa nabin Zêr.',
-  'terms.changes.title': 'Guhertin',
-  'terms.changes.body': 'Hevalo hê mezin dibe, û taybetmendî dê werin û biçin. Heke ev merc di xaleke girîng de biguherin, em ê dîsa razîbûna te bixwazin.',
+    'Hê tu tişt nayê kirîn. Dema kirîn vebin, Zêr û Hevalo+ dê tenê di sepana Hevalo ya li ser telefona te de û tenê ji kesên 18 salî û mezintir re werin firotin, û tu ê bi firoşgeha sepanan a telefona xwe bidî; Hevalo agahiyên karta te qet nabîne. Hevalo+ bi xwe nû dibe heta ku tu wê di firoşgeha sepanan de betal bikî, û heta dawiya dema ku te pereyê wê daye bi te re dimîne. Heke tu li Holendayê dijî, tu dikarî plana salane ya ku nû bûye her dem, bi mehekê pêşagahdariyê, bi dawî bikî, û em pereyê mehên piştî wê vedigerînin. Vegerandina pereyê kirînên firoşgehê bi rêya firoşgeha sepanan çêdibe, û mafên te yên li gorî qanûnê, tevî mafê vekişînê li cihê ku derbas dibe, wek xwe dimînin. Heke pereyê kirînekê were vegerandin, tiştê ku wê daye te, heta ku nehatibe xerckirin, tê paşve standin.',
+  'terms.final.title': 'Tiştên ji firoşgehê',
+  'terms.final.body':
+    'Tiştên ku tu bi Zêr ji firoşgehê distînî, ji bo xwe an wek diyarî, nayên vegerandin û dîsa nabin Zêr, ji bilî bi rêya xezîneya diyariyan a ku li jor hatiye ravekirin. Ev bandorê li mafên te yên li gorî qanûnê nake.',
+  'terms.availability.title': 'Guhertinên di Hevalo de',
+  'terms.availability.body':
+    'Hevalo hê mezin dibe, loma em wê baştir dikin, tiştan lê zêde dikin û carinan tiştan jê radikin. Em taybetmendiyan tenê ji bo sedemeke baş diguherînin, wek ewlehî, qanûn, guhertoyeke nû ya sepanê an ku lêçûna xebitandina Hevalo maqûl bimîne, û qet bi lêçûneke zêde ji bo te. Heke guhertinek Hevalo ji bo te bi zelalî xirabtir bike, em herî kêm 30 roj berê ji te re dibêjin; wê demê tu dikarî di nav 30 rojan de peymanê bêpere bi dawî bikî, û em pereyê tiştê ku te daye û bi kar neaniye vedigerînin.',
+  'terms.closure.title': 'Heke Hevalo were girtin',
+  'terms.closure.body':
+    'Heke em rojekê Hevalo bigirin, em herî kêm 60 roj berê ji te re dibêjin, da ku tu karibî daneyên xwe daxî, û em pereyê Zêra ku te kirî û xerc nekiriye û yê dema Hevalo+ ya ku te pere daye û bi kar neaniye vedigerînin.',
+  'terms.changes.title': 'Guhertinên di van mercan de',
+  'terms.changes.body':
+    'Heke ev merc bi awayekî girîng biguherin, em herî kêm 30 roj berî ku guhertin derbas bibe di Hevalo de ji te re dibêjin, ji bilî heke qanûn an ewlehî zûtir bixwaze, û em razîbûna te dixwazin. Heke tu razî nebî, tu dikarî berî wê demê hesabê xwe jê bibî. Rastkirinên biçûk, wek gotinên zelaltir, di cih de derbas dibin. Dîroka li jor nîşan dide ka van mercan cara dawî kengê guheriye.',
   'terms.leaving.title': 'Derketin',
-  'terms.leaving.body': 'Tu dikarî her dem ji Mîhengan hesabê xwe jê bibî.',
+  'terms.leaving.body':
+    'Tu dikarî her dem ji Mîhengan hesabê xwe jê bibî. Em dikarin hesabekî ku van mercan bi giranî an dubare dişikîne bigirin, piştî ku sedemê ji te re bibêjin; tu dikarî wek ku li jor hatiye ravekirin nirxandinê bixwazî.',
 
   // ---- the front page, About, Privacy and Terms --------------------------
   'meta.faq.title': 'Pirsên derbarê Hevalo de · PPP',

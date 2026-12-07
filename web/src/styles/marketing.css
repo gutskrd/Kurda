@@ -202,6 +202,8 @@
   padding: 5px 0;
 }
 .doc-contents a {
+  /* Rows are 10px apart, so a finger's area stops at the seam with the next one. */
+  --reach-room-y: 10px;
   color: var(--ink-2);
   text-decoration: none;
 }
@@ -337,6 +339,8 @@
   text-wrap: pretty;
 }
 .reconsent-links {
+  /* The two links sit 20px apart; each reaches halfway. */
+  --reach-room-x: 20px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;

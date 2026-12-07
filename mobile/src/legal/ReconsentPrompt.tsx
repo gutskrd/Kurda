@@ -4,16 +4,23 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { useConfirmDelete } from '../auth/useConfirmDelete';
 import { useI18n } from '../i18n/I18nContext';
+import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { pressedDim } from '../theme/motion';
-import { Pressable } from '../theme/Pressable';
+import { Pressable, ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { openLegal } from './links';
+
+/** The two pages a member agrees to, as the sign-up line names them. */
+const LINKS: ReadonlyArray<{ to: 'terms' | 'privacy'; label: TranslationKey }> = [
+  { to: 'terms', label: 'auth.legal.terms' },
+  { to: 'privacy', label: 'auth.legal.privacy' },
+];
 
 /**
  * Asks a member to agree again after the Terms or the Privacy Policy changed in a way that matters (/me says
@@ -63,12 +70,14 @@ export function ReconsentPrompt(): React.JSX.Element | null {
         </Text>
         <Text style={[styles.line, { color: colors.textSecondary }]}>{t('reconsent.body')}</Text>
         <View style={[styles.links, { flexDirection: dir.row }]}>
-          <Text accessibilityRole="link" onPress={() => openLegal('terms')} style={[styles.link, { color: colors.primary }]}>
-            {t('auth.legal.terms')}
-          </Text>
-          <Text accessibilityRole="link" onPress={() => openLegal('privacy')} style={[styles.link, { color: colors.primary }]}>
-            {t('auth.legal.privacy')}
-          </Text>
+          {/* The two links stand apart by the row's gap; each reaches halfway toward the other. */}
+          <ReachGroup gap={spacing.lg}>
+            {LINKS.map((link) => (
+              <Pressable key={link.to} onPress={() => openLegal(link.to)} accessibilityRole="link" style={({ pressed }) => [pressed && styles.pressed]}>
+                <Text style={[styles.link, { color: colors.primary }]}>{t(link.label)}</Text>
+              </Pressable>
+            ))}
+          </ReachGroup>
         </View>
         {failed ? (
           <Text style={[styles.line, { color: colors.danger }]} accessibilityRole="alert">
@@ -89,8 +98,7 @@ const styles = StyleSheet.create({
   title: { ...display(typography.sizes.text), textAlign: 'center' },
   line: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', paddingHorizontal: spacing.sm },
   links: { justifyContent: 'center', gap: spacing.lg },
-  // An inline link has no hit slop of its own, so its line is made taller instead.
-  link: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: MIN_TOUCH_TARGET, textDecorationLine: 'underline' },
+  link: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 23, textDecorationLine: 'underline' },
   agree: { marginTop: spacing.md },
   leave: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   leaveText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },

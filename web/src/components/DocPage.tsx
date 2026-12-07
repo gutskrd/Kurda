@@ -71,7 +71,9 @@ export function DocPage({
           <ol>
             {sections.map((s) => (
               <li key={s.title}>
-                <a href={`#${anchorOf(s)}`}>{t(s.title)}</a>
+                <a className="reach-line" href={`#${anchorOf(s)}`}>
+                  {t(s.title)}
+                </a>
               </li>
             ))}
           </ol>

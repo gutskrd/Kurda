@@ -51,10 +51,10 @@ export function ReconsentPrompt(): React.JSX.Element | null {
         <h2 className="reconsent-title">{t('reconsent.title')}</h2>
         <p className="reconsent-body">{t('reconsent.body')}</p>
         <p className="reconsent-links">
-          <Link className="doc-link" to="/terms">
+          <Link className="doc-link reach-line" to="/terms">
             {t('footer.terms')}
           </Link>
-          <Link className="doc-link" to="/privacy">
+          <Link className="doc-link reach-line" to="/privacy">
             {t('footer.privacy')}
           </Link>
         </p>
@@ -66,7 +66,7 @@ export function ReconsentPrompt(): React.JSX.Element | null {
         <Button size="lg" block onClick={() => void agree()} disabled={busy}>
           {t('reconsent.agree')}
         </Button>
-        <Link className="reconsent-leave" to={settingsPath('delete')}>
+        <Link className="reconsent-leave reach-line" to={settingsPath('delete')}>
           {t('reconsent.leave')}
         </Link>
       </div>
