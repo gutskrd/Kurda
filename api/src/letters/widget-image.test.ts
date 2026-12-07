@@ -1,34 +1,10 @@
-/** The drawings the server pictures: lines laid down as the apps draw each tool, and a drawing as the picture check reads it. */
+/** A drawing as the picture check reads it, each tool laid down as the apps draw it (the shared sheet's `strokeLayers`). */
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { DEFAULT_PAPER, PAPER_H, letterPaperSvg, type PaperStroke } from '@kurda/shared';
-import { letterDrawingPng, strokesSvg } from './widget-image.js';
+import { DEFAULT_PAPER, PAPER_H, type PaperStroke } from '@kurda/shared';
+import { letterDrawingPng } from './widget-image.js';
 
 const line = (over: Partial<PaperStroke> = {}): PaperStroke => ({ tool: 'pen', color: 'navy', width: 4, points: [100, 200, 300, 400, 500, 420], ...over });
-const paths = (svg: string): number => svg.split('<path ').length - 1;
-
-describe('a drawing’s lines', () => {
-  it('draws the pen, the brush and the marker as the shared sheet does', () => {
-    const strokes = [line(), line({ tool: 'brush', width: 30, color: 'sun' }), line({ tool: 'marker', width: 12, color: 'sea' })];
-    const svg = strokesSvg(strokes, 'cream');
-    expect(svg).not.toBe('');
-    expect(letterPaperSvg({ paper: DEFAULT_PAPER, strokes })).toContain(svg);
-  });
-
-  it('gives the pencil its grain and the crayon its waxy passes', () => {
-    const pencil = strokesSvg([line({ tool: 'pencil', width: 5 })], 'cream');
-    expect(paths(pencil)).toBe(2);
-    expect(pencil).toContain('stroke-dasharray="7 4.5"');
-    expect(pencil).toContain('stroke-linecap="butt"');
-    const crayon = strokesSvg([line({ tool: 'crayon', width: 20 })], 'cream');
-    expect(paths(crayon)).toBe(3);
-    expect(crayon.match(/stroke-dasharray/g)).toHaveLength(2);
-  });
-
-  it('is nothing when nothing is drawn', () => {
-    expect(strokesSvg([], 'night')).toBe('');
-  });
-});
 
 describe('a drawing as the picture check reads it', () => {
   it('is a picture of the lines as drawn, a pencil unlike a pen', async () => {

@@ -5,7 +5,7 @@
  * console and the server (for the home-screen widget, via sharp) all draw it, so it uses only a rectangle, paths and a
  * title: no patterns or filters.
  */
-import { DEFAULT_PAPER, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, STROKE_LOOK, paintColor, paperColors, strokePath } from '../letter-paper.js';
+import { DEFAULT_PAPER, PAPER_H, PAPER_MARGIN_X, PAPER_PAGES, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, paintColor, paperColors, strokeLayers } from '../letter-paper.js';
 import type { LetterPaper, PaperStroke } from '../letter-paper.js';
 import { escapeXml, hashOf, n, n2, prefixFor, seeded } from './svg.js';
 
@@ -112,13 +112,16 @@ export function letterPaperSvg(opts: LetterPaperOptions): string {
 
   if (strokes.length > 0) {
     const lines: string[] = [];
+    // Each tool is painted as its layers (`strokeLayers`), the same ones the apps draw while writing.
     for (const s of strokes) {
-      const d = strokePath(s);
-      if (!d) continue;
-      const look = STROKE_LOOK[s.tool] ?? STROKE_LOOK.pen;
       const color = paintColor(s.color, paper.tone);
-      if (look.halo) lines.push(`<path d="${d}" stroke="${color}" stroke-width="${n(s.width * look.halo.width)}" stroke-opacity="${n2(look.halo.opacity)}"/>`);
-      lines.push(`<path d="${d}" stroke="${color}" stroke-width="${n(s.width)}"${look.opacity === 1 ? '' : ` stroke-opacity="${n2(look.opacity)}"`}/>`);
+      for (const layer of strokeLayers(s)) {
+        if (!layer.d) continue;
+        const opacity = layer.opacity === 1 ? '' : ` stroke-opacity="${n2(layer.opacity)}"`;
+        const cap = layer.cap === 'round' ? '' : ` stroke-linecap="${layer.cap}"`;
+        const dash = layer.dash ? ` stroke-dasharray="${n(layer.dash[0])} ${n(layer.dash[1])}"` : '';
+        lines.push(`<path d="${layer.d}" stroke="${color}" stroke-width="${n(layer.width)}"${opacity}${cap}${dash}/>`);
+      }
     }
     parts.push(`<g fill="none" stroke-linecap="round" stroke-linejoin="round">${lines.join('')}</g>`);
   }

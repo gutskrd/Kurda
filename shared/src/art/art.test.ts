@@ -2969,11 +2969,14 @@ describe('a letter’s paper', () => {
     expect(plain.children.map((e) => e.name)).toEqual(['title', 'rect']);
   });
 
-  it('lays the brush’s soft edge under it, and the marker translucent', () => {
+  it('lays the brush’s soft edge under it, the marker translucent, and the pencil and crayon grainy', () => {
     const svg = (tool: PaperStroke['tool']): string => letterPaperSvg({ paper: { style: 'plain', tone: 'cream', ink: 'navy' }, texture: false, strokes: [{ tool, color: 'sea', width: 20, points: [10, 10, 90, 90] }] });
     expect((svg('pen').match(/<path /g) ?? []).length).toBe(1);
     expect((svg('brush').match(/<path /g) ?? []).length).toBe(2);
     expect(svg('marker')).toContain('stroke-opacity="0.45"');
+    // the pencil's grain and the crayon's two waxy passes are broken lines over a soft body
+    expect((svg('pencil').match(/<path /g) ?? []).length).toBe(2);
+    expect((svg('crayon').match(/stroke-dasharray=/g) ?? []).length).toBe(2);
   });
 
   it('refuses a sheet of no length or a size that is not one', () => {
