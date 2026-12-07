@@ -51,8 +51,9 @@ export function isLearnView(v: unknown): v is LearnView {
  * since story links are often copied from a browser, and its wall at `/app` opens Home with the same filter, its old
  * `/app/stories`, `/app/poems` and `/app/dimen` walls on their kinds.
  *
- * Games that became practice exercises open the exercise; retired games open Learn's games. Only the exact old
- * addresses are rewritten, with their query kept; App.tsx runs every incoming path through this.
+ * Games that became practice exercises open the exercise; retired games open Learn's games. A friend code's
+ * `/add/<id>`, in any case, opens that person's profile. Only the exact old addresses are rewritten, with their query
+ * kept; App.tsx runs every incoming path through this.
  */
 export function legacyTabPath(path: string): string {
   const [rawPath = '', query] = path.split('?', 2);
@@ -64,6 +65,9 @@ export function legacyTabPath(path: string): string {
   // A game's invite link (shared join-link.ts) opens Join with a code on Games, the code filled in.
   const invite = /^join\/[a-z-]+\/([A-Za-z0-9]+)$/.exec(bare);
   if (invite) return `${lead}learn?view=games&code=${invite[1]!.toUpperCase()}`;
+  // A friend code (shared friend-code.ts) opens that person's profile; the code carries its address in capitals.
+  const friend = /^add\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(bare);
+  if (friend) return `${lead}app/users/${friend[1]!.toLowerCase()}`;
   // A game's rank page on the website, gone with game ranks.
   if (/^app\/ranks\/[a-z-]+$/.test(bare)) return `${lead}app/rankings`;
   switch (bare) {

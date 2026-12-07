@@ -1,4 +1,4 @@
-import sharp, { type Sharp } from 'sharp';
+import sharp, { type OutputInfo, type OverlayOptions, type Sharp } from 'sharp';
 import { sniffImageType, type SniffedImageType } from './mimeSniff.js';
 
 export type ProcessReject =
@@ -15,8 +15,11 @@ export type ProcessReject =
 const CODEC_DEPENDENT: ReadonlySet<string> = new Set(['image/heic']);
 
 export type ProcessResult =
-  | { ok: true; webp: Buffer; contentType: 'image/webp'; width: number; height: number; bytes: number }
+  | { ok: true; webp: Buffer; contentType: 'image/webp'; width: number; height: number; bytes: number; marked: boolean }
   | { ok: false; reason: ProcessReject };
+
+/** Something drawn onto the picture at its final size, or nothing (null) when it does not fit. */
+export type PictureMark = (width: number, height: number) => Promise<OverlayOptions | null>;
 
 export interface ProcessOptions {
   /** Longest edge of the output, px. */
@@ -25,6 +28,11 @@ export interface ProcessOptions {
   maxStoredBytes: number;
   /** Accepted source types (sniffed, not declared). */
   allowedTypes: ReadonlySet<string>;
+  /**
+   * Drawn onto the resized picture before it is encoded, so a mark costs no second round of compression. One that
+   * fails leaves the picture unmarked rather than refused.
+   */
+  mark?: PictureMark;
 }
 
 /**
@@ -56,9 +64,9 @@ const QUALITY_LADDER = [82, 72, 62, 52, 42, 32];
 /**
  * Validates and normalises an image for storage, for profile photos and image posts: sniff the real type and reject
  * what is not allowed or decodes as another format; decode the first frame only, within the pixel and time limits;
- * auto-orient, strip metadata and resize to fit `maxDimension` without enlarging; encode WebP, lowering quality until
- * it fits `maxStoredBytes`, rejecting it if even the lowest does not. Pure buffers in and out; the caller supplies the
- * limits.
+ * auto-orient, strip metadata and resize to fit `maxDimension` without enlarging; draw the mark, if any; encode WebP
+ * once, lowering quality until it fits `maxStoredBytes`, rejecting it if even the lowest does not. Pure buffers in and
+ * out; the caller supplies the limits.
  */
 export async function processImage(input: Buffer, opts: ProcessOptions): Promise<ProcessResult> {
   const sniffed = sniffImageType(input);
@@ -79,23 +87,39 @@ export async function processImage(input: Buffer, opts: ProcessOptions): Promise
   }
   if (format !== DECODED_FORMAT[sniffed]) return { ok: false, reason: 'invalid-type' };
 
+  // Decoded and resized once; every step of the quality ladder encodes these same pixels.
+  let pixels: { data: Buffer; info: OutputInfo };
+  try {
+    pixels = await base.clone().raw().toBuffer({ resolveWithObject: true });
+  } catch {
+    return { ok: false, reason: 'malformed' };
+  }
+  const { width, height, channels } = pixels.info;
+  const raw = { width, height, channels: channels as 1 | 2 | 3 | 4 };
+
+  let overlay: OverlayOptions | null = null;
+  if (opts.mark) overlay = await opts.mark(width, height).catch(() => null);
+  let picture = sharp(pixels.data, { raw });
+  if (overlay) {
+    try {
+      const drawn = await picture.composite([overlay]).raw().toBuffer({ resolveWithObject: true });
+      picture = sharp(drawn.data, { raw: { width, height, channels: drawn.info.channels as 1 | 2 | 3 | 4 } });
+    } catch {
+      overlay = null;
+      picture = sharp(pixels.data, { raw });
+    }
+  }
+
   for (const quality of QUALITY_LADDER) {
     let webp: Buffer;
     try {
-      webp = await base.clone().webp({ quality, effort: 4 }).toBuffer();
+      // smart subsampling keeps fine colour edges (red on green, the mark's letters) crisp for a few percent more bytes
+      webp = await picture.clone().webp({ quality, effort: 4, smartSubsample: true }).toBuffer();
     } catch {
       return { ok: false, reason: 'malformed' };
     }
     if (webp.length <= opts.maxStoredBytes) {
-      const meta = await sharp(webp).metadata();
-      return {
-        ok: true,
-        webp,
-        contentType: 'image/webp',
-        width: meta.width ?? 0,
-        height: meta.height ?? 0,
-        bytes: webp.length,
-      };
+      return { ok: true, webp, contentType: 'image/webp', width, height, bytes: webp.length, marked: overlay !== null };
     }
   }
   return { ok: false, reason: 'too-large-after-compression' };

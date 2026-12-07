@@ -127,6 +127,32 @@ describe.skipIf(!DATABASE_URL)('letter paper and the letter widget (integration)
       expect((await thread(a, met.threadId)).letters.at(-1)!.decor).toBeNull();
     });
 
+    it('carries stickers on every way a letter is sent, a first letter to a stranger too, up to a sheet’s worth', async () => {
+      const [a, b] = [await adult('sta'), await adult('stb')];
+      const stuck = (kind: 'heart' | 'tea' | 'star', over: Partial<{ x: number; y: number; size: number; turn: number }> = {}) => ({ kind, x: 500, y: 600, size: 170, turn: 0, ...over });
+      const first: LetterDecor = { paper, strokes: [], notes: [], stickers: [stuck('heart'), stuck('tea', { x: 200, y: 1300, size: 90, turn: -40 })] };
+      const sent = await out(a, first);
+      expect(sent.statusCode, sent.body).toBe(200);
+      const { visitor } = (await call('POST', '/letters/call', b.token)).json() as { visitor: LetterVisitor };
+      expect(visitor.letter.decor).toEqual(first);
+      const drawnStuck: LetterDecor = { ...drawn, stickers: [stuck('star', { turn: 30 })] };
+      const answered = await answer(b, drawnStuck);
+      expect(answered.statusCode, answered.body).toBe(200);
+      const met = answered.json() as VisitorAnswer;
+      expect(met.letter.decor).toEqual(drawnStuck);
+      // stickers alone on the default paper are something on it, so the decor is kept
+      const alone: LetterDecor = { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [stuck('heart')] };
+      const replied = await write(a, met.threadId, alone);
+      expect(replied.statusCode, replied.body).toBe(200);
+      expect((await thread(b, met.threadId)).letters.map((l) => l.decor)).toEqual([first, drawnStuck, alone]);
+
+      // more than a sheet holds, or one stuck on a picture a letter does not have, is refused with the paper's code
+      const many = Array.from({ length: 13 }, (_, i) => stuck('heart', { x: 60 + i * 70 }));
+      expect((await write(a, met.threadId, { paper, stickers: many })).json()).toMatchObject({ code: 'DECOR_TOO_MANY_STICKERS' });
+      expect((await write(a, met.threadId, { paper, stickers: [{ ...stuck('heart'), on: 0 }] })).json()).toMatchObject({ code: 'DECOR_SHAPE' });
+      expect((await out(b, { paper, stickers: many })).json()).toMatchObject({ code: 'DECOR_TOO_MANY_STICKERS' });
+    });
+
     it('carries no drawing on a first letter to a stranger, and says why', async () => {
       const a = await adult('first');
       const res = await out(a, drawn);

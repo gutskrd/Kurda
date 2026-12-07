@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
-import { DEFAULT_PAPER, type PaperStroke } from '@kurda/shared';
+import { DEFAULT_PAPER, STICKERS_MAX, type PaperSticker, type PaperStroke } from '@kurda/shared';
 import { memoryStore } from '../keyboard/deviceStore';
 import { DRAFTS_KEY, NEW_LETTER, draftOf, forgetLetterDrafts, keepDraft, loadLetterDrafts, moveDraft, setDraftStoreForTests, strayAnswers, threadDraft, visitorDraft } from './drafts';
 
@@ -85,6 +85,43 @@ describe('letters being written, kept on the phone', () => {
     keepDraft('me', visitorDraft('l9'), words('Ez Rojda me.'));
     moveDraft('me', visitorDraft('l9'), NEW_LETTER, { strokes: false });
     expect(draftOf('me', NEW_LETTER)?.body).toBe('Silav!\n\nEz Rojda me.');
+  });
+
+  it('keeps the face a letter is written in, and drops one it does not know', async () => {
+    await loadLetterDrafts('me');
+    keepDraft('me', NEW_LETTER, { ...words('Silav hevalo'), paper: { ...DEFAULT_PAPER, font: 'typewriter' } });
+    keepDraft('me', threadDraft(T), { ...words('Spas!'), paper: { ...DEFAULT_PAPER, font: 'gothic' as never } });
+    await reopen('me');
+    expect(draftOf('me', NEW_LETTER)?.paper).toEqual({ ...DEFAULT_PAPER, font: 'typewriter' });
+    // A face from a newer app this one cannot set leaves the words on the plain paper rather than losing them.
+    expect(draftOf('me', threadDraft(T))).toMatchObject({ body: 'Spas!', paper: DEFAULT_PAPER });
+  });
+
+  it('keeps the stickers on a letter, drops any that are not stickers it knows or not on the sheet, and moves them with an answer', async () => {
+    const deer: PaperSticker = { kind: 'hevalo', x: 500, y: 700, size: 170, turn: -6 };
+    const tea: PaperSticker = { kind: 'tea', x: 300, y: 400, size: 200, turn: 12.5 };
+    await loadLetterDrafts('me');
+    keepDraft('me', NEW_LETTER, {
+      ...words(''),
+      stickers: [deer, { ...tea, kind: 'unknown' as never }, { ...tea, size: 9000 }, { ...tea, on: 0 }, { ...tea, y: -50 }, tea],
+    });
+    keepDraft('me', visitorDraft('l9'), { ...words('Silav Baran'), stickers: [tea] });
+    keepDraft('me', threadDraft(T), { ...words(''), stickers: Array.from({ length: STICKERS_MAX + 3 }, () => deer) });
+    await reopen('me');
+    // A sticker alone is something on the paper, so its draft is kept.
+    expect(draftOf('me', NEW_LETTER)).toMatchObject({ body: '', stickers: [deer, tea] });
+    expect(draftOf('me', threadDraft(T))?.stickers).toHaveLength(STICKERS_MAX);
+    // An answer whose bird flew takes its stickers to the new letter, as it takes its notes.
+    keepDraft('me', NEW_LETTER, null);
+    expect(moveDraft('me', visitorDraft('l9'), NEW_LETTER, { strokes: false })).toBe(true);
+    expect(draftOf('me', NEW_LETTER)).toMatchObject({ body: 'Silav Baran', stickers: [tea] });
+  });
+
+  it('reads a draft kept before stickers as one without any', async () => {
+    await loadLetterDrafts('me');
+    keepDraft('me', NEW_LETTER, words('Silav hevalo'));
+    await reopen('me');
+    expect(draftOf('me', NEW_LETTER)?.stickers).toEqual([]);
   });
 
   it('lets a month-old draft go', async () => {

@@ -63,6 +63,12 @@ const SECOND = /--secondary\b|--secondary-[a-z]+|data-palette|dataset\.palette|\
 if (app === 'web') {
   /** A letter's paper is a drawn sheet: its writing and notes scale with the sheet, as a picture does. */
   const SIZE_EXEMPT = new Set(['letters/paper.css']);
+  /**
+   * A letter's or a post's words in the face its writer chose (lib/writingFaces.ts), with the one face behind it: only
+   * on the paper, the post written on it, and the box that edits such a post.
+   */
+  const WRITING_FACE = 'var(--writing-face, var(--font-sans))';
+  const WRITING_FACE_CSS = new Set(['letters/paper.css', 'feed/postPaper.css', 'composer/composer.css']);
   /** The shell's stylesheets: every colour in them comes from the tokens. */
   const CHROME = new Set(['styles/ui.css', 'styles/shell.css', 'styles/layout.css', 'styles/base.css', 'styles/settings.css', 'styles/filter.css', 'styles/reach.css', 'styles/glass.css', 'styles/motion.css']);
   for (const f of files(SRC, (n) => n.endsWith('.css'))) {
@@ -80,6 +86,7 @@ if (app === 'web') {
     for (const m of src.matchAll(/font-family:\s*([^;}]+)/g)) {
       const v = m[1].trim();
       if (v === 'var(--font-sans)' || v === 'inherit') continue;
+      if (v === WRITING_FACE && WRITING_FACE_CSS.has(name)) continue;
       wrong.push(`${name}:${lineOf(src, m.index)} a second face: font-family: ${v}`);
     }
     for (const m of src.matchAll(SECOND)) wrong.push(`${name}:${lineOf(src, m.index)} a second colour beside the accent: ${m[0]}`);
@@ -145,6 +152,8 @@ if (app === 'web') {
     }
     for (const m of src.matchAll(/fontFamily:\s*([^,}\n]+)/g)) {
       if (m[1].trim() === 'typography.fontFamily' || name === 'theme/tokens.ts') continue;
+      // The face a person chose for their own letter or post is theirs, set in one place for all the writing.
+      if (name === 'writing/faces.ts') continue;
       wrong.push(`${name}:${lineOf(src, m.index)} a second face: fontFamily: ${m[1].trim()}`);
     }
     for (const m of src.matchAll(SECOND)) wrong.push(`${name}:${lineOf(src, m.index)} a second colour beside the accent: ${m[0]}`);

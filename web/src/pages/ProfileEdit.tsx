@@ -11,7 +11,6 @@ import { countriesIn } from '../lib/countries';
 import { CosmeticCustomizer } from '../profile/CosmeticCustomizer';
 import { RefreshedNoticeLoader } from '../shop/RefreshedItems';
 import { ProfilePhotoPicker } from '../profile/ProfilePhotoPicker';
-import { FavoritesPicker } from '../profile/FavoritesPicker';
 import { SectionToggles } from '../profile/SectionToggles';
 import { TagsCard } from '../tags/TagsCard';
 import { ErrorState } from '../components/states';
@@ -110,7 +109,6 @@ export function ProfileEdit(): React.JSX.Element {
       <ProfileDetailsForm me={me} onSaved={changed} />
       <AvatarPicker me={me} onChanged={changed} />
       <CosmeticCustomizer me={me} frameSku={own?.ok ? (own.data.frameSku ?? null) : null} onChanged={changed} />
-      <FavoritesPicker me={me} onChanged={changed} />
       <SectionToggles own={own} />
       <TagsCard />
 

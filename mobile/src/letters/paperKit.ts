@@ -18,15 +18,16 @@ import {
   type LetterDecor,
   type Paint,
   type PaperNote,
+  type PaperSticker,
   type PaperStroke,
   type PaperStyle,
 } from '@kurda/shared';
 
 /**
  * The phone's arithmetic for a sheet of letter paper (shared letter-paper.ts defines the sheet and its limits):
- * drawing history, turning a finger's path into a stroke, writing position, sheet length, and note placement. Pure,
- * so tests call it directly; LetterComposer.tsx wires it to touches. Everything is in page units (shared PAPER_W
- * wide), so the sheet is the same page on every phone.
+ * drawing history, turning a finger's path into a stroke, what the eraser touches, writing position, sheet length,
+ * and note placement. Pure, so tests call it directly; LetterComposer.tsx wires it to touches. Everything is in page
+ * units (shared PAPER_W wide), so the sheet is the same page on every phone.
  */
 
 /** The three widths each drawing tool comes in, within what the server allows (shared STROKE_WIDTHS). */
@@ -36,6 +37,8 @@ export const PEN_WIDTHS: Readonly<Record<DrawTool, Readonly<Record<PenSize, numb
   pen: { s: 3, m: 5, l: 8 },
   brush: { s: 16, m: 28, l: 44 },
   marker: { s: 10, m: 16, l: 26 },
+  pencil: { s: 2, m: 4, l: 7 },
+  crayon: { s: 12, m: 20, l: 30 },
 };
 
 /** A width the server accepts for the tool. */
@@ -48,7 +51,7 @@ export function widthFor(tool: DrawTool, size: PenSize): number {
  * The minimum page-unit distance between kept points. Phones report a moving finger about every 10 ms, far more
  * than a smooth line needs, and every point counts against a letter's limit; wider tools need fewer.
  */
-const STEP: Readonly<Record<DrawTool, number>> = { pen: 5, brush: 9, marker: 7 };
+const STEP: Readonly<Record<DrawTool, number>> = { pen: 5, brush: 9, marker: 7, pencil: 4, crayon: 8 };
 
 /**
  * Approximate bytes per point in the sent JSON (shared DECOR_BYTES_MAX): two numbers of up to four digits and their
@@ -58,8 +61,14 @@ const BYTES_A_POINT = 10;
 /** Bytes kept free of drawing for the paper and the notes. */
 const BYTES_KEPT = 2048;
 
-/** One undoable action: a stroke added, or every stroke cleared. */
-type Step = { kind: 'add'; stroke: PaperStroke } | { kind: 'clear'; strokes: readonly PaperStroke[] };
+/** A stroke rubbed out, with the place it held in the drawing so an undo puts it back under and over the same lines. */
+interface Rubbed {
+  at: number;
+  stroke: PaperStroke;
+}
+
+/** One undoable action: a stroke added, every stroke cleared, or the strokes one pass of the eraser rubbed out. */
+type Step = { kind: 'add'; stroke: PaperStroke } | { kind: 'clear'; strokes: readonly PaperStroke[] } | { kind: 'erase'; gone: readonly Rubbed[] };
 
 /** A drawing in progress: its strokes, the actions that made them (newest last), and what was undone (latest last). */
 export interface Drawing {
@@ -101,18 +110,151 @@ export function clearDrawing(drawing: Drawing): Drawing {
   return { strokes: [], done: [...drawing.done, { kind: 'clear', strokes: drawing.strokes }], undone: [] };
 }
 
+/** Rubs out the strokes at `indices` as one undoable step; rubbing nothing adds no step. */
+export function eraseStrokes(drawing: Drawing, indices: Iterable<number>): Drawing {
+  const at = [...new Set(indices)].filter((i) => i >= 0 && i < drawing.strokes.length).sort((a, b) => a - b);
+  if (at.length === 0) return drawing;
+  const gone = at.map((i) => ({ at: i, stroke: drawing.strokes[i]! }));
+  return { strokes: withoutAt(drawing.strokes, at), done: [...drawing.done, { kind: 'erase', gone }], undone: [] };
+}
+
+function withoutAt(strokes: readonly PaperStroke[], at: readonly number[]): PaperStroke[] {
+  const out = new Set(at);
+  return strokes.filter((_, i) => !out.has(i));
+}
+
+/** The strokes with the rubbed ones back in their places, lowest place first so each lands where it was. */
+function putBack(strokes: readonly PaperStroke[], gone: readonly Rubbed[]): PaperStroke[] {
+  const next = [...strokes];
+  for (const g of gone) next.splice(g.at, 0, g.stroke);
+  return next;
+}
+
 export function undo(drawing: Drawing): Drawing {
   const step = drawing.done[drawing.done.length - 1];
   if (!step) return drawing;
-  const strokes = step.kind === 'add' ? drawing.strokes.slice(0, -1) : step.strokes;
+  const strokes = step.kind === 'add' ? drawing.strokes.slice(0, -1) : step.kind === 'clear' ? step.strokes : putBack(drawing.strokes, step.gone);
   return { strokes, done: drawing.done.slice(0, -1), undone: [...drawing.undone, step] };
 }
 
 export function redo(drawing: Drawing): Drawing {
   const step = drawing.undone[drawing.undone.length - 1];
   if (!step) return drawing;
-  const strokes = step.kind === 'add' ? [...drawing.strokes, step.stroke] : [];
+  const strokes =
+    step.kind === 'add'
+      ? [...drawing.strokes, step.stroke]
+      : step.kind === 'clear'
+        ? []
+        : withoutAt(
+            drawing.strokes,
+            step.gone.map((g) => g.at),
+          );
   return { strokes, done: [...drawing.done, step], undone: drawing.undone.slice(0, -1) };
+}
+
+/** How far either side of the finger the eraser reaches, in page units, for each of its sizes. */
+export const RUB_REACH: Readonly<Record<PenSize, number>> = { s: 12, m: 24, l: 44 };
+/** How far the eraser travels before it counts as moving, in page units: a pen's smallest step. */
+const RUB_STILL = 4;
+
+/** The distance between the segments a–b and c–d. */
+function segmentsApart(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number): number {
+  const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number): number => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  const d1 = cross(cx, cy, dx, dy, ax, ay);
+  const d2 = cross(cx, cy, dx, dy, bx, by);
+  const d3 = cross(ax, ay, bx, by, cx, cy);
+  const d4 = cross(ax, ay, bx, by, dx, dy);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return 0;
+  return Math.min(offSegment(ax, ay, cx, cy, dx, dy), offSegment(bx, by, cx, cy, dx, dy), offSegment(cx, cy, ax, ay, bx, by), offSegment(dx, dy, ax, ay, bx, by));
+}
+
+/** The distance from point p to the segment a–b. */
+function offSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const [dx, dy] = [bx - ax, by - ay];
+  const len = dx * dx + dy * dy;
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/** A stroke's bounds, grown by half its width, so most strokes are passed over without walking their points. */
+interface Bounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+function boundsOf(stroke: PaperStroke): Bounds {
+  const p = stroke.points;
+  const half = stroke.width / 2;
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i + 1 < p.length; i += 2) {
+    left = Math.min(left, p[i]!);
+    right = Math.max(right, p[i]!);
+    top = Math.min(top, p[i + 1]!);
+    bottom = Math.max(bottom, p[i + 1]!);
+  }
+  return { left: left - half, top: top - half, right: right + half, bottom: bottom + half };
+}
+
+/**
+ * One pass of the eraser: the finger's path in page units, and every stroke it has touched so far, by its place in the
+ * drawing. A stroke is touched when the path comes within the eraser's reach of its painted edge. Each move tests only
+ * the newest step of the path, so a long rub over a full page stays quick.
+ */
+export class Rub {
+  readonly touched = new Set<number>();
+  private readonly bounds: Bounds[];
+  private x: number;
+  private y: number;
+  private travelled = 0;
+
+  constructor(
+    /** The drawing it rubs over, as it stood when the pass began. */
+    readonly strokes: readonly PaperStroke[],
+    private readonly reach: number,
+    x: number,
+    y: number,
+  ) {
+    this.bounds = strokes.map(boundsOf);
+    [this.x, this.y] = [x, y];
+    this.test(x, y, x, y);
+  }
+
+  /** Follows the finger to (x, y); returns whether it touched a stroke it had not touched before. */
+  to(x: number, y: number): boolean {
+    const found = this.test(this.x, this.y, x, y);
+    this.travelled += Math.hypot(x - this.x, y - this.y);
+    [this.x, this.y] = [x, y];
+    return found;
+  }
+
+  /** Whether the finger has moved from where it touched down, as a pen's line counts it. */
+  get moved(): boolean {
+    return this.travelled >= RUB_STILL;
+  }
+
+  private test(ax: number, ay: number, bx: number, by: number): boolean {
+    let found = false;
+    const r = this.reach;
+    this.strokes.forEach((s, i) => {
+      if (this.touched.has(i)) return;
+      const b = this.bounds[i]!;
+      if (Math.max(ax, bx) < b.left - r || Math.min(ax, bx) > b.right + r || Math.max(ay, by) < b.top - r || Math.min(ay, by) > b.bottom + r) return;
+      const near = r + s.width / 2;
+      const p = s.points;
+      for (let k = 0; k + 1 < p.length; k += 2) {
+        const [cx, cy] = [p[k]!, p[k + 1]!];
+        const [dx, dy] = k + 3 < p.length ? [p[k + 2]!, p[k + 3]!] : [cx, cy];
+        if (segmentsApart(ax, ay, bx, by, cx, cy, dx, dy) <= near) {
+          this.touched.add(i);
+          found = true;
+          return;
+        }
+      }
+    });
+    return found;
+  }
 }
 
 /** How far down a drawing or note may go: a long letter has a second page, and no more. */
@@ -185,14 +327,15 @@ export function writingInsets(style: PaperStyle): { left: number; right: number 
 }
 
 /**
- * The sheet's page count: two once the writing (`writing`, its depth in page units), a drawing or a note reaches
+ * The sheet's page count: two once the writing (`writing`, its depth in page units), a drawing, a note or a sticker reaches
  * past the first. Longer writing adds pages one at a time, though only the first two may be drawn on.
  */
-export function pagesFor(writing: number, strokes: readonly PaperStroke[], notes: readonly PaperNote[]): number {
+export function pagesFor(writing: number, strokes: readonly PaperStroke[], notes: readonly PaperNote[], stickers: readonly PaperSticker[] = []): number {
   const byWriting = Math.ceil((writing + WRITING_FOOT) / PAPER_H);
   let deepest = 0;
   for (const s of strokes) for (let i = 1; i < s.points.length; i += 2) deepest = Math.max(deepest, s.points[i]!);
   for (const n of notes) deepest = Math.max(deepest, n.y);
+  for (const k of stickers) if (k.on === undefined) deepest = Math.max(deepest, k.y);
   return Math.max(1, byWriting, Math.min(PAPER_PAGES, Math.ceil(deepest / PAPER_H)));
 }
 

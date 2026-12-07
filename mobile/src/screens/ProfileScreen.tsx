@@ -41,7 +41,6 @@ import { OnlyYou, ProfileFacts, type ProfileFact } from '../profile/ProfileFacts
 import { FACE, FRAMED, ProfileHead } from '../profile/ProfileHead';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
-import { Favourites } from '../profile/Favourites';
 import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
 import { useFreshBadges } from '../badges/BadgeCelebrationHost';
@@ -433,9 +432,10 @@ function AccountProfile() {
             }
             actions={
               /*
-                Edit and Share side by side, and the find-friends button. The buttons are text only, each label on one
-                line: where the three do not fit (Soranî, German), a button moves to a second row and both rows fill the
-                width, rather than a label wrapping inside its pill. Each reaches at most half the gap toward the next.
+                Edit and Share side by side, then your friend code and the find-friends button. The text buttons keep
+                each label on one line: where they do not all fit (Soranî, German), a button moves to a second row and
+                both rows fill the width, rather than a label wrapping inside its pill. Each reaches at most half the gap
+                toward the next.
               */
               <View style={[styles.actions, { flexDirection: dir.row }]}>
                 <ReachGroup gap={spacing.sm}>
@@ -461,6 +461,18 @@ function AccountProfile() {
                       {t('profile.share')}
                     </Text>
                   </Pressable>
+                  {/* Only an account that can be sent a request has a code to show: never a minor or an account of unknown age. */}
+                  {user?.knownAdult === true ? (
+                    <Pressable
+                      onPress={() => navigation.navigate('FriendCode')}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('friendCode.title')}
+                      testID="profile-friend-code"
+                      style={({ pressed }) => [styles.actionIcon, { backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
+                    >
+                      <Icon name="qr-code" size={20} />
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     onPress={() => navigation.navigate('Friends')}
                     accessibilityRole="button"
@@ -505,7 +517,6 @@ function AccountProfile() {
                 <Text style={[styles.addBio, { color: colors.textPrimary }]}>{t('profile.addBio')}</Text>
               </Pressable>
             ) : null}
-            <Favourites poem={me?.favoritePoem} story={me?.favoriteStory} />
             {pending ? <PendingPhoto pending={pending.photo} body="picture.held.profile" testID="profile-photo-pending" /> : null}
             {refusal ? <PictureRefusal rejection={refusal} testID="profile-photo-refused" /> : null}
             {settled && !me ? <ErrorRetry onRetry={() => setReloadKey((k) => k + 1)} /> : null}

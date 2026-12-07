@@ -14,6 +14,8 @@ import { Icon } from '../theme/Icon';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
+import { stickersOn } from '../letters/stickerKit';
 
 /** How many pictures the grid asks for: six rows of three, a screenful and a bit. */
 const ASK = 18;
@@ -94,9 +96,10 @@ export function DiscoverGrid({ width, onCount }: { width: number; onCount?: (n: 
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityHint={t('memes.openPost')}
-              style={[{ width: tile, height: tile, backgroundColor: colors.controlTrack }]}
+              style={[styles.tile, { width: tile, height: tile, backgroundColor: colors.controlTrack }]}
             >
               <Image source={{ uri: first.url }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+              <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={first.url} aspect={aspectOf(first)} fit="cover" box={{ width: tile, height: tile }} />
               {pictures.length > 1 ? (
                 <View style={styles.more} pointerEvents="none">
                   <Icon name="image" size={16} color="#FFFFFF" />
@@ -111,6 +114,8 @@ export function DiscoverGrid({ width, onCount }: { width: number; onCount?: (n: 
 }
 
 const styles = StyleSheet.create({
+  // Its picture's stickers are cut where the square cuts the picture.
+  tile: { overflow: 'hidden' },
   section: { gap: spacing.xs },
   title: { ...sectionLabel, paddingHorizontal: spacing.md },
   grid: { flexWrap: 'wrap', gap: GAP },

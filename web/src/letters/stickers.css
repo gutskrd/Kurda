@@ -1,0 +1,207 @@
+/*
+ * Stickers (Stickers.tsx). On a sheet they use its `--u`; over a picture they sit in a frame of the picture's shape,
+ * fitted as the picture is, with a `--u` of its own. Each is placed by its centre and width and turned about its centre,
+ * over the words and drawing and under the notes. One just stuck on pops into place, except under Reduce Motion.
+ */
+.stk-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+/* named twice over, so a picture's own image rules (a tile's or a slide's) never size a sticker */
+.stk-layer .stk,
+.stk-over .stk,
+.stk-board .stk-placed {
+  position: absolute;
+  left: calc(var(--u) * (var(--x) - var(--size) / 2));
+  top: calc(var(--u) * (var(--y) - var(--size) / 2));
+  width: calc(var(--u) * var(--size));
+  height: calc(var(--u) * var(--size));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  transform: rotate(var(--turn));
+}
+.stk-layer .stk,
+.stk-over .stk {
+  display: block;
+  object-fit: fill;
+  opacity: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* over a picture: a frame of the picture's own shape, whole inside the box or filling it as the picture does */
+.stk-over {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+.stk-frame {
+  --u: calc(100cqw / 1000);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+}
+.stk-over.is-cover .stk-frame {
+  width: max(100cqw, 100cqh * var(--ratio));
+}
+
+/* ---- placing them ---------------------------------------------------------------------- */
+.stk-board {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.stk-board .stk-placed.is-chosen {
+  z-index: 1;
+}
+.stk-board .stk-placed.is-new {
+  animation: stk-pop var(--dur-fast) var(--ease-out);
+}
+@keyframes stk-pop {
+  from {
+    transform: rotate(var(--turn)) scale(1.2);
+  }
+}
+.stk-grab {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14%;
+  background: none;
+  outline: 1.5px dashed transparent;
+  outline-offset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.stk-grab img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.stk-grab:hover,
+.stk-placed.is-chosen .stk-grab {
+  outline-color: var(--sheet-ink, #fff);
+}
+.stk-grab:active {
+  cursor: grabbing;
+}
+.stk-grab:focus-visible {
+  outline: 2px solid var(--focus, #3d8bd9);
+  outline-offset: 2px;
+}
+/* the chosen sticker's corner, to size and turn it, and the button that takes it off, both on its own turn */
+.stk-corner,
+.stk-remove {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -15px;
+  padding: 0;
+  border: 2px solid var(--surface-solid);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface-solid);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.stk-corner {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.stk-corner::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--surface-solid);
+}
+.stk-remove {
+  top: 0;
+  right: 0;
+  cursor: pointer;
+}
+.stk-remove:focus-visible {
+  outline: 2px solid var(--focus, #3d8bd9);
+  outline-offset: 2px;
+}
+
+/* ---- the tray --------------------------------------------------------------------------- */
+.stk-tray {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.stk-sets {
+  justify-self: start;
+}
+.stk-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px;
+  --reach-room-x: 4px;
+  --reach-room-y: 4px;
+}
+.stk-pick {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) ease,
+    transform var(--dur) var(--ease-spring);
+}
+.stk-pick img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.stk-pick:hover:not([aria-disabled='true']) {
+  border-color: var(--border-strong);
+}
+.stk-pick:active:not([aria-disabled='true']) {
+  transform: scale(var(--press-scale));
+}
+.stk-pick[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.stk-pick:focus-visible {
+  outline: 2px solid var(--focus, #3d8bd9);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stk-board .stk-placed.is-new {
+    animation: none;
+  }
+  .stk-pick {
+    transition: none;
+  }
+  .stk-pick:active:not([aria-disabled='true']) {
+    transform: none;
+  }
+}

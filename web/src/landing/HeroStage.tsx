@@ -7,10 +7,10 @@ import { FIRST_WORDS, PEOPLE } from './samples';
 import { Ku } from './parts';
 
 /**
- * Hevalo as it is used, laid around him on the front page: a lesson's question, a picture a member posted with the mark
- * the server puts on it, a letter from a pen pal, the streak's fire and the tree a lesson waters. Every piece is the
- * app's own art and words; it is a picture of the app, so it is hidden from assistive technology, and the sections
- * below show each part properly.
+ * Hevalo as it is used, laid around a phone on the front page: on its screen a lesson's question just answered, and
+ * floating round it a picture a member posted with the mark the server puts on it, a letter from a pen pal, the
+ * streak's fire and the tree a lesson waters. Every piece is the app's own art and words; it is a picture of the app,
+ * so it is hidden from assistive technology, and the sections below show each part properly.
  */
 
 /** The size the posted picture is stored at, so its mark is drawn as the server would draw it. */
@@ -54,17 +54,36 @@ export function HeroStage(): React.JSX.Element {
         </figcaption>
       </figure>
 
-      <div className="fp-hs-card fp-hs-lesson">
-        <Ku className="fp-hs-word">{word.ku}</Ku>
-        <span className="fp-hs-ask">{t('landing.words.ask')}</span>
-        <ul className="fp-hs-options">
-          {word.options.map((o) => (
-            <li key={o} className={o === word.right ? 'is-right' : undefined}>
-              {t(o)}
-              {o === word.right && <CheckIcon size={16} />}
-            </li>
-          ))}
-        </ul>
+      <div className="fp-hs-phone">
+        <div className="fp-hs-screen">
+          <span className="fp-hs-island" />
+          <div className="fp-hs-bar">
+            <span className="fp-hs-close" />
+            <span className="fp-hs-progress">
+              <span />
+            </span>
+          </div>
+          <div className="fp-hs-lesson">
+            <span className="fp-hs-ask">{t('landing.words.ask')}</span>
+            <Ku className="fp-hs-word">{word.ku}</Ku>
+            <ul className="fp-hs-options">
+              {word.options.map((o) => (
+                <li key={o} className={o === word.right ? 'is-right' : undefined}>
+                  {t(o)}
+                  {o === word.right && <CheckIcon size={16} />}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="fp-hs-sheet">
+            <strong className="fp-hs-right">
+              <CheckIcon size={18} />
+              {t('landing.words.right')}
+            </strong>
+            <span className="fp-hs-note">{t('landing.words.note.heval')}</span>
+            <span className="fp-hs-continue">{t('lesson.continue')}</span>
+          </div>
+        </div>
       </div>
 
       <div className="fp-hs-card fp-hs-letter">

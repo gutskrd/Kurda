@@ -99,6 +99,8 @@ import { LetterWidgetScreen } from './src/widget/LetterWidgetScreen';
 import { LetterWidgetSync } from './src/widget/LetterWidgetSync';
 import { UnreadProvider, useUnread } from './src/messages/unread';
 import { PublicProfileScreen } from './src/social/PublicProfileScreen';
+import { FriendCodeScreen } from './src/social/FriendCodeScreen';
+import { ScanCodeScreen } from './src/social/ScanCodeScreen';
 import { ChatScreen } from './src/chat/ChatScreen';
 import { GroupThreadScreen } from './src/groups/GroupThreadScreen';
 import { GroupMembersScreen } from './src/groups/GroupMembersScreen';
@@ -205,7 +207,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       // Search, a lesson, practice, the words, a riddle, the menu's places and the solo games at the website's addresses,
       // the phone's older ones kept as aliases.
       ...WEB_PATH_LINKS,
-      // A shared profile (Profile → Share) opens in the app for anyone who has it.
+      // A shared profile (Profile → Share) opens in the app for anyone who has it; a friend code's `/add/<id>` is rewritten
+      // to it first (navigation/tabs.ts).
       UserProfile: 'app/users/:userId',
       // The website's rankings and its league; its old league, ranks and season addresses are rewritten to these.
       Rankings: 'app/rankings',
@@ -816,6 +819,7 @@ function SignedInRoot() {
             <ComposeScreen
               postId={route.params?.postId}
               startWithPictures={route.params?.pickPictures}
+              start={route.params?.start}
               asMeme={route.params?.meme}
               onExit={backFrom(navigation)}
             />
@@ -837,6 +841,22 @@ function SignedInRoot() {
         {({ navigation }) => (
           <GuestWall reason="friends" onBack={backFrom(navigation)}>
             <SocialScreen onExit={backFrom(navigation)} />
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      {/* Your friend code over your profile, pulled down to close as a page sheet is (on Android the page follows the drag). */}
+      <RootStack.Screen name="FriendCode" options={{ presentation: 'modal' }}>
+        {({ navigation }) => (
+          <GuestWall reason="friends" leading="close" onBack={backFrom(navigation)}>
+            <FriendCodeScreen onExit={backFrom(navigation)} />
+          </GuestWall>
+        )}
+      </RootStack.Screen>
+      {/* The camera takes the whole screen; a code it reads opens that person's profile in its place. */}
+      <RootStack.Screen name="ScanCode" options={{ presentation: 'fullScreenModal' }}>
+        {({ navigation }) => (
+          <GuestWall reason="friends" leading="close" onBack={backFrom(navigation)}>
+            <ScanCodeScreen onExit={backFrom(navigation)} />
           </GuestWall>
         )}
       </RootStack.Screen>

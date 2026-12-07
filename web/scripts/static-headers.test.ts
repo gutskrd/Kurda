@@ -15,6 +15,10 @@ describe('static file caching', () => {
     expect(rules).toMatch(/Cache-Control: public, max-age=31536000, immutable/);
   });
 
+  it('keeps the writing faces for a month, since a face keeps its name but is not named by its content', () => {
+    expect(block('/fonts/*')).toMatch(/^ {2}Cache-Control: public, max-age=2592000$/m);
+  });
+
   it('gives nothing outside /assets/ a long life: those files keep their names between builds', () => {
     const headers = readFileSync(resolve(__dirname, '../public/_headers'), 'utf8');
     const immutable = headers.split('\n').filter((line) => /immutable/.test(line) && !line.startsWith('#'));

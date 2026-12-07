@@ -68,9 +68,12 @@ describe('the gift catalogue', () => {
 
   it('offers each gift once its picture is painted, with the picture it is drawn as', () => {
     for (const g of GIFTS) expect(drawnGiftArtKey(giftSku(g.id)), g.id).toBe(isGiftArtId(g.id) ? giftArtKey(g.id) : null);
-    expect(drawnGifts().map((g) => g.id)).toEqual(GIFTS.filter((g) => isGiftArtId(g.id)).map((g) => g.id));
-    // all thirty-four are painted
-    expect(drawnGifts()).toHaveLength(GIFTS.length);
+    expect(drawnGifts().map((g) => g.id)).toEqual(GIFTS.filter((g) => isGiftArtId(g.id) && !g.retired).map((g) => g.id));
+    // all thirty-four are painted, and one is retired: still drawn for the gifts already given, no longer on offer
+    expect(GIFTS.every((g) => isGiftArtId(g.id))).toBe(true);
+    expect(GIFTS.filter((g) => g.retired).map((g) => g.id)).toEqual(['ask']);
+    expect(drawnGifts()).toHaveLength(GIFTS.length - 1);
+    expect(drawnGiftArtKey('gift-ask')).toBe(giftArtKey('ask'));
     expect(drawnGiftArtKey('sticker-lale')).toBeNull();
     expect(drawnGiftArtKey('gift-unknown')).toBeNull();
   });

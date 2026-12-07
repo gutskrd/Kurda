@@ -1,4 +1,4 @@
-import type { PostProblem } from '@kurda/shared';
+import { STICKERS_MAX, type PostProblem } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
@@ -44,6 +44,7 @@ export function composerErrorText(error: ApiError, t: Translate, maxPictures?: n
   // An account limit says what it stops and until when, and a refused picture why (pictures/words.ts).
   if (accountLimitOf(error) || error.code === 'IMAGE_REJECTED') return describeError(error, t);
   if (error.code === 'TOO_MANY_PICTURES' && maxPictures) return t('composer.error.tooManyPictures', { max: maxPictures });
+  if (error.code === 'DECOR_TOO_MANY_STICKERS') return t('composer.error.tooManyStickers', { max: STICKERS_MAX });
   const key = error.code ? CODE_KEY[error.code] : undefined;
   // A rate limit with a countdown goes to describeError, which shows it.
   if (key && !(error.kind === 'rate_limited' && error.retryAfterSec)) return t(key);

@@ -3,11 +3,15 @@ import { Animated, Image, StyleSheet, View, type NativeScrollEvent, type NativeS
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { gameEmblemNamed } from '@kurda/shared';
+import { gameEmblemNamed, paperColors } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../feed/types';
+import { decorated } from '../feed/PostPaper';
+import { faceFamily, fontOf } from '../writing/faces';
+import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
+import { stickersOn } from '../letters/stickerKit';
 import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
@@ -332,11 +336,15 @@ function TileSkeletons({ size, width, games = false }: { size: { width: number; 
 /** A post as a tile: its first picture (marked when there are several), or its title and opening words, with how often it was seen. */
 function PostTile({ item, size }: { item: FeedItem; size: { width: number; height: number } }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const pictures = feedImages(item);
   const picture = pictures[0]?.url ?? null;
+  // Words written on paper show on a scrap of it, in their face (feed/PostPaper.tsx).
+  const decor = !picture && decorated(item.decor) ? item.decor : null;
+  const sheet = decor ? paperColors(decor.paper, scheme) : null;
+  const face = decor ? faceFamily(fontOf(decor.paper), item.title || item.excerpt || '') : null;
   const labelKey = CARD_LABEL_KEY[item.kind];
   const label = labelKey ? t(labelKey) : item.kind;
   const name = item.title || item.excerpt || label;
@@ -348,20 +356,23 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
       onPress={() => (item.targetType === 'library' ? navigation.navigate('LibraryPost', { postId: item.id }) : navigation.navigate('MemeDetail', { postId: item.id }))}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${name}${count}`}
-      style={[styles.tile, size, { backgroundColor: colors.controlTrack }]}
+      style={[styles.tile, size, { backgroundColor: sheet?.sheet ?? colors.controlTrack }]}
     >
       {picture ? (
-        <Image source={{ uri: picture }} style={[styles.fill, item.review === 'held' ? styles.held : null]} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <>
+          <Image source={{ uri: picture }} style={[styles.fill, item.review === 'held' ? styles.held : null]} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={picture} aspect={aspectOf(pictures[0]!)} fit="cover" box={size} />
+        </>
       ) : (
         // Clipped to its own box, clear of the mark above and the count below.
         <View style={styles.words}>
           {item.title ? (
-            <Text style={[styles.wordsTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={3}>
+            <Text style={[styles.wordsTitle, dir.text, face, { color: sheet?.ink ?? colors.textPrimary }]} numberOfLines={3}>
               {item.title}
             </Text>
           ) : null}
           {item.excerpt ? (
-            <Text style={[styles.wordsBody, dir.text, { color: colors.textSecondary }]} numberOfLines={item.title ? 3 : 5}>
+            <Text style={[styles.wordsBody, dir.text, face, { color: sheet?.muted ?? colors.textSecondary }]} numberOfLines={item.title ? 3 : 5}>
               {item.excerpt}
             </Text>
           ) : null}

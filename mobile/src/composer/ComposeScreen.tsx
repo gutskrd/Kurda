@@ -1,16 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  PanResponder,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-  type AccessibilityActionEvent,
-} from 'react-native';
+import { AccessibilityInfo, Animated, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { Pressable, ReachReset } from '../theme/Pressable';
@@ -19,23 +8,30 @@ import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ToggleRow } from '../theme/Toggle';
 import * as ImagePicker from 'expo-image-picker';
 import {
+  DEFAULT_PAPER,
   PICTURE_CHECKS_PATH,
   POST_ALT_MAX,
+  POST_BODY_MAX_PLUS,
   SLIDESHOW_MAX_PICTURES_PLUS,
+  STICKERS_MAX,
   canPost,
   checksLeftOf,
   derivePostType,
-  isEmptyDraft,
   limitConcurrency,
+  postBodyMax,
+  postTextLength,
   slideshowMaxPictures,
-  toCreatePostRequest,
+  type LetterDecor,
+  type LetterPaper,
   type PictureCheckAllowance,
+  type PictureRejection,
   type WrittenPostType,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { isKnownAdult, isPlusMember } from '../gifts/nudges';
-import type { RootNavigation } from '../navigation/rootStack';
+import { formatNumber } from '../i18n/format';
+import type { ComposeStart, RootNavigation } from '../navigation/rootStack';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ClayButton, GradientBackground } from '../theme/glass';
@@ -46,7 +42,6 @@ import { useDirection } from '../reports/direction';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useScreenTopInset } from '../navigation/tabBarLayout';
-import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { Skeleton, SkeletonLines } from '../theme/Skeleton';
 import type { DeviceStore } from '../keyboard/deviceStore';
 import {
@@ -68,16 +63,21 @@ import { postSaved } from './postSaved';
 import {
   FIELD_MAX,
   counterFor,
+  drawnOrNoted,
   editablePictures,
   emptyComposer,
   fromPost,
   fromStoredDraft,
   hasChanges,
+  isEmptyComposerDraft,
   movePicture,
   pictureId,
+  postContent,
   roomForPictures,
+  toPostRequest,
   toStoredDraft,
   toUpdateRequest,
+  withPictureStickers,
   withPictures,
   type ComposerPicture,
   type ComposerState,
@@ -85,15 +85,40 @@ import {
 import { uploadPicture } from './upload';
 import { haptic } from '../feedback/haptics';
 import { PictureRefusal } from '../pictures/PictureReview';
+import { PostCamera } from './PostCamera';
+import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
+import { PictureStickers } from './PictureStickers';
+import { EMPTY_DRAWING, type Drawing } from '../letters/paperKit';
+import { PaperDesk, decorOf, drawingFrom, placedFrom, type DeskWords, type Placed } from '../letters/PaperDesk';
+import { paperStickers, stuckFrom, type Stuck } from '../letters/stickerKit';
+import { usePaperScroll } from '../letters/usePaperScroll';
+import { useSheetColors } from '../letters/PaperSheet';
+import { useReducedMotion } from '../a11y/useReducedMotion';
+import { timing } from '../theme/animate';
+import { PaperPlane, type PlaneStage } from './PaperPlane';
 
 /** Pictures uploading at once; the rest of a slideshow waits its turn. */
 const UPLOADS_AT_ONCE = 3;
+/** How long a sheet may take to say where it is before it goes without the plane, and the longest a flight or an unfold may take. */
+const MEASURE_WAIT_MS = 250;
+const PLANE_WAIT_MS = 3500;
 
-/** A picture somebody picked, before it is kept and uploaded. */
+/** A picture somebody picked, before it is kept and uploaded; its size when the picker or camera says it. */
 export interface PickedPicture {
   uri: string;
   contentType: string;
+  width?: number;
+  height?: number;
 }
+
+/** What the desk says of a post's notes and tools, where a letter's words would not fit. */
+const POST_WORDS: DeskWords = {
+  tools: 'composer.paper.tools',
+  notesFull: 'composer.paper.notesFull',
+  noteLink: 'composer.paper.noteLink',
+  noteContact: 'composer.paper.noteContact',
+  stickersFull: 'composer.paper.stickersFull',
+};
 
 const KINDS: ReadonlyArray<{ type: WrittenPostType; label: TranslationKey }> = [
   { type: 'gotin', label: 'civak.kind.saying' },
@@ -121,19 +146,21 @@ async function pickFromLibrary(room: number): Promise<PickedPicture[]> {
     quality: 0.9,
   });
   if (picked.canceled) return [];
-  return picked.assets.slice(0, room).map((a) => ({ uri: a.uri, contentType: a.mimeType ?? typeOf(a.uri) }));
+  return picked.assets.slice(0, room).map((a) => ({ uri: a.uri, contentType: a.mimeType ?? typeOf(a.uri), width: a.width, height: a.height }));
 }
 
 /**
- * Writing a post: one box for words and a slideshow of pictures (ten, or thirty with Hevalo+), which upload while you
- * write; a title, the kind of post and a source are there when wanted, and Cancel and Post sit at the top, clear of the
- * keyboard. It opens for a new post (its draft kept on this phone, drafts.ts), for editing your own post (`postId`), or
+ * Writing a post. Without pictures it is written on a sheet of paper as a letter is (letters/PaperDesk.tsx): a face to
+ * type in, a pen to draw with, notes to stick on and a paper to choose. With pictures (ten, or thirty with Hevalo+,
+ * uploading while you write) they lie as instant prints with the caption on a strip of the paper under them
+ * (PostPrints.tsx); a drawing cannot go over pictures, so adding pictures to one asks first. A title, the kind of post
+ * and a source are there when wanted, and Cancel and Post sit at the top, clear of the keyboard. It opens for a new post (its draft kept on this phone, drafts.ts), for editing your own post (`postId`), or
  * to finish a draft an older app saved on the server. `@kurda/shared` post-composer, which the API runs too, decides
  * what may be posted, so Post is enabled exactly when the server would accept it.
  *
  * Pictures chosen together set aside the day's checks they need first, all or none, so the daily limit never leaves a
- * slideshow half uploaded; they then upload a few at a time. A picture is moved by holding it and dragging, by a screen
- * reader's actions, or from its details. At everyone's limit, a known adult the checkout lets buy is told Hevalo+
+ * slideshow half uploaded; they then upload a few at a time. A picture is moved by holding its small print and dragging,
+ * by a screen reader's actions, or from its details. At everyone's limit, a known adult the checkout lets buy is told Hevalo+
  * members can add more.
  */
 export function ComposeScreen({
@@ -143,11 +170,14 @@ export function ComposeScreen({
   upload = uploadPicture,
   store,
   startWithPictures = false,
+  start,
   asMeme = false,
 }: {
   postId?: string;
   /** Open the photo library as it opens: the way in from "Choose a picture". */
   startWithPictures?: boolean;
+  /** A new post opened on the camera, or with the words ready to type: the ways in from the "+" (PostChooser). */
+  start?: ComposeStart;
   /** Pictures added make a meme to start with (from Memes); the switch can still turn it off. */
   asMeme?: boolean;
   onExit: () => void;
@@ -183,12 +213,79 @@ export function ComposeScreen({
   const [notice, setNotice] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [altFor, setAltFor] = useState<string | null>(null);
+  // The picture open large to stick stickers on.
+  const [stickersFor, setStickersFor] = useState<string | null>(null);
   const [serverDrafts, setServerDrafts] = useState<ComposerPost[]>([]);
   const [draftsOpen, setDraftsOpen] = useState(false);
+  // The camera over the composer; never for an account that may not post, which is told why instead.
+  const [shooting, setShooting] = useState(start === 'camera' && !postId);
+  const cameraUp = shooting && !held && !postsOff;
+  const took = useRef(false);
 
-  // Hevalo+ now gives the bigger slideshow; a post made with it keeps its pictures if membership has ended since.
+  // The paper a post without pictures is written on, and what is drawn and stuck on it; a post with pictures keeps
+  // only its colour and face, for the caption, and each picture its own stickers. Kept apart from the draft while
+  // writing, and joined to it (`full`) to save and to send. Stickers on the paper wait unsent under pictures.
+  const [paper, setPaper] = useState<LetterPaper>(DEFAULT_PAPER);
+  // A written post leaves as a paper plane (PaperPlane.tsx): the sheet it is folded from, where it was on screen and
+  // how far it has got, the desk faded while it is away, and what to do once it has flown.
+  const sheetRef = useRef<View>(null);
+  const sheetColors = useSheetColors(paper);
+  const reduce = useReducedMotion();
+  const window = useWindowDimensions();
+  const [plane, setPlane] = useState<{ from: { x: number; y: number; width: number; height: number }; stage: PlaneStage } | null>(null);
+  const deskFade = useRef(new Animated.Value(1)).current;
+  const afterFlight = useRef<(() => void) | null>(null);
+  const [drawing, setDrawing] = useState<Drawing>(EMPTY_DRAWING);
+  const [placed, setPlaced] = useState<Placed[]>([]);
+  const [stuck, setStuck] = useState<Stuck[]>([]);
+  const decor = useMemo(() => decorOf(paper, drawing, placed, stuck), [paper, drawing, placed, stuck]);
+  const full = useMemo<ComposerState>(() => withPictureStickers({ ...state, draft: { ...state.draft, decor } }), [state, decor]);
+  /** Puts a kept or posted paper back on the desk, its drawing replayed so it can be undone as it was made. */
+  const restorePaper = (kept: LetterDecor | null | undefined): void => {
+    setPaper(kept?.paper ?? DEFAULT_PAPER);
+    setDrawing(drawingFrom(kept?.strokes ?? []));
+    setPlaced(placedFrom(kept?.notes ?? []));
+    setStuck(stuckFrom(paperStickers(kept?.stickers)));
+  };
+  /** A drawing the check refused, said under the sheet with the way to ask a person. */
+  const [drawingRefused, setDrawingRefused] = useState<PictureRejection | null>(null);
+  const page = usePaperScroll();
+  // The print in front, and whether a small print is being dragged, which holds the page still.
+  const [shown, setShown] = useState(0);
+  const [dragging, setDragging] = useState(false);
+
+  /*
+   * Pictures and a drawing cannot share a post, so adding pictures to a sheet with something drawn or stuck on it asks
+   * first: keep the drawing, or let it go and add them. Nothing is dropped without the writer saying so.
+   */
+  const [asking, setAsking] = useState(false);
+  const afterAsking = useRef<(() => void) | null>(null);
+  const drawnNow = useRef(false);
+  drawnNow.current = drawnOrNoted(decor);
+  const unlessDrawn = useCallback((then: () => void) => {
+    if (!drawnNow.current) return then();
+    afterAsking.current = then;
+    Keyboard.dismiss();
+    setAsking(true);
+  }, []);
+  const keepDrawing = () => {
+    afterAsking.current = null;
+    setAsking(false);
+  };
+  const dropDrawing = () => {
+    setAsking(false);
+    setDrawing(EMPTY_DRAWING);
+    setPlaced([]);
+    drawnNow.current = false;
+    const then = afterAsking.current;
+    afterAsking.current = null;
+    then?.();
+  };
+
+  // Hevalo+ now gives the bigger slideshow and longer text; a post made with it keeps both if membership has ended since.
   const member = isPlusMember(user);
   const maxPictures = Math.max(slideshowMaxPictures(member), original ? editablePictures(original).length : 0);
+  const maxBody = Math.max(postBodyMax(member), original ? postTextLength(original.body) : 0);
   const maxRef = useRef(maxPictures);
   maxRef.current = maxPictures;
 
@@ -231,6 +328,8 @@ export function ComposeScreen({
           progress: 1,
           mediaKey: res.mediaKey,
           review: res.review,
+          // The stored picture's own shape, which its stickers are laid out on.
+          ...(res.width && res.height ? { aspect: res.width / res.height } : {}),
           // The web build's picked file lives only as long as the tab; the uploaded copy outlasts it, unless it is held,
           // when its link is private and lasts minutes.
           ...(Platform.OS === 'web' && res.url && res.review === 'clear' ? { localUri: res.url } : {}),
@@ -240,14 +339,10 @@ export function ComposeScreen({
     [client, t, locale, upload, patchPicture, queue],
   );
 
-  const addPictures = useCallback(async () => {
-    const room = roomForPictures(state, maxPictures);
-    if (room === 0) {
-      setNotice(t('composer.error.tooManyPictures', { max: maxPictures }));
-      return;
-    }
-    setNotice(null);
-    const chosen = (await pick(room)).slice(0, room);
+  /** Pictures chosen or taken: the day's checks for them, then each kept on the phone and uploaded. */
+  const addPicked = useCallback(async (chosen: PickedPicture[]): Promise<void> => {
+    // A photo taken over a drawing (a draft brought back under the camera) waits for the writer to choose.
+    if (drawnNow.current) return unlessDrawn(() => void addPicked(chosen));
     // The server takes no GIFs, so they are left out here, before they spend a daily check or fail an upload.
     const picked = chosen.filter((p) => p.contentType !== 'image/gif' && typeOf(p.uri) !== 'image/gif');
     if (picked.length < chosen.length && alive.current) setNotice(t('composer.noGif'));
@@ -271,6 +366,7 @@ export function ComposeScreen({
         progress: 0,
         error: null,
         existing: false,
+        ...(p.width && p.height ? { aspect: p.width / p.height } : {}),
       };
       setState((s) =>
         s.pictures.length >= maxRef.current
@@ -278,8 +374,20 @@ export function ComposeScreen({
           : { draft: asMeme ? { ...s.draft, meme: true } : s.draft, pictures: [...s.pictures, picture] },
       );
       void startUpload(picture);
+      // The new print comes to the front.
+      setShown(Number.MAX_SAFE_INTEGER);
     }
-  }, [pick, startUpload, state, t, asMeme, client, maxPictures]);
+  }, [startUpload, t, asMeme, client, unlessDrawn]);
+
+  const addPictures = useCallback(async () => {
+    const room = roomForPictures(state, maxPictures);
+    if (room === 0) {
+      setNotice(t('composer.error.tooManyPictures', { max: maxPictures }));
+      return;
+    }
+    setNotice(null);
+    await addPicked((await pick(room)).slice(0, room));
+  }, [pick, addPicked, state, t, maxPictures]);
 
   /** Moves a picture, and tells a screen reader where it went. */
   const placePicture = useCallback(
@@ -288,58 +396,6 @@ export function ComposeScreen({
       AccessibilityInfo.announceForAccessibility?.(t('composer.movedTo', { n: to + 1, total: state.pictures.length }));
     },
     [t, state.pictures.length],
-  );
-
-  // Holding a picture picks it up; dragging it over another moves it there, with a tick as it lands in each place.
-  const [dragging, setDragging] = useState<string | null>(null);
-  const drag = useRef<{ id: string | null; granted: boolean; origin: { x: number; y: number } }>({ id: null, granted: false, origin: { x: 0, y: 0 } });
-  const grid = useRef<View>(null);
-  const frames = useRef(new Map<string, { x: number; y: number; width: number; height: number }>());
-  const latest = useRef(state.pictures);
-  latest.current = state.pictures;
-  const endDrag = useCallback(() => {
-    const id = drag.current.id;
-    drag.current = { ...drag.current, id: null, granted: false };
-    setDragging(null);
-    const at = latest.current.findIndex((p) => p.id === id);
-    if (id && at >= 0) AccessibilityInfo.announceForAccessibility?.(t('composer.movedTo', { n: at + 1, total: latest.current.length }));
-  }, [t]);
-  const pickUp = (id: string) => {
-    drag.current = { ...drag.current, id, granted: false };
-    setDragging(id);
-    haptic('select');
-    grid.current?.measureInWindow?.((x, y) => {
-      drag.current.origin = { x, y };
-    });
-  };
-  const dragResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponderCapture: () => drag.current.id !== null,
-        onPanResponderGrant: () => {
-          drag.current.granted = true;
-        },
-        onPanResponderMove: (e) => {
-          const id = drag.current.id;
-          if (!id) return;
-          const x = e.nativeEvent.pageX - drag.current.origin.x;
-          const y = e.nativeEvent.pageY - drag.current.origin.y;
-          const over = latest.current.findIndex((p) => {
-            const f = frames.current.get(p.id);
-            return f && x >= f.x && x <= f.x + f.width && y >= f.y && y <= f.y + f.height;
-          });
-          const at = latest.current.findIndex((p) => p.id === id);
-          if (over >= 0 && at >= 0 && over !== at) {
-            setState((s) => movePicture(s, at, over));
-            haptic('select');
-          }
-        },
-        onPanResponderRelease: endDrag,
-        onPanResponderTerminate: endDrag,
-        // a picture being dragged keeps the finger rather than giving it to the page
-        onPanResponderTerminationRequest: () => false,
-      }),
-    [endDrag],
   );
 
   const removePicture = useCallback(
@@ -385,7 +441,9 @@ export function ComposeScreen({
           if (p.status === 'done' || (await pictureExists(p.localUri))) pictures.push(p);
         }
         if (!active) return;
-        setState({ draft: restored.draft, pictures });
+        // A photo the camera took while the draft was loading joins the draft's pictures.
+        setState((s) => ({ draft: restored.draft, pictures: [...pictures, ...s.pictures] }));
+        restorePaper(restored.draft.decor);
         setShowTitle(!!restored.draft.title.trim() || (restored.draft.type !== null && restored.draft.type !== 'gotin'));
         setShowSource(!!restored.draft.sourceCredit.trim());
         for (const p of pictures) if (p.status === 'uploading') void startUpload(p);
@@ -404,13 +462,20 @@ export function ComposeScreen({
   const addPicturesNow = useRef(addPictures);
   addPicturesNow.current = addPictures;
   useEffect(() => {
-    if (!startWithPictures || !ready || mode !== 'new' || pickedOnOpen.current) return;
+    if (!startWithPictures || !ready || mode !== 'new' || held || postsOff || pickedOnOpen.current) return;
     const timer = setTimeout(() => {
       pickedOnOpen.current = true;
-      void addPicturesNow.current();
+      unlessDrawn(() => void addPicturesNow.current());
     }, 350);
     return () => clearTimeout(timer);
-  }, [startWithPictures, ready, mode]);
+  }, [startWithPictures, ready, mode, held, postsOff, unlessDrawn]);
+
+  // "Write" from the "+" puts the cursor in the words once the composer is in, as the library waits above.
+  useEffect(() => {
+    if (start !== 'write' || !ready || mode !== 'new') return;
+    const timer = setTimeout(() => bodyRef.current?.focus(), 350);
+    return () => clearTimeout(timer);
+  }, [start, ready, mode]);
 
   /** Load a post into the composer, to edit it or to finish an old draft. */
   const open = (post: ComposerPost, as: 'edit' | 'finish') => {
@@ -418,6 +483,8 @@ export function ComposeScreen({
     setOriginal(post);
     setMode(as);
     setState(next);
+    // A post opens on its own paper, with its drawing and notes.
+    restorePaper(post.decor);
     setShowTitle(!!post.title);
     setShowSource(!!post.sourceCredit);
     setReady(true);
@@ -431,11 +498,11 @@ export function ComposeScreen({
     if (!ready || mode !== 'new' || !user || discarded.current) return;
     const timer = setTimeout(() => {
       saveTimer.current = null;
-      if (!discarded.current) void saveDraft(user.id, toStoredDraft(state), store);
+      if (!discarded.current) void saveDraft(user.id, toStoredDraft(full), store);
     }, 500);
     saveTimer.current = timer;
     return () => clearTimeout(timer);
-  }, [ready, mode, state, user, store]);
+  }, [ready, mode, full, user, store]);
 
   /** No more saving: the draft is done with. */
   const forgetDraft = async () => {
@@ -447,16 +514,21 @@ export function ComposeScreen({
 
   // What can be posted.
 
-  const draft = withPictures(state);
-  const check = canPost(draft, { maxPictures });
+  const draft = withPictures(full);
+  const check = canPost(postContent(draft), { maxPictures, maxBody });
   const uploading = state.pictures.some((p) => p.status === 'uploading');
   const failedPicture = state.pictures.some((p) => p.status === 'failed');
-  const patch = original ? toUpdateRequest(original, state) : null;
-  const changed = mode === 'new' ? !isEmptyDraft(toStoredDraft(state)) : hasChanges(patch);
+  const patch = original ? toUpdateRequest(original, full) : null;
+  const changed = mode === 'new' ? !isEmptyComposerDraft(toStoredDraft(full)) : hasChanges(patch);
   const kind = derivePostType(state.draft);
-  const hasContent = !!state.draft.body.trim() || !!state.draft.title.trim() || state.pictures.length > 0;
+  const hasContent = !!state.draft.body.trim() || !!state.draft.title.trim() || state.pictures.length > 0 || drawnOrNoted(decor);
+  // With pictures the post is its prints and a caption; without, a sheet of paper.
+  const prints = state.pictures.length > 0;
+  const front = Math.min(shown, Math.max(0, state.pictures.length - 1));
+  // A drawing goes up only on a post without pictures; its checks are the day's picture checks.
+  const drawn = !prints && drawing.strokes.length > 0;
   const postable =
-    !held && check.ok && !uploading && !failedPicture && !posting && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
+    !held && check.ok && !uploading && !failedPicture && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
 
   const setDraftField = (field: 'title' | 'body' | 'sourceCredit', value: string) =>
     setState((s) => ({ ...s, draft: { ...s.draft, [field]: value } }));
@@ -520,11 +592,35 @@ export function ComposeScreen({
     setPosting(true);
     setError(null);
     setRefusal(null);
+    setDrawingRefused(null);
+    // A sheet going out, not an edit being saved, folds into a plane while it goes; the part of it on screen is what
+    // the plane is folded from.
+    let flying = false;
+    if (mode !== 'edit' && !prints && !reduce && sheetRef.current) {
+      const from = await new Promise<{ x: number; y: number; width: number; height: number } | null>((resolve) => {
+        if (!sheetRef.current) return resolve(null);
+        // A sheet that cannot be measured at once just goes without the plane.
+        const late = setTimeout(() => resolve(null), MEASURE_WAIT_MS);
+        sheetRef.current.measureInWindow((x, y, width, height) => {
+          clearTimeout(late);
+          const top = Math.max(y, 0);
+          const bottom = Math.min(y + height, window.height);
+          resolve(width > 0 && bottom - top > 40 ? { x, y: top, width, height: bottom - top } : null);
+        });
+      });
+      if (from && alive.current) {
+        flying = true;
+        Keyboard.dismiss();
+        setPlane({ from, stage: 'fold' });
+        timing(deskFade, 0, 200).start();
+      }
+    }
     let res;
     if (mode === 'new') {
-      const request = toCreatePostRequest(draft);
+      const request = toPostRequest(draft);
       if (!request) {
         setPosting(false);
+        if (flying) setPlane((p) => p && { ...p, stage: 'back' });
         return;
       }
       res = await createWrittenPost(client, request);
@@ -536,31 +632,87 @@ export function ComposeScreen({
     if (!alive.current) return;
     setPosting(false);
     if (!res.ok) {
-      // It did not go out and the post is still here to send: felt as an error.
+      // It did not go out and the post is still here to send: felt as an error, and the plane unfolds onto the desk.
       haptic('error');
+      if (flying) setPlane((p) => p && { ...p, stage: 'back' });
       if (accountLimitOf(res.error)) setRefusal(res.error);
-      else setError(describePostError(res.error, t, maxPictures));
+      // A refused drawing is said under the sheet as a refused picture is, with the way to ask a person.
+      else if (res.error.code === 'IMAGE_REJECTED' && res.error.rejection && drawn) setDrawingRefused(res.error.rejection);
+      else setError(describePostError(res.error, t, maxPictures, drawn));
       return;
     }
-    // Posted or saved: a light knock as the composer closes, as a comment or a message gets.
-    haptic('tap');
+    // Posted or saved: a light knock as the composer closes, as a comment or a message gets; a plane is felt as it
+    // takes off instead, and the composer closes once it is out of sight.
+    if (!flying) haptic('tap');
     if (mode === 'new') {
       await forgetDraft();
       for (const p of state.pictures) void dropPicture(p.localUri);
     }
     if (mode === 'edit') postSaved(res.data);
-    leave();
+    if (flying && alive.current) {
+      afterFlight.current = leave;
+      setPlane((p) => p && { ...p, stage: 'fly' });
+    } else leave();
   };
 
+  const planeDone = useCallback(
+    (stage: PlaneStage) => {
+      if (stage === 'fly') {
+        const next = afterFlight.current;
+        afterFlight.current = null;
+        next?.();
+        return;
+      }
+      deskFade.setValue(1);
+      setPlane(null);
+    },
+    [deskFade],
+  );
+  // However the plane's animation goes, the composer closes once the post is in, and the desk comes back when it is not.
+  const planeStage = plane?.stage;
+  useEffect(() => {
+    if (planeStage !== 'fly' && planeStage !== 'back') return;
+    const stuck = setTimeout(() => planeDone(planeStage), PLANE_WAIT_MS);
+    return () => clearTimeout(stuck);
+  }, [planeStage, planeDone]);
+
   const requestClose = useCallback(() => {
-    if (posting) return true;
+    if (posting || plane) return true;
     if (changed && ready) setClosing(true);
     else leave();
     return true;
-  }, [changed, ready, posting, leave]);
+  }, [changed, ready, posting, plane, leave]);
 
-  // Android's back asks too rather than dropping an edit, only while the composer is in front.
-  useHardwareBack(requestClose);
+  // The camera's ways out. Shut with nothing taken from the "+", it was the whole errand: back to where it began.
+  const closeCamera = useCallback(() => {
+    if (start === 'camera' && !took.current && !changed) leave();
+    else setShooting(false);
+  }, [start, changed, leave]);
+  const openCamera = () => {
+    Keyboard.dismiss();
+    setNotice(null);
+    setShooting(true);
+  };
+  const tookPhoto = useCallback(
+    (picture: PickedPicture) => {
+      took.current = true;
+      setNotice(null);
+      void addPicked([picture]);
+    },
+    [addPicked],
+  );
+  // The print is in the post: the words come next, so the cursor waits under it for a caption.
+  const photoIn = useCallback(() => {
+    setShooting(false);
+    setTimeout(() => bodyRef.current?.focus(), 50);
+  }, []);
+  const cameraToLibrary = useCallback(() => {
+    setShooting(false);
+    void addPictures();
+  }, [addPictures]);
+
+  // Android's back asks too rather than dropping an edit, only while the composer is in front; over it, the camera goes.
+  useHardwareBack(cameraUp ? closeCamera : requestClose);
 
   const deleteDraft = async () => {
     setClosing(false);
@@ -571,17 +723,23 @@ export function ComposeScreen({
 
   // Drawing.
 
-  const bodyCounter = counterFor(state.draft.body, FIELD_MAX.body);
+  const bodyCounter = counterFor(state.draft.body, maxBody);
   const titleCounter = counterFor(state.draft.title, FIELD_MAX.title);
   const sourceCounter = counterFor(state.draft.sourceCredit, FIELD_MAX.sourceCredit);
   const titleMissing = !check.ok && check.problem.code === 'TITLE_REQUIRED' && (state.draft.type === 'story' || state.draft.type === 'poem');
   const postLabel = mode === 'edit' ? t('composer.save') : mode === 'finish' ? t('composer.publish') : t('post.button');
-  const who = user?.displayName || user?.username || '';
   const altPicture = state.pictures.find((p) => p.id === altFor) ?? null;
+  const stickerPicture = state.pictures.find((p) => p.id === stickersFor) ?? null;
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        accessibilityElementsHidden={cameraUp}
+        importantForAccessibility={cameraUp ? 'no-hide-descendants' : 'auto'}
+        aria-hidden={cameraUp}
+      >
         <View style={[styles.top, styles.column, { flexDirection: dir.row, paddingTop: topInset }]}>
           <Pressable
             onPress={requestClose}
@@ -593,9 +751,12 @@ export function ComposeScreen({
           >
             <Text style={[styles.cancelText, { color: colors.textPrimary }]}>{t('common.cancel')}</Text>
           </Pressable>
-          <Text style={[styles.heading, { color: colors.textPrimary }]} accessibilityRole="header" numberOfLines={1}>
-            {mode === 'edit' ? t('composer.editTitle') : mode === 'finish' ? t('composer.finishTitle') : t('composer.newTitle')}
-          </Text>
+          <View style={styles.heading}>
+            <Text style={[styles.headingText, { color: colors.textPrimary }]} accessibilityRole="header" numberOfLines={1}>
+              {mode === 'edit' ? t('composer.editTitle') : mode === 'finish' ? t('composer.finishTitle') : t('composer.newTitle')}
+            </Text>
+            {ready && !held && !postsOff ? <BodyCount counter={bodyCounter} max={maxBody} /> : null}
+          </View>
           <ClayButton label={postLabel} tone="primary" busy={posting} disabled={!postable} onPress={() => void submit()} style={styles.post} />
         </View>
 
@@ -621,7 +782,12 @@ export function ComposeScreen({
             {held ? <HeldNotice /> : <ParentalNote />}
           </View>
         ) : (
-          <ScrollView contentContainerStyle={[styles.body, styles.column]} keyboardShouldPersistTaps="handled" scrollEnabled={dragging === null}>
+          <ScrollView
+            {...page.scroll}
+            scrollEnabled={page.scroll.scrollEnabled && !dragging}
+            contentContainerStyle={[styles.body, styles.column]}
+            keyboardShouldPersistTaps="handled"
+          >
             {mode === 'new' && serverDrafts.length > 0 && !hasContent ? (
               <PressableScale
                 onPress={() => setDraftsOpen(true)}
@@ -638,85 +804,117 @@ export function ComposeScreen({
               </PressableScale>
             ) : null}
 
-            <View style={[styles.writeRow, { flexDirection: dir.row }]}>
-              <Avatar name={who} size={40} photoUrl={ownAvatarUrl(user)} />
-              <View style={styles.writeMain}>
-                {showTitle ? (
-                  <View>
-                    <TextInput
-                      ref={titleRef}
-                      value={state.draft.title}
-                      onChangeText={(v) => setDraftField('title', v)}
-                      placeholder={t('composer.titlePlaceholder')}
-                      placeholderTextColor={colors.textSecondary}
-                      accessibilityLabel={t('composer.titleLabel')}
-                      style={[styles.titleInput, dir.free, { color: colors.textPrimary }]}
-                      returnKeyType="next"
-                      onSubmitEditing={() => bodyRef.current?.focus()}
-                    />
-                    {titleMissing ? (
-                      // A hint while the title is still to come, not an error: nothing has gone wrong yet.
-                      <Text style={[styles.fieldNote, { color: colors.textSecondary }]}>{t('composer.error.titleRequired')}</Text>
-                    ) : null}
-                    {titleCounter.show ? <Counter counter={titleCounter} /> : null}
-                  </View>
-                ) : null}
+            {showTitle ? (
+              <View>
                 <TextInput
-                  ref={bodyRef}
-                  value={state.draft.body}
-                  onChangeText={(v) => setDraftField('body', v)}
-                  placeholder={t('composer.placeholder')}
+                  ref={titleRef}
+                  value={state.draft.title}
+                  onChangeText={(v) => setDraftField('title', v)}
+                  placeholder={t('composer.titlePlaceholder')}
                   placeholderTextColor={colors.textSecondary}
-                  accessibilityLabel={t('composer.bodyLabel')}
-                  multiline
-                  autoFocus={mode === 'new'}
-                  textAlignVertical="top"
-                  style={[styles.bodyInput, dir.free, state.pictures.length > 0 && styles.bodyInputShort, { color: colors.textPrimary }]}
+                  accessibilityLabel={t('composer.titleLabel')}
+                  style={[styles.titleInput, dir.free, { color: colors.textPrimary }]}
+                  returnKeyType="next"
+                  onSubmitEditing={() => bodyRef.current?.focus()}
                 />
-              </View>
-            </View>
-
-            {state.pictures.length > 0 ? (
-              <View style={[styles.picturesHead, { flexDirection: dir.row }]}>
-                <Text
-                  style={[styles.pictureCount, { color: colors.textPrimary }]}
-                  accessibilityLabel={t('composer.pictureCountLabel', { count: state.pictures.length, max: maxPictures })}
-                  testID="composer-picture-count"
-                >
-                  {t('composer.pictureCount', { count: state.pictures.length, max: maxPictures })}
-                </Text>
-                {state.pictures.length > 1 ? (
-                  <Text style={[styles.hint, styles.picturesHint, { color: colors.textSecondary, textAlign: dir.rtl ? 'left' : 'right' }]}>
-                    {t('composer.reorderHint')}
-                  </Text>
+                {titleMissing ? (
+                  // A hint while the title is still to come, not an error: nothing has gone wrong yet.
+                  <Text style={[styles.fieldNote, { color: colors.textSecondary }]}>{t('composer.error.titleRequired')}</Text>
                 ) : null}
+                {titleCounter.show ? <Counter counter={titleCounter} /> : null}
               </View>
             ) : null}
-            {state.pictures.length > 0 ? (
-              <View ref={grid} style={[styles.pictures, { flexDirection: dir.row }]} {...dragResponder.panHandlers}>
-                {state.pictures.map((p, i) => (
-                  <View
-                    key={p.id}
-                    style={[styles.tileSlot, state.pictures.length === 1 ? styles.tileSlotWide : state.pictures.length > 2 ? styles.tileSlotThird : null]}
-                    onLayout={(e) => frames.current.set(p.id, e.nativeEvent.layout)}
+
+            {prints ? (
+              <>
+                <PrintPager
+                  pictures={state.pictures}
+                  shown={front}
+                  onShown={setShown}
+                  onRemove={removePicture}
+                  onDescribe={setAltFor}
+                  onRetry={(p) => void startUpload(p)}
+                  onMove={placePicture}
+                  onStickers={(id) => {
+                    Keyboard.dismiss();
+                    setStickersFor(id);
+                  }}
+                />
+                <CaptionStrip
+                  body={state.draft.body}
+                  onBody={(v) => setDraftField('body', v)}
+                  paper={paper}
+                  onPaper={setPaper}
+                  label={t('composer.bodyLabel')}
+                  placeholder={t('composer.captionPlaceholder')}
+                  inputRef={bodyRef}
+                />
+                <View style={[styles.picturesHead, { flexDirection: dir.row }]}>
+                  <Text
+                    style={[styles.pictureCount, { color: colors.textPrimary }]}
+                    accessibilityLabel={t('composer.pictureCountLabel', { count: state.pictures.length, max: maxPictures })}
+                    testID="composer-picture-count"
                   >
-                    <PictureTile
-                      picture={p}
-                      index={i}
-                      total={state.pictures.length}
-                      lifted={dragging === p.id}
-                      onRemove={() => removePicture(p.id)}
-                      onDescribe={() => setAltFor(p.id)}
-                      onRetry={() => void startUpload(p)}
-                      onPickUp={state.pictures.length > 1 ? () => pickUp(p.id) : undefined}
-                      onLetGo={() => {
-                        // held and let go without dragging: put down where it was
-                        if (drag.current.id && !drag.current.granted) endDrag();
-                      }}
-                      onMove={(to) => placePicture(i, to)}
-                    />
-                  </View>
-                ))}
+                    {t('composer.pictureCount', { count: state.pictures.length, max: maxPictures })}
+                  </Text>
+                  {state.pictures.length > 1 ? (
+                    <Text style={[styles.hint, styles.picturesHint, { color: colors.textSecondary, textAlign: dir.rtl ? 'left' : 'right' }]}>
+                      {t('composer.reorderHint')}
+                    </Text>
+                  ) : null}
+                </View>
+                {state.pictures.length > 1 ? (
+                  <PrintRow
+                    pictures={state.pictures}
+                    shown={front}
+                    onShow={setShown}
+                    onMove={(from, to) => setState((s) => movePicture(s, from, to))}
+                    onDragging={setDragging}
+                  />
+                ) : null}
+              </>
+            ) : (
+              <Animated.View style={{ opacity: deskFade }}>
+              <PaperDesk
+                label={t('composer.bodyLabel')}
+                fieldLabel={t('composer.bodyLabel')}
+                hint={t('composer.paper.hint')}
+                placeholder={t('composer.placeholder')}
+                body={state.draft.body}
+                onBody={(v) => setDraftField('body', v)}
+                paper={paper}
+                onPaper={setPaper}
+                drawing={drawing}
+                onDrawing={setDrawing}
+                placed={placed}
+                onPlaced={setPlaced}
+                stuck={stuck}
+                onStuck={setStuck}
+                canDraw
+                maxLength={maxBody + 200}
+                autoFocus={mode === 'new' && start !== 'camera'}
+                host={page.host}
+                words={POST_WORDS}
+                inputRef={bodyRef}
+                sheetRef={sheetRef}
+                testID="composer-paper"
+              />
+              </Animated.View>
+            )}
+            {drawingRefused ? <PictureRefusal rejection={drawingRefused} testID="composer-drawing-refused" /> : null}
+            {bodyCounter.left <= 0 && maxBody < POST_BODY_MAX_PLUS && !member && isKnownAdult(user) && canBuyPlus ? (
+              // As with pictures: a calm word at the limit, only to a known adult whom the checkout lets buy.
+              <View style={[styles.plusLine, { flexDirection: dir.row }]} testID="composer-plus-longer">
+                <Text style={[styles.hint, styles.plusText, dir.text, { color: colors.textSecondary }]}>
+                  {t('composer.plusLonger', { max: formatNumber(POST_BODY_MAX_PLUS, locale) })}
+                </Text>
+                <Pressable
+                  onPress={() => navigation.navigate('Plus')}
+                  accessibilityRole="link"
+                  style={({ pressed }) => [styles.plusLink, pressed && heldDim]}
+                >
+                  <Text style={[styles.plusLinkText, { color: colors.primary }]}>{t('composer.plusMoreLink')}</Text>
+                </Pressable>
               </View>
             ) : null}
             {state.pictures.length >= maxPictures && !member && isKnownAdult(user) && canBuyPlus ? (
@@ -808,16 +1006,20 @@ export function ComposeScreen({
                 icon="image"
                 label={t('composer.addPicture')}
                 disabled={roomForPictures(state, maxPictures) === 0}
-                onPress={() => void addPictures()}
+                onPress={() => unlessDrawn(() => void addPictures())}
               />
+              {postsOff ? null : (
+                <Tool icon="camera" label={t('postCamera.take')} disabled={roomForPictures(state, maxPictures) === 0} onPress={() => unlessDrawn(openCamera)} />
+              )}
               <Tool icon="text-t" label={t('composer.addTitle')} on={showTitle} onPress={toggleTitle} />
               <Tool icon="quotes" label={t('composer.addSource')} on={showSource} onPress={toggleSource} />
-              <View style={styles.flex} />
-              {bodyCounter.show ? <Counter counter={bodyCounter} /> : null}
             </View>
           </View>
         ) : null}
       </KeyboardAvoidingView>
+      {plane ? <PaperPlane from={plane.from} colors={sheetColors} stage={plane.stage} onDone={planeDone} /> : null}
+
+      {cameraUp ? <PostCamera onPicture={tookPhoto} onDone={photoIn} onClose={closeCamera} onLibrary={cameraToLibrary} /> : null}
 
       {/* Leaving with something written: keep it, throw it away, or stay. */}
       <Modal visible={closing} transparent animationType="fade" onRequestClose={stay}>
@@ -841,6 +1043,38 @@ export function ComposeScreen({
           </View>
         </ReachReset>
       </Modal>
+
+      {/* Pictures asked for over a drawing: keep the drawing, or let it go and add them. Gone at once when answered. */}
+      {asking ? (
+        <Modal visible transparent animationType="fade" onRequestClose={keepDrawing}>
+          <ReachReset>
+            <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
+              <View style={[styles.sheet, { backgroundColor: colors.background }]} accessibilityViewIsModal testID="composer-drawing-ask">
+                <Text style={[styles.sheetTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
+                  {t('composer.drawing.askTitle')}
+                </Text>
+                <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('composer.drawing.askBody')}</Text>
+                <ClayButton label={t('composer.drawing.keep')} tone="primary" onPress={keepDrawing} />
+                <ClayButton label={t('composer.drawing.drop')} variant="outline" onPress={dropDrawing} />
+              </View>
+            </View>
+          </ReachReset>
+        </Modal>
+      ) : null}
+
+      {stickerPicture ? (
+        <PictureStickers
+          picture={stickerPicture}
+          index={state.pictures.indexOf(stickerPicture)}
+          total={state.pictures.length}
+          // A post holds so many stickers in all, those on its other pictures counted.
+          room={STICKERS_MAX - state.pictures.reduce((n, p) => n + (p === stickerPicture ? 0 : (p.stickers?.length ?? 0)), 0)}
+          onDone={(stickers) => {
+            patchPicture(stickerPicture.id, { stickers });
+            setStickersFor(null);
+          }}
+        />
+      ) : null}
 
       {altPicture ? (
         <AltSheet
@@ -891,6 +1125,27 @@ export function ComposeScreen({
         </ReachReset>
       </Modal>
     </GradientBackground>
+  );
+}
+
+/**
+ * The text's count against its limit, always in sight under the title as the server counts it. Read as what is left, and
+ * spoken as it changes only near the end, so a screen reader is not interrupted at every letter.
+ */
+function BodyCount({ counter, max }: { counter: { show: boolean; left: number; over: boolean }; max: number }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  const count = (n: number): string => formatNumber(n, locale);
+  return (
+    <Text
+      style={[styles.count, styles.bodyCount, { color: counter.over ? colors.danger : colors.textSecondary }]}
+      accessibilityLabel={counter.over ? t('composer.charsOver', { count: count(-counter.left) }) : t('composer.charsLeft', { count: count(counter.left) })}
+      accessibilityLiveRegion={counter.show ? 'polite' : 'none'}
+      numberOfLines={1}
+      testID="composer-count"
+    >
+      {t('composer.charCount', { count: count(max - counter.left), max: count(max) })}
+    </Text>
   );
 }
 
@@ -974,134 +1229,6 @@ function SwitchCard({
   );
 }
 
-/**
- * A picture on the post being written: remove, describe, and how its upload is going. A refused one is dimmed with no
- * retry, since the same picture would be refused again (the reason is said under the pictures); a held one says it is
- * checked before others see it.
- */
-function PictureTile({
-  picture,
-  index,
-  total,
-  lifted,
-  onRemove,
-  onDescribe,
-  onRetry,
-  onPickUp,
-  onLetGo,
-  onMove,
-}: {
-  picture: ComposerPicture;
-  index: number;
-  total: number;
-  /** Held and being dragged to a new place. */
-  lifted: boolean;
-  onRemove: () => void;
-  onDescribe: () => void;
-  onRetry: () => void;
-  /** Held long enough to be dragged; left out while it is the only picture. */
-  onPickUp?: () => void;
-  onLetGo: () => void;
-  onMove: (to: number) => void;
-}): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const n = { n: index + 1, total };
-  const described = picture.altText.trim().length > 0;
-  const refused = picture.status === 'failed' && !!picture.rejection;
-  const held = picture.status === 'done' && picture.review === 'held';
-  const status =
-    picture.status === 'uploading'
-      ? t('composer.picture.uploading', { percent: Math.round(picture.progress * 100) })
-      : picture.status === 'failed'
-        ? (picture.error ?? t('picture.uploadFailed'))
-        : held
-          ? t('picture.held.upload')
-          : null;
-  // A screen reader moves a picture with its actions, as a finger does by holding and dragging it.
-  const actions = total > 1 ? [
-    ...(index > 0 ? [{ name: 'moveEarlier', label: t('composer.moveEarlier', { n: index + 1 }) }] : []),
-    ...(index < total - 1 ? [{ name: 'moveLater', label: t('composer.moveLater', { n: index + 1 }) }] : []),
-  ] : undefined;
-  const onAction = (e: AccessibilityActionEvent) => {
-    if (e.nativeEvent.actionName === 'moveEarlier') onMove(index - 1);
-    if (e.nativeEvent.actionName === 'moveLater') onMove(index + 1);
-  };
-  return (
-    <View style={[styles.tile, total === 1 && styles.tileWide, lifted && styles.tileLifted, { backgroundColor: colors.controlTrack }]}>
-      {picture.localUri ? (
-        <Pressable
-          onLongPress={onPickUp}
-          delayLongPress={250}
-          onPressOut={onLetGo}
-          disabled={!onPickUp}
-          style={styles.tileImage}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={`${t('composer.picture.label', n)}${status ? `: ${status}` : ''}`}
-          accessibilityActions={actions}
-          onAccessibilityAction={onAction}
-        >
-          <Image source={{ uri: picture.localUri }} style={styles.tileImage} resizeMode="cover" accessibilityIgnoresInvertColors />
-        </Pressable>
-      ) : null}
-      {picture.status === 'uploading' ? (
-        <View style={[styles.tileShade, { backgroundColor: colors.scrim }]} pointerEvents="none">
-          <View style={[styles.progressTrack, { backgroundColor: colors.glassFill }]}>
-            <View style={[styles.progressFill, { width: `${Math.max(4, picture.progress * 100)}%`, backgroundColor: colors.primary }]} />
-          </View>
-        </View>
-      ) : null}
-      {refused ? (
-        <View style={[styles.tileShade, styles.tileRefused, { backgroundColor: colors.scrim }]} pointerEvents="none" testID="composer-tile-refused">
-          <Icon name="eye-off" size={28} color={colors.textOnScrim} />
-        </View>
-      ) : null}
-      {held ? (
-        <View style={styles.tileHeld} pointerEvents="none" testID="composer-tile-held">
-          <View style={[styles.heldPill, { backgroundColor: colors.background }]}>
-            <Icon name="clock" size={12} color={colors.textSecondary} />
-            <Text style={[styles.heldPillText, { color: colors.textPrimary }]} numberOfLines={2}>
-              {t('picture.held.upload')}
-            </Text>
-          </View>
-        </View>
-      ) : null}
-      {picture.status === 'failed' && !refused ? (
-        <View style={[styles.tileFailed, { backgroundColor: colors.dangerFill }]}>
-          <Text style={[styles.tileFailedText, { color: colors.textPrimary }]} numberOfLines={3}>
-            {status}
-          </Text>
-          <PressableScale onPress={onRetry} accessibilityRole="button" style={[styles.retry, { backgroundColor: colors.background }]}>
-            <Text style={[styles.retryText, { color: colors.primary }]}>{t('common.retry')}</Text>
-          </PressableScale>
-        </View>
-      ) : null}
-      <Pressable
-        onPress={onRemove}
-        accessibilityRole="button"
-        accessibilityLabel={t('composer.picture.remove', n)}
-        style={({ pressed }) => [styles.tileRemove, pressed && heldDim]}
-      >
-        <View style={[styles.tileRemoveDot, { backgroundColor: colors.background }]}>
-          <Icon name="close" size={16} color={colors.textPrimary} />
-        </View>
-      </Pressable>
-      <Pressable
-        onPress={onDescribe}
-        accessibilityRole="button"
-        accessibilityLabel={described ? t('composer.alt.edit', n) : t('composer.alt.add', n)}
-        style={({ pressed }) => [styles.tileAlt, pressed && heldDim]}
-      >
-        <View style={[styles.altPill, { backgroundColor: colors.background }]}>
-          {described ? <Icon name="check" size={12} color={colors.success} /> : null}
-          <Text style={[styles.altPillText, { color: colors.textPrimary }]}>{t('composer.alt.badge')}</Text>
-        </View>
-      </Pressable>
-    </View>
-  );
-}
-
 /** Describe a picture for someone who cannot see it, and say whose it is. */
 function AltSheet({
   picture,
@@ -1175,7 +1302,8 @@ const styles = StyleSheet.create({
   },
   cancel: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.xs },
   cancelText: { fontSize: typography.sizes.text },
-  heading: { flex: 1, textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  heading: { flex: 1, minWidth: 0, alignItems: 'center' },
+  headingText: { textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   post: { minWidth: 88 },
   banner: {
     flexDirection: 'row',
@@ -1198,73 +1326,22 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   oldDraftsText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  writeRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  writeMain: { flex: 1, gap: spacing.xs },
   titleInput: {
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.text,
     fontWeight: typography.weights.bold,
     paddingVertical: spacing.sm,
   },
-  bodyInput: { minHeight: 140, fontSize: typography.sizes.text, lineHeight: 26, paddingTop: spacing.sm },
-  // With pictures under it the box no longer needs room to invite writing; it still grows as you type.
-  bodyInputShort: { minHeight: 72 },
   fieldNote: { fontSize: typography.sizes.text },
   picturesHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm, marginBottom: -spacing.xs },
   pictureCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   picturesHint: { flex: 1 },
-  pictures: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  // Two to a row, three from three pictures on, one picture across the whole width.
-  tileSlot: { width: '48.5%' },
-  tileSlotThird: { width: '31.5%' },
-  tileSlotWide: { width: '100%' },
-  tile: { width: '100%', aspectRatio: 1, borderRadius: radii.md, overflow: 'hidden' },
-  tileWide: { width: '100%', aspectRatio: 4 / 3 },
-  // Picked up to be moved: a little larger, a little lifted.
-  tileLifted: { transform: [{ scale: 1.06 }], opacity: 0.92 },
   plusLine: { flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs },
   plusText: { flexShrink: 1 },
   plusLink: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
   plusLinkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   moveRow: { gap: spacing.sm },
   moveButton: { flex: 1 },
-  tileImage: { width: '100%', height: '100%' },
-  // The picture dims while it uploads, with the bar across its middle, clear of the corner buttons.
-  tileShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing.lg },
-  progressTrack: { height: 6, borderRadius: radii.pill, overflow: 'hidden' },
-  tileRefused: { alignItems: 'center' },
-  // Along the top, clear of the remove button in the corner.
-  tileHeld: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: MIN_TOUCH_TARGET },
-  heldPill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.sm },
-  heldPillText: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  progressFill: { height: 6, borderRadius: radii.pill },
-  tileFailed: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-  },
-  tileFailedText: { fontSize: typography.sizes.text, textAlign: 'center' },
-  retry: { minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill, justifyContent: 'center' },
-  retryText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  tileRemove: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileRemoveDot: { width: 28, height: 28, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  tileAlt: { position: 'absolute', left: 0, bottom: 0, minWidth: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, justifyContent: 'center', paddingLeft: spacing.sm },
-  altPill: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.sm },
-  altPillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.4 },
   kinds: { gap: spacing.xs },
   groupLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
@@ -1281,6 +1358,7 @@ const styles = StyleSheet.create({
   tool: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
+  bodyCount: { letterSpacing: 0.3 },
   scrim: { flex: 1, justifyContent: 'flex-end' },
   sheet: { margin: spacing.md, padding: spacing.lg, borderRadius: radii.lg, gap: spacing.sm, maxWidth: 520, width: '100%', alignSelf: 'center' },
   sheetTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

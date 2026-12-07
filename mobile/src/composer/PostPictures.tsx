@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, Image, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { slideDots, type FeedImage, type PostPictureState } from '@kurda/shared';
+import { slideDots, type FeedImage, type PaperSticker, type PostPictureState } from '@kurda/shared';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../theme/Icon';
@@ -13,6 +13,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { haptic } from '../feedback/haptics';
 import { HeldChip } from '../pictures/PictureReview';
 import { PictureViewer } from './PictureViewer';
+import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 
 /**
  * A post's pictures. One keeps its own shape within limits (a tall photo cut to 4:5, a panorama to 1.91:1); several are
@@ -20,15 +21,19 @@ import { PictureViewer } from './PictureViewer';
  * as it is swiped. Each picture is its own element for a screen reader, "Picture 3 of 12" and what it shows, never the
  * post's text, which is read just before. On the wall (`wall`) corners are rounder and a tap opens the post; on the
  * post itself a tap opens the picture full screen. The author's own copy marks a picture still being checked, and
- * shows a gap where one was taken down.
+ * shows a gap where one was taken down. Stickers stuck on a picture are drawn over it wherever it shows, cut as it is.
  */
 const SINGLE_MIN_RATIO = 0.8;
 const SINGLE_MAX_RATIO = 1.91;
 
-/** A picture as a slideshow shows it; only the author is sent where each stands, and a taken-down one has no address. */
+/**
+ * A picture as a slideshow shows it; only the author is sent where each stands, and a taken-down one has no address.
+ * `stickers` are those stuck on it, in its own units.
+ */
 export interface SlideImage extends Omit<FeedImage, 'url'> {
   url: string | null;
   state?: PostPictureState;
+  stickers?: readonly PaperSticker[];
 }
 
 /** The shape one picture is shown in: its own, kept within the limits; 4:3 when its size is unknown. */
@@ -59,10 +64,12 @@ export function PostPictures({
   const [viewing, setViewing] = useState<number | null>(null);
   // where the slideshow should be after the full-screen view closes on another picture
   const [land, setLand] = useState<{ at: number } | null>(null);
+  // The picture's width until it is measured, as the slideshow guesses it.
+  const guessWidth = Math.min(MAX_WIDTH, usePageWidth() - 2 * layout.gutter);
   if (images.length === 0) return null;
   const total = images.length;
 
-  const tile = (image: SlideImage, i: number, style: object, fit: 'cover' | 'contain') => {
+  const tile = (image: SlideImage, i: number, style: object, fit: 'cover' | 'contain', box?: { width: number; height: number }, guess?: { width: number; height: number }) => {
     const position = t('composer.picture.label', { n: i + 1, total });
     const label = total === 1 ? image.alt?.trim() || position : image.alt?.trim() ? `${position}: ${image.alt.trim()}` : position;
     if (!shown(image)) {
@@ -101,6 +108,7 @@ export function PostPictures({
         >
           {picture}
         </Pressable>
+        <PictureStickerLayer stickers={image.stickers} uri={image.url} aspect={aspectOf(image)} fit={fit} box={box} guess={guess} testID={`post-picture-${i}-stickers`} />
         {image.state === 'held' ? <HeldChip style={[styles.held, dir.rtl ? styles.heldRight : styles.heldLeft]} /> : null}
       </View>
     );
@@ -109,7 +117,9 @@ export function PostPictures({
   return (
     <>
       {total === 1 ? (
-        <View style={[styles.box, wall && styles.wall, { aspectRatio: singleRatio(images[0]!) }]}>{tile(images[0]!, 0, styles.fill, 'cover')}</View>
+        <View style={[styles.box, wall && styles.wall, { aspectRatio: singleRatio(images[0]!) }]}>
+          {tile(images[0]!, 0, styles.fill, 'cover', undefined, { width: guessWidth, height: guessWidth / singleRatio(images[0]!) })}
+        </View>
       ) : (
         <Slideshow images={images} tile={tile} mirror={dir.row === 'row-reverse'} wall={wall} land={land} />
       )}
@@ -141,7 +151,7 @@ function Slideshow({
   land,
 }: {
   images: readonly SlideImage[];
-  tile: (image: SlideImage, i: number, style: object, fit: 'cover' | 'contain') => React.JSX.Element;
+  tile: (image: SlideImage, i: number, style: object, fit: 'cover' | 'contain', box?: { width: number; height: number }) => React.JSX.Element;
   mirror: boolean;
   wall: boolean;
   land: { at: number } | null;
@@ -189,7 +199,7 @@ function Slideshow({
         showsHorizontalScrollIndicator={false}
         keyExtractor={(image, i) => `${i}-${image.url ?? 'gone'}`}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        renderItem={({ item, index: i }) => tile(item, i, { width, height: width / ratio }, 'contain')}
+        renderItem={({ item, index: i }) => tile(item, i, { width, height: width / ratio }, 'contain', { width, height: width / ratio })}
         initialNumToRender={2}
         maxToRenderPerBatch={2}
         windowSize={3}

@@ -231,6 +231,19 @@
     "plugins": [
       "expo-iap",
       [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SpecialElite-Regular.ttf",
+            "./assets/fonts/Vazirmatn-Regular.ttf",
+            "./assets/fonts/Caveat-Regular.ttf",
+            "./assets/fonts/ArefRuqaa-Regular.ttf",
+            "./assets/fonts/Lora-Regular.ttf",
+            "./assets/fonts/NotoNaskhArabic-Regular.ttf"
+          ]
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "faceIDPermission": false
@@ -241,7 +254,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Hevalo uploads the photos you choose as your profile picture, a group’s picture, a meme or a post.",
-          "cameraPermission": false,
+          "cameraPermission": "Hevalo uses the camera to take the photos you choose to post and to read the friend codes you point it at, and keeps only the photos you post.",
           "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note or to play your speaking exercise back to you."
         }
       ],
@@ -250,6 +263,14 @@
         {
           "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note or to play your speaking exercise back to you.",
           "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Hevalo uses the camera to take the photos you choose to post and to read the friend codes you point it at, and keeps only the photos you post.",
+          "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note or to play your speaking exercise back to you.",
+          "recordAudioAndroid": false
         }
       ],
       [

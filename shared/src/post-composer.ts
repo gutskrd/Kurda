@@ -5,11 +5,14 @@
  * `GET /me/library/drafts` finds what they saved.
  */
 import { stripControlChars } from './sanitize.js';
+import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker } from './letter-paper.js';
 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
 /** The text of a post, with or without pictures. */
-export const POST_BODY_MAX = 50_000;
+export const POST_BODY_MAX = 3_000;
+/** The text of a post by someone with Hevalo+ when they write it; a post keeps its length if Hevalo+ later ends. */
+export const POST_BODY_MAX_PLUS = 50_000;
 /** What a picture shows, for someone who cannot see it. */
 export const POST_ALT_MAX = 1_000;
 /** "Source / credit", shown under the post: where a quote or a picture came from. */
@@ -22,6 +25,11 @@ export const SLIDESHOW_MAX_PICTURES_PLUS = 30;
 /** How many pictures this person may put on a post now. */
 export function slideshowMaxPictures(plus: boolean): number {
   return plus ? SLIDESHOW_MAX_PICTURES_PLUS : SLIDESHOW_MAX_PICTURES;
+}
+
+/** How many characters this person may write in a post now. */
+export function postBodyMax(plus: boolean): number {
+  return plus ? POST_BODY_MAX_PLUS : POST_BODY_MAX;
 }
 
 export const WRITTEN_POST_TYPES = ['gotin', 'story', 'poem'] as const;
@@ -69,6 +77,10 @@ export interface PostContent {
   /** marked as a meme for the Memes filter; only a post with pictures can be */
   meme?: boolean;
   sourceCredit?: string | null;
+  /** something is drawn on its paper, which is a post even without words */
+  drawn?: boolean;
+  /** a sticker is stuck on its paper, which is a post without words as a drawing is */
+  stuck?: boolean;
 }
 
 /** A field that has a length limit. */
@@ -76,7 +88,7 @@ export type PostTextField = 'title' | 'body' | 'altText' | 'sourceCredit';
 
 /** Why a post cannot be posted yet; `code` is the API's 422 error code, so one message table serves both. */
 export type PostProblem =
-  /** no words and no pictures */
+  /** no words, no pictures, and nothing drawn or stuck on its paper */
   | { code: 'EMPTY_POST' }
   /** a çîrok or a helbest without a name */
   | { code: 'TITLE_REQUIRED' }
@@ -96,6 +108,8 @@ const LIMITS: Readonly<Record<PostTextField, number>> = {
 export interface PostLimits {
   /** pictures this person may put on the post (`slideshowMaxPictures`); everyone's limit when left out */
   maxPictures?: number;
+  /** characters this person may write in it (`postBodyMax`); everyone's limit when left out */
+  maxBody?: number;
 }
 
 /** Everything that stops this post from being posted, most fundamental first; empty when it can be. */
@@ -104,14 +118,15 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   const pictures = post.pictures ?? [];
   const type = derivePostType(post);
   const maxPictures = limits.maxPictures ?? SLIDESHOW_MAX_PICTURES;
+  const max = { ...LIMITS, body: limits.maxBody ?? POST_BODY_MAX };
 
-  if (!postTextLength(post.body) && pictures.length === 0) problems.push({ code: 'EMPTY_POST' });
+  if (!postTextLength(post.body) && pictures.length === 0 && !post.drawn && !post.stuck) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
   if (pictures.length > maxPictures) problems.push({ code: 'TOO_MANY_PICTURES', max: maxPictures });
   if (post.meme && pictures.length === 0) problems.push({ code: 'MEME_NEEDS_PICTURE' });
 
   const tooLong = (field: PostTextField, text: string | null | undefined): void => {
-    if (postTextLength(text) > LIMITS[field]) problems.push({ code: 'TOO_LONG', field, max: LIMITS[field] });
+    if (postTextLength(text) > max[field]) problems.push({ code: 'TOO_LONG', field, max: max[field] });
   };
   tooLong('title', post.title);
   tooLong('body', post.body);
@@ -155,6 +170,8 @@ export interface CreatePostRequest {
   meme?: boolean;
   sourceCredit?: string | null;
   language?: string;
+  /** The paper, face and drawing it is written on (`checkPostDecor`); left out or null, plain. */
+  decor?: LetterDecor | null;
   /** false saves a server draft, kept for apps from before device drafts */
   publish?: boolean;
 }
@@ -172,6 +189,46 @@ export interface UpdatePostRequest {
   meme?: boolean;
   sourceCredit?: string | null;
   language?: string;
+  /** Replaces the paper, face and drawing; null makes the post plain, and leaving it out keeps what it has. */
+  decor?: LetterDecor | null;
+}
+
+/**
+ * A post's decor as received, checked as a letter's is and returned as it will be kept. A written post's paper is a
+ * letter's: paper, ink and face, lines drawn, notes and stickers stuck on. A post with `pictures` has the caption's paper
+ * and face, and stickers on the pictures themselves; lines, notes and stickers on its paper are refused there
+ * ('drawing-not-here').
+ */
+export function checkPostDecor(raw: unknown, opts: { pictures: number }): DecorCheck {
+  const checked = checkLetterDecor(raw, { strokes: opts.pictures === 0, pictures: opts.pictures });
+  if (!checked.ok || opts.pictures === 0) return checked;
+  const onPaper = (checked.value.stickers ?? []).some((s) => s.on === undefined);
+  if (checked.value.notes.length > 0 || onPaper) return { ok: false, problem: 'drawing-not-here' };
+  return checked;
+}
+
+/** The stickers stuck on a decor's paper rather than on a picture. */
+export function paperStickers(decor: Pick<LetterDecor, 'stickers'> | null | undefined): PaperSticker[] {
+  return (decor?.stickers ?? []).filter((s) => s.on === undefined);
+}
+
+/**
+ * A decor with the stickers on a post's pictures moved to where those pictures now stand. `from` names each picture in
+ * the order the stickers count from and `to` in the new order (media keys, or any names that stay with a picture); a
+ * sticker whose picture is not in `to` comes off, and those on the paper stay put. The API answers each reader with the
+ * stickers counted along the pictures it sends them, and an edit that moves or drops pictures moves their stickers too.
+ */
+export function moveStickers(decor: LetterDecor, from: readonly string[], to: readonly string[]): LetterDecor {
+  if (!decor.stickers?.some((s) => s.on !== undefined)) return decor;
+  const at = new Map(to.map((key, i) => [key, i]));
+  const stickers = decor.stickers.flatMap((s) => {
+    if (s.on === undefined) return [s];
+    const key = from[s.on];
+    const on = key === undefined ? undefined : at.get(key);
+    return on === undefined ? [] : [{ ...s, on }];
+  });
+  const rest: LetterDecor = { paper: decor.paper, strokes: decor.strokes, notes: decor.notes };
+  return stickers.length > 0 ? { ...rest, stickers } : rest;
 }
 
 /**
@@ -252,6 +309,8 @@ export interface PostDraft {
   pictures: PostPictureDraft[];
   meme: boolean;
   sourceCredit: string;
+  /** The paper, face and drawing chosen so far; drafts from before decor have none. */
+  decor?: LetterDecor | null;
   /** ms since the epoch */
   savedAt: number;
 }
@@ -271,7 +330,10 @@ export function isEmptyDraft(draft: PostDraft): boolean {
     !postTextLength(draft.title) &&
     !postTextLength(draft.body) &&
     !postTextLength(draft.sourceCredit) &&
-    draft.pictures.length === 0
+    draft.pictures.length === 0 &&
+    !draft.decor?.strokes.length &&
+    !draft.decor?.notes.length &&
+    !draft.decor?.stickers?.length
   );
 }
 

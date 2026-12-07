@@ -107,5 +107,6 @@ describe('picture findings as stored', () => {
     expect(surfaceOfKind('profile-photo')).toBe('profile_photo');
     expect(surfaceOfKind('group-photo')).toBe('group_photo');
     expect(surfaceOfKind('letter-drawing')).toBe('letter');
+    expect(surfaceOfKind('post-drawing')).toBe('post');
   });
 });

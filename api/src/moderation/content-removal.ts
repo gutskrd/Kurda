@@ -61,9 +61,9 @@ export interface MediaRemoval {
   /** the picture posts (`image_posts`) it was the picture of */
   posts: Array<{ id: string; previousStatus: string }>;
   /**
-   * The written posts it took down with it (`library_post_media`): those with no other picture left. A slideshow that
-   * keeps others is not here; the picture only drops out of it. Absent from removals recorded before written posts had
-   * pictures.
+   * The written posts it took down with it (`library_post_media`): those with no other picture left, and those it was
+   * the drawing of (`drawing_key`). A slideshow that keeps others is not here; the picture only drops out of it. Absent
+   * from removals recorded before written posts had pictures.
    */
   libraryPosts?: Array<{ id: string; previousStatus: string }>;
   profilePhotoOf: string[];
@@ -281,10 +281,11 @@ async function picturesOfPost(db: Executor, type: 'library_post' | 'image_post',
  * Hide one file everywhere it is used. A key is usually a hash of the bytes, but post uploads include the owner and get
  * a new key on each repost, and each kind resizes a file its own way, so copies are matched by `content_sha256` and by
  * the hash of the file as it was sent (`source_sha256`) too. Every picture post using any copy is removed whole, and so
- * is a written post with no other picture left; a slideshow that keeps others only loses this one, and if it waited only
- * for this one it goes up with the rest. The file comes off every profile and group it is the photo of (live or waiting
- * for a person; chat, comments and leaderboards draw avatars from there), a letter held for it is not delivered, and
- * every copy is blocked from being served or accepted again. The caller moves the bytes off the public bucket.
+ * is a written post with no other picture left, or whose drawing it is; a slideshow that keeps others only loses this
+ * one, and if it waited only for this one it goes up with the rest. The file comes off every profile and group it is the
+ * photo of (live or waiting for a person; chat, comments and leaderboards draw avatars from there), a letter held for it
+ * is not delivered, and every copy is blocked from being served or accepted again. The caller moves the bytes off the
+ * public bucket.
  */
 export async function removeMedia(db: Executor, key: string): Promise<MediaRemoval> {
   const media = await db.query<{ scan_status: string }>(`SELECT scan_status FROM media_uploads WHERE key = $1 FOR UPDATE`, [key]);
@@ -319,7 +320,12 @@ export async function removeMedia(db: Executor, key: string): Promise<MediaRemov
       ORDER BY p.id FOR UPDATE OF p`,
     [keys],
   );
-  const written = using.rows.filter((p) => !p.keeps);
+  // A post drawn on shows its drawing from its strokes, so it is taken down whole with the drawing's picture.
+  const drawn = await db.query<{ id: string; status: string }>(
+    `SELECT id, status FROM library_posts WHERE drawing_key = ANY($1::text[]) AND status <> 'removed' ORDER BY id FOR UPDATE`,
+    [keys],
+  );
+  const written = [...using.rows.filter((p) => !p.keeps), ...drawn.rows.filter((d) => !using.rows.some((p) => p.id === d.id))];
   if (written.length > 0) {
     await db.query(`UPDATE library_posts SET status = 'removed', updated_at = now() WHERE id = ANY($1::uuid[])`, [written.map((p) => p.id)]);
   }

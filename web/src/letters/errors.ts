@@ -1,8 +1,8 @@
-import { NOTE_MAX, NOTES_MAX, decorErrorCode, type DecorProblem } from '@kurda/shared';
+import { decorErrorCode, type DecorProblem } from '@kurda/shared';
 import type { ApiError } from '../lib/types';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
-import { DECOR_PROBLEM } from './paper';
+import { DECOR_PROBLEM, decorMax } from './paper';
 
 /**
  * The letters' own refusals in plain words (api/src/letters/service.ts). The page checks letters before sending, so
@@ -27,11 +27,11 @@ const TEXT: Readonly<Record<string, MessageKey>> = {
 };
 
 /** The paper's own refusals (shared decorErrorCode: 'note-contact' comes back as DECOR_NOTE_CONTACT), said as the composer says them. */
-const DECOR_TEXT: Readonly<Record<string, MessageKey>> = Object.fromEntries(
-  (Object.keys(DECOR_PROBLEM) as DecorProblem[]).map((problem) => [decorErrorCode(problem), DECOR_PROBLEM[problem]]),
-);
+const DECOR_CODES: Readonly<Record<string, DecorProblem>> = Object.fromEntries((Object.keys(DECOR_PROBLEM) as DecorProblem[]).map((problem) => [decorErrorCode(problem), problem]));
 
 export function letterErrorText(error: ApiError, t: Translate): string | null {
-  const key = error.code ? (TEXT[error.code] ?? DECOR_TEXT[error.code]) : undefined;
-  return key ? t(key, { max: error.code === 'DECOR_TOO_MANY_NOTES' ? NOTES_MAX : NOTE_MAX }) : null;
+  const decor = error.code ? DECOR_CODES[error.code] : undefined;
+  if (decor) return t(DECOR_PROBLEM[decor], { max: decorMax(decor) });
+  const key = error.code ? TEXT[error.code] : undefined;
+  return key ? t(key) : null;
 }

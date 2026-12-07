@@ -21,6 +21,7 @@ import { readWidgetConfig } from './storage';
 import { widgetDate, widgetText } from './strings';
 import { removeEveryWidget } from './tokens';
 import { usePageWidth } from '../theme/pageWidth';
+import { faceFamily } from '../writing/faces';
 
 /**
  * The letter widget's settings page, opened from the letters screen's header.
@@ -228,6 +229,8 @@ function WidgetPreview({ settings, config, width }: { settings: WidgetSettings; 
 
   const heading = letter ? (sealed ? widgetText(locale, 'sealed', { name: letter.from.name }) : letter.from.name) : widgetText(locale, 'empty');
   const body = letter ? (sealed ? null : letter.excerpt) : widgetText(locale, 'emptyMore');
+  // The words in their writer's face, as the Android widget sets them; the iPhone's widget has only the system's.
+  const face = letter && body && Platform.OS !== 'ios' ? faceFamily(letter.paper?.font, body) : null;
   const date = letter ? widgetDate(letter.sentAt, locale) : null;
   const label = [heading, body, date, settings.pinned ? widgetText(locale, 'pinned') : null].filter(Boolean).join('. ');
 
@@ -248,7 +251,7 @@ function WidgetPreview({ settings, config, width }: { settings: WidgetSettings; 
             {settings.pinned ? <Icon name="pin" size={14} color={colors.ink} /> : null}
           </View>
           {body ? (
-            <Text style={[styles.previewBody, align, { color: letter ? colors.ink : colors.muted }]} numberOfLines={letter ? 3 : 2}>
+            <Text style={[styles.previewBody, align, { color: letter ? colors.ink : colors.muted }, face]} numberOfLines={letter ? 3 : 2}>
               {body}
             </Text>
           ) : null}

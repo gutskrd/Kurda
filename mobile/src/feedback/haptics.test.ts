@@ -52,6 +52,19 @@ describe('haptic()', () => {
     expect(vibrationOn()).toBe(false);
   });
 
+  it('feels a typewriter’s keys as fast as they come, and not at all with Settings → Vibration off', async () => {
+    haptic('strike');
+    vi.setSystemTime(10_030);
+    haptic('strike');
+    vi.setSystemTime(10_040);
+    haptic('strike');
+    expect(felt).toEqual(['strike', 'strike']);
+    await setVibration(false, memoryStore());
+    vi.setSystemTime(10_100);
+    haptic('strike');
+    expect(felt).toEqual(['strike', 'strike']);
+  });
+
   it('never buzzes while the app is in the background (a timer that fires late)', () => {
     vi.spyOn(AppState, 'currentState', 'get').mockReturnValue('background');
     haptic('celebrate');

@@ -232,7 +232,8 @@ describe('Profile view (full, read-only)', () => {
     expect(avatar?.src).toBe('https://cdn.test/a.png');
     // a member's crown seal right after the name, said as membership
     expect(screen.getByRole('img', { name: 'Hevalo+ member' })).toBeInTheDocument();
-    expect(screen.getByText('River Song')).toBeInTheDocument();
+    // A favourite an older app pinned is no longer shown.
+    expect(screen.queryByText('River Song')).toBeNull();
     // The level stands by the name as a number in its ring, and says what is left to the next one.
     expect(document.querySelector('.ph-level-n')?.textContent).toBe('3');
     expect(screen.getByRole('img', { name: /^Level 3, .* XP to level 4$/ })).toBeInTheDocument();

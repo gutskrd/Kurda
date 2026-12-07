@@ -126,3 +126,48 @@ describe('LibraryPostPage', () => {
     expect(screen.queryByRole('button', { name: 'Share this post' })).toBeNull();
   });
 });
+
+describe('a post written on paper, on its own page', () => {
+  const decor = {
+    paper: { style: 'lined', tone: 'rose', ink: 'crimson', font: 'book' },
+    strokes: [{ tool: 'crayon', color: 'sun', width: 20, points: [100, 200, 300, 260] }],
+    notes: [{ text: 'Bijî!', x: 500, y: 300, size: 'm', color: 'crimson', turn: 3 }],
+  };
+
+  it('reads the whole post on its sheet, in its face, with the drawing and the notes', async () => {
+    serve(post({ type: 'story', title: 'Çiya', body: 'Rojek ji rojan.\nEm derketin rê.', decor }));
+    show();
+    const words = await screen.findByText(/Rojek ji rojan/);
+    expect(words).toHaveClass('paper-body');
+    const sheet = words.closest<HTMLElement>('.paper-sheet')!;
+    expect(sheet.closest('.post-sheet')).toHaveClass('is-page');
+    expect(sheet.style.getPropertyValue('--writing-face')).toBe("'Lora-Regular', var(--font-sans)");
+    expect(within(sheet).getByRole('img', { name: 'There’s a drawing on this post.' })).toBeInTheDocument();
+    expect(within(within(sheet).getByRole('list', { name: 'Notes on the post' })).getByText('Bijî!')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Çiya' }).style.getPropertyValue('--writing-face')).toBe("'Lora-Regular', var(--font-sans)");
+    expect(document.querySelector('.post-body')).toBeNull();
+  });
+
+  it('shows a picture post’s words on a strip of its paper, in its face', async () => {
+    serve(
+      post({
+        body: 'Berf barî.',
+        media: [{ mediaKey: 'k1', url: 'https://cdn.test/1.webp', altText: null, width: 800, height: 600 }],
+        decor: { paper: { style: 'plain', tone: 'rose', ink: 'navy', font: 'hand' }, strokes: [], notes: [] },
+      }),
+    );
+    show();
+    const strip = (await screen.findByText('Berf barî.')).closest<HTMLElement>('.post-strip')!;
+    expect(strip).toHaveClass('post-body', 'post-body-saying');
+    expect(strip.style.getPropertyValue('--writing-face')).toBe("'Caveat-Regular', var(--font-sans)");
+    expect(document.querySelector('.paper-sheet')).toBeNull();
+  });
+
+  it('leaves a plain post as it always was', async () => {
+    serve(post({ decor: { paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [] } }));
+    show();
+    const words = await screen.findByText('Dar bi berê xwe tê naskirin.');
+    expect(words.className).toBe('post-body post-body-saying');
+    expect(document.querySelector('.paper-sheet, .post-strip')).toBeNull();
+  });
+});

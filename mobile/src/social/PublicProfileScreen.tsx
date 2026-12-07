@@ -27,13 +27,11 @@ import { badgesInOrder, countryName, fireLevel, type ProfileBadge, type ProfileL
 import { Flag } from '../profile/cosmetic-parts';
 import { Avatar } from '../profile/Avatar';
 import { ActivityGrid, ActivityTabs, ProfileActivitySkeleton, nearEnd, useProfileActivity } from '../profile/ProfileActivity';
-import type { FavoriteRef } from '../profile/types';
 import { PROFILE_FRIENDS_SHOWN, ProfileFriends, ProfileFriendsSkeleton, type FriendOf } from '../profile/ProfileFriends';
 import { ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
 import { FACE, FRAMED, ProfileHead, ProfileHeadSkeleton } from '../profile/ProfileHead';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
-import { Favourites } from '../profile/Favourites';
 import type { LevelInfo } from '../profile/types';
 import type { ProfileSections } from '../profile/sections';
 import { ReportSheet } from '../reports/ReportSheet';
@@ -85,12 +83,6 @@ interface Profile {
   sections?: ProfileSections | null;
   /** Their tree as it stands today; null before they plant one or when private, absent on a server without trees. */
   tree?: TreeGlimpse | null;
-  /*
-   * What they pinned to their profile. The API sends these only while the post is still published, so an unpublished
-   * one arrives as null and simply does not draw.
-   */
-  favoritePoem?: FavoriteRef | null;
-  favoriteStory?: FavoriteRef | null;
 }
 
 /**
@@ -387,7 +379,6 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                       ) : null}
                       {/* Their own words: the one part of a profile that is not a number. */}
                       {!profile.private && profile.bio ? <Text style={[styles.bio, dir.text, { color: colors.textPrimary }]}>{profile.bio}</Text> : null}
-                      {profile.private ? null : <Favourites poem={profile.favoritePoem} story={profile.favoriteStory} />}
                       {profile.private ? (
                         <View style={[styles.private, { flexDirection: dir.row }]}>
                           <Icon name="lock" size={15} tone="secondary" />

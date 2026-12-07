@@ -83,6 +83,12 @@ export const REACH_CONTROLS = [
   '.pc-name-link',
   // The profile's menu, a 44px disc in the banner's corner as on the app (styles/product.css).
   '.profile-menu-btn',
+  // The composer's tools, 44px discs 2px apart in its footer (composer/composer.css), and the paper's clear-drawing button.
+  '.cmp-tool',
+  '.paper-clear',
+  // A sticker's remove button, a 30px disc on its corner, and the tray's stickers, tiles 4px apart (letters/stickers.css).
+  '.stk-remove',
+  '.stk-pick',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -113,6 +119,8 @@ export const HAND_TUNED = [
   // A slideshow tile's move buttons, shown on hover and focus at its two sides; a finger drags the tile instead.
   '.cmp-move-earlier',
   '.cmp-move-later',
+  // A placed sticker answers on its own picture: stickers overlap, and a wider area would take presses meant for the one under it.
+  '.stk-grab',
 ] as const;
 
 /** Reviewed, and at least 48px each way already. */
@@ -180,7 +188,6 @@ export const LARGE_ENOUGH = [
   // The front page's Hevalo (a figure 180px tall or more), its quiz answers, scene tabs and store buttons (each 48px
   // tall or more and wider still), the games' stamp in its hand (172px wide or more), and the dim behind the
   // apps-coming-soon card, the whole screen (landing/*.css).
-  '.fp-hevalo-hit',
   '.fp-flip-hit',
   '.fp-answer',
   '.fp-seg',

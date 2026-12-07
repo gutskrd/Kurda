@@ -138,6 +138,16 @@ describe('the grid', () => {
     const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 12 pictures' });
     expect(tile.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/0.webp');
     expect(tile.querySelector('svg')).not.toBeNull();
+    expect(tile.querySelector('svg[data-xml="drawn"]')).toBeNull();
+  });
+
+  it('draws the stickers stuck on a post’s first picture on its tile', async () => {
+    const images = [1, 2].map((i) => ({ url: `https://cdn.test/${i}.webp`, alt: null, width: 1, height: 1 }));
+    const star = { kind: 'star', x: 500, y: 500, size: 200, turn: 0 };
+    const decor = { paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [], stickers: [{ ...star, on: 0 }, { ...star, on: 0 }, { ...star, on: 1 }] };
+    open({ own: true }, { 'GET /users/u1/activity?kind=posts&limit=12': ok({ items: [post('m1', { imageUrl: images[0]!.url, images, decor })] }) });
+    const tile = await screen.findByRole('button', { name: 'Story: Çîroka min, 2 pictures' });
+    expect(tile.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(2);
   });
 
   it('draws a game as its cover with the result, unlinked', async () => {

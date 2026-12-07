@@ -1,13 +1,14 @@
 /**
  * How often a phone may buzz, as device-free rules shared by the app and the website (which buzzes on touch screens), so
  * both pace buzzes alike. A buzz means something only while it is rare: a lesson that ends, extends the streak and earns
- * a badge at once buzzes once, and a quick run of taps never becomes a hum.
+ * a badge at once buzzes once, and a quick run of taps never becomes a hum. A typewriter's keys, the one buzz meant to
+ * come in a run, keep a pace of their own beneath all the others.
  */
 
 /** The moments that may be felt, by what they mean rather than how they feel. */
-export type HapticEvent = 'select' | 'tap' | 'correct' | 'wrong' | 'celebrate' | 'error';
+export type HapticEvent = 'strike' | 'select' | 'tap' | 'correct' | 'wrong' | 'celebrate' | 'error';
 
-export const HAPTIC_EVENTS: readonly HapticEvent[] = ['select', 'tap', 'correct', 'wrong', 'celebrate', 'error'];
+export const HAPTIC_EVENTS: readonly HapticEvent[] = ['strike', 'select', 'tap', 'correct', 'wrong', 'celebrate', 'error'];
 
 export interface PacingRules {
   /** two buzzes closer than this are one, unless the second says more (`WEIGHT`), so an instantly refused message still feels refused */
@@ -17,6 +18,8 @@ export interface PacingRules {
   burstMax: number;
   /** a celebration is felt at most once in this long, however many arrive together */
   celebrateGapMs: number;
+  /** a typewriter's key strikes come as fast as someone types, so they keep a pace of their own: at most one in this long */
+  strikeGapMs: number;
 }
 
 export const PACING: PacingRules = {
@@ -24,10 +27,12 @@ export const PACING: PacingRules = {
   burstWindowMs: 2000,
   burstMax: 4,
   celebrateGapMs: 2000,
+  strikeGapMs: 30,
 };
 
 /** How much each kind of buzz says, for when two arrive at once and the one that says more is kept. */
 const WEIGHT: Readonly<Record<HapticEvent, number>> = {
+  strike: -1,
   select: 0,
   tap: 1,
   correct: 2,
@@ -52,10 +57,18 @@ export function createPacer(rules: PacingRules = PACING): Pacer {
   let last = Number.NEGATIVE_INFINITY;
   let lastWeight = 0;
   let lastCelebrate = Number.NEGATIVE_INFINITY;
+  let lastStrike = Number.NEGATIVE_INFINITY;
   // The buzzes still inside the burst window, oldest first.
   let recent: { at: number; light: boolean }[] = [];
   return {
     allow(event, now) {
+      if (event === 'strike') {
+        // A key strike yields to any buzz just felt and is left out of everything else's pacing, so typing never
+        // holds back a buzz that says more, nor uses up the allowance of the taps around it.
+        if (now - lastStrike < rules.strikeGapMs || now - last < rules.minGapMs) return false;
+        lastStrike = now;
+        return true;
+      }
       if (now - last < rules.minGapMs && WEIGHT[event] <= lastWeight) return false;
       recent = recent.filter((r) => now - r.at < rules.burstWindowMs);
       const light = isLight(event);
@@ -71,6 +84,7 @@ export function createPacer(rules: PacingRules = PACING): Pacer {
       last = Number.NEGATIVE_INFINITY;
       lastWeight = 0;
       lastCelebrate = Number.NEGATIVE_INFINITY;
+      lastStrike = Number.NEGATIVE_INFINITY;
       recent = [];
     },
   };

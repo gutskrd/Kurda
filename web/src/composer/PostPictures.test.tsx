@@ -217,6 +217,24 @@ describe('PostPictures', () => {
       expect(screen.getByRole('img', { name: 'Two' })).toBeInTheDocument();
     });
 
+    it('keeps each picture’s stickers on it, fitted as the picture is, in the post and opened large', async () => {
+      const heart = { kind: 'heart' as const, x: 500, y: 300, size: 170, turn: -8 };
+      const { unmount } = renderApp(<PostPictures images={[pic(1)]} stickers={new Map([[0, [heart]]])} />);
+      // one picture fills its frame, and its stickers are cropped with it
+      expect(document.querySelectorAll('.pp-single .stk-over.is-cover img[alt=""]')).toHaveLength(1);
+      unmount();
+      renderApp(<PostPictures images={[pic(1), pic(2)]} stickers={new Map([[1, [heart, { ...heart, kind: 'star' }]]])} />);
+      const cells = screen.getAllByRole('button', { name: /^Open picture/ });
+      expect(cells.map((cell) => cell.querySelectorAll('.stk-over.is-contain img').length)).toEqual([0, 2]);
+      await userEvent.click(cells[1]!);
+      const dialog = screen.getByRole('dialog', { name: 'Picture 2 of 2' });
+      const over = dialog.querySelector<HTMLElement>('.pp-shot .stk-over.is-contain')!;
+      expect(over.querySelectorAll('img')).toHaveLength(2);
+      expect(over.style.getPropertyValue('--ratio')).toBe(String(1200 / 900));
+      // they are part of the picture: the picture alone is named
+      expect(within(dialog).getAllByRole('img')).toHaveLength(1);
+    });
+
     it('closes with Escape and gives focus back to the picture that was opened', async () => {
       renderApp(<PostPictures images={[pic(1), pic(2)]} />);
       const second = screen.getByRole('button', { name: 'Open picture 2 of 2' });

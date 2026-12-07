@@ -32,6 +32,8 @@ export const ROOT_PLACES: ReadonlySet<keyof RootStackParamList> = new Set<keyof 
   'ChangePassword',
   'Devices',
   'Friends',
+  'FriendCode',
+  'ScanCode',
   'Dictionary',
   'Alphabet',
   'Words',

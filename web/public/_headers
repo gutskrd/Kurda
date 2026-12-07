@@ -58,6 +58,12 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The writing faces of letters and posts (web/src/lib/writingFaces.ts), fetched the first time something on screen is
+# written in one. A face's file keeps its name for as long as it is the same face, so a browser keeps it for a month;
+# not `immutable`, as the names are not content hashes. font-src 'self' above already allows them.
+/fonts/*
+  Cache-Control: public, max-age=2592000
+
 # The public dictionary (/ferheng/*), which is a different kind of page.
 #
 # `_headers` rules ADD, they do not replace: a /ferheng/ page matches `/*`

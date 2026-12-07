@@ -9,9 +9,25 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 vi.mock('expo-image-picker', () => ({}));
+/** The camera as the composer opens it: allowed, ready when a test says so, and a photo on each press. */
+const camera = vi.hoisted(() => ({
+  take: vi.fn(async (_options?: unknown) => ({ uri: 'file:///cache/Camera/shot.jpg', width: 1536, height: 2048 })),
+  view: null as null | { onCameraReady?: () => void },
+}));
+vi.mock('expo-camera', async () => {
+  const { useImperativeHandle } = await import('react');
+  return {
+    CameraView: (props: { onCameraReady?: () => void; ref?: React.Ref<unknown> }) => {
+      camera.view = props;
+      useImperativeHandle(props.ref, () => ({ takePictureAsync: camera.take }));
+      return null;
+    },
+    useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, async () => undefined, async () => undefined],
+  };
+});
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { postDraftStorageKey } from '@kurda/shared';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, STICKERS_MAX, STICKER_SIZE, paperColors, postDraftStorageKey, writingFace, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -130,18 +146,28 @@ describe('writing a post', () => {
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…' }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…', decor: null }),
     );
   });
 
-  it('counts as the server counts, and stops at the limit', async () => {
+  it('always shows the count against three thousand under the title, as the server counts, and stops at the limit', async () => {
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
-    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'a'.repeat(45_100) } });
-    expect(screen.getByText('4900 left')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: `${'a'.repeat(50_002)}\n\n` } });
-    expect(screen.getByText('2 too many')).toBeTruthy();
+    const box = await screen.findByLabelText('Your post');
+    const count = () => screen.getByTestId('composer-count');
+    expect(count().textContent).toBe('0 / 3,000');
+    expect(screen.getByLabelText('3,000 characters left')).toBeTruthy();
+    // spaces at the ends are not counted
+    fireEvent.change(box, { target: { value: `  ${'a'.repeat(2_990)}` } });
+    expect(count().textContent).toBe('2,990 / 3,000');
+    expect(screen.getByLabelText('10 characters left')).toBeTruthy();
+    expect(disabled(postButton())).toBe(false);
+    fireEvent.change(box, { target: { value: `${'a'.repeat(3_002)}\n\n` } });
+    expect(count().textContent).toBe('3,002 / 3,000');
+    expect(screen.getByLabelText('2 over the limit')).toBeTruthy();
     expect(disabled(postButton())).toBe(true);
+    // nobody here is known to be an adult, so Hevalo+ is not offered
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
   });
 
   it('says why a post was refused', async () => {
@@ -207,6 +233,8 @@ describe('pictures', () => {
         body: '',
         media: [{ mediaKey: 'images/0.webp' }, { mediaKey: 'images/1.webp', altText: 'Pisîk li ser textê' }],
         meme: true,
+        // Plain paper goes up as none.
+        decor: null,
       }),
     );
   });
@@ -267,6 +295,130 @@ describe('pictures', () => {
     expect(p.pick).toHaveBeenCalledOnce();
   });
 
+});
+
+/** Ready, and the shutter pressed. */
+async function takePhoto(): Promise<void> {
+  act(() => {
+    camera.view?.onCameraReady?.();
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Take a photo' }));
+}
+
+describe('the ways in from the “+”', () => {
+  beforeEach(() => {
+    camera.take.mockClear();
+    camera.view = null;
+  });
+
+  it('opens on the camera, and a photo taken goes through the day’s checks, up, and into the post with room for a caption', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    const p = pictures();
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} start="camera" />);
+    expect(screen.getByTestId('post-camera')).toBeTruthy();
+    // The words wait behind the camera without the keyboard.
+    expect(document.activeElement).not.toBe(await screen.findByLabelText('Your post'));
+
+    await takePhoto();
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    expect(p.pending[0]!.uri).toBe('file:///cache/Camera/shot.jpg');
+    expect(client.calls.find((c) => c.method === 'POST' && c.path === PICTURE_CHECKS_PATH)?.body).toEqual({ count: 1 });
+    expect(p.pick).not.toHaveBeenCalled();
+
+    // The print slides into the post, and the cursor waits under it for words, which are not needed.
+    await waitFor(() => expect(screen.queryByTestId('post-camera')).toBeNull(), { timeout: 2000 });
+    const box = screen.getByLabelText('Your post');
+    expect(box.getAttribute('placeholder')).toBe('Add a caption, if you like');
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    await act(async () => p.done(0));
+    expect(disabled(postButton())).toBe(false);
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toMatchObject({ media: [{ mediaKey: 'images/0.webp' }] }),
+    );
+  });
+
+  it('goes back where it began from the camera’s ✕ or Android’s back when nothing was taken', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const onExit = vi.fn();
+    renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} start="camera" />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    onExit.mockClear();
+    renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} start="camera" />);
+    await screen.findByLabelText('Your post');
+    expect(pressBack()).toBe(true);
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a draft waiting under the camera: shut, the camera leaves the draft to be finished', async () => {
+    const store = memoryStore({
+      [KEY]: JSON.stringify({ version: 1, type: null, title: '', body: 'Ji duh ve', pictures: [], meme: false, sourceCredit: '', savedAt: Date.now() }),
+    });
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const onExit = vi.fn();
+    renderWithProviders(<ComposeScreen onExit={onExit} store={store} start="camera" />);
+    await waitFor(() => expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Ji duh ve'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('opens the camera from beside "Add pictures", and back closes only the camera', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const onExit = vi.fn();
+    const p = pictures();
+    renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Take a photo' }));
+    expect(screen.getByTestId('post-camera')).toBeTruthy();
+    // The composer under the camera is out of a screen reader’s way.
+    expect(screen.queryByRole('button', { name: 'Add pictures' })).toBeNull();
+    act(() => {
+      expect(pressBack()).toBe(true);
+    });
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+    expect(onExit).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Add pictures' })).toBeTruthy();
+  });
+
+  it('goes from the camera to the photos already on the phone', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const p = pictures('file:///one.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} start="camera" />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from photos' }));
+    await waitFor(() => expect(p.pick).toHaveBeenCalledWith(10));
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+  });
+
+  it('opens with the words ready to type from “Write”', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="write" />);
+    const box = await screen.findByLabelText('Your post');
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    expect(box.getAttribute('placeholder')).toBe('What’s on your mind?');
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+  });
+
+  it('never opens the camera for a held account, which is told why instead', async () => {
+    testAuth.user = { ...testAuth.user, accountHold: { reason: 'possible_return', since: '2026-11-19T10:00:00.000Z' } };
+    try {
+      testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+      renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="camera" />);
+      expect(screen.queryByTestId('post-camera')).toBeNull();
+      expect(await screen.findByText(/^Your account is being checked before you can post/)).toBeTruthy();
+      expect(camera.view).toBeNull();
+    } finally {
+      testAuth.user = { ...testAuth.user, accountHold: null };
+    }
+  });
 });
 
 /** The composer where the checkout may sell (a known adult's phone), or not. */
@@ -385,6 +537,32 @@ describe('a slideshow', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Plus');
   });
 
+  it('tells a known adult the checkout lets buy, at the end of the text, that Hevalo+ members can write fifty thousand', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true, premiumUntil: null };
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(withCheckout(<ComposeScreen onExit={() => undefined} store={memoryStore()} />));
+    const box = await screen.findByLabelText('Your post');
+    fireEvent.change(box, { target: { value: 'a'.repeat(2_999) } });
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
+    fireEvent.change(box, { target: { value: 'a'.repeat(3_000) } });
+    expect(screen.getByText('Hevalo+ members can write up to 50,000 characters in a post.')).toBeTruthy();
+    fireEvent.click(within(screen.getByTestId('composer-plus-longer')).getByRole('link', { name: 'About Hevalo+' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+  });
+
+  it('lets someone with Hevalo+ write fifty thousand, and never offers it to them', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true, premiumUntil: AHEAD };
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(withCheckout(<ComposeScreen onExit={() => undefined} store={memoryStore()} />));
+    const box = await screen.findByLabelText('Your post');
+    expect(screen.getByTestId('composer-count').textContent).toBe('0 / 50,000');
+    fireEvent.change(box, { target: { value: 'a'.repeat(50_000) } });
+    expect(disabled(postButton())).toBe(false);
+    fireEvent.change(box, { target: { value: 'a'.repeat(50_001) } });
+    expect(disabled(postButton())).toBe(true);
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
+  });
+
   it('never tells someone under 18, of unknown age, or whose phone sells nothing about Hevalo+', async () => {
     for (const [user, open] of [
       [{ knownAdult: false }, true],
@@ -491,7 +669,7 @@ describe('source and credit', () => {
     fireEvent.change(screen.getByLabelText('Source or credit'), { target: { value: 'Gotina pêşiyan' } });
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan' }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan', decor: null }),
     );
   });
 });
@@ -606,6 +784,17 @@ describe('editing', () => {
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ id: 'post-1' }));
   });
 
+  it('keeps a long post editable at its own length after Hevalo+ ends, but no longer', async () => {
+    testAuth.client = fakeClient({ 'GET /library/posts/post-1': ok(created({ body: 'a'.repeat(4_000) })) });
+    renderWithProviders(<ComposeScreen postId="post-1" onExit={() => undefined} />);
+    expect(await screen.findByText('Edit post')).toBeTruthy();
+    expect(screen.getByTestId('composer-count').textContent).toBe('4,000 / 4,000');
+    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'b'.repeat(4_000) } });
+    expect(disabled(screen.getByRole('button', { name: 'Save' }))).toBe(false);
+    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'b'.repeat(4_001) } });
+    expect(disabled(screen.getByRole('button', { name: 'Save' }))).toBe(true);
+  });
+
   it('asks before throwing an edit away', async () => {
     testAuth.client = fakeClient({ 'GET /library/posts/post-1': ok(created({ body: 'Berê' })) });
     const onExit = vi.fn();
@@ -670,5 +859,310 @@ describe('a post going up', () => {
     } finally {
       stop();
     }
+  });
+});
+
+/** A finger drawn across a sheet. */
+async function drag(target: HTMLElement, path: [number, number][]): Promise<void> {
+  const [first, ...rest] = path;
+  fireEvent.mouseDown(target, { clientX: first![0], clientY: first![1], button: 0, buttons: 1 });
+  for (const [x, y] of rest) {
+    await new Promise((resolve) => setTimeout(resolve, 3));
+    fireEvent.mouseMove(target, { clientX: x, clientY: y, buttons: 1 });
+  }
+  fireEvent.mouseUp(target, { clientX: path[path.length - 1]![0], clientY: path[path.length - 1]![1], button: 0 });
+}
+
+/** A colour as the browser reports it back. */
+function rgb(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+
+const posted = (client: ReturnType<typeof fakeClient>) => client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body;
+const linesDrawn = () => screen.getByTestId('letter-paper-strokes').querySelectorAll('path').length;
+
+/** A sheet of sky-blue squared paper with a crayon line on it, as a draft keeps it. */
+const DRAWN: LetterDecor = {
+  paper: { style: 'grid', tone: 'sky', ink: 'navy' },
+  strokes: [{ tool: 'crayon', color: 'sun', width: 14, points: [120, 300, 300, 340, 500, 320] }],
+  notes: [],
+};
+const drawnDraft = () =>
+  memoryStore({ [KEY]: JSON.stringify({ version: 1, type: null, title: '', body: '', pictures: [], meme: false, sourceCredit: '', decor: DRAWN, savedAt: Date.now() }) });
+
+describe('writing on paper', () => {
+  it('writes on a sheet in the face chosen, keeps it in the draft, and sends the paper with the post', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created({ body: 'Silav' })) });
+    testAuth.client = client;
+    const store = memoryStore();
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={store} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
+    expect(screen.getByTestId('composer-paper-sheet')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
+    expect(screen.getByLabelText('Your post').style.fontFamily).toContain(writingFace('typewriter', 'Silav')!.family);
+    await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.paper.font).toBe('typewriter'));
+
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: { ...DEFAULT_PAPER, font: 'typewriter' }, strokes: [], notes: [] } }),
+    );
+  });
+
+  it('takes a drawing alone as a post, and sends its line', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
+    await screen.findByLabelText('Your post');
+    expect(disabled(postButton())).toBe(true);
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    await drag(screen.getByTestId('composer-paper-canvas'), [[40, 60], [90, 80], [140, 120]]);
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+
+    fireEvent.click(postButton());
+    await waitFor(() => expect(posted(client)).toMatchObject({ body: '', decor: { paper: DEFAULT_PAPER, notes: [] } }));
+    expect((posted(client) as { decor: LetterDecor }).decor.strokes).toHaveLength(1);
+  });
+
+  it('brings a drawing back with its draft, ready to post as it was', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(linesDrawn()).toBeGreaterThan(0));
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    fireEvent.click(postButton());
+    await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: '', decor: DRAWN }));
+  });
+
+  it('says a refused drawing under the sheet, with the way to ask a person', async () => {
+    const rejection = { code: 'IMAGE_REJECTED' as const, message: 'rejected', reason: 'violence' as const, reviewId: 'rv9' };
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': fail({ code: 'IMAGE_REJECTED', status: 422, rejection }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    fireEvent.click(postButton());
+    expect(await screen.findByTestId('composer-drawing-refused')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ask a person to check' })).toBeTruthy();
+  });
+
+  it('says when the day’s drawing checks have run out', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': fail({ code: 'RATE_LIMITED', kind: 'rate_limited', status: 429 }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    fireEvent.click(postButton());
+    expect(await screen.findByText('That’s all the drawings that can be checked today. Post it without the drawing, or try again tomorrow.')).toBeTruthy();
+  });
+
+  it('opens a post on its own paper, and leaves the paper alone when only the words change', async () => {
+    const decor: LetterDecor = { ...DRAWN, notes: [{ text: 'Ha!', x: 400, y: 500, size: 'm', color: 'sea', turn: 3 }] };
+    const client = fakeClient({ 'GET /library/posts/post-1': ok(created({ body: 'Berê', decor })), 'PATCH /library/posts/post-1': ok(created({ body: 'Niha', decor })) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen postId="post-1" onExit={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Niha' } });
+    expect(linesDrawn()).toBeGreaterThan(0);
+    expect(screen.getByText('Ha!')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ body: 'Niha' }));
+  });
+
+  it('sends an edited post’s paper once it changes', async () => {
+    const client = fakeClient({ 'GET /library/posts/post-1': ok(created({ body: 'Berê', decor: DRAWN })), 'PATCH /library/posts/post-1': ok(created({ body: 'Berê' })) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen postId="post-1" onExit={() => undefined} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('radio', { name: 'Book' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ decor: { ...DRAWN, paper: { ...DRAWN.paper, font: 'book' } } }));
+  });
+});
+
+describe('pictures as prints', () => {
+  it('writes the caption on a strip of the chosen paper under the prints, in the face chosen', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    const p = pictures('file:///one.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    await act(async () => p.done(0));
+    // No drawing over pictures: the desk gives way to the prints and a caption.
+    expect(screen.queryByTestId('composer-paper-sheet')).toBeNull();
+    expect(screen.getByTestId('composer-prints')).toBeTruthy();
+    expect(screen.getByLabelText('Your post').getAttribute('placeholder')).toBe('Add a caption, if you like');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Handwriting' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Rose' }));
+    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'Li gund' } });
+    expect(getComputedStyle(screen.getByTestId('composer-caption')).backgroundColor).toBe(rgb(paperColors({ ...DEFAULT_PAPER, tone: 'rose' }).sheet));
+    expect(screen.getByLabelText('Your post').style.fontFamily).toContain(writingFace('hand', 'Li gund')!.family);
+
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(posted(client)).toEqual({
+        type: 'gotin',
+        body: 'Li gund',
+        media: [{ mediaKey: 'images/0.webp' }],
+        decor: { paper: { ...DEFAULT_PAPER, tone: 'rose', font: 'hand' }, strokes: [], notes: [] },
+      }),
+    );
+  });
+
+  it('asks before pictures go over a drawing, keeps it when asked to, and lets it go only when told', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    const p = pictures('file:///one.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(linesDrawn()).toBeGreaterThan(0));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(screen.getByText('Pictures, or your drawing?')).toBeTruthy();
+    expect(p.pick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep my drawing' }));
+    await waitFor(() => expect(screen.queryByText('Pictures, or your drawing?')).toBeNull());
+    expect(p.pick).not.toHaveBeenCalled();
+    expect(linesDrawn()).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Let the drawing go' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    await act(async () => p.done(0));
+    fireEvent.click(postButton());
+    // The paper's colour stays for the caption; the drawing went, as asked.
+    await waitFor(() =>
+      expect(posted(client)).toEqual({ type: 'gotin', body: '', media: [{ mediaKey: 'images/0.webp' }], decor: { paper: DRAWN.paper, strokes: [], notes: [] } }),
+    );
+  });
+});
+
+describe('stickers on a post', () => {
+  /** Pictures added and uploaded, 800 by 600 each as the upload says. */
+  async function withPictures(client: ReturnType<typeof fakeClient>, ...uris: string[]) {
+    testAuth.client = client;
+    const p = pictures(...uris);
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(uris.length));
+    await act(async () => uris.forEach((_, i) => p.done(i)));
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    return p;
+  }
+  /** Opens a picture large, sticks on the stickers named, and puts it back with Done. */
+  function stickOn(picture: string, ...names: string[]): void {
+    fireEvent.click(screen.getByRole('button', { name: `Add stickers to ${picture}` }));
+    expect(screen.getByTestId('picture-stickers')).toBeTruthy();
+    for (const name of names) fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByTestId('picture-stickers-done'));
+    expect(screen.queryByTestId('picture-stickers')).toBeNull();
+  }
+  /** The middle of a picture 800 by 600, in its own units. */
+  const MIDDLE = { x: 500, y: 375 };
+  const drawnOn = (testID: string) => screen.getByTestId(testID).querySelectorAll('svg[data-xml="drawn"]').length;
+
+  it('sticks stickers on a picture opened from its print, shows them on it, and posts them with it without sending the picture again', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    const p = await withPictures(client, 'file:///one.jpg', 'file:///two.jpg');
+    // A tap on the picture itself opens it too.
+    fireEvent.click(screen.getByTestId('composer-print-0'));
+    expect(screen.getByText('Add stickers')).toBeTruthy();
+    // The picture large, named as on its print.
+    expect(screen.getByTestId('picture-stickers').querySelector('[role="img"][aria-label="Picture 1 of 2"]')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('picture-stickers-done'));
+
+    stickOn('picture 2 of 2', 'Hevalo the deer', 'Gift');
+    expect(drawnOn('composer-print-1-stickers')).toBe(2);
+    expect(screen.queryByTestId('composer-print-0-stickers')).toBeNull();
+    // The print's sticker button says how many it carries.
+    expect(screen.getByTestId('composer-print-1-add-stickers').textContent).toBe('2');
+
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(posted(client)).toEqual({
+        type: 'gotin',
+        body: '',
+        media: [{ mediaKey: 'images/0.webp' }, { mediaKey: 'images/1.webp' }],
+        decor: {
+          paper: DEFAULT_PAPER,
+          strokes: [],
+          notes: [],
+          stickers: [
+            { kind: 'hevalo', x: MIDDLE.x, y: MIDDLE.y, size: STICKER_SIZE, turn: -6, on: 1 },
+            { kind: 'gift', x: 419, y: 449, size: STICKER_SIZE, turn: 5, on: 1 },
+          ],
+        },
+      }),
+    );
+    expect(p.upload).toHaveBeenCalledTimes(2);
+  });
+
+  it('moves a picture’s stickers with it when the pictures are reordered, and lets them go with a picture taken out', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    await withPictures(client, 'file:///a.jpg', 'file:///b.jpg', 'file:///c.jpg');
+    stickOn('picture 1 of 3', 'Trophy');
+    stickOn('picture 3 of 3', 'Open book');
+    // The first picture moves after the second, and the last is taken out.
+    fireEvent.click(screen.getByRole('button', { name: 'Describe picture 1 of 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move picture 1 later' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove picture 3 of 3' }));
+    expect(drawnOn('composer-print-1-stickers')).toBe(1);
+
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(posted(client)).toMatchObject({
+        media: [{ mediaKey: 'images/1.webp' }, { mediaKey: 'images/0.webp' }],
+        decor: { stickers: [{ kind: 'trophy', on: 1 }] },
+      }),
+    );
+  });
+
+  it('counts the stickers on the post’s other pictures against what it can hold, and says so', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    await withPictures(client, 'file:///a.jpg', 'file:///b.jpg');
+    stickOn('picture 1 of 2', ...Array.from({ length: STICKERS_MAX - 1 }, () => 'Hevalo the deer'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add stickers to picture 2 of 2' }));
+    const tile = () => screen.getByRole('button', { name: 'Gift' });
+    expect(tile().getAttribute('aria-disabled')).not.toBe('true');
+    fireEvent.click(tile());
+    expect(tile().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByTestId('picture-stickers-tray-hint').textContent).toBe(`A post can hold ${STICKERS_MAX} stickers. Remove one to add another.`);
+    fireEvent.click(tile());
+    fireEvent.click(screen.getByTestId('picture-stickers-done'));
+    fireEvent.click(postButton());
+    await waitFor(() => expect((posted(client) as { decor: LetterDecor }).decor.stickers).toHaveLength(STICKERS_MAX));
+  });
+
+  it('sticks stickers on a post’s paper, keeps them in its draft, and brings them back with it', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created({ body: 'Silav' })) });
+    testAuth.client = client;
+    const store = memoryStore();
+    const { unmount } = renderWithProviders(<ComposeScreen onExit={() => undefined} store={store} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Stickers' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Kurdish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pomegranate' }));
+    await waitFor(() => expect(screen.getByTestId('composer-paper-sticker-0')).toBeTruthy());
+    await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.stickers).toHaveLength(1));
+    const stuck = JSON.parse(store.data.get(KEY)!).decor.stickers[0] as PaperSticker;
+    expect(stuck).toMatchObject({ kind: 'pomegranate', size: STICKER_SIZE });
+    unmount();
+
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={store} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(screen.getByTestId('composer-paper-sticker-0')).toBeTruthy());
+    fireEvent.click(postButton());
+    await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [stuck] } }));
+  });
+
+  it('says a post refused for too many stickers in the stickers’ own number', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': fail({ code: 'DECOR_TOO_MANY_STICKERS', status: 422 }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
+    fireEvent.click(postButton());
+    expect(await screen.findByText(`A post can hold ${STICKERS_MAX} stickers. Remove one to add another.`)).toBeTruthy();
   });
 });

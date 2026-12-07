@@ -128,6 +128,7 @@ import { setIdentityKey } from './moderation/identity-hash.js';
 import { BotDetectionService } from './antibot/service.js';
 import { registerAntibotRoutes } from './antibot/routes.js';
 import { registerLibraryRoutes } from './library/routes.js';
+import { LibraryService } from './library/service.js';
 import { registerLibraryCommentRoutes } from './library/comment-routes.js';
 import { registerLibraryReportRoutes } from './library/report-routes.js';
 import { registerImagePostRoutes } from './images/routes.js';
@@ -592,8 +593,9 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     registerImageModerationRoutes(app, moderationKit.pictures.checks, moderationKit.pictures);
     // Behavioural bot detection: scoring, CAPTCHA gating and ledger reversal.
     registerAntibotRoutes(app, new BotDetectionService(app.db));
-    // The community library: stories and poems, with text screened by automated moderation, and staff takedowns decided as cases.
-    registerLibraryRoutes(app, undefined, aiMod, trust, moderationKit.cases);
+    // The community library: stories and poems, with text screened by automated moderation, and staff takedowns decided as
+    // cases. A drawing on a post's paper is checked as any picture is before readers see it.
+    registerLibraryRoutes(app, new LibraryService(app.db, { pictures: moderationKit.pictures }), aiMod, trust, moderationKit.cases);
     // Threaded comments on library posts.
     registerLibraryCommentRoutes(app, undefined, aiMod, trust);
     // Library reports into the shared moderation queue.

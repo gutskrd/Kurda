@@ -52,6 +52,22 @@
   padding: 10px 12px;
   border-bottom: 1px solid var(--separator);
 }
+/* The title, with the text's count under it while writing. */
+.cmp-heading {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  min-width: 0;
+}
+.cmp-heading .cmp-count {
+  margin: 0;
+  color: var(--ink-3);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+.cmp-heading .cmp-over {
+  color: var(--danger);
+}
 .cmp-title {
   flex: 1;
   margin: 0;
@@ -145,6 +161,19 @@
 }
 .cmp-body:focus {
   outline: none;
+}
+/* a post written on paper is edited on its paper, in its face (feed/PostPaper.tsx) */
+.cmp-write.is-written .cmp-body {
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--sheet);
+  color: var(--sheet-ink);
+  box-shadow: 0 0 0 1px var(--sheet-edge);
+  font-family: var(--writing-face, var(--font-sans));
+  caret-color: var(--sheet-ink);
+}
+.cmp-write.is-written .cmp-body::placeholder {
+  color: var(--sheet-muted);
 }
 .cmp-field {
   position: relative;
@@ -443,7 +472,8 @@
   bottom: 40px;
 }
 /* At everyone's limit: members can add more, said once and quietly. */
-.cmp-plus {
+.cmp-plus,
+.cmp-kept {
   margin: 8px 0 0;
   margin-inline-start: 52px;
   color: var(--ink-3);
@@ -659,6 +689,7 @@
 .cmp-tools {
   display: flex;
   gap: 2px;
+  --reach-room-x: 2px;
 }
 .cmp-tool {
   display: inline-flex;
@@ -779,4 +810,35 @@
   .cmp-tile.is-dragging {
     transform: none;
   }
+}
+
+/* ---- stickers ---------------------------------------------------------------------------- */
+/* the post's paper while stickers are put on it, with the tray under it (letters/Stickers.tsx) */
+.cmp-sheet {
+  display: grid;
+  gap: var(--space-2);
+  margin: 4px 0 12px;
+}
+/* a picture opened large for its stickers: whole, at its own shape, no taller than most of the screen */
+.cmp-stickers {
+  display: grid;
+  gap: var(--space-3);
+}
+.cmp-stickers-stage {
+  --u: calc(100cqw / 1000);
+  position: relative;
+  width: min(100%, calc(56dvh * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  margin-inline: auto;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.cmp-stickers-stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
 }

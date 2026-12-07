@@ -322,7 +322,18 @@ export {
   type CertificateWords,
   type Counted,
 } from './certificate-words.js';
-export { qrModules } from './qr.js';
+export { qrModules, type QrLevel } from './qr.js';
+/** A person's friend code: the address it holds, reading a scanned one back, and the drawing both apps make. */
+export {
+  FRIEND_CODE_INK,
+  FRIEND_CODE_QUIET,
+  friendCodeDrawing,
+  friendCodeText,
+  friendCodeUrl,
+  friendCodeUserId,
+  type FriendCodeDrawing,
+  type FriendCodeMark,
+} from './friend-code.js';
 /** The land the lesson path runs through: each unit's landscape, its landmark and the person who belongs to it. */
 export {
   PATH_GROUNDS,
@@ -654,6 +665,7 @@ export {
 } from './letters.js';
 /** A letter's own paper, the drawing and notes on it, the colours it is drawn in, and the letter widget's shapes. */
 export * from './letter-paper.js';
+export * from './writing-fonts.js';
 /** The letters window, worked out once for both apps: which bird is where on the sill, and what is said under it. */
 export {
   emptyLook,
@@ -1219,6 +1231,10 @@ export * from './art/giver-seal.js';
 export * from './gift-wall.js';
 /** Xezîne, the gift vault's door: locked, latched or open, its opening, and the coins' moment once a gift is sold. */
 export * from './art/vault-door.js';
+/** The ways into a post, drawn for the phone's chooser: a little camera, a fan of instant prints and a typewriter. */
+export { POST_WAYS, postWaySvg, type PostWay, type PostWayArtOptions } from './art/post-ways.js';
+/** Stickers for a sheet: small die-cut pictures, placed by their centre, width and turn. */
+export { STICKER_BOX, STICKER_LABELS, stickerInner, stickerSvg, type StickerOptions } from './art/stickers.js';
 /** How big the fire burns: its stages from cold logs to the Newroz fire, by the streak's days or a run of right answers. */
 export {
   COLD_FIRE,

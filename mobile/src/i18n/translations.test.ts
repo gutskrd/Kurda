@@ -190,6 +190,7 @@ describe('the words round the phone’s own questions', () => {
     'notifications.device.notAsked',
     'notifications.device.off',
     'notifications.device.openSettings',
+    'postCamera.off',
   ] as const;
 
   it('never say "allow", before the question or after a refusal, in any language', () => {

@@ -1,6 +1,7 @@
 {
   "ios": {
     "NSPhotoLibraryUsageDescription": "Hevalo uploadt de foto’s die je kiest als je profielfoto, de foto van een groep, een meme of een bericht.",
+    "NSCameraUsageDescription": "Hevalo gebruikt de camera om de foto’s te maken die je wilt plaatsen en om vriendencodes te lezen waar je hem op richt, en bewaart alleen de foto’s die je plaatst.",
     "NSMicrophoneUsageDescription": "Hevalo neemt je stem op als je op opnemen tikt, om een spraaknotitie te plaatsen of je spreekoefening aan je terug te laten horen.",
     "NSMotionUsageDescription": "Hevalo leest hoe je je telefoon kantelt en draait, zodat het hert op het scherm met je meebeweegt, en bewaart daar niets van."
   }

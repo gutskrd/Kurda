@@ -9,11 +9,12 @@ import {
   PAINTS,
   PAPER_STYLES,
   PAPER_TONES,
-  STROKE_LOOK,
   STROKE_WIDTHS,
+  WRITING_FONTS,
   inkOn,
   paintColor,
   paperColors,
+  strokeLayers,
   type DrawTool,
   type Ink,
   type LetterPaper,
@@ -22,27 +23,73 @@ import {
   type PaperNote,
   type PaperStyle,
   type PaperTone,
+  type StickerKind,
+  type WritingFont,
 } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
 import { useT } from '../i18n/I18nProvider';
-import { BrushIcon, FeatherIcon, LockIcon, MarkerIcon, PaintIcon, PaperIcon, PenIcon, RedoIcon, TextIcon, TrashIcon, UndoIcon } from '../components/icons';
+import { writingFaceStyle } from '../lib/writingFaces';
+import {
+  BrushIcon,
+  CrayonIcon,
+  EraserIcon,
+  FeatherIcon,
+  LockIcon,
+  MarkerIcon,
+  PaintIcon,
+  PaperIcon,
+  PencilIcon,
+  PenIcon,
+  RedoIcon,
+  StickerIcon,
+  TextIcon,
+  TrashIcon,
+  UndoIcon,
+} from '../components/icons';
+import { StickerTray } from './Stickers';
 
 /**
- * The tools under a letter being written (LetterComposer): the Write, Draw, Text and Paper switch and each tool's
- * options. Every choice is a real radio drawn as a swatch or segment, and swatches render on the letter's own paper.
+ * The tools under a letter being written (LetterComposer): the Write, Draw, Text, Stickers and Paper switch and each
+ * tool's options. Every choice is a real radio drawn as a swatch or segment, and swatches render on the letter's own paper.
  */
 
-export type Tool = 'write' | 'draw' | 'text' | 'paper';
+export type Tool = 'write' | 'draw' | 'text' | 'stickers' | 'paper';
+
+/** What the Draw tool holds: one of the drawing tools, or the eraser that takes whole lines off again. */
+export type Pen = DrawTool | 'eraser';
+const PENS: readonly Pen[] = [...DRAW_TOOLS, 'eraser'];
 
 const TOOLS: ReadonlyArray<{ key: Tool; label: MessageKey; icon: React.ReactNode }> = [
   { key: 'write', label: 'letters.paper.tool.write', icon: <FeatherIcon size={18} /> },
   { key: 'draw', label: 'letters.paper.tool.draw', icon: <PaintIcon size={18} /> },
   { key: 'text', label: 'letters.paper.tool.text', icon: <TextIcon size={18} /> },
+  { key: 'stickers', label: 'letters.paper.tool.stickers', icon: <StickerIcon size={18} /> },
   { key: 'paper', label: 'letters.paper.tool.paper', icon: <PaperIcon size={18} /> },
 ];
 
-const PEN_NAMES: Readonly<Record<DrawTool, MessageKey>> = { pen: 'letters.paper.pen', brush: 'letters.paper.brush', marker: 'letters.paper.marker' };
-const PEN_ICONS: Readonly<Record<DrawTool, React.ReactNode>> = { pen: <PenIcon size={17} />, brush: <BrushIcon size={17} />, marker: <MarkerIcon size={17} /> };
+const PEN_NAMES: Readonly<Record<Pen, MessageKey>> = {
+  pen: 'letters.paper.pen',
+  brush: 'letters.paper.brush',
+  marker: 'letters.paper.marker',
+  pencil: 'letters.paper.pencil',
+  crayon: 'letters.paper.crayon',
+  eraser: 'letters.paper.eraser',
+};
+const PEN_ICONS: Readonly<Record<Pen, React.ReactNode>> = {
+  pen: <PenIcon size={17} />,
+  brush: <BrushIcon size={17} />,
+  marker: <MarkerIcon size={17} />,
+  pencil: <PencilIcon size={17} />,
+  crayon: <CrayonIcon size={17} />,
+  eraser: <EraserIcon size={17} />,
+};
+
+const FONT_NAMES: Readonly<Record<WritingFont, MessageKey>> = {
+  clean: 'letters.paper.font.clean',
+  typewriter: 'letters.paper.font.typewriter',
+  hand: 'letters.paper.font.hand',
+  book: 'letters.paper.font.book',
+};
 
 /** Each colour by its name, for whoever cannot see the swatch: the inks first, as they are among the paints. */
 const PAINT_NAMES: Readonly<Record<Paint, MessageKey>> = {
@@ -83,7 +130,7 @@ const TONE_NAMES: Readonly<Record<PaperTone, MessageKey>> = {
 
 const NOTE_SIZE_NAMES: Readonly<Record<NoteSize, MessageKey>> = { s: 'letters.paper.note.small', m: 'letters.paper.note.medium', l: 'letters.paper.note.large' };
 
-/** Write, Draw, Text and Paper as one segmented control; Draw shows a lock on a first letter, and choosing it says why. */
+/** The tools as one segmented control; Draw shows a lock on a first letter, and choosing it says why. */
 export function ToolSwitch({ tool, onChange, canDraw, reasonId }: { tool: Tool; onChange: (next: Tool) => void; canDraw: boolean; reasonId: string }): React.JSX.Element {
   const t = useT();
   const name = `paper-tool${useId()}`;
@@ -189,6 +236,66 @@ export function PaperPanel({ paper, onChange }: { paper: LetterPaper; onChange: 
   );
 }
 
+/**
+ * The Write tool: the face the words are written in. Each choice is its own name set in that face on the letter's
+ * paper, so the four read as samples of themselves; a face's file is fetched only once its sample is shown.
+ */
+export function WritePanel({ paper, font, onChange }: { paper: LetterPaper; font: WritingFont; onChange: (next: WritingFont) => void }): React.JSX.Element {
+  const t = useT();
+  const ids = useId();
+  const c = paperColors(paper);
+  return (
+    <div className="paper-panel">
+      <fieldset className="paper-swatches">
+        <legend className="paper-legend">{t('letters.paper.font')}</legend>
+        <div className="paper-faces" style={{ '--sheet': c.sheet, '--sheet-ink': c.ink, '--sheet-edge': c.edge } as React.CSSProperties}>
+          {WRITING_FONTS.map((f) => {
+            const name = t(FONT_NAMES[f]);
+            return (
+              <label key={f} className={`paper-face${f === font ? ' is-picked' : ''}`} style={writingFaceStyle(f, name)}>
+                <input type="radio" name={`${ids}-font`} className="sr-only" checked={f === font} onChange={() => onChange(f)} />
+                <span className="paper-face-name" dir="auto">
+                  {name}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+/**
+ * A short line as the chosen tool lays it down (shared strokeLayers), at the sheet's own scale where that fits the
+ * round, on a round of the paper.
+ */
+function LineSample({ tool, width, unit, paint, tone }: { tool: DrawTool; width: number; unit: number; paint: Paint; tone: PaperTone }): React.JSX.Element {
+  const SIDE = 34;
+  // pixels per page unit: the sheet's own, unless the line would then be a speck or overflow the round
+  const k = Math.max(3 / width, Math.min(unit || 0.6, 22 / width));
+  const across = SIDE / k;
+  const points = [0.2, 0.62, 0.5, 0.4, 0.8, 0.58].map((f) => f * across);
+  return (
+    <span className="paper-size-dot" aria-hidden="true" style={{ background: paperColors({ style: 'plain', tone, ink: 'navy' }).sheet }}>
+      <svg viewBox={`0 0 ${across} ${across}`} width={SIDE} height={SIDE} focusable="false">
+        <g fill="none" stroke={paintColor(paint, tone)} strokeLinejoin="round">
+          {strokeLayers({ tool, width, points }).map((layer, i) => (
+            <path
+              key={i}
+              d={layer.d}
+              strokeWidth={layer.width}
+              strokeOpacity={layer.opacity}
+              strokeLinecap={layer.cap}
+              strokeDasharray={layer.dash ? layer.dash.join(' ') : undefined}
+            />
+          ))}
+        </g>
+      </svg>
+    </span>
+  );
+}
+
 /** Undo and redo, as two quiet square buttons that say what they do to whoever cannot see the arrows. */
 function UndoRedo({ canUndo, canRedo, onUndo, onRedo }: { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void }): React.JSX.Element {
   const t = useT();
@@ -205,8 +312,8 @@ function UndoRedo({ canUndo, canRedo, onUndo, onRedo }: { canUndo: boolean; canR
 }
 
 /**
- * The Draw tool: paint, colour and width, with undo, redo and a clear that confirms in place. On a first letter there
- * is only the line saying why drawing is not available yet.
+ * The Draw tool: what to draw with, its colour and width, or the eraser; with undo, redo and a clear that confirms in
+ * place. On a first letter there is only the line saying why drawing is not available yet.
  */
 export function DrawPanel({
   canDraw,
@@ -227,8 +334,8 @@ export function DrawPanel({
   full,
 }: {
   canDraw: boolean;
-  pen: DrawTool;
-  onPen: (next: DrawTool) => void;
+  pen: Pen;
+  onPen: (next: Pen) => void;
   paint: Paint;
   onPaint: (next: Paint) => void;
   width: number;
@@ -257,15 +364,12 @@ export function DrawPanel({
         </p>
       </div>
     );
-  const [min, max] = STROKE_WIDTHS[pen];
-  const look = STROKE_LOOK[pen];
-  const dot = Math.max(3, Math.min(30, width * (unit || 0.6)));
   return (
     <div className="paper-panel">
       <div className="paper-panel-row">
         <fieldset className="paper-pens">
           <legend className="sr-only">{t('letters.paper.drawWith')}</legend>
-          {DRAW_TOOLS.map((p) => (
+          {PENS.map((p) => (
             <label key={p} className={`paper-pen${p === pen ? ' is-active' : ''}`}>
               <input type="radio" name={`${ids}-pen`} checked={p === pen} onChange={() => onPen(p)} />
               {PEN_ICONS[p]}
@@ -275,16 +379,28 @@ export function DrawPanel({
         </fieldset>
         <UndoRedo canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} />
       </div>
-      <PaintChoice value={paint} onChange={onPaint} tone={tone} legend={t('letters.paper.paint')} />
-      <div className="paper-size">
-        <label htmlFor={`${ids}-size`} className="paper-legend">
-          {t('letters.paper.size')}
-        </label>
-        <input id={`${ids}-size`} type="range" min={min} max={max} step={1} value={width} onChange={(e) => onWidth(Number(e.target.value))} />
-        <span className="paper-size-dot" aria-hidden="true" style={{ background: paperColors({ style: 'plain', tone, ink: 'navy' }).sheet }}>
-          <span style={{ width: dot, height: dot, background: paintColor(paint, tone), opacity: look.opacity }} />
-        </span>
-      </div>
+      {pen === 'eraser' ? (
+        <p className="paper-hint">{t('letters.paper.eraseHint')}</p>
+      ) : (
+        <>
+          <PaintChoice value={paint} onChange={onPaint} tone={tone} legend={t('letters.paper.paint')} />
+          <div className="paper-size">
+            <label htmlFor={`${ids}-size`} className="paper-legend">
+              {t('letters.paper.size')}
+            </label>
+            <input
+              id={`${ids}-size`}
+              type="range"
+              min={STROKE_WIDTHS[pen][0]}
+              max={STROKE_WIDTHS[pen][1]}
+              step={1}
+              value={width}
+              onChange={(e) => onWidth(Number(e.target.value))}
+            />
+            <LineSample tool={pen} width={width} unit={unit} paint={paint} tone={tone} />
+          </div>
+        </>
+      )}
       {full && (
         <p className="paper-notice" role="status">
           {t('letters.paper.drawFull')}
@@ -485,6 +601,42 @@ export function TextPanel({
           {t('common.done')}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** The Stickers tool: the tray to stick them on from, undo and redo, and how to move them once on the paper. */
+export function StickersPanel({
+  count,
+  onPick,
+  trayRef,
+  hintId,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+}: {
+  count: number;
+  onPick: (kind: StickerKind) => void;
+  /** the tray's first sticker, for the focus to come back to once the last one is taken off */
+  trayRef?: React.Ref<HTMLButtonElement>;
+  hintId: string;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+}): React.JSX.Element {
+  const t = useT();
+  return (
+    <div className="paper-panel">
+      <div className="paper-panel-row">
+        <span className="paper-legend">{t('letters.paper.tool.stickers')}</span>
+        <UndoRedo canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} />
+      </div>
+      <StickerTray count={count} onPick={onPick} firstRef={trayRef} />
+      <p id={hintId} className="paper-hint">
+        {t('letters.stickers.hint')}
+      </p>
     </div>
   );
 }

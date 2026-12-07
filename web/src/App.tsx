@@ -17,6 +17,7 @@ import { Civak, Landing } from './pages/firstPages';
 import './landing/soon.css';
 import './landing/landing.css';
 import { NotFound } from './pages/NotFound';
+import { FriendCodeLink } from './profile/FriendCodeLink';
 
 /*
  * Every other page loads when first visited. The small not-found page is static, since it must not wait for a chunk; the
@@ -196,6 +197,8 @@ export function AppRoutes(): React.JSX.Element {
       <Route path="/games" element={<Navigate to="/app/games" replace />} />
       <Route path="/search" element={<PhoneAddress to="/app/search" />} />
       <Route path="/lesson/:lessonId" element={<PhoneAddress to="/app/learn/lesson/:lessonId" />} />
+      {/* A scanned friend code: that person's profile, with its Add-friend button (profile/FriendCodeLink.tsx). */}
+      <Route path="/add/:id" element={<FriendCodeLink />} />
 
       {/* Authentication. */}
       <Route element={<AuthLayout />}>

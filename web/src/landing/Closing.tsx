@@ -7,9 +7,9 @@ import { JoinButtons, useNear, useWide } from './parts';
 import { useVisitor, type LearningFor } from './visitor';
 
 /**
- * The foot of the front page repeats the top: Hevalo bursting through the page again, cheering as he comes, and the same
- * ways in. Its words count the Kurdish the visitor learned on the page, and follow who they said they are learning for,
- * from this browser alone.
+ * The foot of the front page: Hevalo bursting through the page, cheering as he comes, and the same ways in as the top.
+ * Its words count the Kurdish the visitor learned on the page, and follow who they said they are learning for, from
+ * this browser alone.
  */
 const LEADS: Record<LearningFor | 'anyone', MessageKey> = {
   family: 'landing.final.lead.family',

@@ -164,7 +164,7 @@ function luma(hex: string): number {
 }
 
 /** A day colour on a dark card: moved a little toward the dusk violet, and lifted toward a pale lilac if that would leave it too dark. */
-function night(hex: string): string {
+export function night(hex: string): string {
   const m = dusk(hex, true, 0.18);
   const y = luma(m);
   return y < 0.38 ? mix(m, '#d9d3f2', Math.min(0.55, (0.38 - y) * 1.4)) : m;

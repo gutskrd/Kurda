@@ -27,9 +27,11 @@ export interface GiftDef {
   months: readonly number[] | null;
   /** A token of courtship, offered and given only where giver and receiver are both known adults. */
   adultsOnly: boolean;
+  /** Off sale for good; its picture and meaning stay, so the gifts already given still show. */
+  retired: boolean;
 }
 
-const gift = (id: string, name: string, price: number, group: GiftGroup, extra: Partial<Pick<GiftDef, 'earnedFree' | 'months' | 'adultsOnly'>> = {}): GiftDef => ({
+const gift = (id: string, name: string, price: number, group: GiftGroup, extra: Partial<Pick<GiftDef, 'earnedFree' | 'months' | 'adultsOnly' | 'retired'>> = {}): GiftDef => ({
   id,
   name,
   price,
@@ -38,6 +40,7 @@ const gift = (id: string, name: string, price: number, group: GiftGroup, extra: 
   limited: extra.months != null,
   months: extra.months ?? null,
   adultsOnly: extra.adultsOnly ?? false,
+  retired: extra.retired ?? false,
 });
 
 /** Every gift, cheapest first. */
@@ -61,7 +64,8 @@ export const GIFTS: readonly GiftDef[] = [
   gift('sterk', 'Stêrka xişok', 500, 'sky'),
   gift('kelek', 'Kelek', 800, 'boats'),
   gift('saz', 'Saz', 1_000, 'music'),
-  gift('ask', 'Ask', 1_000, 'animals'),
+  // Off sale, kept so the ones already given still show (api migration deer-gift-retired).
+  gift('ask', 'Ask', 1_000, 'animals', { retired: true }),
   gift('keskesor', 'Keskesor', 1_200, 'sky'),
   gift('pezkovi', 'Pezkovî', 1_500, 'animals'),
   gift('belem', 'Belem', 2_000, 'boats'),
@@ -112,9 +116,9 @@ export function isLimitedItem(sku: string, availableTo: Date | string | null | u
   return availableTo != null || giftOfSku(sku)?.limited === true;
 }
 
-/** The gifts that are drawn, which are the ones on offer. */
+/** The gifts on offer: those drawn and not retired. */
 export function drawnGifts(): GiftDef[] {
-  return GIFTS.filter((g) => (GIFT_ART_IDS as readonly string[]).includes(g.id));
+  return GIFTS.filter((g) => !g.retired && (GIFT_ART_IDS as readonly string[]).includes(g.id));
 }
 
 /**
@@ -354,7 +358,7 @@ const BAG_PREFERENCE: Readonly<Record<BagSource, readonly string[]>> = {
  * earned gift that is; null when every one is full. `held` gives how many of a gift the bag holds now.
  */
 export function bagGiftFor(source: BagSource, held: (id: string) => number = () => 0): GiftDef | null {
-  const earned = GIFTS.filter((g) => g.earnedFree && isGiftArtId(g.id));
+  const earned = GIFTS.filter((g) => g.earnedFree && !g.retired && isGiftArtId(g.id));
   const order = [...BAG_PREFERENCE[source].flatMap((id) => earned.filter((g) => g.id === id)), ...earned];
   return order.find((g) => held(g.id) < BAG_MAX_EACH) ?? null;
 }

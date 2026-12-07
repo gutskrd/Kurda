@@ -7,6 +7,7 @@ import type { FeedItem } from '../lib/types';
 import { FeedCard } from './FeedCard';
 import { onNotice } from '../lib/notice';
 import { preloadCatalogue } from '../i18n/catalogues';
+import { DEFAULT_PAPER, type LetterDecor } from '@kurda/shared';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -395,5 +396,86 @@ describe('a post whose picture is still being checked', () => {
     renderApp(<FeedCard item={picture({ author: mine })} />);
     expect(await screen.findByRole('button', { name: 'Share this post' })).toBeInTheDocument();
     expect(screen.queryByText('Being checked')).not.toBeInTheDocument();
+  });
+});
+
+describe('a post written on paper', () => {
+  const written: LetterDecor = {
+    paper: { style: 'margin', tone: 'rose', ink: 'crimson', font: 'typewriter' },
+    strokes: [{ tool: 'pencil', color: 'navy', width: 4, points: [100, 200, 300, 260] }],
+    notes: [{ text: 'Bijî!', x: 500, y: 300, size: 'l', color: 'crimson', turn: -5 }],
+  };
+
+  it('leaves a plain post exactly as it was, whatever the API says of its paper', () => {
+    for (const decor of [undefined, null, { paper: DEFAULT_PAPER, strokes: [], notes: [] }]) {
+      const { unmount } = renderApp(<FeedCard item={item({ decor })} />);
+      const post = screen.getByRole('article');
+      expect(post.querySelector('.paper-sheet, .post-strip')).toBeNull();
+      const title = screen.getByRole('heading', { name: 'Çîroka min' });
+      expect(title.className).toBe('fcard-title');
+      expect(title).not.toHaveAttribute('style');
+      expect(screen.getByText('Rojeke em derketin rê.')).toHaveClass('fcard-text');
+      unmount();
+    }
+  });
+
+  it('sets the words on the sheet in their writer’s face, with the drawing and the notes, under the title', () => {
+    renderApp(<FeedCard item={item({ decor: written })} />);
+    const link = screen.getByRole('article').querySelector<HTMLElement>('a.fcard-body')!;
+    expect(link).toHaveAttribute('href', '/app/library/s1');
+    const sheet = link.querySelector<HTMLElement>('.post-sheet.is-card .paper-sheet')!;
+    expect(sheet.style.getPropertyValue('--sheet')).toBe('#fbeae6');
+    expect(sheet.style.getPropertyValue('--writing-face')).toBe("'SpecialElite-Regular', var(--font-sans)");
+    expect(within(sheet).getByText('Rojeke em derketin rê.')).toHaveClass('paper-body');
+    expect(within(link).getByRole('img', { name: 'There’s a drawing on this post.' })).toBeInTheDocument();
+    expect(within(within(link).getByRole('list', { name: 'Notes on the post' })).getByText('Bijî!')).toBeInTheDocument();
+    // the title is above the paper, in the same face
+    const title = within(link).getByRole('heading', { name: 'Çîroka min' });
+    expect(title).toHaveClass('is-written');
+    expect(title.style.getPropertyValue('--writing-face')).toBe("'SpecialElite-Regular', var(--font-sans)");
+    expect(title.compareDocumentPosition(sheet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('holds a card’s sheet to whole lines, and cuts one that goes on past a square with a fade', () => {
+    const { unmount } = renderApp(<FeedCard item={item({ decor: { ...written, notes: [] } })} />);
+    const short = screen.getByRole('article').querySelector<HTMLElement>('.post-sheet')!;
+    expect(short).not.toHaveClass('is-cut');
+    // the top margin, three lines and the foot
+    expect(short.querySelector<HTMLElement>('.paper-sheet')?.style.getPropertyValue('--length-u')).toBe('408');
+    unmount();
+    renderApp(<FeedCard item={item({ decor: { ...written, strokes: [{ tool: 'crayon', color: 'sun', width: 20, points: [100, 200, 300, 1300] }] } })} />);
+    const long = screen.getByRole('article').querySelector<HTMLElement>('.post-sheet')!;
+    expect(long).toHaveClass('is-cut');
+    expect(long.querySelector<HTMLElement>('.paper-sheet')?.style.getPropertyValue('--length-u')).toBe('1000');
+  });
+
+  it('shows a drawing posted alone on its sheet, opening the post', () => {
+    renderApp(<FeedCard item={item({ kind: 'gotin', title: null, excerpt: null, decor: { paper: DEFAULT_PAPER, strokes: written.strokes, notes: [] } })} />);
+    const link = screen.getByRole('article').querySelector<HTMLElement>('a.fcard-body')!;
+    expect(within(link).getByRole('img', { name: 'There’s a drawing on this post.' })).toBeInTheDocument();
+    expect(link.querySelector('.paper-sheet')).not.toBeNull();
+  });
+
+  it('shows a post’s stickers where they were stuck: on its paper, or on its picture with no paper for them alone', () => {
+    const tea = { kind: 'tea' as const, x: 500, y: 200, size: 170, turn: 6 };
+    const { unmount } = renderApp(<FeedCard item={item({ decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [tea] } })} />);
+    expect(screen.getByRole('article').querySelectorAll('.paper-sheet .stk-layer img[alt=""]')).toHaveLength(1);
+    unmount();
+    renderApp(<FeedCard item={picture({ targetType: 'library', kind: 'gotin', decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...tea, on: 0 }] } })} />);
+    const post = screen.getByRole('article');
+    expect(post.querySelector('.paper-sheet')).toBeNull();
+    expect(post.querySelectorAll('.fcard-media .stk-over img[alt=""]')).toHaveLength(1);
+  });
+
+  it('puts a picture post’s words on a strip of its paper, in its face, above the picture', () => {
+    const decor: LetterDecor = { paper: { ...DEFAULT_PAPER, tone: 'rose', font: 'hand' }, strokes: [], notes: [] };
+    renderApp(<FeedCard item={picture({ targetType: 'library', kind: 'gotin', excerpt: 'سڵاو لە چیاکان', decor })} />);
+    const post = screen.getByRole('article');
+    expect(post.querySelector('.paper-sheet')).toBeNull();
+    const strip = post.querySelector<HTMLElement>('.fcard-body .post-strip')!;
+    expect(strip.style.getPropertyValue('--sheet')).toBe('#fbeae6');
+    expect(strip.style.getPropertyValue('--writing-face')).toBe("'ArefRuqaa-Regular', var(--font-sans)");
+    expect(within(strip).getByText('سڵاو لە چیاکان')).toHaveClass('fcard-text');
+    expect(strip.compareDocumentPosition(post.querySelector('.fcard-media')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

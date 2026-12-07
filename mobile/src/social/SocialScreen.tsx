@@ -25,7 +25,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { HeaderButton } from '../navigation/HeaderButton';
+import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
 import { Avatar } from '../profile/Avatar';
 import { EmptyState } from '../theme/EmptyState';
 import { mutualText, undoAction } from './format';
@@ -306,11 +306,19 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
 
   return (
     <GradientBackground>
-      {/* The bar every pushed page has, with Messages at its end, and what the page is for under it, as on the website. */}
+      {/*
+        The bar every pushed page has, with scanning a friend code and Messages at its end, and what the page is for
+        under it, as on the website.
+      */}
       <ScreenHeader
         title={t('nav.friends')}
         onBack={onExit}
-        right={<HeaderButton icon="chat" label={t('nav.messages')} onPress={() => navigation.popTo('Tabs', { screen: 'Messages' })} testID="friends-messages" />}
+        right={
+          <ActionPill>
+            <HeaderButton icon="scan" label={t('friendCode.scan')} onPress={() => navigation.navigate('ScanCode')} testID="friends-scan" />
+            <HeaderButton icon="chat" label={t('nav.messages')} onPress={() => navigation.popTo('Tabs', { screen: 'Messages' })} testID="friends-messages" />
+          </ActionPill>
+        }
       />
       <View style={styles.screen}>
         <Text style={[styles.intro, dir.text, { color: colors.textSecondary }]}>{t('friends.subtitle')}</Text>

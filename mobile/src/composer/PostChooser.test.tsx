@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('../play/testing/native'));
+vi.mock('react-native-svg', () => import('../reports/testing/svg'));
+vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
+vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
+vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
+vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
+vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+/** The parts of Hevalo a test says a parent has switched off. */
+const parent = vi.hoisted(() => ({ off: new Set<string>() }));
+vi.mock('../parental/supervision', () => ({ useParentalOff: (part: string) => parent.off.has(part) }));
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { renderWithProviders } from '../reports/testing/harness';
+import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { testAuth } from '../reports/testing/auth';
+import { navigation } from '../play/testing/navigation';
+import { onHaptic, resetHaptics } from '../feedback/haptics';
+import { AccountGateProvider } from '../auth/AccountGate';
+import { usePostChooser } from './PostChooser';
+
+patchReactNativeWeb({ reduceMotion: true });
+
+const signedIn = testAuth.user;
+const HOLD = { reason: 'possible_return' as const, since: '2026-11-19T10:00:00.000Z' };
+
+/** A header's "+" and the chooser it opens, as the wall has them. */
+function Plus(): React.JSX.Element {
+  const { open, sheet } = usePostChooser();
+  return (
+    <>
+      <button type="button" onClick={open}>
+        +
+      </button>
+      {sheet}
+    </>
+  );
+}
+
+function tapPlus(): void {
+  renderWithProviders(
+    <AccountGateProvider>
+      <Plus />
+    </AccountGateProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: '+' }));
+}
+
+beforeEach(() => {
+  navigation.navigate.mockReset();
+  resetHaptics();
+  parent.off.clear();
+});
+afterEach(() => {
+  cleanup();
+  testAuth.user = signedIn;
+});
+
+describe('the ways into a new post', () => {
+  it('offers three big tiles in reading order, each with its picture and its name', async () => {
+    tapPlus();
+    const sheet = await screen.findByTestId('post-chooser');
+    expect(within(sheet).getByRole('heading', { name: 'New post' })).toBeTruthy();
+    const tiles = ['post-way-camera', 'post-way-photos', 'post-way-write'].map((id) => within(sheet).getByTestId(id));
+    expect(tiles.map((tile) => tile.getAttribute('aria-label'))).toEqual(['Take a photo', 'Choose photos', 'Write']);
+    // Each tile draws its own picture, hidden from a screen reader since the tile already says the way in.
+    const pictures = tiles.map((tile) => tile.querySelector('svg[data-markup]')?.getAttribute('data-markup') ?? '');
+    expect(new Set(pictures).size).toBe(3);
+    for (const picture of pictures) expect(picture).toContain('aria-hidden="true"');
+  });
+
+  it.each([
+    ['Take a photo', { start: 'camera' }],
+    ['Choose photos', { pickPictures: true }],
+    ['Write', { start: 'write' }],
+  ] as const)('opens the composer ready for “%s”, once, with a light tick', async (name, params) => {
+    const felt: string[] = [];
+    const stop = onHaptic((event) => felt.push(event));
+    tapPlus();
+    fireEvent.click(within(await screen.findByTestId('post-chooser')).getByRole('button', { name }));
+    stop();
+    expect(navigation.navigate).toHaveBeenCalledTimes(1);
+    expect(navigation.navigate).toHaveBeenCalledWith('Compose', params);
+    expect(felt).toEqual(['select']);
+  });
+
+  it('starts at the reading side in a right-to-left language', async () => {
+    localStorage.setItem('kurda_locale_v1', 'ckb');
+    try {
+      tapPlus();
+      const sheet = await screen.findByTestId('post-chooser');
+      // The camera still comes first, now on the right.
+      const camera = await within(sheet).findByRole('button', { name: 'وێنەیەک بگرە' });
+      const row = camera.parentElement!.parentElement!;
+      expect(row.style.flexDirection).toBe('row-reverse');
+      expect(within(row).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(['post-way-camera', 'post-way-photos', 'post-way-write']);
+    } finally {
+      localStorage.removeItem('kurda_locale_v1');
+    }
+  });
+});
+
+describe('who goes another way', () => {
+  it('offers a guest an account instead, and opens nothing', async () => {
+    testAuth.user = { ...signedIn, guest: true };
+    tapPlus();
+    expect(await screen.findByText('Create an account to post')).toBeTruthy();
+    expect(screen.queryByTestId('post-way-camera')).toBeNull();
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('takes a held account straight to the composer, which says why, rather than through three ways that all end there', () => {
+    testAuth.user = { ...signedIn, accountHold: HOLD };
+    tapPlus();
+    expect(screen.queryByTestId('post-chooser')).toBeNull();
+    expect(navigation.navigate).toHaveBeenCalledWith('Compose');
+  });
+
+  it('does the same for a teen whose parent has turned posting off', () => {
+    parent.off.add('posts');
+    tapPlus();
+    expect(screen.queryByTestId('post-chooser')).toBeNull();
+    expect(navigation.navigate).toHaveBeenCalledWith('Compose');
+  });
+});

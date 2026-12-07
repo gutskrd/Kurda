@@ -95,8 +95,11 @@ export interface PicturesOptions {
   log?: Logger;
 }
 
-/** The upload kind a letter's drawing is kept under while a person checks it. */
-const DRAWING_KIND = 'letter-drawing';
+/**
+ * The upload kinds a drawing is kept under while a person checks it. A letter's is private between pen pals and only
+ * ever held; a post's is public and judged as a post's picture is (image-scan.ts `SURFACE_OF_KIND`).
+ */
+const DRAWING_KINDS = { letter: 'letter-drawing', post: 'post-drawing' } as const;
 
 /** How long a refused picture is kept privately, for its owner to ask a person and to appeal. */
 export const REFUSED_KEPT_DAYS = 182;
@@ -451,17 +454,24 @@ export class PictureReviewService {
   }
 
   /**
-   * A letter's drawing, rendered to a picture (letters/widget-image.ts `letterDrawingPng`), checked before the letter
-   * is delivered. Never refused outright except for child safety; anything not clear is held for a person, kept
-   * privately, and the letter waits. Nothing public is stored, since the apps draw a letter from its strokes.
+   * A letter's or a post's drawing, rendered to a picture (letters/widget-image.ts `letterDrawingPng`), checked before it
+   * reaches anyone. A letter's is never refused outright except for child safety; a post's is refused as a post's
+   * picture would be, with a reason its writer may ask a person about. Anything not clear is held for a person, kept
+   * privately, and the letter or post waits. Nothing public is stored, since the apps draw it from its strokes.
    */
   async checkDrawing(
     userId: string,
     png: Buffer,
     words: string | null,
-  ): Promise<{ state: 'clear' } | { state: 'held'; key: string } | { state: 'refused' } | { state: 'limited'; retryAfterSec: number }> {
+    on: keyof typeof DRAWING_KINDS = 'letter',
+  ): Promise<
+    | { state: 'clear' }
+    | { state: 'held'; key: string }
+    | { state: 'refused'; reason: PictureRejectReason; reviewId: string | null }
+    | { state: 'limited'; retryAfterSec: number }
+  > {
     const contentHash = createHash('sha256').update(png).digest('hex');
-    const key = mediaKey(DRAWING_KIND, contentHash, 'image/png');
+    const key = mediaKey(DRAWING_KINDS[on], contentHash, 'image/png');
     // the same drawing sent again (a resend) is the one already checked
     const known = await this.pool.query<{ scan_status: string }>(`SELECT scan_status FROM media_uploads WHERE key = $1`, [key]);
     if (known.rows[0]?.scan_status === 'held') return { state: 'held', key };
@@ -471,7 +481,7 @@ export class PictureReviewService {
       bytes: png,
       contentType: 'image/png',
       contentHash,
-      kind: DRAWING_KIND,
+      kind: DRAWING_KINDS[on],
       uploaderId: userId,
       context: { text: words },
       publicWhenClear: false,
@@ -479,9 +489,9 @@ export class PictureReviewService {
     if (intake.state === 'held') return { state: 'held', key };
     if (intake.state === 'clear') return { state: 'clear' };
     if (intake.state === 'limited') return intake;
-    // nothing could be kept for a person to look at, so the letter is not sent; the writer can try again
+    // nothing could be kept for a person to look at, so the letter or post is not sent; the writer can try again
     if (intake.state === 'failed') throw new AppError('MEDIA_UPLOAD_FAILED', 502, 'could not send the drawing; please try again');
-    return { state: 'refused' };
+    return { state: 'refused', reason: intake.reason, reviewId: intake.reviewId };
   }
 
   /** The letter a held drawing belongs to, on its open case once the letter exists, in the letter's transaction. */

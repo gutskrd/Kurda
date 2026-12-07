@@ -115,10 +115,12 @@ describe('Home', () => {
     expect(client.calls.filter((c) => c.path.startsWith('/feed?section=gotin&kind=cirok'))).toHaveLength(1);
   });
 
-  it('posts from the "+" at the start of its header', async () => {
+  it('posts from the "+" at the start of its header, by way of the chooser', async () => {
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'Post something' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Compose');
+    const chooser = await screen.findByTestId('post-chooser');
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Write' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write' });
   });
 
   /* A new reader's wall is empty because they follow nobody and have written nothing: it offers both, finding people first. */
@@ -128,7 +130,8 @@ describe('Home', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find people to learn with' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
     fireEvent.click(screen.getByRole('button', { name: 'Write your first post' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Compose');
+    fireEvent.click(within(await screen.findByTestId('post-chooser')).getByRole('button', { name: 'Choose photos' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Compose', { pickPictures: true });
   });
 
   it('narrows the wall from the sort and filter sheet, only on Show posts, and goes back to everything from the ✕', async () => {

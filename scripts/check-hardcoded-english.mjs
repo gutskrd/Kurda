@@ -101,6 +101,10 @@ const NOT_COPY = new Set([
   'Silav!',
   'Silav heval!',
   'Fermo!',
+  // Kurmancî — "thanks a lot!" — one of the first lines the phone offers a
+  // learner facing an empty letter (mobile/src/writing/firstLines.ts), for the
+  // same reason as the three above.
+  'Gelek spas!',
   // The licence the imported dictionary arrives under, named beside the source
   // on every screen that shows a definition. A licence identifier is the same
   // string in every language — translating it would misname the licence, and

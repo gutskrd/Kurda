@@ -62,6 +62,14 @@ describe('old addresses', () => {
     expect(legacyTabPath('app/games/')).toBe('learn?view=games');
   });
 
+  it('opens the person a friend code names, read in the capitals the code carries', () => {
+    const id = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    expect(legacyTabPath(`add/${id}`)).toBe(`app/users/${id}`);
+    expect(legacyTabPath(`/ADD/${id.toUpperCase()}`)).toBe(`/app/users/${id}`);
+    // Anything but a person's id there is left for the app to not find.
+    expect(legacyTabPath('/add/someone')).toBe('/add/someone');
+  });
+
   it('opens Messages for the old Inbox', () => {
     expect(legacyTabPath('inbox')).toBe('messages');
     expect(legacyTabPath('/inbox')).toBe('/messages');

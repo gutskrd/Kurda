@@ -2,12 +2,23 @@ import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { DEFAULT_PAPER, NOTES_MAX, PAPER_RULE, PAPER_TOP, type LetterDecor, type LetterItem, type LetterThread, type LettersHome } from '@kurda/shared';
+import {
+  DEFAULT_PAPER,
+  NOTES_MAX,
+  PAPER_RULE,
+  PAPER_TOP,
+  STICKERS_MAX,
+  STICKER_SIZE,
+  type LetterDecor,
+  type LetterItem,
+  type LetterThread,
+  type LettersHome,
+} from '@kurda/shared';
 import { renderApp, jsonResponse } from '../test/utils';
 import { LettersPage } from './LettersPage';
 import { LetterThreadPage } from './LetterThreadPage';
 
-/* The letter paper: writing, the Draw, Text and Paper tools, a first letter's limits, what is sent, and reading. */
+/* The letter paper: writing, the Draw, Text, Stickers and Paper tools, a first letter's limits, what is sent, and reading. */
 
 /** jsdom has no PointerEvent: a mouse event that says which pointer it was and what kind. */
 class TestPointerEvent extends MouseEvent {
@@ -101,10 +112,10 @@ function drawLine(surface: HTMLElement, points: Array<[number, number]>): void {
 }
 
 describe('the paper a letter is written on', () => {
-  it('offers Write, Draw, Text and Paper under the sheet, starting on Write', async () => {
+  it('offers Write, Draw, Text, Stickers and Paper under the sheet, starting on Write', async () => {
     await writingBack();
     const tools = screen.getByRole('group', { name: 'Tools for your letter' });
-    expect(within(tools).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['Write', 'Draw', 'Text', 'Paper']);
+    expect(within(tools).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['Write', 'Draw', 'Text', 'Stickers', 'Paper']);
     expect(within(tools).getByRole('radio', { name: 'Write' })).toBeChecked();
   });
 
@@ -163,6 +174,139 @@ describe('the paper a letter is written on', () => {
     ]);
     await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
     expect(sent(calls, '/letters/threads/t1')?.decor.strokes).toEqual([{ tool: 'brush', color: 'sun', width: 40, points: [500, 400, 600, 420] }]);
+  });
+
+  it('draws with the pencil and the crayon, each laid down as its own kind of line', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    const surface = screen.getByRole('img', { name: /Your paper/ });
+    await userEvent.click(screen.getByRole('radio', { name: 'Pencil' }));
+    drawLine(surface, [
+      [100, 100],
+      [300, 120],
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Crayon' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Sunflower yellow' }));
+    drawLine(surface, [
+      [100, 400],
+      [500, 420],
+    ]);
+    // the pencil goes down in two passes of paint and the crayon in three, as the shared art lays them
+    expect(surface.closest('.paper-sheet')?.querySelectorAll('.paper-art-strokes path')).toHaveLength(5);
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.strokes).toEqual([
+      { tool: 'pencil', color: 'navy', width: 3, points: [100, 100, 300, 120] },
+      { tool: 'crayon', color: 'sun', width: 18, points: [100, 400, 500, 420] },
+    ]);
+  });
+
+  it('rubs out the lines the eraser is dragged across, in one step that undo takes back', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    const surface = screen.getByRole('img', { name: /Your paper/ });
+    drawLine(surface, [
+      [100, 300],
+      [900, 300],
+    ]);
+    drawLine(surface, [
+      [100, 600],
+      [900, 600],
+    ]);
+    drawLine(surface, [
+      [100, 900],
+      [200, 900],
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
+    expect(screen.getByText('Drag across a line to rub it out. Undo brings it back.')).toBeInTheDocument();
+    // an eraser has no paint and no size
+    expect(screen.queryByLabelText('Size')).toBeNull();
+    drawLine(surface, [
+      [500, 200],
+      [500, 400],
+      [520, 700],
+    ]);
+    expect(surface).toHaveAccessibleName('Your paper, with your drawing on it.');
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.strokes).toEqual([{ tool: 'pen', color: 'navy', width: 4, points: [100, 900, 200, 900] }]);
+  });
+
+  it('takes a whole sweep of the eraser back in one undo', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    const surface = screen.getByRole('img', { name: /Your paper/ });
+    drawLine(surface, [
+      [100, 300],
+      [900, 300],
+    ]);
+    drawLine(surface, [
+      [100, 600],
+      [900, 600],
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
+    drawLine(surface, [
+      [500, 200],
+      [500, 400],
+      [520, 700],
+    ]);
+    expect(surface).toHaveAccessibleName(/nothing drawn/);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.strokes).toHaveLength(2);
+  });
+
+  it('brings back what the eraser took with undo, and draws again once a pen is picked up', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    const surface = screen.getByRole('img', { name: /Your paper/ });
+    drawLine(surface, [
+      [100, 300],
+      [900, 300],
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
+    drawLine(surface, [
+      [500, 200],
+      [500, 400],
+    ]);
+    expect(surface).toHaveAccessibleName(/nothing drawn/);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(surface).toHaveAccessibleName('Your paper, with your drawing on it.');
+    await userEvent.click(screen.getByRole('radio', { name: 'Pen' }));
+    drawLine(surface, [
+      [100, 700],
+      [300, 700],
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.strokes.map((s) => s.points)).toEqual([
+      [100, 300, 900, 300],
+      [100, 700, 300, 700],
+    ]);
+  });
+
+  it('writes in the face chosen under Write, each choice shown in its own face, and sends it with the paper', async () => {
+    const calls = await writingBack();
+    const faces = screen.getByRole('group', { name: 'Writing style' });
+    expect(within(faces).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['Clean', 'Typewriter', 'Handwriting', 'Book']);
+    expect(within(faces).getByRole('radio', { name: 'Clean' })).toBeChecked();
+    // each choice is a sample of itself; the app's own face needs nothing more
+    const sample = (name: string): string | undefined => within(faces).getByRole('radio', { name }).closest('label')?.style.getPropertyValue('--writing-face');
+    expect(sample('Clean')).toBe('');
+    expect(sample('Typewriter')).toContain('SpecialElite-Regular');
+    await userEvent.click(within(faces).getByRole('radio', { name: 'Handwriting' }));
+    const sheet = screen.getByLabelText('Write back to Baran').closest<HTMLElement>('.paper-sheet');
+    expect(sheet?.style.getPropertyValue('--writing-face')).toBe("'Caveat-Regular', var(--font-sans)");
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.paper).toEqual({ ...DEFAULT_PAPER, font: 'hand' });
+  });
+
+  it('leaves the face off the paper when the app’s own is chosen again', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Book' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Clean' }));
+    expect(screen.getByLabelText('Write back to Baran').closest<HTMLElement>('.paper-sheet')?.style.getPropertyValue('--writing-face')).toBe('');
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.paper).toEqual(DEFAULT_PAPER);
   });
 
   it('asks once before clearing the drawing, and keeps it when asked to', async () => {
@@ -263,6 +407,57 @@ describe('the paper a letter is written on', () => {
     expect(screen.getAllByRole('button', { name: /^Note: / })).toHaveLength(NOTES_MAX);
   });
 
+  it('sticks a sticker on from the tray, moves, sizes and turns it with the keys, and sends it where it was left', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Stickers' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Kurdish' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Glass of tea' }));
+    const tea = screen.getByRole('button', { name: 'Sticker: Glass of tea' });
+    // the new one pops into place, chosen to be moved straight away
+    expect(tea).toHaveAttribute('aria-pressed', 'true');
+    expect(tea.parentElement).toHaveClass('is-new');
+    for (const key of ['ArrowRight', 'ArrowRight', '+', ']']) {
+      fireEvent.keyDown(tea, { key });
+      fireEvent.keyUp(tea, { key });
+    }
+    await userEvent.click(screen.getByRole('radio', { name: 'Write' }));
+    // put down, it is read as part of the paper, out of the pointer's way
+    expect(screen.queryByRole('button', { name: 'Sticker: Glass of tea' })).toBeNull();
+    expect(document.querySelectorAll('.paper-sheet .stk-layer img[alt=""]')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.stickers).toEqual([{ kind: 'tea', x: 516, y: PAPER_TOP + PAPER_RULE * 3, size: STICKER_SIZE + 10, turn: -1 }]);
+  });
+
+  it('takes a sticker on and off with undo and redo, and leaves none on the letter once it is taken off', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Stickers' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hevalo the deer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.queryByRole('button', { name: 'Sticker: Hevalo the deer' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sticker: Hevalo the deer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Take the sticker off' }));
+    // with none left on the paper, the focus goes back to the tray
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Hevalo the deer' })).toHaveFocus());
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [] });
+  });
+
+  it('holds as many stickers as a letter can carry, and says so', async () => {
+    await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Stickers' }));
+    for (let i = 0; i <= STICKERS_MAX; i++) await userEvent.click(screen.getByRole('button', { name: 'Hevalo the deer' }));
+    expect(screen.getAllByRole('button', { name: 'Sticker: Hevalo the deer' })).toHaveLength(STICKERS_MAX);
+    expect(screen.getByText(`That’s ${STICKERS_MAX} stickers, as many as fit. Take one off to add another.`)).toBeInTheDocument();
+  });
+
+  it('keeps the stickers in the draft, and brings them back', async () => {
+    await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Stickers' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hevalo the deer' }));
+    await waitFor(() => expect(localStorage.getItem('hevalo_letter_drafts')).toContain('"kind":"hevalo"'));
+  });
+
   it('keeps the words in the ink while the tools change, and sends them as written', async () => {
     const calls = await writingBack();
     await userEvent.click(screen.getByRole('radio', { name: 'Paper' }));
@@ -285,6 +480,7 @@ describe('the paper a letter is written on', () => {
       // there is nothing to draw on and nothing to draw with
       expect(screen.queryByRole('img', { name: /Your paper/ })).toBeNull();
       expect(screen.queryByRole('radio', { name: 'Pen' })).toBeNull();
+      expect(screen.queryByRole('radio', { name: 'Eraser' })).toBeNull();
       await userEvent.click(screen.getByRole('radio', { name: 'Text' }));
       await userEvent.type(screen.getByLabelText('Write a note to put on the paper'), 'Silav!{Enter}');
       await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
@@ -327,6 +523,23 @@ describe('the paper a letter is written on', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
     expect(await screen.findByText('Take the phone number, email address or username out of the note: letters stay in Hevalo.')).toBeInTheDocument();
   });
+
+  it('says how many stickers a letter may carry when the server refuses more', async () => {
+    signIn({ 'GET /letters/threads/t1': thread() });
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      init?.method === 'POST' ? jsonResponse(422, { code: 'DECOR_TOO_MANY_STICKERS', message: 'refused' }) : answer(url, init),
+    );
+    renderApp(
+      <Routes>
+        <Route path="/app/letters/:threadId" element={<LetterThreadPage />} />
+      </Routes>,
+      ['/app/letters/t1'],
+    );
+    await userEvent.type(await screen.findByLabelText('Write back to Baran'), words);
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(await screen.findByText(`That’s ${STICKERS_MAX} stickers, as many as fit. Take one off to add another.`)).toBeInTheDocument();
+  });
 });
 
 describe('a letter, read', () => {
@@ -334,6 +547,7 @@ describe('a letter, read', () => {
     paper: { style: 'margin', tone: 'rose', ink: 'crimson' },
     strokes: [{ tool: 'brush', color: 'sun', width: 30, points: [100, 200, 300, 260] }],
     notes: [{ text: 'Bijî!', x: 500, y: 300, size: 'l', color: 'crimson', turn: -5 }],
+    stickers: [{ kind: 'pomegranate', x: 700, y: 500, size: 200, turn: 12 }],
   };
 
   it('shows every letter on its own paper, with its drawing and its notes', async () => {
@@ -348,6 +562,8 @@ describe('a letter, read', () => {
     expect(within(theirs).getByText('Silav Rojda!')).toBeInTheDocument();
     expect(within(theirs).getByRole('img', { name: 'There’s a drawing on this letter.' })).toBeInTheDocument();
     expect(within(within(theirs).getByRole('list', { name: 'Notes on the letter' })).getByText('Bijî!')).toBeInTheDocument();
+    // its stickers are pictures on the sheet that nobody has to hear, nor can press
+    expect(theirs.querySelectorAll('.paper-sheet .stk-layer[aria-hidden="true"] img[alt=""]')).toHaveLength(1);
     // the paper is drawn in its own colours, and the words in its ink
     const sheet = theirs.querySelector<HTMLElement>('.paper-sheet');
     expect(sheet?.style.getPropertyValue('--sheet')).toBe('#fbeae6');
@@ -356,6 +572,25 @@ describe('a letter, read', () => {
     expect(yours.querySelector('.paper-sheet')).not.toBeNull();
     expect(within(yours).queryByRole('img')).toBeNull();
     expect(within(yours).queryByRole('list')).toBeNull();
+  });
+
+  it('shows a letter in the face it was written in, for the script it is written in', async () => {
+    const hand: LetterDecor = { paper: { ...DEFAULT_PAPER, font: 'hand' }, strokes: [{ tool: 'crayon', color: 'sun', width: 20, points: [100, 200, 300, 260] }], notes: [] };
+    signIn({
+      'GET /letters/threads/t1': thread({ letters: [item({ id: 'l1', mine: true, body: 'سڵاو باران!', decor: hand }), item({ id: 'l2', body: 'Silav Rojda!', decor: hand })] }),
+    });
+    renderApp(
+      <Routes>
+        <Route path="/app/letters/:threadId" element={<LetterThreadPage />} />
+      </Routes>,
+      ['/app/letters/t1'],
+    );
+    const theirs = await screen.findByRole('article', { name: 'Letter from Baran' });
+    expect(theirs.querySelector<HTMLElement>('.paper-sheet')?.style.getPropertyValue('--writing-face')).toBe("'Caveat-Regular', var(--font-sans)");
+    const yours = screen.getByRole('article', { name: 'Letter from You' });
+    expect(yours.querySelector<HTMLElement>('.paper-sheet')?.style.getPropertyValue('--writing-face')).toBe("'ArefRuqaa-Regular', var(--font-sans)");
+    // the crayon is laid down in its three passes, over the paper rather than inside its picture
+    expect(theirs.querySelectorAll('.paper-art-strokes path')).toHaveLength(3);
   });
 
   it('shows a letter taken down as it always has, with nothing of what was on it', async () => {

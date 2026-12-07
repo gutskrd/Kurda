@@ -138,8 +138,6 @@ export function UserProfile(): React.JSX.Element {
     // A private profile never reaches here (its own card above), so the count is theirs to show, 0 included.
     friends: friends?.total ?? 0,
     bio: profile.bio,
-    favPoem: profile.favoritePoem ?? null,
-    favStory: profile.favoriteStory ?? null,
     online: profile.online ?? false,
     country: profile.country ? { code: profile.country, name: countryName(profile.country, locale) ?? profile.country } : null,
     frameSku: profile.frameSku ?? null,

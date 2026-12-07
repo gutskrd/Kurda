@@ -1,8 +1,6 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n/I18nProvider';
-import { AndroidIcon, IosIcon } from '../components/icons';
-import { AppSoonButton } from './AppSoon';
 
 /** Pieces the front page's sections share. */
 
@@ -15,45 +13,14 @@ export function Ku({ children, className }: { children: ReactNode; className?: s
   );
 }
 
-/**
- * The ways in: start on the web, or sign in. At the top of the page (`apps`) the phone apps' two buttons sit between
- * them; the only other pair is beside the phone further down, and the page's foot has just the two ways in.
- */
-export function JoinButtons({ apps = false }: { apps?: boolean | 'row' }): React.JSX.Element {
+/** The ways in: start on the web, or sign in. The phone apps are offered once, under the phone further down. */
+export function JoinButtons(): React.JSX.Element {
   const t = useT();
   return (
     <div className="fp-join-buttons">
       <Link to="/start" className="btn btn-primary btn-lg btn-block fp-start">
         {t('landing.join.start')}
       </Link>
-      {apps === 'row' && (
-        // The phone apps beside each other and quieter than the way in, since they are not out yet.
-        <div className="fp-apps-row">
-          <AppSoonButton platform="ios" look="store">
-            <IosIcon size={18} />
-            {t('landing.hero.ios')}
-          </AppSoonButton>
-          <AppSoonButton platform="android" look="store">
-            <AndroidIcon size={18} />
-            {t('landing.hero.android')}
-          </AppSoonButton>
-        </div>
-      )}
-      {apps === true && (
-        <>
-          <p className="fp-or">
-            <span>{t('landing.hero.or')}</span>
-          </p>
-          <AppSoonButton platform="ios" look="store">
-            <IosIcon size={20} />
-            {t('landing.hero.ios')}
-          </AppSoonButton>
-          <AppSoonButton platform="android" look="store">
-            <AndroidIcon size={20} />
-            {t('landing.hero.android')}
-          </AppSoonButton>
-        </>
-      )}
       <p className="fp-login">
         {t('landing.hero.haveAccount')}{' '}
         <Link to="/login" className="fp-login-link reach-line">

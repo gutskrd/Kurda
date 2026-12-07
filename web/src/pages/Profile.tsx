@@ -10,6 +10,7 @@ import { countryName } from '../lib/countries';
 import { AvatarStack } from '../components/AvatarStack';
 import { CoinIcon, EditIcon } from '../components/icons';
 import { ProfileMenu, ShareProfile } from '../profile/ProfileMenu';
+import { FriendCodeButton } from '../profile/FriendCode';
 import { ErrorState } from '../components/states';
 import { FullProfileSkeleton } from '../components/skeletons';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -18,10 +19,10 @@ import { useToday } from '../daily/today';
 import { PendingPhoto } from '../pictures/PictureCheck';
 
 /**
- * Your own profile: the page everyone else sees (profile/FullProfile) with your actions instead of the friend ones (edit
- * and share, and a corner menu of shop, friends, badges and settings), plus a section only you see: streak numbers,
- * freezes and Zêr. Editing, and who can open it, are on /app/profile/edit. A new photo still being checked shows small
- * under the card, since everyone else still sees the old one.
+ * Your own profile: the page everyone else sees (profile/FullProfile) with your actions instead of the friend ones (edit,
+ * share and your friend code, and a corner menu of shop, friends, badges and settings), plus a section only you see:
+ * streak numbers, freezes and Zêr. Editing, and who can open it, are on /app/profile/edit. A new photo still being
+ * checked shows small under the card, since everyone else still sees the old one.
  */
 export function Profile(): React.JSX.Element {
   const { client, user } = useAuth();
@@ -98,8 +99,6 @@ export function Profile(): React.JSX.Element {
     streakDays: me.streak.current,
     friends: friendCount ?? 0,
     bio: me.bio,
-    favPoem: me.favoritePoem ?? null,
-    favStory: me.favoriteStory ?? null,
     country: me.country ? { code: me.country, name: countryName(me.country, locale) ?? me.country } : null,
     frameSku: shown?.frameSku ?? null,
     frameUrl: shown?.frameUrl ?? null,
@@ -126,6 +125,8 @@ export function Profile(): React.JSX.Element {
               {t('profile.edit')}
             </Link>
             <ShareProfile userId={me.id} name={view.name} />
+            {/* Only someone who can be sent a request has a code to show: a minor never receives one (api friends/service.ts). */}
+            {me.knownAdult === true && <FriendCodeButton person={{ id: me.id, name: view.name, username: me.username, avatarUrl: view.avatarUrl }} />}
           </div>
         }
         showcase={shown ? { tree: shown.tree, badges: shown.badges, earned: shown.earnedBadges, league: shown.league } : undefined}

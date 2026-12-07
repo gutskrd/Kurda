@@ -145,10 +145,10 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
   const r = await db.query<{
     id: string; author_id: string; username: string | null; type: string; title: string | null; body: string;
     audio_media_id: string | null; language: string; status: string; is_meme: boolean; source_credit: string | null;
-    created_at: Date; updated_at: Date; visible: boolean;
+    decor: LetterDecor | null; created_at: Date; updated_at: Date; visible: boolean;
   }>(
     `SELECT p.id, p.author_id, u.username, p.type, p.title, p.body, p.audio_media_id, p.language, p.status,
-            p.is_meme, p.source_credit, p.created_at, p.updated_at,
+            p.is_meme, p.source_credit, p.decor, p.created_at, p.updated_at,
             (p.status = 'published' AND ${writtenForSql('p.author_id', '$2::uuid')}) AS visible
        FROM library_posts p LEFT JOIN users u ON u.id = p.author_id WHERE p.id = $1`,
     [targetId, ctx.reporterId],
@@ -178,7 +178,12 @@ const resolveLibraryPost: Resolver = async (db, targetId, ctx) => {
       status: p.status,
       mediaKeys: [...pictures.rows.map((m) => m.media_key), ...(p.audio_media_id ? [p.audio_media_id] : [])],
       pictures: pictures.rows.map((m) => ({ mediaKey: m.media_key, altText: m.alt_text })),
-      extra: { postType: p.type, language: p.language, meme: p.is_meme, sourceCredit: p.source_credit },
+      // The paper as readers saw it, its drawing included; its notes and whether it was drawn on are listed as a letter's are.
+      decor: p.decor ?? null,
+      extra: {
+        postType: p.type, language: p.language, meme: p.is_meme, sourceCredit: p.source_credit,
+        ...(p.decor ? { notes: p.decor.notes.map((n) => n.text), drawn: p.decor.strokes.length > 0 } : {}),
+      },
     },
   };
 };

@@ -1,6 +1,6 @@
 /**
- * Guards the permission prompts iOS shows in each app language. iOS asks for the photo library and microphone in
- * the phone's language using the text the app ships for it (app.json `locales`, one file per language under
+ * Guards the permission prompts iOS shows in each app language. iOS asks for the photo library, the camera and the
+ * microphone in the phone's language using the text the app ships for it (app.json `locales`, one file per language under
  * mobile/locales); without a file the prompt is English and the store does not list the language. The motion
  * sentence is there because the motion sensor's package declares it; Hevalo never asks, since the tilt he leans with
  * needs no permission.
@@ -22,7 +22,7 @@ const appJson = rawAppJson as unknown as {
   expo: { locales: Record<string, string>; plugins: Array<string | [string, Record<string, unknown>]> };
 };
 
-const PROMPTS = ['NSPhotoLibraryUsageDescription', 'NSMicrophoneUsageDescription', 'NSMotionUsageDescription'] as const;
+const PROMPTS = ['NSPhotoLibraryUsageDescription', 'NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSMotionUsageDescription'] as const;
 
 const pluginConfig = (name: string): Record<string, unknown> | undefined => {
   const entry = appJson.expo.plugins.find((p) => (Array.isArray(p) ? p[0] === name : p === name));
@@ -67,23 +67,31 @@ describe('the permission prompts in every language', () => {
   it('keeps the English file word for word with the text the build writes into Info.plist', () => {
     const english = localeFile('en').ios;
     expect(english.NSPhotoLibraryUsageDescription).toBe(pluginConfig('expo-image-picker')?.photosPermission);
+    expect(english.NSCameraUsageDescription).toBe(pluginConfig('expo-camera')?.cameraPermission);
     expect(english.NSMicrophoneUsageDescription).toBe(pluginConfig('expo-audio')?.microphonePermission);
     expect(english.NSMotionUsageDescription).toBe(pluginConfig('expo-sensors')?.motionPermission);
   });
 
   /*
-   * Two plugins write the microphone prompt, the audio recorder and the image picker (which would otherwise write
-   * a generic string); giving both the same text keeps the app's own whichever runs last.
+   * Three plugins write the microphone prompt, the audio recorder, the camera and the image picker (each would otherwise
+   * write a generic string); giving all the same text keeps the app's own whichever runs last.
    */
-  it('gives both plugins that write the microphone prompt the same text', () => {
+  it('gives every plugin that writes the microphone prompt the same text', () => {
     expect(pluginConfig('expo-image-picker')?.microphonePermission).toBe(pluginConfig('expo-audio')?.microphonePermission);
+    expect(pluginConfig('expo-camera')?.microphonePermission).toBe(pluginConfig('expo-audio')?.microphonePermission);
+  });
+
+  /* The camera prompt is written by the camera's plugin and by the image picker, so both carry the same sentence. */
+  it('gives both plugins that write the camera prompt the same text', () => {
+    expect(pluginConfig('expo-image-picker')?.cameraPermission).toBe(pluginConfig('expo-camera')?.cameraPermission);
   });
 
   /*
    * App review reads the system prompt's sentence closely: one brief, complete, active sentence ending in a full
    * stop that says what the app does with what it is given. Not a request ("Turn on microphone access.") nor an
    * unexplained need ("Microphone access is needed for a better experience."): each says what Hevalo does,
-   * uploading the chosen photos or recording when record is tapped, and why.
+   * uploading the chosen photos, taking a photo to post or reading a friend code, or recording when record is tapped,
+   * and why.
    */
   it('says what Hevalo does, in one complete sentence, and asks for nothing', () => {
     for (const { code } of APP_LOCALES) {
@@ -96,6 +104,8 @@ describe('the permission prompts in every language', () => {
     }
     const english = localeFile('en').ios;
     expect(english.NSPhotoLibraryUsageDescription).toMatch(/^Hevalo uploads the photos you choose /);
+    expect(english.NSCameraUsageDescription).toMatch(/^Hevalo uses the camera to take the photos you choose to post and to read the friend codes /);
+    expect(english.NSCameraUsageDescription).toMatch(/keeps only the photos you post\.$/);
     expect(english.NSMicrophoneUsageDescription).toMatch(/^Hevalo records your voice when you tap record, /);
     expect(english.NSMotionUsageDescription).toMatch(/^Hevalo reads how you tilt and turn your phone /);
     for (const key of PROMPTS) expect(english[key], key).not.toMatch(/allow|access|need|turn on|better experience|would like|please/i);

@@ -67,12 +67,14 @@ describe('Friends', () => {
     expect(reachOf('Add')).toEqual({ top: 6, bottom: 6, left: 0, right: 0 });
   });
 
-  it('has the bar every page has, with Messages at its end and what the page is for under it', async () => {
+  it('has the bar every page has, with scanning a code and Messages at its end and what the page is for under it', async () => {
     open();
     expect(await screen.findByRole('heading', { name: 'Friends' })).toBeTruthy();
     expect(screen.getByText('Find other learners, send friend requests and see who you’re learning with.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Messages' }));
     expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'Messages' });
+    fireEvent.click(screen.getByRole('button', { name: 'Scan a code' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('ScanCode');
   });
 
   it('declines through the same route', async () => {

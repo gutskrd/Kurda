@@ -1,6 +1,7 @@
 {
   "ios": {
     "NSPhotoLibraryUsageDescription": "Hevalo met en ligne les photos que tu choisis pour ta photo de profil, la photo d’un groupe, un mème ou une publication.",
+    "NSCameraUsageDescription": "Hevalo utilise l’appareil photo pour prendre les photos que tu choisis de publier et pour lire les codes amis vers lesquels tu le pointes, et ne garde que les photos que tu publies.",
     "NSMicrophoneUsageDescription": "Hevalo enregistre ta voix quand tu touches le bouton d’enregistrement, pour publier une note vocale ou te faire réécouter ton exercice oral.",
     "NSMotionUsageDescription": "Hevalo lit comment tu inclines et tournes ton téléphone pour que le cerf à l’écran bouge avec toi, et n’en garde rien."
   }

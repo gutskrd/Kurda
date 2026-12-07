@@ -11,6 +11,7 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 vi.mock('../chat/useChatSocket', () => ({ useChatSocket: () => undefined }));
 vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-camera', () => ({}));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ACCOUNT_HELD } from '@kurda/shared';

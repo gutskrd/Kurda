@@ -53,6 +53,7 @@ import { Trash } from '@phosphor-icons/react/dist/icons/Trash';
 import { Trophy } from '@phosphor-icons/react/dist/icons/Trophy';
 import { User } from '@phosphor-icons/react/dist/icons/User';
 import { Users } from '@phosphor-icons/react/dist/icons/Users';
+import { QrCode } from '@phosphor-icons/react/dist/icons/QrCode';
 import { Waveform } from '@phosphor-icons/react/dist/icons/Waveform';
 import { X } from '@phosphor-icons/react/dist/icons/X';
 import { Play } from '@phosphor-icons/react/dist/icons/Play';
@@ -125,7 +126,11 @@ import { PaintBrush } from '@phosphor-icons/react/dist/icons/PaintBrush';
 import { PaintBrushBroad } from '@phosphor-icons/react/dist/icons/PaintBrushBroad';
 import { Pen } from '@phosphor-icons/react/dist/icons/Pen';
 import { Highlighter } from '@phosphor-icons/react/dist/icons/Highlighter';
+import { PencilSimple } from '@phosphor-icons/react/dist/icons/PencilSimple';
+import { Scribble } from '@phosphor-icons/react/dist/icons/Scribble';
+import { Eraser } from '@phosphor-icons/react/dist/icons/Eraser';
 import { Swatches } from '@phosphor-icons/react/dist/icons/Swatches';
+import { Sticker } from '@phosphor-icons/react/dist/icons/Sticker';
 // The phone platforms, on the front page's download buttons.
 import { AppleLogo } from '@phosphor-icons/react/dist/icons/AppleLogo';
 import { AndroidLogo } from '@phosphor-icons/react/dist/icons/AndroidLogo';
@@ -233,6 +238,8 @@ export const GiftIcon = /*#__PURE__*/ named(Gift, 22);
 export const ShareIcon = /*#__PURE__*/ named(ShareNetwork, 22);
 /** The address of a thing, for copying. */
 export const LinkIcon = /*#__PURE__*/ named(LinkSimple, 22);
+/** Your friend code, the one a friend scans to find you. */
+export const QrCodeIcon = /*#__PURE__*/ named(QrCode, 22);
 /** Sending to a person. */
 export const SendIcon = /*#__PURE__*/ named(PaperPlaneTilt, 22);
 /** Posting it again on your own wall. */
@@ -357,13 +364,17 @@ export const AtIcon = /*#__PURE__*/ named(At, 22);
 /** The account's standing: a tier's shield in outline at a row's size. */
 export const StandingIcon = /*#__PURE__*/ named(ShieldCheck, 22);
 
-/* A letter's paper (letters/LetterComposer): drawing on it with a fine pen, a broad brush or a see-through marker, and
-   choosing its lines, colour and ink. */
+/* A letter's paper (letters/LetterComposer): drawing on it with a fine pen, a broad brush, a see-through marker, a
+   pencil or a crayon, rubbing lines out, sticking stickers on, and choosing its lines, colour and ink. */
 export const PaintIcon = /*#__PURE__*/ named(PaintBrush, 18);
 export const PenIcon = /*#__PURE__*/ named(Pen, 18);
 export const BrushIcon = /*#__PURE__*/ named(PaintBrushBroad, 18);
 export const MarkerIcon = /*#__PURE__*/ named(Highlighter, 18);
+export const PencilIcon = /*#__PURE__*/ named(PencilSimple, 18);
+export const CrayonIcon = /*#__PURE__*/ named(Scribble, 18);
+export const EraserIcon = /*#__PURE__*/ named(Eraser, 18);
 export const PaperIcon = /*#__PURE__*/ named(Swatches, 18);
+export const StickerIcon = /*#__PURE__*/ named(Sticker, 18);
 
 /* The two phone platforms, solid as their own marks are, for the buttons that say the apps are coming (landing/AppSoon). */
 export const IosIcon = /*#__PURE__*/ named(AppleLogo, 20, 'fill');

@@ -33,6 +33,7 @@ import { navigation } from '../play/testing/navigation';
 import type { ApiResult } from '../api/types';
 import { onPostDeleted, type DeletedPost } from '../composer/postDeleted';
 import type { LibraryComment, LibraryPost } from './types';
+import { DEFAULT_PAPER, paperColors, writingFace } from '@kurda/shared';
 import { LibraryPostScreen } from './LibraryPostScreen';
 import { watchNotices } from '../testing/notices';
 
@@ -503,3 +504,68 @@ describe('deleting your own post', () => {
     expect(within(document.body).getByRole('button', { name: 'Report this post' })).toBeTruthy();
   });
 });
+
+describe('a post written on paper', () => {
+  const paper = { style: 'lined' as const, tone: 'sage' as const, ink: 'forest' as const, font: 'hand' as const };
+
+  it('reads as it always did on plain paper', async () => {
+    open({ 'GET /library/posts/p1': ok({ ...POST, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } }) });
+    expect(await screen.findByText('Carekê hebû…')).toBeTruthy();
+    expect(screen.queryByTestId('post-paper')).toBeNull();
+    expect(screen.queryByTestId('post-strip')).toBeNull();
+  });
+
+  it('reads whole on its sheet, in its face, with its notes', async () => {
+    const note = { text: 'Bi hezkirin', x: 500, y: 600, size: 'm' as const, color: 'rosehip' as const, turn: -4 };
+    open({ 'GET /library/posts/p1': ok({ ...POST, decor: { paper, strokes: [], notes: [note] } }) });
+    const sheet = await screen.findByTestId('post-paper');
+    expect(sheet.getAttribute('aria-label')).toBe('Paper: Sage green, Lined. Font: Handwriting. There’s a note on it.');
+    expect(screen.getByTestId('post-paper-words').textContent).toBe('Carekê hebû…');
+    expect(screen.getByTestId('post-paper-words').style.fontFamily).toContain(writingFace('hand', 'Carekê hebû…')!.family);
+    expect(screen.getByText('Bi hezkirin')).toBeTruthy();
+  });
+
+  it('carries the stickers stuck on its pictures, its author seeing them past a picture taken down', async () => {
+    const heart = { kind: 'heart' as const, x: 500, y: 375, size: 200, turn: 8 };
+    const media = [
+      { mediaKey: 'images/a.webp', url: null, altText: null, width: null, height: null, state: 'removed' as const },
+      { mediaKey: 'images/b.webp', url: 'https://cdn.test/b.webp', altText: null, width: 800, height: 600, state: 'clear' as const },
+    ];
+    // On a phone 390 points wide, so the slideshow knows its size.
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 390 });
+    window.dispatchEvent(new Event('resize'));
+    try {
+      open({ 'GET /library/posts/p1': ok({ ...POST, media, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...heart, on: 1 }, { ...heart, on: 0 }] } }) });
+      const layer = await screen.findByTestId('post-picture-1-stickers');
+      expect(layer.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+      // The gap where a picture was taken down carries nothing.
+      expect(screen.queryByTestId('post-picture-0-stickers')).toBeNull();
+      // Stickers on its pictures put no sheet of paper under its words.
+      expect(screen.queryByTestId('post-paper')).toBeNull();
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    }
+  });
+
+  it('reads with the stickers on its sheet', async () => {
+    const tea = { kind: 'tea' as const, x: 300, y: 400, size: 170, turn: -6 };
+    open({ 'GET /library/posts/p1': ok({ ...POST, decor: { paper, strokes: [], notes: [], stickers: [tea] } }) });
+    const layer = await screen.findByTestId('post-paper-stickers');
+    expect(layer.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+  });
+
+  it('puts the words of a post with pictures on a strip of its paper colour, in its face', async () => {
+    const media = [{ mediaKey: 'images/p.webp', url: 'https://cdn.test/p.webp', altText: null, width: 800, height: 600 }];
+    open({ 'GET /library/posts/p1': ok({ ...POST, media, decor: { paper, strokes: [], notes: [] } }) });
+    const strip = await screen.findByTestId('post-strip');
+    expect(getComputedStyle(strip).backgroundColor).toBe(rgb(paperColors(paper).sheet));
+    expect(screen.getByTestId('post-strip-words').style.fontFamily).toContain(writingFace('hand', 'Carekê hebû…')!.family);
+    expect(screen.queryByTestId('post-paper')).toBeNull();
+  });
+});
+
+/** A colour as the browser reports it back. */
+function rgb(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}

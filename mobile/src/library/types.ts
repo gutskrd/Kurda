@@ -1,6 +1,6 @@
 /** Community library (stories and poems): types and native-free helpers. */
 
-import type { PostMediaView } from '@kurda/shared';
+import type { LetterDecor, PostMediaView } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { CommentAuthor } from '../comments/thread';
 
@@ -35,6 +35,8 @@ export interface LibraryPost {
   author?: { id: string; username: string; avatarUrl: string | null; unavailable?: true } | null;
   /** Your own post while its pictures wait for a person: nobody else sees it until then. */
   review?: 'held';
+  /** The paper, face and drawing it is written on; null when plain, and absent from an older API. */
+  decor?: LetterDecor | null;
 }
 
 /** Threaded comment (text or audio), mirroring the API's library_comments. */

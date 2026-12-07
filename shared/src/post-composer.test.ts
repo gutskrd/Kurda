@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   POST_ALT_MAX,
   POST_BODY_MAX,
+  POST_BODY_MAX_PLUS,
   POST_DRAFT_VERSION,
   SLIDESHOW_MAX_PICTURES,
   checksLeftOf,
   SLIDESHOW_MAX_PICTURES_PLUS,
   slideshowMaxPictures,
+  postBodyMax,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
   canPost,
@@ -14,6 +16,8 @@ import {
   derivePostType,
   emptyPostDraft,
   isEmptyDraft,
+  moveStickers,
+  paperStickers,
   parsePostDraft,
   pictureUploadPath,
   postDraftStorageKey,
@@ -23,6 +27,7 @@ import {
   toCreatePostRequest,
   type PostDraft,
 } from './post-composer.js';
+import { DEFAULT_PAPER, type LetterDecor, type PaperSticker } from './letter-paper.js';
 
 const picture = (altText = '') => ({ altText });
 
@@ -78,6 +83,12 @@ describe('whether a post can be posted', () => {
     expect(canPost({ body: '', pictures: [picture()] })).toEqual({ ok: true, type: 'gotin' });
   });
 
+  it('takes a drawing or a sticker on the paper for something to post, as words are', () => {
+    expect(canPost({ body: '', drawn: true })).toEqual({ ok: true, type: 'gotin' });
+    expect(canPost({ body: '', stuck: true })).toEqual({ ok: true, type: 'gotin' });
+    expect(canPost({ body: ' ', drawn: false, stuck: false })).toEqual({ ok: false, problem: { code: 'EMPTY_POST' } });
+  });
+
   it('refuses a chosen story or poem without a name', () => {
     expect(canPost({ type: 'poem', body: 'rêz' })).toEqual({ ok: false, problem: { code: 'TITLE_REQUIRED' } });
     expect(canPost({ type: 'story', title: '  ', body: 'rêz' })).toEqual({ ok: false, problem: { code: 'TITLE_REQUIRED' } });
@@ -96,6 +107,21 @@ describe('whether a post can be posted', () => {
       ok: false,
       problem: { code: 'TOO_MANY_PICTURES', max: 30 },
     });
+  });
+
+  it('allows three thousand characters, or fifty thousand for someone with Hevalo+', () => {
+    expect([POST_BODY_MAX, POST_BODY_MAX_PLUS]).toEqual([3_000, 50_000]);
+    expect([postBodyMax(false), postBodyMax(true)]).toEqual([3_000, 50_000]);
+    expect(canPost({ body: 'x'.repeat(3_001) })).toEqual({ ok: false, problem: { code: 'TOO_LONG', field: 'body', max: 3_000 } });
+    expect(canPost({ body: 'x'.repeat(50_000) }, { maxBody: postBodyMax(true) }).ok).toBe(true);
+    expect(canPost({ body: 'x'.repeat(50_001) }, { maxBody: 50_000 })).toEqual({
+      ok: false,
+      problem: { code: 'TOO_LONG', field: 'body', max: 50_000 },
+    });
+    // the text's own limit leaves the other fields at theirs
+    expect(postProblems({ body: 'b', title: 'x'.repeat(POST_TITLE_MAX + 1) }, { maxBody: 50_000 })).toEqual([
+      { code: 'TOO_LONG', field: 'title', max: POST_TITLE_MAX },
+    ]);
   });
 
   it('reads how many checks are left from a refused reservation, and nothing else', () => {
@@ -162,6 +188,12 @@ describe('drafts on the device', () => {
     expect(isEmptyDraft(draft({ body: '  ' }))).toBe(true);
     expect(isEmptyDraft(draft({ title: 'Nav' }))).toBe(false);
     expect(isEmptyDraft(draft({ pictures: [{ mediaKey: null, localUri: 'file:///a.jpg', altText: '', ownWork: true }] }))).toBe(false);
+  });
+
+  it('keeps a draft with only a sticker on its paper', () => {
+    const decor = { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'heart' as const, x: 500, y: 400, size: 170, turn: 0 }] };
+    expect(isEmptyDraft(draft({ decor }))).toBe(false);
+    expect(isEmptyDraft(draft({ decor: { ...decor, stickers: [] } }))).toBe(true);
   });
 
   it('reads back what it wrote, from text or a parsed value', () => {
@@ -248,5 +280,30 @@ describe('the request for a finished draft', () => {
       meme: true,
       sourceCredit: 'Wêne: Rojda',
     });
+  });
+});
+
+describe('stickers on a post’s pictures', () => {
+  const at = (on: number | undefined, kind: PaperSticker['kind'] = 'star'): PaperSticker => ({ kind, x: 300, y: 200, size: 150, turn: 5, ...(on === undefined ? {} : { on }) });
+  const decor = (stickers: PaperSticker[]): LetterDecor => ({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers });
+
+  it('follows each picture to its new place, and comes off with a picture taken away', () => {
+    const moved = moveStickers(decor([at(0, 'tea'), at(1, 'heart'), at(2, 'moon')]), ['a', 'b', 'c'], ['c', 'a']);
+    expect(moved.stickers).toEqual([at(1, 'tea'), at(0, 'moon')]);
+  });
+
+  it('leaves the stickers on the paper where they are, and leaves out a list that empties', () => {
+    expect(moveStickers(decor([at(undefined, 'rose'), at(0)]), ['a'], []).stickers).toEqual([at(undefined, 'rose')]);
+    const bare = moveStickers(decor([at(0)]), ['a'], ['b']);
+    expect(bare).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [] });
+    expect('stickers' in bare).toBe(false);
+    // nothing on a picture, nothing to move
+    const still = decor([at(undefined)]);
+    expect(moveStickers(still, ['a'], [])).toBe(still);
+  });
+
+  it('tells the stickers on the paper from those on pictures', () => {
+    expect(paperStickers(decor([at(undefined, 'rose'), at(1)]))).toEqual([at(undefined, 'rose')]);
+    expect(paperStickers(null)).toEqual([]);
   });
 });

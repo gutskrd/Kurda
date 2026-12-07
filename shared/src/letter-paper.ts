@@ -13,6 +13,7 @@ import { letterProblem } from './letters.js';
 import { normalizeKurdish } from './kurdish-text.js';
 import { isRecord, stripControlChars } from './sanitize.js';
 import { mix } from './art/svg.js';
+import { DEFAULT_WRITING_FONT, isWritingFont, type WritingFont } from './writing-fonts.js';
 
 // ───────────────────────────────────────────────────────────── the page
 
@@ -47,14 +48,19 @@ export type Ink = (typeof INKS)[number];
 export const PAINTS = [...INKS, 'sun', 'leaf', 'rosehip', 'sea', 'sand', 'white'] as const;
 export type Paint = (typeof PAINTS)[number];
 
-/** pen: a fine line; brush: wide, soft paint; marker: translucent, like a highlighter. */
-export const DRAW_TOOLS = ['pen', 'brush', 'marker'] as const;
+/**
+ * pen: a fine line; brush: wide, soft paint; marker: translucent, like a highlighter; pencil: thin graphite with a grain;
+ * crayon: a broad waxy line that lets the paper show through. `strokeLayers` says how each is drawn.
+ */
+export const DRAW_TOOLS = ['pen', 'brush', 'marker', 'pencil', 'crayon'] as const;
 export type DrawTool = (typeof DRAW_TOOLS)[number];
 
 export interface LetterPaper {
   style: PaperStyle;
   tone: PaperTone;
   ink: Ink;
+  /** The face the words are set in (writing-fonts.ts); left out for the app's own face, so older apps read it unchanged. */
+  font?: WritingFont;
 }
 
 /** The paper a letter is on until its writer chooses another. */
@@ -81,11 +87,43 @@ export interface PaperNote {
   turn: number;
 }
 
-/** A letter's paper, drawing and notes; a letter without one (null) is on `DEFAULT_PAPER` with nothing drawn. */
+/**
+ * The stickers a sheet or a post's picture may carry: thick die-cut pictures from the app's own art (art/stickers.ts), so
+ * unlike a drawing they need no picture check and may go anywhere notes may. In three trays: Hevalo's own things,
+ * Kurdish ones, and a few for any mood (`STICKER_SETS`).
+ */
+export const STICKER_SETS = {
+  hevalo: ['hevalo', 'streak', 'zer', 'gift', 'chest', 'pigeon', 'book', 'trophy'],
+  kurdish: ['tea', 'saz', 'narcissus', 'pomegranate', 'mountains', 'newroz', 'kilim', 'rose'],
+  mood: ['heart', 'star', 'sparkle', 'moon', 'rainbow', 'cloud'],
+} as const;
+export type StickerSet = keyof typeof STICKER_SETS;
+export const STICKERS = [...STICKER_SETS.hevalo, ...STICKER_SETS.kurdish, ...STICKER_SETS.mood] as const;
+export type StickerKind = (typeof STICKERS)[number];
+
+/**
+ * A sticker on the page: its centre and width in page units, turned −45…45 degrees. One stuck on a post's picture says
+ * which (`on`, counting from 0 in the post's order), and its centre and width are then in the picture's own units:
+ * `PICTURE_W` across it and the same units down, so it keeps its place and shape at any size the picture is shown.
+ */
+export interface PaperSticker {
+  kind: StickerKind;
+  x: number;
+  y: number;
+  size: number;
+  turn: number;
+  on?: number;
+}
+
+/**
+ * A letter's paper, drawing, notes and stickers; a letter without one (null) is on `DEFAULT_PAPER` with nothing drawn.
+ * `stickers` is left out when there are none, so a decor reads the same to an app from before stickers.
+ */
 export interface LetterDecor {
   paper: LetterPaper;
   strokes: PaperStroke[];
   notes: PaperNote[];
+  stickers?: PaperSticker[];
 }
 
 // ───────────────────────────────────────────────────────────── limits
@@ -99,6 +137,8 @@ export const STROKE_WIDTHS: Readonly<Record<DrawTool, readonly [min: number, max
   pen: [2, 10],
   brush: [12, 60],
   marker: [8, 30],
+  pencil: [2, 8],
+  crayon: [10, 34],
 };
 /** Notes on one letter. */
 export const NOTES_MAX = 8;
@@ -109,17 +149,53 @@ export const NOTE_MAX = 80;
 export const NOTE_TURN_MAX = 15;
 /** A note's type size in page units, for each of its sizes. */
 export const NOTE_TEXT: Readonly<Record<NoteSize, number>> = { s: 30, m: 42, l: 58 };
+/** Stickers on one sheet. */
+export const STICKERS_MAX = 12;
+/** A sticker's width in page units: as first placed, and at its smallest and largest. */
+export const STICKER_SIZE = 170;
+export const STICKER_SIZES: readonly [min: number, max: number] = [80, 320];
+/** How far a sticker may be turned either way, in degrees. */
+export const STICKER_TURN_MAX = 45;
+/** How far apart new stickers land on their spiral, about two thirds of a sticker, and how each leans as first stuck on. */
+const STICKER_SPREAD = 110;
+const GOLDEN_ANGLE = 2.39996;
+const STICKER_LEANS = [-6, 5, -3, 8, -8, 3, 7, -5, 2, -7, 6, -2] as const;
+
+/**
+ * Where the `count`th sticker stuck on a surface lands near `centre`, in the surface's own units: each one further out
+ * on a spiral, so a few taps leave every sticker in sight rather than one pile; each leaning its own way, as stickers
+ * slapped on by hand do; and kept whole inside the area where it fits. The website and the phone place them alike.
+ */
+export function stickerSpot(centre: { x: number; y: number }, area: { width: number; height: number }, count: number): { x: number; y: number; turn: number } {
+  const reach = STICKER_SPREAD * Math.sqrt(count);
+  const angle = count * GOLDEN_ANGLE;
+  const half = STICKER_SIZE / 2;
+  const within = (v: number, length: number): number => (length > STICKER_SIZE ? Math.max(half, Math.min(length - half, v)) : length / 2);
+  return {
+    x: Math.round(within(centre.x + Math.cos(angle) * reach, area.width)),
+    y: Math.round(within(centre.y + Math.sin(angle) * reach, area.height)),
+    turn: STICKER_LEANS[count % STICKER_LEANS.length] ?? 0,
+  };
+}
+/** A picture's width in its own units, for the stickers on it; the tallest picture a sticker reaches down is 1 : 4. */
+export const PICTURE_W = 1000;
+const PICTURE_DEEP = PICTURE_W * 4;
 /**
  * The whole decor as compact JSON, in bytes. A point costs about ten bytes, so a drawing may reach this before the points
  * limit; the apps show either as a full page.
  */
 export const DECOR_BYTES_MAX = 64 * 1024;
 
-/** How each tool lays paint down: the line's opacity, and for the brush a wider, fainter edge. */
+/**
+ * How each tool lays paint down: the line's opacity, and for the brush a wider, fainter edge. The pencil's and crayon's
+ * texture is more than one line; `strokeLayers` draws every tool in full and is what a renderer should use.
+ */
 export const STROKE_LOOK: Readonly<Record<DrawTool, { opacity: number; halo: { width: number; opacity: number } | null }>> = {
   pen: { opacity: 1, halo: null },
   brush: { opacity: 0.9, halo: { width: 1.3, opacity: 0.28 } },
   marker: { opacity: 0.45, halo: null },
+  pencil: { opacity: 0.6, halo: null },
+  crayon: { opacity: 0.5, halo: null },
 };
 
 // ───────────────────────────────────────────────────────────── colours
@@ -282,12 +358,13 @@ export type DecorProblem =
   /** a point or a note off the page (`simplifyStroke` keeps lines on it) */
   | 'off-page'
   | 'too-many-notes'
+  | 'too-many-stickers'
   | 'note-empty'
   | 'note-long'
   /** a note, or all notes read together, hold a way to be reached */
   | 'note-contact'
   | 'note-link'
-  /** a first letter to a stranger, which may not carry a drawing */
+  /** a first letter to a stranger, which may not carry a drawing; or a post with pictures, which carries only its paper */
   | 'drawing-not-here';
 
 export type DecorCheck = { ok: true; value: LetterDecor } | { ok: false; problem: DecorProblem };
@@ -320,20 +397,24 @@ const onPage = (x: number, y: number): boolean => x >= 0 && x <= PAPER_W && y >=
 
 /**
  * Checks a decor as received and returns it as it will be kept: only known fields, whole-unit numbers (a turn to a tenth of
- * a degree), notes' text cleaned. `strokes: false` is a first letter to a stranger, which may carry no drawing. The cheap
- * counts run before the walks over every point, so an oversized decor is refused at once.
+ * a degree), notes' text cleaned. `strokes: false` is a first letter to a stranger, which may carry no drawing;
+ * `pictures` is how many pictures stickers may be stuck on (none on a letter). The cheap counts run before the walks over
+ * every point, so an oversized decor is refused at once.
  */
-export function checkLetterDecor(raw: unknown, opts: { strokes: boolean }): DecorCheck {
+export function checkLetterDecor(raw: unknown, opts: { strokes: boolean; pictures?: number }): DecorCheck {
   const fail = (problem: DecorProblem): DecorCheck => ({ ok: false, problem });
   if (!isRecord(raw) || !isRecord(raw.paper)) return fail('shape');
-  const { style, tone, ink } = raw.paper;
+  const { style, tone, ink, font } = raw.paper;
   if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return fail('shape');
+  if (font !== undefined && font !== null && !isWritingFont(font)) return fail('shape');
   const rawStrokes = raw.strokes ?? [];
   const rawNotes = raw.notes ?? [];
-  if (!Array.isArray(rawStrokes) || !Array.isArray(rawNotes)) return fail('shape');
+  const rawStickers = raw.stickers ?? [];
+  if (!Array.isArray(rawStrokes) || !Array.isArray(rawNotes) || !Array.isArray(rawStickers)) return fail('shape');
   if (rawStrokes.length > DECOR_STROKES_MAX) return fail('too-many-strokes');
   if (rawStrokes.length > 0 && !opts.strokes) return fail('drawing-not-here');
   if (rawNotes.length > NOTES_MAX) return fail('too-many-notes');
+  if (rawStickers.length > STICKERS_MAX) return fail('too-many-stickers');
 
   const strokes: PaperStroke[] = [];
   let total = 0;
@@ -382,7 +463,26 @@ export function checkLetterDecor(raw: unknown, opts: { strokes: boolean }): Deco
   if (notes.length > 1 && together === 'contact') return fail('note-contact');
   if (notes.length > 1 && together === 'link') return fail('note-link');
 
-  const value: LetterDecor = { paper: { style, tone, ink }, strokes, notes };
+  const stickers: PaperSticker[] = [];
+  for (const k of rawStickers) {
+    if (!isRecord(k) || !oneOf(STICKERS, k.kind) || !isNum(k.x) || !isNum(k.y) || !isNum(k.size) || !isNum(k.turn)) return fail('shape');
+    const size = Math.round(k.size);
+    if (size < STICKER_SIZES[0] || size > STICKER_SIZES[1] || Math.abs(k.turn) > STICKER_TURN_MAX) return fail('shape');
+    const [x, y] = [Math.round(k.x), Math.round(k.y)];
+    const turn = Math.round(k.turn * 10) / 10 || 0;
+    if (k.on === undefined || k.on === null) {
+      if (!onPage(x, y)) return fail('off-page');
+      stickers.push({ kind: k.kind, x, y, size, turn });
+      continue;
+    }
+    if (!Number.isInteger(k.on) || (k.on as number) < 0 || (k.on as number) >= (opts.pictures ?? 0)) return fail('shape');
+    if (x < 0 || x > PICTURE_W || y < 0 || y > PICTURE_DEEP) return fail('off-page');
+    stickers.push({ kind: k.kind, x, y, size, turn, on: k.on as number });
+  }
+
+  // The app's own face is kept as no face at all, so a decor reads the same to an app from before faces.
+  const paper: LetterPaper = font && font !== DEFAULT_WRITING_FONT ? { style, tone, ink, font } : { style, tone, ink };
+  const value: LetterDecor = stickers.length > 0 ? { paper, strokes, notes, stickers } : { paper, strokes, notes };
   if (decorBytes(value) > DECOR_BYTES_MAX) return fail('too-big');
   return { ok: true, value };
 }
@@ -392,10 +492,18 @@ export function decorErrorCode(problem: DecorProblem): string {
   return `DECOR_${problem.toUpperCase().replace(/-/g, '_')}`;
 }
 
-/** Whether a decor adds nothing to no decor at all (default paper, nothing drawn, no notes); such a decor is stored as none. */
+/** Whether a decor adds nothing to no decor at all (default paper, nothing drawn or stuck on); such a decor is stored as none. */
 export function isPlainDecor(decor: LetterDecor): boolean {
   const p = decor.paper;
-  return decor.strokes.length === 0 && decor.notes.length === 0 && p.style === DEFAULT_PAPER.style && p.tone === DEFAULT_PAPER.tone && p.ink === DEFAULT_PAPER.ink;
+  return (
+    decor.strokes.length === 0 &&
+    decor.notes.length === 0 &&
+    (decor.stickers?.length ?? 0) === 0 &&
+    p.style === DEFAULT_PAPER.style &&
+    p.tone === DEFAULT_PAPER.tone &&
+    p.ink === DEFAULT_PAPER.ink &&
+    (p.font ?? DEFAULT_WRITING_FONT) === DEFAULT_WRITING_FONT
+  );
 }
 
 /** The paper a letter is on, from its decor or the default. */
@@ -424,6 +532,49 @@ export function strokePath(stroke: Pick<PaperStroke, 'points'>): string {
   if (count === 2) return `${d}L${num(x(1))} ${num(y(1))}`;
   for (let i = 1; i < count - 1; i++) d += `Q${num(x(i))} ${num(y(i))} ${num((x(i) + x(i + 1)) / 2)} ${num((y(i) + y(i + 1)) / 2)}`;
   return `${d}L${num(x(count - 1))} ${num(y(count - 1))}`;
+}
+
+/** One pass of paint along a line: its path, width and opacity in page units, its cap, and for a broken line its dash and gap. */
+export interface StrokeLayer {
+  d: string;
+  width: number;
+  opacity: number;
+  cap: 'round' | 'butt';
+  dash: [number, number] | null;
+}
+
+/** A line's points moved by dx, dy, for a pass laid a little off the line's middle. */
+function shifted(points: readonly number[], dx: number, dy: number): number[] {
+  return points.map((v, i) => v + (i % 2 === 0 ? dx : dy));
+}
+
+/**
+ * Every pass of paint that draws `stroke`, bottom first, so the website, the phone and the server's drawing picture lay
+ * each tool down alike: a pencil is a soft graphite line with a broken grain over it, a crayon two waxy passes either
+ * side of a faint middle with gaps where the paper shows through.
+ */
+export function strokeLayers(stroke: Pick<PaperStroke, 'tool' | 'width' | 'points'>): StrokeLayer[] {
+  const w = stroke.width;
+  const d = strokePath(stroke);
+  const one = (width: number, opacity: number, extra: Partial<StrokeLayer> = {}): StrokeLayer => ({ d, width, opacity, cap: 'round', dash: null, ...extra });
+  switch (stroke.tool) {
+    case 'brush':
+      return [one(w * 1.3, 0.28), one(w, 0.9)];
+    case 'marker':
+      return [one(w, 0.45)];
+    case 'pencil':
+      return [one(w, 0.45), one(w * 0.6, 0.55, { cap: 'butt', dash: [w * 1.4, w * 0.9] })];
+    case 'crayon': {
+      const [dx, dy] = [w * 0.18, w * 0.12];
+      return [
+        one(w * 0.8, 0.32),
+        { d: strokePath({ points: shifted(stroke.points, -dx, -dy) }), width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.9, w * 0.35] },
+        { d: strokePath({ points: shifted(stroke.points, dx, dy) }), width: w * 0.5, opacity: 0.5, cap: 'butt', dash: [w * 0.7, w * 0.45] },
+      ];
+    }
+    default:
+      return [one(w, 1)];
+  }
 }
 
 /** The distance from point p to the segment a–b. */

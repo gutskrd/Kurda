@@ -6,6 +6,7 @@ import { radii, typography } from '../../theme/tokens';
 import { ICON_PATHS, ICON_VIEWBOX } from '../../theme/icon-paths';
 import { APP_LINK, LETTERS_LINK, letterThreadLink } from '../contract';
 import { widgetDate, widgetText } from '../strings';
+import { faceFamily } from '../../writing/faces';
 
 /**
  * The Android letter widget's drawing. Not React Native views: the widget library turns this tree into native
@@ -145,7 +146,15 @@ function LetterOnPaper({
                 text={letter.excerpt}
                 maxLines={EXCERPT_LINES[family]}
                 truncate="END"
-                style={{ width: 'match_parent', fontSize: typography.sizes.text, lineHeight: 22, color: ink, textAlign: align, marginTop: 2 }}
+                style={{
+                  width: 'match_parent',
+                  fontSize: typography.sizes.text,
+                  lineHeight: 22,
+                  color: ink,
+                  textAlign: align,
+                  marginTop: 2,
+                  ...faceFamily(letter.paper?.font, letter.excerpt),
+                }}
               />
             )}
           </FlexWidget>

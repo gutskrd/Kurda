@@ -1,4 +1,4 @@
-import { checkLetterDecor, DEFAULT_PAPER, type LetterPaper, type PaperNote, type PaperStroke } from '@kurda/shared';
+import { checkLetterDecor, DEFAULT_PAPER, STICKERS_MAX, type LetterPaper, type PaperNote, type PaperSticker, type PaperStroke } from '@kurda/shared';
 
 /**
  * Letter drafts, kept as they are written since the page can change underneath (a bird leaves, a pen pal says
@@ -14,6 +14,7 @@ interface LetterDraft {
   paper: LetterPaper;
   strokes: PaperStroke[];
   notes: PaperNote[];
+  stickers: PaperSticker[];
 }
 
 interface Kept extends LetterDraft {
@@ -64,7 +65,7 @@ function write(store: Store): void {
   }
 }
 
-/** The draft for `place`, validated: an unknown paper falls back to the default and invalid strokes or notes are dropped. */
+/** The draft for `place`, validated: an unknown paper falls back to the default and invalid strokes, notes or stickers are dropped. */
 export function draftOf(who: string | null, place: string): LetterDraft | null {
   if (!who) return null;
   const d = read(who).drafts[place];
@@ -73,12 +74,16 @@ export function draftOf(who: string | null, place: string): LetterDraft | null {
   const paper = paperCheck.ok ? paperCheck.value.paper : DEFAULT_PAPER;
   const strokeCheck = checkLetterDecor({ paper, strokes: Array.isArray(d.strokes) ? d.strokes : [] }, { strokes: true });
   const notes = (Array.isArray(d.notes) ? d.notes : []).filter((n) => checkLetterDecor({ paper, notes: [n] }, { strokes: false }).ok);
-  return { body: d.body, paper, strokes: strokeCheck.ok ? strokeCheck.value.strokes : [], notes };
+  const stickers = (Array.isArray(d.stickers) ? d.stickers : []).flatMap((k) => {
+    const check = checkLetterDecor({ paper, stickers: [k] }, { strokes: false });
+    return check.ok ? (check.value.stickers ?? []) : [];
+  });
+  return { body: d.body, paper, strokes: strokeCheck.ok ? strokeCheck.value.strokes : [], notes, stickers: stickers.slice(0, STICKERS_MAX) };
 }
 
-/** Whether a draft holds anything worth keeping: words, a line drawn or a note (a paper chosen alone is not a letter). */
+/** Whether a draft holds anything worth keeping: words, a line drawn, a note or a sticker (a paper chosen alone is not a letter). */
 function draftHasWork(d: LetterDraft): boolean {
-  return d.body.trim().length > 0 || d.strokes.length > 0 || d.notes.some((n) => n.text.trim().length > 0);
+  return d.body.trim().length > 0 || d.strokes.length > 0 || d.notes.some((n) => n.text.trim().length > 0) || d.stickers.length > 0;
 }
 
 /** Keeps what is on the paper for `place`, or lets it go (`null`, or nothing written). */

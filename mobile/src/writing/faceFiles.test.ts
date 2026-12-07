@@ -1,0 +1,39 @@
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('expo-font', () => ({ loadAsync: vi.fn(() => Promise.resolve()) }));
+import { loadAsync } from 'expo-font';
+import { writingFaceFiles } from '@kurda/shared';
+import { FACE_FILES, facesLoaded, loadWritingFaces } from './faceFiles.web';
+
+/** Node's file system, which this workspace's types do not describe: the test reads the app's config and font files. */
+interface Files {
+  readFileSync(path: string, encoding: 'utf8'): string;
+  existsSync(path: string): boolean;
+}
+const FILES = 'node:fs';
+const { readFileSync, existsSync } = (await import(/* @vite-ignore */ FILES)) as Files;
+
+const at = (path: string): string => new URL(`../../${path}`, import.meta.url).pathname;
+
+describe('the writing faces the app carries', () => {
+  it('builds every face into the app, each beside its licence', () => {
+    const app = JSON.parse(readFileSync(at('app.json'), 'utf8')) as { expo: { plugins: unknown[] } };
+    const plugin = app.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-font') as [string, { fonts: string[] }] | undefined;
+    const files = writingFaceFiles().map((f) => `./assets/fonts/${f.file}.ttf`);
+    expect([...(plugin?.[1].fonts ?? [])].sort()).toEqual([...files].sort());
+    for (const face of writingFaceFiles()) {
+      expect(existsSync(at(`assets/fonts/${face.file}.ttf`)), face.file).toBe(true);
+      expect(readFileSync(at(`assets/fonts/${face.file}.LICENSE.txt`), 'utf8'), face.file).toMatch(/SIL Open Font License|Apache License/i);
+    }
+    const pkg = JSON.parse(readFileSync(at('package.json'), 'utf8')) as { dependencies: Record<string, string> };
+    expect(pkg.dependencies['expo-font']).toBe('~57.0.4');
+  });
+
+  it('loads each face once in the web preview, under the family the writing asks for', async () => {
+    expect(facesLoaded()).toBe(false);
+    await Promise.all([loadWritingFaces(), loadWritingFaces()]);
+    expect(loadAsync).toHaveBeenCalledTimes(1);
+    expect(Object.keys(vi.mocked(loadAsync).mock.calls[0]![0] as object).sort()).toEqual(writingFaceFiles().map((f) => f.family).sort());
+    expect(Object.keys(FACE_FILES)).toHaveLength(writingFaceFiles().length);
+    expect(facesLoaded()).toBe(true);
+  });
+});

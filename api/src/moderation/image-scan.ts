@@ -144,6 +144,8 @@ export const SURFACE_OF_KIND: Readonly<Record<string, PictureSurface>> = {
   'profile-photo': 'profile_photo',
   'group-photo': 'group_photo',
   'letter-drawing': 'letter',
+  // a post's drawing is as public as its pictures, so it is judged as one of them
+  'post-drawing': 'post',
 };
 
 export function surfaceOfKind(kind: string | null | undefined): PictureSurface {

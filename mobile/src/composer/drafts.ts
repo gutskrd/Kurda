@@ -1,19 +1,45 @@
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { isEmptyDraft, parsePostDraft, postDraftStorageKey, type PostDraft } from '@kurda/shared';
+import { parsePostDraft, postDraftStorageKey, type PostDraft } from '@kurda/shared';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
+import { decorWithStickers, renumberStickers } from '../letters/stickerKit';
+import { isEmptyComposerDraft, readStoredDecor } from './model';
 
 /**
  * The composer's draft, kept on this phone: one per person (`postDraftStorageKey`), saved a moment after each change
- * and cleared when the post goes up or the draft is deleted.
+ * and cleared when the post goes up or the draft is deleted. Its paper, drawing, notes and stickers come back with it.
  */
 export async function loadDraft(userId: string, store: DeviceStore = deviceStore): Promise<PostDraft | null> {
-  const draft = parsePostDraft(await store.get(postDraftStorageKey(userId)));
-  return draft && !isEmptyDraft(draft) ? draft : null;
+  const raw = await store.get(postDraftStorageKey(userId));
+  const parsed = parsePostDraft(raw);
+  if (!parsed) return null;
+  const kept = storedOf(raw);
+  const decor = readStoredDecor(kept?.decor);
+  // A picture the shared reader left out takes its stickers with it, and those after it move up a place.
+  const draft = { ...parsed, decor: decor ? decorWithStickers(decor, renumberStickers(decor.stickers, keptPictures(kept?.pictures, parsed.pictures.length))) : decor };
+  return isEmptyComposerDraft(draft) ? null : draft;
+}
+
+/** What was kept, as an object, for the parts the shared reader leaves aside. */
+function storedOf(raw: unknown): { decor?: unknown; pictures?: unknown } | null {
+  try {
+    const value: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    return value && typeof value === 'object' ? (value as { decor?: unknown; pictures?: unknown }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The places of the kept pictures the shared reader keeps (one with a key or a file), up to how many it keeps. */
+function keptPictures(pictures: unknown, count: number): number[] {
+  const usable = (v: unknown): boolean => typeof v === 'string' && v.length > 0;
+  return (Array.isArray(pictures) ? pictures : [])
+    .flatMap((p: unknown, i) => (p && typeof p === 'object' && (usable((p as { mediaKey?: unknown }).mediaKey) || usable((p as { localUri?: unknown }).localUri)) ? [i] : []))
+    .slice(0, count);
 }
 
 export async function saveDraft(userId: string, draft: PostDraft, store: DeviceStore = deviceStore): Promise<void> {
-  if (isEmptyDraft(draft)) await store.remove(postDraftStorageKey(userId));
+  if (isEmptyComposerDraft(draft)) await store.remove(postDraftStorageKey(userId));
   else await store.set(postDraftStorageKey(userId), JSON.stringify(draft));
 }
 

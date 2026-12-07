@@ -1,4 +1,4 @@
-import type { PictureReviewState, PostMediaView, WrittenPostType } from '@kurda/shared';
+import type { LetterDecor, PictureReviewState, PostMediaView, WrittenPostType } from '@kurda/shared';
 
 /**
  * A written post as `GET`/`POST`/`PATCH /library/posts` return it: words, a slideshow of pictures, or both. The older
@@ -25,6 +25,8 @@ export interface ComposedPost {
   publishedAt: string | null;
   /** Only on the author's own copy, while a picture on it waits for a person to check it; nobody else is sent it. */
   review?: PictureReviewState;
+  /** The paper, face and drawing it is written on (shared checkPostDecor); absent from an older API, null when plain. */
+  decor?: LetterDecor | null;
 }
 
 /** What `POST /images/upload` answers. */

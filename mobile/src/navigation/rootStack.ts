@@ -16,6 +16,9 @@ export type TabParamList = {
   Profile: undefined;
 };
 
+/** How a new post starts from the "+": on the camera, or with the words ready to type. */
+export type ComposeStart = 'camera' | 'write';
+
 /** The root stack above the tab navigator, so screens like a lesson are pushed full screen over the tabs. */
 export type RootStackParamList = {
   /**
@@ -166,6 +169,10 @@ export type RootStackParamList = {
   ForgotPassword: { email?: string } | undefined;
   /** The people you are friends with, and the requests in both directions (social/SocialScreen). */
   Friends: undefined;
+  /** Your own friend code, large, for someone to scan (social/FriendCodeScreen), from your profile. */
+  FriendCode: undefined;
+  /** The camera, reading a friend code to open that person's profile (social/ScanCodeScreen). */
+  ScanCode: undefined;
   /** The dictionary, opened from Learn's tools (and a word found in Search opens its entry in place). */
   Dictionary: undefined;
   /** Both alphabets, opened from Learn's tools: `script` to open on one, else the reader's own dialect. */
@@ -184,9 +191,10 @@ export type RootStackParamList = {
   LibraryPost: { postId: string; openGift?: string };
   /**
    * The post composer: a new post, or `postId` to edit one of yours. `pickPictures` opens the photo library at once,
-   * and `meme` makes the pictures a meme.
+   * `start` opens it on the camera or with the words ready to type (the ways in from the "+"), and `meme` makes the
+   * pictures a meme.
    */
-  Compose: { postId?: string; pickPictures?: boolean; meme?: boolean } | undefined;
+  Compose: { postId?: string; pickPictures?: boolean; start?: ComposeStart; meme?: boolean } | undefined;
   /** A guest making the account their own (screens/auth/ClaimAccountScreen): the sign-up form over the app. */
   ClaimAccount: undefined;
   /**

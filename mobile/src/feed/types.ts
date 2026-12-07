@@ -1,4 +1,4 @@
-import type { FeedImage, PostGifts } from '@kurda/shared';
+import type { FeedImage, LetterDecor, PostGifts } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
@@ -125,6 +125,8 @@ export interface FeedItem {
   at: string;
   /** Your own post while its pictures wait for a person: nobody else sees it until then. */
   review?: 'held';
+  /** The paper, face and drawing a written post is on; null when plain, and absent from an older API. */
+  decor?: LetterDecor | null;
 }
 
 /** A card's pictures. Older APIs send only `imageUrl`, which stands in as one picture without description or size. */

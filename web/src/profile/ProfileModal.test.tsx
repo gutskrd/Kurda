@@ -109,7 +109,7 @@ describe('ProfileModal', () => {
     // here now: in words beside the handle, and as a dot on the face
     expect(screen.getByText('Online')).toBeInTheDocument();
     expect(document.querySelector('.pc-face .pc-presence')).not.toBeNull();
-    // a glance, not the whole of them: what they pinned is one press away
+    // a favourite an older app pinned is no longer shown anywhere
     expect(screen.queryByText('The River')).toBeNull();
     // a friend: write to them first, play with them beside it, and the whole profile last
     const acts = document.querySelector<HTMLElement>('.pc-acts')!;
