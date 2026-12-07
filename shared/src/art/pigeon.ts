@@ -77,6 +77,8 @@ export interface Plumage {
   /** Facing you: the wings at its sides, and the dark edge along their tops if they have one. */
   sides: string;
   band: string | null;
+  /** A metal bird's shine: light along the top of head and wing, shade under the belly, a glint on each light, and sparks in the air. */
+  shine: { light: string; shade: string; glint: string; spark: string } | null;
 }
 
 /** The reference's darkest dark, kept a little warm: the pupils and the grey pigeon's wing tips. */
@@ -86,15 +88,21 @@ const INK = '#1c1a22';
 export const PIGEON_KINDS = {
   grey: {
     head: '#687878', body: '#889898', wing: '#b0b8b8', tips: INK, tail: '#505858', beak: '#505858', jaw: INK, cere: '#f8f8f6', legs: '#b2bcbf',
-    ring: '#e88058', lid: '#7a8888', stripes: [INK, 0.62], flecks: ['#70b8a0', '#7838a0', INK], outline: null, sides: '#b0b8b8', band: INK,
+    ring: '#e88058', lid: '#7a8888', stripes: [INK, 0.62], flecks: ['#70b8a0', '#7838a0', INK], outline: null, sides: '#b0b8b8', band: INK, shine: null,
   },
   white: {
     head: '#fcfcfc', body: '#fcfcfc', wing: '#fcfcfc', tips: '#fcfcfc', tail: '#d8e0e0', beak: '#fcc0c4', jaw: '#f0a0a4', cere: '#fcd4d8', legs: '#fcfcfc',
-    ring: '#ecd0b0', lid: '#f2f0ec', stripes: null, flecks: null, outline: '#d8e0e0', sides: '#d8e0e0', band: null,
+    ring: '#ecd0b0', lid: '#f2f0ec', stripes: null, flecks: null, outline: '#d8e0e0', sides: '#d8e0e0', band: null, shine: null,
   },
   brown: {
     head: '#b8988c', body: '#c8b4ac', wing: '#d4c4bc', tips: '#d4c4bc', tail: '#b8988c', beak: '#505858', jaw: INK, cere: '#fcfcfc', legs: '#c8b4ac',
-    ring: '#d46c48', lid: '#c4a69a', stripes: ['#a48880', 0.46], flecks: null, outline: null, sides: '#d4c4bc', band: null,
+    ring: '#d46c48', lid: '#c4a69a', stripes: ['#a48880', 0.46], flecks: null, outline: null, sides: '#d4c4bc', band: null, shine: null,
+  },
+  // Hevalo+ members' bird: the members' gold with the grey's markings in bronze, an emerald eye and an emerald sheen at the neck.
+  gold: {
+    head: '#d8931a', body: '#f4bb33', wing: '#fcc23c', tips: '#7a4a08', tail: '#a8690c', beak: '#7a4a08', jaw: '#5f3a07', cere: '#fff6d4', legs: '#e6a526',
+    ring: '#1f9e6e', lid: '#c9861a', stripes: ['#b8740f', 0.62], flecks: ['#fff1bf', '#2fbf8a', '#a8690c'], outline: null, sides: '#fcc23c', band: '#a8690c',
+    shine: { light: '#fff1bf', shade: '#d8931a', glint: '#fffdf4', spark: '#e6a526' },
   },
 } as const satisfies Record<string, Plumage>;
 
@@ -140,6 +148,7 @@ function dyed(hex: string): Plumage {
     outline: null,
     sides: wing,
     band: tips,
+    shine: null,
   };
 }
 
@@ -191,6 +200,68 @@ function flecks(dr: Drawing, p: Plumage, list: readonly Fleck[]): void {
   }
 }
 
+/** An ellipse by centre and radii. */
+type Round = { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number };
+
+/**
+ * A crescent inside the ellipse `e`, `inset` in from its edge so the outline keeps its own colour, on the side away from
+ * `dx`, `dy`: the part of the inset ellipse outside a copy moved that way and grown by `grow`, so it runs part way round.
+ */
+function crescent(dr: Drawing, e: Round, inset: number, dx: number, dy: number, grow: number, hex: string): void {
+  const [rx, ry] = [e.rx - inset, e.ry - inset];
+  dr.add(`<g clip-path="url(#${dr.clip(oval(e.x, e.y, rx, ry))})">`);
+  fill(dr, `M-60 -80H60V40H-60Z${oval(e.x + dx, e.y + dy, rx + grow, ry + grow)}`, hex, ' fill-rule="evenodd"');
+  dr.add('</g>');
+}
+
+/** A four-pointed glint of light at `x`, `y`, `s` from its middle to each point. */
+function glint(dr: Drawing, x: number, y: number, s: number, hex: string): void {
+  const k = s * 0.16;
+  fill(
+    dr,
+    `M${n(x)} ${n(y - s)}Q${n(x + k)} ${n(y - k)} ${n(x + s)} ${n(y)}Q${n(x + k)} ${n(y + k)} ${n(x)} ${n(y + s)}` +
+      `Q${n(x - k)} ${n(y + k)} ${n(x - s)} ${n(y)}Q${n(x - k)} ${n(y - k)} ${n(x)} ${n(y - s)}Z`,
+    hex,
+  );
+}
+
+/** Where sparks hang in the air about a metal bird, behind its back, in each view: [x, y, size]. */
+const SPARKS = {
+  side: [[-14.6, -32.4, 2.3], [-19.6, -25, 1.4]],
+  front: [[-14.2, -31, 2.2], [13.6, -35.4, 1.4]],
+} as const satisfies Record<string, ReadonlyArray<readonly [number, number, number]>>;
+
+/** The sparks about a metal bird: each a four-pointed gold glint, lit in its middle, with a smaller one turned between its points. */
+function sparks(dr: Drawing, p: Plumage, view: keyof typeof SPARKS): void {
+  if (!p.shine) return;
+  for (const [x, y, s] of SPARKS[view]) {
+    dr.add(`<g transform="rotate(45 ${n(x)} ${n(y)})">`);
+    glint(dr, x, y, s * 0.55, p.shine.spark);
+    dr.add('</g>');
+    glint(dr, x, y, s, p.shine.spark);
+    glint(dr, x, y, s * 0.55, p.shine.glint);
+  }
+}
+
+/** A metal bird's head catching the light from above behind it, with a glint on the light. */
+function headShine(dr: Drawing, p: Plumage, h: { x: number; y: number; r: number }): void {
+  if (!p.shine) return;
+  crescent(dr, { x: h.x, y: h.y, rx: h.r, ry: h.r }, 0.85, 1.6, 1.4, 0.7, p.shine.light);
+  glint(dr, h.x - 6.3, h.y - 5.4, 1.6, p.shine.glint);
+}
+
+/** A metal bird's body, shaded under the belly. */
+function bellyShade(dr: Drawing, p: Plumage, belly: Round): void {
+  if (p.shine) crescent(dr, belly, 0, -0.9, -2.8, 0.2, p.shine.shade);
+}
+
+/** A metal bird's wing, lit along its top, with a glint at the front of the light. */
+function wingShine(dr: Drawing, p: Plumage, w: Round): void {
+  if (!p.shine) return;
+  crescent(dr, w, 0.6, 0.6, 1.9, 0.45, p.shine.light);
+  glint(dr, w.x - w.rx * 0.25, w.y - w.ry * 0.8, 1.25, p.shine.glint);
+}
+
 /** How an eye looks: open, shut, or screwed up for joy. */
 type Eyes = 'open' | 'shut' | 'happy';
 
@@ -222,6 +293,8 @@ const HEAD = { x: 1.9, y: -29.1, r: 9.5 } as const;
 /** The body under the head, from the throat round the breast and belly to the back. */
 const TRUNK =
   'M11.36 -28.2C11.9 -25.2 13 -22 13 -18A12.8 12.6 0 0 1 0.2 -5.4A12.8 12.6 0 0 1 -12.6 -18C-12.6 -21.8 -10.6 -24.6 -7.7 -25.8C-4.6 -28.4 6 -29.8 11.36 -28.2Z';
+/** The round of the breast and belly, for a metal bird's shade. */
+const BELLY = { x: 0.2, y: -18, rx: 12.8, ry: 12.6 } as const;
 /** The deep colour of head and neck, down to its scalloped collar across the breast, running on back behind the wing. */
 const COLLAR = `M15 -42V-20.8${scallops([15, -20.8], [3.2, -20.2], 4, 0.8)}L-15 -23V-42Z`;
 /** The eye's ring and pupil, as cx, cy, rx, ry. */
@@ -352,6 +425,7 @@ function sideWing(dr: Drawing, p: Plumage, turn: number, hex = p.wing): void {
   fill(dr, WING_TIPS, hex === p.wing ? p.tips : hex);
   const shape = oval(WING.x, WING.y, WING.rx, WING.ry);
   fill(dr, shape, hex);
+  if (hex === p.wing) wingShine(dr, p, WING);
   wingMarks(dr, p, shape, WING_STRIPES, WING_OUTLINE);
   dr.add('</g>');
 }
@@ -389,6 +463,7 @@ function sideOn(dr: Drawing, p: Plumage, look: SideLook): void {
   fill(dr, TAIL, p.tail);
   fill(dr, TRUNK, p.body);
   dr.add(`<g clip-path="url(#${dr.clip(TRUNK)})">`);
+  bellyShade(dr, p, BELLY);
   fill(dr, COLLAR, p.head);
   flecks(dr, p, SIDE_FLECKS.filter(([, y]) => y > -25));
   dr.add('</g>');
@@ -397,6 +472,7 @@ function sideOn(dr: Drawing, p: Plumage, look: SideLook): void {
   dr.add(head);
   dr.add(`<circle cx="${n(HEAD.x)}" cy="${n(HEAD.y)}" r="${n(HEAD.r)}" fill="${p.head}"/>`);
   flecks(dr, p, SIDE_FLECKS.filter(([, y]) => y <= -25));
+  headShine(dr, p, HEAD);
   dr.add('</g>');
   sideWing(dr, p, WING_TURN[look.wing]);
   dr.add(head);
@@ -473,6 +549,7 @@ function sleeping(dr: Drawing): void {
 /** Three-quarters toward you, from the reference: the body a little shorter front to back, the wing further back, both eyes showing. */
 const TQ = {
   head: { x: 1.7, y: -29.1, r: 9.5 },
+  belly: { x: 0.1, y: -18, rx: 12.4, ry: 12.6 },
   trunk: 'M11 -28.2C11.5 -25.6 12.5 -22 12.5 -18A12.4 12.6 0 0 1 0.1 -5.4A12.4 12.6 0 0 1 -12.3 -18C-12.3 -21.8 -10.4 -24.6 -7.7 -25.8C-4.6 -28.4 5.8 -29.8 11 -28.2Z',
   collar: `M15 -42V-20.6${scallops([15, -20.6], [-2, -19.8], 5, 0.8)}L-15 -23V-42Z`,
   wing: { x: -8, y: -17, rx: 6.3, ry: 8 },
@@ -508,14 +585,17 @@ function turnedToYou(dr: Drawing, p: Plumage, letter: boolean): void {
   fill(dr, TQ.tail, p.tail);
   fill(dr, TQ.trunk, p.body);
   dr.add(`<g clip-path="url(#${dr.clip(TQ.trunk)})">`);
+  bellyShade(dr, p, TQ.belly);
   fill(dr, TQ.collar, p.head);
   flecks(dr, p, TQ.flecks.filter(([, y]) => y > -25));
   dr.add('</g>');
   dr.add(`<circle cx="${n(TQ.head.x)}" cy="${n(TQ.head.y)}" r="${n(TQ.head.r)}" fill="${p.head}"/>`);
   flecks(dr, p, TQ.flecks.filter(([, y]) => y <= -25));
+  headShine(dr, p, TQ.head);
   fill(dr, TQ.tips, p.tips);
   const shape = oval(TQ.wing.x, TQ.wing.y, TQ.wing.rx, TQ.wing.ry);
   fill(dr, shape, p.wing);
+  wingShine(dr, p, TQ.wing);
   wingMarks(dr, p, shape, TQ.stripes, TQ.outline);
   eye(dr, p, TQ.near.ring, TQ.near.pupil, 'open');
   // The far eye, turned away round the front of the head: narrower than the near one, never bigger.
@@ -534,6 +614,7 @@ function turnedToYou(dr: Drawing, p: Plumage, letter: boolean): void {
 /** Facing you, from the reference: the round head on the round body, an eye on each side, the wings at its sides. */
 const FRONT = {
   head: { x: 0, y: -29.1, r: 9.5 },
+  belly: { x: 0, y: -17.1, rx: 11.7, ry: 11.7 },
   trunk: 'M-9.5 -29.1C-9.5 -26.8 -9.9 -24.4 -10.43 -22.4A11.7 11.7 0 1 0 10.43 -22.4C9.9 -24.4 9.5 -26.8 9.5 -29.1Z',
   collar: `M-14 -42V-21.6${scallops([-14, -21.6], [0, -19.6], 4, 0.85)}${scallops([0, -19.6], [14, -21.6], 4, 0.85)}V-42Z`,
   /** The right wing folded at its side behind the breast, with its dark top edge; the left mirrors it. */
@@ -586,12 +667,14 @@ function facingYou(dr: Drawing, p: Plumage, letter: boolean, waving: boolean): v
   }
   fill(dr, FRONT.trunk, p.body);
   dr.add(`<g clip-path="url(#${dr.clip(FRONT.trunk)})">`);
+  bellyShade(dr, p, FRONT.belly);
   fill(dr, FRONT.collar, p.head);
   flecks(dr, p, FRONT.flecks.filter(([, y]) => y > -25));
   dr.add('</g>');
   const head = oval(FRONT.head.x, FRONT.head.y, FRONT.head.r, FRONT.head.r);
   fill(dr, head, p.head);
   flecks(dr, p, FRONT.flecks.filter(([, y]) => y <= -25));
+  headShine(dr, p, FRONT.head);
   // Each eye on its side of the head, clipped to the head's outline.
   dr.add(`<g clip-path="url(#${dr.clip(head)})">`);
   for (const side of [1, -1]) {
@@ -651,6 +734,7 @@ export function pigeon(dr: Drawing, kind: string, pose: PigeonPose = 'perched', 
   const flying = pose === 'wings-up' || pose === 'wings-down';
   if (!flying && shadow) pigeonShadow(dr, pose, letter);
   const holding = pigeonHolds(pose, letter);
+  sparks(dr, p, pose === 'front' || pose === 'hello' ? 'front' : 'side');
   if (pose === 'turn') return turnedToYou(dr, p, holding);
   if (pose === 'front' || pose === 'hello') return facingYou(dr, p, holding, pose === 'hello');
   sideOn(dr, p, {

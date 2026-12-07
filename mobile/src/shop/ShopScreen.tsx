@@ -439,7 +439,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             <PlusRow />
             <ZerPacks />
             <View style={styles.ownRows}>
-              <YourBird home={letters} zer={purse} onZer={learnZer} />
+              <YourBird home={letters} zer={purse} onZer={learnZer} onSeePlus={offerPlus ? () => navigation.navigate('Plus') : undefined} />
               <YourTree tree={tree} zer={purse} onZer={learnZer} />
             </View>
           </View>

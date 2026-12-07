@@ -4,9 +4,10 @@
  * can wear the whole set at once; anyone else sees it locked, and only a known adult whose checkout is open is shown the
  * way to Hevalo+.
  */
-import { PLUS_TAG_SKU, shopItemDescription, type BundleView } from '@kurda/shared';
+import { LETTER_BIRD_GOLD, PLUS_TAG_SKU, shopItemDescription, type BundleView } from '@kurda/shared';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useI18n } from '../i18n/I18nContext';
+import { BirdBadge } from '../letters/LetterParts';
 import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
 import { ClayButton } from '../theme/glass';
@@ -159,6 +160,16 @@ export function PlusPackDetail({
           </View>
         );
       })}
+      {/* With the set comes the golden pen-pal bird, chosen under the letters window rather than worn from here. */}
+      <View style={[s.part, { flexDirection: dir.row, borderBottomColor: colors.separator }]}>
+        <View style={s.partArt}>
+          <BirdBadge bird={LETTER_BIRD_GOLD} size={52} />
+        </View>
+        <View style={s.partWords}>
+          <Text style={[s.partName, dir.free, { color: colors.textPrimary }]}>{t('letters.bird.gold')}</Text>
+          <Text style={[s.note, dir.text, { color: colors.textSecondary }]}>{t('bundle.plus.part.bird')}</Text>
+        </View>
+      </View>
 
       <View style={styles.foot}>
         {state === 'member' ? (

@@ -8,6 +8,8 @@ import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import {
   BIRD_CALLS_PER_DAY,
+  LETTER_BIRDS,
+  LETTER_BIRD_GOLD,
   LETTER_BIRD_PRICE,
   letterBirdOf,
   type BirdOutResult,
@@ -22,6 +24,7 @@ import { bornYearsAgo } from '../test/age.js';
 import { moderationKit, type Person } from '../test/moderation-kit.js';
 import { eraseAccountData } from '../gdpr/service.js';
 import { WalletService } from '../wallet/service.js';
+import { takeOffGoldenBird } from '../cosmetics/royal-take-off.js';
 import { LETTER_BIRD_REASON } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -400,8 +403,61 @@ describe.skipIf(!DATABASE_URL)('letters by bird (integration)', () => {
     expect(ledger.rows.map((r) => Number(r.amount))).toEqual([-LETTER_BIRD_PRICE]);
 
     // no such bird, and the bird goes with a closed account
-    expect((await choose(a, 8)).statusCode).toBe(404);
+    expect((await choose(a, LETTER_BIRDS.length)).statusCode).toBe(404);
     await eraseAccountData(pool, a.id);
     expect((await pool.query(`SELECT 1 FROM letter_birds WHERE user_id = $1`, [a.id])).rowCount).toBe(0);
+  });
+
+  it('gives the golden bird to Hevalo+ members only, for nothing, and takes it off when membership ends', async () => {
+    const [m, n] = [await adult('golda'), await adult('goldb')];
+    const choose = (p: Person, bird: number) => call('POST', '/letters/bird', p.token, { bird });
+    const member = (p: Person, on: boolean) =>
+      pool.query(`UPDATE users SET premium_until = now() + ($2 || ' days')::interval WHERE id = $1`, [p.id, on ? '30' : '-1']);
+
+    // somebody who is not a member cannot have it, chosen bird or not
+    const refused = await choose(n, LETTER_BIRD_GOLD);
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toMatchObject({ code: 'LETTER_BIRD_MEMBERS' });
+    expect(await home(n)).toMatchObject({ birdChosen: false, birdMember: false });
+
+    // a member puts it on for nothing, over a bird of their own, and goes back to that bird for nothing too
+    await member(m, true);
+    const own = (letterBirdOf(m.id) + 2) % 8;
+    expect((await choose(m, own)).statusCode).toBe(200);
+    const gold = await choose(m, LETTER_BIRD_GOLD);
+    expect(gold.statusCode, gold.body).toBe(200);
+    expect(gold.json()).toMatchObject({ bird: LETTER_BIRD_GOLD, birdBefore: own, birdMember: true, zer: 0 });
+    expect((await choose(m, own)).json()).toMatchObject({ bird: own, birdBefore: null, zer: 0 });
+    expect((await choose(m, LETTER_BIRD_GOLD)).statusCode).toBe(200);
+
+    // others see it, and an older phone build is sent the bird under it in its place
+    await out(m);
+    expect((await home(n)).sky).toEqual([LETTER_BIRD_GOLD]);
+    const older = { authorization: `Bearer ${m.token}`, 'x-app-version': 'android/1.0.0' };
+    const seenOld = (await app.inject({ method: 'GET', url: '/letters', headers: older, remoteAddress: kit.ip() })).json() as LettersHome;
+    expect(seenOld.bird).toBe(own);
+    const othersOld = (await app.inject({ method: 'GET', url: '/letters', headers: { ...older, authorization: `Bearer ${n.token}` }, remoteAddress: kit.ip() })).json() as LettersHome;
+    expect(othersOld.sky).toEqual([0]);
+    const current = { authorization: `Bearer ${m.token}`, 'x-app-version': 'ios/1.1.0' };
+    expect(((await app.inject({ method: 'GET', url: '/letters', headers: current, remoteAddress: kit.ip() })).json() as LettersHome).bird).toBe(LETTER_BIRD_GOLD);
+
+    // the moment membership ends it is hidden, and the hourly job puts the bird under it back on
+    await member(m, false);
+    expect(await home(m)).toMatchObject({ bird: own, birdChosen: true, birdMember: false });
+    expect((await home(n)).sky).toEqual([own]);
+    expect(await takeOffGoldenBird(pool)).toBeGreaterThanOrEqual(1);
+    const row = await pool.query(`SELECT bird, bird_before FROM letter_birds WHERE user_id = $1`, [m.id]);
+    expect(row.rows[0]).toEqual({ bird: own, bird_before: null });
+    expect(await takeOffGoldenBird(pool)).toBe(0);
+
+    // a member whose first bird was the golden one is back to the bird their id gives, and their next choice is free
+    const [f] = [await adult('goldc')];
+    await member(f, true);
+    expect((await choose(f, LETTER_BIRD_GOLD)).json()).toMatchObject({ bird: LETTER_BIRD_GOLD, birdBefore: null });
+    await member(f, false);
+    expect(await home(f)).toMatchObject({ bird: letterBirdOf(f.id), birdChosen: false });
+    await takeOffGoldenBird(pool);
+    expect((await pool.query(`SELECT 1 FROM letter_birds WHERE user_id = $1`, [f.id])).rowCount).toBe(0);
+    expect((await choose(f, (letterBirdOf(f.id) + 1) % 8)).json()).toMatchObject({ birdChosen: true, zer: 0 });
   });
 });

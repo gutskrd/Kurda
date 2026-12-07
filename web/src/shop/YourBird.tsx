@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isLetterBird, type LettersHome } from '@kurda/shared';
+import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isLetterBird, isMembersBird, letterBirdPrice, type LettersHome } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { plusOfferAllowed } from '../gifts/nudges';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import { describeError } from '../lib/api';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { Button } from '../components/Button';
 import { Skeleton, SkeletonText } from '../components/Skeleton';
-import { CheckIcon, ChevronIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, LockIcon, MembersIcon } from '../components/icons';
 import { BirdBadge } from '../letters/LetterParts';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { BIRD_NAMES } from '../letters/BirdPicker';
@@ -17,8 +19,9 @@ import './yours.css';
 
 /**
  * The pen pal bird in the Shop, the same choice as letters/BirdPicker laid out like the catalogue. The birds are
- * radios with a tick on the reader's own; picking another shows its price, and getting it confirms in BuyConfirm. The
- * first bird is free and taken at once. Nothing shows for readers who cannot use letters, or on a server without them.
+ * radios with a tick on the reader's own; picking another shows its price, and getting it confirms in BuyConfirm. A free
+ * bird (the first, or the golden one for a member) is taken at once. The golden bird leads on a row of its own, locked
+ * for anyone but a member. Nothing shows for readers who cannot use letters, or on a server without them.
  */
 
 /** What `GET /letters` holds, with ways to reload it or replace it with a newer answer. */
@@ -90,7 +93,7 @@ function Heading({ id }: { id: string }): React.JSX.Element {
   );
 }
 
-/** The card while the letters page loads, in the card's own classes: title, a two-line lead, the eight birds, the foot. */
+/** The card while the letters page loads, in the card's own classes: title, a two-line lead, the birds, the foot. */
 function BirdCardSkeleton({ birdSize }: { birdSize: number }): React.JSX.Element {
   const t = useT();
   return (
@@ -103,11 +106,20 @@ function BirdCardSkeleton({ birdSize }: { birdSize: number }): React.JSX.Element
         <SkeletonText lines={2} lastWidth="56%" />
       </p>
       <div className="yours-birds" aria-hidden="true">
-        {LETTER_BIRD_ORDER.map((bird) => (
-          <span key={bird} className="yours-bird">
-            <Skeleton circle size={birdSize} />
-          </span>
-        ))}
+        {LETTER_BIRD_ORDER.map((bird) =>
+          isMembersBird(bird) ? (
+            <span key={bird} className="yours-bird-members">
+              <span className="yours-bird">
+                <Skeleton circle size={birdSize} />
+              </span>
+              <Skeleton line w={140} />
+            </span>
+          ) : (
+            <span key={bird} className="yours-bird">
+              <Skeleton circle size={birdSize} />
+            </span>
+          ),
+        )}
       </div>
       <div className="yours-foot">
         <span className="yours-picked">
@@ -119,9 +131,10 @@ function BirdCardSkeleton({ birdSize }: { birdSize: number }): React.JSX.Element
 }
 
 export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: number | null; onZer: (zer: number) => void }): React.JSX.Element | null {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
+  const offerPlus = PLUS_PAGE_OPEN && plusOfferAllowed(user);
   const ids = useId().replace(/[^A-Za-z0-9_-]/g, '');
   // Four birds to a row fit the narrowest phones a little smaller, still a finger wide.
   const birdSize = useMediaQuery('(max-width: 340px)') ? 40 : 52;
@@ -166,8 +179,12 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
   const purse = zer ?? data.zer;
   const pick = picked ?? data.bird;
   const same = !first && pick === data.bird;
-  const missing = first ? 0 : Math.max(0, LETTER_BIRD_PRICE - purse);
+  const member = data.birdMember ?? false;
+  // null for the golden bird to anyone but a member
+  const price = letterBirdPrice({ chosen: data.birdChosen, current: data.bird, before: data.birdBefore ?? null, member }, pick);
+  const missing = price ? Math.max(0, price - purse) : 0;
   const name = (bird: number): string => t(BIRD_NAMES[bird]!);
+  const noteId = `${ids}-members`;
 
   async function choose(): Promise<void> {
     if (busy) return;
@@ -184,8 +201,8 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
       return;
     }
     // Spent elsewhere meanwhile: the new balance shows the shortfall and the dialog waits. The same bird again is no
-    // change, with nothing to pay.
-    if (res.error.code === 'INSUFFICIENT_FUNDS' || res.error.code === 'LETTER_BIRD_SAME') {
+    // change, with nothing to pay. Membership ended meanwhile: the page read again locks the golden bird.
+    if (res.error.code === 'INSUFFICIENT_FUNDS' || res.error.code === 'LETTER_BIRD_SAME' || res.error.code === 'LETTER_BIRD_MEMBERS') {
       const again = await client.get<LettersHome>(LETTERS_HOME_PATH);
       setBusy(false);
       if (again.ok && isLettersHome(again.data)) {
@@ -196,15 +213,19 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
         setAsking(false);
         setPicked(null);
       }
+      if (res.error.code === 'LETTER_BIRD_MEMBERS') {
+        setAsking(false);
+        setFailed(describeError(res.error, t));
+      }
       return;
     }
     setBusy(false);
     setFailed(describeError(res.error, t));
   }
 
-  /** The first bird is free and taken at once; another confirms first. */
+  /** A free bird is taken at once; one paid for confirms first. */
   function get(): void {
-    if (first) void choose();
+    if (price === 0) void choose();
     else {
       setFailed(null);
       setAsking(true);
@@ -239,7 +260,8 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
         <div className="yours-birds" role="radiogroup" aria-labelledby={titleId}>
           {LETTER_BIRD_ORDER.map((bird) => {
             const mine = !first && bird === data.bird;
-            return (
+            const members = isMembersBird(bird);
+            const radio = (
               <label key={bird} className={`yours-bird${bird === pick ? ' is-picked' : ''}${won === bird ? ' is-won' : ''}`}>
                 <input
                   type="radio"
@@ -247,6 +269,7 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
                   className="sr-only"
                   checked={bird === pick}
                   disabled={busy}
+                  aria-describedby={members ? noteId : undefined}
                   onChange={() => {
                     setPicked(bird);
                     setFailed(null);
@@ -260,7 +283,28 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
                     <CheckIcon size={11} />
                   </span>
                 )}
+                {members && (
+                  <span className="yours-bird-crown" aria-hidden="true">
+                    <MembersIcon size={11} />
+                  </span>
+                )}
               </label>
+            );
+            if (!members) return radio;
+            // the members' bird leads on a row of its own, named, with what it is to the reader
+            return (
+              <div key={bird} className="yours-bird-members">
+                {radio}
+                <p className="yours-bird-members-words">
+                  <span className="yours-bird-members-name" aria-hidden="true">
+                    {name(bird)}
+                  </span>
+                  <span className="yours-bird-members-note" id={noteId}>
+                    {member ? <MembersIcon size={13} aria-hidden="true" /> : <LockIcon size={13} aria-hidden="true" />}
+                    {member ? t('letters.bird.goldFree') : t('bundle.plus.locked')}
+                  </span>
+                </p>
+              </div>
             );
           })}
         </div>
@@ -278,9 +322,18 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
                   {t('letters.bird.keep')}
                 </Button>
               )}
-              <Button size="sm" onClick={get} disabled={busy || missing > 0}>
-                {first ? t('letters.bird.choose') : t('letters.bird.buy', { price: number(LETTER_BIRD_PRICE) })}
-              </Button>
+              {price === null ? (
+                offerPlus && (
+                  <Link to="/app/plus" className="btn btn-secondary btn-sm">
+                    <MembersIcon size={14} />
+                    {t('shop.plus.see')}
+                  </Link>
+                )
+              ) : (
+                <Button size="sm" onClick={get} disabled={busy || missing > 0}>
+                  {price === 0 ? t('letters.bird.choose') : t('letters.bird.buy', { price: number(price) })}
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -292,13 +345,13 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
       </div>
 
       <BuyConfirm
-        item={asking ? { name: name(pick), price: LETTER_BIRD_PRICE, currency: 'zer' } : null}
+        item={asking && price ? { name: name(pick), price, currency: 'zer' } : null}
         busy={busy}
         art={<BirdBadge bird={pick} size={84} />}
         balance={purse}
         short={shortLine}
         error={failed}
-        confirmLabel={t('letters.bird.buy', { price: number(LETTER_BIRD_PRICE) })}
+        confirmLabel={t('letters.bird.buy', { price: number(price ?? LETTER_BIRD_PRICE) })}
         cancelLabel={t('letters.bird.keep')}
         onConfirm={() => void choose()}
         onCancel={keep}

@@ -276,7 +276,7 @@ export class LetterWidgetService {
     const prefs = await this.storedPrefs(userId);
     const { row } = await this.shown(userId, prefs.pinnedLetterId);
     if (row) return { kind: 'letter', letterId: row.id, decor: row.decor, bird: personOf(row.sender_id, row.name, row.bird).bird, rtl: isRtlText(row.body) };
-    const mine = await this.pool.query<{ bird: number }>(`SELECT bird FROM letter_birds WHERE user_id = $1`, [userId]);
+    const mine = await this.pool.query<{ bird: number | null }>(`SELECT ${BIRD_SQL('u')} AS bird FROM users u WHERE u.id = $1`, [userId]);
     const bird = mine.rows[0]?.bird;
     return { kind: 'empty', bird: isLetterBird(bird) ? bird : letterBirdOf(userId) };
   }

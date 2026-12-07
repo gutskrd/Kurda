@@ -105,19 +105,34 @@ export function letterProblem(text: string): LetterProblem | null {
 /**
  * The pen-pal pigeons, as colours or the reference kinds (art/pigeon.ts `PIGEON_KINDS`); the apps draw them (art/letters.ts).
  * A member's bird is stored as its index here, so indexes never move. The first choice is free (`LETTER_BIRD_PRICE` after);
- * until then the bird is picked from the member's id, so it is the same on every screen.
+ * until then the bird is picked from the member's id, so it is the same on every screen. The golden one is Hevalo+
+ * members' (`LETTER_BIRD_GOLD`).
  */
-export const LETTER_BIRDS = ['grey', '#6fa8e2', '#e88aa6', '#7dbf8f', 'brown', '#55b7ae', 'white', '#b183d4'] as const;
+export const LETTER_BIRDS = ['grey', '#6fa8e2', '#e88aa6', '#7dbf8f', 'brown', '#55b7ae', 'white', '#b183d4', 'gold'] as const;
 
-/** The order the birds are offered in: the three reference kinds first, then the colours. */
-export const LETTER_BIRD_ORDER: readonly number[] = [0, 6, 4, 1, 2, 3, 5, 7];
+/** Hevalo+ members' bird: chosen for nothing while a member, and gone back to the bird under it when membership ends. */
+export const LETTER_BIRD_GOLD = 8;
+
+/** How many birds anyone may have, the first in `LETTER_BIRDS`; a bird picked from an id is always one of them. */
+export const LETTER_BIRDS_FOR_ALL = 8;
+
+/** The order the birds are offered in: the members' golden one, the three reference kinds, then the colours. */
+export const LETTER_BIRD_ORDER: readonly number[] = [8, 0, 6, 4, 1, 2, 3, 5, 7];
 
 /** What another bird costs in Zêr; the first one chosen is free. */
 export const LETTER_BIRD_PRICE = 250;
 
+/** The first phone app version that draws the golden bird; older ones are sent the bird under it instead. */
+export const LETTER_BIRD_GOLD_SINCE = '1.1.0';
+
 /** Whether `bird` is an index into `LETTER_BIRDS`. */
 export function isLetterBird(bird: unknown): bird is number {
   return typeof bird === 'number' && Number.isInteger(bird) && bird >= 0 && bird < LETTER_BIRDS.length;
+}
+
+/** Whether only Hevalo+ members may have `bird`. */
+export function isMembersBird(bird: number): boolean {
+  return bird === LETTER_BIRD_GOLD;
 }
 
 /** Somebody's bird before they choose one, from their id. */
@@ -127,7 +142,30 @@ export function letterBirdOf(userId: string): number {
     h ^= userId.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return (h >>> 0) % LETTER_BIRDS.length;
+  return (h >>> 0) % LETTER_BIRDS_FOR_ALL;
+}
+
+/** Where somebody stands as they choose a bird. */
+export interface LetterBirdChoice {
+  /** whether they ever chose one (`LettersHome.birdChosen`) */
+  chosen: boolean;
+  current: number;
+  /** under the golden bird, the bird it goes back to (`LettersHome.birdBefore`); null when there is none */
+  before: number | null;
+  /** a Hevalo+ member now */
+  member: boolean;
+}
+
+/**
+ * What changing to `bird` costs in Zêr, the one rule the server charges by and the apps show: the golden bird is free
+ * to a member and null (not to be had) to anyone else; the first bird is free, and so is leaving the golden bird for
+ * the one under it, or for a first real choice when it had none; any other change is `LETTER_BIRD_PRICE`.
+ */
+export function letterBirdPrice(c: LetterBirdChoice, bird: number): number | null {
+  if (isMembersBird(bird)) return c.member ? 0 : null;
+  if (!c.chosen) return 0;
+  if (isMembersBird(c.current) && (c.before === null || c.before === bird)) return 0;
+  return LETTER_BIRD_PRICE;
 }
 
 // ───────────────────────────────────────────────────────────── what the API says
@@ -210,6 +248,10 @@ export interface LettersHome {
   bird: number;
   /** whether a bird was ever chosen; until then the first choice is free */
   birdChosen: boolean;
+  /** Under the golden bird, the bird it goes back to, free to change to (`letterBirdPrice`); sent by this server. */
+  birdBefore?: number | null;
+  /** Whether you may choose the golden bird, a Hevalo+ member; sent by this server. */
+  birdMember?: boolean;
   /** the Zêr available for a new bird */
   zer: number;
   /**

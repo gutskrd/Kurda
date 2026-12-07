@@ -64,7 +64,7 @@ describe('the Hevalo+ page on the phone', () => {
       'A box every month: 1,000 Zêr and 3 bouquets of roses to give',
       'Earn Zêr from lessons, quests and streaks',
       'Two streak freezes and a free restore each month',
-      'A crown, a royal frame and a gold Hevalo+ tag, worn only by members',
+      'A crown, a royal frame, a gold Hevalo+ tag and a golden pigeon, only for members',
       'Every game, as often as you like',
       'One family plan for up to 6 people',
     ].map((perk) => text.indexOf(perk));

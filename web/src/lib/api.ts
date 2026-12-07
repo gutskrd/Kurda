@@ -414,6 +414,7 @@ export class ApiClient {
  */
 export const CODE_COPY: Record<string, MessageKey> = {
   ACCOUNT_NOT_ACTIVATED: 'error.notActivated',
+  LETTER_BIRD_MEMBERS: 'bundle.plus.locked',
   VERIFICATION_EMAIL_LIMIT: 'error.code.verificationEmailLimit',
   ACCOUNT_DISABLED: 'error.code.accountDisabled',
   CHILD_PROFILE_PHONE_ONLY: 'error.code.childPhoneOnly',

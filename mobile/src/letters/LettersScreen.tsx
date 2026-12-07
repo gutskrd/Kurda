@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
+import { useCanBuy } from '../checkout/CheckoutProvider';
+import { plusOfferAllowed } from '../gifts/nudges';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -109,6 +112,8 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   const { client, user } = useAuth();
   const accountHeld = useAccountHeld();
   const navigation = useNavigation<RootNavigation>();
+  // the way to Hevalo+ under a locked golden bird, only for a known adult who could join
+  const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN && plusOfferAllowed(user);
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -683,6 +688,9 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
       <BirdPicker
         first={!data.birdChosen}
         current={data.bird}
+        before={data.birdBefore ?? null}
+        member={data.birdMember ?? false}
+        onSeePlus={offerPlus ? () => navigation.navigate('Plus') : undefined}
         picked={pick}
         zer={data.zer}
         busy={busy}

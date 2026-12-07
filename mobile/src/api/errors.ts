@@ -30,6 +30,7 @@ export const GUEST_ACCOUNT_CODE = 'GUEST_ACCOUNT';
  */
 export const CODE_COPY: Record<string, TranslationKey> = {
   ACCOUNT_NOT_ACTIVATED: 'error.notActivated',
+  LETTER_BIRD_MEMBERS: 'bundle.plus.locked',
   ACCOUNT_DISABLED: 'error.code.accountDisabled',
   CODE_EXPIRED: 'error.code.codeExpired',
   INVALID_CODE: 'error.code.invalidCode',

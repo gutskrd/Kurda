@@ -29,6 +29,8 @@ import {
   type WindowSpot,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { plusOfferAllowed } from '../gifts/nudges';
+import { PLUS_PAGE_OPEN } from '../plus/open';
 import { useMemoryOwner } from '../lib/useApi';
 import { describeError } from '../lib/api';
 import { useT } from '../i18n/I18nProvider';
@@ -98,7 +100,7 @@ export function LettersPage(): React.JSX.Element {
 
 function Window(): React.JSX.Element {
   const t = useT();
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const accountHeld = useAccountHeld();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -614,6 +616,9 @@ function Window(): React.JSX.Element {
     <BirdPicker
       first={!data.birdChosen}
       current={data.bird}
+      before={data.birdBefore ?? null}
+      member={data.birdMember ?? false}
+      offerPlus={PLUS_PAGE_OPEN && plusOfferAllowed(user)}
       picked={pick}
       zer={data.zer}
       busy={busy}

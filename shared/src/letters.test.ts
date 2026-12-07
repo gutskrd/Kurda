@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   LETTER_BIRDS,
+  LETTER_BIRDS_FOR_ALL,
+  LETTER_BIRD_GOLD,
+  LETTER_BIRD_ORDER,
+  LETTER_BIRD_PRICE,
   LETTER_MAX,
   LETTER_MIN,
   freshLetters,
   letterAgeBand,
+  isLetterBird,
+  isMembersBird,
   letterBirdOf,
+  letterBirdPrice,
   letterNoticeOf,
   letterProblem,
   letterText,
@@ -84,9 +91,43 @@ describe('the birds', () => {
     const id = '48cc9c07-1111-4c2e-9a00-000000000001';
     expect(letterBirdOf(id)).toBe(letterBirdOf(id));
     const birds = new Set(Array.from({ length: 200 }, (_, i) => letterBirdOf(`user-${i}`)));
-    for (const b of birds) expect(b >= 0 && b < LETTER_BIRDS.length).toBe(true);
-    // over many people every colour turns up
-    expect(birds.size).toBe(LETTER_BIRDS.length);
+    for (const b of birds) expect(b >= 0 && b < LETTER_BIRDS_FOR_ALL).toBe(true);
+    // over many people every colour anyone may have turns up, and never the members' golden bird
+    expect(birds.size).toBe(LETTER_BIRDS_FOR_ALL);
+    expect(birds.has(LETTER_BIRD_GOLD)).toBe(false);
+  });
+
+  it('keeps everybody’s bird where it was: a bird from an id is the one it was before the golden bird came', () => {
+    // the same people as before, the same birds, worked out over the first eight
+    expect(['user-0', 'user-1', 'user-2', 'user-3'].map(letterBirdOf)).toEqual(['user-0', 'user-1', 'user-2', 'user-3'].map((id) => {
+      let h = 2166136261;
+      for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+      return (h >>> 0) % 8;
+    }));
+  });
+
+  it('offers every bird once, the golden one first, and knows it is the members’ alone', () => {
+    expect([...LETTER_BIRD_ORDER].sort((a, b) => a - b)).toEqual(LETTER_BIRDS.map((_, i) => i));
+    expect(LETTER_BIRD_ORDER[0]).toBe(LETTER_BIRD_GOLD);
+    expect(LETTER_BIRDS[LETTER_BIRD_GOLD]).toBe('gold');
+    expect(isLetterBird(LETTER_BIRD_GOLD)).toBe(true);
+    expect(isLetterBird(LETTER_BIRDS.length)).toBe(false);
+    expect(LETTER_BIRDS.map((_, i) => isMembersBird(i))).toEqual(LETTER_BIRDS.map((_, i) => i === LETTER_BIRD_GOLD));
+  });
+
+  it('prices a bird: golden free to members and not to be had otherwise, the first free, the way back from gold free', () => {
+    const fresh = { chosen: false, current: 3, before: null, member: false };
+    expect(letterBirdPrice(fresh, 5)).toBe(0);
+    expect(letterBirdPrice(fresh, LETTER_BIRD_GOLD)).toBeNull();
+    expect(letterBirdPrice({ ...fresh, member: true }, LETTER_BIRD_GOLD)).toBe(0);
+    const chosen = { chosen: true, current: 3, before: null, member: true };
+    expect(letterBirdPrice(chosen, 5)).toBe(LETTER_BIRD_PRICE);
+    expect(letterBirdPrice(chosen, LETTER_BIRD_GOLD)).toBe(0);
+    // wearing gold over bird 3: back to 3 is free, any other costs as usual; gold as the first choice leaves one free
+    const gold = { chosen: true, current: LETTER_BIRD_GOLD, before: 3, member: true };
+    expect(letterBirdPrice(gold, 3)).toBe(0);
+    expect(letterBirdPrice(gold, 5)).toBe(LETTER_BIRD_PRICE);
+    expect(letterBirdPrice({ ...gold, before: null }, 5)).toBe(0);
   });
 });
 

@@ -521,7 +521,7 @@ export class GdprService {
       [userId],
     );
     // the bird they chose to carry them, and how often they changed it
-    const letterBird = await this.pool.query(`SELECT bird, changes, chosen_at, updated_at FROM letter_birds WHERE user_id = $1`, [userId]);
+    const letterBird = await this.pool.query(`SELECT bird, bird_before, changes, chosen_at, updated_at FROM letter_birds WHERE user_id = $1`, [userId]);
     // The birds they called to their window and how each visit ended; the letters those birds carried are others' words.
     const birdsCalled = await this.pool.query(`SELECT called_at, ended_at, outcome FROM letter_visits WHERE visitor_id = $1 ORDER BY called_at`, [userId]);
     // The paper they last used, their widget choices, and when each phone's widget was made and last read (tokens are

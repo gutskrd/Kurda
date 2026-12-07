@@ -407,16 +407,43 @@ describe('your bird and your tree, in the Shop', () => {
   const disabled = (testID: string): boolean => screen.getByTestId(testID).getAttribute('aria-disabled') === 'true';
 
   describe('the bird', () => {
-    it('shows yours in a row, and in its sheet the eight birds as one group, yours ticked and said to be yours', async () => {
+    it('shows yours in a row, and in its sheet the birds as one group, yours ticked and said to be yours', async () => {
       openOwn({ 'GET /letters?landings=1': ok(letters()) });
       fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
       const group = await screen.findByRole('radiogroup', { name: 'Choose a new bird' });
-      expect(within(group).getAllByRole('radio')).toHaveLength(8);
+      const radios = within(group).getAllByRole('radio');
+      expect(radios).toHaveLength(9);
+      // The members' golden bird leads.
+      expect(radios[0]!.getAttribute('aria-label')).toBe('Golden pigeon');
       expect(within(group).getByRole('radio', { name: 'Pink bird, your bird now' }).getAttribute('aria-checked')).toBe('true');
       expect(within(group).getByRole('radio', { name: 'Brown bird' }).getAttribute('aria-checked')).toBe('false');
       expect(screen.getByText('A new bird costs 250 Zêr. You have 550 Zêr.')).toBeTruthy();
       // The bird that is yours already cannot be bought again.
       expect(disabled('shop-bird-get')).toBe(true);
+    });
+
+    it('locks the golden bird for anyone but a member, with nothing to buy it with', async () => {
+      const client = openOwn({ 'GET /letters?landings=1': ok(letters({ birdMember: false })) });
+      fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Golden pigeon' }));
+      expect(screen.getByText('Only for Hevalo+ members')).toBeTruthy();
+      expect(screen.queryByTestId('shop-bird-get')).toBeNull();
+      expect(screen.queryByTestId('shop-bird-see-plus')).toBeNull();
+      expect(client.calls.some((c) => c.method === 'POST' && c.path === '/letters/bird')).toBe(false);
+    });
+
+    it('gives a member the golden bird for nothing, with no question', async () => {
+      const client = openOwn({
+        'GET /letters?landings=1': ok(letters({ birdMember: true, birdBefore: null })),
+        'POST /letters/bird': ok(letters({ bird: 8, birdBefore: 2, birdMember: true })),
+      });
+      fireEvent.click(await screen.findByRole('button', { name: 'Your pen pal bird, Pink bird' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Golden pigeon' }));
+      expect(screen.getByText('Free for Hevalo+ members')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'This is my bird' }));
+      await waitFor(() => expect(client.calls.find((c) => c.method === 'POST' && c.path === '/letters/bird')?.body).toEqual({ bird: 8 }));
+      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(await screen.findByText('Golden pigeon, your bird now')).toBeTruthy();
     });
 
     it('takes the first bird for free, with no question, and posts the bird picked', async () => {
