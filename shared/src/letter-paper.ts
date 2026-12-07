@@ -94,7 +94,7 @@ export interface PaperNote {
  */
 export const STICKER_SETS = {
   hevalo: ['hevalo', 'streak', 'zer', 'gift', 'chest', 'pigeon', 'book', 'trophy'],
-  kurdish: ['tea', 'saz', 'def', 'narcissus', 'pomegranate', 'mountains', 'newroz', 'kilim', 'dancer', 'rose'],
+  kurdish: ['tea', 'saz', 'narcissus', 'pomegranate', 'mountains', 'newroz', 'kilim', 'rose'],
   mood: ['heart', 'star', 'sparkle', 'moon', 'rainbow', 'cloud'],
 } as const;
 export type StickerSet = keyof typeof STICKER_SETS;

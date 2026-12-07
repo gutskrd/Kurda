@@ -1,13 +1,14 @@
 /**
  * The stickers a sheet or a picture may carry (letter-paper.ts `STICKERS`), drawn after the owner's reference: thick
  * vinyl stickers, each a few chunky forms shaded gently from light to deep, inside a rim in a pale tint of the
- * sticker's own colour that stands on a deeper edge, with a soft shade under the whole. The app's own things (the deer,
- * the streak's flame, Zêr, gifts, the letters' pigeon), Kurdish ones (tea, the saz and def, Newroz, a kilim, govend) and a
- * few for any mood. Drawn in a 100-unit square with the picture centred, so an app places a sticker by its centre and
+ * sticker's own colour that stands on a deeper edge, with a soft shade under the whole. The app's own things (Hevalo on
+ * the app icon's green, the streak's flame, the Zêr coin, gifts, the letters' pigeon), Kurdish ones (tea, the saz,
+ * Newroz, a kilim) and a few for any mood. Drawn in a 100-unit square with the picture centred, so an app places a sticker by its centre and
  * width and turns it about that centre. Gradient ids carry the sticker's name, so copies of one share identical ones.
  */
 import { escapeXml, n, n2 } from './svg.js';
-import { deerMarkPath } from './deer-mark.js';
+import { ZER_COIN, ZER_OUTLINE, zerFace } from './currency.js';
+import { characterArt, headGroup } from '../characters/index.js';
 import type { StickerKind } from '../letter-paper.js';
 
 /** The square every sticker is drawn in. */
@@ -16,6 +17,9 @@ export const STICKER_BOX = 100;
 const RIM = 5.6;
 /** How much of the square the picture and its rim fill. */
 const FIT = 0.9;
+/** How large Hevalo's head is drawn from his rig's 512 grid, and the Zêr coin from its 120 canvas. */
+const HEAD = 0.138;
+const COIN = 0.7;
 
 /** A flat colour, or a run from one colour at the top to another at the bottom of the form. */
 type Paint = string | readonly [top: string, bottom: string];
@@ -29,6 +33,8 @@ interface Form {
   /** Inside the picture: left out of the rim. */
   inner?: boolean;
   transform?: string;
+  /** A finished drawing set in as it is (Hevalo's own head, the Zêr coin's face), in place of `d` and `paint`. */
+  raw?: string;
 }
 
 interface Sticker {
@@ -45,6 +51,7 @@ interface Sticker {
 const shape = (d: string, paint: Paint, more: Partial<Form> = {}): Form => ({ d, paint, ...more });
 const mark = (d: string, paint: Paint, more: Partial<Form> = {}): Form => ({ d, paint, inner: true, ...more });
 const stroke = (d: string, paint: string, width: number, inner = true): Form => ({ d, paint, line: width, inner });
+const drawn = (markup: string, transform?: string): Form => ({ d: '', paint: 'none', inner: true, raw: markup, transform });
 const glint = (cx: number, cy: number, rx: number, ry: number, deg = -35, soft = 0.55): Form => mark(tilted(cx, cy, rx, ry, deg), '#ffffff', { soft });
 
 // ───────────────────────────────────────────────────────────── shapes
@@ -70,6 +77,9 @@ function rounded(x: number, y: number, w: number, h: number, r: number): string 
     `V${n(y + r)}A${n(r)} ${n(r)} 0 0 1 ${n(x + r)} ${n(y)}Z`
   );
 }
+
+/** A rounded rectangle's outline left open, so it is drawn as a line round the shape rather than filled. */
+const frame = (x: number, y: number, w: number, h: number, r: number): string => rounded(x, y, w, h, r).slice(0, -1);
 
 const poly = (pts: readonly (readonly [number, number])[]): string => `M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}Z`;
 
@@ -127,6 +137,17 @@ function diamond(cx: number, cy: number, r: number, round: number): string {
   );
 }
 
+/** A diamond in stairs, as a weaver makes one: `steps` stairs from its top to its widest row, each `s` high and wide. */
+function stepped(cx: number, cy: number, steps: number, s: number): string {
+  const right: [number, number][] = [];
+  for (let i = 0; i < steps; i++) {
+    const x = cx + (i + 0.5) * s;
+    right.push([x, cy - (steps - i) * s], [x, cy - (steps - i - 1) * s]);
+  }
+  const half = [...right, ...right.slice(0, -1).reverse().map(([x, y]): [number, number] => [x, 2 * cy - y])];
+  return poly([...half, ...half.slice().reverse().map(([x, y]): [number, number] => [2 * cx - x, y])]);
+}
+
 const GOLD: Paint = ['#ffe17a', '#f2a51d'];
 const LEAF: Paint = ['#7fd66b', '#3f9f4a'];
 
@@ -135,15 +156,23 @@ const LEAF: Paint = ['#7fd66b', '#3f9f4a'];
 const ART: Readonly<Record<StickerKind, () => Sticker>> = {
   // ── Hevalo's own
 
-  hevalo: () => ({
-    rim: ['#dcf8e8', '#b4ebcc'],
-    deep: '#1d8a52',
-    forms: [
-      shape(circle(50, 50, 36), ['#56d68f', '#1e9a5a']),
-      mark(crescent(50, 50, 36, 46, 44, 34.5), '#178049', { soft: 0.35 }),
-      mark(deerMarkPath(), '#ffffff', { transform: 'translate(21 19) scale(0.58)' }),
-    ],
-  }),
+  hevalo: () => {
+    // The app icon: Hevalo's own face on the accent greens (themes.ts), a soft light behind him.
+    const tile = rounded(12, 12, 76, 76, 21);
+    const light =
+      `<defs><radialGradient id="stk-hevalo-light" cx="0.5" cy="0.4" r="0.56"><stop offset="0" stop-color="#ffffff" stop-opacity="0.26"/>` +
+      `<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs><path d="${tile}" fill="url(#stk-hevalo-light)"/>`;
+    return {
+      rim: ['#e6fbee', '#bdeccf'],
+      deep: '#08773a',
+      forms: [
+        shape(tile, ['#36d670', '#00863b']),
+        drawn(light),
+        // The rig's head spans (1, 1)–(509, 461) on its 512 grid.
+        drawn(headGroup(characterArt('hevalo', 'stk-hevalo-h')), `translate(${n(50 - 255 * HEAD)} ${n(51.5 - 231 * HEAD)}) scale(${HEAD})`),
+      ],
+    };
+  },
   streak: () => ({
     rim: ['#ffe9d6', '#ffd2b0'],
     deep: '#e0612a',
@@ -153,17 +182,21 @@ const ART: Readonly<Record<StickerKind, () => Sticker>> = {
       glint(36, 52, 3.4, 8, 20),
     ],
   }),
-  zer: () => ({
-    rim: ['#fff3c9', '#ffe08f'],
-    deep: '#d18b12',
-    forms: [
-      shape(circle(50, 50, 35), GOLD),
-      mark(circle(50, 50, 27), ['#ffd54f', '#f6b32a']),
-      stroke(`M${n(50 - 27)} 50A27 27 0 1 0 ${n(50 + 27)} 50A27 27 0 1 0 ${n(50 - 27)} 50`, '#e09a17', 2.4),
-      mark(deerMarkPath(), '#d48712', { transform: 'translate(32.5 31) scale(0.35)' }),
-      glint(33, 31, 7, 3.6, -40),
-    ],
-  }),
+  zer: () => {
+    // The Zêr coin itself (currency.ts), its face and edge centred in the square, its outline standing in the rim.
+    const { cx, cy, r, drop } = ZER_COIN;
+    const mid = cy + drop / 2;
+    const at = (y: number): number => 50 + (y - mid) * COIN;
+    return {
+      rim: ['#fff4cc', '#ffdf8a'],
+      deep: '#c27c0e',
+      forms: [
+        shape(circle(50, at(cy + drop), (r + 1.6) * COIN), ZER_OUTLINE),
+        shape(circle(50, at(cy), (r + 1.6) * COIN), ZER_OUTLINE),
+        drawn(zerFace('stk-zer-deer'), `translate(${n(50 - cx * COIN)} ${n(50 - mid * COIN)}) scale(${COIN})`),
+      ],
+    };
+  },
   gift: () => ({
     rim: ['#ffe3e9', '#ffc9d4'],
     deep: '#d6466a',
@@ -276,25 +309,6 @@ const ART: Readonly<Record<StickerKind, () => Sticker>> = {
       glint(39, 68, 3, 7, 25),
     ],
   }),
-  def: () => {
-    const rings: Form[] = [];
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI) / 5 + Math.PI / 10;
-      rings.push(stroke(`M${n(50 + Math.cos(a) * 26.5 - 2.6)} ${n(50 + Math.sin(a) * 26.5)}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0`, '#d9a441', 1.6));
-    }
-    return {
-      rim: ['#ffefdd', '#ffdcbc'],
-      deep: '#9f5620',
-      forms: [
-        shape(circle(50, 50, 36), ['#dd9a56', '#a55a22']),
-        mark(circle(50, 50, 29.5), ['#fff4de', '#f0d6a8']),
-        ...rings,
-        mark(diamond(50, 50, 12, 2), ['#ef5a66', '#c3303f']),
-        mark(diamond(50, 50, 5.4, 1), '#fff4de'),
-        glint(36, 33, 6, 2.6, -40, 0.7),
-      ],
-    };
-  },
   narcissus: () => {
     const petal = (i: number, len: number, wide: number): string => {
       const a = -Math.PI / 2 + (i * Math.PI) / 3;
@@ -350,35 +364,26 @@ const ART: Readonly<Record<StickerKind, () => Sticker>> = {
       glint(37, 46, 2.4, 6, 20, 0.5),
     ],
   }),
-  kilim: () => ({
-    rim: ['#fdeadb', '#f6cfae'],
-    deep: '#b2283a',
-    forms: [
-      shape(diamond(50, 50, 39, 8), ['#ef5b62', '#b8283a']),
-      mark(diamond(50, 50, 27, 3), '#fbe6c6'),
-      mark(diamond(50, 50, 21, 2.4), ['#2f4fa8', '#1f3478']),
-      mark(diamond(50, 50, 12, 1.6), '#f2b632'),
-      mark(diamond(50, 50, 4.6, 0.8), '#b8283a'),
-      stroke('M50 15V21M50 79V85M15 50H21M79 50H85', '#fbe6c6', 2.4),
-      glint(36, 32, 6, 2.2, -45, 0.45),
-    ],
-  }),
-  dancer: () => ({
-    rim: ['#ffe1ee', '#ffc4dc'],
-    deep: '#cf2f6a',
-    forms: [
-      shape('M72 13C80 11 87 15 90 22C84 20 79 23 75 21C79 26 78 33 72 36C74 29 70 24 68 20Z', ['#ffe27a', '#f5a51f']),
-      shape(circle(44, 22, 9.4), ['#ff8fb8', '#f05a92']),
-      shape(
-        'M38 33C44 30 50 31 54 34L67 21C69 19 72 20 72 23C72 25 71 26 70 27L58 42C60 50 62 56 70 76C72 82 66 86 50 86C34 86 28 82 30 76C34 62 36 54 36 46L22 56C20 57.6 17 57 16.6 54.6C16.4 53 17 52 18 51.3Z',
-        ['#ff86b3', '#e2306f'],
-      ),
-      shape(rounded(38, 84, 8, 7, 3), '#e2306f'),
-      shape(rounded(54, 84, 8, 7, 3), '#e2306f'),
-      mark('M36 60C42 63 58 63 64 60L65 64C58 67 42 67 35 64Z', '#ffd0e2', { soft: 0.85 }),
-      glint(40, 44, 2.4, 7, 15, 0.5),
-    ],
-  }),
+  kilim: () => {
+    // A small woven rug: a cream line and a blue band round a red ground, the stepped medallion, its fringe over the rim.
+    const threads = Array.from({ length: 11 }, (_, i) => 26 + i * 4.8);
+    return {
+      rim: ['#fdeee0', '#f5d3b4'],
+      deep: '#a72a36',
+      forms: [
+        shape(rounded(23, 18, 54, 64, 2.4), ['#e5504f', '#b3263b']),
+        stroke(threads.map((x) => `M${n(x)} 13.6V18M${n(x)} 82V86.4`).join(''), '#dfb27c', 1.7),
+        stroke(frame(26.4, 21.4, 47.2, 57.2, 1.4), '#f6e6cb', 1.3),
+        stroke(frame(30, 25, 40, 50, 1.2), '#26438f', 3),
+        mark(stepped(50, 50, 4, 4), ['#fbeed6', '#f1dcb8']),
+        mark(stepped(50, 50, 3, 3.3), ['#3354a8', '#22397a']),
+        mark(diamond(50, 50, 5.6, 1), ['#ffd257', '#f0a91f']),
+        mark(diamond(50, 50, 2, 0.4), '#c32e3f'),
+        mark(diamond(50, 30.4, 2.8, 0.6), '#f2b632'),
+        mark(diamond(50, 69.6, 2.8, 0.6), '#f2b632'),
+      ],
+    };
+  },
   rose: () => ({
     rim: ['#ffe1e7', '#ffc7d1'],
     deep: '#c22d4b',
@@ -473,13 +478,11 @@ export const STICKER_LABELS: Readonly<Record<StickerKind, string>> = {
   trophy: 'A trophy',
   tea: 'A glass of tea',
   saz: 'A saz',
-  def: 'A def drum',
   narcissus: 'A narcissus',
   pomegranate: 'A pomegranate',
   mountains: 'Mountains',
   newroz: 'The Newroz fire',
   kilim: 'A kilim motif',
-  dancer: 'A govend dancer',
   rose: 'A rose',
   heart: 'A heart',
   star: 'A star',
@@ -521,6 +524,7 @@ export function stickerSvg({ kind, size = STICKER_BOX, title }: StickerOptions):
   if (art.clip) defs += `<clipPath id="${id('clip')}"><path d="${art.clip}"/></clipPath>`;
   const painted = art.forms
     .map((f, i) => {
+      if (f.raw !== undefined) return `<g${place(f)}>${f.raw}</g>`;
       let paint: string;
       if (typeof f.paint === 'string') paint = f.paint;
       else {
