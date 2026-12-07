@@ -222,7 +222,7 @@ export function MessagesScreen(): React.JSX.Element {
         setChats((list) => list && list.map((c) => (c.userId === userId ? { ...c, unread: 0 } : c)));
         report((now) => ({ chats: Math.max(0, now.chats - unread) }));
       }
-      navigation.navigate('Chat', { userId, username: row.chat.username });
+      navigation.navigate('Chat', { userId, username: row.chat.username, displayName: row.chat.displayName ?? null });
       return;
     }
     const { id, unread } = row.group;

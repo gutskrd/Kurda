@@ -42,6 +42,8 @@ export interface GroupMessage extends Partial<ChatMessageExtras> {
   id: string;
   senderId: string;
   username: string;
+  /** The name the sender chose to be shown by; an older server leaves it out. */
+  displayName?: string | null;
   avatarUrl: string | null;
   /** Null for a gift or a game card; '' once deleted. */
   body: string | null;

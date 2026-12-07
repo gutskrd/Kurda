@@ -79,13 +79,17 @@ describe.skipIf(!DATABASE_URL)('group chat (integration)', () => {
   });
 
   it('members send + read history; non-members are refused on fetch', async () => {
+    await pool.query(`UPDATE users SET display_name = 'Azad' WHERE id = $1`, [id.a]);
     const msg = await chat.send(id.a!, gid, '  Silav hemû!  ');
     expect(msg.body).toBe('Silav hemû!');
+    // The name each member chose rides with what they write, live and in history alike.
+    expect(msg.displayName).toBe('Azad');
     expect(hub.published.some((p) => p.room === `group:${gid}` && p.ev.type === 'group_msg')).toBe(true);
 
     const hist = (await chat.history(id.b!, gid)).messages;
     expect(hist.map((m) => m.body)).toContain('Silav hemû!');
     expect(hist[0]!.username).toContain('gc_a');
+    expect(hist[0]!.displayName).toBe('Azad');
 
     await expect(chat.history(id.d!, gid)).rejects.toThrow(/not in this group/i);
     await expect(chat.send(id.d!, gid, 'sneaking in')).rejects.toThrow(/not in this group/i);

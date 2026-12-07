@@ -11,6 +11,8 @@ export type CommentSurface = 'library' | 'images';
 export interface CommentAuthor {
   id: string;
   username: string;
+  /** The name they chose to be shown by; an older server leaves it out. */
+  displayName?: string | null;
   avatarUrl: string | null;
   /** Set while the account is suspended or banned and what it shared was kept: the byline says so and opens nothing. */
   unavailable?: true;

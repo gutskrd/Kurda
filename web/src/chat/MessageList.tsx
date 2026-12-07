@@ -19,6 +19,8 @@ interface ChatMessage extends Groupable {
   kind?: ChatMessageKind;
   /** who wrote it */
   username?: string;
+  /** the name they chose to be shown by, printed over their run in a group */
+  displayName?: string | null;
   /** resolved server-side; falls back to a silhouette */
   avatarUrl?: string | null;
   /** group messages only: removed by a moderator or its author */
@@ -94,7 +96,7 @@ export function MessageList<T extends ChatMessage>({
             const mine = run.senderId === myId;
             const first = run.messages[0]!;
             const last = run.messages[run.messages.length - 1]!;
-            const name = mine ? t('chat.you') : (first.username ?? t('chat.someone'));
+            const name = mine ? t('chat.you') : (first.displayName?.trim() || first.username || t('chat.someone'));
             // the time is printed where a moment ends; a run that is still going out, or did not go, says that instead
             const timed = endsAMoment(section.runs, at);
 
@@ -106,7 +108,7 @@ export function MessageList<T extends ChatMessage>({
                     <button
                       type="button"
                       className="chat-run-avatar"
-                      onClick={() => onOpenProfile(run.senderId, name)}
+                      onClick={() => onOpenProfile(run.senderId, first.username ?? name)}
                       aria-label={t('chat.profileOf', { name })}
                     >
                       <Avatar url={first.avatarUrl} glyphSize={18} />

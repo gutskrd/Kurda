@@ -73,7 +73,7 @@ export type RootStackParamList = {
    * `openGift`: a gift to unwrap as soon as the thread is open. `username` may be '' when the way in only knew the id;
    * the thread then names them from the messages.
    */
-  Chat: { userId: string; username: string; openGift?: string };
+  Chat: { userId: string; username: string; displayName?: string | null; openGift?: string };
   /** The friend requests waiting on you, opened from the row at the top of Messages. */
   FriendRequests: undefined;
   /**

@@ -107,6 +107,8 @@ export const recipientKey = (key: string, toId: string): string => `${key}:${toI
 
 interface Sender {
   username: string;
+  /** the name they chose to be shown by, as their messages carry it */
+  displayName: string | null;
   /** the name to say: their display name, or the username */
   name: string;
   avatarUrl: string;
@@ -615,6 +617,7 @@ export class GiftService {
     const u = r.rows[0];
     return {
       username: u?.username ?? '',
+      displayName: u?.display_name ?? null,
       name: u?.display_name?.trim() || u?.username || '',
       avatarUrl: resolveAvatarUrl(u?.profile_photo_key ?? null, u?.selected_avatar_key ?? null, this.publicUrl),
     };
@@ -644,7 +647,7 @@ export class GiftService {
       gift: card,
       game: null,
     };
-    return chat === 'group' ? { ...base, deleted: false } : { ...base, deliveredAt: null, readAt: null };
+    return chat === 'group' ? { ...base, displayName: sender.displayName, deleted: false } : { ...base, deliveredAt: null, readAt: null };
   }
 
   /**

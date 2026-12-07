@@ -670,7 +670,7 @@ export function GroupThreadScreen({
                       mine={item.senderId === me}
                       place={places.get(item.id) ?? LONE}
                       named
-                      senderName={item.username}
+                      senderName={item.displayName?.trim() || item.username}
                       onOpenGift={startUnwrap}
                       onReport={() => setReporting({ target: { type: 'group_message', messageId: item.id }, senderId: item.senderId, sender: item.username })}
                       onRetry={() => void retry(item.id)}

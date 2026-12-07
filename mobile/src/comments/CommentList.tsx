@@ -29,6 +29,7 @@ import { UnsentNote } from '../chat/UnsentNote';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
+import { shownName } from '../social/format';
 
 /**
  * A post's comments with one level of replies and the composer for both, matching the web thread
@@ -143,7 +144,7 @@ function CommentRow({
           testID={`comment-face-${c.id}`}
           style={({ pressed }) => pressed && heldDim}
         >
-          <Avatar name={author.username} size={size} photoUrl={author.avatarUrl} />
+          <Avatar name={shownName(author)} size={size} photoUrl={author.avatarUrl} />
         </Pressable>
       )}
       <View style={styles.main}>
@@ -158,11 +159,11 @@ function CommentRow({
               disabled={c.pending}
               hitSlop={BYLINE_SLOP}
               accessibilityRole="button"
-              accessibilityLabel={t('friends.openProfile', { username: author.username })}
+              accessibilityLabel={t('friends.openProfile', { username: shownName(author) })}
               style={({ pressed }) => [styles.who, pressed && heldDim]}
             >
               <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                {author.username}
+                {shownName(author)}
               </Text>
             </Pressable>
           )}

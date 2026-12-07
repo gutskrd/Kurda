@@ -336,7 +336,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                                     icon="send"
                                     tone="primary"
                                     size="large"
-                                    onPress={() => require('message') && navigation.navigate('Chat', { userId: profile.userId, username: profile.username })}
+                                    onPress={() => require('message') && navigation.navigate('Chat', { userId: profile.userId, username: profile.username, displayName: profile.displayName ?? null })}
                                   />
                                 </View>
                                 {/* A challenge is any game, through the invite sheet. */}

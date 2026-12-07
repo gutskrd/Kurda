@@ -420,7 +420,7 @@ function Conversations({
   if (convos === null) return <ConversationsSkeleton />;
 
   const needle = query.trim().toLocaleLowerCase();
-  const people = convos.filter((c) => matches(needle, c.username) && (!unreadOnly || c.unread > 0));
+  const people = convos.filter((c) => matches(needle, c.username, c.displayName) && (!unreadOnly || c.unread > 0));
   const rooms = groups.filter((g) => matches(needle, g.name) && (!unreadOnly || (groupUnread[g.id] ?? 0) > 0));
 
   if (convos.length === 0 && groups.length === 0)
@@ -452,7 +452,7 @@ function Conversations({
           to={`/app/messages?to=${c.userId}&name=${encodeURIComponent(c.username)}`}
           active={c.userId === activeId}
           avatar={<Avatar url={c.avatarUrl} online={c.online} />}
-          name={c.username}
+          name={c.displayName?.trim() || c.username}
           preview={
             <>
               {c.lastFromMe && t('chat.youPrefix')}

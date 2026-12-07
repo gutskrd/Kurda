@@ -72,12 +72,15 @@ const ONLINE_DOT = 10;
 export function ChatScreen({
   userId,
   username,
+  displayName = null,
   openGift,
   onExit,
 }: {
   userId: string;
   /** '' when the way in only knew the id: the thread names them from the messages. */
   username: string;
+  /** The name they chose, when the way in knew it; else it comes with the conversation list. */
+  displayName?: string | null;
   openGift?: string;
   onExit: () => void;
 }) {
@@ -116,7 +119,7 @@ export function ChatScreen({
   // The header's report: about the person, not one message.
   const [reportingPerson, setReportingPerson] = useState(false);
   // Their picture and presence: the conversation list knows both, the thread's own messages neither.
-  const [other, setOther] = useState<{ avatarUrl: string | null; online: boolean } | null>(null);
+  const [other, setOther] = useState<{ avatarUrl: string | null; online: boolean; displayName: string | null } | null>(null);
   const list = useRef<FlatList<ShownMessage>>(null);
   // Which rows are in view, so only the gifts on screen play their loops.
   const viewport = useGiftLoopViewport();
@@ -134,8 +137,8 @@ export function ChatScreen({
   const autoOpened = useRef<string | null>(null);
   useOpenChat({ kind: 'dm', userId });
 
-  // Their name from the conversation when the way in did not bring it.
-  const name = username || messages.find((m) => m.senderId === userId)?.username || '';
+  // The name they chose, else their username; from the conversation when the way in did not bring it.
+  const name = displayName?.trim() || other?.displayName?.trim() || username || messages.find((m) => m.senderId === userId)?.username || '';
   // The gift picker's one friend, the same array until the friend changes.
   const giftFriends = useMemo(() => [{ userId, name }], [userId, name]);
   // The messages sent from here that the server has not answered for yet.
@@ -188,11 +191,13 @@ export function ChatScreen({
 
   useEffect(() => {
     let active = true;
-    void client.get<{ conversations: { userId: string; avatarUrl?: string | null; online?: boolean }[] }>('/chat/conversations').then((res) => {
-      if (!active || !res.ok) return;
-      const found = res.data.conversations.find((c) => c.userId === userId);
-      if (found) setOther({ avatarUrl: found.avatarUrl ?? null, online: found.online === true });
-    });
+    void client
+      .get<{ conversations: { userId: string; displayName?: string | null; avatarUrl?: string | null; online?: boolean }[] }>('/chat/conversations')
+      .then((res) => {
+        if (!active || !res.ok) return;
+        const found = res.data.conversations.find((c) => c.userId === userId);
+        if (found) setOther({ avatarUrl: found.avatarUrl ?? null, online: found.online === true, displayName: found.displayName ?? null });
+      });
     return () => {
       active = false;
     };
@@ -465,7 +470,7 @@ export function ChatScreen({
                         message={item}
                         mine={mine}
                         place={places.get(item.id) ?? LONE}
-                        senderName={item.username || name}
+                        senderName={mine ? item.username || name : name}
                         receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
                         onOpenGift={startUnwrap}
                         // The controls inside a message (a gift, an invite link) report it too.

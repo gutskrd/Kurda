@@ -49,6 +49,7 @@ import type { FeedItem, PostEngagement } from '../feed/types';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { HeldNote } from '../pictures/PictureReview';
 import { decorWithStickers, renumberStickers } from '../letters/stickerKit';
+import { shownName } from '../social/format';
 
 const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false };
 
@@ -209,13 +210,13 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 <Pressable
                   onPress={() => post.author && navigation.navigate('UserProfile', { userId: post.author.id })}
                   accessibilityRole="button"
-                  accessibilityLabel={t('friends.openProfile', { username: post.author.username })}
+                  accessibilityLabel={t('friends.openProfile', { username: shownName(post.author) })}
                   testID="library-post-author"
                   style={({ pressed }) => [styles.byline, { flexDirection: dir.row, alignSelf: edge }, pressed && heldDim]}
                 >
-                  <Avatar name={post.author.username} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
+                  <Avatar name={shownName(post.author)} size={BYLINE_FACE} photoUrl={post.author.avatarUrl} />
                   <Text style={[styles.author, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {post.author.username}
+                    {shownName(post.author)}
                   </Text>
                   <Text style={[styles.when, { color: colors.textSecondary }]} numberOfLines={1}>
                     {noticeTime(post.publishedAt ?? post.createdAt, t, locale)}

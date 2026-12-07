@@ -349,6 +349,8 @@ export interface DmMessage extends ChatExtras {
 export interface Conversation {
   userId: string;
   username: string;
+  /** The name they chose to be shown by; null when they have none. */
+  displayName?: string | null;
   avatarUrl?: string | null;
   online?: boolean;
   lastMessage: string;

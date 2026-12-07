@@ -86,6 +86,14 @@ describe('a group’s thread as it is read', () => {
     expect(screen.getAllByRole('heading', { name: 'Today' })).toHaveLength(1);
   });
 
+  it('names a member by the name they chose, where they chose one', async () => {
+    open([said('m1', 'u2', 'azad', 'Silav', 5, { displayName: 'Azad Botî' }), said('m2', 'u3', 'şêrîn', 'Erê!', 3)]);
+    await screen.findByText('Silav');
+    expect(screen.getByText('Azad Botî')).toBeTruthy();
+    expect(screen.queryByText('azad')).toBeNull();
+    expect(screen.getByText('şêrîn')).toBeTruthy();
+  });
+
   it('draws a line over the first of the messages the group counted as unread, past your own', async () => {
     open(
       [

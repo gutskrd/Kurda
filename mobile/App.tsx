@@ -549,6 +549,7 @@ function SignedInRoot() {
               <ChatScreen
                 userId={route.params.userId}
                 username={route.params.username}
+                displayName={route.params.displayName ?? null}
                 openGift={route.params.openGift}
                 onExit={backFrom(navigation)}
               />

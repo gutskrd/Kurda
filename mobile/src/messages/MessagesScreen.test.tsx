@@ -132,10 +132,20 @@ describe('Messages', () => {
     expect(screen.getByTestId('conversation-dm:u-azad').getAttribute('aria-label')).toBe('azad, 2 unread, online. Sibê em lîstikekê bikin?');
   });
 
+  it('names a conversation by the name the person chose, finds it by their username too, and opens it with that name', async () => {
+    open({ chats: [{ ...CHATS[0]!, displayName: 'Botan' }, CHATS[1]!] });
+    const row = await screen.findByTestId('conversation-dm:u-azad');
+    expect(row.textContent).toContain('Botan');
+    fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'azad' } });
+    expect(screen.getByTestId('conversation-dm:u-azad')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('conversation-dm:u-azad'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Chat', { userId: 'u-azad', username: 'azad', displayName: 'Botan' });
+  });
+
   it('opens a conversation in one tap', async () => {
     open();
     fireEvent.click(await screen.findByTestId('conversation-dm:u-azad'));
-    expect(navigation.navigate).toHaveBeenCalledWith('Chat', { userId: 'u-azad', username: 'azad' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Chat', { userId: 'u-azad', username: 'azad', displayName: null });
     fireEvent.click(screen.getByTestId('conversation-group:g1'));
     expect(navigation.navigate).toHaveBeenCalledWith('GroupThread', { groupId: 'g1', name: 'Hevalên Kurmancî' });
   });

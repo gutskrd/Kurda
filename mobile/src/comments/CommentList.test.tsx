@@ -141,6 +141,11 @@ describe('a comment’s controls', () => {
     expect(() => reachOf('comment-more-c1')).toThrow();
   });
 
+  it('names a commenter by the name they chose, and opens their profile under it', () => {
+    show({ top: [comment({ author: { id: 'u2', username: 'rojda', displayName: 'Rojda Amed', avatarUrl: null } })], replies: {} });
+    expect(screen.getByRole('button', { name: 'Rojda Amed, open profile' }).textContent).toBe('Rojda Amed');
+  });
+
   it('gives your own Delete the same reach as Report', () => {
     show({ top: [comment({ authorId: 'me', author: { id: 'me', username: 'rojda', avatarUrl: null } })], replies: {} });
     expect(slop('comment-delete-c1')).toEqual({ top: 12, bottom: 8, left: 8, right: 8 });

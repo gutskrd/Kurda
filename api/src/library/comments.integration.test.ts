@@ -116,9 +116,11 @@ describe.skipIf(!DATABASE_URL)('library comments (integration)', () => {
       parentId = res.json().id;
       ids.push(parentId!);
     }
-    // each level exposes its direct replies + a reply_count
+    // each level exposes its direct replies + a reply_count, each with its author’s chosen name
+    await pool.query(`UPDATE users SET display_name = 'Nûdem' WHERE id = $1`, [userIds[0]]);
     const lvl0Replies = await call('GET', `/library/comments/${ids[0]}/replies`);
     expect(lvl0Replies.json().comments.map((c: { id: string }) => c.id)).toContain(ids[1]);
+    expect(lvl0Replies.json().comments[0].author.displayName).toBe('Nûdem');
     const parentRow = await pool.query<{ reply_count: number }>(`SELECT reply_count FROM library_comments WHERE id = $1`, [ids[0]]);
     expect(parentRow.rows[0]!.reply_count).toBe(1);
   });

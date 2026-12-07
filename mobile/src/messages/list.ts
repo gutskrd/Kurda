@@ -9,6 +9,8 @@ import type { TranslationKey } from '../i18n/translations';
 export interface DirectConversation {
   userId: string;
   username: string;
+  /** The name they chose to be shown by, which the row shows over their username. */
+  displayName?: string | null;
   lastMessage: string;
   /** A gift or a game card says so here, and the line is written from it. */
   lastKind?: ChatMessageKind;
@@ -75,7 +77,7 @@ export function messageRows(input: {
   const direct: MessageRow[] = newestFirst(input.chats, (c) => c.lastAt).map((chat) => ({
     kind: 'direct',
     key: `dm:${chat.userId}`,
-    name: chat.username,
+    name: chat.displayName?.trim() || chat.username,
     unread: chat.unread,
     at: chat.lastAt ?? null,
     chat,
@@ -100,7 +102,7 @@ export function messageRows(input: {
   const q = fold(input.query ?? '');
   if (!q) return rows;
   return rows.filter((row) => {
-    if (fold(row.name).includes(q)) return true;
+    if (fold(row.name).includes(q) || (row.kind === 'direct' && fold(row.chat.username).includes(q))) return true;
     return row.kind === 'direct' && fold(input.preview ? input.preview(row.chat) : row.chat.lastMessage).includes(q);
   });
 }

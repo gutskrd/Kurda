@@ -7,6 +7,8 @@ import { useT } from '../i18n/I18nProvider';
 export interface Author {
   id: string;
   username: string;
+  /** The name they chose to be shown by; null or left out when they have none. */
+  displayName?: string | null;
   avatarUrl: string | null;
   /** Set while the account is suspended or banned and what it shared was kept: the byline says so and opens nothing. */
   unavailable?: true;
@@ -55,7 +57,7 @@ export function PostAuthor({
       >
         <Avatar url={author.avatarUrl} glyphSize={size === 'sm' ? 16 : 20} />
         <span className="byline-text">
-          <span className="byline-name">{author.username}</span>
+          <span className="byline-name">{author.displayName?.trim() || author.username}</span>
           {at && <time className="byline-when" dateTime={at}>{whenLabel(at)}</time>}
         </span>
       </button>
