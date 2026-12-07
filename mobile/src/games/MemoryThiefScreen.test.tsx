@@ -13,7 +13,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import type { MemoryThiefItemView, SoloSessionView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
 import { GamesView } from '../learn/GamesView';
@@ -133,6 +133,21 @@ describe('MemoryThiefScreen', () => {
     expect(screen.getByText('Give them back')).toBeTruthy();
     await ready();
     expect(screen.queryByText(/XP/)).toBeNull();
+  });
+
+  it('says what can be played could not be read, in place of the difficulties, and asks again on Try again', async () => {
+    let asked = 0;
+    testAuth.client = fakeClient({
+      // Hevalo out of reach the first time, there the next.
+      'GET /games/availability?dialect=kmr': () => (asked++ === 0 ? fail({ kind: 'network', status: undefined }) : availability('kmr')),
+      'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: null }),
+    });
+    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+    expect(await screen.findByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await ready();
+    expect(screen.queryByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeNull();
   });
 
   it('ends a round with what counted and one quiet line about XP, and no XP figure', async () => {

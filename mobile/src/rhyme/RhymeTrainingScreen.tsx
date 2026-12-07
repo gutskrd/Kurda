@@ -20,7 +20,8 @@ import { Cloth, GoldButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
 import { useCourseDialect } from '../learn/courseDialect';
-import { MissedRhymes, wordDirection, type RhymeHint } from '../wordle/WordAnswer';
+import { MissedRhymes, wordDirection, wordLanguage, type RhymeHint } from '../wordle/WordAnswer';
+import { useQuietInvites } from '../play/quietInvites';
 import { isRhymeOffered, offeredRhymeDialects, openingRhymeDialect, useRhymeOffered } from './availability';
 import type { Dialect } from './matchApi';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -100,13 +101,27 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   const [note, setNote] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [remaining, setRemaining] = useState(0);
+  // When the round ends by this phone's clock, set afresh from every view the server sends, so the countdown
+  // neither drifts nor stops while a timer is held back.
+  const [endsAt, setEndsAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   // A refused rhyme shakes the field (theme/animate.ts; still under Reduce Motion).
   const shake = useShake();
 
+  const remaining = Math.max(0, endsAt - now);
+  const running = game?.status === 'active';
   const finished = game != null && (game.status === 'ended' || remaining <= 0);
+  useQuietInvites(running && !finished);
 
   const runShake = shake.run;
+
+  /** Takes the server's view of the round, and its time left with it. */
+  const sync = useCallback((view: RhymeGameView) => {
+    const at = Date.now();
+    setGame(view);
+    setNow(at);
+    setEndsAt(at + view.remainingMs);
+  }, []);
 
   /** `early`: "End round" with time still on the clock — the player stopped, which is giving up. */
   const end = useCallback(
@@ -114,25 +129,25 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
       if (!game) return;
       const res = await client.post<{ game: RhymeGameView }>(`/rhyme/training/${game.id}/end`);
       if (res.ok) {
-        setGame(res.data.game);
+        sync(res.data.game);
         // The round ended on the server with this call: a finished game, though one cut short is never a moment
         // for the rating box.
         if (res.data.game.status === 'ended') reportGameFinished({ moment: 'other', gaveUp: early });
       }
     },
-    [client, game],
+    [client, game, sync],
   );
 
-  // Countdown; when it hits zero, end the round.
+  // The clock moves while the round runs; at zero the round is ended.
   useEffect(() => {
-    if (!game || game.status === 'ended') return;
-    if (remaining <= 0) {
-      void end(false);
-      return;
-    }
-    const id = setInterval(() => setRemaining((r) => Math.max(0, r - 1000)), 1000);
+    if (!running) return;
+    const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
-  }, [game, remaining, end]);
+  }, [running]);
+  const expired = running && remaining <= 0;
+  useEffect(() => {
+    if (expired) void end(false);
+  }, [expired, end]);
 
   const start = async () => {
     // The round is in this variety now, whatever availability updates arrive while it runs.
@@ -146,8 +161,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
     const res = await client.post<RhymeGameView>('/rhyme/training', { dialect });
     setStarting(false);
     if (res.ok) {
-      setGame(res.data);
-      setRemaining(res.data.remainingMs);
+      sync(res.data);
     } else {
       // A variety the server had no prompt for after all says so in the game's words, as a match's start does.
       setNote(res.error.code === 'EMPTY_LEXICON' ? t('games.emptyPool') : describeError(res.error, t));
@@ -169,7 +183,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
       runShake();
       return;
     }
-    setGame(res.data.game);
+    sync(res.data.game);
     const r = res.data.result;
     haptic(r.accepted ? 'correct' : 'wrong');
     if (r.accepted) {
@@ -243,7 +257,9 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
               {/* The word keeps its own direction, on the reading side under its prompt. */}
               <View style={[styles.promptCol, { alignItems: dir.rtl ? 'flex-end' : 'flex-start' }]}>
                 <Text style={[styles.promptLabel, dir.text]}>{t('games.rhyme.rhymeWith')}</Text>
-                <Text style={[styles.prompt, wordDirection(game.dialect)]}>{game.prompt}</Text>
+                <Text style={[styles.prompt, wordDirection(game.dialect)]} accessibilityLanguage={wordLanguage(game.dialect)}>
+                  {game.prompt}
+                </Text>
               </View>
               <View style={[styles.metaCol, { alignItems: dir.rtl ? 'flex-start' : 'flex-end' }]}>
                 <View style={[styles.timerChip, remaining <= 10000 && styles.timerLow]}>
@@ -298,7 +314,9 @@ function FoundList({ found, title, dialect }: { found: readonly Found[]; title: 
     <View style={styles.found} accessibilityLabel={title}>
       {found.map((f, i) => (
         <View key={`${f.word}-${i}`} style={[styles.foundRow, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
-          <Text style={[styles.foundWord, wordDirection(dialect), { color: colors.textPrimary }]}>{f.word}</Text>
+          <Text style={[styles.foundWord, wordDirection(dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(dialect)}>
+            {f.word}
+          </Text>
           <View style={[styles.foundMeta, { flexDirection: dir.row }]}>
             {/* Perfect and near rhymes are both right, both in the ink; the word says which. */}
             <Text style={[styles.foundQuality, { color: f.quality === 'perfect' ? colors.success : colors.textSecondary }]}>

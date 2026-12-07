@@ -5,6 +5,7 @@ import {
   formatCountdown,
   formatDay,
   formatExpectedAt,
+  formatNumber,
   interpolate,
   isRTL,
   remainingUntil,
@@ -25,6 +26,15 @@ describe('interpolate', () => {
     expect(interpolate('Ends in {time}', { time: '2d 3h' })).toBe('Ends in 2d 3h');
     expect(interpolate('Hi {name}', {})).toBe('Hi {name}');
     expect(interpolate('no vars')).toBe('no vars');
+  });
+});
+
+describe('formatNumber', () => {
+  it('writes a figure to the tenth with the reader’s own decimal mark', () => {
+    const tenths = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+    expect(formatNumber(3.1, 'en', tenths)).toBe('3.1');
+    expect(formatNumber(3.1, 'de', tenths)).toBe('3,1');
+    expect(formatNumber(3, 'en', tenths)).toBe('3.0');
   });
 });
 

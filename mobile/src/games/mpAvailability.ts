@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { GameDifficulty, LetterDialect, MultiGame } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 
@@ -15,7 +15,8 @@ export interface MpDialectOffer {
   difficulties?: GameDifficulty[];
 }
 
-const cached = new Map<MultiGame, Promise<MpDialectOffer[]>>();
+/** Each game's read; one that failed resolves to null and is dropped, so the next screen asks again. */
+const cached = new Map<MultiGame, Promise<MpDialectOffer[] | null>>();
 
 /** A guest's answer: playing online is for accounts, so the server is not asked and it is offered nowhere. */
 const NOWHERE: MpDialectOffer[] = [];
@@ -25,9 +26,16 @@ export function forgetMpAvailability(): void {
   cached.clear();
 }
 
+/** Where a game is offered: null until answered, and offered nowhere after a failed read, which `failed` tells apart. */
 export function useMpAvailability(game: MultiGame, enabled = true): MpDialectOffer[] | null {
+  return useMpAvailabilityRead(game, enabled).offers;
+}
+
+export function useMpAvailabilityRead(game: MultiGame, enabled = true): { offers: MpDialectOffer[] | null; failed: boolean; reload: () => void } {
   const { client, isGuest } = useAuth();
   const [answer, setAnswer] = useState<MpDialectOffer[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(0);
   const on = enabled && !isGuest;
   useEffect(() => {
     if (!on) return;
@@ -38,18 +46,21 @@ export function useMpAvailability(game: MultiGame, enabled = true): MpDialectOff
         if (r.ok && Array.isArray(r.data?.dialects)) return r.data.dialects;
         // A failed read is not an answer: asked again next time.
         cached.delete(game);
-        return [];
+        return null;
       });
       cached.set(game, read);
     }
     void read.then((d) => {
-      if (alive) setAnswer(d);
+      if (!alive) return;
+      setAnswer(d ?? []);
+      setFailed(d === null);
     });
     return () => {
       alive = false;
     };
-  }, [client, on, game]);
-  return isGuest ? NOWHERE : answer;
+  }, [client, on, game, asked]);
+  const reload = useCallback(() => setAsked((n) => n + 1), []);
+  return isGuest ? { offers: NOWHERE, failed: false, reload } : { offers: answer, failed, reload };
 }
 
 /** The dialects a game is offered in with friends. */

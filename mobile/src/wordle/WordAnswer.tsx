@@ -45,6 +45,11 @@ export function wordDirection(dialect: WordGameDialect | null | undefined): Text
   return { writingDirection: dialectDirection(dialect === 'sorani' ? 'ckb' : 'kmr').dir };
 }
 
+/** The language a screen reader should read a word in, so it is spoken as Kurdish rather than spelled out. */
+export function wordLanguage(dialect: WordGameDialect | null | undefined): 'ku' | 'ckb' {
+  return dialect === 'sorani' ? 'ckb' : 'ku';
+}
+
 /** A spelling compared for sameness only, ignoring case, outer spaces and letter forms. */
 function same(a: string, b: string): boolean {
   return a.normalize('NFC').trim().toLowerCase() === b.normalize('NFC').trim().toLowerCase();
@@ -82,7 +87,9 @@ export function WordAnswer({
   return (
     <View style={[styles.answer, { backgroundColor: colors.controlTrack }]} testID="peyvok-answer">
       {/* Peyvok is Kurmancî only, so the word always reads left to right. */}
-      <Text style={[styles.word, wordDirection('kurmanci'), { color: colors.textPrimary }]}>{word}</Text>
+      <Text style={[styles.word, wordDirection('kurmanci'), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage('kurmanci')}>
+        {word}
+      </Text>
       {meaning ? <Text style={[styles.meaning, dir.free, { color: colors.textSecondary }]}>{meaning}</Text> : null}
       {save ? (
         <Pressable
@@ -154,7 +161,9 @@ export function MissedRhymes({
             key={h.word}
             style={[styles.missedRow, { flexDirection: dir.row }, tone === 'page' ? { backgroundColor: colors.controlTrack } : styles.missedRowCard]}
           >
-            <Text style={[styles.missedWord, wordDirection(dialect), { color: colors.textPrimary }]}>{h.word}</Text>
+            <Text style={[styles.missedWord, wordDirection(dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(dialect)}>
+              {h.word}
+            </Text>
             {meaning ? (
               <Text style={[styles.missedMeaning, dir.free, { color: colors.textSecondary }]} numberOfLines={2}>
                 {meaning}

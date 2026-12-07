@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   LAST_LETTER_DEFAULT_TURN_SECONDS,
@@ -19,6 +19,7 @@ import { InviteSheet } from '../play/InviteSheet';
 import { JoinCodeCard } from '../play/JoinByCode';
 import { useGameView } from '../play/useGameView';
 import { ClayButton, GlassCard, GradientBackground, Segmented } from '../theme/glass';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { ChainReview, LastLetterBoardView } from './LastLetterBoard';
@@ -46,9 +47,17 @@ export function LastLetterScreen({ id: initialId, onExit }: { id?: string; onExi
   return (
     <GradientBackground>
       <ScreenHeader title={t('games.lastLetter.name')} onBack={onExit} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {id ? <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start onEnter={setId} onExit={onExit} />}
-      </ScrollView>
+      {/* The word field sits under the chain: iOS insets the scroller for the keyboard, Android gives up its height. */}
+      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM} enabled={Platform.OS === 'android'}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        >
+          {id ? <Room key={id} id={id} onNew={() => setId(null)} onOpen={setId} /> : <Start onEnter={setId} onExit={onExit} />}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </GradientBackground>
   );
 }
@@ -197,6 +206,7 @@ function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (i
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   // Lay out a card's contents on an inner View: a GlassCard's own style only dresses its outside.
   card: { alignItems: 'center', gap: spacing.sm },

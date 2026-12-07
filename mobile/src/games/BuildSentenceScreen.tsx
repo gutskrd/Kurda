@@ -289,7 +289,7 @@ export function BuildSentenceScreen({ onExit }: { onExit: () => void }): React.J
   const { t } = useI18n();
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
-  const availability = useAvailability(dialect);
+  const { availability, failed, reload } = useAvailability(dialect);
   const [ladder, setLadder] = useState<(SentenceLadderView & { open: string | null }) | null>(null);
   const [opened, setOpened] = useState<SentenceRung | null>(null);
 
@@ -315,6 +315,7 @@ export function BuildSentenceScreen({ onExit }: { onExit: () => void }): React.J
       blurb={t('games.sentence.intro')}
       intro={ladder ? <SentenceLadder ladder={ladder} /> : null}
       difficulties={difficulties}
+      unread={failed && !availability ? reload : undefined}
       suggested={ladder ? difficultyForStep(ladder.step) : undefined}
       open={ladder?.open ?? null}
       renderRound={(round) => <SentenceBoard round={round} dialect={dialect} />}

@@ -9,6 +9,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { multiSeatName } from '../play/GameRoom';
+import { useDirection } from '../reports/direction';
 import { PartyTimer, waitLeft } from '../party/Composer';
 import { useServerNow } from '../impostor/ImpostorBoard';
 import { useTheme } from '../theme/ThemeProvider';
@@ -46,11 +47,12 @@ export function QuizBoardView({ view, skew, move }: { view: QuizView; skew: numb
 function QuestionHead({ board, skew }: { board: QuizBoard; skew: number }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const dir = useDirection();
   const now = useServerNow(skew, board.phase === 'question');
   const left = waitLeft(board.opensAt, board.endsAt, now);
   return (
     <View style={styles.head}>
-      <Text style={[styles.body, { color: colors.textSecondary }]}>{t('games.quiz.questionOf', { n: board.index + 1, total: board.total })}</Text>
+      <Text style={[styles.body, dir.text, { color: colors.textSecondary }]}>{t('games.quiz.questionOf', { n: board.index + 1, total: board.total })}</Text>
       {board.phase === 'question' ? <PartyTimer share={left.share} low={left.seconds <= 5} label={t('games.party.timeLeft', { count: left.seconds })} /> : null}
     </View>
   );
@@ -72,6 +74,7 @@ function Word({ view, ku }: { view: QuizView; ku: string }): React.JSX.Element {
 function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; skew: number }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const dir = useDirection();
   const name = useSeatName(view);
   const revealed = board.phase === 'reveal';
   return (
@@ -89,9 +92,12 @@ function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; ske
               testID={`quiz-option-${i}`}
               accessible
               accessibilityLabel={said.filter((x) => x !== null).join(', ')}
-              style={[styles.option, { borderColor: right ? colors.success : colors.glassBorder, backgroundColor: right ? colors.successFill : colors.glassFill }]}
+              style={[
+                styles.option,
+                { flexDirection: dir.row, borderColor: right ? colors.success : colors.glassBorder, backgroundColor: right ? colors.successFill : colors.glassFill },
+              ]}
             >
-              <Text style={[styles.optionText, { color: colors.textPrimary }]}>{meaningIn(o, locale)}</Text>
+              <Text style={[styles.optionText, dir.text, { color: colors.textPrimary }]}>{meaningIn(o, locale)}</Text>
               {revealed && board.tally ? <Text style={[styles.tally, { color: colors.textPrimary }]}>{board.tally[i] ?? 0}</Text> : null}
             </View>
           );
@@ -103,13 +109,13 @@ function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; ske
         </Text>
       ) : null}
       <View accessibilityLabel={t('games.quiz.scores')} style={styles.standings}>
-        <Text accessibilityRole="header" style={[styles.label, { color: colors.textPrimary }]}>
+        <Text accessibilityRole="header" style={[styles.label, dir.text, { color: colors.textPrimary }]}>
           {t('games.quiz.scores')}
         </Text>
         {board.standings.slice(0, SHOWN_STANDINGS).map((s, i) => (
-          <View key={s.seat} style={styles.standing}>
-            <Text style={[styles.body, styles.rank, { color: colors.textSecondary }]}>{i + 1}</Text>
-            <Text style={[styles.body, styles.grow, { color: colors.textPrimary }]} numberOfLines={1}>
+          <View key={s.seat} style={[styles.standing, { flexDirection: dir.row }]}>
+            <Text style={[styles.body, styles.rank, dir.text, { color: colors.textSecondary }]}>{i + 1}</Text>
+            <Text style={[styles.body, styles.grow, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
               {name(s.seat)}
             </Text>
             <Text style={[styles.body, { color: colors.textSecondary }]}>{t('games.party.points', { count: s.score })}</Text>
@@ -123,6 +129,7 @@ function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; ske
 function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBoard; skew: number; move: Move }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const dir = useDirection();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const mine = board.mine;
@@ -158,7 +165,7 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
       <Text accessibilityLiveRegion="polite" style={[styles.verdict, { color: wasRight ? colors.success : colors.textPrimary }]}>
         {verdict}
       </Text>
-      <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t('games.quiz.pick')}>
+      <View style={[styles.choices, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={t('games.quiz.pick')}>
         {(board.question?.options ?? []).map((o, i) => {
           const right = revealed && board.answer === i;
           const picked = chosen === i;
@@ -198,13 +205,14 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
 export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const dir = useDirection();
   const name = useSeatName(view);
   const top = (view.results ?? []).filter((r) => r.place <= 3).slice(0, 3);
   if (top.length === 0) return null;
   // second, first, third across, as a podium stands
   const order = [top[1], top[0], top[2]].filter((r): r is NonNullable<typeof r> => r !== undefined);
   return (
-    <View accessibilityLabel={t('games.quiz.podium')} style={styles.podium}>
+    <View accessibilityLabel={t('games.quiz.podium')} style={[styles.podium, { flexDirection: dir.row }]}>
       {order.map((r) => (
         <View
           key={r.seat}
@@ -239,7 +247,6 @@ const styles = StyleSheet.create({
   options: { gap: spacing.sm },
   option: {
     minHeight: 52,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
@@ -251,10 +258,10 @@ const styles = StyleSheet.create({
   optionText: { flex: 1, fontSize: typography.sizes.text },
   tally: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   standings: { gap: spacing.xs },
-  standing: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
+  standing: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   rank: { width: 28 },
   verdict: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  choices: { flexWrap: 'wrap', gap: spacing.sm },
   choice: {
     flexBasis: '47%',
     flexGrow: 1,
@@ -266,7 +273,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
   },
   choiceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
-  podium: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  podium: { alignItems: 'flex-end', gap: spacing.sm },
   step: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: spacing.xs, padding: spacing.sm, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg },
   stepPlace: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
 });

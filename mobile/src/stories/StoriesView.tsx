@@ -74,7 +74,7 @@ const VARIETY_SWITCH_HEIGHT = 46;
  * riddles and proverbs (lore/), and at the foot the ways into a story game with others: set one up, or join by code.
  */
 export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<ScrollView>; inTab?: boolean }): React.JSX.Element {
-  const { client, isGuest } = useAuth();
+  const { client, isGuest, isChild } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -108,6 +108,8 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
   const results = found?.dialect === dialect ? found : null;
   const filtering = isFiltering(q, filter);
   const personal = !isGuest;
+  // Story games are played with others, and a child's account plays none: it reads.
+  const together = personal && !isChild;
 
   const load = useCallback(() => {
     // The variety is unknown until the stored preference is read, which takes a moment; the shelves' shape shows meanwhile.
@@ -117,14 +119,14 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
       if (res.ok) setLibraries((was) => ({ ...was, [dialect]: res.data }));
       else setLibraryFailed({ dialect, error: res.error });
     });
-    // A guest has no games to continue, and the server refuses the request.
-    const games = isGuest
+    // A guest or a child has no games to continue, and the server refuses the request.
+    const games = !together
       ? null
       : activeGames(client).then((res) => {
           if (res.ok) setActive(res.data.games);
         });
     return Promise.all([shelves, games]);
-  }, [client, isGuest, dialect, ready]);
+  }, [client, together, dialect, ready]);
 
   // Reload on return: a story just finished leaves "Continue reading", and a check just taken moves the average.
   useFocusEffect(
@@ -382,7 +384,7 @@ export function StoriesView({ scrollRef, inTab = false }: { scrollRef?: Ref<Scro
             {grid(library.bookmarks, shown)}
           </View>
         ) : null}
-        {personal ? (
+        {together ? (
           <View style={styles.section}>
             <Text style={[styles.heading, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
               {t('stories.library.together')}

@@ -45,6 +45,8 @@ import { applyTypingChange, typeKey } from './input';
 import { RaceText } from './RaceText';
 import { finishRace, startRace, type RaceGame, type RaceResult } from './raceApi';
 import { dialectNameKey } from '../i18n/dialectName';
+import { formatNumber } from '../i18n/format';
+import { useQuietInvites } from '../play/quietInvites';
 
 const LENGTHS: readonly RaceLength[] = [1, 2, 3];
 
@@ -58,6 +60,9 @@ const DIALECTS: readonly TypingDialect[] = ['kurmanci', 'sorani'];
 
 /** How often the on-screen clock ticks. The score is timed server-side. */
 const TICK_MS = 100;
+
+/** Tenths, as the clock and the results show speed and time, with the reader's own decimal mark. */
+const TENTHS: Intl.NumberFormatOptions = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
 /** The API takes up to this much typing; the field never holds more. */
 const API_MAX_TYPED = 4000;
@@ -126,6 +131,8 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     [game, typed, prefs.backtick],
   );
   const progress = length_ === 0 || !comparison ? 0 : Math.min(comparison.caret / length_, 1);
+  // The invite banner would sit over the clock and the text while racing.
+  useQuietInvites(game !== null && result === null && !over);
 
   const start = useCallback(async () => {
     if (starting) return;
@@ -324,7 +331,7 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         ) : (
           <View style={styles.flex}>
             <View style={styles.stats}>
-              <Text style={[styles.timer, { color: colors.textPrimary }]}>{(elapsed / 1000).toFixed(1)}s</Text>
+              <Text style={[styles.timer, { color: colors.textPrimary }]}>{t('games.party.seconds', { count: formatNumber(elapsed / 1000, locale, TENTHS) })}</Text>
               <View
                 style={[styles.track, { backgroundColor: colors.controlTrack }]}
                 accessibilityRole="progressbar"
@@ -476,7 +483,7 @@ function Result({
   onGuide: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <>
       <GlassCard>
@@ -505,9 +512,9 @@ function Result({
             </View>
           ) : null}
           <View style={styles.figures}>
-            <Figure value={result.wpm.toFixed(1)} label={t('games.race.wpm')} />
+            <Figure value={formatNumber(result.wpm, locale, TENTHS)} label={t('games.race.wpm')} />
             <Figure value={`${Math.round(result.accuracy * 100)}%`} label={t('games.race.accuracy')} />
-            <Figure value={`${(result.elapsedMs / 1000).toFixed(1)}s`} label={t('games.race.time')} />
+            <Figure value={t('games.party.seconds', { count: formatNumber(result.elapsedMs / 1000, locale, TENTHS) })} label={t('games.race.time')} />
           </View>
           {result.accented > 0 && result.accentMode !== 'hidden' ? (
             <Text style={[styles.accents, { color: colors.textSecondary }]}>

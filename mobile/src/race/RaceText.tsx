@@ -82,7 +82,7 @@ const Word = memo(
     const after = extraAt(chars.length);
     return (
       <View onLayout={onLayout}>
-        <Text style={[styles.word, rtl && styles.wordRtl]}>
+        <Text style={[styles.word, rtl && styles.wordRtl]} accessibilityLanguage={rtl ? 'ckb' : 'ku'}>
           {chars.map((ch, i) => {
             const extra = extraAt(i);
             const state = view.states[i];

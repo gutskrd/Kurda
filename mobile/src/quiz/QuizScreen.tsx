@@ -8,7 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { leftResults } from '../feedback/gameFinished';
 import { GameArt } from '../games/GameArt';
-import { groupDialects, useMpAvailability } from '../games/mpAvailability';
+import { groupDialects, useMpAvailabilityRead } from '../games/mpAvailability';
 import { isKnownAdult, isPlusMember } from '../gifts/nudges';
 import { useI18n } from '../i18n/I18nContext';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -19,7 +19,7 @@ import { InviteSheet } from '../play/InviteSheet';
 import { JoinCodeCard } from '../play/JoinByCode';
 import { useGameView } from '../play/useGameView';
 import { useDirection } from '../reports/direction';
-import { ClayButton, GlassCard, GradientBackground } from '../theme/glass';
+import { ClayButton, ErrorRetry, GlassCard, GradientBackground } from '../theme/glass';
 import { heldDim } from '../theme/MotionParts';
 import { Icon } from '../theme/Icon';
 import { Loading } from '../theme/Loading';
@@ -77,9 +77,11 @@ function Start(): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const offers = useMpAvailability('quiz');
+  const { offers, failed, reload } = useMpAvailabilityRead('quiz');
   const [hosting, setHosting] = useState(false);
   if (offers === null) return <Loading style={styles.loading} />;
+  // Unread is not the same as not offered: the night may well be there once Hevalo can be reached.
+  if (failed) return <ErrorRetry onRetry={reload} />;
   if (groupDialects(offers).length === 0) {
     return (
       <GlassCard>

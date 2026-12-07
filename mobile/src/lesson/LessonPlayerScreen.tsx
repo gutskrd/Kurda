@@ -53,6 +53,7 @@ import { playSound } from '../feedback/sounds';
 import { AnswerQueue } from './queue';
 import type { Exercise, SelfRating, SessionResults, SessionView } from './types';
 import type { ApiClient } from '../api/client';
+import type { ApiError } from '../api/types';
 import type { CourseMap } from '../coursemap/types';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
@@ -87,6 +88,10 @@ const LESSON_PATHS: SessionPaths = {
  * lesson does not ask one twice. Losing it costs one extra question, never an answer.
  */
 const reaskedKey = (sessionId: string): string => `hevalo:reasked:${sessionId}`;
+
+/** The server's word that a session is over, expired or finished on another device: no answer to it will ever be taken. */
+const CLOSED_CODES: ReadonlySet<string | undefined> = new Set(['SESSION_EXPIRED', 'SESSION_COMPLETED', 'PRACTICE_SESSION_COMPLETED']);
+const isClosed = (error: ApiError): boolean => error.kind === 'client' && CLOSED_CODES.has(error.code);
 
 async function readReasked(sessionId: string): Promise<string[]> {
   try {
@@ -198,8 +203,23 @@ function LessonSession({
     );
   }
   if (!loaded) return <SessionLoading onExit={onExit} />;
+  // A session the server closed is replaced by a new one, read afresh.
+  const restart = () => {
+    setLoaded(null);
+    setAttempt((n) => n + 1);
+  };
   return (
-    <SessionPlayer view={loaded.view} memory={loaded.memory} paths={LESSON_PATHS} onExit={onExit} offerReminders courseId={courseId} title={title} {...waysOn} />
+    <SessionPlayer
+      view={loaded.view}
+      memory={loaded.memory}
+      paths={LESSON_PATHS}
+      onExit={onExit}
+      onRestart={restart}
+      offerReminders
+      courseId={courseId}
+      title={title}
+      {...waysOn}
+    />
   );
 }
 
@@ -284,6 +304,8 @@ type SessionPlayerProps = {
   renderResults?: (results: SessionResults) => React.ReactNode;
   /** Who grades the answers: the server through `paths` unless given, as for a downloaded lesson played offline. */
   transport?: SessionTransport;
+  /** Starts the session afresh once the server has closed this one; without it, a closed session offers only the way out. */
+  onRestart?: () => void;
 } & LessonWaysOn;
 
 /** The player itself, inside the lesson's valley (`SessionPlayer`). */
@@ -301,6 +323,7 @@ function SessionPlayerBody({
   onPath,
   renderResults,
   transport,
+  onRestart,
 }: SessionPlayerProps) {
   const { client, isGuest } = useAuth();
   const send = useMemo(() => transport ?? serverTransport(client, paths), [transport, client, paths]);
@@ -312,7 +335,7 @@ function SessionPlayerBody({
   // The way out and the bar mirror for right-to-left languages, like every screen's header.
   const dir = useDirection();
   const [state, dispatch] = useReducer(reduce, view, (v) => initPlayer(v, memory));
-  const queue = useRef(new AnswerQueue()).current;
+  const queue = useRef(new AnswerQueue());
   // Right answers in a row (shared `nextRun`): the chime climbs with it, the banner names it from the third, and the bar warms.
   const run = useRef(0);
   const [inARow, setInARow] = useState(0);
@@ -340,6 +363,8 @@ function SessionPlayerBody({
   // An answer that did not get through: 'offline' (queued) or 'failed' (the server could not take it). Each says which,
   // since telling an online learner "you're offline" would blame their phone for the app's hiccup.
   const [stall, setStall] = useState<'offline' | 'failed' | null>(null);
+  // The server closed the session (`isClosed`): it says so with a restart, rather than retrying an answer it will refuse.
+  const [closed, setClosed] = useState(false);
   const [results, setResults] = useState<SessionResults | null>(null);
   const [skipSpeaking, setSkipSpeaking] = useState(false);
   const [showTips, setShowTips] = useState(false);
@@ -569,22 +594,28 @@ function SessionPlayerBody({
       heard({ exerciseType: ex.type, accepted: res.data.accepted, verdict: res.data.verdict });
       dispatch({ type: 'ANSWERED', result: res.data, given });
     } else if (res.error.kind === 'network') {
-      queue.enqueue({ exerciseId: ex.id, answer: body.answer });
+      queue.current.enqueue({ exerciseId: ex.id, answer: body.answer });
       setStall('offline');
+    } else if (isClosed(res.error)) {
+      setClosed(true);
     } else {
       setStall('failed'); // Offer a retry for transient server errors too.
     }
-  }, [ex, draft, submitting, send, view.sessionId, queue, reask, given]);
+  }, [ex, draft, submitting, send, view.sessionId, reask, given]);
 
   const retry = useCallback(async () => {
-    if (queue.isEmpty()) {
+    if (queue.current.isEmpty()) {
       await check();
       return;
     }
     setSubmitting(true);
-    const sent = await queue.flush(async (pending) => {
+    // Why the flush stopped, when the server answered: only a network failure leaves the learner offline.
+    let refused = null as ApiError | null;
+    const sent = await queue.current.flush(async (pending) => {
       const res = await send.answer(view.sessionId, { exerciseId: pending.exerciseId, answer: pending.answer });
-      return res.ok ? res.data : null;
+      if (res.ok) return res.data;
+      if (res.error.kind !== 'network') refused = res.error;
+      return null;
     });
     setSubmitting(false);
     const last = sent[sent.length - 1];
@@ -593,7 +624,14 @@ function SessionPlayerBody({
       heard({ exerciseType: ex?.type, accepted: last.accepted, verdict: last.verdict });
       dispatch({ type: 'ANSWERED', result: last, given });
     }
-  }, [queue, send, view.sessionId, check, given, ex]);
+    if (!refused) return;
+    // An answer refused outright (the session closed, or gone) means none of what waits will be taken, so it is
+    // dropped; a server hiccup is retried.
+    if (refused.kind === 'client') {
+      queue.current = new AnswerQueue();
+      setClosed(true);
+    } else setStall('failed');
+  }, [send, view.sessionId, check, given, ex]);
 
   // Pairs graded as made (`pairOf`): the last pair submits the answer itself, once, with no Check.
   const answersItself = ex?.type === 'match_pairs' && pairKey(ex.lefts ?? [], ex.rights ?? [], ex.pairOf) !== null;
@@ -621,8 +659,22 @@ function SessionPlayerBody({
     }
     setLeaving(true);
   };
-  // Android's back acts as the ✕, asking the same once something is answered; a finished session's results leave freely.
-  useHardwareBack(state.status === 'finished' ? null : quit);
+  // Android's back acts as the ✕, asking the same once something is answered; a finished or closed session leaves freely.
+  useHardwareBack(state.status === 'finished' || closed ? null : quit);
+
+  if (closed) {
+    return (
+      <GradientBackground>
+        <Stuck
+          title={t('lesson.closed.title')}
+          // A lesson's session lapses after a day; a review's closes only when it is finished.
+          detail={t(kind === 'lesson' ? 'lesson.closed.body' : 'review.closed.body')}
+          onRetry={onRestart}
+          onExit={onExit}
+        />
+      </GradientBackground>
+    );
+  }
 
   if (state.status === 'finished' && results && renderResults) return <GradientBackground>{renderResults(results)}</GradientBackground>;
   if (state.status === 'finished' && results) {
@@ -857,7 +909,7 @@ function SessionPlayerBody({
 }
 
 /** Something the lesson needed did not arrive (the lesson or its results), said plainly with a retry and a way out. */
-function Stuck({ title, detail, onRetry, onExit }: { title: string; detail?: string; onRetry: () => void; onExit: () => void }): React.JSX.Element {
+function Stuck({ title, detail, onRetry, onExit }: { title: string; detail?: string; onRetry?: () => void; onExit: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   return (
@@ -867,7 +919,7 @@ function Stuck({ title, detail, onRetry, onExit }: { title: string; detail?: str
       </Text>
       {detail ? <Text style={[styles.errorDetail, { color: colors.textSecondary }]}>{detail}</Text> : null}
       <View style={styles.stuckActions}>
-        <ClayButton label={t('common.retry')} tone="primary" size="large" onPress={onRetry} />
+        {onRetry ? <ClayButton label={t('common.retry')} tone="primary" size="large" onPress={onRetry} /> : null}
         <ClayButton label={t('common.back')} onPress={onExit} />
       </View>
     </View>

@@ -8,7 +8,7 @@ import { haptic } from '../feedback/haptics';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { useI18n } from '../i18n/I18nContext';
 import { PlayerReportButton } from '../reports/PlayerReportButton';
-import { ClayButton, GlassCard } from '../theme/glass';
+import { ClayButton, ErrorRetry, GlassCard } from '../theme/glass';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -122,6 +122,8 @@ export function GameRoom<Board>({
     );
   }
   if (load.state === 'error') {
+    // An answer without a code never came from the game: Hevalo was out of reach, which a retry may well mend.
+    if (!load.code) return <ErrorRetry onRetry={room.refresh} />;
     return (
       <GlassCard>
         <View style={styles.card}>
