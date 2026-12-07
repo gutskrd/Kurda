@@ -673,6 +673,7 @@
 .cmp-tools {
   display: flex;
   gap: 2px;
+  --reach-room-x: 2px;
 }
 .cmp-tool {
   display: inline-flex;
