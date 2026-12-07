@@ -4,6 +4,7 @@ import { Text } from '../theme/Text';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { STROKE_LOOK, paintColor, paperColors, strokeLayers, type DrawTool, type Ink, type LetterPaper, type Paint, type PaperTone } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
+import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
 import { PressableScale } from '../theme/MotionParts';
@@ -16,16 +17,31 @@ import { HIDDEN } from './PaperSheet';
 import { PEN_WIDTHS, RUB_REACH, type PenSize } from './paperKit';
 
 /**
- * The composer's tools (LetterComposer.tsx), kept quiet so the paper stays the focus: a bar of Write, Draw, Text and
- * Paper, and under it the chosen tool's controls. Each choice is a small live sample of itself rather than a word,
+ * The paper's tools (PaperDesk.tsx), kept quiet so the paper stays the focus: a bar of Write, Draw, Text and Paper,
+ * and under it the chosen tool's controls. Each choice is a small live sample of itself rather than a word,
  * at least a fingertip wide, and named for screen readers.
  */
 
 export type PaperTool = 'write' | 'draw' | 'text' | 'paper';
 const TOOLS: readonly PaperTool[] = ['write', 'draw', 'text', 'paper'];
 
-/** The four tools above the paper. On a first letter Draw stays in place, dimmed with a lock, and says why when touched. */
-export function ToolBar({ tool, onTool, canDraw }: { tool: PaperTool; onTool: (tool: PaperTool) => void; canDraw: boolean }): React.JSX.Element {
+/**
+ * The four tools above the paper, under the bar's `label`. Where drawing is not allowed (a first letter) Draw stays in
+ * place, dimmed with a lock, and says why (`drawLocked`) when touched.
+ */
+export function ToolBar({
+  tool,
+  onTool,
+  canDraw,
+  label,
+  drawLocked = 'letters.paper.drawLocked',
+}: {
+  tool: PaperTool;
+  onTool: (tool: PaperTool) => void;
+  canDraw: boolean;
+  label?: string;
+  drawLocked?: TranslationKey;
+}): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
@@ -37,7 +53,7 @@ export function ToolBar({ tool, onTool, canDraw }: { tool: PaperTool; onTool: (t
   };
   const mirrored = dir.row === 'row-reverse';
   return (
-    <View style={[styles.bar, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={t('letters.paper.tools')}>
+    <View style={[styles.bar, { backgroundColor: colors.controlTrack, flexDirection: dir.row }]} accessibilityRole="tablist" accessibilityLabel={label ?? t('letters.paper.tools')}>
       {TOOLS.map((each, i) => {
         const active = each === tool;
         // Each tool takes half the gaps beside it, and the end ones reach the bar's own edge.
@@ -57,7 +73,7 @@ export function ToolBar({ tool, onTool, canDraw }: { tool: PaperTool; onTool: (t
             accessibilityRole="tab"
             accessibilityState={{ selected: active, disabled: locked }}
             accessibilityLabel={name[each]}
-            accessibilityHint={locked ? t('letters.paper.drawLocked') : undefined}
+            accessibilityHint={locked ? t(drawLocked) : undefined}
             testID={`letter-tool-${each}`}
             hitSlop={reach}
             style={[styles.barItem, active ? { backgroundColor: colors.primary } : null, locked ? styles.locked : null]}
