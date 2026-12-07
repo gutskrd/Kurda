@@ -787,8 +787,9 @@ export function PaperDesk({
   const lineFrame = { top: WRITING_TOP * scale, step, start: direction.writingDirection === 'rtl' ? width - inset.right * scale : inset.left * scale };
   const empty = body.length === 0;
   const offerFirst = tool === 'write' && empty && !typeOut.typing;
-  // The carriage rides the page while it is written on, and waits at the start of an empty one.
-  const showCarriage = tool === 'write' && (focused || empty || typeOut.typing) && !offering;
+  // The carriage rides the page while it is written on, waits at the start of an empty one, and stays with its lamp
+  // while the lights are out, so the room does not light up whenever the keyboard goes.
+  const showCarriage = tool === 'write' && (focused || empty || typeOut.typing || lightsOut) && !offering;
   // The caret's line, the one above it and the carriage under it are kept above the keyboard; until the caret is
   // measured, the last written line and the two under it.
   const caretTop = caretLine !== null ? lineFrame.top + Math.max(0, caretLine - 1) * step : Math.max(0, written - (WRITING_FOOT + PAPER_RULE * 2) * scale);

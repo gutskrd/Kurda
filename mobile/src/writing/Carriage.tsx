@@ -50,6 +50,9 @@ const ROD_Y = 21;
 /** The head's height in lines of writing. */
 const HEAD_LINES = 1.3;
 
+/** The type head's two small lights. */
+const AMBER = '#ffb43a';
+const RED = '#ff5a4a';
 /** How long a key's spark lasts, in milliseconds. */
 const SPARK_MS = 170;
 
@@ -160,16 +163,19 @@ export function Carriage({ caret, move, font, frame, width, colors, lamp }: Carr
             </Animated.View>
           </>
         ) : null}
-        <Svg width={headW} height={headH} viewBox={`0 0 ${HEAD_W} ${HEAD_H}`} testID={`writing-head-${font}`}>
-          <Head font={font} ink={colors.ink} metal={metal} lit={lamp} />
-          {lamp ? (
-            <>
-              <Path d="M16.6 13.2l3.4-3.1 1.6 1.7-3.4 3.1z" fill="#2c2f35" />
-              <Circle cx={20.4} cy={10.6} r={3} fill={LAMP_WARM} fillOpacity={0.35} />
-              <Circle cx={20.4} cy={10.6} r={1.35} fill="#fff3cf" />
-            </>
-          ) : null}
-        </Svg>
+        {/* Placed like the glows beside it, so it paints over them on every platform. */}
+        <View style={StyleSheet.absoluteFill}>
+          <Svg width={headW} height={headH} viewBox={`0 0 ${HEAD_W} ${HEAD_H}`} testID={`writing-head-${font}`}>
+            <Head font={font} ink={colors.ink} metal={metal} lit={lamp} />
+            {lamp ? (
+              <>
+                <Path d="M16.6 13.2l3.4-3.1 1.6 1.7-3.4 3.1z" fill="#2c2f35" />
+                <Circle cx={20.4} cy={10.6} r={3} fill={LAMP_WARM} fillOpacity={0.35} />
+                <Circle cx={20.4} cy={10.6} r={1.35} fill="#fff3cf" />
+              </>
+            ) : null}
+          </Svg>
+        </View>
       </Animated.View>
     </View>
   );
@@ -183,17 +189,17 @@ function Head({ font, ink, metal, lit }: { font: WritingFont; ink: string; metal
       // in the dark.
       return (
         <>
-          {lit ? (
-            <>
-              <Circle cx={8.4} cy={20.2} r={3.2} fill="#f4b740" fillOpacity={0.35} />
-              <Circle cx={12} cy={20.2} r={3.2} fill="#e9763c" fillOpacity={0.35} />
-            </>
-          ) : null}
           <Path d="M9.6 1h4.8v2.8h-1.6v9.4h-1.6V3.8H9.6z" fill="#2f3329" />
           <Rect x={3} y={13} width={18} height={12} rx={3} fill="#5f6b4f" />
           <Rect x={4.2} y={14.2} width={15.6} height={2.6} rx={1.3} fill="#7d8a68" />
-          <Circle cx={8.4} cy={20.2} r={1.4} fill="#f4b740" />
-          <Circle cx={12} cy={20.2} r={1.4} fill="#e9763c" />
+          {lit ? (
+            <>
+              <Circle cx={8.4} cy={20.2} r={2.6} fill={AMBER} fillOpacity={0.4} />
+              <Circle cx={12} cy={20.2} r={2.6} fill={RED} fillOpacity={0.4} />
+            </>
+          ) : null}
+          <Circle cx={8.4} cy={20.2} r={1.4} fill={AMBER} />
+          <Circle cx={12} cy={20.2} r={1.4} fill={RED} />
           <Rect x={15} y={18.8} width={3.6} height={2.8} rx={1} fill="#454e3a" />
         </>
       );

@@ -22,8 +22,8 @@ export interface RoomLightProps {
 /** The dark of the room, and the lamp's warm light. */
 export const ROOM_DARK = '#07080d';
 export const LAMP_WARM = '#ffd27e';
-/** The fan's edges, in degrees above the level of the lamp: three soft steps rather than one hard line. */
-const EDGES = [10, 17, 24] as const;
+/** The fan's edge, in degrees above the level of the lamp: many faint steps, so it fades rather than cuts. */
+const EDGES = Array.from({ length: 18 }, (_, i) => 1.5 * (i + 1));
 
 export const RoomLight = memo(function RoomLight({ x, lampY, width, height, reach }: RoomLightProps): React.JSX.Element | null {
   if (width <= 0 || height <= 0) return null;
@@ -34,8 +34,8 @@ export const RoomLight = memo(function RoomLight({ x, lampY, width, height, reac
     const rise = span * Math.tan((deg * Math.PI) / 180);
     return `M${cx - span} ${lampY - rise}L${cx} ${lampY}L${cx + span} ${lampY - rise}V${height + span}H${cx - span}Z`;
   };
-  const fanRise = span * Math.tan((EDGES[1] * Math.PI) / 180);
-  const fan = `M${cx} ${lampY}L${cx - span} ${lampY - fanRise}V${-span}H${cx + span}V${lampY - fanRise}Z`;
+  // The warm light fills everything above the lamp; the dark steps over it give the fan its soft edge.
+  const fan = `M${cx - span} ${lampY}V${-span}H${cx + span}V${lampY}Z`;
   return (
     <Animated.View pointerEvents="none" style={[styles.room, { left: -span, width: span * 2, height, transform: [{ translateX: x }] }]} testID="writing-room">
       <Svg width={span * 2} height={height}>
@@ -52,11 +52,11 @@ export const RoomLight = memo(function RoomLight({ x, lampY, width, height, reac
             <Stop offset="1" stopColor={LAMP_WARM} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Rect x={0} y={0} width={span * 2} height={height} fill="url(#hv-room-dark)" />
-        {EDGES.map((deg) => (
-          <Path key={deg} d={below(deg)} fill={ROOM_DARK} fillOpacity={0.3} />
-        ))}
         <Path d={fan} fill="url(#hv-room-warm)" />
+        {EDGES.map((deg) => (
+          <Path key={deg} d={below(deg)} fill={ROOM_DARK} fillOpacity={0.08} />
+        ))}
+        <Rect x={0} y={0} width={span * 2} height={height} fill="url(#hv-room-dark)" />
       </Svg>
     </Animated.View>
   );
