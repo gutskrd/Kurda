@@ -8,6 +8,7 @@ import { PURGE_GUESTS_INTERVAL_MS, makePurgeGuestsJob } from './guest-jobs.js';
 import { WALLET_RECONCILE_INTERVAL_MS, makeWalletReconcileJob } from './wallet-jobs.js';
 import { PLUS_GIFT_SETTLE_INTERVAL_MS, makePlusGiftSettleJob } from './plus-gift-jobs.js';
 import { ROYAL_TAKE_OFF_INTERVAL_MS, makeRoyalTakeOffJob } from './royal-jobs.js';
+import { RECORDS_RETENTION_INTERVAL_MS, makeRecordsRetentionJob } from './retention-jobs.js';
 import { WalletReconciler } from '../wallet/reconcile.js';
 import { DashboardService } from '../analytics/dashboard-service.js';
 import { EconomyService } from '../economy/service.js';
@@ -17,7 +18,8 @@ import type { JobQueue } from './queue.js';
 /**
  * The recurring housekeeping every deployment needs: closing accounts whose deletion grace period is over, closing
  * idle guest accounts, releasing uploads nothing claimed, a daily check that every balance equals its ledger, gifted
- * Hevalo+ laid out again once a day, the royal set taken off former members each hour, and the dashboards' rollups.
+ * Hevalo+ laid out again once a day, the royal set taken off former members each hour, records past their retention
+ * deleted daily, and the dashboards' rollups.
  * Only names and payloads are scheduled here; whichever process consumes the queue runs them (jobs/worker.ts). Both the
  * API and the worker call this, and stable schedule ids keep one schedule each.
  */
@@ -33,11 +35,13 @@ export async function scheduleMaintenance(queue: JobQueue, pool: pg.Pool, storag
   await queue.scheduleEvery(plusGifts, PLUS_GIFT_SETTLE_INTERVAL_MS, {});
   const royal = makeRoyalTakeOffJob(pool);
   await queue.scheduleEvery(royal, ROYAL_TAKE_OFF_INTERVAL_MS, {});
+  const retention = makeRecordsRetentionJob(gdpr, pool);
+  await queue.scheduleEvery(retention, RECORDS_RETENTION_INTERVAL_MS, {});
   const analytics = makeAnalyticsRollupJob(new DashboardService(pool));
   await queue.scheduleEvery(analytics, ROLLUP_INTERVAL_MS, { days: ROLLUP_WINDOW_DAYS });
   const economy = makeEconomyRollupJob(new EconomyService(pool));
   await queue.scheduleEvery(economy, ROLLUP_INTERVAL_MS, { days: ROLLUP_WINDOW_DAYS });
-  const scheduled = [anonymize.name, purgeGuests.name, reconcile.name, plusGifts.name, royal.name, analytics.name, economy.name];
+  const scheduled = [anonymize.name, purgeGuests.name, reconcile.name, plusGifts.name, royal.name, retention.name, analytics.name, economy.name];
   if (storage) {
     const cleanup = makeCleanupOrphansJob(new MediaService(pool, storage));
     await queue.scheduleEvery(cleanup, CLEANUP_INTERVAL_MS, {});

@@ -74,12 +74,12 @@ export const nl: EmailLanguage = {
     },
     'account-suspended': {
       subject: 'Je Hevalo-account is geschorst',
-      text: 'Hallo {username},\n\nJe Hevalo-account is geschorst tot {until}. {statement}\n\nDe regel: {rule}.\n\n{content}\n\n{review}\n\nDenk je dat we ons hebben vergist? Binnen zes maanden kun je een mens vragen er opnieuw naar te kijken. Meld je aan om de reden te lezen en om een herbeoordeling te vragen: {link}\n\nDaar kun je ook een kopie van je gegevens opvragen, of vragen om je account te verwijderen.\n\nHet Hevalo-team',
+      text: 'Hallo {username},\n\nJe Hevalo-account is geschorst tot {until}. {statement}\n\nDe regel: {rule}.\n\n{content}\n\n{review}\n\nDenk je dat we ons hebben vergist? Binnen zes maanden kun je een mens vragen er opnieuw naar te kijken. Meld je aan om de reden te lezen en om een herbeoordeling te vragen: {link}\n\nJe kunt dit besluit ook aan de rechter voorleggen, of aan een gecertificeerde instantie voor buitengerechtelijke geschillenbeslechting.\n\nDaar kun je ook een kopie van je gegevens opvragen, of vragen om je account te verwijderen.\n\nHet Hevalo-team',
       button: 'Aanmelden bij Hevalo',
     },
     'account-closed': {
       subject: 'Je Hevalo-account is gesloten',
-      text: 'Hallo {username},\n\nJe Hevalo-account is gesloten en je kunt het niet meer gebruiken. {statement}\n\nDe regel: {rule}.\n\n{content}\n\n{review}\n\nDenk je dat we ons hebben vergist? Binnen zes maanden kun je een mens vragen er opnieuw naar te kijken. Meld je aan om de reden te lezen en om een herbeoordeling te vragen: {link}\n\nDaar kun je ook een kopie van je gegevens opvragen, of vragen om je account te verwijderen.\n\nHet Hevalo-team',
+      text: 'Hallo {username},\n\nJe Hevalo-account is gesloten en je kunt het niet meer gebruiken. {statement}\n\nDe regel: {rule}.\n\n{content}\n\n{review}\n\nDenk je dat we ons hebben vergist? Binnen zes maanden kun je een mens vragen er opnieuw naar te kijken. Meld je aan om de reden te lezen en om een herbeoordeling te vragen: {link}\n\nJe kunt dit besluit ook aan de rechter voorleggen, of aan een gecertificeerde instantie voor buitengerechtelijke geschillenbeslechting.\n\nDaar kun je ook een kopie van je gegevens opvragen, of vragen om je account te verwijderen.\n\nHet Hevalo-team',
       button: 'Aanmelden bij Hevalo',
     },
     'parental-ended': {

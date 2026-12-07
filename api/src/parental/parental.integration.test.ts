@@ -730,13 +730,15 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental controls (integration)', 
       expect((await call(t, 'PUT', url(t), bornYearsAgo(17))).statusCode).toBe(404);
     });
 
-    it('turns analytics consent off when the corrected age is below the age of consent', async () => {
+    it('turns analytics consent off and drops sensitive tags when the corrected age is below the age of consent', async () => {
       const parent = await adult();
       const t = await person(16);
       await pool.query(`UPDATE users SET analytics_consent = true WHERE id = $1`, [t.id]);
+      await pool.query(`INSERT INTO user_tags (user_id, tag_id, source, value) SELECT $1, id, 'self_claim', 'x' FROM tags WHERE key = 'gender'`, [t.id]);
       await connect(parent, t);
       expect((await call(parent, 'PUT', url(t), bornYearsAgo(14))).statusCode).toBe(200);
       expect((await pool.query(`SELECT analytics_consent FROM users WHERE id = $1`, [t.id])).rows[0]).toEqual({ analytics_consent: false });
+      expect((await pool.query(`SELECT 1 FROM user_tags WHERE user_id = $1`, [t.id])).rowCount).toBe(0);
     });
   });
 

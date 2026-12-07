@@ -74,12 +74,12 @@ export const en: EmailLanguage = {
     },
     'account-suspended': {
       subject: 'Your Hevalo account is suspended',
-      text: 'Hello {username},\n\nYour Hevalo account is suspended until {until}. {statement}\n\nThe rule: {rule}.\n\n{content}\n\n{review}\n\nThink we got it wrong? Within six months you can ask a person to look again. Sign in to read why and ask for a review: {link}\n\nYou can also ask for a copy of your data, or for your account to be deleted, from there.\n\nThe Hevalo team',
+      text: 'Hello {username},\n\nYour Hevalo account is suspended until {until}. {statement}\n\nThe rule: {rule}.\n\n{content}\n\n{review}\n\nThink we got it wrong? Within six months you can ask a person to look again. Sign in to read why and ask for a review: {link}\n\nBesides a review, you can take this decision to a court, or to a certified out-of-court dispute settlement body.\n\nYou can also ask for a copy of your data, or for your account to be deleted, from there.\n\nThe Hevalo team',
       button: 'Sign in to Hevalo',
     },
     'account-closed': {
       subject: 'Your Hevalo account has been closed',
-      text: 'Hello {username},\n\nYour Hevalo account has been closed, and you can no longer use it. {statement}\n\nThe rule: {rule}.\n\n{content}\n\n{review}\n\nThink we got it wrong? Within six months you can ask a person to look again. Sign in to read why and ask for a review: {link}\n\nYou can also ask for a copy of your data, or for your account to be deleted, from there.\n\nThe Hevalo team',
+      text: 'Hello {username},\n\nYour Hevalo account has been closed, and you can no longer use it. {statement}\n\nThe rule: {rule}.\n\n{content}\n\n{review}\n\nThink we got it wrong? Within six months you can ask a person to look again. Sign in to read why and ask for a review: {link}\n\nBesides a review, you can take this decision to a court, or to a certified out-of-court dispute settlement body.\n\nYou can also ask for a copy of your data, or for your account to be deleted, from there.\n\nThe Hevalo team',
       button: 'Sign in to Hevalo',
     },
     'parental-ended': {

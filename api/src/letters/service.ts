@@ -37,7 +37,7 @@ import {
 } from '@kurda/shared';
 import { AppError, ShapedError } from '../plugins/errors.js';
 import { notBlockedSql } from '../friends/blocked.js';
-import { REFUSAL_MESSAGES, type PictureReviewService } from '../moderation/pictures-service.js';
+import { REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
 import { letterDrawingPng } from './widget-image.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { Notification } from '../push/service.js';
@@ -354,7 +354,7 @@ export class LetterService {
     if (!this.drawingToCheck(decor) || !pictures) return null;
     const checked = await pictures.checkDrawing(userId, await letterDrawingPng(decor), words);
     if (checked.state === 'refused') {
-      throw new ShapedError('IMAGE_REJECTED', 422, REFUSAL_MESSAGES.other, { reason: 'other', reviewId: null });
+      throw new ShapedError('IMAGE_REJECTED', 422, REFUSAL_MESSAGES.other, { ...uploadRefusal('other', null) });
     }
     if (checked.state === 'limited') {
       throw new AppError('RATE_LIMITED', 429, 'you have sent as many drawings as can be checked today', { retryAfterSec: checked.retryAfterSec });

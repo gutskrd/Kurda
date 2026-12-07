@@ -74,12 +74,12 @@ export const tr: EmailLanguage = {
     },
     'account-suspended': {
       subject: 'Hevalo hesabın askıya alındı',
-      text: 'Merhaba {username},\n\nHevalo hesabın {until} tarihine kadar askıya alındı. {statement}\n\nKural: {rule}.\n\n{content}\n\n{review}\n\nBir hata yaptığımızı mı düşünüyorsun? Altı ay içinde bir kişinin kararı yeniden incelemesini isteyebilirsin. Nedenini okumak ve inceleme istemek için giriş yap: {link}\n\nOradan verilerinin bir kopyasını ya da hesabının silinmesini de isteyebilirsin.\n\nHevalo Ekibi',
+      text: 'Merhaba {username},\n\nHevalo hesabın {until} tarihine kadar askıya alındı. {statement}\n\nKural: {rule}.\n\n{content}\n\n{review}\n\nBir hata yaptığımızı mı düşünüyorsun? Altı ay içinde bir kişinin kararı yeniden incelemesini isteyebilirsin. Nedenini okumak ve inceleme istemek için giriş yap: {link}\n\nBu kararı mahkemeye ya da sertifikalı bir mahkeme dışı uyuşmazlık çözüm kuruluşuna da taşıyabilirsin.\n\nOradan verilerinin bir kopyasını ya da hesabının silinmesini de isteyebilirsin.\n\nHevalo Ekibi',
       button: 'Hevalo’ya giriş yap',
     },
     'account-closed': {
       subject: 'Hevalo hesabın kapatıldı',
-      text: 'Merhaba {username},\n\nHevalo hesabın kapatıldı ve artık onu kullanamazsın. {statement}\n\nKural: {rule}.\n\n{content}\n\n{review}\n\nBir hata yaptığımızı mı düşünüyorsun? Altı ay içinde bir kişinin kararı yeniden incelemesini isteyebilirsin. Nedenini okumak ve inceleme istemek için giriş yap: {link}\n\nOradan verilerinin bir kopyasını ya da hesabının silinmesini de isteyebilirsin.\n\nHevalo Ekibi',
+      text: 'Merhaba {username},\n\nHevalo hesabın kapatıldı ve artık onu kullanamazsın. {statement}\n\nKural: {rule}.\n\n{content}\n\n{review}\n\nBir hata yaptığımızı mı düşünüyorsun? Altı ay içinde bir kişinin kararı yeniden incelemesini isteyebilirsin. Nedenini okumak ve inceleme istemek için giriş yap: {link}\n\nBu kararı mahkemeye ya da sertifikalı bir mahkeme dışı uyuşmazlık çözüm kuruluşuna da taşıyabilirsin.\n\nOradan verilerinin bir kopyasını ya da hesabının silinmesini de isteyebilirsin.\n\nHevalo Ekibi',
       button: 'Hevalo’ya giriş yap',
     },
     'parental-ended': {

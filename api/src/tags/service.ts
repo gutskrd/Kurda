@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { stripControlChars, stripHiddenChars } from '@kurda/shared';
+import { knownConsentAgeSql } from '../users/age.js';
 import { levelForXp } from './level.js';
 
 export type TagKind = 'main' | 'claimable';
@@ -47,13 +48,26 @@ export interface ClaimedTag {
 
 export type ClaimResult =
   | { ok: true }
-  | { ok: false; reason: 'unknown-tag' | 'not-claimable' | 'consent-required' };
+  | { ok: false; reason: 'unknown-tag' | 'not-claimable' | 'age-16-required' | 'consent-required' };
+
+/**
+ * Deletes a person's sensitive tags, for an account found to be under 16: special-category data needs explicit consent,
+ * which under Dutch law a person gives alone only from 16, so nothing of the kind is kept for someone younger.
+ */
+export async function forgetSensitiveTags(executor: Pick<pg.Pool, 'query'>, userId: string): Promise<number> {
+  const res = await executor.query(
+    `DELETE FROM user_tags ut USING tags t WHERE ut.tag_id = t.id AND ut.user_id = $1 AND t.sensitive`,
+    [userId],
+  );
+  return res.rowCount ?? 0;
+}
 
 /**
  * User tags. The main tag is resolved by precedence (Founder, Admin, the Kurdish shop entitlement, none) from roles
  * and entitlements and never stored, so it always reflects current roles and purchases. Claimable tags are
  * self-claimed (age, gender, ethnicity: sensitive, optional, revocable and consented) or automatic (year joined from
- * account age, level from XP). Admins curate the catalogue.
+ * account age, level from XP). Sensitive tags are special-category data: only someone known to be 16 or over may
+ * claim one, and one is shown only while its owner is. Admins curate the catalogue.
  */
 export class TagService {
   constructor(private readonly pool: pg.Pool) {}
@@ -84,10 +98,11 @@ export class TagService {
       this.autoTags(userId),
       this.pool.query<{ key: string; label: string; category: string; value: string | null; sensitive: boolean }>(
         `SELECT t.key, t.label, t.category, ut.value, t.sensitive
-         FROM user_tags ut JOIN tags t ON t.id = ut.tag_id
+         FROM user_tags ut JOIN tags t ON t.id = ut.tag_id JOIN users u ON u.id = ut.user_id
          WHERE ut.user_id = $1 AND ut.displayed = true AND t.active = true
            -- what they claimed, and the season title Game Ranks gave them ("Stêrkê Payîz 2026")
            AND (t.acquisition = 'self_claim' OR t.key = 'season_title')
+           AND (NOT t.sensitive OR ${knownConsentAgeSql('u')})
          ORDER BY t.category`,
         [userId],
       ),
@@ -111,11 +126,12 @@ export class TagService {
     return res.rows.map((r) => ({ key: r.key, label: r.label, category: r.category, value: r.value, sensitive: r.sensitive, displayed: r.displayed }));
   }
 
-  /** Self-claims a claimable tag; sensitive tags require explicit consent. */
+  /** Self-claims a claimable tag; a sensitive one needs its owner known to be 16 or over, and their explicit consent. */
   async claim(userId: string, key: string, value?: string, consent?: boolean): Promise<ClaimResult> {
     const tag = await this.tagByKey(key);
     if (!tag || !tag.active) return { ok: false, reason: 'unknown-tag' };
     if (tag.acquisition !== 'self_claim') return { ok: false, reason: 'not-claimable' };
+    if (tag.sensitive && !(await this.knownConsentAge(userId))) return { ok: false, reason: 'age-16-required' };
     if (tag.sensitive && consent !== true) return { ok: false, reason: 'consent-required' };
 
     const clean = value != null ? stripHiddenChars(value).trim().slice(0, MAX_VALUE_LEN) || null : null;
@@ -177,6 +193,12 @@ export class TagService {
   }
 
   // ---- internals ------------------------------------------------------------
+
+  /** Known to be 16 or over now; false with no birth month on record, and for an unknown id. */
+  private async knownConsentAge(userId: string): Promise<boolean> {
+    const res = await this.pool.query<{ old_enough: boolean }>(`SELECT ${knownConsentAgeSql('u')} AS old_enough FROM users u WHERE u.id = $1`, [userId]);
+    return res.rows[0]?.old_enough ?? false;
+  }
 
   /** Auto-granted claimable tags computed live: year joined + level. */
   private async autoTags(userId: string): Promise<DisplayTag[]> {

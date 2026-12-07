@@ -11,6 +11,7 @@ import { FraudService } from '../fraud/service.js';
 import { isEconomyHeld } from '../economy/standing.js';
 import { pass2fa } from '../test/admin-2fa.js';
 import { activate } from '../test/activate.js';
+import { retireOldReceipts } from '../gdpr/retention.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -126,6 +127,22 @@ describe.skipIf(!DATABASE_URL)('iap (integration)', () => {
     expect((await wallet.balances(userId)).zer).toBe(before);
     const kept = await pool.query(`SELECT 1 FROM iap_receipts WHERE platform = 'apple' AND transaction_id = $1`, [transactionId]);
     expect(kept.rowCount).toBe(0);
+  });
+
+  it('a purchase whose receipt was deleted after its seven years never pays out again', async () => {
+    const t = txn('retired');
+    const transactionId = JSON.parse(t).transactionId as string;
+    await iap.redeem(userId, 'apple', t, product);
+    const before = (await wallet.balances(userId)).zer;
+    await pool.query(`UPDATE iap_receipts SET created_at = now() - interval '7 years 1 day' WHERE platform = 'apple' AND transaction_id = $1`, [
+      transactionId,
+    ]);
+    expect(await retireOldReceipts(pool)).toBeGreaterThanOrEqual(1);
+    expect((await pool.query(`SELECT 1 FROM iap_receipts WHERE transaction_id = $1`, [transactionId])).rowCount).toBe(0);
+
+    await expect(iap.redeem(userId, 'apple', t, product)).rejects.toMatchObject({ code: 'INVALID_RECEIPT' });
+    expect((await wallet.balances(userId)).zer).toBe(before);
+    await pool.query(`DELETE FROM iap_retired_transactions WHERE transaction_hash = encode(sha256($1::bytea), 'hex')`, [Buffer.from(transactionId)]);
   });
 
   it('a refund racing the redeem of the same purchase never leaves its Zêr behind', async () => {

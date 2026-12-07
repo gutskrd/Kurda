@@ -121,8 +121,30 @@ describe('the proxy-chain log line', () => {
       cfConnectingIp: true,
       edge: EDGE,
       rule: 'cf-connecting-ip',
-      resolvedIp: CLIENT,
+      resolvedIsSocket: false,
     });
+    await app.close();
+  });
+
+  it('masks a public address that could be a visitor’s, and shows the proxies’ own', async () => {
+    const lines: string[] = [];
+    const app = appWith({}, lines);
+    const visitor = '93.184.216.34';
+    await app.inject({ url: '/who', remoteAddress: '10.1.2.3', headers: { 'x-forwarded-for': `${visitor}, ${EDGE}`, 'cf-connecting-ip': visitor } });
+    const line = lines.find((l) => l.includes('client address on the first proxied request'))!;
+    expect(line).not.toContain(visitor);
+    expect(JSON.parse(line)).toMatchObject({ socket: '10.1.2.3', forwardedFor: `[public address], ${EDGE}`, edge: EDGE, resolvedIsSocket: false });
+    await app.close();
+  });
+
+  it('says when every caller is read as the balancer, without naming a visitor', async () => {
+    const lines: string[] = [];
+    // trusting nothing, the socket is the client, whatever the header says
+    const app = appWith({ TRUST_PROXY: 'false' }, lines);
+    await app.inject({ url: '/who', remoteAddress: '10.1.2.3', headers: { 'x-forwarded-for': '93.184.216.34' } });
+    const line = lines.find((l) => l.includes('client address on the first proxied request'))!;
+    expect(line).not.toContain('93.184.216.34');
+    expect(JSON.parse(line)).toMatchObject({ socket: '10.1.2.3', rule: 'edge', resolvedIsSocket: true });
     await app.close();
   });
 });

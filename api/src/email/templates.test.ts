@@ -28,6 +28,28 @@ describe('renderEmail', () => {
     expect(renderEmail('family-child-added', 'ku').text).toMatch(/piştrast bikî/);
   });
 
+  /* A statement of reasons names the redress outside Hevalo besides the review (DSA Art. 17(3)(f)). */
+  it('tells a suspended or closed account it can also go to a court or a certified out-of-court body, in every language', () => {
+    const court: Record<string, RegExp> = {
+      en: /court.*certified out-of-court dispute settlement body/,
+      de: /Gericht.*außergerichtlichen Streitbeilegungsstelle/,
+      nl: /rechter.*buitengerechtelijke geschillenbeslechting/,
+      fr: /tribunal.*règlement extrajudiciaire des litiges/,
+      es: /tribunal.*resolución extrajudicial de litigios/,
+      tr: /mahkemeye.*mahkeme dışı uyuşmazlık/,
+      ar: /المحكمة.*تسوية النزاعات خارج المحاكم/,
+      ku: /dadgehê.*derveyî dadgehê/,
+      ckb: /دادگا.*دەرەوەی دادگا/,
+    };
+    for (const locale of EMAIL_LOCALES) {
+      for (const template of ['account-suspended', 'account-closed'] as const) {
+        const r = renderEmail(template, locale, { username: 'rojda', until: 'u', statement: 's', rule: 'r', content: 'c', review: 'v', link: 'https://k/standing' });
+        expect(r.text, `${locale} ${template}`).toMatch(court[locale]!);
+        expect(r.html, `${locale} ${template}`).toMatch(court[locale]!);
+      }
+    }
+  });
+
   it('leaves unknown placeholders intact', () => {
     expect(renderEmail('deletion-notice', 'en', {}).text).toContain('{graceDays}');
   });

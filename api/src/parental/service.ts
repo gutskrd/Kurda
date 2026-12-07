@@ -43,6 +43,7 @@ import { answeredTodaySql, countsAsLearningSql, safeTimeZone } from '../streaks/
 import { sendEmailJob } from '../jobs/email.js';
 import type { JobQueue } from '../jobs/queue.js';
 import { emailLocaleFor } from '../email/templates.js';
+import { forgetSensitiveTags } from '../tags/service.js';
 import {
   birthNotice,
   changedNotice,
@@ -714,8 +715,9 @@ export class ParentalService {
    * The first parent corrects their teen's birth month, once: the teen answered it alone, and a fake older year keeps
    * fewer protections and ends supervision early. The month must be possible and keep the teen 13 to 17, since a
    * parent must not close an account by typing a date (support can), and one who says the teen is an adult can stop
-   * supervising instead. A younger age turns analytics off as a first answer would (users/birth-month.ts); the teen is
-   * a minor before and after, so the minor's defaults are in place already. The teen and every other parent are told.
+   * supervising instead. A younger age turns analytics off and drops sensitive tags as a first answer would
+   * (users/birth-month.ts); the teen is a minor before and after, so the minor's defaults are in place already. The
+   * teen and every other parent are told.
    */
   async correctBirthMonth(
     parentId: string,
@@ -747,8 +749,12 @@ export class ParentalService {
       if (row.birth_year === birth.year && row.birth_month === birth.month) return { pushes: [], correctable: true };
 
       await client.query(`UPDATE users SET birth_year = $2, birth_month = $3 WHERE id = $1`, [teenId, birth.year, birth.month]);
-      // Analytics consent below 16 needs a parent's, which POST /me/consent asks for; until then it is off.
-      if (isBelowConsentAge(birth, now)) await client.query(`UPDATE users SET analytics_consent = false WHERE id = $1`, [teenId]);
+      // Analytics consent below 16 needs a parent's, which POST /me/consent asks for; until then it is off. Sensitive
+      // tags need consent a teen under 16 cannot give alone, so any they claimed go.
+      if (isBelowConsentAge(birth, now)) {
+        await client.query(`UPDATE users SET analytics_consent = false WHERE id = $1`, [teenId]);
+        await forgetSensitiveTags(client, teenId);
+      }
       await client.query(`UPDATE parental_controls SET birth_corrected_at = $2, birth_corrected_by = $3 WHERE teen_id = $1`, [teenId, now, parentId]);
       const teen = (await this.account(client, teenId))!;
       const parent = (await this.account(client, parentId))!;

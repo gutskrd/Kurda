@@ -84,6 +84,17 @@ describe('scrubEvent (Sentry beforeSend)', () => {
     expect(scrubbed.extra.safe).toBe('keep-me');
   });
 
+  it('scrubs the client’s network address, wherever the event carries it', () => {
+    const event = {
+      user: { id: 'u1', ip_address: '93.184.216.34' },
+      request: { headers: { 'x-forwarded-for': '93.184.216.34, 172.71.146.118', 'X-Real-IP': '93.184.216.34', 'cf-connecting-ip': '93.184.216.34', accept: 'json' } },
+    };
+    const scrubbed = scrubEvent(event);
+    expect(JSON.stringify(scrubbed)).not.toContain('93.184.216.34');
+    expect(scrubbed.user.id).toBe('u1');
+    expect(scrubbed.request.headers.accept).toBe('json');
+  });
+
   it('scrubs a secret carried in a request’s address or query string', () => {
     const event = { request: { url: 'https://api.test/iap/notifications/google?token=store-secret-1', query_string: 'token=store-secret-2&x=1' } };
     const scrubbed = scrubEvent(event);

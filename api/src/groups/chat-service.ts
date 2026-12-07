@@ -46,7 +46,7 @@ export interface GroupMessage extends ChatMessageExtras {
  * SQL: the moment before which a member sees nothing of the chat, the later of the group's clear for everyone (`g`)
  * and the member's own (`me`), or -infinity. Every member read of messages uses it, history and unread counts alike.
  */
-const CLEARED_BEFORE = `COALESCE(GREATEST(g.chat_cleared_at, me.chat_cleared_at), '-infinity'::timestamptz)`;
+export const CLEARED_BEFORE = `COALESCE(GREATEST(g.chat_cleared_at, me.chat_cleared_at), '-infinity'::timestamptz)`;
 
 /**
  * SQL: member `m` of group $1 is not to see what $2 posts live: a block stands between them, or a parent has switched

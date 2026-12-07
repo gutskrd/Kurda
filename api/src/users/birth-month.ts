@@ -12,6 +12,7 @@ import {
 import { AppError } from '../plugins/errors.js';
 import type { GdprService } from '../gdpr/service.js';
 import { inLeaguesSql, leaveThisWeek } from '../leagues/service.js';
+import { forgetSensitiveTags } from '../tags/service.js';
 
 export const birthYearSchema = z.number().int().min(EARLIEST_BIRTH_YEAR).max(9999);
 export const birthMonthSchema = z.number().int().min(1).max(12);
@@ -80,9 +81,11 @@ export class BirthMonthService {
           birth.month,
         ]);
         if (isMinor(birth, now)) await applyMinorDefaults(client, userId, now);
-        // Analytics consent below 16 needs a parent, which POST /me/consent asks for; until then it is off.
+        // Analytics consent below 16 needs a parent, which POST /me/consent asks for; until then it is off. Sensitive tags
+        // need consent a person under 16 cannot give alone, so any they claimed go.
         if (isBelowConsentAge(birth, now)) {
           await client.query(`UPDATE users SET analytics_consent = false WHERE id = $1`, [userId]);
+          await forgetSensitiveTags(client, userId);
         }
       }
       await client.query('COMMIT');
