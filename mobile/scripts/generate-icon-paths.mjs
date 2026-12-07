@@ -129,6 +129,10 @@ const MAP = {
   ticket: { glyph: 'Ticket', note: 'a game’s join code, and the way in with one' },
   copy: { glyph: 'Copy', note: 'copy a join code' },
 
+  // --- Friend codes ---
+  'qr-code': { glyph: 'QrCode', note: 'web QrCodeIcon — your friend code, to show someone' },
+  scan: { glyph: 'Scan', note: 'scan a friend code with the camera' },
+
   // --- Game Ranks, leagues and badges ---
   mountains: { glyph: 'Mountains', note: 'Game Ranks: the climb from Deşt to Lûtke' },
   medal: { glyph: 'Medal', note: 'badges' },

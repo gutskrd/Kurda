@@ -610,3 +610,76 @@
     transition: none;
   }
 }
+
+/* ---- the friend code ----------------------------------------------------- */
+/*
+ * Your code over the whole window (profile/FriendCode.tsx): a light card in the middle of the page with room all round,
+ * its colours fixed so the code scans in either scheme, and the way to share it under it.
+ */
+.fcode-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  place-items: center;
+  padding: 72px 16px 32px;
+  background: var(--app-bg);
+  animation: fade var(--dur-fast) var(--ease-out);
+}
+.fcode-close {
+  position: fixed;
+  top: 16px;
+  inset-inline-end: 16px;
+}
+.fcode-stage {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  width: min(100%, 400px);
+}
+.fcode-card {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 32px 24px 28px;
+  border-radius: var(--r-xl);
+  background: var(--fcode-paper);
+  color: var(--fcode-ink);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.fcode-face .friend-avatar {
+  width: 64px;
+  height: 64px;
+}
+.fcode-name {
+  margin: 12px 0 0;
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.fcode-handle {
+  margin: 4px 0 0;
+  color: var(--fcode-soft);
+}
+/* The code's own paper is the quiet zone, so it runs to the card's edges less a little. */
+.fcode-art {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin-top: 12px;
+}
+.fcode-line {
+  margin: 4px 0 0;
+  color: var(--fcode-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fcode-screen {
+    animation: none;
+  }
+}

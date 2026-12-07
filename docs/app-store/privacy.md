@@ -15,11 +15,12 @@ used to follow users across other apps/sites.
 | Permission | iOS key | When it's asked | Source | Denied → |
 |---|---|---|---|---|
 | Photo library | `NSPhotoLibraryUsageDescription` | never as a prompt: a profile picture (#180), a group's picture and a meme/image post (#291) are chosen in the system's own picker, which runs outside the app and hands back only what was chosen | `expo-image-picker` plugin string | nothing to deny; closing the picker leaves the screen as it was |
+| Camera | `NSCameraUsageDescription` | at the tap on "Scan a code" (Friends, or your own friend code), with no screen of ours before it; the camera reads QR codes only, on the phone, and keeps no picture | `expo-camera` plugin string (the image picker carries the same one) | the scanner says the camera is off for Hevalo and offers the phone's settings; a friend is still found by name in Friends |
 | Microphone | `NSMicrophoneUsageDescription` | at the tap on record, for a voice note (#282) or a speaking exercise (#36), with no screen of ours before it | `expo-audio` plugin string | a speaking exercise says the microphone is off for Hevalo, offers the phone's settings, and is put off with "Can't do this now — skip"; a voice note says the same in an alert, and the comment is typed instead |
 | Motion | `NSMotionUsageDescription` | never: Hevalo leans and turns his head with the phone's tilt and swing from the motion sensor, which needs no permission; the sentence is declared because the sensor package also holds step counting, which Hevalo never uses. Readings stay on the phone, only while Hevalo is on screen, and nothing is kept. On Android the package's activity-recognition permission is blocked (`blockedPermissions`) | `expo-sensors` plugin string | nothing to deny |
 | Notifications | (system prompt) | after a lesson, from a screen with one "Continue" button, or from the "Continue" row in Settings → Notification settings (#94/#95) | `expo-notifications` | the lesson's way on is taken exactly as if it had been allowed; nothing is sent; Settings says "Notifications are off" and offers the phone's settings |
 
-No **camera**, **location**, **contacts**, **speech-recognition**, or **tracking**
+No **location**, **contacts**, **speech-recognition**, or **tracking**
 permission is requested — the app never calls those APIs, so no usage string is
 declared for them (an unused permission prompt is an App Store rejection risk).
 Permissions are requested **in context** (on the action), never all at launch.
@@ -33,7 +34,7 @@ app is turned away for steering the answer there. What the code holds to:
 - **Two places lead to the notifications prompt, and no other of ours does:**
   the screen after a lesson (`mobile/src/push/ReminderOffer.tsx`) and the row
   in Settings → Notification settings (`mobile/src/push/DevicePushControl.tsx`).
-  The microphone prompt has no screen of ours before it at all.
+  The camera and microphone prompts have no screen of ours before them at all.
 - **One button, titled "Continue".** Never "Allow", "Turn on" or "Not now":
   the yes and the no belong to the system prompt. Nothing else on the screen
   can be pressed, and there is no ✕, skip or back out of it (Android's back

@@ -238,10 +238,8 @@ the provisioning profile and the push notification key itself.
       delete account.
 - [ ] The same walk with the system text size at its largest, and once in a
       right-to-left language.
-- [ ] After the first upload, read App Store Connect's processing email. The
-      photo picker's library contains camera code the app never calls; if the
-      email asks for a camera purpose string (ITMS-90683), say so and one is
-      added before submitting.
+- [ ] Scan a friend code from Friends (camera prompt), and once more with the
+      camera refused, to see the scanner offer the phone's settings.
 - [ ] No in-app purchase products attached to the 1.0.0 submission.
 
 ## 7. The day it is approved

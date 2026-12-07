@@ -322,7 +322,18 @@ export {
   type CertificateWords,
   type Counted,
 } from './certificate-words.js';
-export { qrModules } from './qr.js';
+export { qrModules, type QrLevel } from './qr.js';
+/** A person's friend code: the address it holds, reading a scanned one back, and the drawing both apps make. */
+export {
+  FRIEND_CODE_INK,
+  FRIEND_CODE_QUIET,
+  friendCodeDrawing,
+  friendCodeText,
+  friendCodeUrl,
+  friendCodeUserId,
+  type FriendCodeDrawing,
+  type FriendCodeMark,
+} from './friend-code.js';
 /** The land the lesson path runs through: each unit's landscape, its landmark and the person who belongs to it. */
 export {
   PATH_GROUNDS,

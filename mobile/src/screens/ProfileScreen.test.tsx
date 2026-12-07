@@ -160,6 +160,37 @@ describe('your profile', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('EditProfile');
   });
 
+  it('offers an adult their friend code beside the way to more friends', async () => {
+    const signedIn = testAuth.user;
+    testAuth.user = { ...signedIn, knownAdult: true };
+    try {
+      open();
+      const code = await screen.findByRole('button', { name: 'Your friend code' });
+      const add = screen.getByRole('button', { name: 'Add friends' });
+      expect(code.parentElement).toBe(add.parentElement);
+      expect(code.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fireEvent.click(code);
+      expect(navigation.navigate).toHaveBeenCalledWith('FriendCode');
+    } finally {
+      testAuth.user = signedIn;
+    }
+  });
+
+  it('offers no friend code to a minor or an account of unknown age, who is never sent a request', async () => {
+    const signedIn = testAuth.user;
+    for (const knownAdult of [false, undefined]) {
+      testAuth.user = { ...signedIn, knownAdult };
+      try {
+        open();
+        await screen.findByRole('button', { name: 'Add friends' });
+        expect(screen.queryByRole('button', { name: 'Your friend code' })).toBeNull();
+      } finally {
+        cleanup();
+        testAuth.user = signedIn;
+      }
+    }
+  });
+
   it('keeps each label on one line, moving a button to a second row rather than wrapping a label inside it', async () => {
     open();
     const edit = await screen.findByTestId('profile-edit');

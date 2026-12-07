@@ -166,6 +166,10 @@ export type RootStackParamList = {
   ForgotPassword: { email?: string } | undefined;
   /** The people you are friends with, and the requests in both directions (social/SocialScreen). */
   Friends: undefined;
+  /** Your own friend code, large, for someone to scan (social/FriendCodeScreen), from your profile. */
+  FriendCode: undefined;
+  /** The camera, reading a friend code to open that person's profile (social/ScanCodeScreen). */
+  ScanCode: undefined;
   /** The dictionary, opened from Learn's tools (and a word found in Search opens its entry in place). */
   Dictionary: undefined;
   /** Both alphabets, opened from Learn's tools: `script` to open on one, else the reader's own dialect. */

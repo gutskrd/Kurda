@@ -52,10 +52,15 @@ describe('iOS privacy config', () => {
     expect(mic).toBeTruthy();
     expect(photos!.length).toBeGreaterThan(20);
     expect(mic!.length).toBeGreaterThan(20);
-    // The app never opens the camera or uses Face ID. Omitting the option is not enough, since each plugin then
-    // writes its own generic "Allow Hevalo to access…" string, which App Review rejects as vague; `false` keeps
-    // the key out.
-    expect(pluginConfig('expo-image-picker')?.cameraPermission).toBe(false);
+    // The camera only reads friend codes, on the phone. Each plugin that names it carries that sentence: one left
+    // without would write its own generic "Allow Hevalo to access…" string, which App Review rejects as vague, and
+    // `false` would take the camera away from the scanner. No microphone is recorded through the camera.
+    const camera = pluginConfig('expo-camera');
+    expect(camera?.cameraPermission).toMatch(/^Hevalo reads the friend code /);
+    expect(pluginConfig('expo-image-picker')?.cameraPermission).toBe(camera?.cameraPermission);
+    expect(camera?.microphonePermission).toBe(mic);
+    expect(camera?.recordAudioAndroid).toBe(false);
+    // Face ID is never used; omitting the option would write the generic string, and `false` keeps the key out.
     expect(pluginConfig('expo-secure-store')?.faceIDPermission).toBe(false);
     // Hevalo leans and turns with the phone, which needs no prompt; the motion sensor's package also holds step counting,
     // so its sentence is declared, saying plainly what the motion is used for.

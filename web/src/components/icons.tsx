@@ -53,6 +53,7 @@ import { Trash } from '@phosphor-icons/react/dist/icons/Trash';
 import { Trophy } from '@phosphor-icons/react/dist/icons/Trophy';
 import { User } from '@phosphor-icons/react/dist/icons/User';
 import { Users } from '@phosphor-icons/react/dist/icons/Users';
+import { QrCode } from '@phosphor-icons/react/dist/icons/QrCode';
 import { Waveform } from '@phosphor-icons/react/dist/icons/Waveform';
 import { X } from '@phosphor-icons/react/dist/icons/X';
 import { Play } from '@phosphor-icons/react/dist/icons/Play';
@@ -233,6 +234,8 @@ export const GiftIcon = /*#__PURE__*/ named(Gift, 22);
 export const ShareIcon = /*#__PURE__*/ named(ShareNetwork, 22);
 /** The address of a thing, for copying. */
 export const LinkIcon = /*#__PURE__*/ named(LinkSimple, 22);
+/** Your friend code, the one a friend scans to find you. */
+export const QrCodeIcon = /*#__PURE__*/ named(QrCode, 22);
 /** Sending to a person. */
 export const SendIcon = /*#__PURE__*/ named(PaperPlaneTilt, 22);
 /** Posting it again on your own wall. */
