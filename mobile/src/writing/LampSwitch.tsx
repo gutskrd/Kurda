@@ -8,6 +8,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { springTo } from '../theme/animate';
+import { radii } from '../theme/tokens';
 
 /**
  * The room's light switch beside the faces, drawn as the reference's dimmer: a dark knob with a slot across it and a
@@ -75,5 +76,5 @@ const SLOT = (DIAL / 24) * 9;
 const styles = StyleSheet.create({
   button: { width: MIN_TOUCH_TARGET + 4, height: MIN_TOUCH_TARGET + 4, alignItems: 'center', justifyContent: 'center' },
   slot: { position: 'absolute', width: SLOT, height: SLOT, alignItems: 'center', justifyContent: 'center' },
-  slotLine: { width: SLOT, height: 2.2, borderRadius: 1.1 },
+  slotLine: { width: SLOT, height: 2.2, borderRadius: radii.pill },
 });
