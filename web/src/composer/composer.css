@@ -794,3 +794,34 @@
     transform: none;
   }
 }
+
+/* ---- stickers ---------------------------------------------------------------------------- */
+/* the post's paper while stickers are put on it, with the tray under it (letters/Stickers.tsx) */
+.cmp-sheet {
+  display: grid;
+  gap: var(--space-2);
+  margin: 4px 0 12px;
+}
+/* a picture opened large for its stickers: whole, at its own shape, no taller than most of the screen */
+.cmp-stickers {
+  display: grid;
+  gap: var(--space-3);
+}
+.cmp-stickers-stage {
+  --u: calc(100cqw / 1000);
+  position: relative;
+  width: min(100%, calc(56dvh * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  margin-inline: auto;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.cmp-stickers-stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}

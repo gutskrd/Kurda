@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  PAPER_RULE,
+  PAPER_TOP,
+  PAPER_W,
   PICTURE_CHECKS_PATH,
   POST_BODY_MAX,
   POST_DRAFT_VERSION,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
   SLIDESHOW_MAX_PICTURES_PLUS,
+  DEFAULT_PAPER,
   canPost,
   checksLeftOf,
   cleanPostText,
@@ -16,15 +20,17 @@ import {
   postTextLength,
   slideshowMaxPictures,
   toCreatePostRequest,
+  type PaperSticker,
   type PictureCheckAllowance,
   type PostDraft,
+  type StickerKind,
   type UpdatePostRequest,
   type WrittenPostType,
 } from '@kurda/shared';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
-import { LinkIcon, PhotoIcon, TextIcon } from '../components/icons';
+import { LinkIcon, PhotoIcon, StickerIcon, TextIcon } from '../components/icons';
 import { PictureEditor } from '../images/PostPicture';
 import { sniffPictureFormat } from '../images/decode';
 import { useT } from '../i18n/I18nProvider';
@@ -38,8 +44,12 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { textDir } from './textDir';
 import { isPlusMember, plusOfferAllowed } from '../gifts/nudges';
-import { decorated, drawnOn, paperWordsStyle } from '../feed/PostPaper';
+import { PostOnPaper, decorated, drawnOn, paperWordsStyle } from '../feed/PostPaper';
 import { useScheme } from '../letters/PaperSheet';
+import { PAGE_FOOT } from '../letters/paper';
+import { StickerBoard, StickerTray, newSticker } from '../letters/Stickers';
+import { StickerPicture } from './StickerPicture';
+import { decorWith, joinStickers, splitStickers, type PostStickers } from './stickers';
 import type { ComposedPost, UploadedPicture } from './types';
 import type { ApiError } from '../lib/types';
 import './composer.css';
@@ -79,6 +89,10 @@ interface ComposerProps {
  * With `editing`, the box edits that post (words, title, alt text and pictures) and saves with PATCH; a draft saved by
  * the old phone app is finished the same way and then published. A post written on paper is edited on its paper and in
  * its face, which this box cannot change, so the PATCH leaves them out and the post keeps them.
+ *
+ * Stickers go on the post's paper when it has no pictures, or on a picture opened large; those on a picture are kept by
+ * the picture's id, so moving or removing it takes them along. An edit sends them only once they have been changed, and
+ * otherwise the server moves them with their pictures itself.
  */
 export function Composer({ onClose, onPosted, editing = null }: ComposerProps): React.JSX.Element {
   const { client, user } = useAuth();
@@ -93,6 +107,9 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
   const sourceFieldId = useId();
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const trayFirst = useRef<HTMLButtonElement>(null);
+  const stickerHintId = useId();
   const userId = user?.id ?? null;
 
   // The post being edited, if any.
@@ -108,6 +125,15 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
   const [meme, setMeme] = useState(() => editing?.meme ?? start?.meme ?? false);
   const [source, setSource] = useState(() => editing?.sourceCredit ?? start?.sourceCredit ?? '');
   const [pictures, setPictures] = useState<ComposerPicture[]>(() => initialPictures(editing, start));
+  // Read once the pictures have their ids, so each sticker on a picture is kept by the picture it is on.
+  const [stuck, setStuck] = useState<PostStickers>(() => splitStickers(editing ? editing.decor : start?.decor, stickerIds(editing, pictures)));
+  const [stickersTouched, setStickersTouched] = useState(false);
+  /** The paper's tray is open, for a post without pictures. */
+  const [sheetOpen, setSheetOpen] = useState(false);
+  /** The picture opened large to put stickers on. */
+  const [stickerPicture, setStickerPicture] = useState<string | null>(null);
+  const [stuckChosen, setStuckChosen] = useState<number | null>(null);
+  const [fresh, setFresh] = useState<number | null>(null);
   const [showTitle, setShowTitle] = useState(() => postTextLength(editing?.title ?? start?.title) > 0 || !!start?.type);
   const [showSource, setShowSource] = useState(() => postTextLength(editing?.sourceCredit ?? start?.sourceCredit) > 0);
 
@@ -222,6 +248,8 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
       existing: false,
     }));
     setPictures((list) => [...list, ...added]);
+    // With pictures, stickers go on them rather than on the paper.
+    setSheetOpen(false);
     for (const p of added) void upload(p.id, p.file!, p.ownWork);
   }
 
@@ -248,6 +276,12 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
       if (next.length === 0) setMeme(false);
       return next;
     });
+    setStuck((s) => {
+      if (!s.on[id]) return s;
+      const on = { ...s.on };
+      delete on[id];
+      return { ...s, on };
+    });
     if (openPicture === id) setOpenPicture(null);
     // Return focus to the text box, not the top of the page.
     requestAnimationFrame(() => bodyRef.current?.focus());
@@ -269,6 +303,50 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     void upload(id, edited, p.ownWork);
   }
 
+  // ---- Stickers ------------------------------------------------------------
+
+  const stickers = joinStickers(stuck, pictures.map((p) => p.id));
+
+  function setPaperStickers(next: PaperSticker[]): void {
+    setStuck((s) => ({ ...s, paper: next }));
+    setStickersTouched(true);
+  }
+
+  function setPictureStickers(id: string, next: PaperSticker[]): void {
+    setStuck((s) => ({ ...s, on: { ...s.on, [id]: next } }));
+    setStickersTouched(true);
+  }
+
+  /** Where a sticker goes on the paper: across the middle of the part of the sheet in view, a line lower for each one there. */
+  function paperSpot(): { x: number; y: number } {
+    const r = sheetRef.current?.querySelector('.paper-sheet')?.getBoundingClientRect();
+    const step = (stuck.paper.length % 4) * PAPER_RULE;
+    if (!r || r.width === 0) return { x: PAPER_W / 2, y: PAPER_TOP + PAPER_RULE * 3 + step };
+    const top = Math.max(r.top, 0);
+    const bottom = Math.min(r.bottom, typeof innerHeight === 'number' ? innerHeight : r.bottom);
+    const middle = bottom > top ? (top + bottom) / 2 : r.top + r.height / 4;
+    return { x: PAPER_W / 2, y: ((middle - r.top) * PAPER_W) / r.width + step };
+  }
+
+  function stickOnPaper(kind: StickerKind): void {
+    setPaperStickers([...stuck.paper, newSticker(kind, paperSpot(), { w: PAPER_W, h: PAGE_FOOT })]);
+    setStuckChosen(stuck.paper.length);
+    setFresh(stuck.paper.length);
+  }
+
+  /** The Stickers tool: the paper's tray on a post without pictures, or else a picture opened large. */
+  function stickersTool(): void {
+    if (pictures.length === 0) {
+      const next = !sheetOpen;
+      setSheetOpen(next);
+      if (!next) setStuckChosen(null);
+      else requestAnimationFrame(() => sheetRef.current?.scrollIntoView?.({ block: 'nearest' }));
+      return;
+    }
+    const first = pictures.find((p) => p.id === openPicture && p.previewUrl) ?? pictures.find((p) => p.previewUrl);
+    if (first) setStickerPicture(first.id);
+  }
+
   // ---- What it is, and whether it can be posted ---------------------------
 
   const postType = derivePostType({ title, type });
@@ -280,10 +358,13 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     meme: meme && pictures.length > 0,
     sourceCredit: showSource ? source : '',
     drawn,
+    stuck: stuck.paper.length > 0,
   };
   const verdict = canPost(content, { maxPictures });
   // A drawing or notes are refused over pictures, so a post that has them takes none.
   const drawingOverPictures = drawn && pictures.length > 0;
+  // So are stickers on the paper: over pictures they go on the pictures themselves.
+  const stuckOverPictures = stuck.paper.length > 0 && pictures.length > 0;
   const uploading = pictures.some((p) => p.status === 'uploading');
   const failed = pictures.some((p) => p.status === 'failed');
   const refused = pictures.some((p) => p.rejection);
@@ -294,14 +375,16 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
       : problemText(verdict.problem, t)
     : drawingOverPictures
       ? t('composer.drawingNoPictures')
-      : uploading
-        ? t('composer.waitUploads')
-        : refused
-          ? t('composer.removeRefused')
-          : failed
-            ? t('composer.fixFailed')
-            : null;
-  const ready = verdict.ok && !drawingOverPictures && !uploading && !failed && !busy && !held && !postsOff;
+      : stuckOverPictures
+        ? t('composer.stickersNoPictures')
+        : uploading
+          ? t('composer.waitUploads')
+          : refused
+            ? t('composer.removeRefused')
+            : failed
+              ? t('composer.fixFailed')
+              : null;
+  const ready = verdict.ok && !drawingOverPictures && !stuckOverPictures && !uploading && !failed && !busy && !held && !postsOff;
 
   const bodyUsed = postTextLength(body);
   const bodyLeft = POST_BODY_MAX - bodyUsed;
@@ -310,22 +393,21 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
 
   // ---- The draft on this device --------------------------------------------
 
-  const draft = useMemo<PostDraft>(
-    () => ({
+  const draft = useMemo<PostDraft>(() => {
+    // Only a picture the server has can be shown again after a reload, and only the stickers on those with it.
+    const kept = pictures.filter((p) => p.status === 'ready' && p.mediaKey && p.serverUrl);
+    return {
       version: POST_DRAFT_VERSION,
       type,
       title: showTitle ? title : '',
       body,
-      // Only a picture the server has can be shown again after a reload.
-      pictures: pictures
-        .filter((p) => p.status === 'ready' && p.mediaKey && p.serverUrl)
-        .map((p) => ({ mediaKey: p.mediaKey, localUri: p.serverUrl, altText: p.altText, ownWork: p.ownWork })),
+      pictures: kept.map((p) => ({ mediaKey: p.mediaKey, localUri: p.serverUrl, altText: p.altText, ownWork: p.ownWork })),
       meme: meme && pictures.length > 0,
       sourceCredit: showSource ? source : '',
+      decor: decorWith(null, joinStickers(stuck, kept.map((p) => p.id))),
       savedAt: Date.now(),
-    }),
-    [type, showTitle, title, body, pictures, meme, showSource, source],
-  );
+    };
+  }, [type, showTitle, title, body, pictures, meme, showSource, source, stuck]);
 
   useEffect(() => {
     if (mode !== 'create' || !userId) return;
@@ -353,7 +435,10 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     setBody(post.body);
     setMeme(post.meme);
     setSource(post.sourceCredit ?? '');
-    setPictures(initialPictures(post, undefined));
+    const pics = initialPictures(post, undefined);
+    setPictures(pics);
+    setStuck(splitStickers(post.decor, stickerIds(post, pics)));
+    setStickersTouched(false);
     setShowTitle(postTextLength(post.title) > 0);
     setShowSource(postTextLength(post.sourceCredit) > 0);
     setNote(null);
@@ -384,9 +469,11 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
         setBusy(false);
         return;
       }
-      res = await client.post<ComposedPost>('/library/posts', request);
+      const decor = decorWith(null, stickers);
+      res = await client.post<ComposedPost>('/library/posts', decor ? { ...request, decor } : request);
     } else {
-      // No decor, so the server keeps the post's paper, face and drawing as they are.
+      // No decor unless the stickers changed, so the server keeps the post's paper, face and drawing as they are, and
+      // moves its stickers with its pictures.
       const patch: UpdatePostRequest = {
         type: postType,
         title: showTitle && cleanPostText(title) ? cleanPostText(title) : null,
@@ -395,6 +482,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
         meme: meme && pictures.length > 0,
         sourceCredit: showSource && cleanPostText(source) ? cleanPostText(source) : null,
       };
+      if (stickersTouched) patch.decor = decorWith(target.decor, stickers);
       res = await client.patch<ComposedPost>(`/library/posts/${target.id}`, patch);
       // A draft from the old app is saved, then published.
       if (res.ok && target.status === 'draft') res = await client.post<ComposedPost>(`/library/posts/${target.id}/publish`);
@@ -416,6 +504,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
       cleanPostText(body) !== cleanPostText(target.body) ||
       cleanPostText(source) !== cleanPostText(target.sourceCredit) ||
       meme !== target.meme ||
+      stickersTouched ||
       pictures.length !== before.length ||
       pictures.some((p, i) => p.mediaKey !== before[i]?.mediaKey || cleanPostText(p.altText) !== cleanPostText(before[i]?.altText))
     : !isEmptyDraft(draft) || pictures.length > 0;
@@ -424,6 +513,10 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     if (busy) return;
     if (editingPicture) {
       setEditingPicture(null);
+      return;
+    }
+    if (stickerPicture) {
+      setStickerPicture(null);
       return;
     }
     if (openPicture) {
@@ -470,17 +563,22 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
   const postLabel = mode === 'edit' ? t('composer.save') : t('post.submit');
   const pictureEditing = editingPicture ? pictures.find((p) => p.id === editingPicture) : null;
   const openIndex = pictures.findIndex((p) => p.id === openPicture);
+  const stickerIndex = pictures.findIndex((p) => p.id === stickerPicture);
+  const stickering = stickerIndex >= 0 ? pictures[stickerIndex]! : null;
+  // The paper shows while stickers are being put on it, and while it has any, so they can be taken off again.
+  const sheetShown = stuck.paper.length > 0 || (sheetOpen && pictures.length === 0);
+  const sheetDecor = { ...(decor ?? { paper: DEFAULT_PAPER, strokes: [], notes: [] }), stickers: stuck.paper };
 
   return (
     <ComposerDialog labelledBy={titleId} onRequestClose={requestClose} initialFocus={bodyRef}>
       <header className="cmp-head">
         <button type="button" className="cmp-cancel" onClick={requestClose} disabled={busy}>
-          {pictureEditing ? t('composer.back') : t('common.cancel')}
+          {pictureEditing || stickering ? t('composer.back') : t('common.cancel')}
         </button>
         <h2 className="cmp-title" id={titleId}>
-          {pictureEditing ? t('photo.title') : heading}
+          {pictureEditing ? t('photo.title') : stickering ? t('composer.stickersOn', { n: stickerIndex + 1 }) : heading}
         </h2>
-        {!pictureEditing && (
+        {!pictureEditing && !stickering && (
           <button type="button" className="cmp-post" onClick={() => void submit()} disabled={!ready} aria-describedby={blocker ? `${titleId}-why` : undefined}>
             {busy ? t('post.submitting') : postLabel}
           </button>
@@ -494,6 +592,17 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
             handle={user?.username ?? ''}
             onDone={(edited) => replaceEdited(pictureEditing.id, edited)}
             onCancel={() => setEditingPicture(null)}
+          />
+        </div>
+      ) : stickering ? (
+        <div className="cmp-scroll">
+          <StickerPicture
+            picture={stickering}
+            n={stickerIndex + 1}
+            stickers={stuck.on[stickering.id] ?? []}
+            count={stickers.length}
+            onChange={(next) => setPictureStickers(stickering.id, next)}
+            onDone={() => setStickerPicture(null)}
           />
         </div>
       ) : confirmClose ? (
@@ -570,6 +679,8 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
                       setMeme(false);
                       setSource('');
                       setPictures([]);
+                      setStuck({ paper: [], on: {} });
+                      setSheetOpen(false);
                       setShowTitle(false);
                       setShowSource(false);
                       setNote(null);
@@ -634,8 +745,37 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
           </div>
           {drawn && !drawingOverPictures && <p className="cmp-kept">{t('composer.drawingKept')}</p>}
 
+          {sheetShown && (
+            <div className="cmp-sheet" ref={sheetRef}>
+              <PostOnPaper
+                body={body}
+                decor={sheetDecor}
+                board={
+                  <StickerBoard
+                    stickers={stuck.paper}
+                    room={{ w: PAPER_W, h: PAGE_FOOT }}
+                    chosen={stuckChosen !== null && stuckChosen < stuck.paper.length ? stuckChosen : null}
+                    onChoose={setStuckChosen}
+                    onChange={(next) => setPaperStickers(next)}
+                    onSettle={() => undefined}
+                    fresh={fresh}
+                    onPopped={() => setFresh(null)}
+                    hintId={stickerHintId}
+                    label={t('letters.stickers.board')}
+                    onEmptied={() => (sheetOpen ? trayFirst.current?.focus() : bodyRef.current?.focus())}
+                  />
+                }
+              />
+              {sheetOpen && pictures.length === 0 && <StickerTray count={stickers.length} onPick={stickOnPaper} firstRef={trayFirst} />}
+              <p id={stickerHintId} className="paper-hint">
+                {t('letters.stickers.hint')}
+              </p>
+            </div>
+          )}
+
           <PictureTiles
             pictures={pictures}
+            stickers={stuck.on}
             max={maxPictures}
             openId={openPicture}
             onOpen={setOpenPicture}
@@ -679,6 +819,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
               onAltChange={(text) => patchPicture(pictures[openIndex]!.id, { altText: text })}
               onOwnWorkChange={(own) => setOwnWork(pictures[openIndex]!.id, own)}
               onEdit={pictures[openIndex]!.file ? () => setEditingPicture(pictures[openIndex]!.id) : undefined}
+              onStickers={pictures[openIndex]!.previewUrl ? () => setStickerPicture(pictures[openIndex]!.id) : undefined}
               onDone={() => setOpenPicture(null)}
             />
           )}
@@ -722,7 +863,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
         </div>
       )}
 
-      {!held && !postsOff && !pictureEditing && !confirmClose && view === 'write' && (
+      {!held && !postsOff && !pictureEditing && !stickering && !confirmClose && view === 'write' && (
         <footer className="cmp-foot">
           <div className="cmp-tools" role="toolbar" aria-label={t('composer.tools')}>
             <button
@@ -767,6 +908,17 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
             >
               <LinkIcon size={20} />
             </button>
+            <button
+              type="button"
+              className={`cmp-tool${sheetOpen && pictures.length === 0 ? ' is-on' : ''}`}
+              aria-pressed={pictures.length === 0 ? sheetOpen : undefined}
+              aria-label={t('composer.addStickers')}
+              title={t('composer.addStickers')}
+              onClick={stickersTool}
+              disabled={busy || (pictures.length > 0 && !pictures.some((p) => p.previewUrl))}
+            >
+              <StickerIcon size={20} />
+            </button>
           </div>
 
           {/* One live region each, so nothing is read twice: why Post is not ready (polite) and a refusal (assertive). */}
@@ -807,6 +959,16 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
       )}
     </ComposerDialog>
   );
+}
+
+/**
+ * Which picture each sticker's place counts to: along a post's every picture, a removed one included and not shown here
+ * (null), or along a draft's pictures as they are.
+ */
+function stickerIds(post: ComposedPost | null | undefined, pictures: readonly ComposerPicture[]): Array<string | null> {
+  if (!post) return pictures.map((p) => p.id);
+  let next = 0;
+  return post.media.map((m) => (m.state === 'removed' ? null : (pictures[next++]?.id ?? null)));
 }
 
 /** The kind a title cannot imply, which is only a helbest. */

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { POST_ALT_MAX, postTextLength, type PictureRejection, type PictureReviewState } from '@kurda/shared';
-import { BlockIcon, CheckIcon, ChevronIcon, CloseIcon, DrawIcon, ShieldIcon } from '../components/icons';
+import { POST_ALT_MAX, postTextLength, type PaperSticker, type PictureRejection, type PictureReviewState } from '@kurda/shared';
+import { BlockIcon, CheckIcon, ChevronIcon, CloseIcon, DrawIcon, ShieldIcon, StickerIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
+import { PictureStickers, usePictureRatio } from '../letters/Stickers';
 import { PictureRefusal } from '../pictures/PictureCheck';
 import { textDir } from './textDir';
 
@@ -43,10 +44,12 @@ const SLOP_PX = 6;
  * first), or moved with its arrows from the keyboard, and the new place is announced. "Describe" opens the details
  * (alt text, "I made this", Edit, move) below rather than in a nested dialog. A tile says "ALT" until described and
  * shows a tick once it is. A picture held for a person to check is marked, with one line under the tiles saying so; a
- * refused one is dimmed, and why it was refused is said under the tiles (PictureRefusals).
+ * refused one is dimmed, and why it was refused is said under the tiles (PictureRefusals). Each shows its stickers
+ * where they are stuck, cropped with the picture.
  */
 export function PictureTiles({
   pictures,
+  stickers = {},
   max,
   openId,
   onOpen,
@@ -55,6 +58,8 @@ export function PictureTiles({
   onMove,
 }: {
   pictures: ComposerPicture[];
+  /** The stickers on each picture, by its id. */
+  stickers?: Readonly<Record<string, readonly PaperSticker[]>>;
   /** How many this post may have. */
   max: number;
   /** Whose details are open. */
@@ -101,7 +106,7 @@ export function PictureTiles({
               }}
             >
               {p.previewUrl ? (
-                <img src={p.previewUrl} alt={described ? p.altText : t('composer.pictureN', { n })} draggable={false} />
+                <TilePicture src={p.previewUrl} alt={described ? p.altText : t('composer.pictureN', { n })} stickers={stickers[p.id]} />
               ) : (
                 <span className="cmp-tile-empty" aria-hidden="true" />
               )}
@@ -175,6 +180,17 @@ export function PictureTiles({
           {t('pictureCheck.held.upload')}
         </p>
       )}
+    </>
+  );
+}
+
+/** A tile's picture filling it, with its stickers cropped the same way. */
+function TilePicture({ src, alt, stickers }: { src: string; alt: string; stickers?: readonly PaperSticker[] }): React.JSX.Element {
+  const [ratio, onLoad] = usePictureRatio();
+  return (
+    <>
+      <img src={src} alt={alt} draggable={false} onLoad={onLoad} />
+      {stickers && <PictureStickers stickers={stickers} ratio={ratio} fit="cover" />}
     </>
   );
 }
@@ -278,7 +294,7 @@ function useTileDrag(
   return { id, start };
 }
 
-/** The open picture's details: its description, whether you made it, Edit, and moving it in the slideshow. */
+/** The open picture's details: its description, whether you made it, Edit, stickers, and moving it in the slideshow. */
 export function PictureDetails({
   picture,
   index,
@@ -287,6 +303,7 @@ export function PictureDetails({
   onAltChange,
   onOwnWorkChange,
   onEdit,
+  onStickers,
   onDone,
 }: {
   picture: ComposerPicture;
@@ -298,6 +315,8 @@ export function PictureDetails({
   onOwnWorkChange: (own: boolean) => void;
   /** Omitted when this page does not have the file to edit. */
   onEdit?: () => void;
+  /** Opens it large to put stickers on. */
+  onStickers?: () => void;
   onDone: () => void;
 }): React.JSX.Element {
   const t = useT();
@@ -372,6 +391,12 @@ export function PictureDetails({
           <button type="button" className="cmp-chip" onClick={onEdit}>
             <DrawIcon size={16} />
             {t('composer.editPicture')}
+          </button>
+        )}
+        {onStickers && (
+          <button type="button" className="cmp-chip" onClick={onStickers}>
+            <StickerIcon size={16} />
+            {t('letters.paper.tool.stickers')}
           </button>
         )}
         <button type="button" className="cmp-chip cmp-chip-strong" onClick={onDone}>

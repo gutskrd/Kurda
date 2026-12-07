@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { postDraftStorageKey, type LetterDecor } from '@kurda/shared';
+import { DEFAULT_PAPER, PAPER_RULE, PAPER_TOP, STICKERS_MAX, STICKER_SIZE, postDraftStorageKey, type LetterDecor } from '@kurda/shared';
 import { ApiClient } from '../lib/api';
 import type { ApiResult } from '../lib/types';
 import { PostButton } from '../feed/PostButton';
@@ -113,6 +113,21 @@ const postButton = () => within(screen.getByRole('dialog')).getByRole('button', 
 
 async function addPictures(...files: File[]): Promise<void> {
   await userEvent.upload(screen.getByLabelText('Picture file'), files);
+}
+
+/** jsdom loads no pictures: this one loads at this size. */
+function loadPicture(img: HTMLElement, width = 1280, height = 720): void {
+  Object.defineProperty(img, 'naturalWidth', { configurable: true, value: width });
+  Object.defineProperty(img, 'naturalHeight', { configurable: true, value: height });
+  fireEvent.load(img);
+}
+
+/** Opens picture `n` large for its stickers, from the tool or from its details, and waits for it to load. */
+async function stickersOn(n: number, from: HTMLElement): Promise<HTMLElement> {
+  await userEvent.click(from);
+  const editor = screen.getByRole('region', { name: `Stickers on picture ${n}` });
+  loadPicture(within(editor).getByRole('img', { name: `Picture ${n}` }));
+  return editor;
 }
 
 describe('the composer', () => {
@@ -337,6 +352,104 @@ describe('the composer', () => {
     expect(order).toEqual(['Picture 1', 'Picture 2', 'Picture 3']);
     expect(screen.getAllByRole('listitem')[2]!.querySelector('img')!.getAttribute('src')).toBe(tiles[0]!.querySelector('img')!.getAttribute('src'));
     expect(screen.getByText('Picture moved to 3 of 3')).toBeInTheDocument();
+  });
+
+  it('puts stickers on the paper of a post without pictures, and posts them with it', async () => {
+    answers['POST /library/posts'] = () => jsonResponse(201, posted());
+    await open();
+    await userEvent.type(box(), 'Silav');
+    const tool = screen.getByRole('button', { name: 'Add stickers' });
+    await userEvent.click(tool);
+    expect(tool).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('radio', { name: 'Kurdish' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Glass of tea' }));
+    const tea = screen.getByRole('button', { name: 'Sticker: Glass of tea' });
+    expect(tea).toHaveAttribute('aria-pressed', 'true');
+    // the words are on the paper under it
+    expect(screen.getByRole('group', { name: 'Stickers on your paper' }).closest('.paper-sheet')).toHaveTextContent('Silav');
+    fireEvent.keyDown(tea, { key: 'ArrowDown' });
+    // Escape lets the sticker go and leaves the composer open
+    await userEvent.keyboard('{Escape}');
+    expect(tea).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await userEvent.click(postButton());
+    await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
+    expect(sent('POST', '/library/posts')[0]!.body).toEqual({
+      type: 'gotin',
+      body: 'Silav',
+      decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'tea', x: 500, y: PAPER_TOP + PAPER_RULE * 3 + 8, size: STICKER_SIZE, turn: 0 }] },
+    });
+  });
+
+  it('keeps stickers on the paper off a post with pictures, and says why until they are taken off', async () => {
+    await open();
+    await userEvent.type(box(), 'Silav');
+    await userEvent.click(screen.getByRole('button', { name: 'Add stickers' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hevalo the deer' }));
+    await addPictures(aPicture());
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect(screen.getByText('Stickers on the paper can’t go with pictures. Take them off, or put them on a picture instead.')).toBeInTheDocument();
+    expect(postButton()).toBeDisabled();
+    // the tray is put away, and the one on the paper can still be taken off
+    expect(screen.queryByRole('radio', { name: 'Kurdish' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Sticker: Hevalo the deer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Take the sticker off' }));
+    await waitFor(() => expect(postButton()).toBeEnabled());
+  });
+
+  it('puts stickers on a picture opened large, which go where it goes and leave with it', async () => {
+    answers['POST /library/posts'] = () => jsonResponse(201, posted({ body: '' }));
+    await open();
+    await addPictures(aPicture('a.png'), aPicture('b.png'), aPicture('c.png'));
+    await waitFor(() => expect(uploads).toHaveLength(3));
+
+    // the tool opens the first picture
+    const first = await stickersOn(1, screen.getByRole('button', { name: 'Add stickers' }));
+    expect(screen.getByRole('heading', { name: 'Stickers on picture 1' })).toBeInTheDocument();
+    await userEvent.click(within(first).getByRole('radio', { name: 'Kurdish' }));
+    await userEvent.click(within(first).getByRole('button', { name: 'Glass of tea' }));
+    expect(within(first).getByRole('button', { name: 'Sticker: Glass of tea' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(first).getByRole('button', { name: 'Done' }));
+
+    // and a picture's details open that one
+    await userEvent.click(screen.getByRole('button', { name: 'Describe picture 3' }));
+    const third = await stickersOn(3, screen.getByRole('button', { name: 'Stickers' }));
+    await userEvent.click(within(third).getByRole('button', { name: 'Hevalo the deer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.queryByRole('region', { name: 'Stickers on picture 3' })).toBeNull();
+
+    // each tile shows its own stickers, cropped as the picture is
+    const tiles = screen.getAllByRole('listitem');
+    tiles.forEach((tile) => loadPicture(tile.querySelector('img')!));
+    expect(tiles.map((tile) => tile.querySelectorAll('.stk-over.is-cover img').length)).toEqual([1, 0, 1]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move picture 1 later' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove picture 3' }));
+    await waitFor(() => expect(postButton()).toBeEnabled());
+    await userEvent.click(postButton());
+    await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
+    const body = sent('POST', '/library/posts')[0]!.body as { media: Array<{ mediaKey: string }>; decor: LetterDecor };
+    expect(body.media.map((m) => m.mediaKey)).toEqual(['image-post/2.webp', 'image-post/1.webp']);
+    expect(body.decor).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'tea', x: 500, y: 282, size: STICKER_SIZE, turn: 0, on: 1 }] });
+  });
+
+  it('keeps the stickers in the draft on this device, on the pictures the server has', async () => {
+    await open();
+    await addPictures(aPicture());
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    const editor = await stickersOn(1, screen.getByRole('button', { name: 'Add stickers' }));
+    await userEvent.click(within(editor).getByRole('button', { name: 'Hevalo the deer' }));
+    await waitFor(() => expect(localStorage.getItem(postDraftStorageKey(ME.id))).toContain('"kind":"hevalo"'));
+    const kept = JSON.parse(localStorage.getItem(postDraftStorageKey(ME.id))!) as { decor: LetterDecor };
+    expect(kept.decor.stickers).toEqual([{ kind: 'hevalo', x: 500, y: 282, size: STICKER_SIZE, turn: 0, on: 0 }]);
+  });
+
+  it('says how many stickers a post may carry when the server refuses more', async () => {
+    answers['POST /library/posts'] = () => jsonResponse(422, { code: 'DECOR_TOO_MANY_STICKERS', message: 'refused' });
+    await open();
+    await userEvent.type(box(), 'Silav');
+    await userEvent.click(postButton());
+    expect(await screen.findByText(`A post can carry up to ${STICKERS_MAX} stickers.`)).toBeInTheDocument();
   });
 
   it('says why an upload failed, keeps Post off, and tries again on request', async () => {
@@ -571,6 +684,45 @@ describe('editing a post', () => {
     });
     // No picture was uploaded for an edit that only removed one.
     expect(uploads).toHaveLength(0);
+  });
+
+  it('sends the stickers only once they change, counted along the pictures as they now stand', async () => {
+    const rose = { kind: 'rose' as const, x: 300, y: 200, size: 150, turn: 10 };
+    const post = posted({
+      id: 'p-9',
+      body: 'Two',
+      media: [
+        { mediaKey: 'image-post/a.webp', url: 'https://cdn.test/a.webp', altText: null, width: 1200, height: 900 },
+        { mediaKey: 'image-post/b.webp', url: 'https://cdn.test/b.webp', altText: null, width: 1200, height: 900 },
+      ],
+      decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...rose, on: 1 }] },
+    });
+    answers['PATCH /library/posts/p-9'] = () => jsonResponse(200, post);
+    const onPosted = vi.fn();
+    const { unmount } = renderApp(<Composer editing={post} onClose={() => undefined} onPosted={onPosted} />);
+    await userEvent.type(await screen.findByRole('textbox', { name: 'What you want to say' }), '!');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onPosted).toHaveBeenCalledTimes(1));
+    // untouched, the server moves them with the pictures itself
+    expect(sent('PATCH', '/library/posts/p-9')[0]!.body).not.toHaveProperty('decor');
+    unmount();
+
+    renderApp(<Composer editing={post} onClose={() => undefined} onPosted={onPosted} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Describe picture 2' }));
+    const editor = await stickersOn(2, screen.getByRole('button', { name: 'Stickers' }));
+    await userEvent.click(within(editor).getByRole('button', { name: 'Sticker: Rose' }));
+    fireEvent.keyDown(within(editor).getByRole('button', { name: 'Sticker: Rose' }), { key: 'ArrowLeft' });
+    await userEvent.click(within(editor).getByRole('button', { name: 'Done' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move picture 2 earlier' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onPosted).toHaveBeenCalledTimes(2));
+    expect((sent('PATCH', '/library/posts/p-9')[1]!.body as { decor: LetterDecor }).decor).toEqual({
+      paper: DEFAULT_PAPER,
+      strokes: [],
+      notes: [],
+      stickers: [{ ...rose, x: 292, on: 0 }],
+    });
   });
 
   it('leaves out a picture moderation took down, and marks one still being checked', async () => {
