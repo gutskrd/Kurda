@@ -158,12 +158,17 @@ const LEAF: Paint = ['#7fd66b', '#3f9f4a'];
 const ART: Readonly<Record<StickerKind, () => Sticker>> = {
   // ── Hevalo's own
 
-  hevalo: () => ({
-    // The loader's white deer (deer-mark.ts) cut out on his own and edged in the accent greens, which show through his eyes.
-    rim: ['#3ddc78', '#00863b'],
-    deep: '#05602d',
-    forms: [shape(deerMarkPath(), ['#ffffff', '#e6efea'], { transform: `translate(${n(50 - 50 * MARK)} ${n(50 - 50 * MARK)}) scale(${MARK})`, grow: MARK })],
-  }),
+  hevalo: () => {
+    // The loader's white deer (deer-mark.ts) cut out on his own and edged in the accent greens; his eyes, the mark's
+    // two holes, are painted in the green on a whole white body, so nothing under the sticker shows through them.
+    const [body = '', ...eyes] = deerMarkPath().split(/(?=M)/);
+    const at = `translate(${n(50 - 50 * MARK)} ${n(50 - 50 * MARK)}) scale(${MARK})`;
+    return {
+      rim: ['#3ddc78', '#00863b'],
+      deep: '#05602d',
+      forms: [shape(body, ['#ffffff', '#e6efea'], { transform: at, grow: MARK }), mark(eyes.join(''), ['#2bc566', '#078a40'], { transform: at })],
+    };
+  },
   streak: () => ({
     rim: ['#ffe9d6', '#ffd2b0'],
     deep: '#e0612a',
@@ -267,19 +272,28 @@ const ART: Readonly<Record<StickerKind, () => Sticker>> = {
 
   // ── Kurdish
 
-  tea: () => ({
-    rim: ['#ffeadf', '#ffd4c0'],
-    deep: '#d2683a',
-    forms: [
-      shape(ellipse(50, 82, 35, 8.6), ['#ffffff', '#e8eef8']),
-      mark(ellipse(50, 80.6, 28, 5.4), '#f6f8fc'),
-      stroke('M15.5 83.5A35 8.6 0 0 0 84.5 83.5', '#4f7fe0', 2.4),
-      shape('M31 18H69C68 31 61 38 61 48C61 59 68 65 66 76C62 80.5 38 80.5 34 76C32 65 39 59 39 48C39 38 32 31 31 18Z', ['#fffaf4', '#f1e5d6']),
-      mark('M36.6 33H63.4C61 39 58 42 58 48C58 58 64 65 62.6 74C59 77 41 77 37.4 74C36 65 42 58 42 48C42 42 39 39 36.6 33Z', ['#ff8f3e', '#c43a16']),
-      mark(ellipse(50, 33, 13.4, 1.6), '#ffb37a'),
-      glint(41.5, 52, 1.6, 7, 8, 0.7),
-    ],
-  }),
+  tea: () => {
+    // A tulip glass of deep red tea with a gilded lip, on a saucer with a sugar cube beside it, as tea is poured at home.
+    const glass = 'M33 19H67C66.4 30 59 37.6 59 48.6C59 57.6 66.4 62.6 66.4 70C66.4 76.4 60 79.6 50 79.6C40 79.6 33.6 76.4 33.6 70C33.6 62.6 41 57.6 41 48.6C41 37.6 33.6 30 33 19Z';
+    return {
+      rim: ['#fff0e6', '#ffd6c0'],
+      deep: '#c0502c',
+      forms: [
+        shape(ellipse(50, 80.5, 37, 10.5), ['#ffffff', '#dde4ef']),
+        mark(ellipse(50, 79.4, 24, 6), ['#e9eef6', '#f7f9fc']),
+        stroke('M16.6 83.6C26 90.6 74 90.6 83.4 83.6', '#d8a334', 1.6),
+        shape(glass, ['#fbfdff', '#e8eef5']),
+        mark('M35.2 23.4H64.8C63.6 33.6 57 39.6 57 48.6C57 58 64.2 62.8 64.2 70C64.2 74.8 59 77.6 50 77.6C41 77.6 35.8 74.8 35.8 70C35.8 62.8 43 58 43 48.6C43 39.6 36.4 33.6 35.2 23.4Z', ['#e65c2c', '#8e1d11']),
+        mark(ellipse(50, 23.4, 14.8, 1.9), ['#f7a061', '#ea7a3f']),
+        stroke(glass.slice(0, -1), '#c7d2de', 1.1),
+        stroke('M33.2 19.6H66.8', '#e2ab36', 2.2),
+        glint(39.4, 63.5, 1.5, 6.4, 8, 0.75),
+        glint(38.6, 31.5, 1.1, 3.6, -18, 0.7),
+        mark(rounded(68.6, 73.4, 8.6, 7.4, 1.8), ['#ffffff', '#dfe3ea']),
+        mark(rounded(68.6, 73.4, 8.6, 2.6, 1.3), '#ffffff'),
+      ],
+    };
+  },
   saz: () => ({
     rim: ['#ffeedc', '#ffd8b4'],
     deep: '#ad5d1d',
