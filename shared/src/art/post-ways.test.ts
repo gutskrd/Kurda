@@ -25,13 +25,18 @@ describe('the ways into a post, drawn', () => {
     expect(fromIndex({ way: 'camera' })).toBe(postWaySvg({ way: 'camera' }));
   });
 
-  it('paints flat: no gradient, blur, mask or clip, every colour a plain one, and a line only where a thing is a line', () => {
+  it('shades only from top to bottom in runs of its own, every colour a plain one, and a line only where a thing is a line', () => {
     for (const { way, dark } of both) {
-      const svg = postWaySvg({ way, dark });
-      expect(svg, way).not.toMatch(/Gradient|filter|mask|clip-path|clipPath|url\(|<text|<image/);
-      for (const { attrs } of elements(svg)) {
+      const svg = postWaySvg({ way, dark, idPrefix: 'pw' });
+      expect(svg, way).not.toMatch(/radialGradient|filter|mask|clip-path|clipPath|<text|<image/);
+      const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
+      for (const id of ids) expect(id.startsWith('pw'), way).toBe(true);
+      for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) expect(ids, way).toContain(ref);
+      for (const { tag, attrs } of elements(svg)) {
+        if (tag === 'linearGradient') expect([attrs.x1, attrs.y1, attrs.x2, attrs.y2], way).toEqual(['0', '0', '0', '1']);
+        if (tag === 'stop') expect(attrs['stop-color'], way).toMatch(/^#[0-9a-f]{6}$/);
         for (const k of ['fill', 'stroke'] as const) {
-          if (attrs[k] !== undefined) expect(attrs[k], `${way} ${k}`).toMatch(/^(#[0-9a-f]{6}|none)$/);
+          if (attrs[k] !== undefined) expect(attrs[k], `${way} ${k}`).toMatch(/^(#[0-9a-f]{6}|none|url\(#[\w-]+\))$/);
         }
         if (attrs.stroke) expect(attrs.fill, way).toBe('none');
       }
@@ -53,7 +58,8 @@ describe('the ways into a post, drawn', () => {
       return (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255;
     };
     for (const way of POST_WAYS) {
-      const fills = [...postWaySvg({ way, dark: true }).matchAll(/ fill="(#[0-9a-f]{6})"(?! fill-opacity)/g)].map((m) => m[1]!);
+      const svg = postWaySvg({ way, dark: true });
+      const fills = [...svg.matchAll(/ (?:fill|stop-color)="(#[0-9a-f]{6})"(?! fill-opacity)/g)].map((m) => m[1]!);
       expect(Math.min(...fills.map(luma)), way).toBeGreaterThan(0.25);
     }
   });
@@ -61,8 +67,8 @@ describe('the ways into a post, drawn', () => {
   it('stays small enough to draw on every tile at once', () => {
     for (const { way, dark } of both) {
       const svg = postWaySvg({ way, dark, size: 72 });
-      expect(svg.length, way).toBeLessThan(6 * 1024);
-      expect(elements(svg).length, way).toBeLessThan(60);
+      expect(svg.length, way).toBeLessThan(9 * 1024);
+      expect(elements(svg).length, way).toBeLessThan(80);
     }
   });
 
