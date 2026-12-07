@@ -89,6 +89,16 @@ describe('a picture’s comments', () => {
     expect(screen.getByRole('button', { name: `${whole} comments` })).toBeTruthy();
   });
 
+  it('are where its comments pill goes on its own page, with the box ready to write in', async () => {
+    open();
+    const pill = await screen.findByRole('button', { name: '1 comment' });
+    const box = screen.getByLabelText('Add a comment…');
+    expect(document.activeElement).not.toBe(box);
+    fireEvent.click(pill);
+    expect(document.activeElement).toBe(box);
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
   it('say who and when in words, and open their replies from the picture’s own thread', async () => {
     open({ 'GET /images/comments/c1/replies?limit=50': ok({ comments: [comment('r1', { parentCommentId: 'c1', depth: 1, body: 'a reply' })] }) });
     expect(await screen.findByRole('button', { name: 'rojda, open profile' })).toBeTruthy();

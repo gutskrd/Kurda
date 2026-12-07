@@ -169,7 +169,7 @@ export function PostActions({
         />
         <Action
           icon="chat"
-          label={t('feed.comments', { count: formatNumber(item.commentCount, locale) })}
+          label={item.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatNumber(item.commentCount, locale) })}
           counted
           count={count(item.commentCount)}
           onPress={onComment}
@@ -214,6 +214,7 @@ export const FeedCard = memo(function FeedCard({
   onChanged,
   standalone = false,
   onDeleted,
+  onComment,
 }: {
   item: FeedItem;
   /** Told the fresh totals, so a like does not reload the wall. */
@@ -222,6 +223,8 @@ export const FeedCard = memo(function FeedCard({
   standalone?: boolean;
   /** Told when its author deletes it from its menu, so a page showing it can close. */
   onDeleted?: () => void;
+  /** On the post's own page, where its comments already are: the comments pill goes to them. */
+  onComment?: () => void;
 }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   // A guest reads the wall; liking, reposting and saving are the account's (auth/AccountGate).
@@ -383,7 +386,7 @@ export const FeedCard = memo(function FeedCard({
         ) : null}
       </Bloom>
 
-      <PostActions item={item} engage={engage} onComment={open} />
+      <PostActions item={item} engage={engage} onComment={standalone && onComment ? onComment : open} />
 
       {reporting ? (
         <ReportSheet
