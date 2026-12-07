@@ -646,6 +646,7 @@ export const ku: Catalog = {
   'civak.filter.allPictures': 'Hemû wêne',
   'feed.sortFilter.title': 'Rêz bike û parzûn bike',
   'feed.sortFilter.button': 'Rêz bike û parzûn bike',
+  'feed.newPosts': 'Şandiyên nû',
   'feed.sortFilter.buttonOn': 'Rêz bike û parzûn bike: {what}',
   'feed.sortFilter.reset': 'Ji nû ve',
   'feed.sortFilter.apply': 'Şandiyan nîşan bide',

@@ -643,6 +643,7 @@ export const ar: Catalog = {
   'civak.filter.allPictures': 'كل الصور',
   'feed.sortFilter.title': 'الترتيب والتصفية',
   'feed.sortFilter.button': 'الترتيب والتصفية',
+  'feed.newPosts': 'منشورات جديدة',
   'feed.sortFilter.buttonOn': 'الترتيب والتصفية: {what}',
   'feed.sortFilter.reset': 'إعادة الضبط',
   'feed.sortFilter.apply': 'عرض المنشورات',

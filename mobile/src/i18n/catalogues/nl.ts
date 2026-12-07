@@ -643,6 +643,7 @@ export const nl: Catalog = {
   'civak.filter.allPictures': 'Alle afbeeldingen',
   'feed.sortFilter.title': 'Sorteren en filteren',
   'feed.sortFilter.button': 'Sorteren en filteren',
+  'feed.newPosts': 'Nieuwe berichten',
   'feed.sortFilter.buttonOn': 'Sorteren en filteren: {what}',
   'feed.sortFilter.reset': 'Wissen',
   'feed.sortFilter.apply': 'Berichten tonen',

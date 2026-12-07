@@ -22,8 +22,10 @@ import { HeaderButton } from '../navigation/HeaderButton';
 import { TabHeader } from '../navigation/TopBar';
 import { useUnread } from '../messages/unread';
 import { useDirection } from '../reports/direction';
+import { useReducedMotion } from '../a11y/useReducedMotion';
 import { getFeed } from './api';
 import { useQuietRefocus } from './keep';
+import { NewPostsPill } from './NewPostsPill';
 import { FeedCard, FeedSkeleton } from './FeedCard';
 import { FriendsRow } from './FriendsRow';
 import { asSection, type FeedItem } from './types';
@@ -114,8 +116,9 @@ export function CivakScreen({
    * Returning to the wall (from a post, profile, composer or another tab) keeps the same posts at the same place
    * and refreshes silently (feed/keep.ts). A failed first load is retried in full.
    */
-  const { onScroll, forget } = useQuietRefocus<FeedItem>({
+  const { onScroll, forget, waiting, showWaiting } = useQuietRefocus<FeedItem>({
     loaded: items !== null,
+    shown: items,
     list: fetchPage,
     readFirst: async () => {
       const res = await fetchPage(0);
@@ -128,6 +131,12 @@ export function CivakScreen({
   });
   // The tab bar shrinks as the feed scrolls down (tabBarScroll.ts).
   const tabScroll = useTabBarScroll(onScroll);
+  // New posts that came while the wall was read further down go on top when asked for, and the wall goes up to them.
+  const reduce = useReducedMotion();
+  const toNew = useCallback(() => {
+    showWaiting();
+    listRef.current?.scrollToOffset({ offset: 0, animated: !reduce });
+  }, [showWaiting, reduce]);
 
   // The bell's dot is worth getting right on the screen it sits on.
   useFocusEffect(
@@ -233,109 +242,116 @@ export function CivakScreen({
         {/* The page's name, and the one thing only this tab does: write on the wall. */}
         <TabHeader title={t('civak.title')} action={<HeaderButton icon="plus" label={t('post.open')} onPress={compose} testID="home-post" />} />
 
-        <FlatList
-          ref={listRef}
-          testID="civak-list"
-          data={shown}
-          keyExtractor={(i) => i.key}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: tabBarInset }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(onPull)} tintColor={colors.textSecondary} />}
-          onEndReached={() => void loadMore()}
-          onEndReachedThreshold={0.5}
-          onScroll={tabScroll}
-          scrollEventThrottle={64}
-          showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
-            <>
-              <View style={styles.top}>
-                <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
-                {/* Where a held account lands: what waits and that learning does not. */}
-                <HeldBanner />
-                {/* An event while one runs, then the day's card: a greeting, the streak, today's quests, the league and one next step. */}
-                <EventBanner />
-                <TodayCard onLearn={() => navigation.navigate('Learn', { view: 'lessons' })} />
-              </View>
-              <FriendsRow refreshKey={pulls} />
-              {plain ? (
-                /* Sorting and filtering: one quiet chip over the first post saying the current choice, offered only once there are posts to sort. */
-                shown.length > 0 ? (
-                  <View style={[styles.filterChips, { flexDirection: dir.row }]}>
-                    <Pressable
-                      onPress={() => setFiltering(true)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('feed.sortFilter.button')}
-                      testID="home-filter"
-                      // Alone on its line, so it reaches a fingertip past every edge.
-                      reach="open"
-                      style={({ pressed }) => [styles.sortChip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }, pressed && heldDim]}
-                    >
-                      <Icon name="filter" size={16} color={colors.textSecondary} />
-                      <Text style={[styles.sortChipText, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {t('feed.sortFilter.button')}
-                      </Text>
-                    </Pressable>
-                  </View>
-                ) : null
+        <View style={styles.screen}>
+          <FlatList
+            ref={listRef}
+            testID="civak-list"
+            data={shown}
+            keyExtractor={(i) => i.key}
+            renderItem={renderItem}
+            contentContainerStyle={{ paddingBottom: tabBarInset }}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshFelt(onPull)} tintColor={colors.textSecondary} />}
+            onEndReached={() => void loadMore()}
+            onEndReachedThreshold={0.5}
+            onScroll={tabScroll}
+            scrollEventThrottle={64}
+            showsVerticalScrollIndicator={false}
+            ListHeaderComponent={
+              <>
+                <View style={styles.top}>
+                  <Text style={[styles.subtitle, dir.text, { color: colors.textSecondary }]}>{t('civak.subtitle')}</Text>
+                  {/* Where a held account lands: what waits and that learning does not. */}
+                  <HeldBanner />
+                  {/* An event while one runs, then the day's card: a greeting, the streak, today's quests, the league and one next step. */}
+                  <EventBanner />
+                  <TodayCard onLearn={() => navigation.navigate('Learn', { view: 'lessons' })} />
+                </View>
+                <FriendsRow refreshKey={pulls} />
+                {plain ? (
+                  /* Sorting and filtering: one quiet chip over the first post saying the current choice, offered only once there are posts to sort. */
+                  shown.length > 0 ? (
+                    <View style={[styles.filterChips, { flexDirection: dir.row }]}>
+                      <Pressable
+                        onPress={() => setFiltering(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('feed.sortFilter.button')}
+                        testID="home-filter"
+                        // Alone on its line, so it reaches a fingertip past every edge.
+                        reach="open"
+                        style={({ pressed }) => [styles.sortChip, { flexDirection: dir.row, backgroundColor: colors.controlTrack }, pressed && heldDim]}
+                      >
+                        <Icon name="filter" size={16} color={colors.textSecondary} />
+                        <Text style={[styles.sortChipText, { color: colors.textSecondary }]} numberOfLines={1}>
+                          {t('feed.sortFilter.button')}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : null
+                ) : (
+                  <FilterChips style={styles.filterChips}>
+                    {ordered ? (
+                      <FilterChip
+                        icon="sort"
+                        label={ordered}
+                        clearLabel={t('feed.sort.clear')}
+                        onOpen={() => setFiltering(true)}
+                        onClear={() => choose({ ...filter, sort: DEFAULT_FILTER.sort, period: DEFAULT_FILTER.period })}
+                      />
+                    ) : null}
+                    {narrowed ? (
+                      <FilterChip
+                        icon="filter-fill"
+                        label={narrowed}
+                        clearLabel={t('civak.filter.clear')}
+                        onOpen={() => setFiltering(true)}
+                        onClear={() => choose({ ...filter, section: 'all', kind: null })}
+                      />
+                    ) : null}
+                  </FilterChips>
+                )}
+              </>
+            }
+            ListEmptyComponent={
+              items === null ? (
+                // The faces and the filters stay put while the posts load, or fail to.
+                <View style={styles.waiting}>
+                  <AsyncBoundary loading={!error} error={error} onRetry={() => void refresh()} skeleton={<FeedSkeleton />}>
+                    {null}
+                  </AsyncBoundary>
+                </View>
+              ) : plain ? (
+                /*
+                 * A new reader's wall is empty because they follow nobody and have written nothing, so it offers
+                 * both, finding people first, since a wall of others' posts is what makes writing worth it.
+                 */
+                <EmptyState
+                  title={t('civak.empty.welcome')}
+                  body={t('civak.empty.body')}
+                  action={{ label: t('civak.empty.findPeople'), onPress: () => navigation.navigate('Search') }}
+                  secondary={{ label: t('civak.empty.write'), onPress: compose }}
+                />
               ) : (
-                <FilterChips style={styles.filterChips}>
-                  {ordered ? (
-                    <FilterChip
-                      icon="sort"
-                      label={ordered}
-                      clearLabel={t('feed.sort.clear')}
-                      onOpen={() => setFiltering(true)}
-                      onClear={() => choose({ ...filter, sort: DEFAULT_FILTER.sort, period: DEFAULT_FILTER.period })}
-                    />
-                  ) : null}
-                  {narrowed ? (
-                    <FilterChip
-                      icon="filter-fill"
-                      label={narrowed}
-                      clearLabel={t('civak.filter.clear')}
-                      onOpen={() => setFiltering(true)}
-                      onClear={() => choose({ ...filter, section: 'all', kind: null })}
-                    />
-                  ) : null}
-                </FilterChips>
-              )}
-            </>
-          }
-          ListEmptyComponent={
-            items === null ? (
-              // The faces and the filters stay put while the posts load, or fail to.
-              <View style={styles.waiting}>
-                <AsyncBoundary loading={!error} error={error} onRetry={() => void refresh()} skeleton={<FeedSkeleton />}>
-                  {null}
-                </AsyncBoundary>
-              </View>
-            ) : plain ? (
-              /*
-               * A new reader's wall is empty because they follow nobody and have written nothing, so it offers
-               * both, finding people first, since a wall of others' posts is what makes writing worth it.
-               */
-              <EmptyState
-                title={t('civak.empty.welcome')}
-                body={t('civak.empty.body')}
-                action={{ label: t('civak.empty.findPeople'), onPress: () => navigation.navigate('Search') }}
-                secondary={{ label: t('civak.empty.write'), onPress: compose }}
-              />
-            ) : (
-              // Nothing matches the filter: the way back to the whole wall comes first.
-              <EmptyState
-                title={t('civak.empty')}
-                body={t('civak.empty.body')}
-                action={{ label: t('civak.filter.clear'), onPress: () => choose(DEFAULT_FILTER) }}
-                secondary={{ label: t('post.open'), onPress: compose }}
-              />
-            )
-          }
-          ListFooterComponent={
-            items && items.length > 0 ? (
-              <PageFoot state={loadingMore ? 'loading' : moreFailed ? 'failed' : end ? 'end' : 'more'} onRetry={() => void loadMore(true)} endLabel={t('list.end')} />
-            ) : null
-          }
-        />
+                // Nothing matches the filter: the way back to the whole wall comes first.
+                <EmptyState
+                  title={t('civak.empty')}
+                  body={t('civak.empty.body')}
+                  action={{ label: t('civak.filter.clear'), onPress: () => choose(DEFAULT_FILTER) }}
+                  secondary={{ label: t('post.open'), onPress: compose }}
+                />
+              )
+            }
+            ListFooterComponent={
+              items && items.length > 0 ? (
+                <PageFoot
+                  state={loadingMore ? 'loading' : moreFailed ? 'failed' : end ? 'end' : 'more'}
+                  onRetry={() => void loadMore(true)}
+                  endLabel={t('list.end')}
+                />
+              ) : null
+            }
+          />
+          <NewPostsPill count={waiting} onPress={toNew} />
+        </View>
         <FeedFilterSheet visible={filtering} value={filter} onApply={choose} onClose={() => setFiltering(false)} />
         {chooser}
       </View>

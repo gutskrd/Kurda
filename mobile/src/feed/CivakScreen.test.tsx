@@ -191,6 +191,28 @@ describe('Home', () => {
     expect(screen.getByRole('button', { name: 'Unlike (3)' })).toBeTruthy();
   });
 
+  it('offers new posts that came while the wall was read further down, and goes up to them on a tap', async () => {
+    const page = Array.from({ length: 20 }, (_, i) => post(`p${i}`));
+    let reads = 0;
+    open({
+      extra: {
+        // A full page each time, the second with a post that is new.
+        'GET /feed?section=all&limit=20&offset=0': (() => ok({ items: reads++ === 0 ? page : [post('n'), ...page.slice(0, 19)] })) as never,
+      },
+    });
+    expect(await screen.findByText('Post p0')).toBeTruthy();
+    const list = screen.getByTestId('civak-list');
+    list.scrollTop = 900;
+    fireEvent.scroll(list);
+    act(() => refocus());
+    // Not slipped in above what is being read: a pill says it is there.
+    const pill = await screen.findByRole('button', { name: 'New posts' });
+    expect(screen.queryByText('Post n')).toBeNull();
+    fireEvent.click(pill);
+    expect(await screen.findByText('Post n')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'New posts' })).toBeNull());
+  });
+
   it('says nothing when a quiet read fails: what was shown stays', async () => {
     let reads = 0;
     open({

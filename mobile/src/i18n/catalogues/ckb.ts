@@ -643,6 +643,7 @@ export const ckb: Catalog = {
   'civak.filter.allPictures': 'هەموو وێنەکان',
   'feed.sortFilter.title': 'ڕیزکردن و پاڵاوتن',
   'feed.sortFilter.button': 'ڕیزکردن و پاڵاوتن',
+  'feed.newPosts': 'پۆستی نوێ',
   'feed.sortFilter.buttonOn': 'ڕیزکردن و پاڵاوتن: {what}',
   'feed.sortFilter.reset': 'ڕێکخستنەوە',
   'feed.sortFilter.apply': 'پۆستەکان نیشان بدە',

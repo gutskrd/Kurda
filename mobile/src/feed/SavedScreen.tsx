@@ -55,6 +55,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
    */
   const { onScroll, forget } = useQuietRefocus<FeedItem>({
     loaded: items !== null,
+    shown: items,
     list: fetchPage,
     readFirst: async () => {
       const res = await fetchPage(0);

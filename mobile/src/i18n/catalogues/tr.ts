@@ -644,6 +644,7 @@ export const tr: Catalog = {
   'civak.filter.allPictures': 'Tüm resimler',
   'feed.sortFilter.title': 'Sırala ve filtrele',
   'feed.sortFilter.button': 'Sırala ve filtrele',
+  'feed.newPosts': 'Yeni gönderiler',
   'feed.sortFilter.buttonOn': 'Sırala ve filtrele: {what}',
   'feed.sortFilter.reset': 'Sıfırla',
   'feed.sortFilter.apply': 'Gönderileri göster',

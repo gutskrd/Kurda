@@ -645,6 +645,7 @@ export const es: Catalog = {
   'civak.filter.allPictures': 'Todas las imágenes',
   'feed.sortFilter.title': 'Ordenar y filtrar',
   'feed.sortFilter.button': 'Ordenar y filtrar',
+  'feed.newPosts': 'Publicaciones nuevas',
   'feed.sortFilter.buttonOn': 'Ordenar y filtrar: {what}',
   'feed.sortFilter.reset': 'Restablecer',
   'feed.sortFilter.apply': 'Mostrar publicaciones',

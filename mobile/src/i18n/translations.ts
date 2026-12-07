@@ -1175,6 +1175,7 @@ export type TranslationKey =
   | 'civak.filter.allPictures'
   | 'feed.sortFilter.title'
   | 'feed.sortFilter.button'
+  | 'feed.newPosts'
   | 'feed.sortFilter.buttonOn'
   | 'feed.sortFilter.reset'
   | 'feed.sortFilter.apply'
