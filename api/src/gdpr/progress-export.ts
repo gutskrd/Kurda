@@ -2,12 +2,22 @@ import type pg from 'pg';
 
 /**
  * A learner's progress for their data export: XP and what counted, league tier and weeks, streaks, repairs and
- * milestones, their Zêr and its ledger, members' boxes, the gift bag and their gift limit, badges, old achievements, the rated games behind ranked badges,
- * archived league seasons, shelved stories and reading progress, saved words, learning-game rounds and ladders, riddles,
- * and the village's levels. Stories and words are named by what the learner saw (slug, title, headword, dialect), not
- * row ids. Only their own rows; ratings and Game Ranks seasons are the export's `gameRanks` (ranks/gdpr.ts).
+ * milestones, their Zêr and its ledger, members' boxes, the gift bag and their gift limit, badges, old achievements, the
+ * rated games behind ranked badges, archived league seasons, shelved stories and reading progress, saved words, lessons
+ * with their answers, the review schedule, learning-game rounds and ladders, riddles, and the village's levels. Stories
+ * and words are named by what the learner saw (slug, title, headword, dialect), not row ids. Only their own rows;
+ * ratings and Game Ranks seasons are the export's `gameRanks` (ranks/gdpr.ts).
  */
 type Executor = Pick<pg.Pool, 'query'>;
+
+/** Lessons an export holds, newest first, and review items; `complete` says whether that was all of them. */
+export const EXPORT_LESSONS_MAX = 5_000;
+export const EXPORT_REVIEW_ITEMS_MAX = 20_000;
+
+/** The first `max` of rows read one past it, and whether there were no more. */
+function bounded<T>(rows: T[], max: number): { complete: boolean; items: T[] } {
+  return { complete: rows.length <= max, items: rows.slice(0, max) };
+}
 
 export async function exportProgress(db: Executor, userId: string): Promise<Record<string, unknown>> {
   const q = async (sql: string) => (await db.query(sql, [userId])).rows;
@@ -89,6 +99,26 @@ export async function exportProgress(db: Executor, userId: string): Promise<Reco
     ),
     savedWords: await q(
       `SELECT e.headword, e.dialect, w.saved_at FROM saved_words w JOIN dict_entries e ON e.id = w.entry_id WHERE w.user_id = $1 ORDER BY w.saved_at`,
+    ),
+    // Each lesson taken, newest first, with how each exercise was answered.
+    lessons: bounded(
+      await q(
+        `SELECT l.title_en AS lesson, l.title_ku AS lesson_ku, s.lesson_lang, s.total_count, s.correct_count, s.started_at, s.completed_at,
+                COALESCE((SELECT json_agg(json_build_object('exercise', e.position, 'type', e.type, 'verdict', a.verdict, 'accepted', a.accepted,
+                                                            'answeredAt', a.answered_at) ORDER BY a.answered_at)
+                            FROM session_answers a LEFT JOIN exercises e ON e.id = a.exercise_id WHERE a.session_id = s.id), '[]'::json) AS answers
+           FROM lesson_sessions s LEFT JOIN lessons l ON l.id = s.lesson_id
+          WHERE s.user_id = $1 ORDER BY s.started_at DESC LIMIT ${EXPORT_LESSONS_MAX + 1}`,
+      ),
+      EXPORT_LESSONS_MAX,
+    ),
+    // What the review schedule holds for them: each item, how well it has stuck and when it is next due.
+    reviewItems: bounded(
+      await q(
+        `SELECT item_id, repetitions, interval_days, easiness, due_at, last_reviewed_at, created_at
+           FROM review_items WHERE user_id = $1 ORDER BY created_at DESC LIMIT ${EXPORT_REVIEW_ITEMS_MAX + 1}`,
+      ),
+      EXPORT_REVIEW_ITEMS_MAX,
     ),
     // Learning-game rounds as played (not item answers, which are content) and ladder heights.
     learningGames: await q(

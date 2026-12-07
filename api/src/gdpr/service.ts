@@ -15,6 +15,9 @@ import { standaloneMultiplayer } from '../mp/standalone.js';
 import { eraseRanks, exportRanks } from '../ranks/gdpr.js';
 import { exportPosts } from './posts-export.js';
 import { exportProgress } from './progress-export.js';
+import { exportMessages } from './messages-export.js';
+import { exportSocial } from './social-export.js';
+import { exportAccount } from './account-export.js';
 import { eraseParental, exportParental } from '../parental/gdpr.js';
 import { childrenOf, deleteChildRows, exportFamily, leaveFamilyOnErase } from '../family/gdpr.js';
 import { requestQuarantine, runQuarantine } from '../moderation/quarantine.js';
@@ -60,6 +63,8 @@ export interface GdprDeps {
   multiplayer?: Pick<MultiplayerService, 'leaveAll'>;
   /** Revokes Sign in with Apple for an account closing for good (auth/apple-tokens.ts); null where the key is not configured. */
   apple?: Pick<AppleTokens, 'revokeFor'> | null;
+  /** The secret the security log seals addresses with, so an export can show those still kept; without it they are left out. */
+  addressSecret?: string;
 }
 
 export class GdprService {
@@ -440,17 +445,23 @@ export class GdprService {
     });
   }
 
-  /** Gathers everything stored about the user into one document, birth month and year included. */
+  /**
+   * Gathers everything stored about the user into one document, birth month and year included. The longest lists
+   * (messages, comments, lessons, the security log) hold their newest entries up to a cap, each with `complete`.
+   */
   async buildExport(userId: string): Promise<Record<string, unknown>> {
-    const user = await this.pool.query(
+    const publicUrl = (k: string) => this.deps.storage?.publicUrl(k) ?? null;
+    const user = await this.pool.query<{ profile_photo_key: string | null } & Record<string, unknown>>(
       `SELECT id, kind, email, username, display_name, bio, locale, lesson_locale, timezone, roles,
               email_verified_at, phone_verified_at, phone_masked,
-              selected_avatar_key, birth_year, birth_month, daily_goal,
+              selected_avatar_key, profile_photo_key, country, profile_visibility, birth_year, birth_month, daily_goal,
               road_name, road_title, road_for, road_level, road_sealed_at,
+              consent_version, consented_at, analytics_consent,
               created_at, updated_at, deletion_requested_at
        FROM users WHERE id = $1`,
       [userId],
     );
+    const account = user.rows[0];
     const previousUsernames = await this.pool.query(
       `SELECT username, changed_at, held_until FROM username_history WHERE user_id = $1 ORDER BY changed_at DESC LIMIT 200`,
       [userId],
@@ -467,7 +478,7 @@ export class GdprService {
       [userId],
     );
     // what they posted, pictures as links to the files
-    const posts = await exportPosts(this.pool, userId, (k) => this.deps.storage?.publicUrl(k) ?? null);
+    const posts = await exportPosts(this.pool, userId, publicUrl);
     const identities = await this.pool.query(
       `SELECT provider, email_at_link, created_at FROM oauth_identities WHERE user_id = $1`,
       [userId],
@@ -556,7 +567,8 @@ export class GdprService {
     return {
       exportedAt: new Date().toISOString(),
       format: 'kurda-user-export/v1',
-      user: user.rows[0] ?? null,
+      // the profile photo as a link to the file
+      user: account ? { ...account, profile_photo_url: account.profile_photo_key ? publicUrl(account.profile_photo_key) : null } : null,
       previousUsernames: previousUsernames.rows,
       tree: tree.rows[0] ?? null,
       treeKinds: treeKinds.rows,
@@ -589,6 +601,12 @@ export class GdprService {
       parentalControls: await exportParental(this.pool, userId),
       // their family, the child profiles they made with each consent, and a child's own consent record (family/gdpr.ts)
       family: await exportFamily(this.pool, userId),
+      // direct and group messages both ways, with who sent each (gdpr/messages-export.ts)
+      messages: await exportMessages(this.pool, userId),
+      // comments, tags, friends and blocks (gdpr/social-export.ts)
+      ...(await exportSocial(this.pool, userId, publicUrl)),
+      // phones, notification settings, the security log, reports, decisions, reviews and recordings (gdpr/account-export.ts)
+      ...(await exportAccount(this.pool, userId, this.deps.addressSecret ?? null)),
     };
   }
 

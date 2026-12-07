@@ -60,7 +60,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     // and the multiplayer learning games, the same way
     const multiplayer = standaloneMultiplayer(pool, { redis: config.REDIS_URL ? createRedis(config) : null, log });
     // the grace period's end revokes what Sign in with Apple issued, as Apple requires
-    const gdpr = new GdprService(pool, { storage, storyGames, multiplayer, log, apple: appleTokens(config, pool, { log }) });
+    // and it reads back the addresses the security log still keeps, for an export
+    const gdpr = new GdprService(pool, { storage, storyGames, multiplayer, log, apple: appleTokens(config, pool, { log }), addressSecret: config.JWT_SECRET });
     registry.register(makeAnonymizeJob(gdpr));
     // the same close for the guests nobody has touched in two months
     registry.register(makePurgeGuestsJob(gdpr));
