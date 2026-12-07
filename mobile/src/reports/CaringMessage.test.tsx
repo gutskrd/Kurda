@@ -17,16 +17,17 @@ vi.mock('@react-navigation/native', async () => {
     useScrollToTop: () => undefined,
   };
 });
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Linking } from 'react-native';
 import type { InboxItem } from '../notifications/inbox';
 import { renderWithProviders } from './testing/harness';
 import { patchReactNativeWeb } from './testing/rnWebPatches';
+import { fadeOut } from '../testing/sheets';
 import { fakeClient, ok, testAuth } from './testing/auth';
 import { MessagesScreen } from '../messages/MessagesScreen';
 import { NotificationCenterScreen } from '../notifications/NotificationCenterScreen';
 
-patchReactNativeWeb();
+patchReactNativeWeb({ reduceMotion: true });
 
 let open: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -82,8 +83,10 @@ describe('a caring message', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find a helpline' }));
     expect(open).toHaveBeenCalledWith('https://findahelpline.com');
     expect(navigate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('button', { name: 'Find a helpline' })).toBeNull();
+    // Put away by the sheet's ✕.
+    fireEvent.click(within(screen.getByTestId('caring-message')).getByRole('button', { name: 'Close' }));
+    fadeOut('caring-message');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Find a helpline' })).toBeNull());
   });
 
   it('opens from the notification list the same way', async () => {

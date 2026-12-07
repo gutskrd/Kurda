@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AppState, Modal, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable, ReachReset } from '../theme/Pressable';
+import { Pressable } from '../theme/Pressable';
+import { BottomSheet } from '../theme/BottomSheet';
 import { useNavigation } from '@react-navigation/native';
 import type { StandingSanction } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -52,7 +53,10 @@ export function WarningDialog(): React.JSX.Element | null {
     };
   }, [client]);
 
-  const first = warnings[0];
+  // Kept while the sheet slides away once answered.
+  const [shown, setShown] = useState<StandingSanction[]>([]);
+  if (warnings.length > 0 && warnings !== shown) setShown(warnings);
+  const first = shown[0];
   if (!first) return null;
 
   // All of them at once: one dialog per warning, back to back, is a scolding.
@@ -64,44 +68,38 @@ export function WarningDialog(): React.JSX.Element | null {
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => done()}>
-      <ReachReset>
-        <View style={[styles.backdrop, { backgroundColor: colors.scrim }]}>
-          <View style={[styles.card, { backgroundColor: colors.background }]} accessibilityViewIsModal accessibilityRole="alert">
-            <View style={[styles.mark, { backgroundColor: colors.controlTrack }]}>
-              <Icon name="shield" size={26} color={colors.textPrimary} />
-            </View>
-            <Text style={[styles.title, styles.center, { color: colors.textPrimary }]} accessibilityRole="header">
-              {t('warning.title')}
-            </Text>
-            <Text style={[styles.body, dir.text, { color: colors.textPrimary }]}>
-              {t('warning.body', { rule: t(CATEGORY_LABEL[first.policy]) })}
-            </Text>
-            {warnings.map((w) =>
-              w.statement ? (
-                <Text key={w.id} style={[styles.statement, dir.free, { color: colors.textSecondary }]}>
-                  {w.statement}
-                </Text>
-              ) : null,
-            )}
-            <ClayButton label={t('warning.ok')} tone="primary" size="large" onPress={() => done()} style={styles.stretch} />
-            <Pressable
-              onPress={() => done(() => navigation.navigate('AccountStanding'))}
-              accessibilityRole="link"
-              style={({ pressed }) => [styles.link, pressed && heldDim]}
-            >
-              <Text style={[styles.linkText, { color: colors.primary }]}>{t('restriction.seeStanding')}</Text>
-            </Pressable>
-          </View>
+    // Put away by its ✕, a swipe or the back button, it is as read as "I understand".
+    <BottomSheet visible={warnings.length > 0} onClose={() => done()} testID="warning-sheet">
+      <View style={styles.card} accessibilityRole="alert">
+        <View style={[styles.mark, { backgroundColor: colors.controlTrack }]}>
+          <Icon name="shield" size={26} color={colors.textPrimary} />
         </View>
-      </ReachReset>
-    </Modal>
+        <Text style={[styles.title, styles.center, { color: colors.textPrimary }]} accessibilityRole="header">
+          {t('warning.title')}
+        </Text>
+        <Text style={[styles.body, dir.text, { color: colors.textPrimary }]}>{t('warning.body', { rule: t(CATEGORY_LABEL[first.policy]) })}</Text>
+        {shown.map((w) =>
+          w.statement ? (
+            <Text key={w.id} style={[styles.statement, dir.free, { color: colors.textSecondary }]}>
+              {w.statement}
+            </Text>
+          ) : null,
+        )}
+        <ClayButton label={t('warning.ok')} tone="primary" size="large" onPress={() => done()} style={styles.stretch} />
+        <Pressable
+          onPress={() => done(() => navigation.navigate('AccountStanding'))}
+          accessibilityRole="link"
+          style={({ pressed }) => [styles.link, pressed && heldDim]}
+        >
+          <Text style={[styles.linkText, { color: colors.primary }]}>{t('restriction.seeStanding')}</Text>
+        </Pressable>
+      </View>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  card: { width: '100%', maxWidth: 420, borderRadius: radii.xl, padding: spacing.lg, gap: spacing.md },
+  card: { gap: spacing.md, paddingBottom: spacing.sm },
   mark: { alignSelf: 'center', width: 56, height: 56, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   title: { ...display(typography.sizes.text) },
   center: { textAlign: 'center' },

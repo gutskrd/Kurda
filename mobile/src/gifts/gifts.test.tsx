@@ -43,6 +43,7 @@ import {
 } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { fadeOut } from '../testing/sheets';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { GiftBubble } from './GiftBubble';
 import { GiftPickerSheet } from './GiftPickerSheet';
@@ -253,13 +254,6 @@ function packsOnSale() {
     act(() => move({ balance, status: { phase: 'done', productId, answer: { kind: 'zer', granted: true, duplicate: false, held: false, zer, balance } } }));
   };
   return { actions, Checkout, land };
-}
-
-/** react-native-web takes a closed sheet away once its fade has played, which jsdom never plays: play it out. */
-function fadeOut(testID: string): void {
-  let el: HTMLElement | null = screen.getByTestId(testID);
-  while (el && el.parentElement?.parentElement !== document.body) el = el.parentElement;
-  fireEvent.animationEnd(el!);
 }
 
 describe('GiftBox', () => {

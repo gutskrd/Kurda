@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
-import { Pressable, ReachReset } from '../theme/Pressable';
+import { Pressable } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ToggleRow } from '../theme/Toggle';
@@ -1021,45 +1021,34 @@ export function ComposeScreen({
 
       {cameraUp ? <PostCamera onPicture={tookPhoto} onDone={photoIn} onClose={closeCamera} onLibrary={cameraToLibrary} /> : null}
 
-      {/* Leaving with something written: keep it, throw it away, or stay. */}
-      <Modal visible={closing} transparent animationType="fade" onRequestClose={stay}>
-        <ReachReset>
-          <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
-            <View style={[styles.sheet, { backgroundColor: colors.background }]} accessibilityViewIsModal>
-              <Text style={[styles.sheetTitle, { color: colors.textPrimary }]} accessibilityRole="header">
-                {mode === 'new' ? t('composer.close.title') : t('composer.close.editTitle')}
-              </Text>
-              {mode === 'new' ? (
-                <>
-                  <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('composer.close.body')}</Text>
-                  <ClayButton label={t('composer.close.keep')} tone="primary" onPress={leave} />
-                  <ClayButton label={t('composer.close.delete')} tone="danger" variant="outline" onPress={() => void deleteDraft()} />
-                </>
-              ) : (
-                <ClayButton label={t('composer.close.discard')} tone="danger" variant="outline" onPress={leave} />
-              )}
-              <ClayButton label={t('composer.close.stay')} onPress={stay} />
-            </View>
-          </View>
-        </ReachReset>
-      </Modal>
+      {/* Leaving with something written: keep it, throw it away, or stay (as the sheet's ✕ and a swipe down also do). */}
+      <BottomSheet visible={closing} onClose={stay} title={mode === 'new' ? t('composer.close.title') : t('composer.close.editTitle')} testID="composer-closing">
+        <View style={styles.ask}>
+          {mode === 'new' ? (
+            <>
+              <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('composer.close.body')}</Text>
+              <ClayButton label={t('composer.close.keep')} tone="primary" onPress={leave} />
+              <ClayButton label={t('composer.close.delete')} tone="danger" variant="outline" onPress={() => void deleteDraft()} />
+            </>
+          ) : (
+            <ClayButton label={t('composer.close.discard')} tone="danger" variant="outline" onPress={leave} />
+          )}
+          <ClayButton label={t('composer.close.stay')} onPress={stay} />
+        </View>
+      </BottomSheet>
 
-      {/* Pictures asked for over a drawing: keep the drawing, or let it go and add them. Gone at once when answered. */}
+      {/*
+        Pictures asked for over a drawing: keep the drawing, or let it go and add them. Gone at once when answered, not
+        sliding away, since the picture library cannot open over a sheet still on the screen.
+      */}
       {asking ? (
-        <Modal visible transparent animationType="fade" onRequestClose={keepDrawing}>
-          <ReachReset>
-            <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
-              <View style={[styles.sheet, { backgroundColor: colors.background }]} accessibilityViewIsModal testID="composer-drawing-ask">
-                <Text style={[styles.sheetTitle, dir.text, { color: colors.textPrimary }]} accessibilityRole="header">
-                  {t('composer.drawing.askTitle')}
-                </Text>
-                <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('composer.drawing.askBody')}</Text>
-                <ClayButton label={t('composer.drawing.keep')} tone="primary" onPress={keepDrawing} />
-                <ClayButton label={t('composer.drawing.drop')} variant="outline" onPress={dropDrawing} />
-              </View>
-            </View>
-          </ReachReset>
-        </Modal>
+        <BottomSheet visible onClose={keepDrawing} title={t('composer.drawing.askTitle')} testID="composer-drawing-ask">
+          <View style={styles.ask}>
+            <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('composer.drawing.askBody')}</Text>
+            <ClayButton label={t('composer.drawing.keep')} tone="primary" onPress={keepDrawing} />
+            <ClayButton label={t('composer.drawing.drop')} variant="outline" onPress={dropDrawing} />
+          </View>
+        </BottomSheet>
       ) : null}
 
       {stickerPicture ? (
@@ -1093,37 +1082,29 @@ export function ComposeScreen({
         />
       ) : null}
 
-      <Modal visible={draftsOpen} transparent animationType="fade" onRequestClose={() => setDraftsOpen(false)}>
-        <ReachReset>
-          <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
-            <View style={[styles.sheet, { backgroundColor: colors.background }]} accessibilityViewIsModal>
-              <Text style={[styles.sheetTitle, { color: colors.textPrimary }]} accessibilityRole="header">
-                {t('composer.oldDraftsTitle')}
+      <BottomSheet visible={draftsOpen} onClose={() => setDraftsOpen(false)} title={t('composer.oldDraftsTitle')} testID="composer-old-drafts">
+        <View style={styles.ask}>
+          <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('composer.oldDraftsBody')}</Text>
+          {serverDrafts.map((d) => (
+            <PressableScale
+              key={d.id}
+              onPress={() => {
+                setDraftsOpen(false);
+                open(d, 'finish');
+              }}
+              accessibilityRole="button"
+              style={[styles.draftRow, { backgroundColor: colors.controlTrack }]}
+            >
+              <Text style={[styles.switchTitle, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+                {d.title || d.body.slice(0, 60) || t('civak.kind.saying')}
               </Text>
-              <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('composer.oldDraftsBody')}</Text>
-              {serverDrafts.map((d) => (
-                <PressableScale
-                  key={d.id}
-                  onPress={() => {
-                    setDraftsOpen(false);
-                    open(d, 'finish');
-                  }}
-                  accessibilityRole="button"
-                  style={[styles.draftRow, { backgroundColor: colors.controlTrack }]}
-                >
-                  <Text style={[styles.switchTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {d.title || d.body.slice(0, 60) || t('civak.kind.saying')}
-                  </Text>
-                  {d.title && d.body ? (
-                    <Text style={[styles.hint, { color: colors.textSecondary }]} numberOfLines={1}>{d.body}</Text>
-                  ) : null}
-                </PressableScale>
-              ))}
-              <ClayButton label={t('common.close')} onPress={() => setDraftsOpen(false)} />
-            </View>
-          </View>
-        </ReachReset>
-      </Modal>
+              {d.title && d.body ? (
+                <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>{d.body}</Text>
+              ) : null}
+            </PressableScale>
+          ))}
+        </View>
+      </BottomSheet>
     </GradientBackground>
   );
 }
@@ -1359,9 +1340,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   bodyCount: { letterSpacing: 0.3 },
-  scrim: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { margin: spacing.md, padding: spacing.lg, borderRadius: radii.lg, gap: spacing.sm, maxWidth: 520, width: '100%', alignSelf: 'center' },
-  sheetTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  ask: { gap: spacing.sm, paddingBottom: spacing.sm },
   draftRow: { minHeight: MIN_TOUCH_TARGET, padding: spacing.md, borderRadius: radii.md, gap: 2 },
   // The ScrollView keeps the gutter, so the form scrolls edge to edge while the keyboard is up.
   altScroller: { paddingHorizontal: 0 },
