@@ -2006,6 +2006,7 @@ export const ku: Catalog = {
   'writing.firstLine.meaning.morning': 'Roj baş! Tu çawa yî?',
   'writing.firstLine.meaning.day': 'Îro roj xweş e.',
   'writing.firstLine.meaning.thanks': 'Gelek spas!',
+  'writing.lightsOut': 'Ronahî vemirî',
   'letters.pin.show': 'Li ser ekrana min a sereke nîşan bide',
   'letters.pin.remove': 'Ji ekrana min a sereke rake',
   'letters.pin.mark': 'Li ser ekrana te ya sereke',

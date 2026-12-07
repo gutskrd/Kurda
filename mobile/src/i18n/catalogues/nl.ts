@@ -2002,6 +2002,7 @@ export const nl: Catalog = {
   'writing.firstLine.meaning.morning': 'Goedemorgen! Hoe gaat het met je?',
   'writing.firstLine.meaning.day': 'Het is een mooie dag vandaag.',
   'writing.firstLine.meaning.thanks': 'Heel erg bedankt!',
+  'writing.lightsOut': 'Licht uit',
   'letters.pin.show': 'Op mijn widget tonen',
   'letters.pin.remove': 'Van mijn widget halen',
   'letters.pin.mark': 'Op je widget',

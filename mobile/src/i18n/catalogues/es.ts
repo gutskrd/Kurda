@@ -2005,6 +2005,7 @@ export const es: Catalog = {
   'writing.firstLine.meaning.morning': '¡Buenos días! ¿Cómo estás?',
   'writing.firstLine.meaning.day': 'Hoy hace un día precioso.',
   'writing.firstLine.meaning.thanks': '¡Muchas gracias!',
+  'writing.lightsOut': 'Luces apagadas',
   'letters.pin.show': 'Mostrar en mi widget',
   'letters.pin.remove': 'Quitar de mi widget',
   'letters.pin.mark': 'En tu widget',

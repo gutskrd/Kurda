@@ -2003,6 +2003,7 @@ export const fr: Catalog = {
   'writing.firstLine.meaning.morning': 'Bonjour ! Comment vas-tu ?',
   'writing.firstLine.meaning.day': 'Il fait beau aujourd’hui.',
   'writing.firstLine.meaning.thanks': 'Merci beaucoup !',
+  'writing.lightsOut': 'Lumières éteintes',
   'letters.pin.show': 'Afficher sur mon widget',
   'letters.pin.remove': 'Retirer de mon widget',
   'letters.pin.mark': 'Sur ton widget',

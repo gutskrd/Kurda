@@ -80,6 +80,8 @@ import { CaretMirror } from '../writing/CaretMirror';
 import { Carriage, useCarriage } from '../writing/Carriage';
 import { FirstLine, useTypeOut } from '../writing/FirstLine';
 import { FontChips } from '../writing/FontChips';
+import { LampSwitch } from '../writing/LampSwitch';
+import { useLightsOut } from '../writing/lightsOut';
 import { fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
 import type { PaperHost } from './usePaperScroll';
 
@@ -279,6 +281,7 @@ export function PaperDesk({
   const bodyNow = useRef(body);
   bodyNow.current = body;
   const carriage = useCarriage(body);
+  const [lightsOut, setLightsOut] = useLightsOut();
   const caretLine = carriage.caret?.line ?? null;
 
   const scale = width / PAPER_W;
@@ -675,7 +678,14 @@ export function PaperDesk({
   } else if (tool === 'write') {
     // Each face shown in the script the writing is in, or will be: the course's, until the first word says.
     const arabic = body.trim() ? hasArabic(body) : dialect === 'ckb';
-    panel = <FontChips value={font} onChange={(next) => changePaper(withFont(paper, next))} arabic={arabic} colors={sheet} testID={id('fonts')} />;
+    panel = (
+      <View style={[styles.writeRow, { flexDirection: dir.row }]}>
+        <View style={styles.writeFaces}>
+          <FontChips value={font} onChange={(next) => changePaper(withFont(paper, next))} arabic={arabic} colors={sheet} testID={id('fonts')} />
+        </View>
+        <LampSwitch on={lightsOut} onChange={setLightsOut} testID={id('lights')} />
+      </View>
+    );
   } else if (tool === 'text' && chosenOne && chosenNote) {
     const key = chosenOne.key;
     panel = (
@@ -865,9 +875,6 @@ export function PaperDesk({
             {body.endsWith('\n') || body.length === 0 ? `${body} ` : body}
           </Text>
         </ArabicScript.Provider>
-        {showCarriage ? (
-          <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={paper.tone === 'night'} />
-        ) : null}
         {offerFirst ? (
           <FirstLine
             open={offering}
@@ -908,6 +915,11 @@ export function PaperDesk({
             testID={id(`note-${p.key}`)}
           />
         ))}
+
+        {/* Over everything on the sheet, so with the lights out the room's dark falls on the notes too. */}
+        {showCarriage ? (
+          <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={lightsOut} />
+        ) : null}
 
         {drawingOn ? (
           <View {...responder.panHandlers} accessible accessibilityRole="image" accessibilityLabel={sheetLabel} style={StyleSheet.absoluteFill} testID={id('canvas')} />
@@ -1004,6 +1016,8 @@ function NoteOnSheet({
 const styles = StyleSheet.create({
   block: { gap: spacing.sm },
   panel: { gap: spacing.xs + 2 },
+  writeRow: { alignItems: 'center', gap: 8 },
+  writeFaces: { flex: 1 },
   line: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
   group: { alignItems: 'center', gap: 2 },
   fill: { flex: 1 },

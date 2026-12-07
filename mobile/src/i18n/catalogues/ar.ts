@@ -2001,6 +2001,7 @@ export const ar: Catalog = {
   'writing.firstLine.meaning.morning': 'صباح الخير! كيف حالك؟',
   'writing.firstLine.meaning.day': 'اليوم يوم جميل.',
   'writing.firstLine.meaning.thanks': 'شكرًا جزيلًا!',
+  'writing.lightsOut': 'إطفاء الأنوار',
   'letters.pin.show': 'اعرضها على أداتي',
   'letters.pin.remove': 'أزلها من أداتي',
   'letters.pin.mark': 'على أداتك',

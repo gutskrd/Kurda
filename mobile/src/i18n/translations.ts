@@ -2473,6 +2473,7 @@ export type TranslationKey =
   | 'writing.firstLine.meaning.morning'
   | 'writing.firstLine.meaning.day'
   | 'writing.firstLine.meaning.thanks'
+  | 'writing.lightsOut'
   | 'letters.pin.show'
   | 'letters.pin.remove'
   | 'letters.pin.mark'

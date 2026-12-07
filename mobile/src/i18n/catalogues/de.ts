@@ -2007,6 +2007,7 @@ export const de: Catalog = {
   'writing.firstLine.meaning.morning': 'Guten Morgen! Wie geht es dir?',
   'writing.firstLine.meaning.day': 'Heute ist ein schöner Tag.',
   'writing.firstLine.meaning.thanks': 'Vielen Dank!',
+  'writing.lightsOut': 'Licht aus',
   'letters.pin.show': 'Auf meinem Widget zeigen',
   'letters.pin.remove': 'Von meinem Widget nehmen',
   'letters.pin.mark': 'Auf deinem Widget',

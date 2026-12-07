@@ -2005,6 +2005,7 @@ export const ckb: Catalog = {
   'writing.firstLine.meaning.morning': 'بەیانی باش! چۆنیت؟',
   'writing.firstLine.meaning.day': 'ئەمڕۆ ڕۆژێکی خۆشە.',
   'writing.firstLine.meaning.thanks': 'زۆر سوپاس!',
+  'writing.lightsOut': 'ڕووناکی کوژاوە',
   'letters.pin.show': 'لەسەر شاشەی سەرەکیم نیشانی بدە',
   'letters.pin.remove': 'لە شاشەی سەرەکیم لای ببە',
   'letters.pin.mark': 'لەسەر شاشەی سەرەکیتە',

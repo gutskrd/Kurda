@@ -2002,6 +2002,7 @@ export const tr: Catalog = {
   'writing.firstLine.meaning.morning': 'Günaydın! Nasılsın?',
   'writing.firstLine.meaning.day': 'Bugün güzel bir gün.',
   'writing.firstLine.meaning.thanks': 'Çok teşekkürler!',
+  'writing.lightsOut': 'Işıklar kapalı',
   'letters.pin.show': 'Widget’ımda göster',
   'letters.pin.remove': 'Widget’ımdan kaldır',
   'letters.pin.mark': 'Widget’ında',

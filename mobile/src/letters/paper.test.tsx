@@ -52,6 +52,7 @@ import {
 import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
 import { memoryStore } from '../keyboard/deviceStore';
 import { DarkScheme } from '../theme/ThemeProvider';
+import { resetLightsOut } from '../writing/lightsOut';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -66,6 +67,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetCourseDialect();
+  resetLightsOut();
+  globalThis.localStorage?.clear();
 });
 
 describe('the paper’s arithmetic', () => {
@@ -482,7 +485,7 @@ describe('the composer', () => {
     );
     expect(screen.getByTestId('c-count').textContent).toBe('0 / 1\u202f500');
     expect(screen.getByTestId('writing-carriage')).toBeTruthy();
-    // A pale sheet needs no lamp, even on a dark screen.
+    // The lights stay on until they are put out, on a dark screen too.
     expect(screen.queryByTestId('writing-lamp')).toBeNull();
     fireEvent.change(screen.getByTestId('c-input'), { target: { value: ' Silav! ' } });
     expect(screen.getByTestId('c-count').textContent).toBe('6 / 1\u202f500');
@@ -491,9 +494,17 @@ describe('the composer', () => {
     expect(screen.queryByTestId('writing-carriage')).toBeNull();
   });
 
-  it('lights night paper with the carriage’s lamp, on a light screen too', () => {
+  it('puts the lights out with the switch, leaving the carriage’s lamp to light the page, and puts them on again', () => {
     compose({ paper: { ...DEFAULT_PAPER, tone: 'night' } });
+    // Night paper alone keeps the lights on.
+    expect(screen.queryByTestId('writing-lamp')).toBeNull();
+    const lights = screen.getByRole('switch', { name: 'Lights out' });
+    expect(lights.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(lights);
+    expect(screen.getByRole('switch', { name: 'Lights out' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByTestId('writing-lamp')).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Lights out' }));
+    expect(screen.queryByTestId('writing-lamp')).toBeNull();
   });
 
   it('offers a first line in the Kurdish being learnt on an empty page, and types the one chosen onto it', async () => {
