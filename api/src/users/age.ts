@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { ADULT_AGE, isBelowConsentAge, isMinor, type BirthMonth } from '@kurda/shared';
+import { ADULT_AGE, DIGITAL_CONSENT_AGE, isBelowConsentAge, isMinor, type BirthMonth } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { requireAuth } from '../plugins/auth.js';
 
@@ -45,12 +45,25 @@ export function isBelowConsentAgeRow(row: BirthColumns, now: Date = new Date()):
   return birth !== null && isBelowConsentAge(birth, now);
 }
 
-/** SQL twin of `isMinorRow`: the user behind `alias` is known to be under 18 now. `alias` is always a literal from this codebase. */
-export function minorSql(alias: string): string {
+/** SQL: the user behind `alias` is known to be under `years` now, the birth month itself counting as "not yet". */
+function knownBelowSql(alias: string, years: number): string {
   return `(${alias}.birth_year IS NOT NULL AND (
     extract(year FROM now() AT TIME ZONE 'UTC')::int - ${alias}.birth_year
     - CASE WHEN extract(month FROM now() AT TIME ZONE 'UTC')::int <= ${alias}.birth_month THEN 1 ELSE 0 END
-  ) < ${ADULT_AGE})`;
+  ) < ${years})`;
+}
+
+/** SQL twin of `isMinorRow`: the user behind `alias` is known to be under 18 now. `alias` is always a literal from this codebase. */
+export function minorSql(alias: string): string {
+  return knownBelowSql(alias, ADULT_AGE);
+}
+
+/**
+ * SQL: the user behind `alias` is known to be 16 or over now, the age at which a person may consent alone under Dutch
+ * law; false for a minor below it and for an account with no birth month on record.
+ */
+export function knownConsentAgeSql(alias: string): string {
+  return `(${alias}.birth_year IS NOT NULL AND NOT ${knownBelowSql(alias, DIGITAL_CONSENT_AGE)})`;
 }
 
 /** SQL twin of `!isKnownAdultRow`: the user behind `alias` is a minor or has no birth month on record; the test for who strangers may find or reach. */
