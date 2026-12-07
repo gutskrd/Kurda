@@ -31,6 +31,9 @@ export const DELETION_GRACE_DAYS = 14;
 /** An export not ready this long after it was asked for was lost on the way; a full build takes seconds. */
 export const EXPORT_LOST_AFTER_MIN = 60;
 
+/** Days a finished export is offered for download; then its file and its record are deleted (`expireExports`). */
+export const EXPORT_KEPT_DAYS = 7;
+
 /**
  * Cancels a deletion still in its grace period, since the app and the notice promise that signing in again keeps the
  * account. Every sign-in path calls this before issuing a session. True when there was a deletion to cancel.
@@ -652,34 +655,72 @@ export class GdprService {
   }
 
   /**
-   * The latest export: none, pending, or ready with a fresh signed link that downloads as `hevalo-data-<day made>.json`.
-   * A request lost on the way (`requestExport`) reads as none, so the apps offer to ask again.
+   * Deletes the exports made, or asked for and never made, more than EXPORT_KEPT_DAYS ago: the file first, then the
+   * record. One whose file cannot be deleted keeps its record, so the next run tries again. Returns how many went.
+   */
+  async expireExports(limit = 1_000): Promise<number> {
+    const old = await this.pool.query<{ id: string; storage_key: string | null }>(
+      `SELECT id, storage_key FROM user_exports
+        WHERE COALESCE(completed_at, requested_at) < now() - make_interval(days => $1)
+        ORDER BY requested_at LIMIT $2`,
+      [EXPORT_KEPT_DAYS, limit],
+    );
+    const gone: string[] = [];
+    for (const row of old.rows) {
+      if (row.storage_key) {
+        if (!this.deps.storage) continue;
+        // the same bytes have the same key, and a newer export holding them keeps the file
+        const held = await this.pool.query(
+          `SELECT 1 FROM user_exports WHERE storage_key = $1 AND id <> $2 AND COALESCE(completed_at, requested_at) >= now() - make_interval(days => $3)`,
+          [row.storage_key, row.id, EXPORT_KEPT_DAYS],
+        );
+        try {
+          if (!held.rowCount) await this.deps.storage.delete(row.storage_key);
+        } catch (err) {
+          this.deps.log?.warn({ err }, 'could not delete an expired data export; it is tried again tomorrow');
+          continue;
+        }
+      }
+      gone.push(row.id);
+    }
+    if (gone.length > 0) await this.pool.query(`DELETE FROM user_exports WHERE id = ANY($1::uuid[])`, [gone]);
+    return gone.length;
+  }
+
+  /**
+   * The latest export: none, pending, or ready with a fresh signed link that downloads as `hevalo-data-<day made>.json`
+   * until `expiresAt`. A request lost on the way (`requestExport`), and an export past its days or whose file is gone,
+   * read as none, so the apps offer to ask again.
    */
   async exportStatus(
     userId: string,
-  ): Promise<{ status: 'none' | 'pending' | 'ready'; downloadUrl?: string; requestedAt?: string; completedAt?: string }> {
+  ): Promise<{ status: 'none' | 'pending' | 'ready'; downloadUrl?: string; requestedAt?: string; completedAt?: string; expiresAt?: string }> {
     const row = await this.pool.query<{
       storage_key: string | null;
       completed_at: Date | null;
       requested_at: Date;
       lost: boolean;
+      expired: boolean;
     }>(
       `SELECT storage_key, completed_at, requested_at,
-              completed_at IS NULL AND requested_at <= now() - make_interval(mins => $2) AS lost
+              completed_at IS NULL AND requested_at <= now() - make_interval(mins => $2) AS lost,
+              completed_at IS NOT NULL AND completed_at <= now() - make_interval(days => $3) AS expired
          FROM user_exports
         WHERE user_id = $1 ORDER BY requested_at DESC LIMIT 1`,
-      [userId, EXPORT_LOST_AFTER_MIN],
+      [userId, EXPORT_LOST_AFTER_MIN, EXPORT_KEPT_DAYS],
     );
     const record = row.rows[0];
     if (!record || record.lost) return { status: 'none' };
-    if (!record.completed_at || !record.storage_key) {
+    if (!record.completed_at) {
       return { status: 'pending', requestedAt: new Date(record.requested_at).toISOString() };
     }
+    if (!record.storage_key || record.expired) return { status: 'none' };
     const completedAt = new Date(record.completed_at);
     return {
       status: 'ready',
       requestedAt: new Date(record.requested_at).toISOString(),
       completedAt: completedAt.toISOString(),
+      expiresAt: new Date(completedAt.getTime() + EXPORT_KEPT_DAYS * 86_400_000).toISOString(),
       downloadUrl: await this.deps.storage!.createPrivateDownloadUrl(record.storage_key, {
         download: { filename: exportFilename(completedAt), contentType: 'application/json' },
       }),
