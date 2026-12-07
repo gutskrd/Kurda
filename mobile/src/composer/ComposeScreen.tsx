@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   PanResponder,
@@ -35,7 +36,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { isKnownAdult, isPlusMember } from '../gifts/nudges';
-import type { RootNavigation } from '../navigation/rootStack';
+import type { ComposeStart, RootNavigation } from '../navigation/rootStack';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ClayButton, GradientBackground } from '../theme/glass';
@@ -85,6 +86,7 @@ import {
 import { uploadPicture } from './upload';
 import { haptic } from '../feedback/haptics';
 import { PictureRefusal } from '../pictures/PictureReview';
+import { PostCamera } from './PostCamera';
 
 /** Pictures uploading at once; the rest of a slideshow waits its turn. */
 const UPLOADS_AT_ONCE = 3;
@@ -143,11 +145,14 @@ export function ComposeScreen({
   upload = uploadPicture,
   store,
   startWithPictures = false,
+  start,
   asMeme = false,
 }: {
   postId?: string;
   /** Open the photo library as it opens: the way in from "Choose a picture". */
   startWithPictures?: boolean;
+  /** A new post opened on the camera, or with the words ready to type: the ways in from the "+" (PostChooser). */
+  start?: ComposeStart;
   /** Pictures added make a meme to start with (from Memes); the switch can still turn it off. */
   asMeme?: boolean;
   onExit: () => void;
@@ -185,6 +190,10 @@ export function ComposeScreen({
   const [altFor, setAltFor] = useState<string | null>(null);
   const [serverDrafts, setServerDrafts] = useState<ComposerPost[]>([]);
   const [draftsOpen, setDraftsOpen] = useState(false);
+  // The camera over the composer; never for an account that may not post, which is told why instead.
+  const [shooting, setShooting] = useState(start === 'camera' && !postId);
+  const cameraUp = shooting && !held && !postsOff;
+  const took = useRef(false);
 
   // Hevalo+ now gives the bigger slideshow; a post made with it keeps its pictures if membership has ended since.
   const member = isPlusMember(user);
@@ -240,14 +249,8 @@ export function ComposeScreen({
     [client, t, locale, upload, patchPicture, queue],
   );
 
-  const addPictures = useCallback(async () => {
-    const room = roomForPictures(state, maxPictures);
-    if (room === 0) {
-      setNotice(t('composer.error.tooManyPictures', { max: maxPictures }));
-      return;
-    }
-    setNotice(null);
-    const chosen = (await pick(room)).slice(0, room);
+  /** Pictures chosen or taken: the day's checks for them, then each kept on the phone and uploaded. */
+  const addPicked = useCallback(async (chosen: PickedPicture[]) => {
     // The server takes no GIFs, so they are left out here, before they spend a daily check or fail an upload.
     const picked = chosen.filter((p) => p.contentType !== 'image/gif' && typeOf(p.uri) !== 'image/gif');
     if (picked.length < chosen.length && alive.current) setNotice(t('composer.noGif'));
@@ -279,7 +282,17 @@ export function ComposeScreen({
       );
       void startUpload(picture);
     }
-  }, [pick, startUpload, state, t, asMeme, client, maxPictures]);
+  }, [startUpload, t, asMeme, client]);
+
+  const addPictures = useCallback(async () => {
+    const room = roomForPictures(state, maxPictures);
+    if (room === 0) {
+      setNotice(t('composer.error.tooManyPictures', { max: maxPictures }));
+      return;
+    }
+    setNotice(null);
+    await addPicked((await pick(room)).slice(0, room));
+  }, [pick, addPicked, state, t, maxPictures]);
 
   /** Moves a picture, and tells a screen reader where it went. */
   const placePicture = useCallback(
@@ -385,7 +398,8 @@ export function ComposeScreen({
           if (p.status === 'done' || (await pictureExists(p.localUri))) pictures.push(p);
         }
         if (!active) return;
-        setState({ draft: restored.draft, pictures });
+        // A photo the camera took while the draft was loading joins the draft's pictures.
+        setState((s) => ({ draft: restored.draft, pictures: [...pictures, ...s.pictures] }));
         setShowTitle(!!restored.draft.title.trim() || (restored.draft.type !== null && restored.draft.type !== 'gotin'));
         setShowSource(!!restored.draft.sourceCredit.trim());
         for (const p of pictures) if (p.status === 'uploading') void startUpload(p);
@@ -404,13 +418,20 @@ export function ComposeScreen({
   const addPicturesNow = useRef(addPictures);
   addPicturesNow.current = addPictures;
   useEffect(() => {
-    if (!startWithPictures || !ready || mode !== 'new' || pickedOnOpen.current) return;
+    if (!startWithPictures || !ready || mode !== 'new' || held || postsOff || pickedOnOpen.current) return;
     const timer = setTimeout(() => {
       pickedOnOpen.current = true;
       void addPicturesNow.current();
     }, 350);
     return () => clearTimeout(timer);
-  }, [startWithPictures, ready, mode]);
+  }, [startWithPictures, ready, mode, held, postsOff]);
+
+  // "Write" from the "+" puts the cursor in the words once the composer is in, as the library waits above.
+  useEffect(() => {
+    if (start !== 'write' || !ready || mode !== 'new') return;
+    const timer = setTimeout(() => bodyRef.current?.focus(), 350);
+    return () => clearTimeout(timer);
+  }, [start, ready, mode]);
 
   /** Load a post into the composer, to edit it or to finish an old draft. */
   const open = (post: ComposerPost, as: 'edit' | 'finish') => {
@@ -559,8 +580,36 @@ export function ComposeScreen({
     return true;
   }, [changed, ready, posting, leave]);
 
-  // Android's back asks too rather than dropping an edit, only while the composer is in front.
-  useHardwareBack(requestClose);
+  // The camera's ways out. Shut with nothing taken from the "+", it was the whole errand: back to where it began.
+  const closeCamera = useCallback(() => {
+    if (start === 'camera' && !took.current && !changed) leave();
+    else setShooting(false);
+  }, [start, changed, leave]);
+  const openCamera = () => {
+    Keyboard.dismiss();
+    setNotice(null);
+    setShooting(true);
+  };
+  const tookPhoto = useCallback(
+    (picture: PickedPicture) => {
+      took.current = true;
+      setNotice(null);
+      void addPicked([picture]);
+    },
+    [addPicked],
+  );
+  // The print is in the post: the words come next, so the cursor waits under it for a caption.
+  const photoIn = useCallback(() => {
+    setShooting(false);
+    setTimeout(() => bodyRef.current?.focus(), 50);
+  }, []);
+  const cameraToLibrary = useCallback(() => {
+    setShooting(false);
+    void addPictures();
+  }, [addPictures]);
+
+  // Android's back asks too rather than dropping an edit, only while the composer is in front; over it, the camera goes.
+  useHardwareBack(cameraUp ? closeCamera : requestClose);
 
   const deleteDraft = async () => {
     setClosing(false);
@@ -581,7 +630,13 @@ export function ComposeScreen({
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        accessibilityElementsHidden={cameraUp}
+        importantForAccessibility={cameraUp ? 'no-hide-descendants' : 'auto'}
+        aria-hidden={cameraUp}
+      >
         <View style={[styles.top, styles.column, { flexDirection: dir.row, paddingTop: topInset }]}>
           <Pressable
             onPress={requestClose}
@@ -665,11 +720,11 @@ export function ComposeScreen({
                   ref={bodyRef}
                   value={state.draft.body}
                   onChangeText={(v) => setDraftField('body', v)}
-                  placeholder={t('composer.placeholder')}
+                  placeholder={state.pictures.length > 0 ? t('composer.captionPlaceholder') : t('composer.placeholder')}
                   placeholderTextColor={colors.textSecondary}
                   accessibilityLabel={t('composer.bodyLabel')}
                   multiline
-                  autoFocus={mode === 'new'}
+                  autoFocus={mode === 'new' && start !== 'camera'}
                   textAlignVertical="top"
                   style={[styles.bodyInput, dir.free, state.pictures.length > 0 && styles.bodyInputShort, { color: colors.textPrimary }]}
                 />
@@ -810,6 +865,9 @@ export function ComposeScreen({
                 disabled={roomForPictures(state, maxPictures) === 0}
                 onPress={() => void addPictures()}
               />
+              {postsOff ? null : (
+                <Tool icon="camera" label={t('postCamera.take')} disabled={roomForPictures(state, maxPictures) === 0} onPress={openCamera} />
+              )}
               <Tool icon="text-t" label={t('composer.addTitle')} on={showTitle} onPress={toggleTitle} />
               <Tool icon="quotes" label={t('composer.addSource')} on={showSource} onPress={toggleSource} />
               <View style={styles.flex} />
@@ -818,6 +876,8 @@ export function ComposeScreen({
           </View>
         ) : null}
       </KeyboardAvoidingView>
+
+      {cameraUp ? <PostCamera onPicture={tookPhoto} onDone={photoIn} onClose={closeCamera} onLibrary={cameraToLibrary} /> : null}
 
       {/* Leaving with something written: keep it, throw it away, or stay. */}
       <Modal visible={closing} transparent animationType="fade" onRequestClose={stay}>

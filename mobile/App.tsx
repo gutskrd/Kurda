@@ -819,6 +819,7 @@ function SignedInRoot() {
             <ComposeScreen
               postId={route.params?.postId}
               startWithPictures={route.params?.pickPictures}
+              start={route.params?.start}
               asMeme={route.params?.meme}
               onExit={backFrom(navigation)}
             />

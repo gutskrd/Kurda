@@ -9,9 +9,25 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 vi.mock('expo-image-picker', () => ({}));
+/** The camera as the composer opens it: allowed, ready when a test says so, and a photo on each press. */
+const camera = vi.hoisted(() => ({
+  take: vi.fn(async (_options?: unknown) => ({ uri: 'file:///cache/Camera/shot.jpg', width: 1536, height: 2048 })),
+  view: null as null | { onCameraReady?: () => void },
+}));
+vi.mock('expo-camera', async () => {
+  const { useImperativeHandle } = await import('react');
+  return {
+    CameraView: (props: { onCameraReady?: () => void; ref?: React.Ref<unknown> }) => {
+      camera.view = props;
+      useImperativeHandle(props.ref, () => ({ takePictureAsync: camera.take }));
+      return null;
+    },
+    useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, async () => undefined, async () => undefined],
+  };
+});
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { postDraftStorageKey } from '@kurda/shared';
+import { PICTURE_CHECKS_PATH, postDraftStorageKey } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -267,6 +283,130 @@ describe('pictures', () => {
     expect(p.pick).toHaveBeenCalledOnce();
   });
 
+});
+
+/** Ready, and the shutter pressed. */
+async function takePhoto(): Promise<void> {
+  act(() => {
+    camera.view?.onCameraReady?.();
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Take a photo' }));
+}
+
+describe('the ways in from the “+”', () => {
+  beforeEach(() => {
+    camera.take.mockClear();
+    camera.view = null;
+  });
+
+  it('opens on the camera, and a photo taken goes through the day’s checks, up, and into the post with room for a caption', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    const p = pictures();
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} start="camera" />);
+    expect(screen.getByTestId('post-camera')).toBeTruthy();
+    // The words wait behind the camera without the keyboard.
+    expect(document.activeElement).not.toBe(await screen.findByLabelText('Your post'));
+
+    await takePhoto();
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    expect(p.pending[0]!.uri).toBe('file:///cache/Camera/shot.jpg');
+    expect(client.calls.find((c) => c.method === 'POST' && c.path === PICTURE_CHECKS_PATH)?.body).toEqual({ count: 1 });
+    expect(p.pick).not.toHaveBeenCalled();
+
+    // The print slides into the post, and the cursor waits under it for words, which are not needed.
+    await waitFor(() => expect(screen.queryByTestId('post-camera')).toBeNull(), { timeout: 2000 });
+    const box = screen.getByLabelText('Your post');
+    expect(box.getAttribute('placeholder')).toBe('Add a caption, if you like');
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    await act(async () => p.done(0));
+    expect(disabled(postButton())).toBe(false);
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toMatchObject({ media: [{ mediaKey: 'images/0.webp' }] }),
+    );
+  });
+
+  it('goes back where it began from the camera’s ✕ or Android’s back when nothing was taken', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const onExit = vi.fn();
+    renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} start="camera" />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    onExit.mockClear();
+    renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} start="camera" />);
+    await screen.findByLabelText('Your post');
+    expect(pressBack()).toBe(true);
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a draft waiting under the camera: shut, the camera leaves the draft to be finished', async () => {
+    const store = memoryStore({
+      [KEY]: JSON.stringify({ version: 1, type: null, title: '', body: 'Ji duh ve', pictures: [], meme: false, sourceCredit: '', savedAt: Date.now() }),
+    });
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const onExit = vi.fn();
+    renderWithProviders(<ComposeScreen onExit={onExit} store={store} start="camera" />);
+    await waitFor(() => expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Ji duh ve'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('opens the camera from beside "Add pictures", and back closes only the camera', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const onExit = vi.fn();
+    const p = pictures();
+    renderWithProviders(<ComposeScreen onExit={onExit} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Take a photo' }));
+    expect(screen.getByTestId('post-camera')).toBeTruthy();
+    // The composer under the camera is out of a screen reader’s way.
+    expect(screen.queryByRole('button', { name: 'Add pictures' })).toBeNull();
+    act(() => {
+      expect(pressBack()).toBe(true);
+    });
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+    expect(onExit).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Add pictures' })).toBeTruthy();
+  });
+
+  it('goes from the camera to the photos already on the phone', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const p = pictures('file:///one.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} start="camera" />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from photos' }));
+    await waitFor(() => expect(p.pick).toHaveBeenCalledWith(10));
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+  });
+
+  it('opens with the words ready to type from “Write”', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="write" />);
+    const box = await screen.findByLabelText('Your post');
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    expect(box.getAttribute('placeholder')).toBe('What’s on your mind?');
+    expect(screen.queryByTestId('post-camera')).toBeNull();
+  });
+
+  it('never opens the camera for a held account, which is told why instead', async () => {
+    testAuth.user = { ...testAuth.user, accountHold: { reason: 'possible_return', since: '2026-11-19T10:00:00.000Z' } };
+    try {
+      testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+      renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} start="camera" />);
+      expect(screen.queryByTestId('post-camera')).toBeNull();
+      expect(await screen.findByText(/^Your account is being checked before you can post/)).toBeTruthy();
+      expect(camera.view).toBeNull();
+    } finally {
+      testAuth.user = { ...testAuth.user, accountHold: null };
+    }
+  });
 });
 
 /** The composer where the checkout may sell (a known adult's phone), or not. */

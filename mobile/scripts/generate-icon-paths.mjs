@@ -133,6 +133,13 @@ const MAP = {
   'qr-code': { glyph: 'QrCode', note: 'web QrCodeIcon — your friend code, to show someone' },
   scan: { glyph: 'Scan', note: 'scan a friend code with the camera' },
 
+  // --- The camera for posts ---
+  camera: { glyph: 'Camera', note: 'take a photo for a post' },
+  'camera-flip': { glyph: 'CameraRotate', note: 'turn to the camera on the other side of the phone' },
+  'flash-off': { glyph: 'LightningSlash', note: 'the camera’s flash, off' },
+  'flash-on': { glyph: 'Lightning', note: 'the camera’s flash, on for every photo' },
+  'flash-auto': { glyph: 'LightningA', note: 'the camera’s flash, on when the light is low' },
+
   // --- Game Ranks, leagues and badges ---
   mountains: { glyph: 'Mountains', note: 'Game Ranks: the climb from Deşt to Lûtke' },
   medal: { glyph: 'Medal', note: 'badges' },
