@@ -23,6 +23,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { MessagesScreen } from './MessagesScreen';
+import type { DirectConversation } from './list';
 import { FriendRequestsScreen } from './FriendRequestsScreen';
 import { hideBlocked, unhideBlocked } from '../social/blocks';
 
@@ -33,7 +34,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const CHATS = [
+const CHATS: DirectConversation[] = [
   { userId: 'u-azad', username: 'azad', lastMessage: 'Sibê em lîstikekê bikin?', lastAt: '2026-10-20T09:00:00Z', lastFromMe: false, unread: 2 },
   { userId: 'u-rojhat', username: 'rojhat', lastMessage: 'Baş e', lastAt: '2026-10-19T09:00:00Z', lastFromMe: true, unread: 0 },
 ];
@@ -121,6 +122,14 @@ describe('Messages', () => {
     expect(screen.getByText('You: Baş e')).toBeTruthy();
     // A group says how many are in it.
     expect(screen.getByText('14 members')).toBeTruthy();
+  });
+
+  it('marks a friend who is in the app now with the header’s green dot, and says so', async () => {
+    open({ chats: [{ ...CHATS[0]!, online: true }, CHATS[1]!] });
+    await screen.findByTestId('conversation-dm:u-azad');
+    expect(screen.getByTestId('online-dm:u-azad')).toBeTruthy();
+    expect(screen.queryByTestId('online-dm:u-rojhat')).toBeNull();
+    expect(screen.getByTestId('conversation-dm:u-azad').getAttribute('aria-label')).toBe('azad, 2 unread, online. Sibê em lîstikekê bikin?');
   });
 
   it('opens a conversation in one tap', async () => {

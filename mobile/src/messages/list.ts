@@ -16,6 +16,8 @@ export interface DirectConversation {
   lastFromMe: boolean;
   unread: number;
   avatarUrl?: string | null;
+  /** Whether they are in the app now, as the conversation's header shows. */
+  online?: boolean;
 }
 
 export interface GroupConversation {

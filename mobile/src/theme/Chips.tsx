@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { reachRoom } from '../a11y/a11y';
 import { Pressable, ReachGroup } from './Pressable';
-import { layout, radii, spacing, typography } from './tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from './tokens';
 import { useTheme } from './ThemeProvider';
 import { useDirection } from '../reports/direction';
 import { haptic } from '../feedback/haptics';
@@ -87,7 +87,9 @@ export function Chips<T extends string>({
                 {/* The count turns over on the chosen chip, so it stays a mark of its own. */}
                 {count ? (
                   <View style={[styles.count, { backgroundColor: active ? colors.chosenInk : colors.primary }]}>
-                    <Text style={[styles.countText, { color: colors.textOnPrimary }]}>{count > 9 ? '9+' : count}</Text>
+                    <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                      {count > 9 ? '9+' : count}
+                    </Text>
                   </View>
                 ) : null}
               </Pressable>

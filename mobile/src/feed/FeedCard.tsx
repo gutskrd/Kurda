@@ -9,7 +9,7 @@ import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
 import { HeartBurst, heldDim } from '../theme/MotionParts';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { MIN_TOUCH_TARGET, REACH_OPEN } from '../a11y/a11y';
+import { MIN_TOUCH_TARGET, REACH_OPEN, reachSlop } from '../a11y/a11y';
 import { ActionMenu } from '../theme/ActionMenu';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
@@ -103,7 +103,11 @@ export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) =
 
   const act = useCallback(
     (kind: EngagementKind) => {
-      if (may(kind)) wishes.want(kind, !now.current[FLAG[kind]], told[FLAG[kind]]);
+      if (!may(kind)) return;
+      const on = !now.current[FLAG[kind]];
+      // Felt as a like is when it goes on; taking it back is quiet.
+      if (on) haptic('tap');
+      wishes.want(kind, on, told[FLAG[kind]]);
     },
     [may, wishes, told],
   );
@@ -328,7 +332,7 @@ export const FeedCard = memo(function FeedCard({
           </View>
           {/* Your own post's menu hangs from the "⋯"; on anybody else's it reports the post. */}
           {menu.actions ? (
-            <ActionMenu actions={menu.actions} cancel={t('common.cancel')} hitSlop={{ top: REACH_OPEN, bottom: REACH_OPEN }}>
+            <ActionMenu actions={menu.actions} cancel={t('common.cancel')} hitSlop={MORE_REACH}>
               {(openMenu) => <MoreButton label={t('post.menu')} onPress={openMenu} />}
             </ActionMenu>
           ) : (
@@ -398,6 +402,9 @@ export const FeedCard = memo(function FeedCard({
  * a strip of the paper's colour.
  */
 /** The "⋯" at a post's top corner. */
+/** On iOS the system menu's own button lies over the ⋯ and takes its taps, so it answers as far as the ⋯ would: up and down, not into the byline. */
+const MORE_REACH = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET, { edge: REACH_OPEN, axis: 'y' });
+
 function MoreButton({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   return (

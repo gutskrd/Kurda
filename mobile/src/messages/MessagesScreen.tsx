@@ -10,7 +10,7 @@ import { refreshFelt } from '../feedback/haptics';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import type { TabNavigation } from '../navigation/rootStack';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { display } from '../theme/fonts';
 import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
@@ -448,7 +448,8 @@ function ConversationRow({
   // A gift or a game has no words of its own: its mark goes before the line that stands in for them.
   const mark = row.kind === 'direct' ? previewIcon(row.chat.lastKind) : null;
   const when = row.kind === 'direct' ? listTime(row.at, locale) : '';
-  const label = unread ? t('messages.unreadLabel', { name: row.name, count: unreadLabel(row.unread) }) : row.name;
+  const named = unread ? t('messages.unreadLabel', { name: row.name, count: unreadLabel(row.unread) }) : row.name;
+  const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : named;
   return (
     <Pressable
       onPress={onPress}
@@ -458,7 +459,12 @@ function ConversationRow({
       style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
     >
       {row.kind === 'direct' ? (
-        <Avatar name={row.name} size={52} photoUrl={row.chat.avatarUrl ?? undefined} />
+        <View>
+          <Avatar name={row.name} size={52} photoUrl={row.chat.avatarUrl ?? undefined} />
+          {row.chat.online ? (
+            <View style={[styles.online, { backgroundColor: colors.success, borderColor: colors.background }]} testID={`online-${row.key}`} />
+          ) : null}
+        </View>
       ) : (
         // A group in its rounded square, so it is never mistaken for a person with that name.
         <GroupAvatar name={row.name} size={52} photoUrl={row.group.photoUrl} />
@@ -483,7 +489,9 @@ function ConversationRow({
           </Text>
           {unread ? (
             <View style={[styles.count, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.countText, { color: colors.textOnPrimary }]}>{unreadLabel(row.unread)}</Text>
+              <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                {unreadLabel(row.unread)}
+              </Text>
             </View>
           ) : null}
         </View>
@@ -559,7 +567,9 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
       </View>
       {unread > 0 ? (
         <View style={[styles.count, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.countText, { color: colors.textOnPrimary }]}>{unread > 99 ? '99+' : unread}</Text>
+          <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+            {unreadLabel(unread)}
+          </Text>
         </View>
       ) : null}
       <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
@@ -599,6 +609,8 @@ const styles = StyleSheet.create({
   unreadName: { fontWeight: typography.weights.bold },
   rowPreview: { flex: 1, fontSize: typography.sizes.text },
   when: { fontSize: typography.sizes.text },
+  // The same dot as on the conversation's header face, scaled to the row's larger face.
+  online: { position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: radii.pill, borderWidth: 2 },
   count: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // "New group": a row shaped like the requests row above it, its mark where the faces are.

@@ -8,6 +8,7 @@ import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { pressedDim } from '../theme/motion';
+import { MenuIn } from '../theme/MotionParts';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 /**
@@ -71,23 +72,26 @@ export function JumpToLatest({ unseen, onPress }: { unseen: number; onPress: () 
   const dir = useDirection();
   const mirrored = dir.row === 'row-reverse';
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={unseen > 0 ? t('chat.jumpToNew', { count: unseen }) : t('chat.jumpToLatest')}
-      style={({ pressed }) => [styles.jump, mirrored ? styles.jumpLeft : styles.jumpRight, pressed && styles.pressed]}
-    >
-      <View style={[styles.jumpDisc, { backgroundColor: colors.surfaceRaised, shadowColor: colors.softShadow }]}>
-        <Icon name="chevron-down" size={20} color={colors.textPrimary} />
-      </View>
-      {unseen > 0 ? (
-        <View style={[styles.count, { backgroundColor: colors.bubbleMine }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={[styles.countText, { color: colors.bubbleMineInk }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-            {unseen > 99 ? '99+' : unseen}
-          </Text>
+    // It grows in as the reader leaves the newest, rather than popping into place.
+    <MenuIn style={[styles.jump, mirrored ? styles.jumpLeft : styles.jumpRight]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={unseen > 0 ? t('chat.jumpToNew', { count: unseen }) : t('chat.jumpToLatest')}
+        style={({ pressed }) => [styles.fill, pressed && styles.pressed]}
+      >
+        <View style={[styles.jumpDisc, { backgroundColor: colors.surfaceRaised, shadowColor: colors.softShadow }]}>
+          <Icon name="chevron-down" size={20} color={colors.textPrimary} />
         </View>
-      ) : null}
-    </Pressable>
+        {unseen > 0 ? (
+          <View style={[styles.count, { backgroundColor: colors.bubbleMine }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={[styles.countText, { color: colors.bubbleMineInk }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+              {unseen > 99 ? '99+' : unseen}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </MenuIn>
   );
 }
 
@@ -107,6 +111,7 @@ const styles = StyleSheet.create({
   // The touch is 44; the disc drawn in it is a little smaller, as the send button's is.
   jump: { position: 'absolute', bottom: spacing.sm, width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   jumpRight: { right: spacing.md - 4 },
+  fill: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
   jumpLeft: { left: spacing.md - 4 },
   jumpDisc: {
     width: DISC,

@@ -145,6 +145,8 @@ export function ChatScreen({
   );
   // Newest first, for the inverted list below — once per change to the thread, not per keystroke.
   const newestFirst = useMemo<ShownMessage[]>(() => [...thread].reverse(), [thread]);
+  // A receipt only under the newest message sent: what the other side has read stands for everything before it.
+  const receiptOn = useMemo(() => newestFirst.find((m) => m.senderId === me && !m.pending)?.id, [newestFirst, me]);
   // Messages sent or received while the thread is open rise in (chat/arrivals.ts).
   const isArriving = useArrivals(newestFirst, me, keyOf);
   // Where each message sits: its day, its place in its run, whether it says the time.
@@ -452,7 +454,7 @@ export function ChatScreen({
                         mine={mine}
                         place={places.get(item.id) ?? LONE}
                         senderName={item.username || name}
-                        receipt={mine && !item.pending ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
+                        receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
                         onOpenGift={startUnwrap}
                         // The controls inside a message (a gift, an invite link) report it too.
                         onReport={mine ? undefined : () => setReporting(item.id)}

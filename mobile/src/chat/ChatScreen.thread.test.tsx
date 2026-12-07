@@ -70,6 +70,16 @@ describe('a conversation as it is read', () => {
     expect(screen.getByText(/· Read$/)).toBeTruthy();
   });
 
+  it('says it once, under your newest message, rather than under every run of yours', async () => {
+    open({
+      'GET /chat/u2/messages': ok({
+        messages: [from('m1', 'me', 'Silav', 5, { readAt: minutesAgo(0) }), from('m2', 'u2', 'Çawa yî?', 4), from('m3', 'me', 'Baş im', 1, { readAt: minutesAgo(0) })],
+      }),
+    });
+    await screen.findByText('Baş im');
+    expect(screen.getAllByText(/· Read$/)).toHaveLength(1);
+  });
+
   /* As on the website: sent, then delivered when it reaches their phone, then read. */
   it('says whether your message was sent, delivered or read, and moves on as they get it', async () => {
     open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'me', 'Silav', 1)] }) });
