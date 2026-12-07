@@ -463,7 +463,15 @@ function TableBoard({ view, skew, move }: { view: TableView; skew: number; move:
               </View>
             ) : null}
             {toAnswer ? (
-              <AnswerButtons dialect={dialect} answers={board.answers} disabled={busy} onAnswer={(says) => void act({ kind: 'answer', says })} />
+              <AnswerButtons
+                dialect={dialect}
+                answers={board.answers}
+                disabled={busy}
+                onAnswer={(says) => {
+                  haptic('select');
+                  void act({ kind: 'answer', says });
+                }}
+              />
             ) : answered ? (
               <Text accessibilityLiveRegion="polite" style={[styles.line, { color: colors.textPrimary }]}>
                 {pending.says === null ? t('games.whoAmI.wait.answer.done') : t('games.whoAmI.youSaid', { answer: answerWord(dialect, pending.says, t) })}

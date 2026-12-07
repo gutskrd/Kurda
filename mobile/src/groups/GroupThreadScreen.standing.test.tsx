@@ -90,7 +90,7 @@ describe('opening a group one is banned from', () => {
     expect(client.calls.find((c) => c.path === '/groups/g1/requests')?.body).toEqual({ note: 'Bibore, ez ê careke din wisa nekim.' });
     expect(await screen.findByText('Request sent just now. The admins will decide')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Withdraw request' })).toBeTruthy();
-    expect(felt).toContain('correct');
+    expect(felt).toContain('tap');
     expect(announce).toHaveBeenCalledWith('Request sent');
   });
 
@@ -148,7 +148,7 @@ describe('opening a group one is banned from', () => {
       fireEvent.click(send);
     });
     expect(await screen.findByText(/^You can ask again on /)).toBeTruthy();
-    expect(felt).toContain('wrong');
+    expect(felt).toContain('error');
   });
 
   it('keeps an answer it cannot place in the sheet', async () => {

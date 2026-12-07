@@ -8,6 +8,7 @@ import type { Exercise } from '../types';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
 import { haptic } from '../../feedback/haptics';
+import { playSound } from '../../feedback/sounds';
 import { AnswerMotion } from '../../theme/MotionParts';
 import { Tile, type TileState } from '../../theme/Tile';
 import { useAudio } from '../useAudio';
@@ -39,7 +40,7 @@ interface Flash extends MatchPair {
  * tapped, as on the website.
  *
  * When the server says which cards pair (`pairOf`), each pair is graded as it is made: right flashes green with a
- * spark and haptic, then settles spent; wrong flashes red, shakes once and both cards wait again. Screen readers
+ * spark, haptic and chime, then settles spent; wrong flashes red, shakes once and both cards wait again. Screen readers
  * hear each. The last pair submits by itself. From an older server, pairs are made freely and graded together at
  * Check, and tapping a made pair undoes it.
  */
@@ -88,12 +89,17 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
     if (!tried.pair) return;
     const { left, right } = tried.pair;
     if (tried.outcome === 'matched') {
-      haptic('correct');
+      // The last pair is the answer; its verdict is felt and heard with the lesson's own.
+      if (tried.state.matches.length < lefts.length) {
+        haptic('correct');
+        playSound('correct');
+      }
       flash(tried.pair, true);
       AccessibilityInfo.announceForAccessibility(t('lesson.match.matched', { left, right }));
       onChange({ matches: tried.state.matches, selectedLeft: null });
     } else {
       haptic('wrong');
+      playSound('wrong');
       flash(tried.pair, false);
       AccessibilityInfo.announceForAccessibility(t('lesson.match.missed', { left, right }));
     }

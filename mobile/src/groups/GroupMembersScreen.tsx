@@ -112,11 +112,11 @@ export function GroupMembersScreen({
     const res = await run();
     setBusy(null);
     if (res.ok) {
-      haptic('correct');
+      haptic('tap');
       void load();
       return true;
     }
-    haptic('wrong');
+    haptic('error');
     setError(res.error ? groupError(res.error, t) : t('error.generic'));
     return false;
   };

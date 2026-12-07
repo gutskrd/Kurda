@@ -14,6 +14,7 @@ import { navigation } from '../play/testing/navigation';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { onSound, resetSounds } from '../feedback/sounds';
 import type { MyTree, Watered } from './api';
 import { TreeScreen } from './TreeScreen';
 
@@ -49,6 +50,23 @@ describe('the tree’s screen, moving', () => {
     expect(await screen.findByRole('heading', { name: 'It grew!' }, { timeout: 3000 })).toBeTruthy();
     expect(screen.queryByTestId('tree-burst')).toBeNull();
     expect(screen.queryByTestId('tree-was-grow')).toBeNull();
+  });
+
+  it('is heard as it grows, and the celebration after adds no chime over it', async () => {
+    const watered: Watered = { tree: view({ waterings: 18, water: 1 }), poured: 1, grew: 3, harvests: 0, zer: 0, revived: false };
+    testAuth.client = fakeClient({ 'GET /me/tree': ok(mine(view({ waterings: 17, water: 2 }))), 'POST /me/tree/water': ok(watered) });
+    resetSounds();
+    const heard: string[] = [];
+    const stop = onSound((f) => heard.push(f));
+    try {
+      renderWithProviders(<TreeScreen onExit={() => undefined} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Water the tree' }));
+      expect(await screen.findByRole('heading', { name: 'It grew!' }, { timeout: 6000 })).toBeTruthy();
+      await new Promise((done) => setTimeout(done, 400));
+      expect(heard).toEqual(['correct-1', 'complete']);
+    } finally {
+      stop();
+    }
   });
 
   it('hangs a swing from a great tree that is well, and none from one left to wilt', async () => {

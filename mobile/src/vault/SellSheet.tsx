@@ -262,6 +262,9 @@ function SoldMoment({ sold, onDone }: { sold: Sold; onDone: () => void }): React
   useEffect(() => {
     if (reduce) {
       setShown(to);
+      // The sum stands at once, and is felt at once.
+      const last = play.haptics.at(-1);
+      if (last) haptic(last.event);
       return;
     }
     if (!ready) return;

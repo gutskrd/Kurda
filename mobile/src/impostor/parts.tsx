@@ -60,6 +60,7 @@ export function GoldButton({
   onPress,
   busy = false,
   disabled = false,
+  felt = true,
   style,
   testID,
 }: {
@@ -70,13 +71,15 @@ export function GoldButton({
   /** Working on it: the press is disabled, and a screen reader is told. */
   busy?: boolean;
   disabled?: boolean;
+  /** Off where the press's own work buzzes for what came of it, so one press is felt once. */
+  felt?: boolean;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const off = busy || disabled;
   return (
     <Pressable
       onPress={() => {
-        haptic('tap');
+        if (felt) haptic('tap');
         onPress();
       }}
       disabled={off}

@@ -15,6 +15,7 @@ import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { backOut } from '../play/testing/navigation';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
+import { useInvitesQuieted } from '../play/quietInvites';
 import { WhoAmICouch } from './WhoAmICouch';
 
 // Several tests play a whole game through, which can take longer than the default five seconds on a busy machine.
@@ -230,6 +231,24 @@ describe('the setup', () => {
 });
 
 describe('the first turn', () => {
+  it('keeps an invitation’s banner off the table while a round is on, and lets it show again once the game is left', async () => {
+    function Banner(): React.JSX.Element {
+      return <>{useInvitesQuieted() ? 'invite waits' : 'invite shows'}</>;
+    }
+    testAuth.client = dealing();
+    const { rerender } = renderWithProviders(
+      <>
+        <WhoAmICouch offer={OFFER} onLeave={() => undefined} />
+        <Banner />
+      </>,
+    );
+    expect(await screen.findByText('invite shows')).toBeTruthy();
+    await start();
+    expect(await screen.findByText('invite waits')).toBeTruthy();
+    rerender(<Banner />);
+    expect(await screen.findByText('invite shows')).toBeTruthy();
+  });
+
   it('begins at once, with no card shown round the room to remember first', async () => {
     testAuth.client = dealing();
     renderWithProviders(<WhoAmICouch offer={OFFER} onLeave={() => undefined} />);
@@ -480,7 +499,7 @@ describe('a question from the list', () => {
       press('Dibe, could be');
       expect(await screen.findByLabelText('The card says: Na')).toBeTruthy();
       expect(screen.getByText('Your friends said Dibe. Close, but the card says Na.')).toBeTruthy();
-      expect(felt).toEqual(['select', 'tap']);
+      expect(felt).toEqual(['tap']);
     } finally {
       stop();
     }

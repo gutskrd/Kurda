@@ -571,7 +571,8 @@ describe('a topic’s bar and wax seal', () => {
     view.rerender(<LessonPath map={after} due={0} onFocus={() => undefined} />);
     // The stamp comes back and presses the third apple in, and a flame passes over its wax, leaving it gold.
     await waitFor(() => expect(within(c()).getByTestId('lp-wax-3-gold')).toBeTruthy(), { timeout: 4000 });
-    expect(within(c()).getByTestId('lp-wax-fire')).toBeTruthy();
+    // Its flame goes once it has passed, so its flicker does not run on behind the gold.
+    await waitFor(() => expect(within(c()).queryByTestId('lp-wax-fire')).toBeNull(), { timeout: 4000 });
     cleanup();
     patchReactNativeWeb({ reduceMotion: true });
   });

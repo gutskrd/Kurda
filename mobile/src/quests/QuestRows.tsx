@@ -71,6 +71,8 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
     if (!moving) {
       fill.setValue(share(row.to));
       lift.setValue(1);
+      // Under Reduce Motion a quest the session just finished is still felt, at once.
+      if (reduce && play && justDone(row)) haptic('tap');
       return;
     }
     const steps: Animated.CompositeAnimation[] = [timing(fill, share(row.to), FILL_MS, { delay: delayMs })];

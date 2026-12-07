@@ -5,7 +5,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';
-import { Pressable } from '../theme/Pressable';
+import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { VaultDoor } from './VaultDoor';
@@ -26,7 +26,7 @@ export function VaultEntry({ onOpen }: { onOpen?: () => void }): React.JSX.Eleme
   const name = t('vault.name');
   const line = t(entry === 'open' ? 'vault.entry.open' : 'vault.entry.locked');
   return (
-    <Pressable
+    <PressableScale
       onPress={() => {
         onOpen?.();
         navigation.navigate('Vault');
@@ -45,7 +45,7 @@ export function VaultEntry({ onOpen }: { onOpen?: () => void }): React.JSX.Eleme
         <Text style={[styles.line, dir.text, { color: entry === 'locked' ? colors.goldText : colors.textSecondary }]}>{line}</Text>
       </View>
       <Icon name={dir.rtl ? 'chevron-left' : 'chevron-right'} size={18} color={colors.textSecondary} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

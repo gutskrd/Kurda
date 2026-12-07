@@ -19,6 +19,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { onHaptic } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
+import { onSound, resetSounds } from '../feedback/sounds';
 import { JumpTestScreen } from './JumpTestScreen';
 import { pressBack, resetHardwareBack } from '../navigation/testing/hardwareBack';
 
@@ -69,16 +70,21 @@ async function sitIt(): Promise<void> {
   });
   fireEvent.click(screen.getByRole('button', { name: 'Check' }));
   // The first verdict sheet in a file draws Hevalo's window, which can be slow.
-  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }, { timeout: 5000 }));
+  const onward = await screen.findByRole('button', { name: 'Continue' }, { timeout: 5000 });
+  // A person reads the verdict before going on, so the result's chime is not paced against the verdict's.
+  resetSounds();
+  fireEvent.click(onward);
 }
 
 // The first test in the file draws everything for the first time, which can exceed five seconds under load.
 describe('the test that jumps ahead', { timeout: 15_000 }, () => {
-  it('is played as a practice session, and says the unit is open when it is passed', async () => {
+  it('is played as a practice session, and says the unit is open when it is passed, felt and heard', async () => {
     const client = serve(test(2));
     const onPath = vi.fn();
     const felt: HapticEvent[] = [];
+    const heard: string[] = [];
     const stop = onHaptic((event) => felt.push(event));
+    const stopHearing = onSound((file) => heard.push(file));
     open({ onPath });
     await sitIt();
     expect(await screen.findByRole('heading', { name: 'Chapter 3 is open!' })).toBeTruthy();
@@ -86,7 +92,9 @@ describe('the test that jumps ahead', { timeout: 15_000 }, () => {
     // Hevalo cheers at his window.
     expect(within(screen.getByTestId('jump-results')).getByTestId('hevalo-window')).toBeTruthy();
     expect(felt).toContain('celebrate');
+    expect(heard).toContain('complete');
     stop();
+    stopHearing();
     expect(client.calls.find((c) => c.path === '/courses/c1/jump')?.body).toEqual({ unitId: 'u3' });
     expect(client.calls.some((c) => c.path === '/practice/sessions/p1/answers')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Go to Chapter 3' }));

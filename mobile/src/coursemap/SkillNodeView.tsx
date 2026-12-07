@@ -12,6 +12,8 @@ import {
   PATH_STAMP_MOMENT,
   PATH_STAMP_REPRESS,
   PATH_STOP_ART,
+  PATH_WAX_FIRE,
+  PATH_WAX_GOLD,
   TOPIC_STARS,
   pathWaxColours,
   type LessonKind,
@@ -20,6 +22,7 @@ import {
   type RingChange,
   type UnitTone,
 } from '@kurda/shared';
+import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useDirection } from '../reports/direction';
@@ -229,6 +232,12 @@ export function SkillNodeView({
       clearTimeout(knock);
     };
   }, [pressing, pressDelay, moment]);
+  // The gilding plays once: after the flame and the glint that follows it, a seal drawn again is simply gold.
+  useEffect(() => {
+    if (!fresh) return;
+    const done = setTimeout(() => setFresh(false), PATH_WAX_GOLD.afterMs + PATH_WAX_FIRE.ms + PATH_WAX_GOLD.glintMs);
+    return () => clearTimeout(done);
+  }, [fresh]);
 
   const glyph = glyphOf(stop, look, tone, FACE_INK[scheme], tone.ink);
   // A stop's drawing, base or face: a tile, or for the unit's last stop its milestone, won once open.
@@ -479,12 +488,17 @@ const FACE = { left: STOP_FACE.x - PATH_STOP_ART.rx, top: STOP_FACE.y - PATH_STO
 /** How often the glint crosses the stop to do now, and how long it takes. */
 const GLINT = { everyMs: 3600, crossMs: 1300, firstMs: 1000 } as const;
 
-/** Now and then a glint of light sweeps the face of the stop to do now, as on the website. Native driver; none under Reduce Motion. */
+/**
+ * Now and then a glint of light sweeps the face of the stop to do now, as on the website. Native driver; none under Reduce
+ * Motion, or while the path is out of sight.
+ */
 function Shine(): React.JSX.Element | null {
-  const reduce = useReducedMotion();
+  const alive = useMotionAlive();
   const sweep = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (reduce) return;
+    if (!alive) return;
+    // Back in sight, the glint starts again from its side rather than where it stopped.
+    sweep.setValue(0);
     const run = Animated.loop(
       Animated.sequence([timing(sweep, 1, GLINT.crossMs), Animated.delay(GLINT.everyMs - GLINT.crossMs), timing(sweep, 0, 0)]),
     );
@@ -493,8 +507,8 @@ function Shine(): React.JSX.Element | null {
       clearTimeout(start);
       run.stop();
     };
-  }, [reduce, sweep]);
-  if (reduce) return null;
+  }, [alive, sweep]);
+  if (!alive) return null;
   return (
     <View style={[styles.shine, FACE]} pointerEvents="none">
       <Animated.View
