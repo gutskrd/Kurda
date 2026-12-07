@@ -174,7 +174,6 @@
   box-shadow: 0 0 0 transparent;
 }
 .fp-store:focus-visible,
-.fp-hevalo-hit:focus-visible,
 .fp-flip-hit:focus-visible,
 .fp-flip-step:focus-visible,
 .fp-chip-button:focus-visible,
@@ -276,41 +275,6 @@
   transform: scaleX(-1);
 }
 
-.fp-hevalo {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 2;
-  translate: -50% 0;
-}
-.fp-hevalo-hit {
-  display: block;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-xl);
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-/*
- * A tap leans him a little further out of the torn page and sets its edge fluttering. The peek's own stylesheet
- * (characters/characters.css) turns him with the phone's tilt by `rotate` and pops him through by `scale` when the page
- * opens, so these use `translate` and `scale` on the figure and `scale` and `rotate` on the tear, after the pop.
- */
-@media (prefers-reduced-motion: no-preference) {
-  .fp .fp-hevalo[data-tap='1'] .hevalo-peek-place {
-    animation: fp-peek-out-a 700ms var(--ease-spring) both;
-  }
-  .fp .fp-hevalo[data-tap='2'] .hevalo-peek-place {
-    animation: fp-peek-out-b 700ms var(--ease-spring) both;
-  }
-  .fp .fp-hevalo[data-tap='1'] .hevalo-peek-art:is(.is-back, .is-front) {
-    animation: fp-peek-flutter-a 620ms ease-out both;
-  }
-  .fp .fp-hevalo[data-tap='2'] .hevalo-peek-art:is(.is-back, .is-front) {
-    animation: fp-peek-flutter-b 620ms ease-out both;
-  }
-}
 /*
  * The characters move past their frames when they jump, lean or tilt, so nothing of them is ever cut off: a whole
  * figure may go past every edge, and a bust past every edge but its foot, where the bust is meant to end.
@@ -322,39 +286,6 @@
 .fp-table-host .speaking-character > svg {
   overflow: visible;
   clip-path: inset(-300% -300% 0 -300%);
-}
-.fp-say {
-  position: absolute;
-  /* up beside his head, past the tip of his antler */
-  inset-inline-start: 84%;
-  top: -6%;
-  margin: 0;
-  pointer-events: none;
-}
-.fp-say-bubble {
-  display: grid;
-  gap: 2px;
-  width: max-content;
-  /* never past a narrow phone's edge: he stands in the middle, and the bubble starts a third of his width past it */
-  max-width: min(170px, calc(50vw - 82px));
-  padding: 9px 13px;
-  border: 1px solid var(--border);
-  border-radius: 16px 16px 16px 4px;
-  background: var(--surface-solid);
-  box-shadow: var(--shadow-sm);
-  text-align: start;
-  transform-origin: 0 100%;
-  animation: fp-pop 420ms var(--ease-spring) both;
-}
-[dir='rtl'] .fp-say-bubble {
-  border-radius: 16px 16px 4px 16px;
-  transform-origin: 100% 100%;
-}
-.fp-say-ku {
-  font-weight: 800;
-}
-.fp-say-gloss {
-  color: var(--ink-3);
 }
 .fp-hero .fp-title {
   margin-top: clamp(22px, 3vw, 32px);
@@ -701,17 +632,10 @@
   background: var(--ink);
   color: var(--app-bg);
 }
-/* Hevalo, bursting through the page at the phone's foot */
-.fp-hero .fp-hevalo {
-  top: 468px;
-  left: 642px;
-  z-index: 4;
-  translate: none;
-}
 
 /*
- * On a phone the phone fills the column, so nothing with words is laid over its screen: the two chips sit above its
- * corners, Hevalo bursts out at its foot, and the post, the letter and the names are left for the sections below.
+ * On a phone the phone fills the column, so nothing is laid over its screen: the two chips sit above its corners, and
+ * the post, the letter and the names are left for the sections below.
  */
 @media (max-width: 759px) {
   .fp-hs-phone {
@@ -730,12 +654,6 @@
     top: 0;
     left: auto;
     right: 6px;
-  }
-  .fp-hero .fp-hevalo {
-    top: 552px;
-    left: -30px;
-    scale: 0.8;
-    transform-origin: 0 100%;
   }
 }
 
@@ -2871,46 +2789,6 @@
 @keyframes fp-fade {
   from {
     opacity: 0;
-  }
-}
-@keyframes fp-peek-out-a {
-  35% {
-    translate: 0 -4%;
-    scale: 1.07;
-  }
-}
-@keyframes fp-peek-out-b {
-  35% {
-    translate: 0 -4%;
-    scale: 1.07;
-  }
-}
-@keyframes fp-peek-flutter-a {
-  20% {
-    scale: 1.04 0.97;
-    rotate: 1.5deg;
-  }
-  45% {
-    scale: 0.98 1.02;
-    rotate: -1deg;
-  }
-  70% {
-    scale: 1.01;
-    rotate: 0.4deg;
-  }
-}
-@keyframes fp-peek-flutter-b {
-  20% {
-    scale: 1.04 0.97;
-    rotate: -1.5deg;
-  }
-  45% {
-    scale: 0.98 1.02;
-    rotate: 1deg;
-  }
-  70% {
-    scale: 1.01;
-    rotate: -0.4deg;
   }
 }
 @keyframes fp-phone-float {

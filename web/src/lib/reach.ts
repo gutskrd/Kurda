@@ -180,7 +180,6 @@ export const LARGE_ENOUGH = [
   // The front page's Hevalo (a figure 180px tall or more), its quiz answers, scene tabs and store buttons (each 48px
   // tall or more and wider still), the games' stamp in its hand (172px wide or more), and the dim behind the
   // apps-coming-soon card, the whole screen (landing/*.css).
-  '.fp-hevalo-hit',
   '.fp-flip-hit',
   '.fp-answer',
   '.fp-seg',

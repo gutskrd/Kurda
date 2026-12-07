@@ -15,13 +15,6 @@ export interface Phrase {
   gloss: MessageKey;
 }
 
-/** What Hevalo says when he is tapped, in turn. */
-export const GREETINGS: readonly Phrase[] = [
-  { ku: 'Silav!', gloss: 'landing.gloss.silav' },
-  { ku: 'Tu çawa yî?', gloss: 'landing.gloss.tuCawaYi' },
-  { ku: 'Bi xêr hatî!', gloss: 'landing.gloss.biXerHati' },
-];
-
 /**
  * The three words a visitor learns on the page: each with its meaning, the meanings offered beside it (in the order
  * shown), and a line about it once answered.

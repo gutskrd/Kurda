@@ -28,14 +28,6 @@ describe('the front page', () => {
     expect(document.querySelector(pill.getAttribute('href')!)).not.toBeNull();
   });
 
-  it('has Hevalo say hello, with what it means, when he is tapped', () => {
-    show();
-    fireEvent.click(screen.getByRole('button', { name: 'Say hello to Hevalo' }));
-    const said = screen.getByText('Silav!').closest('p')!;
-    expect(said).toHaveTextContent('Hello!');
-    expect(screen.getByText('Silav!')).toHaveAttribute('lang', 'ku');
-  });
-
   it('claims no store availability it does not have', () => {
     const { container } = show();
     const text = container.textContent ?? '';
