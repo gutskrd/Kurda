@@ -609,6 +609,7 @@
   "Oh no! The goat is eating the flowers!": "ئای! بزنەکە گوڵەکان دەخوات!",
   "She’s so white!": "زۆر سپییە!",
   "Yes, she’s an old goat, and a very good one.": "بەڵێ، بزنێکی پیرە و زۆریش باشە.",
+  "Yes, she’s a big goat, and a very good one.": "بەڵێ، بزنێکی گەورەیە و زۆریش باشە.",
   "Look! What is the goat eating?": "بڕوانە! بزنەکە چی دەخوات؟",
   "No! Those are Grandma’s flowers!": "نا! ئەوانە گوڵەکانی داپیرەن!",
   "Here you are, this bread is for you!": "فەرموو، ئەم نانە بۆ تۆیە!",
@@ -622,9 +623,9 @@
   "Yellow, red, blue!": "زەرد، سوور، شین!",
   "Look! There’s some yellow on the window.": "بڕوانە! لەسەر پەنجەرەکە ڕەنگێکی زەرد هەیە.",
   "That paint is fresh!": "ئەو ڕەنگە تازەیە!",
-  "It isn’t Hevalo. Hevalo wants apples, not paint.": "کاری هەڤالۆ نییە. هەڤالۆ سێوی دەوێت، نەک ڕەنگ.",
+  "It isn’t Hevalo. He eats apples, not paint!": "کاری هەڤالۆ نییە. ئەو سێو دەخوات، نەک ڕەنگ!",
   "The black dog? Or the white goat?": "سەگە ڕەشەکە؟ یان بزنە سپییەکە؟",
-  "No. The goat wants flowers, not paint!": "نا. بزنەکە گوڵی دەوێت، نەک ڕەنگ!",
+  "No. The goat eats flowers!": "نا. بزنەکە گوڵ دەخوات!",
   "Look, Baran’s sister is in the yard.": "بڕوانە، خوشکەکەی باران لە حەوشەکەیە.",
   "Hêvî? Yes, and there’s yellow on her too!": "هێڤی؟ بەڵێ، ڕەنگی زەردیش بە خۆیەوەیە!",
   "Well done, Hêvî! It’s a lovely colour.": "دەستخۆش، هێڤی! ڕەنگێکی جوانە.",
@@ -9933,6 +9934,10 @@
   ],
   "reng": [
    "ڕەنگ",
+   "بۆیە"
+  ],
+  "rengan": [
+   "ڕەنگەکان",
    "بۆیە"
   ],
   "rengekî": [

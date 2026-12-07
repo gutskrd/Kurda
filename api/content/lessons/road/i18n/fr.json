@@ -609,6 +609,7 @@
   "Oh no! The goat is eating the flowers!": "Oh non ! La chèvre mange les fleurs !",
   "She’s so white!": "Qu’elle est blanche !",
   "Yes, she’s an old goat, and a very good one.": "Oui, c’est une vieille chèvre, et elle est très gentille.",
+  "Yes, she’s a big goat, and a very good one.": "Oui, c’est une grande chèvre, et elle est très gentille.",
   "Look! What is the goat eating?": "Regarde ! Qu’est-ce que la chèvre mange ?",
   "No! Those are Grandma’s flowers!": "Non ! Ce sont les fleurs de Mamie !",
   "Here you are, this bread is for you!": "Tiens, ce pain est pour toi !",
@@ -622,9 +623,9 @@
   "Yellow, red, blue!": "Jaune, rouge, bleu !",
   "Look! There’s some yellow on the window.": "Regarde ! Il y a du jaune sur la fenêtre.",
   "That paint is fresh!": "C’est de la peinture fraîche !",
-  "It isn’t Hevalo. Hevalo wants apples, not paint.": "Ce n’est pas Hevalo. Hevalo veut des pommes, pas de la peinture.",
+  "It isn’t Hevalo. He eats apples, not paint!": "Ce n’est pas Hevalo. Lui, il mange des pommes, pas de la peinture !",
   "The black dog? Or the white goat?": "Le chien noir ? Ou la chèvre blanche ?",
-  "No. The goat wants flowers, not paint!": "Non. La chèvre veut des fleurs, pas de la peinture !",
+  "No. The goat eats flowers!": "Non. La chèvre mange des fleurs !",
   "Look, Baran’s sister is in the yard.": "Regarde, la sœur de Baran est dans la cour.",
   "Hêvî? Yes, and there’s yellow on her too!": "Hêvî ? Oui, et elle aussi a du jaune sur elle !",
   "Well done, Hêvî! It’s a lovely colour.": "Bravo, Hêvî ! C’est une jolie couleur.",
@@ -9271,6 +9272,10 @@
   ],
   "reng": [
    "couleur",
+   "peinture"
+  ],
+  "rengan": [
+   "couleurs",
    "peinture"
   ],
   "rengekî": [

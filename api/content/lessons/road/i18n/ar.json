@@ -609,6 +609,7 @@
   "Oh no! The goat is eating the flowers!": "يا إلهي! العنزة تأكل الأزهار!",
   "She’s so white!": "ما أشدّ بياضها!",
   "Yes, she’s an old goat, and a very good one.": "نعم، إنها عنزة عجوز، وطيّبة جدًا.",
+  "Yes, she’s a big goat, and a very good one.": "نعم، إنها عنزة كبيرة، وطيّبة جدًا.",
   "Look! What is the goat eating?": "انظر! ماذا تأكل العنزة؟",
   "No! Those are Grandma’s flowers!": "لا! تلك أزهار الجدّة!",
   "Here you are, this bread is for you!": "تفضّل، هذا الخبز لك!",
@@ -622,9 +623,9 @@
   "Yellow, red, blue!": "أصفر، أحمر، أزرق!",
   "Look! There’s some yellow on the window.": "انظر! على النافذة طلاء أصفر.",
   "That paint is fresh!": "هذا الطلاء ما زال طريًّا!",
-  "It isn’t Hevalo. Hevalo wants apples, not paint.": "ليس هيفالو. فهيفالو يريد التفاح، لا الطلاء.",
+  "It isn’t Hevalo. He eats apples, not paint!": "ليس هيفالو. فهو يأكل التفاح، لا الطلاء!",
   "The black dog? Or the white goat?": "الكلب الأسود؟ أم العنزة البيضاء؟",
-  "No. The goat wants flowers, not paint!": "لا. العنزة تريد الأزهار، لا الطلاء!",
+  "No. The goat eats flowers!": "لا. العنزة تأكل الأزهار!",
   "Look, Baran’s sister is in the yard.": "انظر، أخت باران في الفناء.",
   "Hêvî? Yes, and there’s yellow on her too!": "هيفي؟ نعم، وعليها طلاء أصفر أيضًا!",
   "Well done, Hêvî! It’s a lovely colour.": "أحسنتِ يا هيفي! إنه لون جميل.",
@@ -9568,6 +9569,10 @@
   ],
   "reng": [
    "لون",
+   "طلاء"
+  ],
+  "rengan": [
+   "ألوان",
    "طلاء"
   ],
   "rengekî": [

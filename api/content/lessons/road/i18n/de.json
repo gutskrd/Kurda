@@ -609,6 +609,7 @@
   "Oh no! The goat is eating the flowers!": "Oh nein! Die Ziege frisst die Blumen!",
   "She’s so white!": "Sie ist so weiß!",
   "Yes, she’s an old goat, and a very good one.": "Ja, sie ist eine alte Ziege und sehr brav.",
+  "Yes, she’s a big goat, and a very good one.": "Ja, sie ist eine große Ziege und sehr brav.",
   "Look! What is the goat eating?": "Schau! Was frisst die Ziege?",
   "No! Those are Grandma’s flowers!": "Nein! Das sind Omas Blumen!",
   "Here you are, this bread is for you!": "Bitte schön, dieses Brot ist für dich!",
@@ -622,9 +623,9 @@
   "Yellow, red, blue!": "Gelb, rot, blau!",
   "Look! There’s some yellow on the window.": "Schau! Am Fenster ist gelbe Farbe.",
   "That paint is fresh!": "Die Farbe ist frisch!",
-  "It isn’t Hevalo. Hevalo wants apples, not paint.": "Das war nicht Hevalo. Hevalo möchte Äpfel, keine Farbe.",
+  "It isn’t Hevalo. He eats apples, not paint!": "Das war nicht Hevalo. Er frisst Äpfel, keine Farbe!",
   "The black dog? Or the white goat?": "Der schwarze Hund? Oder die weiße Ziege?",
-  "No. The goat wants flowers, not paint!": "Nein. Die Ziege möchte Blumen, keine Farbe!",
+  "No. The goat eats flowers!": "Nein. Die Ziege frisst Blumen!",
   "Look, Baran’s sister is in the yard.": "Schau, Barans Schwester ist im Hof.",
   "Hêvî? Yes, and there’s yellow on her too!": "Hêvî? Ja, und an ihr klebt auch gelbe Farbe!",
   "Well done, Hêvî! It’s a lovely colour.": "Gut gemacht, Hêvî! Das ist eine schöne Farbe.",
@@ -9296,6 +9297,10 @@
    "die Wurzeln"
   ],
   "reng": [
+   "Farbe"
+  ],
+  "rengan": [
+   "Farben",
    "Farbe"
   ],
   "rengekî": [

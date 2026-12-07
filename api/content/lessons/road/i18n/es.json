@@ -609,6 +609,7 @@
   "Oh no! The goat is eating the flowers!": "¡Oh, no! ¡La cabra se está comiendo las flores!",
   "She’s so white!": "¡Qué blanca es!",
   "Yes, she’s an old goat, and a very good one.": "Sí, es una cabra vieja, y muy buena.",
+  "Yes, she’s a big goat, and a very good one.": "Sí, es una cabra grande, y muy buena.",
   "Look! What is the goat eating?": "¡Mira! ¿Qué está comiendo la cabra?",
   "No! Those are Grandma’s flowers!": "¡No! ¡Esas son las flores de la abuela!",
   "Here you are, this bread is for you!": "¡Toma, este pan es para ti!",
@@ -622,9 +623,9 @@
   "Yellow, red, blue!": "¡Amarillo, rojo, azul!",
   "Look! There’s some yellow on the window.": "¡Mira! En la ventana hay una mancha amarilla.",
   "That paint is fresh!": "¡Esa pintura está fresca!",
-  "It isn’t Hevalo. Hevalo wants apples, not paint.": "No es Hevalo. Hevalo quiere manzanas, no pintura.",
+  "It isn’t Hevalo. He eats apples, not paint!": "No es Hevalo. ¡Él come manzanas, no pintura!",
   "The black dog? Or the white goat?": "¿El perro negro? ¿O la cabra blanca?",
-  "No. The goat wants flowers, not paint!": "No. ¡La cabra quiere flores, no pintura!",
+  "No. The goat eats flowers!": "No. ¡La cabra come flores!",
   "Look, Baran’s sister is in the yard.": "Mira, la hermana de Baran está en el patio.",
   "Hêvî? Yes, and there’s yellow on her too!": "¿Hêvî? ¡Sí, y ella también tiene manchas amarillas!",
   "Well done, Hêvî! It’s a lovely colour.": "¡Muy bien, Hêvî! Es un color precioso.",
@@ -9391,6 +9392,10 @@
   ],
   "reng": [
    "color",
+   "pintura"
+  ],
+  "rengan": [
+   "colores",
    "pintura"
   ],
   "rengekî": [

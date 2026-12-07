@@ -129,15 +129,15 @@
           "kind": "statement",
           "line": {
             "conversation": "roadu03s2l4a",
-            "en": "It isn’t Hevalo. Hevalo wants apples, not paint.",
+            "en": "It isn’t Hevalo. He eats apples, not paint!",
             "meanings": {
-              "ckb": "هەڤاڵۆ نییە. هەڤاڵۆ سێوی دەوێت، نەک ڕەنگ.",
-              "de": "Es ist nicht Hevalo. Hevalo will Äpfel, keine Farbe.",
-              "es": "No es Hevalo. Hevalo quiere manzanas, no pintura.",
-              "tr": "Hevalo değil. Hevalo elma ister, boya değil.",
-              "ar": "ليس هيفالو. هيفالو يريد التفاح، لا الطلاء.",
-              "fr": "Ce n’est pas Hevalo. Hevalo veut des pommes, pas de la peinture.",
-              "nl": "Het is Hevalo niet. Hevalo wil appels, geen verf."
+              "ckb": "هەڤاڵۆ نییە. ئەو سێو دەخوات، نەک ڕەنگ!",
+              "de": "Es ist nicht Hevalo. Er frisst Äpfel, keine Farbe!",
+              "es": "No es Hevalo. ¡Él come manzanas, no pintura!",
+              "tr": "Hevalo değil. O elma yer, boya değil!",
+              "ar": "ليس هيفالو. هو يأكل التفاح، لا الطلاء!",
+              "fr": "Ce n’est pas Hevalo. Lui, il mange des pommes, pas de la peinture !",
+              "nl": "Het is Hevalo niet. Hij eet appels, geen verf!"
             }
           }
         },
@@ -146,15 +146,15 @@
           "kind": "statement",
           "line": {
             "conversation": "roadu03s2l4a",
-            "en": "No. The goat wants flowers, not paint!",
+            "en": "No. The goat eats flowers!",
             "meanings": {
-              "ckb": "نا. بزنەکە گوڵی دەوێت، نەک ڕەنگ!",
-              "de": "Nein. Die Ziege will Blumen, keine Farbe!",
-              "es": "¡No! La cabra quiere flores, no pintura.",
-              "tr": "Hayır. Keçi çiçek ister, boya değil!",
-              "ar": "لا. العنزة تريد الزهور، لا الطلاء!",
-              "fr": "Non. La chèvre veut des fleurs, pas de la peinture !",
-              "nl": "Nee. De geit wil bloemen, geen verf!"
+              "ckb": "نا. بزنەکە گوڵ دەخوات!",
+              "de": "Nein. Die Ziege frisst Blumen!",
+              "es": "¡No! La cabra come flores.",
+              "tr": "Hayır. Keçi çiçek yer!",
+              "ar": "لا. العنزة تأكل الزهور!",
+              "fr": "Non. La chèvre mange des fleurs !",
+              "nl": "Nee. De geit eet bloemen!"
             }
           }
         },

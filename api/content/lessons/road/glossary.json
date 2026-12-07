@@ -1296,6 +1296,7 @@
     "reh": { "en": ["root"] },
     "rehên": { "en": ["roots (of)", "the roots"], "base": "reh" },
     "reng": { "en": ["colour", "paint"] },
+    "rengan": { "en": ["colours", "paint"], "base": "reng" },
     "rengekî": { "en": ["a colour", "some colour"], "base": "reng" },
     "rengê": { "en": ["colour (of)", "the colour"], "base": "reng" },
     "reş": { "en": ["black"] },
