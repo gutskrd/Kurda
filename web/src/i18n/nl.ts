@@ -187,6 +187,7 @@ export const nl: Catalogue = {
   'composer.detailsDone': 'Klaar',
   'composer.charsLeft': 'Nog {n} tekens',
   'composer.picturesFull': 'Een bericht kan maximaal {max} afbeeldingen hebben.',
+  'composer.noGif': 'GIF’s kunnen niet aan een bericht worden toegevoegd.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'Afbeeldingen: {n} van {max}',
   'composer.plusMore': 'Leden van Hevalo+ kunnen tot {max} afbeeldingen aan een bericht toevoegen.',

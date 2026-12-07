@@ -2946,6 +2946,7 @@ export type TranslationKey =
   | 'composer.error.titleRequired'
   | 'composer.error.tooLong'
   | 'composer.error.tooManyPictures'
+  | 'composer.noGif'
   | 'composer.error.memeNeedsPicture'
   | 'composer.error.pictureUnusable'
   | 'composer.error.pictureInUse'

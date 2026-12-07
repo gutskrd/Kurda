@@ -2999,6 +2999,7 @@ export const ku: Catalog = {
   'composer.error.titleRequired': 'Çîrok an helbest sernavekî dixwaze.',
   'composer.error.tooLong': 'Beşek ji vê şandiyê pir dirêj e. Kurt bike û dîsa biceribîne.',
   'composer.error.tooManyPictures': 'Di şandiyekê de heta {max} wêne dikarin hebin.',
+  'composer.noGif': 'GIF li şandiyê nayên zêdekirin.',
   'composer.error.memeNeedsPicture': 'Tenê şandiyek bi wêne dikare bibe mîm.',
   'composer.error.pictureUnusable': 'Yek ji wêneyan nayê bikaranîn. Rake û dîsa lê zêde bike.',
   'composer.error.pictureInUse': 'Yek ji wêneyan jixwe li ser şandiyekê ye. Rake û dîsa lê zêde bike.',

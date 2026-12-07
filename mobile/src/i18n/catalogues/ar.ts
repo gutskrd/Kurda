@@ -2991,6 +2991,7 @@ export const ar: Catalog = {
   'composer.error.titleRequired': 'القصة أو القصيدة تحتاج إلى عنوان.',
   'composer.error.tooLong': 'جزء من هذا المنشور طويل جدًا. اختصره وحاول مرة أخرى.',
   'composer.error.tooManyPictures': 'الحد الأقصى للصور في المنشور: {max}.',
+  'composer.noGif': 'لا يمكن إضافة صور GIF إلى المنشور.',
   'composer.error.memeNeedsPicture': 'لا يمكن أن يكون ميمًا إلا منشور فيه صورة.',
   'composer.error.pictureUnusable': 'لا يمكن استخدام إحدى الصور. أزلها وأضفها من جديد.',
   'composer.error.pictureInUse': 'إحدى الصور موجودة بالفعل في منشور. أزلها وأضفها من جديد.',

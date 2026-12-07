@@ -186,6 +186,7 @@ export const tr: Catalogue = {
   'composer.detailsDone': 'Tamam',
   'composer.charsLeft': '{n} karakter kaldı',
   'composer.picturesFull': 'Bir gönderide en fazla {max} resim olabilir.',
+  'composer.noGif': 'Gönderiye GIF eklenemez.',
   'composer.pictureCount': '{n}/{max}',
   'composer.pictureCountLabel': 'Resimler: {n}/{max}',
   'composer.plusMore': 'Hevalo+ üyeleri bir gönderiye en fazla {max} resim ekleyebilir.',

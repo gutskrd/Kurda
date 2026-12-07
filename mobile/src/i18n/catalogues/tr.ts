@@ -2994,6 +2994,7 @@ export const tr: Catalog = {
   'composer.error.titleRequired': 'Hikâyelerin ve şiirlerin bir başlığı olmalı.',
   'composer.error.tooLong': 'Gönderinin bir kısmı çok uzun. Kısalt ve tekrar dene.',
   'composer.error.tooManyPictures': 'Bir gönderide en fazla {max} resim olabilir.',
+  'composer.noGif': 'Gönderiye GIF eklenemez.',
   'composer.error.memeNeedsPicture': 'Yalnızca resimli bir gönderi mim olabilir.',
   'composer.error.pictureUnusable': 'Resimlerden biri kullanılamıyor. Kaldırıp tekrar ekle.',
   'composer.error.pictureInUse': 'Resimlerden biri zaten bir gönderide. Kaldırıp tekrar ekle.',

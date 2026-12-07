@@ -204,6 +204,7 @@ export const ckb: Catalogue = {
   'composer.detailsDone': 'تەواو',
   'composer.charsLeft': '{n} پیت ماوە',
   'composer.picturesFull': 'پۆستێک دەتوانێت تا {max} وێنەی هەبێت.',
+  'composer.noGif': 'ناتوانرێت GIF بۆ پۆست زیاد بکرێت.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'وێنە: {n} لە {max}',
   'composer.plusMore': 'ئەندامانی Hevalo+ دەتوانن تا {max} وێنە بۆ پۆستێک زیاد بکەن.',

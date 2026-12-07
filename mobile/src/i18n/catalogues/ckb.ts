@@ -2996,6 +2996,7 @@ export const ckb: Catalog = {
   'composer.error.titleRequired': 'چیرۆک یان هۆنراوە ناونیشانی دەوێت.',
   'composer.error.tooLong': 'بەشێک لەم پۆستە زۆر درێژە. کورتی بکەرەوە و دووبارە هەوڵ بدەرەوە.',
   'composer.error.tooManyPictures': 'پۆستێک دەتوانێت تا {max} وێنەی هەبێت.',
+  'composer.noGif': 'ناتوانرێت GIF بۆ پۆست زیاد بکرێت.',
   'composer.error.memeNeedsPicture': 'تەنها پۆستی وێنەدار دەتوانێت میم بێت.',
   'composer.error.pictureUnusable': 'یەکێک لە وێنەکان بەکارنایەت. لایبە و دووبارە زیادی بکەرەوە.',
   'composer.error.pictureInUse': 'یەکێک لە وێنەکان پێشتر لەسەر پۆستێکە. لایبە و دووبارە زیادی بکەرەوە.',

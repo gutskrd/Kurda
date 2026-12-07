@@ -188,6 +188,7 @@ export const es: Catalogue = {
   'composer.detailsDone': 'Listo',
   'composer.charsLeft': 'Quedan {n} caracteres',
   'composer.picturesFull': 'Una publicación puede tener hasta {max} imágenes.',
+  'composer.noGif': 'No se pueden añadir GIF a una publicación.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'Imágenes: {n} de {max}',
   'composer.plusMore': 'Los miembros de Hevalo+ pueden añadir hasta {max} imágenes a una publicación.',

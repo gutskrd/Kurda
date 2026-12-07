@@ -2992,6 +2992,7 @@ export const nl: Catalog = {
   'composer.error.titleRequired': 'Een verhaal of gedicht heeft een titel nodig.',
   'composer.error.tooLong': 'Een deel van dit bericht is te lang. Maak het korter en probeer het opnieuw.',
   'composer.error.tooManyPictures': 'Een bericht kan maximaal {max} afbeeldingen hebben.',
+  'composer.noGif': 'GIF’s kunnen niet aan een bericht worden toegevoegd.',
   'composer.error.memeNeedsPicture': 'Alleen een bericht met een afbeelding kan een meme zijn.',
   'composer.error.pictureUnusable': 'Een van de afbeeldingen is onbruikbaar. Verwijder hem en voeg hem opnieuw toe.',
   'composer.error.pictureInUse': 'Een van de afbeeldingen staat al in een bericht. Verwijder hem en voeg hem opnieuw toe.',

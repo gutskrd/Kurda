@@ -194,6 +194,7 @@ export const ku: Catalogue = {
   'composer.detailsDone': 'Qediya',
   'composer.charsLeft': '{n} tîp mane',
   'composer.picturesFull': 'Di şandiyekê de heta {max} wêne dikarin hebin.',
+  'composer.noGif': 'GIF li şandiyê nayên zêdekirin.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'Wêne: {n} ji {max}',
   'composer.plusMore': 'Endamên Hevalo+ dikarin heta {max} wêne li şandiyekê zêde bikin.',

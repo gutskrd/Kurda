@@ -2993,6 +2993,7 @@ export const en: Catalog = {
   'composer.error.titleRequired': 'A story or a poem needs a title.',
   'composer.error.tooLong': 'Part of this post is too long. Shorten it and try again.',
   'composer.error.tooManyPictures': 'A post can have up to {max} pictures.',
+  'composer.noGif': 'GIFs can’t be added to a post.',
   'composer.error.memeNeedsPicture': 'Only a post with a picture can be a meme.',
   'composer.error.pictureUnusable': 'One of the pictures can’t be used. Remove it and add it again.',
   'composer.error.pictureInUse': 'One of the pictures is already on a post. Remove it and add it again.',

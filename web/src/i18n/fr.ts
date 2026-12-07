@@ -187,6 +187,7 @@ export const fr: Catalogue = {
   'composer.detailsDone': 'Terminé',
   'composer.charsLeft': 'Encore {n} caractères',
   'composer.picturesFull': 'Une publication peut avoir jusqu’à {max} images.',
+  'composer.noGif': 'Les GIF ne peuvent pas être ajoutés à une publication.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'Images : {n} sur {max}',
   'composer.plusMore': 'Les membres Hevalo+ peuvent ajouter jusqu’à {max} images à une publication.',

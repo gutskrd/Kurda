@@ -192,6 +192,7 @@ export const ar: Catalogue = {
   'composer.detailsDone': 'تم',
   'composer.charsLeft': 'الأحرف المتبقية: {n}',
   'composer.picturesFull': 'يمكن أن يضم المنشور حتى {max} صور.',
+  'composer.noGif': 'لا يمكن إضافة صور GIF إلى المنشور.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'الصور: {n} من {max}',
   'composer.plusMore': 'يستطيع أعضاء Hevalo+ إضافة صور أكثر إلى المنشور، حتى {max}.',

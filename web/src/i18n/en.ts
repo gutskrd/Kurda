@@ -230,6 +230,7 @@ export const en = {
   'composer.detailsDone': 'Done',
   'composer.charsLeft': '{n} characters left',
   'composer.picturesFull': 'A post can have up to {max} pictures.',
+  'composer.noGif': 'GIFs can’t be added to a post.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'Pictures: {n} of {max}',
   'composer.plusMore': 'Hevalo+ members can add up to {max} pictures to a post.',

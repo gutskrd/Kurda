@@ -3001,6 +3001,7 @@ export const de: Catalog = {
   'composer.error.titleRequired': 'Eine Geschichte oder ein Gedicht braucht einen Titel.',
   'composer.error.tooLong': 'Ein Teil des Beitrags ist zu lang. Kürze ihn und versuch es noch einmal.',
   'composer.error.tooManyPictures': 'Ein Beitrag kann bis zu {max} Bilder haben.',
+  'composer.noGif': 'GIFs können nicht zu einem Beitrag hinzugefügt werden.',
   'composer.error.memeNeedsPicture': 'Nur ein Beitrag mit Bild kann ein Meme sein.',
   'composer.error.pictureUnusable': 'Eines der Bilder lässt sich nicht verwenden. Entferne es und füge es neu hinzu.',
   'composer.error.pictureInUse': 'Eines der Bilder ist schon in einem Beitrag. Entferne es und füge es neu hinzu.',

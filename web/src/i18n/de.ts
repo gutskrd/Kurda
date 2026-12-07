@@ -187,6 +187,7 @@ export const de: Catalogue = {
   'composer.detailsDone': 'Fertig',
   'composer.charsLeft': 'Noch {n} Zeichen',
   'composer.picturesFull': 'Ein Beitrag kann bis zu {max} Bilder haben.',
+  'composer.noGif': 'GIFs können nicht zu einem Beitrag hinzugefügt werden.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'Bilder: {n} von {max}',
   'composer.plusMore': 'Mitglieder von Hevalo+ können bis zu {max} Bilder in einen Beitrag stellen.',

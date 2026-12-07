@@ -104,6 +104,7 @@ const KINDS: ReadonlyArray<{ type: WrittenPostType; label: TranslationKey }> = [
 /** The type a picture's file most likely is; the server reads the bytes and decides. */
 function typeOf(uri: string): string {
   const ext = /\.([a-z0-9]+)(?:\?|$)/i.exec(uri)?.[1]?.toLowerCase();
+  if (ext === 'gif') return 'image/gif';
   return ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : 'application/octet-stream';
 }
 
@@ -246,7 +247,10 @@ export function ComposeScreen({
       return;
     }
     setNotice(null);
-    const picked = (await pick(room)).slice(0, room);
+    const chosen = (await pick(room)).slice(0, room);
+    // The server takes no GIFs, so they are left out here, before they spend a daily check or fail an upload.
+    const picked = chosen.filter((p) => p.contentType !== 'image/gif' && typeOf(p.uri) !== 'image/gif');
+    if (picked.length < chosen.length && alive.current) setNotice(t('composer.noGif'));
     if (picked.length === 0) return;
     // The day's checks for all of them, or none are added: a slideshow is never left half uploaded by the limit.
     const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: picked.length });

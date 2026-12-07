@@ -2996,6 +2996,7 @@ export const fr: Catalog = {
   'composer.error.titleRequired': 'Un récit ou un poème a besoin d’un titre.',
   'composer.error.tooLong': 'Une partie est trop longue. Raccourcis-la et réessaie.',
   'composer.error.tooManyPictures': 'Une publication peut avoir jusqu’à {max} images.',
+  'composer.noGif': 'Les GIF ne peuvent pas être ajoutés à une publication.',
   'composer.error.memeNeedsPicture': 'Seule une publication avec image peut être un mème.',
   'composer.error.pictureUnusable': 'Une des images est inutilisable. Retire-la et ajoute-la à nouveau.',
   'composer.error.pictureInUse': 'Une des images est déjà sur une publication. Retire-la et ajoute-la à nouveau.',
