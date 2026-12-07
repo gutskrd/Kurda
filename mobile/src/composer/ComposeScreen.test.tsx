@@ -27,7 +27,7 @@ vi.mock('expo-camera', async () => {
 });
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { PICTURE_CHECKS_PATH, postDraftStorageKey } from '@kurda/shared';
+import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, paperColors, postDraftStorageKey, writingFace, type LetterDecor } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -146,7 +146,7 @@ describe('writing a post', () => {
     expect(disabled(postButton())).toBe(false);
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…' }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'story', title: 'Rovî û Gur', body: 'Carekê hebû…', decor: null }),
     );
   });
 
@@ -223,6 +223,8 @@ describe('pictures', () => {
         body: '',
         media: [{ mediaKey: 'images/0.webp' }, { mediaKey: 'images/1.webp', altText: 'Pisîk li ser textê' }],
         meme: true,
+        // Plain paper goes up as none.
+        decor: null,
       }),
     );
   });
@@ -631,7 +633,7 @@ describe('source and credit', () => {
     fireEvent.change(screen.getByLabelText('Source or credit'), { target: { value: 'Gotina pêşiyan' } });
     fireEvent.click(postButton());
     await waitFor(() =>
-      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan' }),
+      expect(client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body).toEqual({ type: 'gotin', body: 'Dar bi rehan e.', sourceCredit: 'Gotina pêşiyan', decor: null }),
     );
   });
 });
@@ -810,5 +812,181 @@ describe('a post going up', () => {
     } finally {
       stop();
     }
+  });
+});
+
+/** A finger drawn across a sheet. */
+async function drag(target: HTMLElement, path: [number, number][]): Promise<void> {
+  const [first, ...rest] = path;
+  fireEvent.mouseDown(target, { clientX: first![0], clientY: first![1], button: 0, buttons: 1 });
+  for (const [x, y] of rest) {
+    await new Promise((resolve) => setTimeout(resolve, 3));
+    fireEvent.mouseMove(target, { clientX: x, clientY: y, buttons: 1 });
+  }
+  fireEvent.mouseUp(target, { clientX: path[path.length - 1]![0], clientY: path[path.length - 1]![1], button: 0 });
+}
+
+/** A colour as the browser reports it back. */
+function rgb(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+
+const posted = (client: ReturnType<typeof fakeClient>) => client.calls.find((c) => c.method === 'POST' && c.path === '/library/posts')?.body;
+const linesDrawn = () => screen.getByTestId('letter-paper-strokes').querySelectorAll('path').length;
+
+/** A sheet of sky-blue squared paper with a crayon line on it, as a draft keeps it. */
+const DRAWN: LetterDecor = {
+  paper: { style: 'grid', tone: 'sky', ink: 'navy' },
+  strokes: [{ tool: 'crayon', color: 'sun', width: 14, points: [120, 300, 300, 340, 500, 320] }],
+  notes: [],
+};
+const drawnDraft = () =>
+  memoryStore({ [KEY]: JSON.stringify({ version: 1, type: null, title: '', body: '', pictures: [], meme: false, sourceCredit: '', decor: DRAWN, savedAt: Date.now() }) });
+
+describe('writing on paper', () => {
+  it('writes on a sheet in the face chosen, keeps it in the draft, and sends the paper with the post', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created({ body: 'Silav' })) });
+    testAuth.client = client;
+    const store = memoryStore();
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={store} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Silav' } });
+    expect(screen.getByTestId('composer-paper-sheet')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Typewriter' }));
+    expect(screen.getByLabelText('Your post').style.fontFamily).toContain(writingFace('typewriter', 'Silav')!.family);
+    await waitFor(() => expect(JSON.parse(store.data.get(KEY)!).decor.paper.font).toBe('typewriter'));
+
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(posted(client)).toEqual({ type: 'gotin', body: 'Silav', decor: { paper: { ...DEFAULT_PAPER, font: 'typewriter' }, strokes: [], notes: [] } }),
+    );
+  });
+
+  it('takes a drawing alone as a post, and sends its line', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
+    await screen.findByLabelText('Your post');
+    expect(disabled(postButton())).toBe(true);
+    fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
+    await drag(screen.getByTestId('composer-paper-canvas'), [[40, 60], [90, 80], [140, 120]]);
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+
+    fireEvent.click(postButton());
+    await waitFor(() => expect(posted(client)).toMatchObject({ body: '', decor: { paper: DEFAULT_PAPER, notes: [] } }));
+    expect((posted(client) as { decor: LetterDecor }).decor.strokes).toHaveLength(1);
+  });
+
+  it('brings a drawing back with its draft, ready to post as it was', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(linesDrawn()).toBeGreaterThan(0));
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    fireEvent.click(postButton());
+    await waitFor(() => expect(posted(client)).toEqual({ type: 'gotin', body: '', decor: DRAWN }));
+  });
+
+  it('says a refused drawing under the sheet, with the way to ask a person', async () => {
+    const rejection = { code: 'IMAGE_REJECTED' as const, message: 'rejected', reason: 'violence' as const, reviewId: 'rv9' };
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': fail({ code: 'IMAGE_REJECTED', status: 422, rejection }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    fireEvent.click(postButton());
+    expect(await screen.findByTestId('composer-drawing-refused')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ask a person to check' })).toBeTruthy();
+  });
+
+  it('says when the day’s drawing checks have run out', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': fail({ code: 'RATE_LIMITED', kind: 'rate_limited', status: 429 }) });
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(disabled(postButton())).toBe(false));
+    fireEvent.click(postButton());
+    expect(await screen.findByText('That’s all the drawings that can be checked today. Post it without the drawing, or try again tomorrow.')).toBeTruthy();
+  });
+
+  it('opens a post on its own paper, and leaves the paper alone when only the words change', async () => {
+    const decor: LetterDecor = { ...DRAWN, notes: [{ text: 'Ha!', x: 400, y: 500, size: 'm', color: 'sea', turn: 3 }] };
+    const client = fakeClient({ 'GET /library/posts/post-1': ok(created({ body: 'Berê', decor })), 'PATCH /library/posts/post-1': ok(created({ body: 'Niha', decor })) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen postId="post-1" onExit={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Niha' } });
+    expect(linesDrawn()).toBeGreaterThan(0);
+    expect(screen.getByText('Ha!')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ body: 'Niha' }));
+  });
+
+  it('sends an edited post’s paper once it changes', async () => {
+    const client = fakeClient({ 'GET /library/posts/post-1': ok(created({ body: 'Berê', decor: DRAWN })), 'PATCH /library/posts/post-1': ok(created({ body: 'Berê' })) });
+    testAuth.client = client;
+    renderWithProviders(<ComposeScreen postId="post-1" onExit={() => undefined} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('radio', { name: 'Book' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ decor: { ...DRAWN, paper: { ...DRAWN.paper, font: 'book' } } }));
+  });
+});
+
+describe('pictures as prints', () => {
+  it('writes the caption on a strip of the chosen paper under the prints, in the face chosen', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    const p = pictures('file:///one.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    await act(async () => p.done(0));
+    // No drawing over pictures: the desk gives way to the prints and a caption.
+    expect(screen.queryByTestId('composer-paper-sheet')).toBeNull();
+    expect(screen.getByTestId('composer-prints')).toBeTruthy();
+    expect(screen.getByLabelText('Your post').getAttribute('placeholder')).toBe('Add a caption, if you like');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Handwriting' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Rose' }));
+    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'Li gund' } });
+    expect(getComputedStyle(screen.getByTestId('composer-caption')).backgroundColor).toBe(rgb(paperColors({ ...DEFAULT_PAPER, tone: 'rose' }).sheet));
+    expect(screen.getByLabelText('Your post').style.fontFamily).toContain(writingFace('hand', 'Li gund')!.family);
+
+    fireEvent.click(postButton());
+    await waitFor(() =>
+      expect(posted(client)).toEqual({
+        type: 'gotin',
+        body: 'Li gund',
+        media: [{ mediaKey: 'images/0.webp' }],
+        decor: { paper: { ...DEFAULT_PAPER, tone: 'rose', font: 'hand' }, strokes: [], notes: [] },
+      }),
+    );
+  });
+
+  it('asks before pictures go over a drawing, keeps it when asked to, and lets it go only when told', async () => {
+    const client = fakeClient({ [DRAFTS]: ok({ posts: [] }), 'POST /library/posts': ok(created()) });
+    testAuth.client = client;
+    const p = pictures('file:///one.jpg');
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={drawnDraft()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    await waitFor(() => expect(linesDrawn()).toBeGreaterThan(0));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(screen.getByText('Pictures, or your drawing?')).toBeTruthy();
+    expect(p.pick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep my drawing' }));
+    await waitFor(() => expect(screen.queryByText('Pictures, or your drawing?')).toBeNull());
+    expect(p.pick).not.toHaveBeenCalled();
+    expect(linesDrawn()).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Let the drawing go' }));
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    await act(async () => p.done(0));
+    fireEvent.click(postButton());
+    // The paper's colour stays for the caption; the drawing went, as asked.
+    await waitFor(() =>
+      expect(posted(client)).toEqual({ type: 'gotin', body: '', media: [{ mediaKey: 'images/0.webp' }], decor: { paper: DRAWN.paper, strokes: [], notes: [] } }),
+    );
   });
 });

@@ -1,4 +1,4 @@
-import type { CreatePostRequest, PostMediaView, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
+import type { CreatePostRequest, LetterDecor, PostMediaView, UpdatePostRequest, WrittenPostType } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 
@@ -16,10 +16,13 @@ export interface ComposerPost {
   title: string | null;
   /** '' on a post that is only its pictures. */
   body: string;
-  status: 'draft' | 'published' | 'removed';
+  /** 'held' while its drawing or a picture waits for a person. */
+  status: 'draft' | 'published' | 'held' | 'removed';
   media: PostMediaView[];
   meme: boolean;
   sourceCredit: string | null;
+  /** The paper, face and drawing it is written on; null when plain, and absent from an older API. */
+  decor?: LetterDecor | null;
   updatedAt: string;
 }
 

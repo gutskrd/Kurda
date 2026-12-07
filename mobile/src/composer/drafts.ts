@@ -2,14 +2,28 @@ import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { isEmptyDraft, parsePostDraft, postDraftStorageKey, type PostDraft } from '@kurda/shared';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
+import { readStoredDecor } from './model';
 
 /**
  * The composer's draft, kept on this phone: one per person (`postDraftStorageKey`), saved a moment after each change
- * and cleared when the post goes up or the draft is deleted.
+ * and cleared when the post goes up or the draft is deleted. Its paper, drawing and notes come back with it.
  */
 export async function loadDraft(userId: string, store: DeviceStore = deviceStore): Promise<PostDraft | null> {
-  const draft = parsePostDraft(await store.get(postDraftStorageKey(userId)));
-  return draft && !isEmptyDraft(draft) ? draft : null;
+  const raw = await store.get(postDraftStorageKey(userId));
+  const parsed = parsePostDraft(raw);
+  if (!parsed) return null;
+  const draft = { ...parsed, decor: readStoredDecor(storedDecorOf(raw)) };
+  return isEmptyDraft(draft) ? null : draft;
+}
+
+/** The paper part of what was kept, which the shared reader leaves aside. */
+function storedDecorOf(raw: unknown): unknown {
+  try {
+    const value: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    return value && typeof value === 'object' ? (value as { decor?: unknown }).decor : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveDraft(userId: string, draft: PostDraft, store: DeviceStore = deviceStore): Promise<void> {

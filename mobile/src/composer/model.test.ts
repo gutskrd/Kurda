@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { POST_DRAFT_VERSION, emptyPostDraft, type PostDraft } from '@kurda/shared';
+import { DEFAULT_PAPER, POST_DRAFT_VERSION, canPost, emptyPostDraft, type LetterDecor, type PostDraft } from '@kurda/shared';
 import type { ComposerPost } from './api';
 import {
   UPLOAD_KEEP_MS,
   counterFor,
+  decorToSend,
   emptyComposer,
   fromPost,
   fromStoredDraft,
   hasChanges,
   movePicture,
+  postContent,
+  readStoredDecor,
   roomForPictures,
+  toPostRequest,
   toStoredDraft,
   toUpdateRequest,
   type ComposerPicture,
@@ -184,5 +188,46 @@ describe('editing a post', () => {
     state.pictures.push(pic({ status: 'uploading', mediaKey: null }));
     expect(toUpdateRequest(before, state)).toBeNull();
     expect(hasChanges(null)).toBe(true);
+  });
+});
+
+describe('the paper a post is written on', () => {
+  const stroke = { tool: 'crayon' as const, color: 'sun' as const, width: 14, points: [120, 300, 300, 340] };
+  const note = { text: 'Ha!', x: 400, y: 500, size: 'm' as const, color: 'sea' as const, turn: 3 };
+  const drawn: LetterDecor = { paper: { style: 'grid', tone: 'sky', ink: 'teal', font: 'hand' }, strokes: [stroke], notes: [note] };
+
+  it('goes up as none when it adds nothing to plain paper, and over pictures as its colour and face only', () => {
+    expect(decorToSend({ decor: null, pictures: [] })).toBeNull();
+    expect(decorToSend({ decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] }, pictures: [] })).toBeNull();
+    expect(decorToSend({ decor: drawn, pictures: [] })).toEqual(drawn);
+    expect(decorToSend({ decor: drawn, pictures: [pic()] })).toEqual({ paper: drawn.paper, strokes: [], notes: [] });
+  });
+
+  it('makes a drawing alone a post, but never notes alone or a drawing under pictures', () => {
+    const draft: PostDraft = { ...emptyPostDraft(1), decor: drawn };
+    expect(canPost(postContent(draft)).ok).toBe(true);
+    expect(canPost(postContent({ ...draft, decor: { ...drawn, strokes: [] } })).ok).toBe(false);
+    expect(postContent({ ...draft, pictures: [{ mediaKey: 'images/a.webp', localUri: null, altText: '', ownWork: true }] }).drawn).toBe(false);
+    expect(toPostRequest(draft)).toEqual({ type: 'gotin', body: '', decor: drawn });
+  });
+
+  it('leaves the paper out of an edit that did not touch it, and sends it once it changes or goes plain', () => {
+    const before = post({ decor: drawn });
+    const opened = fromPost(before);
+    expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, body: 'Niha' } })).toEqual({ body: 'Niha' });
+    const typed = { ...drawn, paper: { ...drawn.paper, font: 'typewriter' as const } };
+    expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, decor: typed } })).toEqual({ decor: typed });
+    expect(toUpdateRequest(before, { ...opened, draft: { ...opened.draft, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } } })).toEqual({ decor: null });
+    // A plain post opened and left plain sends nothing for its paper.
+    const plain = post({ decor: null });
+    expect(toUpdateRequest(plain, { ...fromPost(plain), draft: { ...fromPost(plain).draft, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } } })).toEqual({});
+  });
+
+  it('reads a kept paper back leniently, leaving out what is not a line or a note', () => {
+    expect(readStoredDecor(null)).toBeNull();
+    expect(readStoredDecor({ paper: { style: 'wavy', tone: 'cream', ink: 'navy' } })).toBeNull();
+    const back = readStoredDecor({ ...drawn, strokes: [stroke, { tool: 'laser', color: 'sun', width: 3, points: [1, 2] }, { ...stroke, points: [1, 2, 3] }], notes: [note, { text: 7 }] });
+    expect(back).toEqual(drawn);
+    expect(readStoredDecor({ paper: { ...DEFAULT_PAPER, font: 'clean' } })).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [] });
   });
 });

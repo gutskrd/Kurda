@@ -219,6 +219,8 @@ export interface PaperDeskProps {
   /** The page the sheet lies on, held still while drawing and scrolled to keep the writing in sight. */
   host?: PaperHost;
   words?: DeskWords;
+  /** Handed the writing field too, for a host that moves the cursor to it. */
+  inputRef?: React.MutableRefObject<TextInput | null>;
   testID?: string;
 }
 
@@ -241,6 +243,7 @@ export function PaperDesk({
   autoFocus = false,
   host,
   words = LETTER_WORDS,
+  inputRef,
   testID,
 }: PaperDeskProps): React.JSX.Element {
   const { t, rtl } = useI18n();
@@ -798,7 +801,10 @@ export function PaperDesk({
         <ArabicScript.Provider value={false}>
           <View pointerEvents={tool === 'write' ? 'box-none' : 'none'} style={StyleSheet.absoluteFill}>
             <TextInput
-              ref={input}
+              ref={(el) => {
+                input.current = el;
+                if (inputRef) inputRef.current = el;
+              }}
               value={body}
               onChangeText={write}
               onSelectionChange={(e) => {

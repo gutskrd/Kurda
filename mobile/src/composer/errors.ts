@@ -1,3 +1,4 @@
+import { NOTES_MAX, NOTE_MAX, decorErrorCode, type DecorProblem } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import { restrictionOf, restrictionText, type Restriction } from '../reports/sendErrors';
 import type { ApiError } from '../api/types';
@@ -5,12 +6,30 @@ import type { TranslationKey } from '../i18n/translations';
 import { REFUSAL_KEY, rejectionInBody } from '../pictures/review';
 
 /**
- * What to say when a post or one of its pictures is refused: each code the composer can meet (the server's post codes
- * and the upload pipeline's) gets a sentence in the reader's language saying what to do next; anything
+ * What to say when a post or one of its pictures is refused: each code the composer can meet (the server's post codes,
+ * its paper's, and the upload pipeline's) gets a sentence in the reader's language saying what to do next; anything
  * else falls back to the app's general wording.
  */
 
+/** Why a post's paper, drawing or notes cannot go up as they are; the composer prevents most of these. */
+export const POST_DECOR_PROBLEM: Record<DecorProblem, TranslationKey> = {
+  shape: 'letters.paper.full',
+  'too-big': 'letters.paper.full',
+  'too-many-strokes': 'letters.paper.full',
+  'too-many-points': 'letters.paper.full',
+  'stroke-width': 'letters.paper.full',
+  'off-page': 'letters.paper.full',
+  'too-many-notes': 'composer.paper.notesFull',
+  'note-empty': 'letters.paper.noteLong',
+  'note-long': 'letters.paper.noteLong',
+  'note-contact': 'composer.paper.noteContact',
+  'note-link': 'composer.paper.noteLink',
+  'drawing-not-here': 'composer.error.drawingWithPictures',
+};
+
 const POST_COPY: Record<string, TranslationKey> = {
+  // The paper's refusals, by the codes the server uses (shared decorErrorCode).
+  ...Object.fromEntries((Object.keys(POST_DECOR_PROBLEM) as DecorProblem[]).map((problem) => [decorErrorCode(problem), POST_DECOR_PROBLEM[problem]])),
   EMPTY_POST: 'composer.error.empty',
   TITLE_REQUIRED: 'composer.error.titleRequired',
   TOO_LONG: 'composer.error.tooLong',
@@ -23,11 +42,19 @@ const POST_COPY: Record<string, TranslationKey> = {
   SUSPENDED: 'composer.error.paused',
 };
 
-/** `maxPictures` is the writer's own limit, which a refused slideshow is told. */
-export function describePostError(error: ApiError, t: Translate, maxPictures?: number): string {
+/**
+ * `maxPictures` is the writer's own limit, which a refused slideshow is told. A post with a drawing (`drawn`) that is
+ * refused for the day's checks is told it is the drawing's checks that ran out. A drawing refused by the check comes
+ * back as a picture's refusal (`error.rejection`), which the composer says in place with the way to ask a person.
+ */
+export function describePostError(error: ApiError, t: Translate, maxPictures?: number, drawn = false): string {
   if (error.code === 'TOO_MANY_PICTURES' && maxPictures) return t('composer.error.tooManyPictures', { max: maxPictures });
+  if (error.code === 'RATE_LIMITED' && drawn) return t('composer.error.drawingsToday');
+  if (error.code === 'IMAGE_REJECTED' && error.rejection) return t(REFUSAL_KEY[error.rejection.reason]);
   const key = error.code ? POST_COPY[error.code] : undefined;
-  return key ? t(key) : describeError(error, t);
+  if (!key) return describeError(error, t);
+  // The paper's sentences name its limits.
+  return error.code?.startsWith('DECOR_') ? t(key, { max: NOTES_MAX, most: NOTE_MAX }) : t(key);
 }
 
 const PICTURE_COPY: Record<string, TranslationKey> = {

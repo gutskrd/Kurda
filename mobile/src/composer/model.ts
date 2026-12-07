@@ -1,11 +1,27 @@
 import {
+  DEFAULT_WRITING_FONT,
+  DRAW_TOOLS,
+  INKS,
+  NOTE_SIZES,
+  PAINTS,
+  PAPER_STYLES,
+  PAPER_TONES,
   POST_ALT_MAX,
   POST_BODY_MAX,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
   cleanPostText,
   emptyPostDraft,
+  isPlainDecor,
+  isWritingFont,
   postTextLength,
+  toCreatePostRequest,
+  type CreatePostRequest,
+  type LetterDecor,
+  type LetterPaper,
+  type PaperNote,
+  type PaperStroke,
+  type PostContent,
   type PostDraft,
   type PictureRejection,
   type PictureReviewState,
@@ -19,7 +35,8 @@ import type { ComposerPost } from './api';
 /**
  * The composer's state, kept apart from the screen so it can be tested. What is written is a `PostDraft`
  * (`@kurda/shared` post-composer), so the limits, counting and request are the API's own. Each picture also carries its
- * live upload state (uploading, progress, failure), which is never saved.
+ * live upload state (uploading, progress, failure), which is never saved. The paper, face, drawing and notes are the
+ * draft's `decor`; a post with pictures keeps only their paper and face (shared `checkPostDecor`).
  */
 
 export type PictureStatus = 'uploading' | 'done' | 'failed';
@@ -169,6 +186,7 @@ export function fromPost(post: ComposerPost): ComposerState {
       body: post.body,
       meme: post.meme,
       sourceCredit: post.sourceCredit ?? '',
+      decor: post.decor ?? null,
     },
     pictures,
   };
@@ -200,10 +218,83 @@ export function toUpdateRequest(before: ComposerPost, state: ComposerState): Upd
   if (meme !== before.meme) patch.meme = meme;
   const source = cleanPostText(state.draft.sourceCredit);
   if (source !== (before.sourceCredit ?? '')) patch.sourceCredit = source || null;
+  // The paper only when the writer changed it: left out, the server keeps what the post has.
+  const decor = decorToSend({ decor: state.draft.decor, pictures: state.pictures });
+  if (decorKey(decor) !== decorKey(before.decor && !isPlainDecor(before.decor) ? before.decor : null)) patch.decor = decor;
   return patch;
 }
 
 /** Whether an edit has anything to save. */
 export function hasChanges(patch: UpdatePostRequest | null): boolean {
   return patch === null || Object.keys(patch).length > 0;
+}
+
+// ---- the paper
+
+/** Something drawn or stuck on the paper, which a post with pictures cannot carry. */
+export function drawnOrNoted(decor: LetterDecor | null | undefined): boolean {
+  return (decor?.strokes.length ?? 0) > 0 || (decor?.notes.length ?? 0) > 0;
+}
+
+/**
+ * The paper a post goes up with: none when it adds nothing to plain paper, and over pictures only the paper and face,
+ * since a drawing or notes cannot go there.
+ */
+export function decorToSend(draft: { decor?: LetterDecor | null; pictures: readonly unknown[] }): LetterDecor | null {
+  const decor = draft.decor;
+  if (!decor) return null;
+  const kept: LetterDecor = draft.pictures.length > 0 ? { paper: decor.paper, strokes: [], notes: [] } : decor;
+  return isPlainDecor(kept) ? null : kept;
+}
+
+/** A decor in one canonical form, so an edit that leaves the paper as it was sends nothing for it. */
+function decorKey(decor: LetterDecor | null): string {
+  if (!decor) return '';
+  const { style, tone, ink, font } = decor.paper;
+  return JSON.stringify([
+    style,
+    tone,
+    ink,
+    font ?? DEFAULT_WRITING_FONT,
+    decor.strokes.map((s) => [s.tool, s.color, s.width, s.points]),
+    decor.notes.map((n) => [n.text, n.x, n.y, n.size, n.color, n.turn]),
+  ]);
+}
+
+/** What the shared checks read: the draft, and whether a line is drawn on it, which is a post even without words. */
+export function postContent(draft: PostDraft): PostContent {
+  return { ...draft, drawn: draft.pictures.length === 0 && (draft.decor?.strokes.length ?? 0) > 0 };
+}
+
+/** The request for a finished draft with its paper (null when plain), or null while a picture is still uploading. */
+export function toPostRequest(draft: PostDraft): CreatePostRequest | null {
+  const request = toCreatePostRequest(draft);
+  return request ? { ...request, decor: decorToSend(draft) } : null;
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * A draft's paper as this phone kept it, read back leniently: an unknown paper reads as none, and a line or note that
+ * is not one is left out. Notes are not held to the rules here, since one half written may hold what the rules refuse;
+ * the composer says so as it is written, and the server checks what is sent.
+ */
+export function readStoredDecor(raw: unknown): LetterDecor | null {
+  if (!isRecord(raw) || !isRecord(raw.paper)) return null;
+  const { style, tone, ink, font } = raw.paper;
+  if (!oneOf(PAPER_STYLES, style) || !oneOf(PAPER_TONES, tone) || !oneOf(INKS, ink)) return null;
+  const paper: LetterPaper = isWritingFont(font) && font !== DEFAULT_WRITING_FONT ? { style, tone, ink, font } : { style, tone, ink };
+  const strokes = (Array.isArray(raw.strokes) ? raw.strokes : []).flatMap((s: unknown): PaperStroke[] => {
+    if (!isRecord(s) || !oneOf(DRAW_TOOLS, s.tool) || !oneOf(PAINTS, s.color) || !isNum(s.width) || !Array.isArray(s.points)) return [];
+    const points: unknown[] = s.points;
+    if (points.length < 2 || points.length % 2 !== 0 || !points.every(isNum)) return [];
+    return [{ tool: s.tool, color: s.color, width: s.width, points: points as number[] }];
+  });
+  const notes = (Array.isArray(raw.notes) ? raw.notes : []).flatMap((n: unknown): PaperNote[] => {
+    if (!isRecord(n) || typeof n.text !== 'string' || !oneOf(NOTE_SIZES, n.size) || !oneOf(PAINTS, n.color) || !isNum(n.x) || !isNum(n.y) || !isNum(n.turn)) return [];
+    return [{ text: n.text, x: n.x, y: n.y, size: n.size, color: n.color, turn: n.turn }];
+  });
+  return { paper, strokes, notes };
 }
