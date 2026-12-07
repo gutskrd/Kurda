@@ -202,6 +202,8 @@ export const nl: Catalogue = {
   'pictures.slideshow': 'diavoorstelling',
   'composer.waitUploads': 'Wacht tot de afbeeldingen geüpload zijn.',
   'composer.fixFailed': 'Een afbeelding is niet geüpload. Probeer het opnieuw of verwijder de afbeelding.',
+  'composer.drawingKept': 'De tekening en notities op het papier blijven zoals ze zijn.',
+  'composer.drawingNoPictures': 'Een tekening kan niet samen met afbeeldingen. Haal de afbeeldingen weg om hem te houden.',
   'composer.removeRefused': 'Verwijder de afbeelding die niet gedeeld kan worden en plaats dan je bericht.',
   'composer.restored': 'Je concept is terug.',
   'composer.restoredWithoutPictures': 'Je concept is terug. De afbeeldingen waren te oud om te bewaren. Voeg ze opnieuw toe.',
@@ -274,6 +276,8 @@ export const nl: Catalogue = {
   'pictures.next': 'Volgende afbeelding',
   'post.edit': 'Bewerken',
   'post.source': 'Bron: {source}',
+  'post.paper.drawn': 'Er staat een tekening op dit bericht.',
+  'post.paper.notes': 'Notities op het bericht',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'Een nieuw uiterlijk voor je achtergronden en iconen',
   'refresh.bodyKeep': 'We hebben een aantal achtergronden en iconen vernieuwd, ook die van jou. Ze blijven gewoon van jou.',

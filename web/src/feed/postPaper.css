@@ -1,0 +1,47 @@
+/*
+ * A post written on paper (PostPaper.tsx). The sheet is a letter's (letters/paper.css); here a card's sheet is held to
+ * its measured length and fades where the post goes on, and words over pictures sit on a strip of the paper's colour.
+ * Titles and words are in the face their writer chose (`--writing-face`, lib/writingFaces.ts).
+ */
+.post-sheet.is-card {
+  margin-top: 4px;
+}
+.post-sheet.is-page {
+  margin-top: 14px;
+}
+.post-sheet.is-card .paper-sheet {
+  height: calc(var(--u) * var(--length-u));
+}
+/* the words go on past the card, so they fade into the paper above its foot */
+.post-sheet.is-cut .paper-sheet::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: calc(var(--rule) * 2);
+  background: linear-gradient(to bottom, transparent, var(--sheet));
+  pointer-events: none;
+}
+
+.post-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--sheet);
+  color: var(--sheet-ink);
+  box-shadow: 0 0 0 1px var(--sheet-edge);
+}
+.post-strip.post-body {
+  margin-top: 14px;
+}
+.fcard-body .post-strip .fcard-text {
+  color: var(--sheet-ink);
+}
+.fcard-title.is-written,
+.page-title.is-written,
+.fcard-body .post-strip .fcard-text,
+.post-strip.post-body {
+  font-family: var(--writing-face, var(--font-sans));
+}

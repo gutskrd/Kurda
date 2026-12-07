@@ -202,6 +202,8 @@ export const de: Catalogue = {
   'pictures.slideshow': 'Diashow',
   'composer.waitUploads': 'Warte, bis die Bilder hochgeladen sind.',
   'composer.fixFailed': 'Ein Bild konnte nicht hochgeladen werden. Versuch es noch einmal oder entferne es.',
+  'composer.drawingKept': 'Zeichnung und Notizen auf dem Papier bleiben, wie sie sind.',
+  'composer.drawingNoPictures': 'Eine Zeichnung geht nicht mit Bildern zusammen. Nimm die Bilder heraus, um sie zu behalten.',
   'composer.removeRefused': 'Entferne das Bild, das nicht geteilt werden kann, und poste dann.',
   'composer.restored': 'Dein Entwurf ist wieder da.',
   'composer.restoredWithoutPictures': 'Dein Entwurf ist wieder da. Die Bilder waren zu alt und sind weg – füge sie neu hinzu.',
@@ -274,6 +276,8 @@ export const de: Catalogue = {
   'pictures.next': 'Nächstes Bild',
   'post.edit': 'Bearbeiten',
   'post.source': 'Quelle: {source}',
+  'post.paper.drawn': 'Auf diesem Beitrag ist eine Zeichnung.',
+  'post.paper.notes': 'Notizen auf dem Beitrag',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'Deine Hintergründe und Symbole haben neue Bilder',
   'refresh.bodyKeep': 'Wir haben einige Hintergründe und Symbole erneuert – deine haben neue Bilder bekommen. Sie gehören dir weiterhin.',

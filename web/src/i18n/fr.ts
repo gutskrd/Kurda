@@ -202,6 +202,8 @@ export const fr: Catalogue = {
   'pictures.slideshow': 'diaporama',
   'composer.waitUploads': 'Attends la fin de l’envoi des images.',
   'composer.fixFailed': 'Une image n’a pas été envoyée. Réessaie ou retire-la.',
+  'composer.drawingKept': 'Le dessin et les notes sur sa feuille restent tels quels.',
+  'composer.drawingNoPictures': 'Un dessin ne peut pas accompagner des images. Retire les images pour le garder.',
   'composer.removeRefused': 'Retire l’image qui ne peut pas être partagée, puis publie.',
   'composer.restored': 'Ton brouillon est de retour.',
   'composer.restoredWithoutPictures': 'Ton brouillon est de retour. Ses images étaient trop anciennes pour être gardées. Ajoute-les de nouveau.',
@@ -274,6 +276,8 @@ export const fr: Catalogue = {
   'pictures.next': 'Image suivante',
   'post.edit': 'Modifier',
   'post.source': 'Source : {source}',
+  'post.paper.drawn': 'Il y a un dessin sur cette publication.',
+  'post.paper.notes': 'Notes sur la publication',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'Tes arrière-plans et tes icônes ont été redessinés',
   'refresh.bodyKeep': 'Nous avons redessiné certains arrière-plans et icônes, dont les tiens. Ils sont toujours à toi.',

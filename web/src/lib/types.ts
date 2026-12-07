@@ -1,5 +1,5 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
-import type { AccountHold, FeedImage, LessonLang, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
+import type { AccountHold, FeedImage, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
 
 import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupStanding, PostGifts } from '@kurda/shared';
 
@@ -277,6 +277,8 @@ export interface FeedItem {
   at: string;
   /** Only on the author's own copy, while a picture on it waits for a person to check it; nobody else is sent it. */
   review?: PictureReviewState;
+  /** The paper, face and drawing a written post is on (shared checkPostDecor); absent from an older API, null when plain. */
+  decor?: LetterDecor | null;
 }
 
 /** The activity sections a profile can show, in the order they appear. */

@@ -203,6 +203,8 @@ export const es: Catalogue = {
   'pictures.slideshow': 'presentación',
   'composer.waitUploads': 'Espera a que terminen de subirse las imágenes.',
   'composer.fixFailed': 'Una imagen no se subió. Inténtalo de nuevo o quítala.',
+  'composer.drawingKept': 'El dibujo y las notas de su papel se quedan como están.',
+  'composer.drawingNoPictures': 'Un dibujo no puede ir con imágenes. Quita las imágenes para conservarlo.',
   'composer.removeRefused': 'Quita la imagen que no se puede compartir y luego publica.',
   'composer.restored': 'Hemos recuperado tu borrador.',
   'composer.restoredWithoutPictures': 'Hemos recuperado tu borrador, pero sus imágenes eran demasiado antiguas para guardarlas: vuelve a añadirlas.',
@@ -275,6 +277,8 @@ export const es: Catalogue = {
   'pictures.next': 'Imagen siguiente',
   'post.edit': 'Editar',
   'post.source': 'Fuente: {source}',
+  'post.paper.drawn': 'Esta publicación lleva un dibujo.',
+  'post.paper.notes': 'Notas en la publicación',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'Tus fondos e iconos tienen un diseño nuevo',
   'refresh.bodyKeep': 'Hemos renovado algunos fondos e iconos, y los tuyos tienen un diseño nuevo. Siguen siendo tuyos.',

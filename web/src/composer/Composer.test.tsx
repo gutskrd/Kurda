@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { postDraftStorageKey } from '@kurda/shared';
+import { postDraftStorageKey, type LetterDecor } from '@kurda/shared';
 import { ApiClient } from '../lib/api';
 import type { ApiResult } from '../lib/types';
 import { PostButton } from '../feed/PostButton';
@@ -609,6 +609,63 @@ describe('editing a post', () => {
     renderApp(<Composer editing={posted({ id: 'p-9', media })} onClose={() => undefined} onPosted={() => undefined} />);
     expect(await screen.findByRole('img', { name: 'Pictures: 14 of 14' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add a picture (14 of 14)' })).toBeDisabled();
+  });
+
+  describe('a post written on paper', () => {
+    const decor: LetterDecor = {
+      paper: { style: 'margin', tone: 'rose', ink: 'crimson', font: 'hand' },
+      strokes: [{ tool: 'crayon', color: 'sun', width: 20, points: [100, 200, 300, 260] }],
+      notes: [{ text: 'Bijî!', x: 500, y: 300, size: 'm', color: 'crimson', turn: 3 }],
+    };
+
+    it('is edited on its paper, in its face, and the save leaves its paper, face and drawing alone', async () => {
+      const post = posted({ id: 'p-10', body: 'Before', decor });
+      answers['PATCH /library/posts/p-10'] = () => jsonResponse(200, post);
+      const onPosted = vi.fn();
+      renderApp(<Composer editing={post} onClose={() => undefined} onPosted={onPosted} />);
+      const write = (await screen.findByRole('textbox', { name: 'What you want to say' })).closest<HTMLElement>('.cmp-write')!;
+      expect(write).toHaveClass('is-written');
+      expect(write.style.getPropertyValue('--sheet')).toBe('#fbeae6');
+      expect(write.style.getPropertyValue('--writing-face')).toBe("'Caveat-Regular', var(--font-sans)");
+      expect(screen.getByText('The drawing and notes on its paper stay as they are.')).toBeInTheDocument();
+      await userEvent.clear(box());
+      await userEvent.type(box(), 'After');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onPosted).toHaveBeenCalled());
+      const patch = sent('PATCH', '/library/posts/p-10')[0]!.body;
+      expect(patch).toEqual({ type: 'gotin', title: null, body: 'After', media: [], meme: false, sourceCredit: null });
+      expect(patch).not.toHaveProperty('decor');
+    });
+
+    it('saves a drawing posted alone, though it has no words', async () => {
+      const post = posted({ id: 'p-11', body: '', decor: { ...decor, notes: [] } });
+      answers['PATCH /library/posts/p-11'] = () => jsonResponse(200, post);
+      const onPosted = vi.fn();
+      renderApp(<Composer editing={post} onClose={() => undefined} onPosted={onPosted} />);
+      const save = await screen.findByRole('button', { name: 'Save' });
+      expect(save).toBeEnabled();
+      await userEvent.click(save);
+      await waitFor(() => expect(onPosted).toHaveBeenCalled());
+      expect(sent('PATCH', '/library/posts/p-11')[0]!.body).toMatchObject({ body: '', media: [] });
+    });
+
+    it('takes no pictures while there is a drawing on it, and says how to keep the drawing', async () => {
+      renderApp(<Composer editing={posted({ id: 'p-12', body: 'Words', decor })} onClose={() => undefined} onPosted={() => undefined} />);
+      await screen.findByRole('heading', { name: 'Edit post' });
+      await addPictures(aPicture());
+      expect(await screen.findByText('A drawing can’t go with pictures. Take the pictures off to keep it.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(screen.queryByText('The drawing and notes on its paper stay as they are.')).toBeNull();
+    });
+
+    it('lets a post whose paper is only a face take pictures', async () => {
+      const post = posted({ id: 'p-13', body: 'Words', decor: { paper: { style: 'lined', tone: 'cream', ink: 'navy', font: 'book' }, strokes: [], notes: [] } });
+      renderApp(<Composer editing={post} onClose={() => undefined} onPosted={() => undefined} />);
+      await screen.findByRole('heading', { name: 'Edit post' });
+      expect(screen.queryByText('The drawing and notes on its paper stay as they are.')).toBeNull();
+      await addPictures(aPicture());
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    });
   });
 
   it('asks before throwing changes away', async () => {

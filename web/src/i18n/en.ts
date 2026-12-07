@@ -245,6 +245,8 @@ export const en = {
   'pictures.slideshow': 'slideshow',
   'composer.waitUploads': 'Wait for the pictures to finish uploading.',
   'composer.fixFailed': 'A picture didn’t upload. Try it again, or remove it.',
+  'composer.drawingKept': 'The drawing and notes on its paper stay as they are.',
+  'composer.drawingNoPictures': 'A drawing can’t go with pictures. Take the pictures off to keep it.',
   'composer.removeRefused': 'Remove the picture that can’t be shared, then post.',
   'composer.restored': 'Your draft is back.',
   'composer.restoredWithoutPictures': 'Your draft is back, but its pictures were too old to keep. Add them again.',
@@ -317,6 +319,8 @@ export const en = {
   'pictures.next': 'Next picture',
   'post.edit': 'Edit',
   'post.source': 'Source: {source}',
+  'post.paper.drawn': 'There’s a drawing on this post.',
+  'post.paper.notes': 'Notes on the post',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'Your backgrounds and icons have new art',
   'refresh.bodyKeep': 'We refreshed some backgrounds and icons, and yours have new art. They’re still yours.',

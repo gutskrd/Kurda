@@ -20,6 +20,8 @@ import { lastSeen } from '../social/time';
 import { CARD_LABEL_KEY, cardKind } from './postKinds';
 import { PostPictures } from '../composer/PostPictures';
 import { HeldPost } from '../pictures/PictureCheck';
+import { writingFaceStyle } from '../lib/writingFaces';
+import { PostOnPaper, PostStrip, decorated } from './PostPaper';
 import type { FeedImage } from '@kurda/shared';
 
 type Kind = 'like' | 'bookmark' | 'repost';
@@ -30,7 +32,8 @@ type Kind = 'like' | 'bookmark' | 'repost';
  * post, so liking never navigates. On the post's own page (`onPage`) the words do not link and the comment button
  * goes to the comments below. While a picture on it waits for a person to check it, its author is told only they can
  * see it, and it cannot be passed on. A wall swaps in only the post a like or a gift changed and keeps its callbacks, so
- * only that card draws again.
+ * only that card draws again. A post written on paper shows its words on the sheet, or over pictures on a strip of the
+ * paper's colour, in its writer's face (PostPaper.tsx); any other is shown as it always was.
  */
 export const FeedCard = memo(function FeedCard({
   item,
@@ -68,7 +71,10 @@ export const FeedCard = memo(function FeedCard({
 
   const badge = cardKind(item);
   const pictures = cardImages(item);
-  const words = Boolean(item.title || item.excerpt);
+  const decor = decorated(item.decor) ? item.decor : null;
+  // Words on paper need a sheet only without pictures; a drawing alone is a post with nothing else to show.
+  const onSheet = decor !== null && pictures.length === 0;
+  const words = Boolean(item.title || item.excerpt) || onSheet;
   // On a wall the card carries over to the post's own page when opened; on that page it is the arriving end.
   const fromWall = useGrowsFrom(onPage ? null : `post:${item.key}`, { shape: 'card' });
   const intoPage = useGrowsInto(onPage ? `post:${item.key}` : null, { shape: 'card' });
@@ -84,13 +90,28 @@ export const FeedCard = memo(function FeedCard({
   if (gone) return null;
 
   // dir=auto: a post is in the language it was written in, not the interface's.
-  const body = (
+  const title = item.title && (
+    <h2 className={`fcard-title${decor ? ' is-written' : ''}`} dir="auto" style={decor ? writingFaceStyle(decor.paper.font, item.title) : undefined}>
+      {item.title}
+    </h2>
+  );
+  const body = onSheet ? (
     <>
-      {item.title && (
-        <h2 className="fcard-title" dir="auto">
-          {item.title}
-        </h2>
+      {title}
+      <PostOnPaper body={item.excerpt ?? ''} decor={decor} card />
+    </>
+  ) : decor ? (
+    <PostStrip decor={decor} text={item.excerpt ?? item.title ?? ''}>
+      {title}
+      {item.excerpt && (
+        <p className="fcard-text" dir="auto">
+          {item.excerpt}
+        </p>
       )}
+    </PostStrip>
+  ) : (
+    <>
+      {title}
       {item.excerpt && (
         <p className="fcard-text" dir="auto">
           {item.excerpt}

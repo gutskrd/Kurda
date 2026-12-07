@@ -209,6 +209,8 @@ export const ku: Catalogue = {
   'pictures.slideshow': 'pêşandana wêneyan',
   'composer.waitUploads': 'Li benda barkirina wêneyan bimîne.',
   'composer.fixFailed': 'Wêneyek bar nebû. Dîsa biceribîne, an jî rake.',
+  'composer.drawingKept': 'Xêz û têbîniyên li ser kaxeza wê wekî xwe dimînin.',
+  'composer.drawingNoPictures': 'Xêz bi wêneyan re naçe. Wêneyan rake da ku xêz bimîne.',
   'composer.removeRefused': 'Wêneyê ku nayê parvekirin rake, paşê biweşîne.',
   'composer.restored': 'Reşnivîsa te vegeriya.',
   'composer.restoredWithoutPictures': 'Reşnivîsa te vegeriya. Wêneyên wê pir kevn bûn. Wan dîsa zêde bike.',
@@ -281,6 +283,8 @@ export const ku: Catalogue = {
   'pictures.next': 'Wêneyê din',
   'post.edit': 'Biguherîne',
   'post.source': 'Çavkanî: {source}',
+  'post.paper.drawn': 'Li ser vê şandiyê xêzek heye.',
+  'post.paper.notes': 'Têbîniyên li ser şandiyê',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'Paşxane û îkonên te wêneyên nû girtin',
   'refresh.bodyKeep': 'Me hin paşxane û îkon nû kirin, yên te jî wêneyên nû girtin. Ew hîn yên te ne.',

@@ -38,6 +38,8 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { textDir } from './textDir';
 import { isPlusMember, plusOfferAllowed } from '../gifts/nudges';
+import { decorated, drawnOn, paperWordsStyle } from '../feed/PostPaper';
+import { useScheme } from '../letters/PaperSheet';
 import type { ComposedPost, UploadedPicture } from './types';
 import type { ApiError } from '../lib/types';
 import './composer.css';
@@ -75,7 +77,8 @@ interface ComposerProps {
  * - Ctrl/Cmd+Enter posts. Fields are at least 16px so iOS does not zoom on focus.
  *
  * With `editing`, the box edits that post (words, title, alt text and pictures) and saves with PATCH; a draft saved by
- * the old phone app is finished the same way and then published.
+ * the old phone app is finished the same way and then published. A post written on paper is edited on its paper and in
+ * its face, which this box cannot change, so the PATCH leaves them out and the post keeps them.
  */
 export function Composer({ onClose, onPosted, editing = null }: ComposerProps): React.JSX.Element {
   const { client, user } = useAuth();
@@ -126,6 +129,10 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
   const member = isPlusMember(user);
   const kept = target ? target.media.filter((m) => m.state !== 'removed').length : 0;
   const maxPictures = Math.max(slideshowMaxPictures(member), kept);
+  // The paper the post being edited is written on, if any; only the phone app can choose it.
+  const scheme = useScheme();
+  const decor = target && decorated(target.decor) ? target.decor : null;
+  const drawn = drawnOn(decor);
 
   // ---- The pictures --------------------------------------------------------
 
@@ -272,8 +279,11 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     pictures: pictures.map((p) => ({ altText: p.altText })),
     meme: meme && pictures.length > 0,
     sourceCredit: showSource ? source : '',
+    drawn,
   };
   const verdict = canPost(content, { maxPictures });
+  // A drawing or notes are refused over pictures, so a post that has them takes none.
+  const drawingOverPictures = drawn && pictures.length > 0;
   const uploading = pictures.some((p) => p.status === 'uploading');
   const failed = pictures.some((p) => p.status === 'failed');
   const refused = pictures.some((p) => p.rejection);
@@ -282,14 +292,16 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     ? empty
       ? null // An empty box needs no explanation.
       : problemText(verdict.problem, t)
-    : uploading
-      ? t('composer.waitUploads')
-      : refused
-        ? t('composer.removeRefused')
-        : failed
-          ? t('composer.fixFailed')
-          : null;
-  const ready = verdict.ok && !uploading && !failed && !busy && !held && !postsOff;
+    : drawingOverPictures
+      ? t('composer.drawingNoPictures')
+      : uploading
+        ? t('composer.waitUploads')
+        : refused
+          ? t('composer.removeRefused')
+          : failed
+            ? t('composer.fixFailed')
+            : null;
+  const ready = verdict.ok && !drawingOverPictures && !uploading && !failed && !busy && !held && !postsOff;
 
   const bodyUsed = postTextLength(body);
   const bodyLeft = POST_BODY_MAX - bodyUsed;
@@ -374,6 +386,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
       }
       res = await client.post<ComposedPost>('/library/posts', request);
     } else {
+      // No decor, so the server keeps the post's paper, face and drawing as they are.
       const patch: UpdatePostRequest = {
         type: postType,
         title: showTitle && cleanPostText(title) ? cleanPostText(title) : null,
@@ -603,7 +616,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
             </div>
           )}
 
-          <div className="cmp-write">
+          <div className={`cmp-write${decor ? ' is-written' : ''}`} style={decor ? paperWordsStyle(decor, scheme, body) : undefined}>
             <Avatar url={user?.avatarUrl} glyphSize={20} />
             <textarea
               ref={bodyRef}
@@ -619,6 +632,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
               onPaste={onPaste}
             />
           </div>
+          {drawn && !drawingOverPictures && <p className="cmp-kept">{t('composer.drawingKept')}</p>}
 
           <PictureTiles
             pictures={pictures}

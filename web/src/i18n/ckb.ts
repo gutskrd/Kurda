@@ -219,6 +219,8 @@ export const ckb: Catalogue = {
   'pictures.slideshow': 'نمایشی وێنەکان',
   'composer.waitUploads': 'چاوەڕێ بکە تا بارکردنی وێنەکان تەواو دەبێت.',
   'composer.fixFailed': 'وێنەیەک بار نەبوو. دووبارە هەوڵ بدەرەوە، یان لای ببە.',
+  'composer.drawingKept': 'نیگار و تێبینییەکانی سەر کاغەزەکەی وەک خۆیان دەمێننەوە.',
+  'composer.drawingNoPictures': 'نیگار لەگەڵ وێنەدا ناچێت. وێنەکان لابە بۆ ئەوەی نیگارەکە بمێنێت.',
   'composer.removeRefused': 'ئەو وێنەیەی ناتوانرێت هاوبەش بکرێت لابە، پاشان بڵاوی بکەرەوە.',
   'composer.restored': 'ڕەشنووسەکەت گەڕایەوە.',
   'composer.restoredWithoutPictures': 'ڕەشنووسەکەت گەڕایەوە. وێنەکانی زۆر کۆن بوون. دووبارە زیادیان بکە.',
@@ -290,6 +292,8 @@ export const ckb: Catalogue = {
   'pictures.next': 'وێنەی دواتر',
   'post.edit': 'دەستکاری',
   'post.source': 'سەرچاوە: {source}',
+  'post.paper.drawn': 'نیگارێک لەسەر ئەم پۆستە کێشراوە.',
+  'post.paper.notes': 'تێبینییەکانی سەر پۆستەکە',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'پاشبنەما و ئایکۆنەکانت وێنەی نوێیان هەیە',
   'refresh.bodyKeep': 'هەندێک پاشبنەما و ئایکۆنمان نوێ کردەوە، ئەوانەی تۆش وێنەی نوێیان هەیە. هێشتا هی خۆتن.',

@@ -207,6 +207,8 @@ export const ar: Catalogue = {
   'pictures.slideshow': 'عرض صور',
   'composer.waitUploads': 'انتظر حتى ينتهي رفع الصور.',
   'composer.fixFailed': 'لم تُرفع إحدى الصور. حاول رفعها مرة أخرى، أو أزلها.',
+  'composer.drawingKept': 'يبقى الرسم والملاحظات على ورقته كما هي.',
+  'composer.drawingNoPictures': 'لا يجتمع الرسم مع الصور. أزل الصور لتحتفظ به.',
   'composer.removeRefused': 'أزل الصورة التي لا يمكن مشاركتها، ثم انشر.',
   'composer.restored': 'عادت مسودتك.',
   'composer.restoredWithoutPictures': 'عادت مسودتك. صورها كانت أقدم من أن تُحفظ. أضفها من جديد.',
@@ -278,6 +280,8 @@ export const ar: Catalogue = {
   'pictures.next': 'الصورة التالية',
   'post.edit': 'تعديل',
   'post.source': 'المصدر: {source}',
+  'post.paper.drawn': 'على هذا المنشور رسم.',
+  'post.paper.notes': 'ملاحظات على المنشور',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'خلفياتك وأيقوناتك برسوم جديدة',
   'refresh.bodyKeep': 'جدّدنا بعض الخلفيات والأيقونات، وما تملكه منها صار برسوم جديدة. ما زالت لك.',

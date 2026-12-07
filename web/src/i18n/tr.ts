@@ -201,6 +201,8 @@ export const tr: Catalogue = {
   'pictures.slideshow': 'slayt gösterisi',
   'composer.waitUploads': 'Resimlerin yüklenmesini bekle.',
   'composer.fixFailed': 'Bir resim yüklenemedi. Yeniden dene ya da kaldır.',
+  'composer.drawingKept': 'Kâğıdındaki çizim ve notlar olduğu gibi kalır.',
+  'composer.drawingNoPictures': 'Çizim resimlerle birlikte gidemez. Çizimi korumak için resimleri kaldır.',
   'composer.removeRefused': 'Paylaşılamayan resmi kaldır, sonra paylaş.',
   'composer.restored': 'Taslağın geri geldi.',
   'composer.restoredWithoutPictures': 'Taslağın geri geldi. Resimleri saklanamayacak kadar eskiydi. Yeniden ekle.',
@@ -273,6 +275,8 @@ export const tr: Catalogue = {
   'pictures.next': 'Sonraki resim',
   'post.edit': 'Düzenle',
   'post.source': 'Kaynak: {source}',
+  'post.paper.drawn': 'Bu gönderide bir çizim var.',
+  'post.paper.notes': 'Gönderideki notlar',
   // ---- refreshed shop items: the one-time notice (contract-3 §S); the items are kept ----
   'refresh.title': 'Arka planların ve simgelerin yeni görsellere kavuştu',
   'refresh.bodyKeep': 'Bazı arka planları ve simgeleri yeniledik, seninkiler de yeni görseller aldı. Hepsi hâlâ senin.',

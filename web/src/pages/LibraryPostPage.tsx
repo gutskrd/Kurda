@@ -13,6 +13,8 @@ import { PostPictures, type SlideImage } from '../composer/PostPictures';
 import type { ComposedPost } from '../composer/types';
 import { CARD_LABEL_KEY } from '../feed/postKinds';
 import { PostActions, useEngagement } from '../feed/FeedCard';
+import { PostOnPaper, PostStrip, decorated } from '../feed/PostPaper';
+import { writingFaceStyle } from '../lib/writingFaces';
 import { useT } from '../i18n/I18nProvider';
 import type { FeedItem, PostEngagement } from '../lib/types';
 import { useGrowsInto } from '../lib/viewTransition';
@@ -30,6 +32,7 @@ const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, like
  * author, source and comments, and editing for the author. Under it, the wall's action row with counts fetched for the
  * reader, since the post itself is public and cached for everyone. A post held while its picture is checked tells its
  * author that only they can see it, and the author's slideshow marks a picture still being checked or taken down. Arriving from a gift's notice (`?gift=<id>`), its author sees that gift open.
+ * A post written on paper is read on its sheet, or over pictures on a strip of its colour, in its face (feed/PostPaper.tsx).
  */
 export function LibraryPostPage(): React.JSX.Element {
   const t = useT();
@@ -84,6 +87,9 @@ export function LibraryPostPage(): React.JSX.Element {
     .filter((m) => m.url && m.state !== 'removed' && m.state !== 'held')
     .map((m) => ({ url: m.url!, alt: m.altText, width: m.width, height: m.height }));
   const ownSlides: SlideImage[] = post.media.map((m) => ({ url: m.url, alt: m.altText, width: m.width, height: m.height, state: m.state }));
+  const decor = decorated(post.decor) ? post.decor : null;
+  // On a sheet only with no pictures shown to this reader, as on the wall; a drawing alone is the whole post.
+  const onSheet = decor !== null && (mine ? ownSlides : pictures).length === 0;
 
   return (
     <div className="container container-narrow">
@@ -125,7 +131,7 @@ export function LibraryPostPage(): React.JSX.Element {
         </div>
 
         {post.title && (
-          <h1 className="page-title" dir="auto">
+          <h1 className={`page-title${decor ? ' is-written' : ''}`} dir="auto" style={decor ? writingFaceStyle(decor.paper.font, post.title) : undefined}>
             {post.title}
           </h1>
         )}
@@ -150,10 +156,19 @@ export function LibraryPostPage(): React.JSX.Element {
         )}
 
         {/* Pre-wrap keeps a poem's line breaks; dir=auto lets the post's language set its direction. */}
-        {post.body && (
-          <div className={`post-body${post.title ? '' : ' post-body-saying'}`} dir="auto">
-            {post.body}
-          </div>
+        {onSheet ? (
+          <PostOnPaper body={post.body} decor={decor} />
+        ) : (
+          post.body &&
+          (decor ? (
+            <PostStrip decor={decor} text={post.body} className={`post-body${post.title ? '' : ' post-body-saying'}`} dir="auto">
+              {post.body}
+            </PostStrip>
+          ) : (
+            <div className={`post-body${post.title ? '' : ' post-body-saying'}`} dir="auto">
+              {post.body}
+            </div>
+          ))
         )}
 
         <PostPictures className="post-pictures" images={mine ? ownSlides : pictures} />

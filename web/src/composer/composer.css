@@ -146,6 +146,19 @@
 .cmp-body:focus {
   outline: none;
 }
+/* a post written on paper is edited on its paper, in its face (feed/PostPaper.tsx) */
+.cmp-write.is-written .cmp-body {
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--sheet);
+  color: var(--sheet-ink);
+  box-shadow: 0 0 0 1px var(--sheet-edge);
+  font-family: var(--writing-face, var(--font-sans));
+  caret-color: var(--sheet-ink);
+}
+.cmp-write.is-written .cmp-body::placeholder {
+  color: var(--sheet-muted);
+}
 .cmp-field {
   position: relative;
   margin-bottom: 12px;
@@ -443,7 +456,8 @@
   bottom: 40px;
 }
 /* At everyone's limit: members can add more, said once and quietly. */
-.cmp-plus {
+.cmp-plus,
+.cmp-kept {
   margin: 8px 0 0;
   margin-inline-start: 52px;
   color: var(--ink-3);
