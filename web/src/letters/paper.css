@@ -1,8 +1,9 @@
 /*
  * A letter's paper (PaperSheet.tsx, LetterComposer.tsx, PaperTools.tsx). `--u` is a thousandth of the sheet's width
  * from a size container, and the shared measures (`--rule-u`, `--top-u`, set by sheetStyle) keep the drawn rules and
- * typed lines aligned at any size. The type has a 16px floor so phones do not zoom on focus. The paper keeps its own
- * colours in any theme, with a hairline and soft shadow; nothing moves under Reduce Motion.
+ * typed lines aligned at any size. The type has a 16px floor so phones do not zoom on focus, and the words are in the
+ * face their writer chose (`--writing-face`, lib/writingFaces.ts). The paper keeps its own colours in any theme, with a
+ * hairline and soft shadow; nothing moves under Reduce Motion.
  */
 .paper-frame {
   container-type: inline-size;
@@ -47,6 +48,11 @@
   width: 100%;
   height: auto;
 }
+/* the drawing over the sheet, in the same page units */
+.paper-art .paper-art-strokes {
+  position: absolute;
+  inset: 0 0 auto;
+}
 
 /* the words, on the lines: the first line's baseline a hair above the first rule, the writing inset as the page says */
 .paper-body {
@@ -60,7 +66,7 @@
   border: 0;
   background: transparent;
   color: var(--sheet-ink);
-  font-family: var(--font-sans);
+  font-family: var(--writing-face, var(--font-sans));
   font-size: var(--type);
   line-height: var(--rule);
   white-space: pre-wrap;
@@ -71,7 +77,7 @@
   top: 0;
   left: 0;
   visibility: hidden;
-  font-family: var(--font-sans);
+  font-family: var(--writing-face, var(--font-sans));
   font-size: var(--type);
   line-height: var(--rule);
   white-space: nowrap;
@@ -408,6 +414,47 @@
 .paper-paint:hover:not(.is-picked) {
   border-color: var(--border-strong);
 }
+/* a writing face: its name set in it, in the letter's ink on a scrap of its paper, ringed in the page's ink once chosen */
+.paper-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  /* the faces wrap into rows, and each reaches half the gap to the next one either way */
+  --reach-room-x: 6px;
+  --reach-room-y: 6px;
+}
+.paper-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px var(--sheet-edge);
+  color: var(--sheet-ink);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease;
+}
+.paper-face-name {
+  font-family: var(--writing-face, var(--font-sans));
+  font-size: var(--text);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.paper-face.is-picked {
+  border-color: var(--ink);
+}
+.paper-face:hover:not(.is-picked) {
+  border-color: var(--border-strong);
+}
+.paper-face:has(input:focus-visible) {
+  outline: 2px solid var(--focus, #3d8bd9);
+  outline-offset: 2px;
+}
+
 /* a paper: a small sheet drawn as it would be, its name under it */
 .paper-sheet-pick {
   display: grid;
@@ -506,18 +553,18 @@
   min-width: 0;
   accent-color: var(--ink);
 }
-/* the line's own width, at the sheet's size, in its colour, on a round of the paper itself */
+/* a short line as the tool draws it, at the sheet's size where it fits, in its colour, on a round of the paper itself */
 .paper-size-dot {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
+  overflow: hidden;
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--border);
 }
-.paper-size-dot > span {
+.paper-size-dot svg {
   display: block;
-  border-radius: 50%;
 }
 .paper-note-add {
   display: flex;
@@ -572,6 +619,7 @@
   .paper-tool,
   .paper-pen,
   .paper-paint,
+  .paper-face,
   .paper-sheet-pick,
   .paper-icon-btn {
     transition: none;

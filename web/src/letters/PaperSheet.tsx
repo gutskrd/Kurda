@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_PAPER,
   NOTE_TEXT,
@@ -12,19 +12,22 @@ import {
   letterPaperSvg,
   paintColor,
   paperColors,
+  strokeLayers,
   type LetterDecor,
   type LetterPaper,
   type PaperNote,
   type PaperStroke,
+  type PaperTone,
 } from '@kurda/shared';
+import { writingFaceStyle } from '../lib/writingFaces';
 import { PAGE_FOOT } from './paper';
 import './paper.css';
 
 /**
- * A sheet of letter paper, read or written: the paper and drawing (shared letterPaperSvg), the body on its ruled lines,
- * and the notes. Every length is in units of a thousandth of the sheet's width (`--u`, from a size container), so a
- * letter looks the same at any size; only the type has a floor, for phones. The font's baseline is measured
- * (`useBaseline`) so the first line sits just above the first rule whatever the font.
+ * A sheet of letter paper, read or written: the paper (shared letterPaperSvg) with the drawing over it, the body on its
+ * ruled lines in the writer's face, and the notes. Every length is in units of a thousandth of the sheet's width (`--u`,
+ * from a size container), so a letter looks the same at any size; only the type has a floor, for phones. The face's
+ * baseline is measured (`useBaseline`) so the first line sits just above the first rule whatever the face.
  */
 
 /** Half a page: the shortest sheet a letter is read on, and the step a longer one grows by, as paper folds. */
@@ -78,7 +81,7 @@ export function noteStyle(note: PaperNote, tone: LetterPaper['tone']): React.CSS
 }
 
 /** How far down the page the drawing and the notes reach, in page units, with the page's foot margin under them. */
-function reachOf(strokes: readonly PaperStroke[], notes: readonly PaperNote[]): number {
+export function reachOf(strokes: readonly PaperStroke[], notes: readonly PaperNote[]): number {
   let reach = 0;
   for (const s of strokes) {
     for (let i = 1; i < s.points.length; i += 2) reach = Math.max(reach, (s.points[i] as number) + s.width / 2);
@@ -90,7 +93,7 @@ function reachOf(strokes: readonly PaperStroke[], notes: readonly PaperNote[]): 
 
 /**
  * Measures where the sheet's type puts its baseline and sets `--baseline`, so the first line sits on the first rule;
- * remeasured on width changes, with the stylesheet's estimate until then.
+ * remeasured on width changes and when a face arrives, with the stylesheet's estimate until then.
  */
 export function useBaseline(sheet: React.RefObject<HTMLElement | null>, probe: React.RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
@@ -102,10 +105,14 @@ export function useBaseline(sheet: React.RefObject<HTMLElement | null>, probe: R
       if (at > 0) el.style.setProperty('--baseline', `${at}px`);
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+    fonts?.addEventListener?.('loadingdone', measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      fonts?.removeEventListener?.('loadingdone', measure);
+    };
   }, [sheet, probe]);
 }
 
@@ -119,19 +126,64 @@ export function BaselineProbe({ probeRef }: { probeRef: React.RefObject<HTMLSpan
 }
 
 /**
- * The paper and its drawing behind the sheet: decorative when empty, otherwise titled `label` so screen readers hear
- * there is a drawing. It ignores the pointer, so the title is never a tooltip.
+ * The lines drawn on a sheet, in page units over a sheet `length` long: every tool laid down as its passes of paint
+ * (shared strokeLayers), as the phone and the server draw them. Drawn again only when the lines or the paper change.
+ */
+export const PaperStrokes = memo(function PaperStrokes({
+  strokes,
+  tone,
+  length,
+  className,
+}: {
+  strokes: readonly PaperStroke[];
+  tone: PaperTone;
+  length: number;
+  className?: string;
+}): React.JSX.Element | null {
+  if (strokes.length === 0) return null;
+  return (
+    <svg className={className} viewBox={`0 0 ${PAPER_W} ${length}`} aria-hidden="true" focusable="false">
+      <g fill="none" strokeLinejoin="round">
+        {strokes.flatMap((s, i) => {
+          const color = paintColor(s.color, tone);
+          return strokeLayers(s).map((layer, j) =>
+            layer.d ? (
+              <path
+                key={`${i}.${j}`}
+                d={layer.d}
+                stroke={color}
+                strokeWidth={layer.width}
+                strokeOpacity={layer.opacity === 1 ? undefined : layer.opacity}
+                strokeLinecap={layer.cap}
+                strokeDasharray={layer.dash ? layer.dash.join(' ') : undefined}
+              />
+            ) : null,
+          );
+        })}
+      </g>
+    </svg>
+  );
+});
+
+/**
+ * The paper and its drawing behind the sheet: decorative when nothing is drawn, otherwise titled `label` so screen
+ * readers hear there is a drawing. It ignores the pointer, so the title is never a tooltip.
  */
 export function PaperArt({ paper, strokes, length, label }: { paper: LetterPaper; strokes: readonly PaperStroke[]; length: number; label?: string }): React.JSX.Element {
   const id = `lp${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const named = Boolean(label) && strokes.length > 0;
+  const art = Math.min(PAGE_FOOT, Math.max(PAPER_W / 4, length));
+  // The shared picture draws the sheet alone; the lines go over it from strokeLayers, the one description of each tool.
   const svg = useMemo(
-    () => ({
-      __html: letterPaperSvg({ paper, strokes, length: Math.min(PAGE_FOOT, Math.max(PAPER_W / 4, length)), title: named ? label : undefined, idPrefix: id }),
-    }),
-    [paper, strokes, length, label, named, id],
+    () => ({ __html: letterPaperSvg({ paper, strokes: [], length: art, title: named ? label : undefined, idPrefix: id }) }),
+    [paper, art, label, named, id],
   );
-  return <div className="paper-art" aria-hidden={named ? undefined : true} dangerouslySetInnerHTML={svg} />;
+  return (
+    <div className="paper-art" aria-hidden={named ? undefined : true}>
+      <div dangerouslySetInnerHTML={svg} />
+      <PaperStrokes strokes={strokes} tone={paper.tone} length={art} className="paper-art-strokes" />
+    </div>
+  );
 }
 
 /** A letter as read on its paper, with drawing and notes; at least half a page, growing by half pages with its content. */
@@ -161,7 +213,11 @@ export function LetterOnPaper({
   const length = Math.min(PAGE_FOOT, Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE));
   return (
     <div className="paper-frame">
-      <div className={`paper-sheet is-read${length > PAPER_H ? ' is-two' : ''}`} ref={sheet} style={{ ...sheetStyle(paper, scheme), '--length-u': length } as React.CSSProperties}>
+      <div
+        className={`paper-sheet is-read${length > PAPER_H ? ' is-two' : ''}`}
+        ref={sheet}
+        style={{ ...sheetStyle(paper, scheme), ...writingFaceStyle(paper.font, body), '--length-u': length } as React.CSSProperties}
+      >
         <PaperArt paper={paper} strokes={strokes} length={length} label={drawnLabel} />
         <BaselineProbe probeRef={probe} />
         <p className="paper-body" ref={text} dir="auto">

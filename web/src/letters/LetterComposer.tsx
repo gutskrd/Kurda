@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
+  DEFAULT_WRITING_FONT,
   LETTER_MAX,
   NOTE_MAX,
   NOTES_MAX,
@@ -7,12 +8,11 @@ import {
   PAPER_RULE,
   PAPER_TOP,
   PAPER_W,
-  STROKE_LOOK,
   checkLetterDecor,
   letterProblem,
   paintColor,
   simplifyStroke,
-  strokePath,
+  strokeLayers,
   type DecorProblem,
   type DrawTool,
   type LetterDecor,
@@ -21,24 +21,43 @@ import {
   type Paint,
   type PaperNote,
   type PaperStroke,
+  type WritingFont,
 } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { useHistory } from '../images/useHistory';
 import { prefersReducedMotion } from '../lib/motion';
 import { useMemoryOwner } from '../lib/useApi';
+import { writingFaceStyle } from '../lib/writingFaces';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { BaselineProbe, PaperArt, noteStyle, sheetStyle, useBaseline, useScheme, useUnitsTall } from './PaperSheet';
-import { DrawPanel, PaperPanel, TextPanel, ToolSwitch, type Tool } from './PaperTools';
-import { DECOR_PROBLEM, NO_DRAWING, PAGE_FOOT, START_WIDTH, onPage, pagePoint, pointsLeft, rememberPaper, rememberedPaper, roomForNote, turnFor, widthFor, type Drawing } from './paper';
+import { DrawPanel, PaperPanel, TextPanel, ToolSwitch, WritePanel, type Pen, type Tool } from './PaperTools';
+import {
+  DECOR_PROBLEM,
+  NO_DRAWING,
+  PAGE_FOOT,
+  START_WIDTH,
+  eraseAlong,
+  onPage,
+  pagePoint,
+  pointsLeft,
+  rememberPaper,
+  rememberedPaper,
+  roomForNote,
+  turnFor,
+  widthFor,
+  type Drawing,
+} from './paper';
 import { draftOf, keepDraft } from './drafts';
 
 /**
- * Writing a letter on its own paper: the body typed on the ruled lines, with Write, Draw, Text and Paper tools below
- * and the send. The sheet is one page, two when the writing runs on. Drawing uses pointer events in page units, smoothed
- * on lift (shared simplifyStroke and strokePath), and the sheet captures the gesture so the page never scrolls. Notes
- * are dragged or moved with the arrow keys. Edits can be undone and redone, with a drag or slider turn as one step.
+ * Writing a letter on its own paper: the body typed on the ruled lines in the face chosen under Write, with Draw, Text
+ * and Paper tools beside it and the send. The sheet is one page, two when the writing runs on. Drawing uses pointer
+ * events in page units, smoothed on lift (shared simplifyStroke) and laid down as each tool paints (strokeLayers), and
+ * the sheet captures the gesture so the page never scrolls; the eraser takes off every line it is dragged across. Notes
+ * are dragged or moved with the arrow keys. Edits can be undone and redone, with a drag, a slider turn or one sweep of
+ * the eraser as one step.
  *
  * Drawings are only for pen pals: a first letter to a stranger (`canDraw` false) shows Draw closed with the reason.
  * Problems the server would refuse are shown while writing, so nothing is refused after sending.
@@ -73,6 +92,15 @@ function capture(target: Element, pointerId: number): void {
   } catch {
     // a pointer the browser no longer knows: the line still draws, uncaptured
   }
+}
+
+/** The most passes of paint any tool lays down (shared strokeLayers): the line being drawn keeps a path for each. */
+const LIVE_PASSES = 4;
+
+/** The paper with its face set to `font`; the app's own face is kept as no face at all, as the server keeps it. */
+function withFont(paper: LetterPaper, font: WritingFont): LetterPaper {
+  const { style, tone, ink } = paper;
+  return font === DEFAULT_WRITING_FONT ? { style, tone, ink } : { style, tone, ink, font };
 }
 
 /** One page unit on the screen, in pixels: a thousandth of the sheet's width, followed as it changes. */
@@ -141,8 +169,7 @@ function LetterPaperComposer({
   const mirror = useRef<HTMLParagraphElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const dock = useRef<HTMLDivElement>(null);
-  const line = useRef<SVGPathElement>(null);
-  const halo = useRef<SVGPathElement>(null);
+  const passes = useRef<Array<SVGPathElement | null>>([]);
   const newNote = useRef<HTMLInputElement>(null);
   const noteButtons = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -154,7 +181,7 @@ function LetterPaperComposer({
   const [paper, setPaper] = useState<LetterPaper>(() => kept?.paper ?? startPaper ?? rememberedPaper(who));
   const history = useHistory<Drawing>(kept ? { strokes: canDraw ? kept.strokes : [], notes: kept.notes } : NO_DRAWING);
   const drawing = history.present;
-  const [pen, setPen] = useState<DrawTool>('pen');
+  const [pen, setPen] = useState<Pen>('pen');
   // the colour drawn in follows the ink until another is chosen
   const [paintPick, setPaintPick] = useState<Paint | null>(null);
   const paint: Paint = paintPick ?? paper.ink;
@@ -196,15 +223,31 @@ function LetterPaperComposer({
 
   // ───────────────────────────────────────────────────────── drawing
 
-  /** The line being drawn: its pointer, its points so far, how many more it may have, and the sheet as it was when it began. */
-  const live = useRef<{ pointer: number; points: number[]; room: number; rect: DOMRect; foot: number } | null>(null);
+  /**
+   * The line being drawn: its pointer, its tool and width, its points so far, how many more it may have, and the sheet
+   * as it was when it began.
+   */
+  const live = useRef<{ pointer: number; tool: DrawTool; width: number; points: number[]; room: number; rect: DOMRect; foot: number } | null>(null);
+  /** The eraser being dragged: its pointer, where it last was, the lines it has left so far, and the sheet when it began. */
+  const rubbing = useRef<{ pointer: number; last: { x: number; y: number }; strokes: PaperStroke[]; rect: DOMRect } | null>(null);
   const frame = useRef(0);
 
+  /** Draws the line in hand as its tool will lay it down, one path per pass of paint, the rest left empty. */
   function showLive(): void {
     frame.current = 0;
-    const d = live.current ? strokePath({ points: live.current.points }) : '';
-    line.current?.setAttribute('d', d);
-    halo.current?.setAttribute('d', d);
+    const s = live.current;
+    const layers = s ? strokeLayers(s) : [];
+    passes.current.forEach((el, i) => {
+      const layer = layers[i];
+      if (!el) return;
+      el.setAttribute('d', layer?.d ?? '');
+      if (!layer) return;
+      el.setAttribute('stroke-width', String(layer.width));
+      el.setAttribute('stroke-opacity', String(layer.opacity));
+      el.setAttribute('stroke-linecap', layer.cap);
+      if (layer.dash) el.setAttribute('stroke-dasharray', layer.dash.join(' '));
+      else el.removeAttribute('stroke-dasharray');
+    });
   }
   function drawSoon(): void {
     if (typeof requestAnimationFrame === 'undefined') showLive();
@@ -216,8 +259,7 @@ function LetterPaperComposer({
   // a line kept is drawn by the paper now: the one drawn live goes in the same frame, so nothing flickers
   useLayoutEffect(() => {
     if (live.current) return;
-    line.current?.setAttribute('d', '');
-    halo.current?.setAttribute('d', '');
+    for (const el of passes.current) el?.setAttribute('d', '');
   }, [drawing.strokes]);
 
   const at = (rect: DOMRect, x: number, y: number, bottom: number): { x: number; y: number } => {
@@ -225,11 +267,31 @@ function LetterPaperComposer({
     return onPage(p.x, p.y, bottom);
   };
 
+  /** The eraser moved on to `to`: every line it passed over since it was last seen comes off, as part of one step. */
+  function rubTo(to: { x: number; y: number }): void {
+    const r = rubbing.current;
+    if (!r) return;
+    const left = eraseAlong(r.strokes, r.last, to);
+    r.last = to;
+    if (left === r.strokes) return;
+    r.strokes = left;
+    history.preview({ ...drawing, strokes: left });
+    setFull(false);
+  }
+
   function penDown(e: React.PointerEvent<HTMLDivElement>): void {
-    if (live.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (live.current || rubbing.current || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     // the shortcuts for undo and redo are heard from here on
     e.currentTarget.focus({ preventScroll: true });
+    if (pen === 'eraser') {
+      capture(e.currentTarget, e.pointerId);
+      const rect = e.currentTarget.getBoundingClientRect();
+      const p = at(rect, e.clientX, e.clientY, PAGE_FOOT);
+      rubbing.current = { pointer: e.pointerId, last: p, strokes: drawing.strokes, rect };
+      rubTo(p);
+      return;
+    }
     const room = pointsLeft({ paper, ...drawing });
     if (room < 1) {
       setFull(true);
@@ -238,11 +300,18 @@ function LetterPaperComposer({
     capture(e.currentTarget, e.pointerId);
     const rect = e.currentTarget.getBoundingClientRect();
     const p = at(rect, e.clientX, e.clientY, foot);
-    live.current = { pointer: e.pointerId, points: [p.x, p.y], room, rect, foot };
+    live.current = { pointer: e.pointerId, tool: pen, width: widthFor(pen, widths[pen]), points: [p.x, p.y], room, rect, foot };
     drawSoon();
   }
 
   function penMove(e: React.PointerEvent<HTMLDivElement>): void {
+    const r = rubbing.current;
+    if (r && e.pointerId === r.pointer) {
+      const native = e.nativeEvent;
+      const passed = typeof native.getCoalescedEvents === 'function' ? native.getCoalescedEvents() : [];
+      for (const ev of passed.length > 0 ? passed : [native]) rubTo(at(r.rect, ev.clientX, ev.clientY, PAGE_FOOT));
+      return;
+    }
     const s = live.current;
     if (!s || e.pointerId !== s.pointer) return;
     const native = e.nativeEvent;
@@ -261,10 +330,16 @@ function LetterPaperComposer({
   }
 
   function penUp(e: React.PointerEvent<HTMLDivElement>): void {
+    if (rubbing.current && e.pointerId === rubbing.current.pointer) {
+      rubbing.current = null;
+      history.settle();
+      setDecorProblem(null);
+      return;
+    }
     const s = live.current;
     if (!s || e.pointerId !== s.pointer) return;
     live.current = null;
-    const stroke: PaperStroke = { tool: pen, color: paint, width: widthFor(pen, widths[pen]), points: simplifyStroke(s.points) };
+    const stroke: PaperStroke = { tool: s.tool, color: paint, width: s.width, points: simplifyStroke(s.points) };
     history.set({ ...drawing, strokes: [...drawing.strokes, stroke] });
     setDecorProblem(null);
   }
@@ -422,9 +497,9 @@ function LetterPaperComposer({
 
   const drawn = drawing.strokes.length > 0;
   const reasonId = `${id}-reason`;
-  const look = STROKE_LOOK[pen];
   const color = paintColor(paint, paper.tone);
-  const width = widthFor(pen, widths[pen]);
+  const width = pen === 'eraser' ? 0 : widthFor(pen, widths[pen]);
+  const font = paper.font ?? DEFAULT_WRITING_FONT;
 
   return (
     <form className="letter-paper" ref={form} onSubmit={submit} onKeyDown={shortcuts}>
@@ -435,7 +510,7 @@ function LetterPaperComposer({
         <div
           ref={sheet}
           className={`paper-sheet is-writing is-${tool}${pages > 1 ? ' is-two' : ''}`}
-          style={{ ...sheetStyle(paper, scheme), '--length-u': length } as React.CSSProperties}
+          style={{ ...sheetStyle(paper, scheme), ...writingFaceStyle(paper.font, body), '--length-u': length } as React.CSSProperties}
         >
           <PaperArt paper={paper} strokes={drawing.strokes} length={foot} label={tool === 'draw' ? undefined : t('letters.paper.canvas.drawn')} />
           <BaselineProbe probeRef={probe} />
@@ -457,9 +532,15 @@ function LetterPaperComposer({
             dir="auto"
           />
           <svg className="paper-live" viewBox={`0 0 ${PAPER_W} ${length}`} aria-hidden="true">
-            <g fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round">
-              {look.halo && <path ref={halo} strokeWidth={width * look.halo.width} strokeOpacity={look.halo.opacity} />}
-              <path ref={line} strokeWidth={width} strokeOpacity={look.opacity} />
+            <g fill="none" stroke={color} strokeLinejoin="round">
+              {Array.from({ length: LIVE_PASSES }, (_, i) => (
+                <path
+                  key={i}
+                  ref={(el) => {
+                    passes.current[i] = el;
+                  }}
+                />
+              ))}
             </g>
           </svg>
           {tool === 'text' && <div className="paper-surface is-text" aria-hidden="true" onPointerDown={doneWithNote} />}
@@ -530,7 +611,7 @@ function LetterPaperComposer({
             paint={paint}
             onPaint={setPaintPick}
             width={width}
-            onWidth={(w) => setWidths((all) => ({ ...all, [pen]: widthFor(pen, w) }))}
+            onWidth={(w) => pen !== 'eraser' && setWidths((all) => ({ ...all, [pen]: widthFor(pen, w) }))}
             unit={unit}
             tone={paper.tone}
             canUndo={history.canUndo}
@@ -568,6 +649,7 @@ function LetterPaperComposer({
             hintId={`${id}-note-hint`}
           />
         )}
+        {tool === 'write' && <WritePanel paper={paper} font={font} onChange={(next) => setPaper(withFont(paper, next))} />}
         {tool === 'paper' && <PaperPanel paper={paper} onChange={setPaper} />}
       </div>
 

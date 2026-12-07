@@ -165,6 +165,139 @@ describe('the paper a letter is written on', () => {
     expect(sent(calls, '/letters/threads/t1')?.decor.strokes).toEqual([{ tool: 'brush', color: 'sun', width: 40, points: [500, 400, 600, 420] }]);
   });
 
+  it('draws with the pencil and the crayon, each laid down as its own kind of line', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    const surface = screen.getByRole('img', { name: /Your paper/ });
+    await userEvent.click(screen.getByRole('radio', { name: 'Pencil' }));
+    drawLine(surface, [
+      [100, 100],
+      [300, 120],
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Crayon' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Sunflower yellow' }));
+    drawLine(surface, [
+      [100, 400],
+      [500, 420],
+    ]);
+    // the pencil goes down in two passes of paint and the crayon in three, as the shared art lays them
+    expect(surface.closest('.paper-sheet')?.querySelectorAll('.paper-art-strokes path')).toHaveLength(5);
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.strokes).toEqual([
+      { tool: 'pencil', color: 'navy', width: 3, points: [100, 100, 300, 120] },
+      { tool: 'crayon', color: 'sun', width: 18, points: [100, 400, 500, 420] },
+    ]);
+  });
+
+  it('rubs out the lines the eraser is dragged across, in one step that undo takes back', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    const surface = screen.getByRole('img', { name: /Your paper/ });
+    drawLine(surface, [
+      [100, 300],
+      [900, 300],
+    ]);
+    drawLine(surface, [
+      [100, 600],
+      [900, 600],
+    ]);
+    drawLine(surface, [
+      [100, 900],
+      [200, 900],
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
+    expect(screen.getByText('Drag across a line to rub it out. Undo brings it back.')).toBeInTheDocument();
+    // an eraser has no paint and no size
+    expect(screen.queryByLabelText('Size')).toBeNull();
+    drawLine(surface, [
+      [500, 200],
+      [500, 400],
+      [520, 700],
+    ]);
+    expect(surface).toHaveAccessibleName('Your paper, with your drawing on it.');
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.strokes).toEqual([{ tool: 'pen', color: 'navy', width: 4, points: [100, 900, 200, 900] }]);
+  });
+
+  it('takes a whole sweep of the eraser back in one undo', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    const surface = screen.getByRole('img', { name: /Your paper/ });
+    drawLine(surface, [
+      [100, 300],
+      [900, 300],
+    ]);
+    drawLine(surface, [
+      [100, 600],
+      [900, 600],
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
+    drawLine(surface, [
+      [500, 200],
+      [500, 400],
+      [520, 700],
+    ]);
+    expect(surface).toHaveAccessibleName(/nothing drawn/);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.strokes).toHaveLength(2);
+  });
+
+  it('brings back what the eraser took with undo, and draws again once a pen is picked up', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
+    const surface = screen.getByRole('img', { name: /Your paper/ });
+    drawLine(surface, [
+      [100, 300],
+      [900, 300],
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Eraser' }));
+    drawLine(surface, [
+      [500, 200],
+      [500, 400],
+    ]);
+    expect(surface).toHaveAccessibleName(/nothing drawn/);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(surface).toHaveAccessibleName('Your paper, with your drawing on it.');
+    await userEvent.click(screen.getByRole('radio', { name: 'Pen' }));
+    drawLine(surface, [
+      [100, 700],
+      [300, 700],
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.strokes.map((s) => s.points)).toEqual([
+      [100, 300, 900, 300],
+      [100, 700, 300, 700],
+    ]);
+  });
+
+  it('writes in the face chosen under Write, each choice shown in its own face, and sends it with the paper', async () => {
+    const calls = await writingBack();
+    const faces = screen.getByRole('group', { name: 'Writing style' });
+    expect(within(faces).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['Clean', 'Typewriter', 'Handwriting', 'Book']);
+    expect(within(faces).getByRole('radio', { name: 'Clean' })).toBeChecked();
+    // each choice is a sample of itself; the app's own face needs nothing more
+    const sample = (name: string): string | undefined => within(faces).getByRole('radio', { name }).closest('label')?.style.getPropertyValue('--writing-face');
+    expect(sample('Clean')).toBe('');
+    expect(sample('Typewriter')).toContain('SpecialElite-Regular');
+    await userEvent.click(within(faces).getByRole('radio', { name: 'Handwriting' }));
+    const sheet = screen.getByLabelText('Write back to Baran').closest<HTMLElement>('.paper-sheet');
+    expect(sheet?.style.getPropertyValue('--writing-face')).toBe("'Caveat-Regular', var(--font-sans)");
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.paper).toEqual({ ...DEFAULT_PAPER, font: 'hand' });
+  });
+
+  it('leaves the face off the paper when the app’s own is chosen again', async () => {
+    const calls = await writingBack();
+    await userEvent.click(screen.getByRole('radio', { name: 'Book' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Clean' }));
+    expect(screen.getByLabelText('Write back to Baran').closest<HTMLElement>('.paper-sheet')?.style.getPropertyValue('--writing-face')).toBe('');
+    await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
+    expect(sent(calls, '/letters/threads/t1')?.decor.paper).toEqual(DEFAULT_PAPER);
+  });
+
   it('asks once before clearing the drawing, and keeps it when asked to', async () => {
     const calls = await writingBack();
     await userEvent.click(screen.getByRole('radio', { name: 'Draw' }));
@@ -285,6 +418,7 @@ describe('the paper a letter is written on', () => {
       // there is nothing to draw on and nothing to draw with
       expect(screen.queryByRole('img', { name: /Your paper/ })).toBeNull();
       expect(screen.queryByRole('radio', { name: 'Pen' })).toBeNull();
+      expect(screen.queryByRole('radio', { name: 'Eraser' })).toBeNull();
       await userEvent.click(screen.getByRole('radio', { name: 'Text' }));
       await userEvent.type(screen.getByLabelText('Write a note to put on the paper'), 'Silav!{Enter}');
       await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
@@ -356,6 +490,25 @@ describe('a letter, read', () => {
     expect(yours.querySelector('.paper-sheet')).not.toBeNull();
     expect(within(yours).queryByRole('img')).toBeNull();
     expect(within(yours).queryByRole('list')).toBeNull();
+  });
+
+  it('shows a letter in the face it was written in, for the script it is written in', async () => {
+    const hand: LetterDecor = { paper: { ...DEFAULT_PAPER, font: 'hand' }, strokes: [{ tool: 'crayon', color: 'sun', width: 20, points: [100, 200, 300, 260] }], notes: [] };
+    signIn({
+      'GET /letters/threads/t1': thread({ letters: [item({ id: 'l1', mine: true, body: 'سڵاو باران!', decor: hand }), item({ id: 'l2', body: 'Silav Rojda!', decor: hand })] }),
+    });
+    renderApp(
+      <Routes>
+        <Route path="/app/letters/:threadId" element={<LetterThreadPage />} />
+      </Routes>,
+      ['/app/letters/t1'],
+    );
+    const theirs = await screen.findByRole('article', { name: 'Letter from Baran' });
+    expect(theirs.querySelector<HTMLElement>('.paper-sheet')?.style.getPropertyValue('--writing-face')).toBe("'Caveat-Regular', var(--font-sans)");
+    const yours = screen.getByRole('article', { name: 'Letter from You' });
+    expect(yours.querySelector<HTMLElement>('.paper-sheet')?.style.getPropertyValue('--writing-face')).toBe("'ArefRuqaa-Regular', var(--font-sans)");
+    // the crayon is laid down in its three passes, over the paper rather than inside its picture
+    expect(theirs.querySelectorAll('.paper-art-strokes path')).toHaveLength(3);
   });
 
   it('shows a letter taken down as it always has, with nothing of what was on it', async () => {
