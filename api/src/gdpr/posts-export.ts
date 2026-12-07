@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import type { LetterDecor } from '@kurda/shared';
 
 /** A written post in someone's data export. */
 export interface ExportedPost {
@@ -13,6 +14,8 @@ export interface ExportedPost {
   /** the narration, when there is one */
   audioUrl: string | null;
   pictures: Array<{ url: string | null; altText: string | null }>;
+  /** the paper, face, drawing and notes it is written with; null on plain paper */
+  decor: LetterDecor | null;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -40,11 +43,11 @@ export async function exportPosts(
 ): Promise<{ written: ExportedPost[]; pictures: ExportedPicturePost[] }> {
   const written = await executor.query<{
     id: string; type: string; title: string | null; body: string; status: string; language: string;
-    is_meme: boolean; source_credit: string | null; audio_media_id: string | null;
+    is_meme: boolean; source_credit: string | null; audio_media_id: string | null; decor: LetterDecor | null;
     created_at: Date; updated_at: Date; published_at: Date | null;
     pictures: Array<{ key: string; alt: string | null }>;
   }>(
-    `SELECT p.id, p.type, p.title, p.body, p.status, p.language, p.is_meme, p.source_credit, p.audio_media_id,
+    `SELECT p.id, p.type, p.title, p.body, p.status, p.language, p.is_meme, p.source_credit, p.audio_media_id, p.decor,
             p.created_at, p.updated_at, p.published_at,
             COALESCE((SELECT json_agg(json_build_object('key', m.media_key, 'alt', m.alt_text) ORDER BY m.position)
                         FROM library_post_media m WHERE m.post_id = p.id), '[]'::json) AS pictures
@@ -65,6 +68,7 @@ export async function exportPosts(
       meme: r.is_meme, sourceCredit: r.source_credit,
       audioUrl: r.audio_media_id ? publicUrl(r.audio_media_id) : null,
       pictures: r.pictures.map((m) => ({ url: publicUrl(m.key), altText: m.alt })),
+      decor: r.decor ?? null,
       createdAt: r.created_at, updatedAt: r.updated_at, publishedAt: r.published_at,
     })),
     pictures: pictures.rows.map((r) => ({

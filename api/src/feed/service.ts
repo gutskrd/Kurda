@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { FEED_PERIOD_DAYS, sortRanks, type FeedImage, type FeedPeriod, type FeedSort, type PostGifts } from '@kurda/shared';
+import { FEED_PERIOD_DAYS, sortRanks, type FeedImage, type FeedPeriod, type FeedSort, type LetterDecor, type PostGifts } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
@@ -24,8 +24,9 @@ import {
 /**
  * The wall's two halves and their kinds. Gotin is what people write and Dîmen what they photograph or make; pick a
  * half, then narrow it, with `all` meaning no narrowing at either level. The halves are about what a post has, not
- * its table: Gotin is posts with words (a meme's words are its caption, so not memes), Dîmen is posts with pictures,
- * and a photo with a paragraph is in both. Photos (wene) are pictured posts not marked as memes; Memes (mim) are.
+ * its table: Gotin is posts with words or a drawing on their paper (a meme's words are its caption, so not memes), Dîmen
+ * is posts with pictures, and a photo with a paragraph is in both. Photos (wene) are pictured posts not marked as memes;
+ * Memes (mim) are.
  */
 export const FEED_SECTIONS = ['all', 'gotin', 'dimen'] as const;
 export type FeedSection = (typeof FEED_SECTIONS)[number];
@@ -84,6 +85,8 @@ export interface FeedItem {
   images: FeedImage[];
   /** marked as a meme: an old meme, or a written post with pictures marked so */
   meme: boolean;
+  /** the paper, face, drawing and notes a written post is on; null on plain paper and for old picture posts */
+  decor: LetterDecor | null;
   href: string;
   viewCount: number;
   commentCount: number;
@@ -126,6 +129,8 @@ const IMAGE_COLUMNS = `'image', i.id, i.author_id, i.category, NULL, left(i.capt
 
 /** A written post with at least one picture. */
 const HAS_PICTURES = 'EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = l.id)';
+/** A written post with something drawn on its paper, which is written even without words. */
+const HAS_DRAWING = "COALESCE(jsonb_array_length(l.decor->'strokes') > 0, false)";
 
 /** Each order's sort. All end on the post's time and id, so ties keep the same order on every page for offset paging. */
 const ORDER: Record<FeedSort, string> = {
@@ -165,8 +170,8 @@ const feedSql = (sort: FeedSort): string => `
       FROM library_posts l
      WHERE l.status = 'published'
        AND ($1 = 'all'
-            -- the written half: words that are not a meme's caption, of one type if asked
-            OR ($1 = 'gotin' AND l.body <> '' AND NOT l.is_meme AND ($2::text IS NULL OR l.type = $2))
+            -- the written half: words that are not a meme's caption, or a drawing, of one type if asked
+            OR ($1 = 'gotin' AND (l.body <> '' OR ${HAS_DRAWING}) AND NOT l.is_meme AND ($2::text IS NULL OR l.type = $2))
             -- the pictured half: photos, or memes, or both
             OR ($1 = 'dimen' AND ${HAS_PICTURES} AND ($2::text IS NULL OR l.is_meme = ($2 = 'meme'))))
        AND ${writtenForSql('l.author_id', '$5::uuid')}
@@ -305,17 +310,18 @@ export class FeedService {
     return this.hydrate(rows.rows, opts.viewerId ?? null, publicUrl);
   }
 
-  /** Attach authors, engagement, pictures and gifts to a page of rows, in five lookups. */
+  /** Attach authors, engagement, pictures, papers and gifts to a page of rows, in six lookups. */
   private async hydrate(rows: FeedRow[], viewerId: string | null, publicUrl: PublicUrl): Promise<FeedItem[]> {
     if (rows.length === 0) return [];
     const libraryIds = rows.filter((r) => r.source === 'library').map((r) => r.id);
 
-    // five lookups for the whole page, not five per card
-    const [authors, libraryEngagement, imageEngagement, pictures, gifts] = await Promise.all([
+    // six lookups for the whole page, not six per card
+    const [authors, libraryEngagement, imageEngagement, pictures, decors, gifts] = await Promise.all([
       loadAuthors(this.pool, rows.map((r) => r.author_id), publicUrl),
       this.engagement.forPosts(viewerId, 'library', libraryIds),
       this.engagement.forPosts(viewerId, 'image', rows.filter((r) => r.source === 'image').map((r) => r.id)),
       this.pictures(libraryIds, publicUrl),
+      this.decors(libraryIds),
       postGiftsFor(this.pool, rows.map((r) => ({ type: r.source, id: r.id })), viewerId, publicUrl),
     ]);
 
@@ -338,6 +344,7 @@ export class FeedService {
         imageAlt: images[0]?.alt ?? null,
         images,
         meme: r.meme,
+        decor: isImage ? null : (decors.get(r.id) ?? null),
         href: isImage ? `/app/dimen/${r.id}` : `/app/library/${r.id}`,
         viewCount: r.view_count,
         commentCount: r.comment_count,
@@ -346,6 +353,19 @@ export class FeedService {
         at: r.at,
       };
     });
+  }
+
+  /**
+   * The papers these written posts are on, looked up for the page alone, since a drawing can be large and a ranked wall
+   * reads every row before it pages.
+   */
+  private async decors(postIds: string[]): Promise<Map<string, LetterDecor>> {
+    if (postIds.length === 0) return new Map();
+    const res = await this.pool.query<{ id: string; decor: LetterDecor }>(
+      `SELECT id, decor FROM library_posts WHERE id = ANY($1::uuid[]) AND decor IS NOT NULL`,
+      [postIds],
+    );
+    return new Map(res.rows.map((r) => [r.id, r.decor]));
   }
 
   /** The pictures on these written posts others may see, in order, as cards show them; one taken down drops out. */
