@@ -90,7 +90,7 @@ function attemptKey(sku: string): string {
 
 /**
  * The screen's side margin, which the edge-to-edge chip rows inset their first chip by: the app's gutter, so the list
- * lines up with the close button and the purse above it.
+ * lines up with the way back and the purse above it.
  */
 const GUTTER = layout.gutter;
 
@@ -375,7 +375,6 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
         <ScreenHeader
           title={t('profile.shop')}
           onBack={onExit}
-          leading="close"
           style={stuck ? { backgroundColor: colors.background } : null}
           right={
             // The purse names its currency; on the narrowest phones the coin alone names it, leaving the title room.

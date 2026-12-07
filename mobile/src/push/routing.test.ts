@@ -6,12 +6,18 @@ import { isConversationOnScreen, openPushTarget, pushTarget, type PushTarget } f
 const FRIEND = '2b7c4a10-0000-4000-8000-000000000002';
 const CLUB = '3c8d5b20-0000-4000-8000-000000000003';
 
-function fakes(routes: Record<string, unknown> = {}) {
+/** The root stack as it stands: the tabs, and whatever is open over them. */
+const stack = (...over: string[]) => ({ routes: [{ name: 'Tabs', state: { key: 'tab-1' } }, ...over.map((name) => ({ name }))] });
+
+function fakes(routes: Record<string, unknown> = {}, state = stack()) {
   const went: Array<[string, unknown]> = [];
-  // A tap on a streak reminder pops back to the tabs (a dispatched pop); anything else is navigated to.
+  // A tap on a streak reminder pops back to the tabs or turns them under what is open (a dispatched action, with the
+  // tabs it is for); anything else is navigated to.
   const navigation = {
     navigate: (name: string, params?: unknown) => went.push([name, params]),
-    dispatch: (action: { type: string; payload: { name: string; params?: unknown } }) => went.push([`${action.type}:${action.payload.name}`, action.payload.params]),
+    dispatch: (action: { type: string; target?: string; payload: { name: string; params?: unknown } }) =>
+      went.push([`${action.type}:${action.payload.name}${action.target ? `@${action.target}` : ''}`, action.payload.params]),
+    getState: () => state,
   } as unknown as RootNavigation;
   const answer = async (path: string) =>
     path in routes ? { ok: true, data: routes[path] } : { ok: false, error: { kind: 'client', status: 404, message: 'no' } };
@@ -20,8 +26,8 @@ function fakes(routes: Record<string, unknown> = {}) {
 }
 
 /** Where a push with this data lands, once the navigation has settled. */
-async function landing(data: Record<string, unknown> | null, routes: Record<string, unknown> = {}) {
-  const f = fakes(routes);
+async function landing(data: Record<string, unknown> | null, routes: Record<string, unknown> = {}, state = stack()) {
+  const f = fakes(routes, state);
   openPushTarget(pushTarget(data), f.navigation, f.client);
   // An invite is accepted on the way, which takes a round trip.
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -29,9 +35,21 @@ async function landing(data: Record<string, unknown> | null, routes: Record<stri
 }
 
 describe('pushTarget: each push the API sends opens somewhere sensible', () => {
-  it('a streak reminder (no kind, category streak) opens the lessons', async () => {
+  it('a streak reminder (no kind, category streak) opens the lessons, whichever view of Learn was open last', async () => {
     expect(pushTarget({ category: 'streak' })).toEqual({ kind: 'learn' });
-    expect(await landing({ category: 'streak' })).toEqual([['POP_TO:Tabs', { screen: 'Learn' }]]);
+    const lessons = [['POP_TO:Tabs', { screen: 'Learn', params: { view: 'lessons' } }]];
+    expect(await landing({ category: 'streak' })).toEqual(lessons);
+    // Pages to browse are closed on the way, as the tabs are under them.
+    expect(await landing({ category: 'streak' }, {}, stack('Settings', 'SettingsPage'))).toEqual(lessons);
+  });
+
+  it('a streak reminder closes no lesson, practice, post or game under way, and turns Learn to the lessons beneath it', async () => {
+    const beneath = [['JUMP_TO:Learn@tab-1', { view: 'lessons' }]];
+    for (const open of ['Lesson', 'Practice', 'JumpTest', 'RoadBuilder', 'Compose', 'StoryGame', 'ProverbRound']) {
+      expect(await landing({ category: 'streak' }, {}, stack(open))).toEqual(beneath);
+    }
+    // A page opened from the post being written does not let the post be closed either.
+    expect(await landing({ category: 'streak' }, {}, stack('Compose', 'Plus'))).toEqual(beneath);
   });
 
   it('the day’s badges open Badges', async () => {

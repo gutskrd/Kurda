@@ -26,7 +26,7 @@ import { pressBack, resetHardwareBack } from '../navigation/testing/hardwareBack
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED } from '../checkout/checkout';
-import { navigation } from '../play/testing/navigation';
+import { backOut, navigation } from '../play/testing/navigation';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -614,6 +614,24 @@ describe('editing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Throw away changes' }));
     expect(onExit).toHaveBeenCalled();
+  });
+
+  it('asks before a link or a notification closes an edit, then goes where it was headed', async () => {
+    testAuth.client = fakeClient({ 'GET /library/posts/post-1': ok(created({ body: 'Berê' })) });
+    navigation.dispatch.mockClear();
+    const onExit = vi.fn();
+    renderWithProviders(<ComposeScreen postId="post-1" onExit={onExit} />);
+    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'Niha' } });
+
+    act(() => backOut());
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(navigation.dispatch).not.toHaveBeenCalled();
+    expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Niha');
+
+    act(() => backOut());
+    fireEvent.click(screen.getByRole('button', { name: 'Throw away changes' }));
+    expect(navigation.dispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    expect(onExit).not.toHaveBeenCalled();
   });
 });
 

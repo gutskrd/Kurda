@@ -51,7 +51,7 @@ export function RankingsScreen({ board, span, onExit }: { board?: RankKind; span
   return (
     <GradientBackground>
       <View style={styles.screen}>
-        <ScreenHeader title={t('rankings.title')} onBack={onExit} leading="close" />
+        <ScreenHeader title={t('rankings.title')} onBack={onExit} />
         {/* The week that closed: its ceremony, once, the first time the rankings are opened after. */}
         <LeagueMoment league={league} />
         <Leaderboard
