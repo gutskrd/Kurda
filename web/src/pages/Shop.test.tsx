@@ -340,7 +340,10 @@ describe('Shop', () => {
     expect(within(tile).getByText('≈ €9')).toBeInTheDocument();
     const pricey = screen.getByText('Pricey').closest('figure')!;
     expect(within(pricey).getByText('≈ €50')).toBeInTheDocument();
-    expect(within(pricey).getByText(/4,000 more/)).toBeInTheDocument();
+    // Short on the small tile, whole to a screen reader.
+    expect(within(pricey).getByText('5K Zêr')).toBeInTheDocument();
+    expect(within(pricey).getByText('4K more')).toBeInTheDocument();
+    expect(within(pricey).getByRole('button', { name: '4,000 more' })).toBeInTheDocument();
   });
 
   it('keeps something you already own, however dear it was', async () => {

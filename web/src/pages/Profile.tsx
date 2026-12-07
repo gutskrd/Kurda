@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { compactCount } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { InventoryItem, MeProfile, ProfileSections, PublicProfile, UserSummary, WalletBalances } from '../lib/types';
@@ -147,7 +148,15 @@ export function Profile(): React.JSX.Element {
                 { key: 'days', label: t('profile.stat.daysLearned'), value: number(me.streak.daysLearned ?? 0) },
                 { key: 'freezes', label: t('profile.stat.freezes'), value: number(me.streak.freezes) },
                 // The coin leads to where it is spent.
-                { key: 'zer', label: 'Zêr', value: zer === null ? '—' : number(zer), icon: <CoinIcon size={15} />, to: '/app/shop' },
+                // Short where it has grown long (12.3K), so the four figures keep to one row; whole to screen readers.
+                {
+                  key: 'zer',
+                  label: 'Zêr',
+                  value: zer === null ? '—' : compactCount(zer, locale),
+                  spoken: zer === null ? undefined : `${number(zer)} Zêr`,
+                  icon: <CoinIcon size={15} />,
+                  to: '/app/shop',
+                },
               ]}
             />
             <p className="field-hint mkp-yours-hint">

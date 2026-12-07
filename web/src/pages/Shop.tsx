@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   applyItemFilter,
   categoriesIn,
+  compactCount,
   countByCategory,
   giftQuantity,
   groupByCategory,
@@ -66,6 +67,7 @@ import { failureText, useOptimistic } from '../lib/optimistic';
 import { showNotice } from '../lib/notice';
 import { PlusPackCard, PlusPackSheet, royalSet, wearsAll, type RoyalState } from '../shop/PlusPack';
 import { VaultEntry } from '../vault/VaultEntry';
+import { CountWords } from '../components/Count';
 
 /**
  * Why `POST /shop/gift` refused, in the chat gift picker's words; the generic copy would read the daily limit as "too
@@ -716,7 +718,9 @@ function ShopGrid({
       {tiles.map((tile) => {
         const kind = itemCategory(tile.category);
         const affordable = canAfford(tile);
-        const short = !affordable && zer !== null ? (tile.price - zer).toLocaleString(locale) : null;
+        // Short on the tile's small button and price (12.3K), whole to screen readers and in the buy confirmation.
+        const missing = !affordable && zer !== null ? tile.price - zer : null;
+        const short = missing === null ? null : compactCount(missing, locale);
         const art = (
           <>
             <TileArt
@@ -769,14 +773,19 @@ function ShopGrid({
                   ) : (
                     <>
                       <CoinIcon size={14} />
-                      {`${tile.price.toLocaleString(locale)} Zêr`}
+                      <CountWords shown={`${compactCount(tile.price, locale)} Zêr`} said={`${tile.price.toLocaleString(locale)} Zêr`} />
                       <ZerValue zer={tile.price} />
                     </>
                   )}
                 </span>
                 <div className="shop-actions">
                   {/* Short of it, the button says how far there is to go instead of a Buy that cannot be pressed. */}
-                  <Button size="sm" disabled={busy !== null || !affordable} onClick={() => onBuy(tile)}>
+                  <Button
+                    size="sm"
+                    disabled={busy !== null || !affordable}
+                    onClick={() => onBuy(tile)}
+                    aria-label={missing === null ? undefined : t('shop.amountMore', { amount: missing.toLocaleString(locale) })}
+                  >
                     {short !== null ? t('shop.amountMore', { amount: short }) : tile.price === 0 ? t('edit.getFree') : t('shop.buy')}
                   </Button>
                   {/* Free items cannot be gifted (the API refuses: a notification at no cost), nor can what you cannot pay for. */}

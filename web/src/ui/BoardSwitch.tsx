@@ -2,7 +2,8 @@ import { useId, useRef } from 'react';
 import { useSlidingCapsule } from '../lib/motion';
 import { SwitchLens } from './SwitchLens';
 import { CoinIcon, XpIcon } from '../components/icons';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useT } from '../i18n/I18nProvider';
+import { CountWords, useCountForms } from '../components/Count';
 import type { MessageKey } from '../i18n/en';
 
 /** What a leaderboard ranks. The ids are the API's (`GET /leaderboards/:type`). */
@@ -107,19 +108,19 @@ export function SpanSwitch({ value, onChange }: { value: XpSpan; onChange: (next
 }
 
 /**
- * An amount on a board: XP as a number and unit, Zêr as a number beside the coin, as in the purse. The icon is
- * decorative; screen readers hear the number and the currency's name.
+ * An amount on a board: XP as a number and unit, Zêr as a number beside the coin, as in the purse, short where it is
+ * large (12.3K) so a row never wraps. The icon is decorative; screen readers hear the whole number and the currency's name.
  */
 export function BoardAmount({ type, amount }: { type: BoardType; amount: number }): React.JSX.Element {
   const t = useT();
-  const locale = useLocale();
-  const number = amount.toLocaleString(locale);
-  if (type === 'weekly_xp' || type === 'all_time_xp') return <>{`${number} ${t('rankings.unit.xp')}`}</>;
+  const count = useCountForms();
+  if (type === 'weekly_xp' || type === 'all_time_xp') {
+    return <CountWords shown={`${count.short(amount)} ${t('rankings.unit.xp')}`} said={`${count.whole(amount)} ${t('rankings.unit.xp')}`} />;
+  }
   return (
     <span className="rank-amount">
       <KindIcon kind={type} size={16} />
-      <span>{number}</span>
-      <span className="sr-only">{t('rankings.board.zer')}</span>
+      <CountWords shown={count.short(amount)} said={`${count.whole(amount)} ${t('rankings.board.zer')}`} />
     </span>
   );
 }
