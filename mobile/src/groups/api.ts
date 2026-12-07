@@ -75,6 +75,11 @@ export function sendToGroup(client: ApiClient, groupId: string, body: string): P
   return client.post<GroupMessage>(`/groups/${groupId}/chat`, { body });
 }
 
+/** How many messages from others wait unread in each of the reader's groups. */
+export function groupsUnread(client: ApiClient): Promise<ApiResult<{ unread: { groupId: string; unread: number }[] }>> {
+  return client.get<{ unread: { groupId: string; unread: number }[] }>('/me/groups/unread');
+}
+
 export function markGroupRead(client: ApiClient, groupId: string): Promise<ApiResult<{ ok: true }>> {
   return client.post<{ ok: true }>(`/groups/${groupId}/chat/read`);
 }

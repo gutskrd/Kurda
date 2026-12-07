@@ -1910,6 +1910,7 @@ export type TranslationKey =
   | 'search.friend'
   | 'chat.receipt.read'
   | 'chat.receipt.sent'
+  | 'chat.unread'
   | 'chat.receipt.delivered'
   | 'chat.notSent'
   | 'chat.send'

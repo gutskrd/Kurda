@@ -1416,6 +1416,7 @@ export const es: Catalog = {
   'search.friend': 'Amigo/a',
   'chat.receipt.read': 'Leído',
   'chat.receipt.sent': 'Enviado',
+  'chat.unread': 'Mensajes nuevos',
   'chat.receipt.delivered': 'Entregado',
   'chat.notSent': 'No enviado',
   'chat.send': 'Enviar',

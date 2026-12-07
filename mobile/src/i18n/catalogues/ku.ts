@@ -1415,6 +1415,7 @@ export const ku: Catalog = {
   'search.friend': 'Heval',
   'chat.receipt.read': 'Xwendî',
   'chat.receipt.sent': 'Hat şandin',
+  'chat.unread': 'Peyamên nû',
   'chat.receipt.delivered': 'Gihîşt',
   'chat.notSent': 'Nehat şandin',
   'chat.send': 'Bişîne',

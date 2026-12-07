@@ -1413,6 +1413,7 @@ export const en: Catalog = {
   'search.friend': 'Friend',
   'chat.receipt.read': 'Read',
   'chat.receipt.sent': 'Sent',
+  'chat.unread': 'New messages',
   'chat.receipt.delivered': 'Delivered',
   'chat.notSent': 'Not sent',
   'chat.send': 'Send',

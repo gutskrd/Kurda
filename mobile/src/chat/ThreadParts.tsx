@@ -12,8 +12,8 @@ import { MenuIn } from '../theme/MotionParts';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 /**
- * The small non-message parts of a thread: a day's name over its first message, and the round button back down to
- * the newest. Shared by DMs and group chats.
+ * The small non-message parts of a thread: a day's name over its first message, the line over what had not been read,
+ * and the round button back down to the newest. Shared by DMs and group chats.
  */
 
 /** "Today", "Yesterday", "Tuesday", "3 March": a small centred pill over the day's first message. */
@@ -26,6 +26,43 @@ export function DayPill({ label }: { label: string }): React.JSX.Element {
       </Text>
     </View>
   );
+}
+
+/** "New messages": a line in the accent over the first message the reader had not read when the thread opened. */
+export function UnreadLine(): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  return (
+    <View style={styles.unread} testID="unread-line">
+      <View style={[styles.rule, { backgroundColor: colors.accentText }]} />
+      <Text style={[styles.unreadText, { color: colors.accentText }]} accessibilityRole="header">
+        {t('chat.unread')}
+      </Text>
+      <View style={[styles.rule, { backgroundColor: colors.accentText }]} />
+    </View>
+  );
+}
+
+type Said = { id: string; senderId: string; deleted?: boolean };
+
+/** In a DM, the first message from the other side that has no read time: the thread is marked read once it is open. */
+export function firstUnreadDm(messages: readonly (Said & { readAt?: string | null })[], me: string): string | null {
+  return messages.find((m) => m.senderId !== me && !m.deleted && !m.readAt)?.id ?? null;
+}
+
+/**
+ * In a group, the oldest of the last `unread` messages from others, the group's own count. Null when everything was
+ * read, or when the first unread one is further back than the messages held.
+ */
+export function firstUnreadOf(messages: readonly Said[], me: string, unread: number): string | null {
+  let left = unread;
+  for (let i = messages.length - 1; i >= 0 && left > 0; i--) {
+    const m = messages[i];
+    if (!m || m.senderId === me || m.deleted) continue;
+    left -= 1;
+    if (left === 0) return m.id;
+  }
+  return null;
 }
 
 /** How far above the newest message the reader must be before the way back is offered: a few messages. */
@@ -99,6 +136,9 @@ const DISC = 40;
 const COUNT = 20;
 
 const styles = StyleSheet.create({
+  unread: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xs },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
+  unreadText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   day: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.xs },
   dayText: {
     fontSize: typography.sizes.text,

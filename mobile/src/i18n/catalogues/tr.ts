@@ -1413,6 +1413,7 @@ export const tr: Catalog = {
   'search.friend': 'Arkadaş',
   'chat.receipt.read': 'Okundu',
   'chat.receipt.sent': 'Gönderildi',
+  'chat.unread': 'Yeni mesajlar',
   'chat.receipt.delivered': 'İletildi',
   'chat.notSent': 'Gönderilmedi',
   'chat.send': 'Gönder',

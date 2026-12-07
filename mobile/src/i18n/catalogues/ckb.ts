@@ -1414,6 +1414,7 @@ export const ckb: Catalog = {
   'search.friend': 'هاوڕێ',
   'chat.receipt.read': 'خوێندرایەوە',
   'chat.receipt.sent': 'نێردرا',
+  'chat.unread': 'پەیامی نوێ',
   'chat.receipt.delivered': 'گەیشت',
   'chat.notSent': 'نەنێردرا',
   'chat.send': 'بنێرە',

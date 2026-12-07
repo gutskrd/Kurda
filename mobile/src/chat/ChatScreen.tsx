@@ -29,7 +29,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { DmWelcome } from './DmWelcome';
 import { useArrivals } from './arrivals';
 import { MessageRow, type RowMessage } from './MessageRow';
-import { JumpToLatest, useAwayFromLatest, useUnseenBelow } from './ThreadParts';
+import { JumpToLatest, UnreadLine, firstUnreadDm, useAwayFromLatest, useUnseenBelow } from './ThreadParts';
 import { TypingBubble } from './TypingBubble';
 import { useTypingSignal, useTypingWatch } from './typing';
 import { placeMessages } from './thread';
@@ -95,6 +95,8 @@ export function ChatScreen({
   const held = useAccountHeld();
   const me = user?.id ?? '';
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // The first message not read before the thread opened, under a line; gone once the reader writes back.
+  const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
   // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
   const [draft, setDraft] = useChatDraft(me || null, dmDraft(userId));
   const [loading, setLoading] = useState(true);
@@ -169,6 +171,7 @@ export function ChatScreen({
       if (!active) return;
       if (res.ok) {
         setMessages(res.data.messages);
+        setUnreadFrom(firstUnreadDm(res.data.messages, me));
         setExhausted(res.data.messages.length < HISTORY_PAGE);
         setLoadError(null);
         markRead();
@@ -181,7 +184,7 @@ export function ChatScreen({
       active = false;
     };
     // A retry reads the conversation again.
-  }, [client, userId, markRead, attempt]);
+  }, [client, userId, me, markRead, attempt]);
 
   useEffect(() => {
     let active = true;
@@ -291,6 +294,7 @@ export function ChatScreen({
     async (body: string, again?: string): Promise<ApiError | null> => {
       // In the thread at once, as one on its way; the server's copy takes its place, or it is taken out.
       const sending = again ?? begin(body);
+      setUnreadFrom(null);
       const res = await client.post<ChatMessage>(`/chat/${userId}/messages`, { body });
       if (!res.ok && notReached(res.error)) {
         hold(sending);
@@ -456,6 +460,7 @@ export function ChatScreen({
                   const mine = item.senderId === me;
                   return (
                     <GiftLoopRow id={keyOf(item.id)}>
+                      {item.id === unreadFrom ? <UnreadLine /> : null}
                       <MessageRow
                         message={item}
                         mine={mine}

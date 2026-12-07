@@ -1412,6 +1412,7 @@ export const ar: Catalog = {
   'search.friend': 'من أصدقائك',
   'chat.receipt.read': 'مقروء',
   'chat.receipt.sent': 'أُرسلت',
+  'chat.unread': 'رسائل جديدة',
   'chat.receipt.delivered': 'وصلت',
   'chat.notSent': 'لم تُرسل',
   'chat.send': 'إرسال',

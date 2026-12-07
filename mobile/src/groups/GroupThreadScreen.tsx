@@ -26,10 +26,10 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { RUN_FACE } from '../chat/Bubble';
 import { useArrivals } from '../chat/arrivals';
 import { MessageRow } from '../chat/MessageRow';
-import { JumpToLatest, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
+import { JumpToLatest, UnreadLine, firstUnreadOf, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
 import { TypingBubble } from '../chat/TypingBubble';
 import { placeMessages } from '../chat/thread';
-import { groupDetail, groupHistory, markGroupRead, sendGroupTyping, sendToGroup, type GroupDetail, type GroupMessage } from './api';
+import { groupDetail, groupHistory, groupsUnread, markGroupRead, sendGroupTyping, sendToGroup, type GroupDetail, type GroupMessage } from './api';
 import { useRoomEvents } from '../realtime/useRoomEvents';
 import { useRealtime } from '../realtime/RealtimeProvider';
 import { useTypingSignal, useTypingWatch } from '../chat/typing';
@@ -120,6 +120,8 @@ export function GroupThreadScreen({
   const me = user?.id ?? '';
 
   const [messages, setMessages] = useState<Message[]>([]);
+  // The first message not read before the room opened, under a line; gone once the reader writes.
+  const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
   // What the room's listener (made once) reads: the messages held now.
   const held = useRef<Message[]>([]);
   held.current = messages;
@@ -244,7 +246,9 @@ export function GroupThreadScreen({
 
   useEffect(() => {
     let active = true;
-    void groupHistory(client, groupId).then((res) => {
+    // How many wait unread, asked with the history and before the room is marked read, to put the line over the first.
+    const counted = groupsUnread(client).then((res) => (res.ok ? (res.data.unread.find((u) => u.groupId === groupId)?.unread ?? 0) : 0));
+    void groupHistory(client, groupId).then(async (res) => {
       if (!active) return;
       setLoading(false);
       if (!res.ok) {
@@ -256,12 +260,15 @@ export function GroupThreadScreen({
       readOnce.current = true;
       setCleared(res.data.cleared ?? null);
       setMessages(res.data.messages as Message[]);
+      const unread = await counted;
+      if (!active) return;
+      setUnreadFrom(firstUnreadOf(res.data.messages, me, unread));
       void markGroupRead(client, groupId);
     });
     return () => {
       active = false;
     };
-  }, [client, groupId, t, goOutside, reloadKey]);
+  }, [client, groupId, me, t, goOutside, reloadKey]);
 
   // What was said while the connection was away, and the card of a game started from here.
   useCatchUp(
@@ -430,6 +437,7 @@ export function GroupThreadScreen({
     async (body: string, again?: string): Promise<ApiError | null> => {
       // In the thread at once as on its way; the server's copy takes its place, or it is taken out.
       const sending = again ?? begin(body);
+      setUnreadFrom(null);
       const res = await sendToGroup(client, groupId, body);
       if (!res.ok && notReached(res.error)) {
         hold(sending);
@@ -656,6 +664,7 @@ export function GroupThreadScreen({
                 }
                 renderItem={({ item }) => (
                   <GiftLoopRow id={keyOf(item.id)}>
+                    {item.id === unreadFrom ? <UnreadLine /> : null}
                     <MessageRow
                       message={item}
                       mine={item.senderId === me}

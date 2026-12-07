@@ -43,9 +43,10 @@ const said = (id: string, senderId: string, username: string, body: string, ago:
   ...more,
 });
 
-function open(messages: unknown[], history?: () => unknown, send?: () => unknown) {
+function open(messages: unknown[], history?: () => unknown, send?: () => unknown, unread?: number) {
   testAuth.client = fakeClient({
     ...(send ? { 'POST /groups/g1/chat': send } : {}),
+    ...(unread === undefined ? {} : { 'GET /me/groups/unread': ok({ unread: [{ groupId: 'g2', unread: 9 }, { groupId: 'g1', unread }] }) }),
     'POST /groups/g1/chat/read': ok({ ok: true }),
     'GET /groups/g1': ok({
       id: 'g1',
@@ -83,6 +84,24 @@ describe('a group’s thread as it is read', () => {
     // A face for each of the two runs of other people's messages, none for yours.
     expect(screen.getAllByTestId('run-face')).toHaveLength(2);
     expect(screen.getAllByRole('heading', { name: 'Today' })).toHaveLength(1);
+  });
+
+  it('draws a line over the first of the messages the group counted as unread, past your own', async () => {
+    open(
+      [
+        said('m1', 'u2', 'baran', 'Rojbaş', 9),
+        said('m2', 'u3', 'zinar', 'Sibê em li ku ne?', 5),
+        said('m3', 'me', 'rojda', 'Li parkê', 4),
+        said('m4', 'u2', 'baran', 'Baş e', 2),
+      ],
+      undefined,
+      undefined,
+      2,
+    );
+    await screen.findByText('Rojbaş');
+    const line = await screen.findByTestId('unread-line');
+    // Two unread from others, zinar’s and baran’s last, with yours between them not counted: the line is over zinar’s.
+    expect(line.nextElementSibling?.textContent).toContain('Sibê em li ku ne?');
   });
 
   it('keeps a removed message in its place, saying it was removed', async () => {

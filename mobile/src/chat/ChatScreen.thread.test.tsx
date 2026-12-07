@@ -77,6 +77,35 @@ describe('a conversation as it is read', () => {
     expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Ez ê sibê werim');
   });
 
+  it('draws a line over the first of their messages not read before it opened, gone once you write back', async () => {
+    open({
+      'GET /chat/u2/messages': ok({
+        messages: [
+          from('m1', 'u2', 'Silav', 9, { readAt: minutesAgo(8) }),
+          from('m2', 'me', 'Silav, çawa yî?', 7),
+          from('m3', 'u2', 'Baş im', 3),
+          from('m4', 'u2', 'Tu?', 2),
+        ],
+      }),
+      'POST /chat/u2/messages': ok(from('m5', 'me', 'Ez jî', 0)),
+    });
+    await screen.findByText('Silav');
+    const line = screen.getByTestId('unread-line');
+    expect(line.textContent).toBe('New messages');
+    // Right over the first unread one, once.
+    expect(screen.getAllByTestId('unread-line')).toHaveLength(1);
+    expect(line.nextElementSibling?.textContent).toContain('Baş im');
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Ez jî' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(screen.queryByTestId('unread-line')).toBeNull());
+  });
+
+  it('draws no line when everything had been read', async () => {
+    open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3, { readAt: minutesAgo(2) }), from('m2', 'me', 'Baş im', 1)] }) });
+    await screen.findByText('Silav');
+    expect(screen.queryByTestId('unread-line')).toBeNull();
+  });
+
   it('says "Read" beside the time of your own message once they have read it', async () => {
     open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'me', 'Silav', 1, { readAt: minutesAgo(0) })] }) });
     await screen.findByText('Silav');

@@ -1412,6 +1412,7 @@ export const nl: Catalog = {
   'search.friend': 'Bevriend',
   'chat.receipt.read': 'Gelezen',
   'chat.receipt.sent': 'Verzonden',
+  'chat.unread': 'Nieuwe berichten',
   'chat.receipt.delivered': 'Afgeleverd',
   'chat.notSent': 'Niet verzonden',
   'chat.send': 'Versturen',
