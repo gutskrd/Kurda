@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Share, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import * as Clipboard from 'expo-clipboard';
 import { useAuth } from '../auth/AuthContext';
@@ -14,6 +14,7 @@ import { Sheet } from '../stories/ui';
 import { ClayButton, ErrorRetry } from '../theme/glass';
 import { describeError } from '../api/errors';
 import { Icon } from '../theme/Icon';
+import { Loading } from '../theme/Loading';
 import { PressableScale } from '../theme/MotionParts';
 import { SearchField } from '../theme/SearchField';
 import { Skeleton } from '../theme/Skeleton';
@@ -24,8 +25,9 @@ import type { FeedItem } from './types';
 
 /** Past this many friends a search field leads the list, as on the website. */
 const SEARCH_FROM = 6;
-/** Long enough to read who it went to before the sheet closes. */
-const SENT_MS = 1200;
+
+/** A friend's name as their friends know it, with the username behind it. */
+const nameOf = (f: FriendSummary): string => f.displayName?.trim() || f.username;
 
 /** One line of the post to carry with its link. */
 function shareText(item: FeedItem): string {
@@ -33,9 +35,10 @@ function shareText(item: FeedItem): string {
 }
 
 /**
- * Passing a post on, as the website's share does: the system share sheet, copying the link, or sending it to a friend
- * as a chat message. Sending says who it went to at once and closes; a message the server did not take brings the
- * friends back with why. A guest has no friends to send to and sees only the first two.
+ * Passing a post on, as the website's share does: the system share sheet, copying the link, or sending it to friends
+ * as chat messages. Each friend sent to is marked Sent in place, so it can go to several before the sheet is closed; a
+ * message the server did not take says why and leaves that friend to try again. A guest has no friends to send to and
+ * sees only the first two.
  */
 export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () => void }): React.JSX.Element {
   const { client, isGuest } = useAuth();
@@ -47,7 +50,8 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
   const [copied, setCopied] = useState(false);
   const [friends, setFriends] = useState<FriendSummary[] | null>(null);
   const [query, setQuery] = useState('');
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  // Who it is on its way to or has reached, by friend.
+  const [sending, setSending] = useState<Record<string, 'sending' | 'sent'>>({});
   const [failed, setFailed] = useState<ApiError | null>(null);
   // The friends could not be read: said as that, with Try again, never as having none.
   const [unread, setUnread] = useState<ApiError | null>(null);
@@ -85,22 +89,23 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
   };
 
   const send = async (friend: FriendSummary): Promise<void> => {
+    if (sending[friend.userId]) return;
     setFailed(null);
-    setSentTo(friend.username);
+    setSending((now) => ({ ...now, [friend.userId]: 'sending' }));
     haptic('tap');
-    const shown = Date.now();
     const res = await client.post(`/chat/${friend.userId}/messages`, { body: line ? `${line}\n${url}` : url });
     if (!res.ok) {
-      setSentTo(null);
+      setSending(({ [friend.userId]: _, ...rest }) => rest);
       setFailed(res.error);
       haptic('error');
       return;
     }
-    timers.current.push(setTimeout(onClose, Math.max(0, SENT_MS - (Date.now() - shown))));
+    setSending((now) => ({ ...now, [friend.userId]: 'sent' }));
+    AccessibilityInfo.announceForAccessibility?.(t('share.sentTo', { name: nameOf(friend) }));
   };
 
   const wanted = query.trim().toLowerCase();
-  const shown = (friends ?? []).filter((f) => f.username.toLowerCase().includes(wanted));
+  const shown = (friends ?? []).filter((f) => f.username.toLowerCase().includes(wanted) || nameOf(f).toLowerCase().includes(wanted));
   const searchable = (friends?.length ?? 0) > SEARCH_FROM;
 
   return (
@@ -113,11 +118,7 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
       {isGuest ? null : (
         <View style={styles.friends}>
           <Text style={[styles.divider, { color: colors.textSecondary }]}>{t('share.orSendHere')}</Text>
-          {sentTo ? (
-            <Text style={[styles.sent, dir.text, { color: colors.success }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
-              {t('share.sentTo', { name: sentTo })}
-            </Text>
-          ) : unread ? (
+          {unread ? (
             <ErrorRetry
               message={describeError(unread, t)}
               onRetry={() => {
@@ -140,21 +141,42 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
             <>
               {searchable ? <SearchField value={query} onChangeText={setQuery} label={t('share.searchFriends')} placeholder={t('share.searchFriends')} /> : null}
               <SendErrorNotice error={failed} onDismiss={() => setFailed(null)} onNavigate={onClose} style={styles.error} />
-              {shown.map((f) => (
-                <PressableScale
-                  key={f.userId}
-                  onPress={() => void send(f)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('rail.messageWho', { name: f.displayName ?? f.username })}
-                  style={[styles.friend, { flexDirection: dir.row }]}
-                >
-                  <Avatar name={f.username} size={FACE} photoUrl={f.avatarUrl} />
-                  <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {f.username}
-                  </Text>
-                  <Icon name="send" size={18} color={colors.textSecondary} style={dir.flip} />
-                </PressableScale>
-              ))}
+              {shown.map((f) => {
+                const state = sending[f.userId];
+                return (
+                  <PressableScale
+                    key={f.userId}
+                    onPress={() => void send(f)}
+                    disabled={state !== undefined}
+                    accessibilityRole="button"
+                    accessibilityLabel={state === 'sent' ? t('share.sentTo', { name: nameOf(f) }) : t('rail.messageWho', { name: nameOf(f) })}
+                    accessibilityState={{ disabled: state !== undefined }}
+                    style={[styles.friend, { flexDirection: dir.row }]}
+                  >
+                    <Avatar name={f.username} size={FACE} photoUrl={f.avatarUrl} />
+                    <View style={styles.who}>
+                      <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {nameOf(f)}
+                      </Text>
+                      {nameOf(f) !== f.username ? (
+                        <Text style={[styles.handle, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
+                          @{f.username}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {state === 'sending' ? (
+                      <Loading />
+                    ) : state === 'sent' ? (
+                      <View style={[styles.sent, { flexDirection: dir.row }]} testID="share-sent">
+                        <Icon name="check" size={18} color={colors.success} />
+                        <Text style={[styles.sentText, { color: colors.textSecondary }]}>{t('chat.receipt.sent')}</Text>
+                      </View>
+                    ) : (
+                      <Icon name="send" size={18} color={colors.textSecondary} style={dir.flip} />
+                    )}
+                  </PressableScale>
+                );
+              })}
             </>
           )}
         </View>
@@ -169,9 +191,12 @@ const styles = StyleSheet.create({
   ways: { gap: spacing.sm },
   friends: { gap: spacing.xs, marginTop: spacing.md },
   divider: { fontSize: typography.sizes.text, textAlign: 'center', marginBottom: spacing.xs },
-  sent: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, paddingVertical: spacing.md, textAlign: 'center' },
+  sent: { alignItems: 'center', gap: spacing.xs },
+  sentText: { fontSize: typography.sizes.text },
+  who: { flex: 1, minWidth: 0 },
+  handle: { fontSize: typography.sizes.text },
   note: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   error: { marginHorizontal: 0 },
   friend: { alignItems: 'center', gap: spacing.md - 4, minHeight: FACE + spacing.md, paddingVertical: spacing.xs },
-  name: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

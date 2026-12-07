@@ -204,8 +204,36 @@ describe('the post’s own row', () => {
     expect(screen.getByRole('button', { name: 'Share…' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Message azad' }));
-    expect(await screen.findByText('Sent to azad.')).toBeTruthy();
+    // Marked Sent where it was sent from, and not sent twice.
+    const sent = await screen.findByRole('button', { name: 'Sent to azad.' });
+    expect(within(sent).getByTestId('share-sent').textContent).toContain('Sent');
+    fireEvent.click(sent);
+    expect(client.calls.filter((c) => c.path === '/chat/u-azad/messages')).toHaveLength(1);
     expect(client.calls.find((c) => c.path === '/chat/u-azad/messages')?.body).toEqual({ body: 'Rovî û Gur\nhttps://hevalo.app/app/library/p1' });
+  });
+
+  it('sends to several friends one after another, each by the name their friends know them by', async () => {
+    const { client } = open({
+      [ENGAGEMENT]: ok({ engagement: counts }),
+      'GET /friends?limit=500': ok({
+        total: 2,
+        friends: [
+          { userId: 'u-azad', username: 'azad', displayName: 'Azad Şêx', avatarUrl: null, online: false, lastSeenAt: null },
+          { userId: 'u-roj', username: 'roj', displayName: null, avatarUrl: null, online: false, lastSeenAt: null },
+        ],
+      }),
+      'POST /chat/u-azad/messages': ok({ id: 'm1' }),
+      'POST /chat/u-roj/messages': ok({ id: 'm2' }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Share this post' }));
+    const azad = await screen.findByRole('button', { name: 'Message Azad Şêx' });
+    expect(azad.textContent).toContain('@azad');
+    fireEvent.click(azad);
+    expect(await screen.findByRole('button', { name: 'Sent to Azad Şêx.' })).toBeTruthy();
+    // The sheet stays for the next one.
+    fireEvent.click(screen.getByRole('button', { name: 'Message roj' }));
+    expect(await screen.findByRole('button', { name: 'Sent to roj.' })).toBeTruthy();
+    expect(client.calls.filter((c) => c.path.startsWith('/chat/') && c.method === 'POST')).toHaveLength(2);
   });
 
   it('brings the friends back with why, when the message did not go', async () => {
@@ -217,7 +245,7 @@ describe('the post’s own row', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Share this post' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Message azad' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.queryByText('Sent to azad.')).toBeNull();
+    expect(screen.queryByTestId('share-sent')).toBeNull();
     expect(screen.getByRole('button', { name: 'Message azad' })).toBeTruthy();
   });
 });
