@@ -703,6 +703,12 @@ export const nl: Catalog = {
   'auth.legal.agree': 'Door verder te gaan ga je akkoord met de {terms} en het {privacy} van Hevalo.',
   'auth.legal.terms': 'Gebruiksvoorwaarden',
   'auth.legal.privacy': 'Privacybeleid',
+  'reconsent.title': 'We hebben onze voorwaarden en ons privacybeleid bijgewerkt',
+  'reconsent.body':
+    'Ze zeggen nu duidelijker wat we bewaren en waarom, hoe onze automatische controles werken, wat je ertegen kunt doen en wat er gebeurt als Hevalo verandert of stopt. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
+  'reconsent.agree': 'Akkoord en doorgaan',
+  'reconsent.leave': 'Ik ga niet akkoord: verwijder mijn account',
+  'reconsent.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
   'auth.reset.title': 'Wachtwoord opnieuw instellen',
   'auth.reset.sendLink': 'Herstellink versturen',
   'auth.verify.title': 'Bevestig je e-mailadres',

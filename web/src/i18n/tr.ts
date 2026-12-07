@@ -399,27 +399,30 @@ export const tr: Catalogue = {
   'provider.forCopyright': 'Telif hakkı için',
   'provider.languages': 'Şu dillerde yaz: {languages}',
   'terms.summary.title': 'Kısaca',
-  'terms.summary.kind': 'Nazik ol. Zorbalık, nefret, tehdit ve yetişkin içerik yok.',
+  'terms.summary.kind': 'Nazik ol. Zorbalığa, nefrete, tehditlere, cinsel içeriğe ve kendine zarar vermeyi özendiren hiçbir şeye yer yok.',
   'terms.summary.own': 'Kendi yaptığın şeyleri paylaş. Başkasının sözü ya da resmi mi? Yalnızca iznin varsa, ve kimin olduğunu belirt.',
-  'terms.summary.yours': 'Paylaştığın şey senin kalır. Yalnızca ayarlarının izin verdiği kişilere gösteririz.',
-  'terms.summary.rules':
-    'Kuralları çiğnersen gönderileri kaldırabilir ya da hesabını kısıtlayabiliriz. Nedenini her zaman söyleriz ve yeniden bakmamızı isteyebilirsin.',
+  'terms.summary.yours':
+    'Paylaştığın şey senin kalır. Yetişkinlerin topluluk gönderileri herkese açıktır; gençlerin yazdıkları yalnızca arkadaşlarına gösterilir.',
+  'terms.summary.rules': 'Kuralları çiğnersen gönderileri kaldırabilir ya da hesabını kısıtlayabiliriz. Nedenini söyleriz ve istersen bir insan yeniden bakar.',
+  'terms.who.title': 'Hevalo’yu kimler kullanabilir',
+  'terms.who.body':
+    '13 yaşında ya da daha büyüksen hesap açabilirsin. 6 ile 12 yaş arasındaki bir çocuk için bir ebeveyn, Hevalo uygulamasında çocuk profili oluşturabilir. Bir hesap tek bir kişi içindir ve verdiğin doğum ayı ve yılı doğru olmalıdır: Hevalo’nun sana neyi göstereceğini ve sana kimlerin ulaşabileceğini bunlar belirler. Yaptırım mevzuatı Hevalo’yu sana sunmamızı yasaklıyorsa Hevalo’yu kullanamazsın.',
   'terms.summary.zer': 'Zêr yalnızca Hevalo’da kullanılır: paraya çevrilemez ve Hevalo dışına aktarılamaz.',
   'terms.summary.leave': 'Hesabını istediğin zaman Ayarlar’dan silebilirsin.',
   'terms.provider.title': 'Hevalo’yu kim sunuyor',
   'terms.provider.lead': 'Hevalo’yu sunan:',
   'terms.warranty.title': 'Yalnızca paylaşabileceğin şeyleri paylaş',
   'terms.warranty.body':
-    'Bir şey paylaştığında, onu senin yaptığına ya da paylaşma iznin olduğuna söz verirsin: kullanımı serbesttir, iznin vardır ya da yasa izin verir, kaynağıyla birlikte kısa bir alıntı gibi. Başkalarının fotoğraflarını, çizimlerini, şarkı sözlerini veya çevirilerini izinsiz paylaşma.',
+    'Bir şey paylaştığında, onu senin yaptığına ya da paylaşma iznin olduğuna söz verirsin: kullanımı serbesttir, iznin vardır ya da yasa izin verir, kaynağıyla birlikte kısa bir alıntı gibi. Başkalarının fotoğraflarını, çizimlerini, şarkı sözlerini veya çevirilerini izinsiz paylaşma; bir kişinin fotoğrafını da yalnızca o kişi buna onay verdiyse paylaş.',
   'terms.licence.title': 'Bize neye izin veriyorsun',
   'terms.licence.body':
-    'Hevalo’yu çalıştırmak için paylaştığını saklamamız, kopyalarını almamız (daha küçük boyutlar, yedekler, onu ulaştıran sunuculardaki kopyalar) ve ayarlarının izin verdiği kişilere göstermemiz gerekir. Bize verdiğin izin bundan ibaret: onu satmayız ve reklamda kullanmayız. Sildiğinde bu sona erer; yalnızca yedekler ve yasanın kısa bir süre saklamamızı istediği kopyalar hariç.',
-  'terms.notices.title': 'Telif hakkı bildirimleri',
+    'Hevalo’yu çalıştırmak için paylaştığını saklamamız, kopyalarını almamız (daha küçük boyutlar, yedekler, onu ulaştıran sunuculardaki kopyalar) ve paylaştığın yerde göstermemiz gerekir. Bize verdiğin izin bundan ibaret: onu satmayız ve reklamda kullanmayız. Sildiğinde bu izin sona erer; yalnızca 7 gün içinde üzerine yazılan yedekler ve yasanın saklamamızı zorunlu kıldığı kopyalar hariç.',
+  'terms.notices.title': 'Yasa dışı içeriği bildirmek',
   'terms.notices.body':
-    'Buradaki bir şeyin eserini kopyaladığını düşünen herkes Telif hakkı sayfasından, hesap olmadan, bize bildirebilir. Bir bildirim yüzünden gönderini kaldırırsak nedenini söyleriz; karşı bildirim gönderebilir ya da inceleme isteyebilirsin.',
+    'Hesabı olmasa bile herkes, Hevalo’da yasa dışı olduğunu düşündüğü bir şeyi bize bildirebilir. Üyeler bunu uygulamadan bildirebilir. Diğer herkes, içeriğin nerede olduğunu, neden yasa dışı olduğunu, kendi adını ve e-posta adresini ve söylediklerinin doğru ve eksiksiz olduğuna iyi niyetle inandığını belirterek “Bize nasıl ulaşırsın” bölümünde üyeler için verilen adrese yazabilir; çocukların cinsel istismarını içeren materyali bildirmek için ad ve e-posta adresi gerekmez. Telif hakkı için Telif hakkı sayfasını kullan. Bir bildirimi aldığımızı onaylarız, özenle ve gecikmeden karar veririz, gönderene ne karar verdiğimizi ve kararın otomatik olup olmadığını, içeriği paylaşan kişiye de nedenini söyleriz. Birinin hayatına ya da güvenliğine yönelik bir tehditten haberdar olursak polise bildiririz.',
   'terms.notices.link': 'Telif hakkı sayfasına git',
   'terms.moderationHow':
-    'Bir şeyi kaldırdığımızda ya da hesabını kısıtladığımızda nedenini ve hangi kuralın çiğnendiğini söyleriz. Şikâyetler ve telif hakkı bildirimleri hakkındaki kararı bir insan verir; çok hızlı paylaşıma konan sınırlar gibi bazı kontroller otomatiktir. Altı ay içinde Hesap durumu sayfasından inceleme isteyebilirsin.',
+    'Ne yaptığımızı, bunun hangi kuralla ilgili olduğunu, nedenini ve kararın otomatik olarak verilip verilmediğini sana söyleriz. Altı ay içinde Hesap durumu sayfasından inceleme isteyebilirsin: ilk kararı vermemiş biri yeniden bakar ve sonucu sana bildiririz. Bir karar, şikâyetini nasıl ele aldığımız ya da otomatik kontrollerimiz hakkında da aynı yoldan ya da bize yazarak şikâyette bulunabilirsin; her şikâyeti bir insan okur ve yanıtlar. Bir kararı mahkemeye de taşıyabilirsin.',
   'terms.repeat.title': 'Tekrarlanan kopyalama',
   'terms.repeat.body':
     'On iki ay içinde gönderilerine karşı üç telif hakkı bildirimi onaylanırsa hesabını kapatabiliriz. İnceleme veya karşı bildirim sonrasında geri alınan bir kaldırma sayılmaz.',
@@ -428,12 +431,15 @@ export const tr: Catalogue = {
     'Mağazadaki arka planlar ve simgeler, Hevalo’nun yaptığı profil görselleridir. Bir ürünü yeniden çizebilir ya da mağazadan kaldırabiliriz. Sahip olduğun ürünler yeni görselleriyle senin kalır ve satın aldığın ürünleri değiştirdiğimizde sana söyleriz.',
   'terms.contact.title': 'Bize nasıl ulaşırsın',
   'terms.contact.lead': 'Listelenen dillerden herhangi biriyle bize yaz. Bir insan yanıtlar.',
-  'terms.law.title': 'Hangi yasa geçerli',
+  'terms.law.title': 'Hangi yasa geçerli ve nereye başvurabilirsin',
   'terms.law.body':
-    'Bu koşullar Hollanda hukukuna tabidir. Avrupa Birliği’nin başka bir ülkesinde yaşıyorsan, kendi ülkenin tüketici hukukunun sağladığı koruma da senin için geçerli kalır.',
+    'Bu koşullar Hollanda hukukuna tabidir. Başka bir ülkede yaşıyorsan, kendi ülkenin hukukunun sana tanıdığı ve elinden alınamayan koruma da senin için geçerli kalır. Bir anlaşmazlığımız olursa önce bize yaz; birlikte çözmeye çalışalım. Yaşadığın yerdeki mahkemeye ya da bir Hollanda mahkemesine de başvurabilirsin.',
+  'terms.stores.title': 'Apple ve Google’dan indirilen uygulamalar',
+  'terms.stores.body':
+    'Hevalo uygulamasını App Store’dan ya da Google Play’den indirip kullanıyorsan, indirme için mağazanın kendi koşulları da geçerlidir. iPhone ya da iPad’de, bu koşulların yanında Apple’ın uygulamalar için standart lisansı da geçerlidir. Apple ve Google, Hevalo’dan ya da onun desteğinden sorumlu değildir.',
   'terms.responsibility.title': 'Nelerden sorumluyuz',
   'terms.responsibility.body':
-    'Hevalo üyelerin paylaştıklarını gösterir, ancak her şeyi görünmeden önce kontrol etmeyiz ve her üye paylaştığından kendisi sorumludur. Bir şeyin yasaya ya da bu koşullara aykırı olduğunu öğrendiğimizde hızla harekete geçeriz. Hevalo’nun iyi çalışması için çabalarız, ancak her zaman erişilebilir ya da hatasız olacağına söz veremeyiz. Kasten ya da ağır ihmalle verdiğimiz zarardan ve yasanın bizi sorumlu tuttuğu diğer her şeyden sorumluyuz. Buradaki hiçbir şey yasanın sana tanıdığı hakları elinden almaz.',
+    'Hevalo üyelerin paylaştıklarını gösterir, ancak her şeyi görünmeden önce kontrol etmeyiz ve her üye paylaştığından kendisi sorumludur. Bir şeyin yasaya ya da bu koşullara aykırı olduğunu öğrendiğimizde hızla harekete geçeriz. Hevalo’nun iyi çalışması için çabalarız, ancak her zaman erişilebilir ya da hatasız olacağına söz veremeyiz. Hevalo’dan, yaşadığın yerin yasası bizi ne ölçüde sorumlu tutuyorsa o ölçüde sorumluyuz ve bu koşullardaki hiçbir şey yasanın sana tanıdığı hakları elinden almaz.',
   'about.providerTitle': 'Hevalo’yu kim sunuyor',
   'about.copyrightNote': 'Buradaki bir şey eserini mi kopyalıyor?',
   'civak.title': 'Topluluk',
@@ -3529,9 +3535,19 @@ export const tr: Catalogue = {
   'meta.about.title': 'Hevalo hakkında',
   'meta.about.description': 'Hevalo neden var, bugün ne yapıyor ve sırada ne var: önce Kurmanci olmak üzere, oyunlarla, arkadaşlarla ve bir toplulukla Kürtçe öğrenebileceğin bir yer.',
   'meta.privacy.title': 'Gizlilik · Hevalo',
-  'meta.privacy.description': 'Hevalo neyi saklar, neden saklar ve neye sen karar verirsin. Reklam yok, başka uygulama ve sitelerde takip yok, verilerin asla satılmaz.',
+  'meta.privacy.description':
+    'Hevalo neyi saklar, neden ve ne kadar süreyle saklar, sen neye karar verirsin. Reklam yok, çerez yok, başka uygulama ve sitelerde takip yok; verilerin asla satılmaz.',
   'meta.terms.title': 'Koşullar · Hevalo',
-  'meta.terms.description': 'Hevalo’nun kuralları sade bir dille: hesabın, başkalarına nasıl davranacağın, paylaştıkların ve Zêr’in nasıl işlediği.',
+  'meta.terms.description':
+    'Hevalo’yu kullanma koşulları sade bir dille: kimler katılabilir, başkalarına nasıl davranmalı, paylaştıkların, moderasyon nasıl işler, Zêr ve hakların.',
+  'legal.updated': 'Son güncelleme: {date}',
+  'legal.contents': 'Bu sayfada',
+  'reconsent.title': 'Kullanım Koşullarımızı ve Gizlilik Politikamızı güncelledik',
+  'reconsent.body':
+    'Artık neyi neden sakladığımızı, otomatik denetimlerimizin nasıl çalıştığını, bunlara karşı neler yapabileceğini ve Hevalo değişir ya da kapanırsa ne olacağını daha açık anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
+  'reconsent.agree': 'Kabul et ve devam et',
+  'reconsent.leave': 'Kabul etmiyorum: hesabımı sil',
+  'reconsent.failed': 'Bu işlem tamamlanamadı. Lütfen tekrar dene.',
   'nav.community': 'Topluluk',
   'nav.about': 'Hakkında',
   'footer.explore': 'Keşfet',
@@ -3759,21 +3775,59 @@ export const tr: Catalogue = {
   'teach.sources.lead': 'Bu sayfanın atıfta bulunduğu tüm çalışmalar, eksiksiz. Başlıklar yayımlandıkları gibi, İngilizce verilmiştir.',
   'privacy.kicker': 'Gizlilik',
   'privacy.title': 'Verilerin, sade bir dille.',
-  'privacy.lead': 'Hevalo seni izlemek için değil, Kürtçe öğrenmene yardım etmek için yapıldı. Reklam göstermiyoruz, verilerini satmıyoruz ve seni başka uygulama ya da sitelerde takip etmiyoruz.',
+  'privacy.lead':
+    'Hevalo seni izlemek için değil, Kürtçe öğrenmene yardım etmek için yapıldı. Reklam göstermiyoruz, verilerini satmıyoruz ve seni başka uygulama ya da sitelerde takip etmiyoruz. Bu sayfa neyi, neden ve ne kadar süre sakladığımızı ve bu konuda neler yapabileceğini anlatır.',
   'privacy.collect.title': 'Neyi saklıyoruz',
-  'privacy.collect.body':
-    'Hesabın (e-posta adresi, kullanıcı adı, görünen ad, doğduğun ay ve yıl, saat dilimin), profiline eklemeyi seçtiklerin (bir tanıtım yazısı, bir ülke, bir fotoğraf, etiketler), paylaştıkların (gönderiler, yorumlar, mesajlar, resimler ve kayıtlar), ilerlemen (XP, seriler ve oyun sonuçları) ve uygulamada satın aldıkların. Hesapları güvende tutmak için ayrıca giriş yaptığın her cihaz için rastgele bir kimlik (bildirimlere izin verirsen o cihazın bildirim jetonunu da) ve her girişin geldiği adresi ve ülkeyi saklarız. Telefon numarası yalnızca bir numarayı doğrulamayı seçersen; o zaman da hash’lenmiş olarak saklanır. Ebeveynsen, “Çocuklar” bölümünde anlatıldığı gibi, kurduğun aile ve çocukların için oluşturduğun profiller de.',
+  'privacy.collect.account':
+    'Hesabın: e-posta adresin, kullanıcı adın, görünen adın, doğduğun ay ve yıl, dilin ve saat dilimin, bir de yalnızca karıştırılmış bir özet (hash) olarak saklanan parolan. Apple ya da Google ile giriş yaparsan e-posta adresini ve adını bize onlar verir; hangi Apple ya da Google hesabını bağladığını da saklarız. Apple için ayrıca, hesabını sildiğinde bu bağlantıyı sonlandırabilmemizi sağlayan şifrelenmiş bir anahtar saklarız.',
+  'privacy.collect.profile':
+    'Eklemeyi seçtiklerin: bir tanıtım yazısı, bir ülke, bir profil resmi ve etiketler. Etnik köken, cinsiyet ya da yaş grubu gibi bazı etiketler senin hakkında hassas bir şey söyler: bunları yalnızca 16 yaşında ya da daha büyüksen ve eklerken buna onay verirsen ekleyebilirsin; istediğin zaman da kaldırabilirsin.',
+  'privacy.collect.content': 'Paylaştıkların ve gönderdiklerin: gönderiler, yorumlar, mesajlar, mektuplar, resimler ve ses kayıtları.',
+  'privacy.collect.learning':
+    'Öğrenmen: dersler, cevaplar, XP, seriler, rozetler, oyun sonuçları ve ağacın, bir de en son ne zaman etkin olduğun; arkadaşların bunu “çevrimiçi” olarak görür.',
+  'privacy.collect.security':
+    'Hesapları güvende tutmak için: giriş yaptığın her tarayıcı ya da telefon için rastgele bir kimlik, tarayıcıdan ya da telefondan alınan bir ad (örneğin “Chrome on Windows”), bildirimlere izin verirsen onun bildirim jetonu ve her girişin saati, internet adresi ve ülkesi. Giriş yapmış olduğun sürece, ele geçirilen ya da hile için paylaşılan hesapları fark edebilmek amacıyla kullandığın ağın karıştırılmış (hash’lenmiş) bir biçimini de günde bir kez not ederiz.',
+  'privacy.collect.other':
+    'Bize yazdığında: e-posta adresin ve yazdıkların. Bir telif hakkı bildirimi gönderdiğinde ya da yanıtladığında: adın, adresin, telefon numaran ve e-posta adresin dâhil bildirimde yer alan her şey ve bildirimin geldiği internet adresinin karıştırılmış bir biçimi. Uygulama çöktüğünde: uygulamanın ve sistemin sürümü ve neyin ters gittiği; seni tanımlayan hiçbir bilgi olmadan.',
+  'privacy.collect.guest':
+    'Telefonda Hevalo’yu hesap açmadan deneyebilirsin. Bir misafir hesabı yalnızca öğrenme ilerlemesini ve telefonun kimliğinin karıştırılmış bir biçimini saklar; böylece aynı telefon kendi misafir hesabına geri döner. 60 gün kullanılmayan bir misafir hesabı kapatılır.',
+  'privacy.collect.sources':
+    'Bunların bir kısmı başkalarından gelir: onlarla giriş yaptığında Apple’dan ya da Google’dan, çocuğu için profil oluşturan bir ebeveynden, paylaştığın bir şeyi bildiren üyelerden ve satın almalar hakkında bize bilgi veren uygulama mağazalarından.',
+  'privacy.collect.required':
+    'Hesap oluşturmak için bir e-posta adresi ve doğduğun ay ve yıl gerekir; bunlar olmadan hesap oluşturamayız. Profiline eklediğin her şey isteğe bağlıdır.',
   'privacy.why.title':
     'Neden ve hangi dayanakla saklıyoruz',
-  'privacy.why.body':
-    'Hevalo’yu çalıştırmak için: oturumunu açık tutmak, ilerlemeni kaydetmek, paylaştıklarını seçtiğin kişilere göstermek ve topluluğu güvende tutmak. Yaşın, seni kimlerin bulup sana yazabileceğini ve mektuplarının kime gideceğini belirler. 13 yaşından küçük kimse hesap açamaz; bunun yerine bir ebeveyn bir çocuk için profil oluşturabilir (bkz. “Çocuklar”). Ayrıca özelliklerin nasıl kullanıldığını Hevalo içinde, onu geliştirmek için sayarız, asla reklam için değil.',
-  'privacy.why.basis':
-    'GDPR kapsamında şunlara dayanırız: hesabını yürütmek ve Hevalo’dan istediğin her şeyi yapmak için seninle yaptığımız sözleşmeye; moderasyon, güvenlik kayıtları, yasaklanan kişileri uzak tutmak ve özelliklerin nasıl kullanıldığını saymak için Hevalo’yu güvenli ve çalışır durumda tutmaktaki meşru menfaatimize; bildirimler ve eklemeyi seçtiğin isteğe bağlı her şey için, istediğin zaman geri çekebileceğin rızana; bir çocuğun profili için bir ebeveynin rızasına; ve bir şeyi saklamamızı ya da teslim etmemizi gerektirdiği durumlarda yasaya.',
+  'privacy.why.contract':
+    'Hevalo’yu senin için çalıştırmak için, seninle yaptığımız sözleşmeye dayanarak: hesabın, derslerin ve ilerlemen, paylaştıkların ve gönderdiklerin, arkadaşların ve mektupların, istediğin hatırlatıcılar ve satın aldığın her şey.',
+  'privacy.why.interest':
+    'Hevalo’nun güvenli olması ve düzgün çalışmasındaki meşru menfaatimize dayanarak: moderasyon, güvenlik kayıtları, yasaklanan kişileri uzak tutmak, hileyi ve otomatik hesapları fark etmek, bize gelen e-postaları ve telif hakkı bildirimlerini yanıtlamak ve özellikleri geliştirebilmek için nasıl kullanıldıklarını toplam olarak saymak. Bu menfaatleri senin çıkarlarınla karşılaştırıp tartarız; itiraz da edebilirsin (aşağıya bak).',
+  'privacy.why.consent':
+    'Yalnızca istediğin zaman geri çekebileceğin rızana dayanarak: hassas etiketler ve, ileride bir gün istersek, Hevalo’yu nasıl kullandığına dair ayrıntılı kayıtlar. 16 yaşından küçükler için ikisi de mümkün değildir. Bir çocuğun profili ebeveyninin rızasına dayanır.',
+  'privacy.why.law':
+    'Yasa gerektirdiği için: vergi için satın alma kayıtlarını saklamak, Hollanda ya da AB makamlarından gelen geçerli emirlere yanıt vermek ve bir çocuğun istismar edildiğini ya da birinin hayatının tehdit altında olduğunu gösteren içeriği bildirmek.',
+  'privacy.why.age':
+    'Yaşın, seni kimlerin bulup sana yazabileceğini, mektuplarının kime gideceğini ve gönderilerini kimlerin okuyabileceğini belirler. 13 yaşından küçük kimse hesap açamaz; bunun yerine bir ebeveyn çocuğu için profil oluşturabilir (bkz. “Çocuklar”).',
+  'privacy.why.never': 'Verilerini asla reklam için kullanmayız, asla satmayız ve başka biri için senin hakkında asla profil çıkarmayız.',
+  'privacy.object.title': 'İtiraz hakkın',
+  'privacy.object.body':
+    'Meşru menfaatimize dayandığımız durumlarda, kendi özel durumunla ilgili nedenlerle, bize yazarak istediğin zaman itiraz edebilirsin. O zaman bu işlemeyi durdururuz. Tek istisna, yasaklanan birinin geri dönmesini önlemek gibi seninkilerden ağır basan zorlayıcı nedenlerimizin olması ya da verilere bir hukuki talep için ihtiyaç duymamızdır.',
+  'privacy.auto.title': 'Otomatik olarak verilen kararlar',
+  'privacy.auto.pictures':
+    'Her resim, başka biri görmeden önce bir yapay zekâ hizmeti tarafından kontrol edilir; bu hizmete yalnızca resim gönderilir, kim olduğun asla gönderilmez. Hizmetin kurallara büyük olasılıkla ya da kesinlikle aykırı bulduğu bir resim, bir insan bakmadan reddedilir; emin olamadığında kararı bir insan verir. Bir ret otomatik olduğunda bu sana söylenir ve bir insanın ona yeniden bakmasını isteyebilirsin.',
+  'privacy.auto.limits':
+    'Bazı sınırlar kendiliğinden uygulanır: çok hızlı paylaşım yapmak bir hesabı bir saatliğine susturur, tekrarlanan spam ise bir günlüğüne askıya alır. Bir gün içinde üç üye tarafından bildirilen bir resim, bir insan kontrol edene kadar gizlenir.',
+  'privacy.auto.accounts':
+    'Otomatik ve hile yapan hesapları bulmak için, bir insanın verebileceğinden daha hızlı verilen cevaplar, bir hesabın etkin olduğu saatler ve bir cihazı kaç hesabın paylaştığı gibi belirtilere bakarız. Bu belirtiler bir hesabı yalnızca bir insanın kontrol etmesi için işaretler. Yasaklanan biriyle açıkça eşleşen yeni bir hesap ya da giriş otomatik olarak reddedilir; eşleşme net değilse kararı bir insan verir.',
+  'privacy.auto.review': 'Koşullar’da anlatıldığı gibi, otomatik bir kararı bir insanın incelemesini her zaman isteyebilirsin.',
   'privacy.visibility.title': 'Kim neyi görür',
-  'privacy.visibility.body': 'Profilini kimin görebileceğine sen karar verirsin (herkes, yalnızca arkadaşlar ya da hiç kimse) ve istediğin kişiyi engelleyebilirsin. Engellediğin biri seni artık bulamaz ve sana ulaşamaz.',
+  'privacy.visibility.profile':
+    'Profilini kimin göreceğini sen seçersin: internetteki herkes, Hevalo üyeleri, yalnızca arkadaşlar ya da hiç kimse. Sen değiştirmedikçe profilini Hevalo üyeleri görür. Arkadaşların, çevrimiçi olduğunda bunu görür.',
+  'privacy.visibility.posts':
+    '18 yaşında ya da daha büyük üyelerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes okuyabilir ve bu gönderiler arama motorlarında görünebilir. 18 yaşından küçük üyelerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider.',
+  'privacy.visibility.block': 'İstediğin kişiyi engelleyebilirsin. Engellediğin biri seni artık bulamaz ve sana ulaşamaz.',
   'privacy.safety.title': 'Güvenlik',
   'privacy.safety.body':
-    'Gönderiler ve resimler, kötüye kullanımı ve yasa dışı içeriği uzak tutmak için otomatik olarak ve moderatörler tarafından incelenebilir. Her resim başkaları görmeden önce kontrol edilir: otomatik olarak, bizim için çalışan ve kim olduğunu değil yalnızca resmi alan bir yapay zekâ hizmetiyle; kontrol emin olamadığında da bir kişi tarafından. Reddedilen bir resim, yeniden bakılmasını isteyebilmen için altı aya kadar gizli tutulur, sonra silinir. Bir çocuğa zarar verebilecek her şey, yasanın gerektirdiği süre boyunca kanıt olarak saklanır.',
+    'Moderatörler üyelerin bildirdiklerini kontrol eder. Reddedilen bir resim, yeniden bakılmasını isteyebilmen için altı aya kadar gizli tutulur, sonra silinir. Bir çocuğa zarar verildiğini gösterebilecek her şey, yasanın gerektirdiği gibi kanıt olarak saklanır ve yetkililere bildirilir.',
   'privacy.safety.messages':
     'Güvenlik ekibimiz bir mektubu ya da özel mesajı yalnızca konuşmadaki biri onu bildirdiğinde, otomatik bir güvenlik kontrolü onu işaretlediğinde ya da tehlikedeki bir çocuk veya yetkililerden gelen bir talep gibi belirli bir güvenlik ya da hukuki nedenle okuyabilir. Ekibimiz birini her açtığında bu kayda geçirilir. Mektuplar ve mesajlar asla başka bir amaçla okunmaz, reklam için hiç okunmaz.',
   'privacy.safety.returns':
@@ -3781,57 +3835,116 @@ export const tr: Catalogue = {
   'privacy.children.title':
     'Çocuklar',
   'privacy.children.teens':
-    '13 ile 17 yaş arasındaki gençlerin kendi hesapları vardır; onları kimlerin bulup onlara yazabileceği ve mektuplarının kime gideceği konusunda ayarları daha sıkıdır. Bir genç bir ebeveyn bağlayabilir; bu ebeveyn gencin öğrenme süresini, derslerini, XP’sini ve serisini görür, günlük sınır ve uyku saati belirleyebilir, ama mesajlarını, mektuplarını, gönderilerini, arkadaşlarını ya da kiminle konuştuğunu asla göremez. Genç, hangi ebeveynlerin bağlı olduğunu her zaman görür.',
+    '13 ile 17 yaş arasındaki gençlerin kendi hesapları vardır; onları kimlerin bulup onlara yazabileceği, mektuplarının kime gideceği ve yazdıklarını kimlerin okuyabileceği konusunda ayarları daha sıkıdır. 16 yaşından küçük gençler hassas etiket ekleyemez. Bir genç bir ebeveyn bağlayabilir; bu ebeveyn gencin öğrenme süresini, derslerini, XP’sini ve serisini görür, günlük sınır ve uyku saati belirleyebilir, ama mesajlarını, mektuplarını, gönderilerini, arkadaşlarını ya da kiminle konuştuğunu asla göremez. Genç, hangi ebeveynlerin bağlı olduğunu her zaman görür.',
   'privacy.children.profiles':
-    '13 yaşından küçük çocuklar hesap açamaz. Bir ebeveyn, Hevalo uygulamasında 6 ile 12 yaş arasındaki bir çocuk için çocuk profili oluşturabilir ve bunu yaptığında ebeveynin rızası kaydedilir; ardından rızayı onaylaması için ebeveyne, profili silmeye yarayan bir bağlantı içeren bir e-posta göndeririz. Bir çocuk profili yalnızca şunları içerir: bir ad ya da takma ad, doğum ayı ve yılı, Hevalo’nun kendi avatarlarından seçilmiş bir görsel, çocuğun öğrenmesi (dersler, cevaplar, XP, seriler, rozetler ve ağacı), ebeveynin koyduğu sınırlar için uygulamayı her gün ne kadar kullandığı, çocuğun giriş yaptığı telefonlar ve ebeveyn hatırlatıcılara izin verirse bir bildirim jetonu. Hevalo bir çocuktan asla e-posta adresi, telefon numarası, fotoğraf, ses kaydı ya da konum istemez ve bir çocuğun girişlerinden hiçbir internet adresi saklamaz.',
+    '13 yaşından küçük çocuklar hesap açamaz. Bir ebeveyn, Hevalo uygulamasında 6 ile 12 yaş arasındaki bir çocuk için çocuk profili oluşturabilir ve bunu yaptığında ebeveynin rızası kaydedilir; ardından rızayı onaylaması için ebeveyne, profili silmeye yarayan bir bağlantı içeren bir e-posta göndeririz. Bir çocuk profili yalnızca şunları içerir: bir ad ya da takma ad, doğum ayı ve yılı, Hevalo’nun kendi avatarlarından seçilmiş bir resim, çocuğun öğrenmesi (dersler, cevaplar, XP, seriler, rozetler ve ağacı), ebeveynin koyduğu sınırlar için uygulamayı her gün ne kadar kullandığı, çocuğun giriş yaptığı telefonlar ve ebeveyn hatırlatıcılara izin verirse bir bildirim jetonu. Hevalo bir çocuktan asla e-posta adresi, telefon numarası, fotoğraf, ses kaydı ya da konum istemez ve bir çocuğun kullandığı internet adresini hiçbir yerde kaydetmez.',
   'privacy.children.use':
     'Bunları yalnızca çocuğun öğrenmesini ve ebeveyn denetimini yürütmek için kullanırız. Bir çocuk sohbet edemez, gönderi paylaşamaz, arkadaş ekleyemez, mektup yazamaz, ailesi dışından biriyle çevrim içi oynayamaz ya da sıralamalarda görünemez; bir çocukla ilgili hiçbir şey ailesi dışında gösterilmez. Bir çocuk profilinde hiçbir şey satın alınamaz: çocuk yalnızca isteyebilir, kararı ebeveyn verir. Çocukların verileri asla reklam için kullanılmaz, asla satılmaz ve asla paylaşılmaz; tek istisna, Hevalo’yu barındıran, e-postalarını ebeveyne gönderen ve bildirimlerini ileten şirketlerdir ve bunlar da verileri yalnızca bu işi bizim için yapmak üzere kullanabilir.',
   'privacy.children.parents':
-    'Bir ebeveyn uygulamada istediği zaman çocuğunun öğrenmesini görebilir, çocuğun tüm verilerini indirebilir ve profili silebilir; silmek, çocukla ilgili her şeyi bir anda kaldırır. 12 ay kullanılmayan bir çocuk profili, ebeveyne bir ay önceden e-posta gönderdikten sonra silinir; kendi hesabını silen bir ebeveyn de çocuklarının profillerini onunla birlikte siler. Profili silindikten sonra çocuğun yaptığı hiçbir şey saklanmaz; tek istisna, ebeveynin rıza verdiğini ya da geri çektiğini gösteren, çocuğun adını ya da doğum tarihini içermeyen ve üç yıl saklanan bir kayıttır. Bir çocuğun verileriyle ilgili soru ya da talepler bu sayfanın en üstündeki e-posta adresine gönderilebilir.',
+    'Bir ebeveyn uygulamada istediği zaman çocuğunun öğrenmesini görebilir, çocuğun tüm verilerini indirebilir ve profili silebilir; silmek, çocukla ilgili her şeyi bir anda kaldırır ve o andan itibaren hiçbir veri toplanmaz. 12 ay kullanılmayan bir çocuk profili, ebeveyne bir ay önceden e-posta gönderdikten sonra silinir; kendi hesabını silen bir ebeveyn de çocuklarının profillerini onunla birlikte siler. Profili silindikten sonra çocuğun yaptığı hiçbir şey saklanmaz; tek istisna, ebeveynin rıza verdiğini ya da geri çektiğini gösteren, çocuğun adını ya da doğum tarihini içermeyen ve üç yıl saklanan bir kayıttır. Bir çocuğun verileriyle ilgili soru ya da talepler bu sayfanın en üstündeki e-posta adresine ya da telefon numarasına iletilebilir.',
+  'privacy.processors.lead': 'Birkaç şirket Hevalo için çalışır ve kişisel verileri yalnızca bizim talimatlarımızla kullanabilir:',
+  'privacy.processors.hosting': 'sunucularımızı ve veritabanımızı Amerika Birleşik Devletleri’nde işleten barındırma şirketimiz;',
+  'privacy.processors.network':
+    'web sitesini dünyanın dört bir yanındaki sunucular üzerinden ulaştıran ve resimlerle kayıtları bu sunucularda saklayan bir ağ şirketi;',
+  'privacy.processors.email': 'e-postalarımızı gönderen ve bize gönderilen e-postaları alan, Amerika Birleşik Devletleri’ndeki bir e-posta şirketi;',
+  'privacy.processors.push': 'bildirimleri telefonlara ileten, Amerika Birleşik Devletleri’ndeki hizmetler;',
+  'privacy.processors.ai':
+    'resimleri kontrol eden hizmeti sağlayan ve kendisine yalnızca resim gönderilen, Amerika Birleşik Devletleri’ndeki yapay zekâ şirketi.',
+  'privacy.processors.transfers':
+    'Bu şirketler sayfaları ve mesajları ulaştırmak için internet adreslerini görür ve bunları kendi kayıtlarında kısa bir süre tutabilir. Veriler Avrupa Ekonomik Alanı’nın dışına çıktığında, Avrupa Komisyonu’nun standart sözleşme hükümleriyle ya da şirket bu çerçeve kapsamında sertifikalıysa AB–ABD Veri Gizliliği Çerçevesi ile korunur. Bize sorarsan bu şirketlerin adlarını verir ve güvencelerin bir kopyasını sana göndeririz.',
+  'privacy.processors.own':
+    'Onlarla giriş yaptığında, uygulama mağazalarından satın aldığında ya da onların telefon sistemleri üzerinden bildirim aldığında verilerle ne yapacaklarına Apple ve Google kendileri karar verir; bu durumda onların kendi gizlilik politikaları geçerlidir.',
+  'privacy.processors.authorities':
+    'Kişisel verileri resmî makamlara yalnızca Hollanda ya da AB hukuku gerektirdiğinde veririz. Başka herhangi bir yerden gelen bir talep önce bu hukuka göre incelenir ve ona uymuyorsa reddedilir. Kişisel verileri asla satmayız; reklamverenlere ya da veri komisyoncularına da asla vermeyiz.',
+  'privacy.storage.title': 'Hevalo’nun cihazında sakladıkları',
+  'privacy.storage.body':
+    'Hevalo çerez yerleştirmez ve hiçbir reklam ya da izleme aracı kullanmaz. Tarayıcın ya da telefonun yalnızca Hevalo’nun senin için çalışması için gerekenleri saklar: oturumun; giriş yaptıktan sonra, cihazını tanımak ve yeni cihazlardan yapılan girişler konusunda seni uyarmak için rastgele bir cihaz kimliği; dil, görünüm ve ses gibi ayarların; göndermediğin taslaklar; son aramaların; ve hangi ipuçlarını zaten gördüğün gibi notlar. Telefonda oturumun ve cihaz kimliğin telefonun güvenli depolama alanında tutulur, indirdiğin dersler de çevrimdışı çalışabilmeleri için telefonda kalır. Bunların hiçbiri paylaşılmaz ve hepsini tarayıcının ya da telefonunun ayarlarından silebilirsin.',
   'privacy.processors.title':
     'Verileri bizim adımıza kimler işler',
-  'privacy.processors.body':
-    'Birkaç şirket Hevalo için çalışır ve kişisel verileri yalnızca bizim talimatlarımızla kullanabilir: sunucularımızı ve veritabanımızı işleten şirket (bunlar Amerika Birleşik Devletleri’ndedir); web sitesini sunan ve resimleri ve kayıtları saklayan şirket; e-postalarımızı gönderen şirket; bildirimleri telefonlara ileten hizmetler; ve resimleri başkaları görmeden önce kontrol eden yapay zekâ hizmeti. Veriler Avrupa Ekonomik Alanı’nın dışına çıktığında, Avrupa Komisyonu’nun standart sözleşme hükümleriyle ya da AB-ABD Veri Gizliliği Çerçevesi ile korunur. Kişisel verileri asla satmayız; reklamverenlere ya da veri komisyoncularına da asla vermeyiz.',
   'privacy.permissions.title': 'İzinler',
   'privacy.permissions.body': 'Telefonda Hevalo mikrofonunu yalnızca bir şey kaydederken, fotoğraflarını da yalnızca birini seçerken ister. Sana bildirim gönderip gönderemeyeceğini bir dersten sonra ya da Ayarlar’dan sorar; hayır dersen geri kalan her şey aynı şekilde çalışır. Konumunu, rehberini ya da kameranı asla istemez.',
   'privacy.payments.title': 'Ödemeler',
   'privacy.payments.body':
-    'Zêr ve Hevalo+, 18 yaşında ve üzerindeki kişiler tarafından telefondaki Hevalo uygulamasından satın alınabilir. Ödemeyi telefonunun uygulama mağazası üzerinden, onun kendi koşullarına ve gizlilik kurallarına göre yaparsın; Hevalo kart bilgilerini asla görmez ve saklamaz. Uygulama mağazası bize yalnızca satın aldığını sana vermek için gerekeni bildirir: ne olduğunu, ne zaman alındığını ve iade edilip edilmediğini. Satın alma kayıtlarını, muhasebe kayıtlarının saklanmasına ilişkin yasanın gerektirdiği süre boyunca tutarız.',
+    'Hevalo’da henüz hiçbir şey satın alınamıyor. Satın almalar açıldığında Zêr ve Hevalo+ yalnızca telefonundaki Hevalo uygulamasında, 18 yaşında ya da daha büyük kişilere satılacak; ödemeyi de telefonunun uygulama mağazası üzerinden, onun kendi koşullarına ve gizlilik kurallarına göre yapacaksın. Hevalo kart bilgilerini asla görmez ve saklamaz. Uygulama mağazası bize yalnızca satın aldığını sana verebilmemiz için gerekeni bildirir: ne olduğunu, ne zaman alındığını ve iade edilip edilmediğini.',
   'privacy.retention.title':
     'Ne kadar süre saklıyoruz',
-  'privacy.retention.body':
-    'Hesabın ve ona eklediklerin, eklediklerini ya da hesabını silene kadar saklanır. Hesabını silmek 14 günlük bir bekleme süresiyle başlar; bu sürede tekrar giriş yaparsan silme iptal olur. Sonrasında kişisel bilgilerin ve paylaştıkların silinir; yalnızca anonim bir öğrenme geçmişi ve moderasyon kayıtları kalır. Giriş kayıtları 90 gün, şüpheli bir durumda bir yıl, içlerindeki internet adresi ise 30 gün saklanır; giriş yaptığın bir cihaz, son girişinden sonra 180 gün boyunca hatırlanır. Reddedilen bir resim altı aya kadar gizli tutulur. Otomatik bir güvenlik kontrolünün işaretlediği bir mektup ya da mesaj, karar verildikten bir yıl sonrasına kadar ya da daha önce olursa hesabın silinene kadar dosyasıyla birlikte saklanır. Çocuk profilleri için “Çocuklar” bölümündeki kurallar geçerlidir. Barındırma şirketimizin yedeklerindeki kopyaların üzerine 7 gün içinde yazılır.',
+  'privacy.retention.account': 'Hesabın, profilin ve paylaştıkların: onları ya da hesabını silene kadar.',
+  'privacy.retention.deletion':
+    'Hesabını silmek 14 günlük bir bekleme süresi başlatır; bu sürede tekrar giriş yaparsan silme iptal olur. Bu sürenin sonunda kişisel bilgilerin, paylaştıkların ve konuşmaların, konuştuğun kişiler için de silinir. Öğrenme geçmişin adın, e-posta adresin ya da yazdığın herhangi bir şey olmadan kalır; moderasyon kayıtları ise güvenlik için gerektiği sürece saklanır.',
+  'privacy.retention.security':
+    'Giriş kayıtları: 90 gün, şüpheli bir durumda bir yıl; içlerindeki internet adresi 30 gün. Bir cihaz: son girişinden sonra 180 gün. Günlük ağ notları: 90 gün. Bu güvenlik kayıtları, diğer üyeleri korumak için bir hesap silindikten sonra da aynı süreler boyunca saklanır.',
+  'privacy.retention.safety':
+    'Reddedilen bir resim: altı aya kadar. Otomatik bir güvenlik kontrolünün işaretlediği bir mektup ya da mesaj: dosyası karara bağlandıktan bir yıl sonrasına kadar ya da daha önce olursa hesabın silinene kadar. Yasaklanan birinin geri dönmesini önleyen bilgiler: yasak ya da askıya alma sürdüğü sürece.',
+  'privacy.retention.mail':
+    'Bize gönderdiğin e-postalar: iki yıl. Telif hakkı bildirimleri ve karşı bildirimler: sonuçlandıktan sonra üç yıl. E-postalarımızın geri döndüğü ya da artık e-posta istemediğini bildiren bir adres: ona bir daha asla yazmamak için saklanır.',
+  'privacy.retention.records':
+    'Veri indirme dosyan: oluşturulduktan sonra 7 gün. Satın alma kayıtları: Hollanda vergi hukukunun gerektirdiği gibi yedi yıl. Sunucularımızın internet adresini içermeyen teknik kayıtları: 30 güne kadar. Barındırma şirketimizin yedeklerindeki kopyalar: 7 gün içinde üzerine yazılır. Misafir hesapları: kullanılmadan 60 gün geçene kadar. Çocuk profilleri: “Çocuklar” bölümünde anlatıldığı gibi.',
   'privacy.control.title':
     'Hakların ve seçimlerin',
   'privacy.control.body':
-    'Ayarlar’dan verilerinin bir kopyasını indirebilir, bilgilerini düzeltebilir ve hesabını silebilirsin. Ayrıca hakkında ne tuttuğumuzu sorma, bunları düzelttirme ya da sildirme, onları nasıl kullandığımızı kısıtlama ya da buna itiraz etme, verilerini yanında götürme ve verdiğin her rızayı geri çekme hakkın da var. Bu sayfanın en üstündeki e-posta adresine yaz; bir ay içinde yanıt veririz. Verilerini yanlış işlediğimizi düşünüyorsan Hollanda veri koruma kurumuna (Autoriteit Persoonsgegevens) ya da yaşadığın yerdeki kuruma şikâyette bulunabilirsin.',
+    'Ayarlar’dan verilerinin bir kopyasını indirebilir, profilini ve ayarlarını değiştirebilir ve hesabını silebilirsin; e-posta adresini ya da doğum ayını değiştirmek için bize yaz. Ayrıca hakkında ne tuttuğumuzu ve bunları kimlerle paylaştığımızı sorma, bunları düzelttirme ya da sildirme, nasıl kullandığımızı kısıtlama, itiraz etme, verilerini yanında götürme ve verdiğin her rızayı geri çekme hakkın da var. Bu sayfanın en üstündeki e-posta adresine yaz: bir ay içinde yanıt veririz.',
+  'privacy.control.complain':
+    'Verilerini yanlış işlediğimizi düşünüyorsan önce bize söyle, konuyu inceleyelim; bir şikâyeti aldığımızı birkaç gün içinde onaylarız. Hollanda veri koruma kurumuna (Autoriteit Persoonsgegevens) ya da yaşadığın yerdeki yetkili kuruma (örneğin Birleşik Krallık’ta Information Commissioner’s Office) de şikâyette bulunabilirsin.',
+  'privacy.protect.title': 'Verilerini nasıl koruyoruz',
+  'privacy.protect.body':
+    'Hevalo’ya yapılan bağlantılar şifrelenir, parolalar yalnızca güçlü özetler (hash) olarak saklanır ve kişisel verilere yalnızca Hevalo’yu yürüten birkaç kişi, her biri kendi görevi için erişebilir; özel bir mesajın açılması her zaman kayda geçirilir. Bir ihlal verilerini riske atarsa, yasanın gerektirdiği gibi sana ve yetkili kuruma haber veririz.',
   'privacy.changes.title': 'Değişiklikler',
-  'privacy.changes.body': 'Bu politika önemli bir noktada değişirse, onu yeniden kabul etmeni isteriz.',
+  'privacy.changes.body':
+    'Bu politika önemli bir şekilde değişirse, değişiklik geçerli olmadan önce bunu sana Hevalo’da söyler ve yeniden kabul etmeni isteriz. En üstteki tarih, en son ne zaman değiştiğini gösterir.',
   'privacy.controller.title': 'Kim sorumlu',
-  'privacy.controller.body': 'Hevalo’nun işlediği kişisel verilerden Zagrosian sorumludur: GDPR’a göre “veri sorumlusu” odur. Hevalo, Zagrosian’ın bir ticari adıdır. Verilerin hakkında soru sormak ya da haklarını kullanmak için aşağıdaki e-posta adresine yaz.',
+  'privacy.controller.body':
+    'Hevalo’nun işlediği kişisel verilerden, Hollanda’da kayıtlı bir işletme olan Zagrosian sorumludur: AB Genel Veri Koruma Tüzüğü’ne (GDPR) göre “veri sorumlusu” odur. Hevalo, Zagrosian’ın ticari adlarından biridir. Verilerin hakkında soru sormak ya da haklarını kullanmak için aşağıdaki e-posta adresine yaz.',
   'terms.kicker': 'Koşullar',
   'terms.title': 'Kurallar, sade bir dille.',
-  'terms.lead': 'Bunlar Hevalo’yu kullanmanın kuralları. Bir hesap oluşturarak onları kabul etmiş olursun.',
+  'terms.lead':
+    'Bunlar Hevalo’yu kullanma koşullarıdır: seninle Zagrosian arasındaki sözleşme. Bir hesap oluşturarak bunları kabul etmiş olursun. 18 yaşından küçüksen bunları bir ebeveyninle birlikte oku.',
   'terms.account.title': 'Hesabın',
-  'terms.account.body': 'Giriş bilgilerini kendine sakla. Hesabınla yapılanlardan sen sorumlusun.',
+  'terms.account.body':
+    'Giriş bilgilerini kendine sakla ve hesabını başka birinin kullandığını düşünüyorsan bize haber ver; hesabınla yapılanlardan sen sorumlusun. Telefonda Hevalo’yu misafir olarak da deneyebilirsin: misafir olarak öğrenebilirsin ama gönderi paylaşamaz, mesaj gönderemez ve bir şey satın alamazsın; misafir hesabı 60 gün kullanılmazsa kapatılır.',
+  'terms.people.lead': 'Hevalo bir öğrenme topluluğu. Burada şunlar yasaktır:',
+  'terms.people.harass': 'birini taciz etmek, ona zorbalık yapmak, onu tehdit etmek, başkası gibi davranmak ya da birinin özel bilgilerini paylaşmak;',
+  'terms.people.hate': 'insanlara etnik kökenleri, dinleri, cinsiyetleri ya da cinsel yönelimleri gibi kim olduklarından dolayı saldırmak;',
+  'terms.people.sexual': 'cinsel içerik ya da çıplaklık veya bir çocuğu cinselleştiren herhangi bir şey paylaşmak;',
+  'terms.people.children': 'bir çocuğa zarar vermek, onu istismar etmek ya da istismar amacıyla güvenini kazanmak için onunla iletişim kurmak;',
+  'terms.people.selfHarm': 'intiharı, kendine zarar vermeyi ya da yeme bozukluklarını özendiren veya gösteren herhangi bir şey paylaşmak;',
+  'terms.people.terror':
+    'terörü ya da şiddet içeren aşırıcılığı övmek veya desteklemek (Kürt tarihi, kültürü ve siyaseti hakkında barışçıl biçimde konuşmak ise hoş karşılanır);',
+  'terms.people.illegal': 'şiddet, dolandırıcılık, spam, yasa dışı herhangi bir şey ya da paylaşmaya hakkın olmayan bir şey paylaşmak;',
+  'terms.people.cheat': 'hile yapmak, bot kullanmak ya da bir yasağı veya Hevalo’nun güvenlik önlemlerini aşmaya çalışmak.',
+  'terms.people.abuse': 'Bir çocuğun cinsel istismarını gösteren her şey derhal kaldırılır ve yetkililere bildirilir.',
   'terms.people.title': 'İyi bir heval ol',
-  'terms.people.body': 'Hevalo bir topluluk. Kimseyi taciz ya da tehdit etme, başka biri gibi davranma; nefret içerikli, cinsel ya da şiddet içeren içerik, spam ya da yasa dışı hiçbir şey paylaşma.',
   'terms.content.title': 'Paylaştıkların',
-  'terms.content.body': 'Yazdıkların, kaydettiklerin ve yüklediklerin senin kalır. Paylaşarak, Hevalo’nun bunları ayarlarının izin verdiği kişilere, yayında kaldığı sürece göstermesine izin verirsin.',
-  'terms.moderation.title': 'Kurallar çiğnendiğinde',
-  'terms.moderation.body': 'Bu kuralları çiğneyen her şeyi kaldırabilir, bunu yapan hesapları uyarabilir, susturabilir ya da askıya alabiliriz.',
+  'terms.content.body':
+    'Yazdıkların, kaydettiklerin ve yüklediklerin senin kalır. 18 yaşında ya da daha büyük üyelerin topluluk gönderilerini, hesabı olmayanlar da dâhil herkes görebilir; 18 yaşından küçük üyelerin yazdıkları yalnızca kendilerine ve arkadaşlarına gösterilir. Mesajlar ve mektuplar yalnızca onları gönderdiğin kişilere gider.',
+  'terms.moderation.title': 'Hevalo’yu nasıl güvende tutuyoruz',
+  'terms.moderation.body':
+    'Üyeler gönderileri, yorumları, mesajları, mektupları ve profilleri uygulamada bildirebilir; moderatörler bildirilenleri kontrol eder. Güvenlik ekibimiz bildirilen bir mesajı ya da mektubu okuyabilir; bu her seferinde kayda geçirilir.',
+  'terms.moderation.automatic':
+    'Bazı kontroller otomatiktir. Her resim, başka biri görmeden önce bir yapay zekâ hizmeti tarafından kontrol edilir: hizmetin bu koşullara büyük olasılıkla ya da kesinlikle aykırı bulduğu bir resim, bir insan bakmadan reddedilir; emin olamadığında kararı bir insan verir. Çok hızlı paylaşım yapmak bir hesabı bir saatliğine susturur, tekrarlanan spam ise bir günlüğüne askıya alır. Bir gün içinde üç üye tarafından bildirilen bir resim, bir insan kontrol edene kadar gizlenir. Yasaklanan biriyle açıkça eşleşen yeni bir hesap reddedilir. Hile ya da otomatik hesap belirtileri, bir hesabı yalnızca bir insanın kontrol etmesi için işaretler.',
+  'terms.moderation.actions':
+    'Bir şey bu koşulları çiğnediğinde onu kaldırabilir ya da gizleyebilir, hesabı uyarabilir, susturabilir, askıya alabilir ya da kapatabiliriz; ne yapacağımızı durumun ne kadar ciddi olduğuna ve daha önce yaşanıp yaşanmadığına göre seçeriz.',
+  'terms.reasons.title': 'Gönderin ya da hesabın hakkında işlem yaparsak',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr, Hevalo’nun kendi para birimidir. Hevalo+ üyeleri onu öğrenirken kazanır; 18 yaşında ve üzerindeki herkes de telefonundaki Hevalo uygulamasından satın alabilir. Yalnızca Hevalo içinde kullanılabilir: nakde çevrilemez, parayla değiştirilemez ve Hevalo dışına aktarılamaz.',
+    'Zêr, Hevalo’nun kendi para birimidir. Hevalo+ üyeleri onu öğrenirken kazanır; yetişkin Hevalo+ üyeleri de kendilerine verilen hediyeleri Zêr karşılığında Hevalo’ya geri satabilir. Satın almalar açıldığında 18 yaşında ya da daha büyük kişiler onu Hevalo uygulamasından satın da alabilecek. Zêr yalnızca Hevalo içinde kullanılabilir: nakde çevrilemez, parayla değiştirilemez ve Hevalo dışına aktarılamaz.',
   'terms.purchases.title': 'Zêr ve Hevalo+ satın almak',
   'terms.purchases.body':
-    'Zêr ve Hevalo+ yalnızca telefonundaki Hevalo uygulamasında ve yalnızca 18 yaşında ve üzerindeki kişilere satılır. Ödemeyi, ödemeyi yürüten telefonunun uygulama mağazası üzerinden yaparsın; Hevalo kart bilgilerini asla görmez ve saklamaz. Hevalo+, uygulama mağazandan iptal edene kadar otomatik olarak yenilenir ve ödediğin sürenin sonuna kadar sende kalır. Satın almalar ve iadeler, uygulama mağazanın kurallarına ve yaşadığın yerin yasalarına tabidir. Bir satın alma iade edilirse, sana verdiği şey harcanmamış olduğu ölçüde geri alınır.',
-  'terms.final.title': 'Satın almalar kesindir',
-  'terms.final.body': 'Mağazada Zêr ile kendin için veya hediye olarak aldıkların kesindir: iade edilemez ve yeniden Zêr’e dönüştürülemez.',
-  'terms.changes.title': 'Değişiklikler',
-  'terms.changes.body': 'Hevalo hâlâ büyüyor; özellikler gelip gidecek. Bu koşullar önemli bir noktada değişirse, onları yeniden kabul etmeni isteriz.',
+    'Henüz hiçbir şey satın alınamıyor. Satın almalar açıldığında Zêr ve Hevalo+ yalnızca telefonundaki Hevalo uygulamasında ve yalnızca 18 yaşında ya da daha büyük kişilere satılacak; ödemeyi de telefonunun uygulama mağazası üzerinden yapacaksın. Hevalo kart bilgilerini asla görmez. Hevalo+, uygulama mağazandan iptal edene kadar otomatik olarak yenilenir ve ödediğin sürenin sonuna kadar sende kalır. Hollanda’da yaşıyorsan, yenilenmiş bir yıllık planı bir ay önceden haber vererek istediğin zaman sonlandırabilirsin; bu sürenin ardından kalan ayların ücretini iade ederiz. Mağaza satın almalarının iadeleri uygulama mağazan üzerinden yapılır; geçerli olduğu durumlarda cayma hakkı da dâhil olmak üzere yasal hakların bundan etkilenmez. Bir satın alma iade edilirse, sana verdiği şey harcanmamış olduğu ölçüde geri alınır.',
+  'terms.final.title': 'Mağazadan aldıkların',
+  'terms.final.body':
+    'Mağazada Zêr ile kendin için ya da hediye olarak aldıkların iade edilemez ve yeniden Zêr’e dönüştürülemez; tek istisna, yukarıda anlatılan hediye hazinesidir. Bu, yasadan doğan haklarını etkilemez.',
+  'terms.availability.title': 'Hevalo’daki değişiklikler',
+  'terms.availability.body':
+    'Hevalo hâlâ büyüyor; bu yüzden onu geliştirir, yeni şeyler ekler ve bazen bazı şeyleri kaldırırız. Özellikleri yalnızca güvenlik, yasa, uygulamanın yeni bir sürümü ya da Hevalo’yu makul bir maliyetle çalıştırmak gibi geçerli bir nedenle değiştiririz ve bu asla sana ek bir maliyet getirmez. Bir değişiklik Hevalo’yu senin için açıkça kötüleştirirse bunu en az 30 gün önceden söyleriz; o zaman 30 gün içinde sözleşmeyi ücretsiz olarak sona erdirebilirsin ve ödeyip kullanmadığın kısmın ücretini iade ederiz.',
+  'terms.closure.title': 'Hevalo kapanırsa',
+  'terms.closure.body':
+    'Hevalo’yu bir gün kapatırsak, verilerini indirebilmen için bunu en az 60 gün önceden söyleriz; satın alıp harcamadığın Zêr’in ve ödeyip kullanmadığın Hevalo+ süresinin ücretini de iade ederiz.',
+  'terms.changes.title': 'Bu koşullardaki değişiklikler',
+  'terms.changes.body':
+    'Bu koşullar önemli bir şekilde değişirse, yasa ya da güvenlik daha erken olmasını gerektirmedikçe, değişiklik geçerli olmadan en az 30 gün önce bunu sana Hevalo’da söyler ve kabul etmeni isteriz. Kabul etmezsen o tarihten önce hesabını silebilirsin. Daha açık bir anlatım gibi küçük düzeltmeler hemen geçerli olur. En üstteki tarih, bu koşulların en son ne zaman değiştiğini gösterir.',
   'terms.leaving.title': 'Ayrılmak',
-  'terms.leaving.body': 'Hesabını istediğin zaman Ayarlar’dan silebilirsin.',
+  'terms.leaving.body':
+    'Hesabını istediğin zaman Ayarlar’dan silebilirsin. Bu koşulları ağır biçimde ya da tekrar tekrar çiğneyen bir hesabı, nedenini sana söyledikten sonra kapatabiliriz; yukarıda anlatıldığı gibi inceleme isteyebilirsin.',
 
   // ---- the front page, About, Privacy and Terms --------------------------
   'meta.faq.title': 'Hevalo hakkında sorular · SSS',

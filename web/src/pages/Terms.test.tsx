@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { PROVIDER } from '@kurda/shared';
+import { POLICY_VERSION, PROVIDER } from '@kurda/shared';
 import { preloadCatalogue } from '../i18n/catalogues';
 import { jsonResponse, renderApp } from '../test/utils';
 import { Terms } from './Terms';
 import { About } from './About';
 import { Privacy } from './Privacy';
 import { Footer } from '../components/Footer';
+import { ckb } from '../i18n/ckb';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -49,19 +50,45 @@ describe('Terms', () => {
     renderApp(<Terms />, ['/terms']);
     expect(within(section('Only post what you may')).getByText(/you promise that you made it/)).toBeInTheDocument();
     expect(within(section('What you let us do with it')).getByText(/we don’t sell it or use it in advertising/)).toBeInTheDocument();
-    expect(within(section('Copyright notices')).getByRole('link', { name: 'Go to the Copyright page' })).toHaveAttribute('href', '/copyright');
+    expect(within(section('Reporting illegal content')).getByRole('link', { name: 'Go to the Copyright page' })).toHaveAttribute('href', '/copyright');
     expect(within(section('Repeated copying')).getByText(/three copyright notices/)).toBeInTheDocument();
     expect(within(section('Shop items')).getByText(/Items you own stay yours/)).toBeInTheDocument();
-    // Nothing bought with Zêr can be handed back, and the Terms say so.
-    expect(within(section('Purchases are final')).getByText(/can’t be returned or turned back into Zêr/)).toBeInTheDocument();
-    // Buying in the phone app: adults only, through the app store, under its rules and the law.
+    // Nothing bought with Zêr can be handed back, save through the vault, and the law still applies.
+    expect(within(section('Items from the shop')).getByText(/can’t be returned or turned back into Zêr.*doesn’t affect your rights under the law/)).toBeInTheDocument();
+    // Buying in the phone app: not open yet; then adults only, through the app store, with the law’s rights kept.
     const buying = section('Buying Zêr and Hevalo+');
-    expect(within(buying).getByText(/only to people of 18 or over/)).toBeInTheDocument();
-    expect(within(buying).getByText(/Purchases and refunds follow your app store’s rules and the law/)).toBeInTheDocument();
+    expect(within(buying).getByText(/^Nothing can be bought yet\..*only to people of 18 or over.*the right to withdraw where it applies, are not affected/)).toBeInTheDocument();
     const contact = section('How to reach us');
     expect(within(contact).getByText('For members')).toBeInTheDocument();
     expect(within(contact).getByText(`Write in: ${PROVIDER.authorityContact.languages.join(', ')}`)).toBeInTheDocument();
-    expect(within(section('Which law applies')).getByText(/Dutch law/)).toBeInTheDocument();
+    expect(within(section('Which law applies, and where to go')).getByText(/Dutch law.*the court where you live/)).toBeInTheDocument();
+  });
+
+  it('says what may not be posted, how moderation decides, and how to ask for a review or go to court', () => {
+    signedOut();
+    renderApp(<Terms />, ['/terms']);
+    const rules = within(section('Be a good heval'));
+    expect(rules.getAllByRole('listitem')).toHaveLength(8);
+    expect(rules.getByText(/suicide, self-harm or eating disorders/)).toBeInTheDocument();
+    expect(rules.getByText(/reported to the authorities/)).toBeInTheDocument();
+    const safety = within(section('How we keep Hevalo safe'));
+    expect(safety.getByText(/refused without a person looking, and a person decides when it is unsure/)).toBeInTheDocument();
+    const review = within(section('If we act on your post or account'));
+    expect(review.getByText(/whether it was decided automatically.*within six months.*a person who did not make the first decision.*to court/)).toBeInTheDocument();
+    // Anyone may report illegal content, not only members.
+    expect(within(section('Reporting illegal content')).getByText(/also without an account/)).toBeInTheDocument();
+  });
+
+  it('keeps the consumer’s rights: notice before changes, refunds on closing, and the date it last changed', () => {
+    signedOut();
+    renderApp(<Terms />, ['/terms']);
+    expect(within(section('Changes to Hevalo')).getByText(/at least 30 days before.*end the agreement for free/)).toBeInTheDocument();
+    expect(within(section('If Hevalo closes')).getByText(/at least 60 days before.*refund/)).toBeInTheDocument();
+    expect(within(section('Changes to these terms')).getByText(/at least 30 days before the change applies/)).toBeInTheDocument();
+    expect(screen.getByText(/^Last updated /).closest('time')).toHaveAttribute('dateTime', POLICY_VERSION);
+    // Every section can be jumped to from the list at the top.
+    const contents = screen.getByRole('navigation', { name: 'On this page' });
+    for (const link of within(contents).getAllByRole('link')) expect(document.querySelector(link.getAttribute('href')!)).not.toBeNull();
   });
 
   it('reads in Soranî too', async () => {
@@ -70,7 +97,7 @@ describe('Terms', () => {
     signedOut();
     renderApp(<Terms />, ['/terms']);
     expect(screen.getByRole('heading', { level: 2, name: 'بە کورتی' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'کام یاسا جێبەجێ دەکرێت' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: ckb['terms.law.title'] })).toBeInTheDocument();
   });
 });
 

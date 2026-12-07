@@ -704,6 +704,12 @@ export const de: Catalog = {
   'auth.legal.agree': 'Wenn du fortfährst, stimmst du den {terms} und der {privacy} von Hevalo zu.',
   'auth.legal.terms': 'Nutzungsbedingungen',
   'auth.legal.privacy': 'Datenschutzerklärung',
+  'reconsent.title': 'Wir haben unsere Nutzungsbedingungen und unsere Datenschutzerklärung aktualisiert',
+  'reconsent.body':
+    'Sie sagen jetzt klarer, was wir speichern und warum, wie unsere automatischen Prüfungen arbeiten, was du dagegen tun kannst und was passiert, wenn sich Hevalo ändert oder eingestellt wird. Bitte lies sie und stimme zu, um Hevalo weiter zu nutzen.',
+  'reconsent.agree': 'Zustimmen und weiter',
+  'reconsent.leave': 'Ich stimme nicht zu: Konto löschen',
+  'reconsent.failed': 'Das hat nicht geklappt. Bitte versuche es erneut.',
   'auth.reset.title': 'Passwort zurücksetzen',
   'auth.reset.sendLink': 'Link zum Zurücksetzen senden',
   'auth.verify.title': 'Bestätige deine E-Mail-Adresse',

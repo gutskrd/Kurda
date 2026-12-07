@@ -704,6 +704,12 @@ export const en: Catalog = {
   'auth.legal.agree': 'By continuing you agree to Hevalo’s {terms} and {privacy}.',
   'auth.legal.terms': 'Terms of Use',
   'auth.legal.privacy': 'Privacy Policy',
+  'reconsent.title': 'We’ve updated our Terms and Privacy Policy',
+  'reconsent.body':
+    'They now say more plainly what we keep and why, how our automatic checks work, what you can do about it, and what happens if Hevalo changes or closes. Please read them and agree to keep using Hevalo.',
+  'reconsent.agree': 'Agree and continue',
+  'reconsent.leave': 'I don’t agree: delete my account',
+  'reconsent.failed': 'That didn’t go through. Please try again.',
   'auth.reset.title': 'Reset password',
   'auth.reset.sendLink': 'Send reset link',
   'auth.verify.title': 'Confirm your email',

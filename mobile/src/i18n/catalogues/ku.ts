@@ -706,6 +706,12 @@ export const ku: Catalog = {
   'auth.legal.agree': 'Bi berdewamkirinê tu {terms} û {privacy} ya Hevalo dipejirînî.',
   'auth.legal.terms': 'Mercên bikaranînê',
   'auth.legal.privacy': 'Polîtîkaya nihêniyê',
+  'reconsent.title': 'Me mercên bikaranînê û polîtîkaya nihêniyê nû kirin',
+  'reconsent.body':
+    'Niha ew zelaltir dibêjin em çi diparêzin û çima, kontrolên me yên otomatîk çawa dixebitin, tu dikarî li hember wan çi bikî û heke Hevalo biguhere an were girtin dê çi bibe. Ji kerema xwe wan bixwîne û qebûl bike da ku tu Hevalo bi kar bînî.',
+  'reconsent.agree': 'Qebûl bike û bidomîne',
+  'reconsent.leave': 'Ez qebûl nakim: hesabê min jê bibe',
+  'reconsent.failed': 'Ev nebû. Ji kerema xwe dîsa biceribîne.',
   'auth.reset.title': 'Şîfreyê ji nû ve saz bike',
   'auth.reset.sendLink': 'Girêdana ji nû ve sazkirinê bişîne',
   'auth.verify.title': 'E-nameya xwe piştrast bike',

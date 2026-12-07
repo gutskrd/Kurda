@@ -1,17 +1,20 @@
 import { Link } from 'react-router-dom';
-import { DocPage, MadeBy, type DocSection } from '../components/DocPage';
+import { POLICY_VERSION } from '@kurda/shared';
+import { DocList, DocPage, DocParagraphs, MadeBy, type DocSection } from '../components/DocPage';
 import { ContactPoints, ProviderIdentityBlock } from '../copyright/ProviderDetails';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 
 /*
- * The rules in plain words, describing what the product does: moderation that can warn, mute and ban (api/src/admin),
- * in-app-only currencies (api/src/wallet) and what buying them in the phone app means (api/src/iap), deletion from
- * Settings, and re-consent when rules change. They also say what
- * the law asks of a host of others' posts: the provider and how to reach them (Art. 3:15d BW; DSA Arts 11–12), the
- * poster's promise and licence, notices and counter-notices (DSA Arts 16–17, DMCA §512), the repeat-infringer policy
- * (§512(i)), how decisions are made (DSA Art. 14) and the governing law, with a short summary first since many readers
- * are teenagers (Art. 14(3)).
+ * The rules in plain words, describing what the product does: who may join (shared age.ts), what may not be posted,
+ * moderation and its automatic checks (api/src/moderation, api/src/trust, api/src/antibot), statements of reasons and
+ * reviews (moderation/notices.ts, shared reports.ts), Zêr and the gift vault (api/src/wallet, api/src/vault), buying in
+ * the phone app (api/src/iap), deletion from Settings, and agreeing again when the terms change. They also say what the
+ * law asks of a host of others' posts: the provider and how to reach them (Art. 3:15d BW; DSA Arts 11–12), content rules
+ * and how they are enforced, automated tools included (DSA Art. 14; the UK Online Safety Act s.10), notices from anyone
+ * and decisions with their reasons and redress (DSA Arts 16–17), complaints (OSA s.21), DMCA §512 and its repeat-
+ * infringer policy, consumer law on changes, closure, liability and courts (Digital Content Directive Art. 19; Art. 6:236
+ * and 6:237 BW; Rome I Art. 6), with a short summary first since many readers are teenagers.
  */
 
 /** The rules in a few lines, for someone who will not read the rest. */
@@ -37,22 +40,39 @@ export function Terms(): React.JSX.Element {
         </>
       ),
     },
+    { id: 'who', title: 'terms.who.title', body: 'terms.who.body' },
     { title: 'terms.account.title', body: 'terms.account.body' },
-    { title: 'terms.people.title', body: 'terms.people.body' },
+    {
+      id: 'rules',
+      title: 'terms.people.title',
+      body: (
+        <DocList
+          lead="terms.people.lead"
+          items={[
+            'terms.people.harass',
+            'terms.people.hate',
+            'terms.people.sexual',
+            'terms.people.children',
+            'terms.people.selfHarm',
+            'terms.people.terror',
+            'terms.people.illegal',
+            'terms.people.cheat',
+          ]}
+          after="terms.people.abuse"
+        />
+      ),
+    },
     { title: 'terms.content.title', body: 'terms.content.body' },
     { id: 'your-promise', title: 'terms.warranty.title', body: 'terms.warranty.body' },
     { id: 'licence', title: 'terms.licence.title', body: 'terms.licence.body' },
     {
+      id: 'moderation',
       title: 'terms.moderation.title',
-      body: (
-        <>
-          <p>{t('terms.moderation.body')}</p>
-          <p>{t('terms.moderationHow')}</p>
-        </>
-      ),
+      body: <DocParagraphs keys={['terms.moderation.body', 'terms.moderation.automatic', 'terms.moderation.actions']} />,
     },
+    { id: 'reviews', title: 'terms.reasons.title', body: 'terms.moderationHow' },
     {
-      id: 'copyright',
+      id: 'notices',
       title: 'terms.notices.title',
       body: (
         <>
@@ -69,10 +89,12 @@ export function Terms(): React.JSX.Element {
     { title: 'terms.currency.title', body: 'terms.currency.body' },
     // Paying goes through the phone's app store (api/src/iap), to adults only, with refunds under its rules and the law.
     { id: 'buying', title: 'terms.purchases.title', body: 'terms.purchases.body' },
-    // What is bought stays bought; the shop and both apps say the same.
+    // What is bought stays bought, except through the gift vault and the law; the shop and both apps say the same.
     { id: 'purchases-final', title: 'terms.final.title', body: 'terms.final.body' },
     { id: 'shop-items', title: 'terms.shopArt.title', body: 'terms.shopArt.body' },
-    // A host acts on notices but does not check every post first; liability stays where the law puts it.
+    { id: 'changes-to-hevalo', title: 'terms.availability.title', body: 'terms.availability.body' },
+    { id: 'closing', title: 'terms.closure.title', body: 'terms.closure.body' },
+    // A host acts on notices but does not check every post first; liability stays where the law of the reader puts it.
     { id: 'responsibility', title: 'terms.responsibility.title', body: 'terms.responsibility.body' },
     {
       id: 'contact',
@@ -85,6 +107,7 @@ export function Terms(): React.JSX.Element {
       ),
     },
     { id: 'law', title: 'terms.law.title', body: 'terms.law.body' },
+    { id: 'app-stores', title: 'terms.stores.title', body: 'terms.stores.body' },
     { title: 'terms.changes.title', body: 'terms.changes.body' },
     { title: 'terms.leaving.title', body: 'terms.leaving.body' },
   ];
@@ -96,6 +119,8 @@ export function Terms(): React.JSX.Element {
       lead="terms.lead"
       metaTitle="meta.terms.title"
       metaDescription="meta.terms.description"
+      updated={POLICY_VERSION}
+      contents
       beforeSections={
         <section className="cr-summary" aria-labelledby="terms-summary">
           <h2 id="terms-summary">{t('terms.summary.title')}</h2>

@@ -705,6 +705,12 @@ export const es: Catalog = {
   'auth.legal.agree': 'Al continuar aceptas los {terms} y la {privacy} de Hevalo.',
   'auth.legal.terms': 'Términos de uso',
   'auth.legal.privacy': 'Política de privacidad',
+  'reconsent.title': 'Hemos actualizado nuestros Términos de uso y nuestra Política de privacidad',
+  'reconsent.body':
+    'Ahora explican con más claridad qué guardamos y por qué, cómo funcionan nuestras revisiones automáticas, qué puedes hacer al respecto y qué pasa si Hevalo cambia o cierra. Léelos y acéptalos para seguir usando Hevalo.',
+  'reconsent.agree': 'Aceptar y continuar',
+  'reconsent.leave': 'No acepto: eliminar mi cuenta',
+  'reconsent.failed': 'No se ha podido completar. Inténtalo de nuevo.',
   'auth.reset.title': 'Restablecer la contraseña',
   'auth.reset.sendLink': 'Enviar el enlace',
   'auth.verify.title': 'Confirma tu correo',

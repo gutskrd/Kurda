@@ -1,48 +1,93 @@
-import { DocPage, MadeBy, type DocSection } from '../components/DocPage';
+import { POLICY_VERSION } from '@kurda/shared';
+import { DocList as List, DocPage, DocParagraphs as Paragraphs, MadeBy, type DocSection } from '../components/DocPage';
 import { ProviderIdentityBlock } from '../copyright/ProviderDetails';
 import { useT } from '../i18n/I18nProvider';
-import type { MessageKey } from '../i18n/en';
 
 /*
- * What Hevalo keeps, in plain words. Each sentence matches something the product does, and must change with it: data and
- * permissions (docs/app-store/privacy.md), what the age decides (api/src/users/age.ts), visibility and blocking
- * (Settings), the hashed phone number (phone verification), how pictures are checked and how long a refused one is
- * kept (shared picture-review.ts, api/src/moderation), when staff may read a letter or private message and that each
- * reading is recorded (shared message-access.ts, api/src/message-access), how a banned person is kept from returning
- * and what the suspension screen still offers (shared account-hold.ts), the security log's retention
- * (api/src/security/log.ts), export and deletion with its 14-day grace (api/src/gdpr), re-consent
- * (api/src/gdpr/consent.ts), and what a child profile holds and how long (api/src/family, docs/privacy/children.md). It
- * opens with the controller and how to reach them, as the GDPR requires, from the same record as Terms and About.
+ * What Hevalo keeps, in plain words, laid out as GDPR Arts 13–14 ask: who is responsible, what is kept and where it comes
+ * from, each purpose with its basis, the right to object set apart (Art. 21(4)), automated decisions (Art. 22, DSA Art.
+ * 17), recipients and transfers, retention per kind, rights and the authority. Each sentence matches something the
+ * product does and must change with it: data and permissions (docs/app-store/privacy.md), what the age decides
+ * (api/src/users/age.ts), visibility (api/src/social), the picture check and its limits (api/src/moderation), spam limits
+ * (api/src/trust), bot and ban checks (api/src/antibot, moderation/ban-registry.ts), staff reading of messages (shared
+ * message-access.ts), the security log and sightings (api/src/security, api/src/net), export and deletion
+ * (api/src/gdpr), the retention sweeps (api/src/jobs), child profiles (api/src/family, docs/privacy/children.md) and what
+ * the browser keeps (lib/deviceId.ts, lib/tokenStorage.ts).
  */
 const SECTIONS: ReadonlyArray<DocSection> = [
-  { title: 'privacy.collect.title', body: 'privacy.collect.body' },
-  { title: 'privacy.why.title', body: <Paragraphs keys={['privacy.why.body', 'privacy.why.basis']} /> },
-  { title: 'privacy.visibility.title', body: 'privacy.visibility.body' },
+  {
+    title: 'privacy.collect.title',
+    body: (
+      <Paragraphs
+        keys={[
+          'privacy.collect.account',
+          'privacy.collect.profile',
+          'privacy.collect.content',
+          'privacy.collect.learning',
+          'privacy.collect.security',
+          'privacy.collect.other',
+          'privacy.collect.guest',
+          'privacy.collect.sources',
+          'privacy.collect.required',
+        ]}
+      />
+    ),
+  },
+  {
+    title: 'privacy.why.title',
+    body: (
+      <Paragraphs keys={['privacy.why.contract', 'privacy.why.interest', 'privacy.why.consent', 'privacy.why.law', 'privacy.why.age', 'privacy.why.never']} />
+    ),
+  },
+  { id: 'object', title: 'privacy.object.title', body: 'privacy.object.body', callout: true },
+  {
+    id: 'automated',
+    title: 'privacy.auto.title',
+    body: <Paragraphs keys={['privacy.auto.pictures', 'privacy.auto.limits', 'privacy.auto.accounts', 'privacy.auto.review']} />,
+  },
+  { title: 'privacy.visibility.title', body: <Paragraphs keys={['privacy.visibility.profile', 'privacy.visibility.posts', 'privacy.visibility.block']} /> },
   { title: 'privacy.safety.title', body: <Paragraphs keys={['privacy.safety.body', 'privacy.safety.messages', 'privacy.safety.returns']} /> },
   {
     id: 'children',
     title: 'privacy.children.title',
     body: <Paragraphs keys={['privacy.children.teens', 'privacy.children.profiles', 'privacy.children.use', 'privacy.children.parents']} />,
   },
-  { id: 'processors', title: 'privacy.processors.title', body: 'privacy.processors.body' },
+  {
+    id: 'processors',
+    title: 'privacy.processors.title',
+    body: (
+      <>
+        <List
+          lead="privacy.processors.lead"
+          items={['privacy.processors.hosting', 'privacy.processors.network', 'privacy.processors.email', 'privacy.processors.push', 'privacy.processors.ai']}
+        />
+        <Paragraphs keys={['privacy.processors.transfers', 'privacy.processors.own', 'privacy.processors.authorities']} />
+      </>
+    ),
+  },
+  { id: 'device-storage', title: 'privacy.storage.title', body: 'privacy.storage.body' },
   { title: 'privacy.permissions.title', body: 'privacy.permissions.body' },
   { title: 'privacy.payments.title', body: 'privacy.payments.body' },
-  { id: 'retention', title: 'privacy.retention.title', body: 'privacy.retention.body' },
-  { id: 'rights', title: 'privacy.control.title', body: 'privacy.control.body' },
+  {
+    id: 'retention',
+    title: 'privacy.retention.title',
+    body: (
+      <List
+        items={[
+          'privacy.retention.account',
+          'privacy.retention.deletion',
+          'privacy.retention.security',
+          'privacy.retention.safety',
+          'privacy.retention.mail',
+          'privacy.retention.records',
+        ]}
+      />
+    ),
+  },
+  { id: 'rights', title: 'privacy.control.title', body: <Paragraphs keys={['privacy.control.body', 'privacy.control.complain']} /> },
+  { title: 'privacy.protect.title', body: 'privacy.protect.body' },
   { title: 'privacy.changes.title', body: 'privacy.changes.body' },
 ];
-
-/** A section of several paragraphs, in order. */
-function Paragraphs({ keys }: { keys: ReadonlyArray<MessageKey> }): React.JSX.Element {
-  const t = useT();
-  return (
-    <>
-      {keys.map((key) => (
-        <p key={key}>{t(key)}</p>
-      ))}
-    </>
-  );
-}
 
 function Controller(): React.JSX.Element {
   const t = useT();
@@ -64,6 +109,8 @@ export function Privacy(): React.JSX.Element {
       lead="privacy.lead"
       metaTitle="meta.privacy.title"
       metaDescription="meta.privacy.description"
+      updated={POLICY_VERSION}
+      contents
       sections={[CONTROLLER, ...SECTIONS]}
     >
       <MadeBy />

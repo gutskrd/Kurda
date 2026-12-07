@@ -444,28 +444,30 @@ export const en = {
   'provider.forCopyright': 'For copyright',
   'provider.languages': 'Write in: {languages}',
   'terms.summary.title': 'In short',
-  'terms.summary.kind': 'Be kind. No bullying, hate, threats or adult content.',
+  'terms.summary.kind': 'Be kind. No bullying, hate, threats, sexual content, or anything that encourages self-harm.',
   'terms.summary.own':
     'Post things you made. Sharing someone else’s words or picture? Only if you’re allowed, and say whose they are.',
-  'terms.summary.yours': 'What you post stays yours. We show it only to the people your settings allow.',
-  'terms.summary.rules':
-    'If you break the rules, we may remove posts or limit your account. We always tell you why, and you can ask us to look again.',
+  'terms.summary.yours': 'What you post stays yours. Community posts by adults are public; what teens write is shown only to their friends.',
+  'terms.summary.rules': 'If you break the rules, we may remove posts or limit your account. We tell you why, and a person looks again if you ask.',
+  'terms.who.title': 'Who can use Hevalo',
+  'terms.who.body':
+    'You can make an account if you are 13 or over. For a child of 6 to 12, a parent can make a child profile in the Hevalo app. An account is for one person, and the month and year of birth you give must be true: they decide what Hevalo shows you and who can reach you. You may not use Hevalo if sanctions law forbids us to provide it to you.',
   'terms.summary.zer': 'Zêr is only for use in Hevalo: it can’t be cashed out or moved outside Hevalo.',
   'terms.summary.leave': 'You can delete your account at any time in Settings.',
   'terms.provider.title': 'Who provides Hevalo',
   'terms.provider.lead': 'Hevalo is provided by:',
   'terms.warranty.title': 'Only post what you may',
   'terms.warranty.body':
-    'When you post something, you promise that you made it, or that you are allowed to post it: it is free to use, you have permission, or the law allows it, like a short quote with its source. Don’t post other people’s photos, art, song lyrics or translations without their permission.',
+    'When you post something, you promise that you made it, or that you are allowed to post it: it is free to use, you have permission, or the law allows it, like a short quote with its source. Don’t post other people’s photos, art, song lyrics or translations without their permission, and only post a picture of someone who agreed to it.',
   'terms.licence.title': 'What you let us do with it',
   'terms.licence.body':
-    'To run Hevalo, we need to store what you post, make copies of it (smaller sizes, backups, copies on the servers that deliver it) and show it to the people your settings allow. That is all you let us do: we don’t sell it or use it in advertising. This ends when you delete it, except for backups and copies the law makes us keep for a short time.',
-  'terms.notices.title': 'Copyright notices',
+    'To run Hevalo, we need to store what you post, make copies of it (smaller sizes, backups, copies on the servers that deliver it) and show it where you posted it. That is all you let us do: we don’t sell it or use it in advertising. This ends when you delete it, except for backups, which are overwritten within 7 days, and copies the law makes us keep.',
+  'terms.notices.title': 'Reporting illegal content',
   'terms.notices.body':
-    'Anyone who thinks something here copies their work can tell us on the Copyright page, without an account. If we remove your post because of a notice, we tell you why, and you can send a counter-notice or ask for a review.',
+    'Anyone can tell us about something on Hevalo they think is illegal, also without an account. Members can report it in the app. Anyone else can write to the members’ address under “How to reach us”, saying where it is, why it is illegal, their name and email address, and that they believe in good faith that what they say is accurate and complete; a name and email address are not needed to report child sexual abuse material. For copyright, use the Copyright page. We confirm that we received a notice, decide carefully and without delay, tell the sender what we decided and whether it was automatic, and tell the poster why. If we learn of a threat to someone’s life or safety, we tell the police.',
   'terms.notices.link': 'Go to the Copyright page',
   'terms.moderationHow':
-    'When we remove something or limit your account, we tell you why and which rule it broke. Reports and copyright notices are decided by a person; some checks, like limits on posting too fast, are automatic. You can ask for a review from Account standing within six months.',
+    'We tell you what we did, which rule it was about, why, and whether it was decided automatically. You can ask for a review from Account standing within six months: a person who did not make the first decision looks again, and we tell you the outcome. You can complain the same way, or by writing to us, about a decision, about how we handled your report, or about our automatic checks; a person reads every complaint and answers. You can also take a decision to court.',
   'terms.repeat.title': 'Repeated copying',
   'terms.repeat.body':
     'If three copyright notices against your posts are upheld within twelve months, we may close your account. A removal that is reversed, after a review or a counter-notice, does not count.',
@@ -474,12 +476,15 @@ export const en = {
     'Backgrounds and icons from the shop are pictures for your profile, made by Hevalo. We may redraw an item or take it out of the shop. Items you own stay yours, with the new art, and when we change items you bought, we tell you.',
   'terms.contact.title': 'How to reach us',
   'terms.contact.lead': 'Write to us in any of the languages listed. A person answers.',
-  'terms.law.title': 'Which law applies',
+  'terms.law.title': 'Which law applies, and where to go',
   'terms.law.body':
-    'These terms are under Dutch law. If you live in another country of the European Union, you also keep the protection your own country’s consumer law gives you.',
+    'These terms are under Dutch law. If you live in another country, you also keep the protection your own country’s law gives you that can’t be taken away. If we disagree, write to us first and we will try to solve it together. You can also go to the court where you live, or to a Dutch court.',
+  'terms.stores.title': 'Apps from Apple and Google',
+  'terms.stores.body':
+    'If you use the Hevalo app from the App Store or Google Play, the store’s own terms also apply to the download. On an iPhone or iPad, Apple’s standard licence for apps applies alongside these terms. Apple and Google are not responsible for Hevalo or its support.',
   'terms.responsibility.title': 'What we are responsible for',
   'terms.responsibility.body':
-    'Hevalo shows what members post, but we do not check everything before it appears, and each member is responsible for what they post. When we learn that something breaks the law or these terms, we act quickly. We work to keep Hevalo running well, but we cannot promise it is always available or free of mistakes. We are responsible for harm we cause on purpose or through serious carelessness, and for anything else the law makes us responsible for. Nothing here takes away rights the law gives you.',
+    'Hevalo shows what members post, but we don’t check everything before it appears, and each member is responsible for what they post. When we learn that something breaks the law or these terms, we act quickly. We work to keep Hevalo running well, but can’t promise it is always available or free of mistakes. We are responsible for Hevalo as the law where you live makes us responsible, and nothing in these terms takes away rights the law gives you.',
   'about.providerTitle': 'Who provides Hevalo',
   'about.copyrightNote': 'Something here copies your work?',
 
@@ -3639,9 +3644,19 @@ export const en = {
   'meta.about.title': 'About Hevalo',
   'meta.about.description': 'Why Hevalo exists, what it does today and what comes next: a place to learn Kurdish, Kurmanji first, through games, friends and a community.',
   'meta.privacy.title': 'Privacy · Hevalo',
-  'meta.privacy.description': 'What Hevalo keeps, why, and what you control. No ads, no tracking across other apps and websites, and your data is never sold.',
+  'meta.privacy.description':
+    'What Hevalo keeps, why, for how long, and what you control. No ads, no cookies, no tracking across other apps and websites, and your data is never sold.',
   'meta.terms.title': 'Terms · Hevalo',
-  'meta.terms.description': 'The rules for using Hevalo, in plain words: your account, how to treat other people, what you post, and how Zêr works.',
+  'meta.terms.description':
+    'The terms for using Hevalo, in plain words: who can join, how to treat other people, what you post, how moderation works, Zêr, and your rights.',
+  'legal.updated': 'Last updated {date}',
+  'legal.contents': 'On this page',
+  'reconsent.title': 'We’ve updated our Terms and Privacy Policy',
+  'reconsent.body':
+    'They now say more plainly what we keep and why, how our automatic checks work, what you can do about it, and what happens if Hevalo changes or closes. Please read them and agree to keep using Hevalo.',
+  'reconsent.agree': 'Agree and continue',
+  'reconsent.leave': 'I don’t agree: delete my account',
+  'reconsent.failed': 'That didn’t go through. Please try again.',
   'nav.community': 'Community',
   'nav.about': 'About',
   'footer.explore': 'Explore',
@@ -3868,21 +3883,58 @@ export const en = {
   'teach.sources.lead': 'Every study this page cites, in full. Titles are given as they were published, in English.',
   'privacy.kicker': 'Privacy',
   'privacy.title': 'Your data, in plain words.',
-  'privacy.lead': 'Hevalo is made to help you learn Kurdish, not to watch you. We don’t show ads, we don’t sell your data, and we don’t track you across other apps or websites.',
+  'privacy.lead':
+    'Hevalo is made to help you learn Kurdish, not to watch you. We don’t show ads, we don’t sell your data, and we don’t track you across other apps or websites. This page says what we keep, why, for how long, and what you can do about it.',
   'privacy.collect.title': 'What we keep',
-  'privacy.collect.body':
-    'Your account (email address, username, display name, the month and year you were born, and your time zone), what you choose to add to your profile (a bio, a country, a picture, tags), what you post (posts, comments, messages, pictures and recordings), your progress (XP, streaks and game results) and anything you buy in the app. To keep accounts safe we also keep a random id for each device you sign in on (and, if you allow notifications, its notification token), and the address and country each sign-in came from. A phone number only if you choose to verify one, and then it is stored hashed. If you are a parent, also the family you set up and the profiles you make for your children, as described under “Children”.',
-  'privacy.why.title':
-    'Why we keep it, and on what basis',
-  'privacy.why.body':
-    'To run Hevalo: to keep you signed in, save your progress, show what you post to the people you choose and keep the community safe. Your age decides who can find and message you and who your letters go to. Nobody under 13 can make an account; a parent can make a profile for a child instead (see “Children”). We also count how features are used, inside Hevalo, to make it better, and never for advertising.',
-  'privacy.why.basis':
-    'Under the GDPR we rely on our agreement with you for running your account and everything you ask Hevalo to do; on our legitimate interest in keeping Hevalo safe and working for moderation, security records, keeping banned people out and counting how features are used; on your consent for notifications and anything optional you choose to add, which you can withdraw at any time; on a parent’s consent for a child’s profile; and on the law where it makes us keep or hand over something.',
+  'privacy.collect.account':
+    'Your account: email address, username, display name, the month and year you were born, your language and time zone, and your password, stored only as a scrambled hash. If you sign in with Apple or Google, they give us your email address and name, and we keep which of their accounts you linked; for Apple we also keep an encrypted key that lets us end the link when you delete your account.',
+  'privacy.collect.profile':
+    'What you choose to add: a bio, a country, a profile picture and tags. Some tags, such as ethnicity, gender or age group, say something sensitive about you: you can add them only if you are 16 or over and agree when you add them, and you can remove them at any time.',
+  'privacy.collect.content': 'What you post and send: posts, comments, messages, letters, pictures and voice recordings.',
+  'privacy.collect.learning':
+    'Your learning: lessons, answers, XP, streaks, badges, game results and your tree, and when you were last active, which your friends see as “online”.',
+  'privacy.collect.security':
+    'To keep accounts safe: a random id for each browser or phone you sign in on, a name for it taken from the browser or phone (such as “Chrome on Windows”), its notification token if you allow notifications, and the time, internet address and country of each sign-in. While you are signed in, we also note once a day a scrambled (hashed) form of the network you use, to spot accounts that are taken over or shared to cheat.',
+  'privacy.collect.other':
+    'When you write to us: your email address and what you wrote. When you send or answer a copyright notice: what the notice holds, including your name, address, phone number and email address, and a scrambled form of the internet address it came from. When the app crashes: the app and system version and what went wrong, without who you are.',
+  'privacy.collect.guest':
+    'On a phone you can try Hevalo without an account. A guest keeps only learning progress and a scrambled form of the phone’s id, so the same phone gets its guest back; a guest unused for 60 days is closed.',
+  'privacy.collect.sources':
+    'Some of it comes from others: from Apple or Google when you sign in with them, from a parent who makes a profile for their child, from members who report something you posted, and from the app stores, which tell us about purchases.',
+  'privacy.collect.required':
+    'An email address and the month and year you were born are needed to make an account; without them we can’t make one. Everything you add to your profile is optional.',
+  'privacy.why.title': 'Why we keep it, and on what basis',
+  'privacy.why.contract':
+    'To run Hevalo for you, under our agreement with you: your account, your lessons and progress, what you post and send, your friends and letters, the reminders you ask for, and anything you buy.',
+  'privacy.why.interest':
+    'For our legitimate interest in a Hevalo that is safe and works: moderation, security records, keeping banned people out, spotting cheating and automated accounts, answering mail and copyright notices, and counting, in totals, how features are used so we can improve them. We weigh these against your interests, and you can object (see below).',
+  'privacy.why.consent':
+    'Only with your consent, which you can withdraw at any time: sensitive tags, and detailed records of how you use Hevalo, if we ever ask for them. Neither is possible under 16. A child’s profile rests on their parent’s consent.',
+  'privacy.why.law':
+    'Because the law requires it: keeping purchase records for tax, answering valid orders from Dutch or EU authorities, and reporting content that shows a child being abused or a threat to someone’s life.',
+  'privacy.why.age':
+    'Your age decides who can find and message you, who your letters go to and who can read your posts. Nobody under 13 can make an account; a parent can make a profile for a child instead (see “Children”).',
+  'privacy.why.never': 'We never use your data for advertising, never sell it and never build a profile of you for anyone else.',
+  'privacy.object.title': 'Your right to object',
+  'privacy.object.body':
+    'Where we rely on our legitimate interest, you can object at any time, for reasons that have to do with your situation, by writing to us. We then stop, unless we have compelling reasons that outweigh yours, such as keeping someone who was banned from coming back, or we need the data for a legal claim.',
+  'privacy.auto.title': 'Decisions made automatically',
+  'privacy.auto.pictures':
+    'Every picture is checked by an AI service before anyone else sees it; the service is sent only the picture, never who you are. A picture it finds likely or certainly against the rules is refused without a person looking; when it is unsure, a person decides. You are told when a refusal was automatic, and you can ask for a person to look at it again.',
+  'privacy.auto.limits':
+    'Some limits apply by themselves: posting too fast mutes an account for an hour, and repeated spam suspends it for a day. A picture reported by three members within a day is hidden until a person checks it.',
+  'privacy.auto.accounts':
+    'To find automated and cheating accounts, we look at signs such as answers given faster than a person could, the hours an account is active and how many accounts share a device. These signs only flag an account for a person to check. A new account or sign-in that clearly matches someone who was banned is refused automatically; when the match is unclear, a person decides.',
+  'privacy.auto.review': 'You can always ask for a person to review an automatic decision, as the Terms describe.',
   'privacy.visibility.title': 'Who sees what',
-  'privacy.visibility.body': 'You decide who can see your profile (everyone, only friends, or nobody), and you can block anyone. Somebody you block can no longer find or contact you.',
+  'privacy.visibility.profile':
+    'You choose who sees your profile: anyone on the web, Hevalo members, only friends, or nobody. Hevalo members is the default. Your friends see when you are online.',
+  'privacy.visibility.posts':
+    'Community posts by members of 18 or over can be read by anyone, also without an account, and can appear in search engines. What members under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
+  'privacy.visibility.block': 'You can block anyone. Somebody you block can no longer find or contact you.',
   'privacy.safety.title': 'Keeping it safe',
   'privacy.safety.body':
-    'Posts and pictures may be checked automatically and by moderators to keep out abuse and illegal content. Every picture is checked before anyone else sees it: automatically, by an AI service that works for us and is sent only the picture, never who you are; and by a person whenever the check is unsure. A refused picture is kept privately for up to six months, so you can ask for it to be looked at again, and is then deleted. Anything that may harm a child is kept as evidence for as long as the law requires.',
+    'Moderators check what members report. A refused picture is kept privately for up to six months, so you can ask for it to be looked at again, and is then deleted. Anything that may show a child being harmed is kept as evidence and reported to the authorities, as the law requires.',
   'privacy.safety.messages':
     'Our safety team may read a letter or private message only when someone in the conversation reports it, when an automatic safety check flags it, or for a specific safety or legal reason, such as a child at risk or a request from the authorities. Each time our staff open one, it is recorded. Letters and messages are never read for anything else, and never for advertising.',
   'privacy.safety.returns':
@@ -3890,57 +3942,111 @@ export const en = {
   'privacy.children.title':
     'Children',
   'privacy.children.teens':
-    'Teens of 13 to 17 have their own accounts, with stricter settings for who can find and message them and who their letters go to. A teen can link a parent, who then sees their learning time, lessons, XP and streak and can set a daily limit and a bedtime, but never sees their messages, letters, posts, friends or who they talk to. A teen always sees which parents are linked.',
+    'Teens of 13 to 17 have their own accounts, with stricter settings for who can find and message them, who their letters go to and who can read what they write. Teens under 16 can’t add sensitive tags. A teen can link a parent, who then sees their learning time, lessons, XP and streak and can set a daily limit and a bedtime, but never sees their messages, letters, posts, friends or who they talk to. A teen always sees which parents are linked.',
   'privacy.children.profiles':
-    'Children under 13 cannot make an account. A parent can make a child profile for a child of 6 to 12 in the Hevalo app, and the parent’s consent is recorded when they do; we then email the parent to confirm it, with a link to delete the profile. A child profile holds only: a first name or nickname, the month and year of birth, a picture chosen from Hevalo’s own avatars, the child’s learning (lessons, answers, XP, streaks, badges and their tree), how long they use the app each day for the parent’s limits, the phones the child is signed in on, and, if the parent allows reminders, a notification token. Hevalo never asks a child for an email address, phone number, photo, voice recording or location, and keeps no internet address from a child’s sign-ins.',
+    'Children under 13 cannot make an account. A parent can make a child profile for a child of 6 to 12 in the Hevalo app, and the parent’s consent is recorded when they do; we then email the parent to confirm it, with a link to delete the profile. A child profile holds only: a first name or nickname, the month and year of birth, a picture chosen from Hevalo’s own avatars, the child’s learning (lessons, answers, XP, streaks, badges and their tree), how long they use the app each day for the parent’s limits, the phones the child is signed in on, and, if the parent allows reminders, a notification token. Hevalo never asks a child for an email address, phone number, photo, voice recording or location, and keeps no record of the internet address a child uses.',
   'privacy.children.use':
     'We use this only to run the child’s learning and the parent’s controls. A child cannot chat, post, add friends, write letters, play online with anyone outside their family or appear in rankings, and nothing about a child is shown outside their family. Nothing can be bought on a child profile: a child can only ask, and a parent decides. Children’s data is never used for advertising, never sold and never shared, except with the companies that host Hevalo, send its emails to the parent and deliver its notifications, which may use it only to do that for us.',
   'privacy.children.parents':
-    'A parent can see their child’s learning, download all of the child’s data and delete the profile at any time in the app; deleting it removes everything about the child at once. A child profile unused for 12 months is deleted, after we email the parent a month before, and a parent who deletes their own account deletes their children’s profiles with it. Nothing a child did is kept after their profile is deleted, except a record that the parent gave or withdrew consent, without the child’s name or birth date, for three years. Questions or requests about a child’s data can be sent to the email address at the top of this page.',
+    'A parent can see their child’s learning, download all of the child’s data and delete the profile at any time in the app; deleting it removes everything about the child at once and stops anything more being collected. A child profile unused for 12 months is deleted, after we email the parent a month before, and a parent who deletes their own account deletes their children’s profiles with it. Nothing a child did is kept after their profile is deleted, except a record that the parent gave or withdrew consent, without the child’s name or birth date, for three years. Questions or requests about a child’s data can be sent to the email address or phone number at the top of this page.',
+  'privacy.processors.lead': 'A few companies work for Hevalo and may use personal data only on our instructions:',
+  'privacy.processors.hosting': 'our hosting company, which runs our servers and database in the United States;',
+  'privacy.processors.network': 'a network company that delivers the website and stores pictures and recordings, on servers around the world;',
+  'privacy.processors.email': 'an email company that sends our emails and receives the mail sent to us, in the United States;',
+  'privacy.processors.push': 'the services that deliver notifications to phones, in the United States;',
+  'privacy.processors.ai': 'the AI company whose service checks pictures, in the United States, which is sent only the picture.',
+  'privacy.processors.transfers':
+    'These companies see internet addresses to deliver pages and messages, and may keep them for a short time in their own logs. Where data leaves the European Economic Area, it is protected by the European Commission’s standard contractual clauses, or by the EU–U.S. Data Privacy Framework where the company is certified under it. Ask us and we will name these companies and send you a copy of the safeguards.',
+  'privacy.processors.own':
+    'Apple and Google decide for themselves what they do with data when you sign in with them, buy in their app stores or get notifications on their phones; their own privacy policies apply.',
+  'privacy.processors.authorities':
+    'We give personal data to authorities only when Dutch or EU law requires it. A request from anywhere else is checked against that law first, and refused when it doesn’t meet it. We never sell personal data and never give it to advertisers or data brokers.',
+  'privacy.storage.title': 'What Hevalo keeps on your device',
+  'privacy.storage.body':
+    'Hevalo sets no cookies and uses no advertising or tracking tools. Your browser or phone keeps only what Hevalo needs to work for you: your sign-in; once you sign in, a random device id, to recognise your device and warn you about sign-ins from new ones; your settings, such as language, theme and sound; drafts you haven’t sent; your recent searches; and notes such as which tips you have already seen. On a phone, your sign-in and device id are kept in the phone’s secure storage, and lessons you download stay on the phone so they work offline. None of it is shared, and you can clear it in your browser’s or phone’s settings.',
   'privacy.processors.title':
     'Who handles it for us',
-  'privacy.processors.body':
-    'A few companies do work for Hevalo and may use personal data only on our instructions: the company that runs our servers and database, which are in the United States; the company that delivers the website and stores pictures and recordings; the company that sends our emails; the services that deliver notifications to phones; and the AI service that checks pictures before anyone else sees them. Where data leaves the European Economic Area, it is protected by the European Commission’s standard contractual clauses or by the EU–U.S. Data Privacy Framework. We never sell personal data and never give it to advertisers or data brokers.',
   'privacy.permissions.title': 'Permissions',
   'privacy.permissions.body': 'On a phone, Hevalo asks for your microphone only when you record something, and for your photos only when you choose one. It asks whether it may send you notifications after a lesson or from Settings, and everything else works the same if you say no. It never asks for your location, your contacts or your camera.',
   'privacy.payments.title': 'Payments',
   'privacy.payments.body':
-    'Zêr and Hevalo+ can be bought in the Hevalo app on your phone, by people of 18 or over. You pay through your phone’s app store, under its own terms and privacy rules, and Hevalo never sees or stores your card details. The app store tells us only what we need to give you what you bought: what it was, when, and whether it was refunded. We keep that record of your purchases for as long as the law on keeping accounts requires.',
-  'privacy.retention.title':
-    'How long we keep it',
-  'privacy.retention.body':
-    'Your account and what you add to it are kept until you delete them or your account. Deleting your account starts a 14-day grace period, and signing back in during it cancels the deletion; after that your personal details and what you posted are removed, and only anonymous learning history and moderation records stay. Sign-in records are kept for 90 days, or a year for anything suspicious, and the internet address in them for 30 days; a device you sign in from is remembered for 180 days after its last sign-in. A refused picture is kept privately for up to six months. A letter or message an automatic safety check flags is kept with its case until a year after the case is decided, or until your account is deleted if that is sooner. Children’s profiles follow the rules under “Children”. Copies in our hosting company’s backups are overwritten within 7 days.',
-  'privacy.control.title':
-    'Your rights and choices',
+    'Nothing can be bought in Hevalo yet. When purchases open, Zêr and Hevalo+ will be sold only in the Hevalo app on your phone, to people of 18 or over, and you will pay through your phone’s app store, under its own terms and privacy rules. Hevalo never sees or stores your card details. The app store tells us only what we need to give you what you bought: what it was, when, and whether it was refunded.',
+  'privacy.retention.title': 'How long we keep it',
+  'privacy.retention.account': 'Your account, profile and what you post: until you delete them or your account.',
+  'privacy.retention.deletion':
+    'Deleting your account starts a 14-day grace period; signing back in during it cancels the deletion. After that, your personal details, what you posted and your conversations are deleted, also for the people you talked with. Your learning history stays without your name, email address or anything you wrote, and moderation records stay as long as safety needs them.',
+  'privacy.retention.security':
+    'Sign-in records: 90 days, or a year for anything suspicious, and the internet address in them 30 days. A device: 180 days after its last sign-in. The daily network notes: 90 days. These security records keep their times after an account is deleted, to protect other members.',
+  'privacy.retention.safety':
+    'A refused picture: up to six months. A letter or message flagged by an automatic safety check: until a year after its case is decided, or until your account is deleted, if that is sooner. Details that keep a banned person from coming back: while the ban or suspension lasts.',
+  'privacy.retention.mail':
+    'Mail you send us: two years. Copyright notices and counter-notices: three years after they are settled. An email address that bounced or asked for no more mail: kept, so we never write to it again.',
+  'privacy.retention.records':
+    'Your data download: 7 days after it is made. Purchase records: seven years, as Dutch tax law requires. Our servers’ technical logs, without your internet address: up to 30 days. Copies in our hosting company’s backups: overwritten within 7 days. Guests: 60 days unused. Children’s profiles: as described under “Children”.',
+  'privacy.control.title': 'Your rights and choices',
   'privacy.control.body':
-    'From Settings you can download a copy of your data, correct your details and delete your account. You also have the right to ask what we hold about you, to have it corrected or erased, to restrict or object to how we use it, to take it with you, and to withdraw any consent you gave. Write to the email address at the top of this page and we will answer within a month. If you think we handle your data wrongly, you can complain to the Dutch data protection authority (Autoriteit Persoonsgegevens) or the one where you live.',
+    'In Settings you can download a copy of your data, change your profile and settings, and delete your account; to change your email address or birth month, write to us. You also have the right to ask what we hold about you and who we share it with, to have it corrected or erased, to restrict how we use it, to object, to take it with you, and to withdraw any consent you gave. Write to the email address at the top of this page: we answer within a month.',
+  'privacy.control.complain':
+    'If you think we handle your data wrongly, tell us first and we will look into it; we confirm that we received a complaint within a few days. You can also complain to the Dutch data protection authority (Autoriteit Persoonsgegevens), or to the authority where you live, such as the Information Commissioner’s Office in the United Kingdom.',
+  'privacy.protect.title': 'How we protect it',
+  'privacy.protect.body':
+    'Connections to Hevalo are encrypted, passwords are stored only as strong hashes, and only the few people who run Hevalo can reach personal data, each for their own task; opening a private message is always recorded. If a breach puts your data at risk, we tell you and the authority, as the law requires.',
   'privacy.changes.title': 'Changes',
-  'privacy.changes.body': 'If this policy changes in a way that matters, we will ask you to agree to it again.',
+  'privacy.changes.body':
+    'If this policy changes in a way that matters, we tell you in Hevalo before the change applies and ask you to agree again. The date at the top shows when it last changed.',
   'privacy.controller.title': 'Who is responsible',
-  'privacy.controller.body': 'Zagrosian is responsible for the personal data Hevalo processes: it is the “controller” under the GDPR. Hevalo is a trade name of Zagrosian. To ask about your data or to use your rights, write to the email address below.',
+  'privacy.controller.body':
+    'Zagrosian, a business registered in the Netherlands, is responsible for the personal data Hevalo processes: it is the “controller” under the GDPR. Hevalo is one of its trade names. To ask about your data or to use your rights, write to the email address below.',
   'terms.kicker': 'Terms',
   'terms.title': 'The rules, in plain words.',
-  'terms.lead': 'These are the rules for using Hevalo. By creating an account, you agree to them.',
+  'terms.lead':
+    'These are the terms for using Hevalo: the agreement between you and Zagrosian. By creating an account, you agree to them. If you are under 18, read them with a parent.',
   'terms.account.title': 'Your account',
-  'terms.account.body': 'Keep your sign-in details to yourself. You are responsible for what is done with your account.',
+  'terms.account.body':
+    'Keep your sign-in details to yourself, and tell us if you think someone else is using your account; you are responsible for what is done with it. On a phone you can also try Hevalo as a guest: a guest can learn, but not post, send messages or buy anything, and is closed after 60 days unused.',
+  'terms.people.lead': 'Hevalo is a community for learning. Don’t:',
+  'terms.people.harass': 'harass, bully, threaten or impersonate anyone, or share someone’s private details;',
+  'terms.people.hate': 'attack people for who they are, such as their ethnicity, religion, gender or sexuality;',
+  'terms.people.sexual': 'post sexual content or nudity, or anything that sexualises a child;',
+  'terms.people.children': 'contact a child to harm, groom or exploit them;',
+  'terms.people.selfHarm': 'post anything that encourages or shows suicide, self-harm or eating disorders;',
+  'terms.people.terror': 'praise or support terrorism or violent extremism (talking peacefully about Kurdish history, culture and politics is welcome);',
+  'terms.people.illegal': 'post violence, scams or spam, or anything illegal or that you have no right to share;',
+  'terms.people.cheat': 'cheat, use bots, or try to get around a ban or Hevalo’s security.',
+  'terms.people.abuse': 'Anything that shows a child being sexually abused is removed at once and reported to the authorities.',
   'terms.people.title': 'Be a good heval',
-  'terms.people.body': 'Hevalo is a community. Don’t harass, threaten or impersonate anyone, and don’t post hateful, sexual or violent content, spam, or anything illegal.',
   'terms.content.title': 'What you post',
-  'terms.content.body': 'What you write, record and upload stays yours. By posting it, you let Hevalo show it to the people your settings allow, for as long as it is up.',
-  'terms.moderation.title': 'When rules are broken',
-  'terms.moderation.body': 'We can remove anything that breaks these rules, and warn, mute or suspend the accounts that do.',
+  'terms.content.body':
+    'What you write, record and upload stays yours. Community posts by members of 18 or over can be seen by anyone, also without an account; what members under 18 write is shown only to them and their friends. Messages and letters go only to the people you send them to.',
+  'terms.moderation.title': 'How we keep Hevalo safe',
+  'terms.moderation.body':
+    'Members can report posts, comments, messages, letters and profiles in the app, and moderators check what is reported. Our safety team may read a reported message or letter; each time, it is recorded.',
+  'terms.moderation.automatic':
+    'Some checks are automatic. Every picture is checked by an AI service before anyone else sees it: a picture it finds likely or certainly against these terms is refused without a person looking, and a person decides when it is unsure. Posting too fast mutes an account for an hour, and repeated spam suspends it for a day. A picture reported by three members within a day is hidden until a person checks it. A new account that clearly matches someone who was banned is refused. Signs of cheating or of automated accounts only flag an account for a person to check.',
+  'terms.moderation.actions':
+    'When something breaks these terms, we can remove or hide it, and warn, mute, suspend or close the account, choosing what fits how serious it is and whether it happened before.',
+  'terms.reasons.title': 'If we act on your post or account',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr is Hevalo’s own currency. Hevalo+ members earn it as they learn, and anyone of 18 or over can buy it in the Hevalo app on their phone. It can only be used inside Hevalo: it can’t be cashed out, exchanged for money or moved outside Hevalo.',
+    'Zêr is Hevalo’s own currency. Hevalo+ members earn it as they learn, and adult Hevalo+ members can sell gifts they were given back to Hevalo for Zêr. When purchases open, people of 18 or over will also be able to buy it in the Hevalo app. Zêr can only be used inside Hevalo: it can’t be cashed out, exchanged for money or moved outside Hevalo.',
   'terms.purchases.title': 'Buying Zêr and Hevalo+',
   'terms.purchases.body':
-    'Zêr and Hevalo+ are sold only in the Hevalo app on your phone, and only to people of 18 or over. You pay through your phone’s app store, which handles the payment; Hevalo never sees or stores your card details. Hevalo+ renews automatically until you cancel it in your app store, and you keep it until the end of the time you paid for. Purchases and refunds follow your app store’s rules and the law where you live. If a purchase is refunded, what it gave you is taken back, as far as it hasn’t been spent.',
-  'terms.final.title': 'Purchases are final',
-  'terms.final.body': 'What you get in the shop with Zêr, for yourself or as a gift, is final: it can’t be returned or turned back into Zêr.',
-  'terms.changes.title': 'Changes',
-  'terms.changes.body': 'Hevalo is still growing, and features will come and go. If these terms change in a way that matters, we will ask you to agree to them again.',
+    'Nothing can be bought yet. When purchases open, Zêr and Hevalo+ will be sold only in the Hevalo app on your phone and only to people of 18 or over, and you will pay through your phone’s app store; Hevalo never sees your card details. Hevalo+ renews automatically until you cancel it in your app store, and you keep it until the end of the time you paid for. If you live in the Netherlands, you can end a yearly plan that has renewed at any time with one month’s notice, and we refund the months after that. Refunds of store purchases go through your app store, and your rights under the law, including the right to withdraw where it applies, are not affected. If a purchase is refunded, what it gave you is taken back, as far as it hasn’t been spent.',
+  'terms.final.title': 'Items from the shop',
+  'terms.final.body':
+    'What you get in the shop with Zêr, for yourself or as a gift, can’t be returned or turned back into Zêr, except through the gift vault described above. This doesn’t affect your rights under the law.',
+  'terms.availability.title': 'Changes to Hevalo',
+  'terms.availability.body':
+    'Hevalo is still growing, so we improve it, add things and sometimes take things away. We change features only for a good reason, such as safety, the law, a new version of the app or keeping Hevalo affordable to run, and never at extra cost to you. If a change makes Hevalo clearly worse for you, we tell you at least 30 days before; you can then end the agreement for free within 30 days, and we refund what you paid for and haven’t used.',
+  'terms.closure.title': 'If Hevalo closes',
+  'terms.closure.body':
+    'If we ever close Hevalo, we tell you at least 60 days before, so you can download your data, and we refund Zêr you bought and haven’t spent and Hevalo+ time you paid for and haven’t used.',
+  'terms.changes.title': 'Changes to these terms',
+  'terms.changes.body':
+    'If these terms change in a way that matters, we tell you in Hevalo at least 30 days before the change applies, unless the law or safety requires it sooner, and ask you to agree. If you don’t agree, you can delete your account before then. Small fixes, such as clearer wording, apply at once. The date at the top shows when these terms last changed.',
   'terms.leaving.title': 'Leaving',
-  'terms.leaving.body': 'You can delete your account at any time from Settings.',
+  'terms.leaving.body':
+    'You can delete your account at any time from Settings. We may close an account that seriously or repeatedly breaks these terms, after telling you why; you can ask for a review as described above.',
   'meta.faq.title': 'Questions about Hevalo · FAQ',
   'meta.faq.description': 'Answers about learning Kurdish on Hevalo: what is free, which Kurdish it teaches, how to play with friends and where to find the lessons.',
   'footer.faq': 'FAQ',

@@ -399,29 +399,32 @@ export const nl: Catalogue = {
   'provider.forCopyright': 'Voor auteursrecht',
   'provider.languages': 'Schrijf in: {languages}',
   'terms.summary.title': 'In het kort',
-  'terms.summary.kind': 'Wees aardig. Geen pesten, haat, bedreigingen of inhoud voor volwassenen.',
+  'terms.summary.kind': 'Wees aardig. Geen pesten, haat, bedreigingen, seksuele inhoud of iets wat zelfbeschadiging aanmoedigt.',
   'terms.summary.own':
     'Plaats wat je zelf gemaakt hebt. Deel je woorden of een afbeelding van iemand anders? Alleen als het mag, en zeg van wie het is.',
   'terms.summary.yours':
-    'Wat je plaatst, blijft van jou. We laten het alleen zien aan de mensen die je instellingen toelaten.',
+    'Wat je plaatst, blijft van jou. Communityberichten van volwassenen zijn openbaar; wat tieners schrijven, is alleen te zien voor hun vrienden.',
   'terms.summary.rules':
-    'Breek je de regels, dan kunnen we berichten verwijderen of je account beperken. We zeggen altijd waarom, en je kunt ons vragen opnieuw te kijken.',
+    'Breek je de regels, dan kunnen we berichten verwijderen of je account beperken. We zeggen je waarom, en als je erom vraagt, kijkt een mens opnieuw.',
+  'terms.who.title': 'Wie Hevalo mag gebruiken',
+  'terms.who.body':
+    'Je kunt een account maken als je 13 of ouder bent. Voor een kind van 6 tot 12 kan een ouder een kinderprofiel maken in de Hevalo-app. Een account is voor één persoon, en de maand en het jaar van geboorte die je opgeeft, moeten kloppen: die bepalen wat Hevalo je laat zien en wie je kan bereiken. Je mag Hevalo niet gebruiken als sanctiewetgeving ons verbiedt het je aan te bieden.',
   'terms.summary.zer': 'Zêr is alleen voor gebruik in Hevalo: je kunt het niet laten uitbetalen of buiten Hevalo brengen.',
   'terms.summary.leave': 'Je kunt je account altijd verwijderen via Instellingen.',
   'terms.provider.title': 'Wie Hevalo aanbiedt',
   'terms.provider.lead': 'Hevalo wordt aangeboden door:',
   'terms.warranty.title': 'Plaats alleen wat mag',
   'terms.warranty.body':
-    'Als je iets plaatst, beloof je dat je het zelf gemaakt hebt of het mag plaatsen: het is vrij te gebruiken, je hebt toestemming, of de wet staat het toe, zoals een kort citaat met bron. Plaats geen foto’s, kunst, songteksten of vertalingen van anderen zonder hun toestemming.',
+    'Als je iets plaatst, beloof je dat je het zelf gemaakt hebt of het mag plaatsen: het is vrij te gebruiken, je hebt toestemming, of de wet staat het toe, zoals een kort citaat met bron. Plaats geen foto’s, kunst, songteksten of vertalingen van anderen zonder hun toestemming, en plaats alleen een foto van iemand die daarmee heeft ingestemd.',
   'terms.licence.title': 'Wat je ons daarmee toestaat',
   'terms.licence.body':
-    'Om Hevalo te laten werken, moeten we bewaren wat je plaatst, er kopieën van maken (kleinere formaten, back-ups, kopieën op de servers die het leveren) en het tonen aan de mensen die je instellingen toelaten. Meer sta je ons niet toe: we verkopen het niet en gebruiken het niet in reclame. Dit stopt als je het verwijdert, behalve voor back-ups en kopieën die we wettelijk kort moeten bewaren.',
-  'terms.notices.title': 'Auteursrechtmeldingen',
+    'Om Hevalo te laten werken, moeten we bewaren wat je plaatst, er kopieën van maken (kleinere formaten, back-ups, kopieën op de servers die het leveren) en het tonen waar je het hebt geplaatst. Meer sta je ons niet toe: we verkopen het niet en gebruiken het niet in reclame. Dit stopt als je het verwijdert, behalve voor back-ups, die binnen 7 dagen worden overschreven, en kopieën die we wettelijk moeten bewaren.',
+  'terms.notices.title': 'Illegale inhoud melden',
   'terms.notices.body':
-    'Iedereen die denkt dat iets hier zijn werk kopieert, kan dat via de pagina Auteursrecht melden, ook zonder account. Verwijderen we je bericht door een melding, dan zeggen we waarom, en kun je een tegenmelding sturen of een herbeoordeling vragen.',
+    'Iedereen die denkt dat iets op Hevalo illegaal is, kan het ons laten weten, ook zonder account. Leden kunnen het in de app melden. Anderen kunnen schrijven naar het adres voor leden onder ‘Zo bereik je ons’, met waar het staat, waarom het illegaal is, hun naam en e-mailadres, en dat ze te goeder trouw menen dat wat ze zeggen juist en volledig is; voor een melding van seksueel kindermisbruikmateriaal zijn naam en e-mailadres niet nodig. Gebruik voor auteursrecht de pagina Auteursrecht. We bevestigen dat we een melding hebben ontvangen, beslissen zorgvuldig en zonder vertraging, laten de melder weten wat we hebben besloten en of dat automatisch gebeurde, en vertellen degene die het plaatste waarom. Horen we van een bedreiging voor iemands leven of veiligheid, dan waarschuwen we de politie.',
   'terms.notices.link': 'Naar de pagina Auteursrecht',
   'terms.moderationHow':
-    'Als we iets verwijderen of je account beperken, zeggen we waarom en welke regel is overtreden. Over meldingen en auteursrechtmeldingen beslist een mens; sommige controles, zoals een limiet op hoe snel je kunt plaatsen, zijn automatisch. Je kunt binnen zes maanden een herbeoordeling vragen via Accountstatus.',
+    'We vertellen je wat we hebben gedaan, om welke regel het ging, waarom, en of het automatisch is besloten. Binnen zes maanden kun je via Accountstatus een herbeoordeling vragen: iemand die het eerste besluit niet nam, kijkt opnieuw, en we laten je de uitkomst weten. Op dezelfde manier, of door ons te schrijven, kun je een klacht indienen over een besluit, over hoe we met je melding zijn omgegaan of over onze automatische controles; een mens leest elke klacht en antwoordt. Je kunt een besluit ook aan de rechter voorleggen.',
   'terms.repeat.title': 'Herhaald kopiëren',
   'terms.repeat.body':
     'Worden binnen twaalf maanden drie auteursrechtmeldingen tegen jouw berichten bevestigd, dan kunnen we je account sluiten. Een verwijdering die na een herbeoordeling of tegenmelding is teruggedraaid, telt niet mee.',
@@ -430,12 +433,15 @@ export const nl: Catalogue = {
     'Achtergronden en iconen uit de winkel zijn afbeeldingen voor je profiel, gemaakt door Hevalo. We kunnen een item opnieuw tekenen of uit de winkel halen. Items die je hebt, blijven van jou, met de nieuwe afbeelding, en als we items veranderen die je kocht, laten we het je weten.',
   'terms.contact.title': 'Zo bereik je ons',
   'terms.contact.lead': 'Schrijf ons in een van de genoemde talen. Een mens antwoordt.',
-  'terms.law.title': 'Welk recht geldt',
+  'terms.law.title': 'Welk recht geldt, en waar je terechtkunt',
   'terms.law.body':
-    'Op deze voorwaarden is Nederlands recht van toepassing. Woon je in een ander land van de Europese Unie, dan houd je ook de bescherming die het consumentenrecht van je eigen land je geeft.',
+    'Op deze voorwaarden is Nederlands recht van toepassing. Woon je in een ander land, dan houd je ook de bescherming die het recht van je eigen land je geeft en die je niet kan worden ontnomen. Zijn we het oneens, schrijf ons dan eerst, dan proberen we het samen op te lossen. Je kunt ook naar de rechter waar je woont, of naar een Nederlandse rechter.',
+  'terms.stores.title': 'Apps van Apple en Google',
+  'terms.stores.body':
+    'Gebruik je de Hevalo-app uit de App Store of Google Play, dan gelden voor de download ook de eigen voorwaarden van die winkel. Op een iPhone of iPad geldt naast deze voorwaarden de standaardlicentie van Apple voor apps. Apple en Google zijn niet verantwoordelijk voor Hevalo of de ondersteuning ervan.',
   'terms.responsibility.title': 'Waarvoor wij verantwoordelijk zijn',
   'terms.responsibility.body':
-    'Hevalo laat zien wat leden plaatsen, maar we controleren niet alles voordat het verschijnt, en iedereen is zelf verantwoordelijk voor wat hij of zij plaatst. Horen we dat iets in strijd is met de wet of met deze voorwaarden, dan grijpen we snel in. We doen ons best om Hevalo goed te laten werken, maar we kunnen niet beloven dat het altijd beschikbaar of foutloos is. We zijn aansprakelijk voor schade die we opzettelijk of door grove nalatigheid veroorzaken, en voor alles waarvoor de wet ons verder aansprakelijk stelt. Niets hierin neemt je rechten af die de wet je geeft.',
+    'Hevalo laat zien wat leden plaatsen, maar we controleren niet alles voordat het verschijnt, en iedereen is zelf verantwoordelijk voor wat hij of zij plaatst. Horen we dat iets in strijd is met de wet of met deze voorwaarden, dan grijpen we snel in. We doen ons best om Hevalo goed te laten werken, maar we kunnen niet beloven dat het altijd beschikbaar of foutloos is. We zijn voor Hevalo aansprakelijk zoals de wet van het land waar je woont dat bepaalt, en niets in deze voorwaarden neemt rechten af die de wet je geeft.',
   'about.providerTitle': 'Wie Hevalo aanbiedt',
   'about.copyrightNote': 'Wordt hier jouw werk gekopieerd?',
   'civak.title': 'Community',
@@ -3534,9 +3540,19 @@ export const nl: Catalogue = {
   'meta.about.title': 'Over Hevalo',
   'meta.about.description': 'Waarom Hevalo bestaat, wat het nu doet en wat er komt: een plek om Koerdisch te leren, eerst Kurmanci, met spellen, vrienden en een community.',
   'meta.privacy.title': 'Privacy · Hevalo',
-  'meta.privacy.description': 'Wat Hevalo bewaart, waarom, en waar jij over beslist. Geen advertenties, geen tracking in andere apps en op andere websites, en je gegevens worden nooit verkocht.',
+  'meta.privacy.description':
+    'Wat Hevalo bewaart, waarom, hoelang, en waar jij over beslist. Geen advertenties, geen cookies, geen tracking via andere apps en websites, en je gegevens worden nooit verkocht.',
   'meta.terms.title': 'Voorwaarden · Hevalo',
-  'meta.terms.description': 'De regels van Hevalo in gewone taal: je account, hoe je met anderen omgaat, wat je plaatst, en hoe Zêr werkt.',
+  'meta.terms.description':
+    'De voorwaarden voor Hevalo in gewone taal: wie mee mag doen, hoe je met anderen omgaat, wat je plaatst, hoe moderatie werkt, Zêr, en je rechten.',
+  'legal.updated': 'Laatst bijgewerkt op {date}',
+  'legal.contents': 'Op deze pagina',
+  'reconsent.title': 'We hebben onze voorwaarden en ons privacybeleid bijgewerkt',
+  'reconsent.body':
+    'Ze zeggen nu duidelijker wat we bewaren en waarom, hoe onze automatische controles werken, wat je ertegen kunt doen en wat er gebeurt als Hevalo verandert of stopt. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
+  'reconsent.agree': 'Akkoord en doorgaan',
+  'reconsent.leave': 'Ik ga niet akkoord: verwijder mijn account',
+  'reconsent.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
   'nav.community': 'Community',
   'nav.about': 'Over ons',
   'footer.explore': 'Ontdekken',
@@ -3760,21 +3776,59 @@ export const nl: Catalogue = {
   'teach.sources.lead': 'Alle studies die deze pagina noemt, volledig. De titels staan er zoals ze zijn gepubliceerd, in het Engels.',
   'privacy.kicker': 'Privacy',
   'privacy.title': 'Je gegevens, in gewone taal.',
-  'privacy.lead': 'Hevalo is gemaakt om je Koerdisch te leren, niet om je in de gaten te houden. We tonen geen advertenties, verkopen je gegevens niet en volgen je niet via andere apps of websites.',
+  'privacy.lead':
+    'Hevalo is gemaakt om je Koerdisch te leren, niet om je in de gaten te houden. We tonen geen advertenties, verkopen je gegevens niet en volgen je niet via andere apps of websites. Op deze pagina lees je wat we bewaren, waarom, hoelang, en wat je eraan kunt doen.',
   'privacy.collect.title': 'Wat we bewaren',
-  'privacy.collect.body':
-    'Je account (e-mailadres, gebruikersnaam, weergavenaam, de maand en het jaar waarin je geboren bent, en je tijdzone), wat je zelf aan je profiel toevoegt (een bio, een land, een afbeelding, tags), wat je plaatst (berichten, reacties, chatberichten, afbeeldingen en opnames), je voortgang (XP, reeksen en spelresultaten) en alles wat je in de app koopt. Om accounts veilig te houden bewaren we ook een willekeurige id voor elk apparaat waarop je inlogt (en, als je meldingen toestaat, het meldingstoken ervan), en het adres en land waarvandaan elke inlog kwam. Een telefoonnummer alleen als je ervoor kiest er een te verifiëren, en dan alleen gehasht opgeslagen. Ben je ouder, dan ook het gezin dat je instelt en de profielen die je voor je kinderen aanmaakt, zoals beschreven onder ‘Kinderen’.',
+  'privacy.collect.account':
+    'Je account: e-mailadres, gebruikersnaam, weergavenaam, de maand en het jaar waarin je geboren bent, je taal en tijdzone, en je wachtwoord, dat alleen als onherkenbaar gemaakte hash wordt opgeslagen. Log je in met Apple of Google, dan geven zij ons je e-mailadres en naam, en bewaren we welk account van hen je hebt gekoppeld; bij Apple bewaren we ook een versleutelde sleutel waarmee we die koppeling kunnen verbreken als je je account verwijdert.',
+  'privacy.collect.profile':
+    'Wat je zelf toevoegt: een bio, een land, een profielfoto en tags. Sommige tags, zoals etniciteit, gender of leeftijdsgroep, zeggen iets gevoeligs over je: die kun je alleen toevoegen als je 16 of ouder bent en er bij het toevoegen toestemming voor geeft, en je kunt ze altijd weer verwijderen.',
+  'privacy.collect.content': 'Wat je plaatst en verstuurt: berichten, reacties, chatberichten, brieven, afbeeldingen en spraakopnames.',
+  'privacy.collect.learning':
+    'Je leervoortgang: lessen, antwoorden, XP, reeksen, badges, spelresultaten en je boom, en wanneer je voor het laatst actief was; je vrienden zien dat als ‘online’.',
+  'privacy.collect.security':
+    'Om accounts veilig te houden: een willekeurige id voor elke browser of telefoon waarop je inlogt, een naam ervoor die uit de browser of telefoon komt (zoals ‘Chrome op Windows’), het meldingstoken ervan als je meldingen toestaat, en het tijdstip, het internetadres en het land van elke inlog. Zolang je bent ingelogd, noteren we ook één keer per dag een onherkenbaar gemaakte (gehashte) vorm van het netwerk dat je gebruikt, om accounts op te sporen die zijn overgenomen of worden gedeeld om vals te spelen.',
+  'privacy.collect.other':
+    'Als je ons schrijft: je e-mailadres en wat je schreef. Als je een auteursrechtmelding stuurt of erop reageert: wat er in de melding staat, waaronder je naam, adres, telefoonnummer en e-mailadres, en een onherkenbaar gemaakte vorm van het internetadres waarvandaan ze kwam. Als de app crasht: de versie van de app en van het systeem en wat er misging, zonder wie je bent.',
+  'privacy.collect.guest':
+    'Op een telefoon kun je Hevalo zonder account uitproberen. Van een gast bewaren we alleen de leervoortgang en een onherkenbaar gemaakte vorm van de id van de telefoon, zodat dezelfde telefoon zijn gast terugkrijgt; een gast die 60 dagen niet gebruikt is, wordt gesloten.',
+  'privacy.collect.sources':
+    'Sommige gegevens krijgen we van anderen: van Apple of Google als je met hen inlogt, van een ouder die een profiel voor het eigen kind maakt, van leden die iets melden wat jij hebt geplaatst, en van de appwinkels, die ons over aankopen informeren.',
+  'privacy.collect.required':
+    'Om een account te maken zijn een e-mailadres en de maand en het jaar van je geboorte nodig; zonder die gegevens kunnen we geen account maken. Alles wat je aan je profiel toevoegt, is optioneel.',
   'privacy.why.title':
     'Waarom we het bewaren, en op welke grondslag',
-  'privacy.why.body':
-    'Om Hevalo te laten werken: zodat je ingelogd blijft, je voortgang bewaard wordt, wat je plaatst de mensen bereikt die jij kiest en de community veilig blijft. Je leeftijd bepaalt wie je kan vinden en je kan schrijven, en bij wie je brieven terechtkomen. Niemand onder de 13 kan een account aanmaken; in plaats daarvan kan een ouder een profiel voor een kind maken (zie ‘Kinderen’). We tellen ook, binnen Hevalo, hoe functies gebruikt worden om het beter te maken, nooit voor advertenties.',
-  'privacy.why.basis':
-    'Volgens de AVG baseren we ons op onze overeenkomst met jou voor het beheren van je account en alles wat je Hevalo vraagt te doen; op ons gerechtvaardigd belang om Hevalo veilig en werkend te houden, voor moderatie, beveiligingslogboeken, het weren van verbannen mensen en het tellen van hoe functies gebruikt worden; op jouw toestemming voor meldingen en voor alles wat je zelf optioneel toevoegt, toestemming die je altijd kunt intrekken; op de toestemming van een ouder voor het profiel van een kind; en op de wet, waar die ons verplicht iets te bewaren of te verstrekken.',
+  'privacy.why.contract':
+    'Om Hevalo voor je te laten werken, volgens onze overeenkomst met jou: je account, je lessen en voortgang, wat je plaatst en verstuurt, je vrienden en brieven, de herinneringen waar je om vraagt, en alles wat je koopt.',
+  'privacy.why.interest':
+    'Vanwege ons gerechtvaardigd belang bij een Hevalo dat veilig is en goed werkt: moderatie, beveiligingslogboeken, het weren van verbannen mensen, het opsporen van valsspelen en geautomatiseerde accounts, het beantwoorden van e-mails en auteursrechtmeldingen, en het tellen, alleen in totalen, van hoe functies gebruikt worden, zodat we ze kunnen verbeteren. We wegen dit af tegen jouw belangen, en je kunt bezwaar maken (zie hieronder).',
+  'privacy.why.consent':
+    'Alleen met je toestemming, die je altijd kunt intrekken: gevoelige tags, en gedetailleerde gegevens over hoe je Hevalo gebruikt, als we daar ooit om vragen. Onder de 16 kan geen van beide. Het profiel van een kind berust op de toestemming van de ouder.',
+  'privacy.why.law':
+    'Omdat de wet het vereist: het bewaren van aankoopgegevens voor de belasting, het beantwoorden van geldige bevelen van Nederlandse of EU-autoriteiten, en het melden van inhoud waarop te zien is dat een kind wordt misbruikt, of van een bedreiging voor iemands leven.',
+  'privacy.why.age':
+    'Je leeftijd bepaalt wie je kan vinden en je kan schrijven, bij wie je brieven terechtkomen en wie je berichten kan lezen. Niemand onder de 13 kan een account aanmaken; in plaats daarvan kan een ouder een profiel voor een kind maken (zie ‘Kinderen’).',
+  'privacy.why.never': 'We gebruiken je gegevens nooit voor advertenties, verkopen ze nooit en maken nooit een profiel van je voor iemand anders.',
+  'privacy.object.title': 'Je recht om bezwaar te maken',
+  'privacy.object.body':
+    'Waar we ons op ons gerechtvaardigd belang baseren, kun je op elk moment bezwaar maken, om redenen die met jouw situatie te maken hebben, door ons te schrijven. Dan stoppen we ermee, tenzij we dwingende redenen hebben die zwaarder wegen dan die van jou, zoals voorkomen dat iemand die verbannen is terugkomt, of als we de gegevens nodig hebben voor een rechtsvordering.',
+  'privacy.auto.title': 'Automatische besluiten',
+  'privacy.auto.pictures':
+    'Elke afbeelding wordt door een AI-dienst gecontroleerd voordat iemand anders haar ziet; de dienst krijgt alleen de afbeelding, nooit wie je bent. Een afbeelding die volgens de dienst waarschijnlijk of zeker tegen de regels ingaat, wordt geweigerd zonder dat een mens ernaar kijkt; als de dienst twijfelt, beslist een mens. We laten je weten wanneer een weigering automatisch was, en je kunt vragen of een mens er opnieuw naar kijkt.',
+  'privacy.auto.limits':
+    'Sommige limieten gaan vanzelf in: wie te snel plaatst, wordt een uur gedempt, en bij herhaalde spam wordt het account een dag geschorst. Een afbeelding die binnen een dag door drie leden is gemeld, wordt verborgen tot een mens haar heeft bekeken.',
+  'privacy.auto.accounts':
+    'Om geautomatiseerde accounts en accounts die valsspelen te vinden, letten we op signalen zoals antwoorden die sneller komen dan een mens ze kan geven, de uren waarop een account actief is en hoeveel accounts een apparaat delen. Deze signalen markeren een account alleen, zodat een mens het controleert. Een nieuw account of een inlog die duidelijk overeenkomt met iemand die verbannen is, wordt automatisch geweigerd; als de overeenkomst niet duidelijk is, beslist een mens.',
+  'privacy.auto.review': 'Je kunt altijd vragen dat een mens een automatisch besluit opnieuw beoordeelt, zoals beschreven in de Voorwaarden.',
   'privacy.visibility.title': 'Wie wat ziet',
-  'privacy.visibility.body': 'Jij bepaalt wie je profiel kan zien (iedereen, alleen vrienden of niemand) en je kunt iedereen blokkeren. Wie je blokkeert, kan je niet meer vinden of contact met je opnemen.',
+  'privacy.visibility.profile':
+    'Jij bepaalt wie je profiel ziet: iedereen op het web, Hevalo-leden, alleen vrienden of niemand. Standaard is dat Hevalo-leden. Je vrienden zien wanneer je online bent.',
+  'privacy.visibility.posts':
+    'Communityberichten van leden van 18 jaar of ouder kan iedereen lezen, ook zonder account, en ze kunnen in zoekmachines verschijnen. Wat leden onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt.',
+  'privacy.visibility.block': 'Je kunt iedereen blokkeren. Wie je blokkeert, kan je niet meer vinden of contact met je opnemen.',
   'privacy.safety.title': 'Veiligheid',
   'privacy.safety.body':
-    'Berichten en afbeeldingen kunnen automatisch en door moderators worden gecontroleerd om misbruik en illegale inhoud te weren. Elke afbeelding wordt gecontroleerd voordat iemand anders haar ziet: automatisch, door een AI-dienst die voor ons werkt en alleen de afbeelding krijgt, nooit wie je bent; en door een mens als de controle twijfelt. Een geweigerde afbeelding bewaren we tot zes maanden privé, zodat je kunt vragen om haar opnieuw te bekijken, en daarna wordt ze verwijderd. Wat een kind kan schaden, bewaren we als bewijs zolang de wet dat vereist.',
+    'Moderators controleren wat leden melden. Een geweigerde afbeelding bewaren we tot zes maanden privé, zodat je kunt vragen om haar opnieuw te bekijken, en daarna wordt ze verwijderd. Alles wat mogelijk laat zien dat een kind kwaad wordt gedaan, bewaren we als bewijs en melden we bij de autoriteiten, zoals de wet vereist.',
   'privacy.safety.messages':
     'Ons veiligheidsteam mag een brief of privébericht alleen lezen als iemand uit het gesprek het meldt, als een automatische veiligheidscontrole het markeert, of om een specifieke reden van veiligheid of wet, zoals een kind in gevaar of een verzoek van de autoriteiten. Elke keer dat iemand van ons team er een opent, wordt dat vastgelegd. Brieven en berichten worden nooit voor iets anders gelezen, en nooit voor reclame.',
   'privacy.safety.returns':
@@ -3782,58 +3836,114 @@ export const nl: Catalogue = {
   'privacy.children.title':
     'Kinderen',
   'privacy.children.teens':
-    'Tieners van 13 tot 17 hebben een eigen account, met strengere instellingen voor wie ze kan vinden en ze kan schrijven en bij wie hun brieven terechtkomen. Een tiener kan een ouder koppelen, die dan de leertijd, lessen, XP en reeks ziet en een daglimiet en een bedtijd kan instellen, maar nooit chatberichten, brieven, geplaatste berichten, vrienden of met wie de tiener praat. Een tiener ziet altijd welke ouders gekoppeld zijn.',
+    'Tieners van 13 tot 17 hebben een eigen account, met strengere instellingen voor wie ze kan vinden en ze kan schrijven, bij wie hun brieven terechtkomen en wie kan lezen wat ze schrijven. Tieners onder de 16 kunnen geen gevoelige tags toevoegen. Een tiener kan een ouder koppelen, die dan de leertijd, lessen, XP en reeks ziet en een daglimiet en een bedtijd kan instellen, maar nooit de chatberichten, brieven, berichten of vrienden van de tiener ziet, of met wie die praat. Een tiener ziet altijd welke ouders gekoppeld zijn.',
   'privacy.children.profiles':
-    'Kinderen onder de 13 kunnen geen account aanmaken. Een ouder kan in de Hevalo-app een kinderprofiel maken voor een kind van 6 tot 12, en de toestemming van de ouder wordt daarbij vastgelegd; daarna mailen we de ouder om die te bevestigen, met een link om het profiel te verwijderen. Een kinderprofiel bevat alleen: een voornaam of bijnaam, de maand en het jaar van geboorte, een afbeelding gekozen uit Hevalo’s eigen avatars, de leervoortgang van het kind (lessen, antwoorden, XP, reeksen, badges en de eigen boom), hoe lang het kind de app elke dag gebruikt, voor de limieten van de ouder, de telefoons waarop het kind is ingelogd en, als de ouder herinneringen toestaat, een meldingstoken. Hevalo vraagt een kind nooit om een e-mailadres, telefoonnummer, foto, spraakopname of locatie, en bewaart geen internetadres van de inlogs van een kind.',
+    'Kinderen onder de 13 kunnen geen account aanmaken. Een ouder kan in de Hevalo-app een kinderprofiel maken voor een kind van 6 tot 12, en de toestemming van de ouder wordt daarbij vastgelegd; daarna mailen we de ouder om die te bevestigen, met een link om het profiel te verwijderen. Een kinderprofiel bevat alleen: een voornaam of bijnaam, de maand en het jaar van geboorte, een afbeelding gekozen uit Hevalo’s eigen avatars, de leervoortgang van het kind (lessen, antwoorden, XP, reeksen, badges en de eigen boom), hoe lang het kind de app elke dag gebruikt, voor de limieten van de ouder, de telefoons waarop het kind is ingelogd en, als de ouder herinneringen toestaat, een meldingstoken. Hevalo vraagt een kind nooit om een e-mailadres, telefoonnummer, foto, spraakopname of locatie, en houdt niet bij welk internetadres een kind gebruikt.',
   'privacy.children.use':
     'We gebruiken dit alleen voor het leren van het kind en het ouderlijk toezicht. Een kind kan niet chatten, posten, vrienden toevoegen, brieven schrijven, online spelen met iemand buiten het eigen gezin of in ranglijsten verschijnen, en niets over een kind wordt buiten het gezin getoond. Op een kinderprofiel kan niets gekocht worden: een kind kan het alleen vragen, en een ouder beslist. Gegevens van kinderen worden nooit gebruikt voor advertenties, nooit verkocht en nooit gedeeld, behalve met de bedrijven die Hevalo hosten, de e-mails ervan naar de ouder sturen en de meldingen ervan bezorgen, en die mogen ze alleen gebruiken om dat voor ons te doen.',
   'privacy.children.parents':
-    'Een ouder kan op elk moment in de app de leervoortgang van het kind zien, alle gegevens van het kind downloaden en het profiel verwijderen; verwijderen wist meteen alles over het kind. Een kinderprofiel dat 12 maanden niet gebruikt is, wordt verwijderd, nadat we de ouder een maand van tevoren hebben gemaild, en een ouder die het eigen account verwijdert, verwijdert daarmee ook de profielen van de kinderen. Na het verwijderen van een kinderprofiel wordt niets bewaard van wat het kind deed, behalve een registratie dat de ouder toestemming gaf of introk, zonder naam of geboortedatum van het kind, gedurende drie jaar. Vragen of verzoeken over de gegevens van een kind kunnen naar het e-mailadres bovenaan deze pagina worden gestuurd.',
+    'Een ouder kan op elk moment in de app de leervoortgang van het kind zien, alle gegevens van het kind downloaden en het profiel verwijderen; verwijderen wist meteen alles over het kind, en daarna wordt er niets meer verzameld. Een kinderprofiel dat 12 maanden niet gebruikt is, wordt verwijderd, nadat we de ouder een maand van tevoren hebben gemaild, en een ouder die het eigen account verwijdert, verwijdert daarmee ook de profielen van de kinderen. Na het verwijderen van een kinderprofiel wordt niets bewaard van wat het kind deed, behalve een registratie dat de ouder toestemming gaf of introk, zonder naam of geboortedatum van het kind, gedurende drie jaar. Met vragen of verzoeken over de gegevens van een kind kun je terecht bij het e-mailadres of telefoonnummer bovenaan deze pagina.',
+  'privacy.processors.lead': 'Een paar bedrijven werken voor Hevalo en mogen persoonsgegevens alleen volgens onze instructies gebruiken:',
+  'privacy.processors.hosting': 'ons hostingbedrijf, dat onze servers en database beheert, in de Verenigde Staten;',
+  'privacy.processors.network': 'een netwerkbedrijf dat de website levert en afbeeldingen en opnames opslaat, op servers over de hele wereld;',
+  'privacy.processors.email': 'een e-mailbedrijf in de Verenigde Staten dat onze e-mails verstuurt en de e-mail ontvangt die naar ons wordt gestuurd;',
+  'privacy.processors.push': 'de diensten in de Verenigde Staten die meldingen op telefoons bezorgen;',
+  'privacy.processors.ai': 'het AI-bedrijf in de Verenigde Staten waarvan de dienst afbeeldingen controleert, en dat alleen de afbeelding krijgt.',
+  'privacy.processors.transfers':
+    'Deze bedrijven zien internetadressen om pagina’s en berichten te kunnen bezorgen, en kunnen die korte tijd in hun eigen logboeken bewaren. Waar gegevens de Europese Economische Ruimte verlaten, worden ze beschermd door de standaardcontractbepalingen van de Europese Commissie, of door het EU-VS-kader inzake gegevensbescherming als het bedrijf daaronder gecertificeerd is. Vraag het ons, dan noemen we deze bedrijven en sturen we je een kopie van de waarborgen.',
+  'privacy.processors.own':
+    'Apple en Google beslissen zelf wat ze met gegevens doen als je met hen inlogt, in hun appwinkels koopt of meldingen krijgt op hun telefoons; daarvoor geldt hun eigen privacybeleid.',
+  'privacy.processors.authorities':
+    'We geven persoonsgegevens alleen aan autoriteiten als het Nederlandse recht of het EU-recht dat vereist. Een verzoek van ergens anders toetsen we eerst aan dat recht, en we weigeren het als het daar niet aan voldoet. We verkopen nooit persoonsgegevens en geven ze nooit aan adverteerders of datahandelaren.',
+  'privacy.storage.title': 'Wat Hevalo op je apparaat bewaart',
+  'privacy.storage.body':
+    'Hevalo plaatst geen cookies en gebruikt geen advertentie- of trackingtools. Je browser of telefoon bewaart alleen wat Hevalo nodig heeft om voor je te werken: je inlogsessie; zodra je inlogt, een willekeurige apparaat-id, om je apparaat te herkennen en je te waarschuwen voor inlogs vanaf nieuwe apparaten; je instellingen, zoals taal, weergave en geluid; concepten die je nog niet hebt verstuurd; je recente zoekopdrachten; en notities, zoals welke tips je al hebt gezien. Op een telefoon worden je inlogsessie en apparaat-id in de beveiligde opslag van de telefoon bewaard, en lessen die je downloadt, blijven op de telefoon, zodat ze offline werken. Niets hiervan wordt gedeeld, en je kunt het wissen in de instellingen van je browser of telefoon.',
   'privacy.processors.title':
     'Wie het voor ons verwerkt',
-  'privacy.processors.body':
-    'Een paar bedrijven werken voor Hevalo en mogen persoonsgegevens alleen volgens onze instructies gebruiken: het bedrijf dat onze servers en database beheert, die in de Verenigde Staten staan; het bedrijf dat de website levert en afbeeldingen en opnames opslaat; het bedrijf dat onze e-mails verstuurt; de diensten die meldingen op telefoons bezorgen; en de AI-dienst die afbeeldingen controleert voordat iemand anders ze ziet. Waar gegevens de Europese Economische Ruimte verlaten, worden ze beschermd door de modelcontractbepalingen van de Europese Commissie of door het EU-VS-kader inzake gegevensbescherming. We verkopen nooit persoonsgegevens en geven ze nooit aan adverteerders of datahandelaren.',
   'privacy.permissions.title': 'Toestemmingen',
   'privacy.permissions.body': 'Op een telefoon vraagt Hevalo alleen om je microfoon als je iets opneemt, en alleen om je foto’s als je er een kiest. Of het je meldingen mag sturen, vraagt het na een les of vanuit Instellingen, en al het andere werkt hetzelfde als je nee zegt. Het vraagt nooit om je locatie, je contacten of je camera.',
   'privacy.payments.title': 'Betalingen',
   'privacy.payments.body':
-    'Zêr en Hevalo+ zijn vanaf 18 jaar te koop in de Hevalo-app op je telefoon. Je betaalt via de appwinkel van je telefoon, volgens diens eigen voorwaarden en privacyregels, en Hevalo ziet en bewaart je kaartgegevens nooit. De appwinkel laat ons alleen weten wat we nodig hebben om je te geven wat je kocht: wat het was, wanneer, en of het is terugbetaald. Dat overzicht van je aankopen bewaren we zo lang als de wettelijke bewaarplicht voor de boekhouding voorschrijft.',
+    'In Hevalo kun je nog niets kopen. Zodra aankopen mogelijk worden, zijn Zêr en Hevalo+ alleen te koop in de Hevalo-app op je telefoon, voor mensen van 18 jaar of ouder, en betaal je via de appwinkel van je telefoon, volgens diens eigen voorwaarden en privacyregels. Hevalo ziet en bewaart je kaartgegevens nooit. De appwinkel laat ons alleen weten wat we nodig hebben om je te geven wat je kocht: wat het was, wanneer, en of het is terugbetaald.',
   'privacy.retention.title':
     'Hoelang we het bewaren',
-  'privacy.retention.body':
-    'Je account en wat je eraan toevoegt, worden bewaard tot je die inhoud of je account verwijdert. Je account verwijderen begint met een bedenktijd van 14 dagen; log je in die tijd weer in, dan wordt het verwijderen geannuleerd. Daarna worden je persoonlijke gegevens en wat je hebt geplaatst verwijderd, en blijven alleen een anonieme leergeschiedenis en moderatiedossiers over. Het logboek van inlogs wordt 90 dagen bewaard, of een jaar bij iets verdachts, en het internetadres daarin 30 dagen; een apparaat waarmee je inlogt, wordt tot 180 dagen na de laatste inlog onthouden. Een geweigerde afbeelding bewaren we tot zes maanden privé. Een brief of bericht dat een automatische veiligheidscontrole markeert, bewaren we bij de zaak tot een jaar nadat erover is beslist, of tot je account wordt verwijderd als dat eerder is. Voor kinderprofielen gelden de regels onder ‘Kinderen’. Kopieën in de back-ups van ons hostingbedrijf worden binnen 7 dagen overschreven.',
+  'privacy.retention.account': 'Je account, je profiel en wat je plaatst: tot je die of je account verwijdert.',
+  'privacy.retention.deletion':
+    'Je account verwijderen begint met een bedenktijd van 14 dagen; log je in die tijd weer in, dan wordt het verwijderen geannuleerd. Daarna worden je persoonlijke gegevens, wat je hebt geplaatst en je gesprekken verwijderd, ook voor de mensen met wie je praatte. Je leergeschiedenis blijft bewaard, zonder je naam, je e-mailadres of iets wat je schreef, en moderatiedossiers blijven bewaard zolang dat voor de veiligheid nodig is.',
+  'privacy.retention.security':
+    'Registraties van inlogs: 90 dagen, of een jaar bij iets verdachts, en het internetadres daarin 30 dagen. Een apparaat: 180 dagen na de laatste inlog ermee. De dagelijkse netwerknotities: 90 dagen. Deze beveiligingsgegevens houden die termijnen aan, ook nadat een account is verwijderd, om andere leden te beschermen.',
+  'privacy.retention.safety':
+    'Een geweigerde afbeelding: tot zes maanden. Een brief of privébericht dat een automatische veiligheidscontrole heeft gemarkeerd: tot een jaar nadat over de zaak is beslist, of tot je account wordt verwijderd, als dat eerder is. Gegevens die voorkomen dat een verbannen persoon terugkomt: zolang de verbanning of schorsing duurt.',
+  'privacy.retention.mail':
+    'E-mail die je ons stuurt: twee jaar. Auteursrechtmeldingen en tegenmeldingen: drie jaar nadat ze zijn afgehandeld. Een e-mailadres waarop een e-mail niet kon worden bezorgd of dat heeft gevraagd om geen e-mail meer: blijft bewaard, zodat we er nooit meer naar schrijven.',
+  'privacy.retention.records':
+    'De kopie van je gegevens om te downloaden: 7 dagen nadat die is gemaakt. Aankoopgegevens: zeven jaar, zoals de Nederlandse belastingwet voorschrijft. Technische logboeken van onze servers, zonder je internetadres: tot 30 dagen. Kopieën in de back-ups van ons hostingbedrijf: binnen 7 dagen overschreven. Gasten: 60 dagen zonder gebruik. Kinderprofielen: zoals beschreven onder ‘Kinderen’.',
   'privacy.control.title':
     'Jouw rechten en keuzes',
   'privacy.control.body':
-    'Via Instellingen kun je een kopie van je gegevens downloaden, je persoonlijke gegevens corrigeren en je account verwijderen. Je hebt ook het recht om te vragen wat we over je bewaren, om dat te laten corrigeren of wissen, om ons gebruik ervan te laten beperken of er bezwaar tegen te maken, om het mee te nemen en om elke toestemming die je gaf in te trekken. Mail naar het e-mailadres bovenaan deze pagina, dan antwoorden we binnen een maand. Denk je dat we verkeerd met je gegevens omgaan, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens (de Nederlandse toezichthouder voor privacy) of bij de toezichthouder waar je woont.',
+    'Via Instellingen kun je een kopie van je gegevens downloaden, je profiel en instellingen wijzigen en je account verwijderen; wil je je e-mailadres of geboortemaand wijzigen, schrijf ons dan. Je hebt ook het recht om te vragen wat we over je bewaren en met wie we het delen, om het te laten corrigeren of wissen, om ons gebruik ervan te laten beperken, om bezwaar te maken, om het mee te nemen en om elke toestemming die je gaf in te trekken. Schrijf naar het e-mailadres bovenaan deze pagina: we antwoorden binnen een maand.',
+  'privacy.control.complain':
+    'Denk je dat we verkeerd met je gegevens omgaan, zeg het ons dan eerst, dan zoeken we het uit; binnen een paar dagen bevestigen we dat we je klacht hebben ontvangen. Je kunt ook een klacht indienen bij de Nederlandse privacytoezichthouder, de Autoriteit Persoonsgegevens, of bij de toezichthouder waar je woont, zoals het Information Commissioner’s Office in het Verenigd Koninkrijk.',
+  'privacy.protect.title': 'Hoe we het beschermen',
+  'privacy.protect.body':
+    'Verbindingen met Hevalo zijn versleuteld, wachtwoorden worden alleen als sterke hashes opgeslagen, en alleen de paar mensen die Hevalo beheren, kunnen bij persoonsgegevens, ieder voor de eigen taak; het openen van een privébericht wordt altijd vastgelegd. Brengt een datalek je gegevens in gevaar, dan laten we dat jou en de toezichthouder weten, zoals de wet vereist.',
   'privacy.changes.title': 'Wijzigingen',
-  'privacy.changes.body': 'Als dit beleid op een belangrijk punt verandert, vragen we je opnieuw om akkoord te gaan.',
+  'privacy.changes.body':
+    'Verandert dit beleid op een punt dat ertoe doet, dan laten we je dat in Hevalo weten voordat de wijziging ingaat, en vragen we je opnieuw om akkoord te gaan. De datum bovenaan laat zien wanneer het voor het laatst is gewijzigd.',
   'privacy.controller.title': 'Wie is verantwoordelijk',
-  'privacy.controller.body': 'Zagrosian is verantwoordelijk voor de persoonsgegevens die Hevalo verwerkt: de ‘verwerkingsverantwoordelijke’ volgens de AVG. Hevalo is een handelsnaam van Zagrosian. Vragen over je gegevens, of wil je je rechten gebruiken? Mail naar het e-mailadres hieronder.',
+  'privacy.controller.body':
+    'Zagrosian, een onderneming die in Nederland is ingeschreven, is verantwoordelijk voor de persoonsgegevens die Hevalo verwerkt: de ‘verwerkingsverantwoordelijke’ volgens de AVG. Hevalo is een van de handelsnamen van Zagrosian. Heb je vragen over je gegevens, of wil je je rechten gebruiken? Schrijf dan naar het e-mailadres hieronder.',
   'terms.kicker': 'Voorwaarden',
   'terms.title': 'De regels, in gewone taal.',
-  'terms.lead': 'Dit zijn de regels voor het gebruik van Hevalo. Door een account aan te maken, ga je ermee akkoord.',
+  'terms.lead':
+    'Dit zijn de voorwaarden voor het gebruik van Hevalo: de overeenkomst tussen jou en Zagrosian. Door een account aan te maken, ga je ermee akkoord. Ben je jonger dan 18, lees ze dan samen met een ouder.',
   'terms.account.title': 'Je account',
-  'terms.account.body': 'Houd je inloggegevens voor jezelf. Je bent verantwoordelijk voor wat er met je account gebeurt.',
+  'terms.account.body':
+    'Houd je inloggegevens voor jezelf, en laat het ons weten als je denkt dat iemand anders je account gebruikt; je bent verantwoordelijk voor wat er met je account gebeurt. Op een telefoon kun je Hevalo ook als gast uitproberen: een gast kan leren, maar geen berichten plaatsen, geen chatberichten sturen en niets kopen, en wordt na 60 dagen zonder gebruik gesloten.',
+  'terms.people.lead': 'Hevalo is een community om te leren. Je mag niet:',
+  'terms.people.harass': 'iemand lastigvallen, pesten of bedreigen, je voordoen als iemand anders, of iemands privégegevens delen;',
+  'terms.people.hate': 'mensen aanvallen om wie ze zijn, zoals om hun etniciteit, religie, gender of seksuele geaardheid;',
+  'terms.people.sexual': 'seksuele inhoud of naaktheid plaatsen, of iets wat een kind seksualiseert;',
+  'terms.people.children': 'contact zoeken met een kind om het kwaad te doen, te groomen of uit te buiten;',
+  'terms.people.selfHarm': 'iets plaatsen wat zelfdoding, zelfbeschadiging of eetstoornissen aanmoedigt of laat zien;',
+  'terms.people.terror':
+    'terrorisme of gewelddadig extremisme verheerlijken of steunen (vreedzaam praten over Koerdische geschiedenis, cultuur en politiek is welkom);',
+  'terms.people.illegal': 'geweld, oplichting of spam plaatsen, of iets wat illegaal is of wat je niet mag delen;',
+  'terms.people.cheat': 'valsspelen, bots gebruiken, of proberen een verbanning of de beveiliging van Hevalo te omzeilen.',
+  'terms.people.abuse': 'Alles waarop te zien is dat een kind seksueel wordt misbruikt, wordt meteen verwijderd en gemeld bij de autoriteiten.',
   'terms.people.title': 'Wees een goede heval',
-  'terms.people.body': 'Hevalo is een community. Val niemand lastig, bedreig niemand en doe je niet voor als iemand anders, en plaats geen haatdragende, seksuele of gewelddadige inhoud, spam of iets illegaals.',
   'terms.content.title': 'Wat je plaatst',
-  'terms.content.body': 'Wat je schrijft, opneemt en uploadt, blijft van jou. Door het te plaatsen, geef je Hevalo toestemming het te tonen aan de mensen die je instellingen toelaten, zolang het online staat.',
-  'terms.moderation.title': 'Als regels worden overtreden',
-  'terms.moderation.body': 'We kunnen alles verwijderen wat deze regels overtreedt, en accounts die dat doen waarschuwen, dempen of schorsen.',
+  'terms.content.body':
+    'Wat je schrijft, opneemt en uploadt, blijft van jou. Communityberichten van leden van 18 jaar of ouder kan iedereen zien, ook zonder account; wat leden onder de 18 schrijven, is alleen te zien voor henzelf en hun vrienden. Chatberichten en brieven gaan alleen naar de mensen naar wie je ze stuurt.',
+  'terms.moderation.title': 'Hoe we Hevalo veilig houden',
+  'terms.moderation.body':
+    'Leden kunnen in de app berichten, reacties, chatberichten, brieven en profielen melden, en moderators controleren wat er gemeld wordt. Ons veiligheidsteam mag een gemeld chatbericht of een gemelde brief lezen; dat wordt elke keer vastgelegd.',
+  'terms.moderation.automatic':
+    'Sommige controles zijn automatisch. Elke afbeelding wordt door een AI-dienst gecontroleerd voordat iemand anders haar ziet: een afbeelding die volgens de dienst waarschijnlijk of zeker in strijd is met deze voorwaarden, wordt geweigerd zonder dat een mens ernaar kijkt, en als de dienst twijfelt, beslist een mens. Wie te snel plaatst, wordt een uur gedempt, en bij herhaalde spam wordt het account een dag geschorst. Een afbeelding die binnen een dag door drie leden is gemeld, wordt verborgen tot een mens haar heeft bekeken. Een nieuw account dat duidelijk overeenkomt met iemand die verbannen is, wordt geweigerd. Signalen van valsspelen of van geautomatiseerde accounts markeren een account alleen, zodat een mens het controleert.',
+  'terms.moderation.actions':
+    'Als iets deze voorwaarden overtreedt, kunnen we het verwijderen of verbergen, en het account waarschuwen, dempen, schorsen of sluiten. We kiezen wat past bij hoe ernstig het is en of het al eerder gebeurde.',
+  'terms.reasons.title': 'Als we ingrijpen bij je bericht of account',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr is de eigen munt van Hevalo. Leden van Hevalo+ verdienen het terwijl ze leren, en iedereen van 18 jaar of ouder kan het kopen in de Hevalo-app op de telefoon. Het is alleen binnen Hevalo te gebruiken: het kan niet worden uitbetaald, omgezet in geld of buiten Hevalo gebracht.',
+    'Zêr is de eigen munt van Hevalo. Leden van Hevalo+ verdienen het terwijl ze leren, en volwassen leden van Hevalo+ kunnen cadeaus die ze hebben gekregen voor Zêr terugverkopen aan Hevalo. Zodra aankopen mogelijk worden, kunnen mensen van 18 jaar of ouder het ook kopen in de Hevalo-app. Zêr is alleen binnen Hevalo te gebruiken: het kan niet worden uitbetaald, omgezet in geld of buiten Hevalo gebracht.',
   'terms.purchases.title': 'Zêr en Hevalo+ kopen',
   'terms.purchases.body':
-    'Zêr en Hevalo+ zijn alleen te koop in de Hevalo-app op je telefoon, en alleen voor mensen van 18 jaar of ouder. Je betaalt via de appwinkel van je telefoon, die de betaling afhandelt; Hevalo ziet en bewaart je kaartgegevens nooit. Hevalo+ wordt automatisch verlengd tot je het opzegt in je appwinkel, en je houdt het tot het eind van de periode waarvoor je hebt betaald. Voor aankopen en terugbetalingen gelden de regels van je appwinkel en de wet van het land waar je woont. Wordt een aankoop terugbetaald, dan wordt teruggenomen wat die je gaf, voor zover het nog niet is uitgegeven.',
-  'terms.final.title': 'Aankopen zijn definitief',
+    'Je kunt nog niets kopen. Zodra aankopen mogelijk worden, zijn Zêr en Hevalo+ alleen te koop in de Hevalo-app op je telefoon, en alleen voor mensen van 18 jaar of ouder, en betaal je via de appwinkel van je telefoon; Hevalo ziet je kaartgegevens nooit. Hevalo+ wordt automatisch verlengd tot je het opzegt in je appwinkel, en je houdt het tot het eind van de periode waarvoor je hebt betaald. Woon je in Nederland, dan kun je een jaarabonnement dat is verlengd op elk moment opzeggen met een opzegtermijn van een maand, en betalen we de maanden daarna terug. Terugbetalingen van aankopen in de appwinkel lopen via je appwinkel, en je rechten volgens de wet, waaronder het herroepingsrecht waar dat geldt, blijven gewoon gelden. Wordt een aankoop terugbetaald, dan wordt teruggenomen wat die je gaf, voor zover het nog niet is uitgegeven.',
+  'terms.final.title': 'Items uit de winkel',
   'terms.final.body':
-    'Wat je in de winkel met Zêr krijgt, voor jezelf of als cadeau, is definitief: het kan niet worden teruggegeven of weer worden omgezet in Zêr.',
-  'terms.changes.title': 'Wijzigingen',
-  'terms.changes.body': 'Hevalo groeit nog, en functies komen en gaan. Als deze voorwaarden op een belangrijk punt veranderen, vragen we je opnieuw om akkoord te gaan.',
+    'Wat je in de winkel met Zêr krijgt, voor jezelf of als cadeau, kan niet worden teruggegeven of weer worden omgezet in Zêr, behalve via de schatkamer voor cadeaus die hierboven is beschreven. Dit doet niets af aan je rechten volgens de wet.',
+  'terms.availability.title': 'Wijzigingen in Hevalo',
+  'terms.availability.body':
+    'Hevalo groeit nog, dus we verbeteren het, voegen dingen toe en halen soms iets weg. We veranderen functies alleen met een goede reden, zoals veiligheid, de wet, een nieuwe versie van de app of om Hevalo betaalbaar te houden, en nooit tegen extra kosten voor jou. Wordt Hevalo door een wijziging duidelijk slechter voor je, dan laten we je dat minstens 30 dagen van tevoren weten; je kunt de overeenkomst dan binnen 30 dagen kosteloos beëindigen, en we betalen terug wat je hebt betaald en nog niet hebt gebruikt.',
+  'terms.closure.title': 'Als Hevalo stopt',
+  'terms.closure.body':
+    'Als we Hevalo ooit sluiten, laten we je dat minstens 60 dagen van tevoren weten, zodat je je gegevens kunt downloaden, en betalen we Zêr terug die je hebt gekocht en nog niet hebt uitgegeven, en Hevalo+-tijd die je hebt betaald en nog niet hebt gebruikt.',
+  'terms.changes.title': 'Wijzigingen in deze voorwaarden',
+  'terms.changes.body':
+    'Veranderen deze voorwaarden op een punt dat ertoe doet, dan laten we je dat in Hevalo minstens 30 dagen voordat de wijziging ingaat weten, tenzij de wet of de veiligheid het eerder vereist, en vragen we je om akkoord te gaan. Ga je niet akkoord, dan kun je je account voor die tijd verwijderen. Kleine aanpassingen, zoals duidelijkere formuleringen, gelden meteen. De datum bovenaan laat zien wanneer deze voorwaarden voor het laatst zijn gewijzigd.',
   'terms.leaving.title': 'Stoppen',
-  'terms.leaving.body': 'Je kunt je account op elk moment verwijderen via Instellingen.',
+  'terms.leaving.body':
+    'Je kunt je account op elk moment verwijderen via Instellingen. We kunnen een account dat deze voorwaarden ernstig of herhaaldelijk overtreedt, sluiten nadat we je hebben verteld waarom; je kunt een herbeoordeling vragen zoals hierboven beschreven.',
 
   // ---- the front page, About, Privacy and Terms --------------------------
   'meta.faq.title': 'Vragen over Hevalo · FAQ',

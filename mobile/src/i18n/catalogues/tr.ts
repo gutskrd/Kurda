@@ -704,6 +704,12 @@ export const tr: Catalog = {
   'auth.legal.agree': 'Devam ederek Hevalo’nun {terms} ve {privacy} metinlerini kabul etmiş olursun.',
   'auth.legal.terms': 'Kullanım Koşulları',
   'auth.legal.privacy': 'Gizlilik Politikası',
+  'reconsent.title': 'Kullanım Koşullarımızı ve Gizlilik Politikamızı güncelledik',
+  'reconsent.body':
+    'Artık neyi neden sakladığımızı, otomatik denetimlerimizin nasıl çalıştığını, bunlara karşı neler yapabileceğini ve Hevalo değişir ya da kapanırsa ne olacağını daha açık anlatıyorlar. Hevalo’yu kullanmaya devam etmek için lütfen oku ve kabul et.',
+  'reconsent.agree': 'Kabul et ve devam et',
+  'reconsent.leave': 'Kabul etmiyorum: hesabımı sil',
+  'reconsent.failed': 'Bu işlem tamamlanamadı. Lütfen tekrar dene.',
   'auth.reset.title': 'Parolayı sıfırla',
   'auth.reset.sendLink': 'Sıfırlama bağlantısı gönder',
   'auth.verify.title': 'E-postanı doğrula',

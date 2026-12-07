@@ -102,6 +102,7 @@ const HowHevaloTeaches = lazy(() =>
 const MyReports = lazy(() => import('./reports/MyReports').then((m) => ({ default: m.MyReports })));
 const AccountStanding = lazy(() => import('./reports/AccountStanding').then((m) => ({ default: m.AccountStanding })));
 import { SuspensionGate } from './reports/SuspensionGate';
+import { ReconsentPrompt } from './legal/ReconsentPrompt';
 import { AccountWatch } from './reports/AccountWatch';
 // The screen shown in place of the app while Hevalo is taken offline from the admin console.
 import { MaintenanceGate } from './maintenance/MaintenanceGate';
@@ -427,6 +428,8 @@ export function AppTree({ Router }: { Router: (props: { children: React.ReactNod
         <RailProvider>
         {/* A limit given or lifted, a hold included, shows as soon as the server says so. */}
         <AccountWatch />
+        {/* After the Terms or the Privacy Policy changed, a member is asked to agree again. */}
+        <ReconsentPrompt />
         <PlayProvider>
         <AppRoutes />
         </PlayProvider>

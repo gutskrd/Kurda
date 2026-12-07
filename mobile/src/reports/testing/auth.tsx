@@ -84,6 +84,8 @@ export const testAuth: {
     premiumUntil?: string | null;
     /** Set for a test of the learner's own road (road/); null before they built one. */
     road?: RoadView | null;
+    /** Set for a test of agreeing again to changed terms (legal/ReconsentPrompt). */
+    needsReconsent?: boolean;
   };
   baseUrl: string;
   /** Reading the account again after something changed; a test can ask whether it was. */

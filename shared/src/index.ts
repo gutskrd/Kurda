@@ -735,6 +735,8 @@ export * from './copyright.js';
 export * from './ranks.js';
 /** Who provides Hevalo and how to reach them. */
 export { PROVIDER, isProviderPlaceholder, type ProviderIdentity } from './provider.js';
+// The date both legal pages show and every account agrees to.
+export { POLICY_VERSION } from './legal.js';
 
 /** Learning Leagues (the weekly table that rewards effort) and badges. */
 export * from './leagues.js';

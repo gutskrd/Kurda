@@ -703,6 +703,12 @@ export const ar: Catalog = {
   'auth.legal.agree': 'بالمتابعة فإنك توافق على {terms} و{privacy} الخاصة بـ Hevalo.',
   'auth.legal.terms': 'شروط الاستخدام',
   'auth.legal.privacy': 'سياسة الخصوصية',
+  'reconsent.title': 'حدّثنا شروط الاستخدام وسياسة الخصوصية',
+  'reconsent.body':
+    'أصبحت توضّح بشكل أبسط ما نحتفظ به ولماذا، وكيف تعمل فحوصاتنا الآلية، وما يمكنك فعله حيالها، وما يحدث إذا تغيّر Hevalo أو أُغلق. يُرجى قراءتها والموافقة عليها لمواصلة استخدام Hevalo.',
+  'reconsent.agree': 'الموافقة والمتابعة',
+  'reconsent.leave': 'لا أوافق: احذف حسابي',
+  'reconsent.failed': 'لم تكتمل العملية. يُرجى المحاولة مرة أخرى.',
   'auth.reset.title': 'إعادة تعيين كلمة المرور',
   'auth.reset.sendLink': 'إرسال الرابط',
   'auth.verify.title': 'أكّد بريدك الإلكتروني',
