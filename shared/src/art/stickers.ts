@@ -1,14 +1,14 @@
 /**
  * The stickers a sheet or a picture may carry (letter-paper.ts `STICKERS`), drawn after the owner's reference: thick
  * vinyl stickers, each a few chunky forms shaded gently from light to deep, inside a rim in a pale tint of the
- * sticker's own colour that stands on a deeper edge, with a soft shade under the whole. The app's own things (Hevalo on
- * the app icon's green, the streak's flame, the Zêr coin, gifts, the letters' pigeon), Kurdish ones (tea, the saz,
+ * sticker's own colour that stands on a deeper edge, with a soft shade under the whole. The app's own things (the loader's
+ * white deer, the streak's flame, the Zêr coin, gifts, the letters' pigeon), Kurdish ones (tea, the saz,
  * Newroz, a kilim) and a few for any mood. Drawn in a 100-unit square with the picture centred, so an app places a sticker by its centre and
  * width and turns it about that centre. Gradient ids carry the sticker's name, so copies of one share identical ones.
  */
 import { escapeXml, n, n2 } from './svg.js';
 import { ZER_COIN, ZER_OUTLINE, zerFace } from './currency.js';
-import { characterArt, headGroup } from '../characters/index.js';
+import { deerMarkPath } from './deer-mark.js';
 import type { StickerKind } from '../letter-paper.js';
 
 /** The square every sticker is drawn in. */
@@ -17,8 +17,8 @@ export const STICKER_BOX = 100;
 const RIM = 5.6;
 /** How much of the square the picture and its rim fill. */
 const FIT = 0.9;
-/** How large Hevalo's head is drawn from his rig's 512 grid, and the Zêr coin from its 120 canvas. */
-const HEAD = 0.138;
+/** How large the deer mark is drawn from its 100 square (it fills 88 of it, top to bottom), and the Zêr coin from its 120 canvas. */
+const MARK = 0.864;
 const COIN = 0.7;
 
 /** A flat colour, or a run from one colour at the top to another at the bottom of the form. */
@@ -33,7 +33,9 @@ interface Form {
   /** Inside the picture: left out of the rim. */
   inner?: boolean;
   transform?: string;
-  /** A finished drawing set in as it is (Hevalo's own head, the Zêr coin's face), in place of `d` and `paint`. */
+  /** The scale `transform` draws it at, so its rim is grown as wide as every other form's. */
+  grow?: number;
+  /** A finished drawing set in as it is (the Zêr coin's face), in place of `d` and `paint`. */
   raw?: string;
 }
 
@@ -156,23 +158,12 @@ const LEAF: Paint = ['#7fd66b', '#3f9f4a'];
 const ART: Readonly<Record<StickerKind, () => Sticker>> = {
   // ── Hevalo's own
 
-  hevalo: () => {
-    // The app icon: Hevalo's own face on the accent greens (themes.ts), a soft light behind him.
-    const tile = rounded(12, 12, 76, 76, 21);
-    const light =
-      `<defs><radialGradient id="stk-hevalo-light" cx="0.5" cy="0.4" r="0.56"><stop offset="0" stop-color="#ffffff" stop-opacity="0.26"/>` +
-      `<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs><path d="${tile}" fill="url(#stk-hevalo-light)"/>`;
-    return {
-      rim: ['#e6fbee', '#bdeccf'],
-      deep: '#08773a',
-      forms: [
-        shape(tile, ['#36d670', '#00863b']),
-        drawn(light),
-        // The rig's head spans (1, 1)–(509, 461) on its 512 grid.
-        drawn(headGroup(characterArt('hevalo', 'stk-hevalo-h')), `translate(${n(50 - 255 * HEAD)} ${n(51.5 - 231 * HEAD)}) scale(${HEAD})`),
-      ],
-    };
-  },
+  hevalo: () => ({
+    // The loader's white deer (deer-mark.ts) cut out on his own and edged in the accent greens, which show through his eyes.
+    rim: ['#3ddc78', '#00863b'],
+    deep: '#05602d',
+    forms: [shape(deerMarkPath(), ['#ffffff', '#e6efea'], { transform: `translate(${n(50 - 50 * MARK)} ${n(50 - 50 * MARK)}) scale(${MARK})`, grow: MARK })],
+  }),
   streak: () => ({
     rim: ['#ffe9d6', '#ffd2b0'],
     deep: '#e0612a',
@@ -509,7 +500,7 @@ function grown(forms: readonly Form[], paint: string, extra: number): string {
     .filter((f) => !f.inner)
     .map((f) => {
       const fill = f.line === undefined ? paint : 'none';
-      return `<path d="${f.d}" fill="${fill}" stroke="${paint}" stroke-width="${n((f.line ?? 0) + extra)}" stroke-linecap="round" stroke-linejoin="round"${place(f)}/>`;
+      return `<path d="${f.d}" fill="${fill}" stroke="${paint}" stroke-width="${n((f.line ?? 0) + extra / (f.grow ?? 1))}" stroke-linecap="round" stroke-linejoin="round"${place(f)}/>`;
     })
     .join('');
 }

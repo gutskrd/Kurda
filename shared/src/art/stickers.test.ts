@@ -12,8 +12,8 @@ describe('the stickers', () => {
       const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
       for (const id of ids) expect(id.startsWith(`stk-${kind}-`)).toBe(true);
       for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(ref);
-      // Hevalo's and the coin's carry the app's own drawings of them, heavier than the rest
-      expect(svg.length).toBeLessThan(kind === 'hevalo' || kind === 'zer' ? 16_000 : 10_000);
+      // the coin's carries the app's own drawing of Zêr, heavier than the rest
+      expect(svg.length).toBeLessThan(kind === 'zer' ? 16_000 : 10_000);
       expect(STICKER_LABELS[kind].length).toBeGreaterThan(2);
     }
   });
