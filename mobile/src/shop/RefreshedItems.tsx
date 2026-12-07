@@ -8,6 +8,7 @@ import type { ApiResult } from '../api/types';
 import type { InventoryItem } from '../profile/cosmetics';
 import { ClayButton } from '../theme/glass';
 import { BottomSheet } from '../theme/BottomSheet';
+import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
 import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
@@ -46,13 +47,15 @@ export function RefreshedNotice(): React.JSX.Element | null {
     };
   }, [client, user, isGuest]);
 
+  const turn = useSheetTurn(SHEET_RANK.refreshed, open);
+
   const close = () => {
     setOpen(false);
     void markSeen(client);
   };
 
   return (
-    <BottomSheet visible={open} onClose={close} testID="refreshed-notice">
+    <BottomSheet visible={turn} onClose={close} testID="refreshed-notice">
       <View style={styles.sheet}>
         <View style={[styles.badge, { backgroundColor: colors.controlTrack }]}>
           <Icon name="palette" size={28} tone="primary" />

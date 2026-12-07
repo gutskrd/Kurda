@@ -55,7 +55,8 @@ describe('assetUrl', () => {
 });
 
 describe('avatar art', () => {
-  it('builds an absolute url from a key', async () => {
+  // The import brings the whole art catalogue in, which alone takes seconds on a machine busy with the full suite.
+  it('builds an absolute url from a key', { timeout: 20_000 }, async () => {
     const { avatarAssetUrl } = await import('../profile/cosmetics.js');
     expect(avatarAssetUrl('default-01')).toBe('https://hevalo.app/cosmetics/avatars/default-01.png');
   });

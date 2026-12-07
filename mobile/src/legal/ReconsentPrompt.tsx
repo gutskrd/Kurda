@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
 import { BottomSheet } from '../theme/BottomSheet';
+import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
 import { pressedDim } from '../theme/motion';
@@ -48,6 +49,7 @@ export function ReconsentPrompt(): React.JSX.Element | null {
   }, [unknown, refreshUser]);
 
   const open = status === 'signedIn' && user?.needsReconsent === true && user.kind !== 'child' && !later && !agreed;
+  const turn = useSheetTurn(SHEET_RANK.reconsent, open);
 
   const agree = async (): Promise<void> => {
     setBusy(true);
@@ -63,7 +65,7 @@ export function ReconsentPrompt(): React.JSX.Element | null {
   };
 
   return (
-    <BottomSheet visible={open} onClose={() => setLater(true)} dismissible={!busy} testID="reconsent">
+    <BottomSheet visible={turn} onClose={() => setLater(true)} dismissible={!busy} testID="reconsent">
       <View style={styles.body}>
         <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
           {t('reconsent.title')}

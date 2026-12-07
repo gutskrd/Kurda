@@ -3,6 +3,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { BottomSheet } from '../theme/BottomSheet';
+import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
 import { useNavigation } from '@react-navigation/native';
 import type { StandingSanction } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -53,6 +54,8 @@ export function WarningDialog(): React.JSX.Element | null {
     };
   }, [client]);
 
+  const turn = useSheetTurn(SHEET_RANK.warning, warnings.length > 0);
+
   // Kept while the sheet slides away once answered.
   const [shown, setShown] = useState<StandingSanction[]>([]);
   if (warnings.length > 0 && warnings !== shown) setShown(warnings);
@@ -69,7 +72,7 @@ export function WarningDialog(): React.JSX.Element | null {
 
   return (
     // Put away by its ✕, a swipe or the back button, it is as read as "I understand".
-    <BottomSheet visible={warnings.length > 0} onClose={() => done()} testID="warning-sheet">
+    <BottomSheet visible={turn} onClose={() => done()} testID="warning-sheet">
       <View style={styles.card} accessibilityRole="alert">
         <View style={[styles.mark, { backgroundColor: colors.controlTrack }]}>
           <Icon name="shield" size={26} color={colors.textPrimary} />

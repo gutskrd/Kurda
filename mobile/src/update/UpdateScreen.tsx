@@ -14,6 +14,7 @@ import { useCurrentRoute } from '../navigation/currentRoute';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
+import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
 import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { heldDim } from '../theme/MotionParts';
@@ -85,8 +86,11 @@ export function UpdateHost(): React.JSX.Element | null {
     setOffer(null);
   }, [offer]);
 
+  const offering = !required && offer !== null && !(update && !update.latest) && !(route.name && LESSON_ROUTES.has(route.name));
+  const turn = useSheetTurn(SHEET_RANK.update, offering);
+
   if (required) return <RequiredUpdate update={update} />;
-  if (!offer || (update && !update.latest) || (route.name && LESSON_ROUTES.has(route.name))) return null;
+  if (!offer || !turn) return null;
   return (
     <UpdateOffer
       update={offer}

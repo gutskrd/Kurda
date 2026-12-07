@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { I18nManager, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '../feedback/haptics';
@@ -50,7 +50,7 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
         },
       })}
     >
-      {tabOrder(rtl).map((tab) => (
+      {tabOrder(rtl, I18nManager.isRTL).map((tab) => (
         <Tab.Screen key={tab.name} name={tab.name} options={nativeTabOptions(tab, t(tab.labelKey), { messages, gifts: counts.gifts })}>
           {({ route, navigation }) => (
             <TabPage>

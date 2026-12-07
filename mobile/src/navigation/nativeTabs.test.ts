@@ -10,6 +10,8 @@ describe('the system tab bar', () => {
   it('lays the tabs out as the app’s own bar does, mirrored right to left', () => {
     expect(tabOrder(false).map((t) => t.name)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
     expect(tabOrder(true).map((t) => t.name)).toEqual(['Profile', 'Messages', 'Learn', 'Home']);
+    // Never twice: a platform that mirrors the app mirrors its bar as well.
+    expect(tabOrder(true, true).map((t) => t.name)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
     expect(TABS.map((t) => t.name)).toEqual(['Home', 'Learn', 'Messages', 'Profile']);
   });
 

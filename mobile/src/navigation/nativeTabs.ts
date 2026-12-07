@@ -19,9 +19,12 @@ export interface TabsWaiting {
   gifts: number;
 }
 
-/** The tabs in the order a system bar lays them out: mirrored in a right-to-left language, as the app's own bar is. */
-export function tabOrder(rtl: boolean): readonly TabDef[] {
-  return rtl ? [...TABS].reverse() : TABS;
+/**
+ * The tabs in the order a system bar lays them out: mirrored in a right-to-left language, as the app's own bar is,
+ * unless the platform already mirrors the app, which mirrors its bar too (reports/direction.ts).
+ */
+export function tabOrder(rtl: boolean, platformRtl = false): readonly TabDef[] {
+  return rtl && !platformRtl ? [...TABS].reverse() : TABS;
 }
 
 /** The most a badge counts before it says "99+", as the system's own apps do. */

@@ -10,6 +10,8 @@ import { interpolate } from '../i18n/format';
 import { ART_OVERRIDES_KEY } from '../art/overrides';
 import { formatBytes } from './deviceCache';
 import { SettingsPageScreen } from './SettingsPageScreen';
+import { OfflineContext, type OfflineValue } from '../offline/OfflineContext';
+import { navigation } from '../play/testing/navigation';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -86,5 +88,35 @@ describe('the cache', () => {
     expect(localStorage.getItem('kurda_tokens_v1')).not.toBeNull();
     expect(await screen.findByTestId('storage-cleared')).toBeTruthy();
     expect(await screen.findByText('1.2 MB')).toBeTruthy();
+  });
+});
+
+describe('downloads', () => {
+  const offline = (member: boolean, bytes: number[]) =>
+    ({ supported: true, online: true, member, units: bytes.map((b, i) => ({ unitId: `u${i}`, bytes: b, lessons: [] })), waiting: 0 }) as unknown as OfflineValue;
+
+  it('sits beside the cache with the room the chapters take, and opens the page they are kept on', async () => {
+    browser(() => 1_000_000);
+    renderWithProviders(
+      <OfflineContext.Provider value={offline(true, [12_000_000, 8_400_000])}>
+        <SettingsPageScreen page="storage" onExit={() => undefined} />
+      </OfflineContext.Provider>,
+    );
+    const row = await screen.findByTestId('storage-downloads');
+    expect(row.textContent).toContain('Downloads');
+    expect(row.textContent).toContain('20.4 MB');
+    fireEvent.click(row);
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Downloads');
+  });
+
+  it('is not there for someone who cannot download and has nothing kept', async () => {
+    browser(() => 1_000_000);
+    renderWithProviders(
+      <OfflineContext.Provider value={offline(false, [])}>
+        <SettingsPageScreen page="storage" onExit={() => undefined} />
+      </OfflineContext.Provider>,
+    );
+    expect(await screen.findByRole('button', { name: 'Clear cache' })).toBeTruthy();
+    expect(screen.queryByTestId('storage-downloads')).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 import { BottomSheet } from '../theme/BottomSheet';
+import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
 import { Fire } from '../theme/Fire';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
@@ -88,8 +89,9 @@ export function useKeptStreak(
  * snowflake (the river keeps 4.5:1 for its glyphs in both schemes, coursemap/path.ts).
  */
 export function KeptStreakSheet({ streak, onStart, onClose }: { streak: Streak | null; onStart: () => void; onClose: () => void }): React.JSX.Element {
+  const turn = useSheetTurn(SHEET_RANK.keptStreak, streak !== null);
   return (
-    <BottomSheet visible={streak !== null} onClose={onClose} testID="kept-streak">
+    <BottomSheet visible={turn} onClose={onClose} testID="kept-streak">
       {streak ? <Kept streak={streak} onStart={onStart} onClose={onClose} /> : null}
     </BottomSheet>
   );
