@@ -9,7 +9,7 @@ import { sayNotSaved } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatDay, formatNumber } from '../i18n/format';
+import { formatCompact, formatDay, formatNumber } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootNavigation } from '../navigation/rootStack';
 import { lessonsLabel } from '../parental/format';
@@ -185,6 +185,7 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
   const [teens, setTeens] = useState(false);
   const [pin, setPin] = useState(false);
   const [member, setMember] = useState<FamilyMember | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [leaving, setLeaving] = useState<'ask' | 'busy' | null>(null);
   const [asks, setAsks] = useState<PurchaseRequest[] | null>(null);
 
@@ -258,7 +259,9 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
             <Text style={[styles.boardName, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
               {row.userId === user?.id ? t('family.board.you', { name: row.name }) : row.name}
             </Text>
-            <Text style={[styles.xp, { color: colors.textPrimary }]}>{t('family.board.xp', { xp: formatNumber(row.xp, locale) })}</Text>
+            <Text style={[styles.xp, { color: colors.textPrimary }]} accessibilityLabel={t('family.board.xp', { xp: formatNumber(row.xp, locale) })}>
+              {t('family.board.xp', { xp: formatCompact(row.xp, locale) })}
+            </Text>
           </View>
         ))}
       </SettingsSection>
@@ -330,7 +333,13 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
         ))}
       </BottomSheet>
 
-      <BottomSheet visible={member !== null} onClose={() => setMember(null)} title={member ? t('family.remove.title', { name: member.name }) : ''} testID="family-remove-sheet">
+      <BottomSheet
+        visible={member !== null}
+        onClose={() => setMember(null)}
+        dismissible={!removing}
+        title={member ? t('family.remove.title', { name: member.name }) : ''}
+        testID="family-remove-sheet"
+      >
         <Text style={[styles.lead, dir.text, { color: colors.textSecondary }]}>
           {member?.role === 'adult' ? t('family.remove.adult', { name: member.name }) : t('family.remove.body', { name: member?.name ?? '' })}
         </Text>
@@ -339,9 +348,12 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
             label={t('family.remove.confirm')}
             tone="danger"
             size="large"
+            busy={removing}
             onPress={() => {
               const who = member!;
+              setRemoving(true);
               void removeMember(client, who.userId).then((res) => {
+                setRemoving(false);
                 setMember(null);
                 if (!res.ok) sayNotSaved(res.error, t);
                 onChanged();
@@ -349,7 +361,7 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
             }}
             testID="family-remove-confirm"
           />
-          <ClayButton label={t('common.cancel')} variant="outline" onPress={() => setMember(null)} />
+          <ClayButton label={t('common.cancel')} variant="outline" disabled={removing} onPress={() => setMember(null)} />
         </View>
       </BottomSheet>
 

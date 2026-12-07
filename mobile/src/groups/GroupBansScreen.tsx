@@ -57,11 +57,11 @@ export function GroupBansScreen({ groupId, onExit }: { groupId: string; onExit: 
     setFailed(null);
     const res = await unbanMember(client, groupId, ban.userId);
     if (!res.ok) {
-      haptic('wrong');
+      haptic('error');
       setFailed(groupError(res.error, t));
       return;
     }
-    haptic('correct');
+    haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(t('groups.bans.unbanned', { name: ban.username }));
     setBans((list) => (list ?? []).filter((b) => b.userId !== ban.userId));
   };

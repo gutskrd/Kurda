@@ -131,6 +131,8 @@ export function PracticeScreen({
       // What was missed here can be practised again at once, in this session's place.
       onPractise={(ids) => navigation.replace('Practice', { exerciseIds: ids })}
       onPath={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
+      // A session finished on another device is started anew in its place, never reopened.
+      onRestart={() => navigation.replace('Practice', { exerciseIds, mode, unitId })}
     />
   );
 }

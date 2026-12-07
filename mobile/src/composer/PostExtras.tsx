@@ -21,6 +21,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { hideDeleting, postDeleted, unhideDeleting } from './postDeleted';
 import { pressedDim } from '../theme/motion';
+import { useDirection } from '../reports/direction';
 
 /**
  * The pieces of a written post's own page: its pictures as the grid takes them, the "Source / credit" line, and the
@@ -41,10 +42,11 @@ export function postImages(post: { media?: PostMediaView[] }): SlideImage[] {
 export function SourceCredit({ text }: { text: string }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const dir = useDirection();
   return (
-    <View style={styles.credit}>
+    <View style={[styles.credit, { flexDirection: dir.row }]}>
       <Icon name="quotes" size={14} color={colors.textSecondary} />
-      <Text style={[styles.creditText, { color: colors.textSecondary }]}>{t('composer.source', { source: text })}</Text>
+      <Text style={[styles.creditText, dir.text, { color: colors.textSecondary }]}>{t('composer.source', { source: text })}</Text>
     </View>
   );
 }
@@ -173,11 +175,13 @@ function PostMenuSheet({ post, onClose, onDeleted }: { post: MenuPost; onClose: 
 
 function MenuRow({ icon, label, danger = false, onPress }: { icon: IconName; label: string; danger?: boolean; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
+  // In Soranî and Arabic the icon leads on the right.
+  const dir = useDirection();
   const tint = danger ? colors.danger : colors.textPrimary;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && styles.pressed]}>
       <Icon name={icon} size={20} color={tint} />
-      <Text style={[styles.rowText, { color: tint }]}>{label}</Text>
+      <Text style={[styles.rowText, dir.text, { color: tint }]}>{label}</Text>
     </Pressable>
   );
 }

@@ -13,6 +13,7 @@ import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { onHaptic, resetHaptics } from '../../feedback/haptics';
 import type { HapticEvent } from '../../feedback/hapticPacing';
+import { onSound, resetSounds } from '../../feedback/sounds';
 import type { Exercise } from '../types';
 import { MatchPairsExercise, PAIR_FLASH_MS } from './MatchPairsExercise';
 
@@ -26,18 +27,23 @@ const pairs: Exercise = {
 };
 
 let felt: HapticEvent[] = [];
+let heard: string[] = [];
 let said: string[] = [];
 let stopFeeling: () => void = () => undefined;
+let stopHearing: () => void = () => undefined;
 beforeEach(() => {
   patchReactNativeWeb({ reduceMotion: true });
   resetHaptics();
   felt = [];
+  heard = [];
   said = [];
   stopFeeling = onHaptic((e) => felt.push(e));
+  stopHearing = onSound((f) => heard.push(f));
   (AccessibilityInfo as unknown as { announceForAccessibility: (words: string) => void }).announceForAccessibility = (words) => said.push(words);
 });
 afterEach(() => {
   stopFeeling();
+  stopHearing();
   cleanup();
 });
 
@@ -59,9 +65,10 @@ function Held({ exercise, made }: { exercise: Exercise; made: (matches: MatchPai
 
 const card = (name: string): HTMLElement => screen.getByRole('button', { name });
 
-/** Taps spaced far enough apart for each haptic to fire, as a person's are. */
+/** Taps spaced far enough apart for each haptic and chime to fire, as a person's are. */
 function tap(name: string): void {
   resetHaptics();
+  resetSounds();
   fireEvent.click(card(name));
 }
 
@@ -80,6 +87,7 @@ describe('pairs answered as they are made', () => {
     tap('sêv');
     expect(made).toHaveBeenLastCalledWith([{ left: 'sêv', right: 'apple' }]);
     expect(felt).toEqual(['select', 'correct']);
+    expect(heard).toEqual(['correct-1']);
     expect(said).toEqual(['sêv and apple: a pair']);
     // Shown as right for a moment, then used up: no lip, no press.
     expect(card('sêv').getAttribute('aria-disabled')).not.toBe('true');
@@ -95,6 +103,7 @@ describe('pairs answered as they are made', () => {
     tap('water');
     expect(made).not.toHaveBeenCalled();
     expect(felt).toEqual(['select', 'wrong']);
+    expect(heard).toEqual(['wrong']);
     expect(said).toEqual(['nan and water: not a pair']);
     expect(card('nan').getAttribute('aria-selected')).toBe('false');
     await act(() => new Promise((done) => setTimeout(done, PAIR_FLASH_MS.wrong + 50)));
@@ -134,6 +143,20 @@ describe('pairs answered as they are made', () => {
       { left: 'nan', right: 'bread' },
       { left: 'av', right: 'water' },
     ]);
+  });
+
+  it('leaves the last pair’s buzz and chime to the lesson’s verdict, so a finished set is felt once', () => {
+    renderWithProviders(<Held exercise={pairs} made={() => undefined} />);
+    for (const [left, right] of [
+      ['sêv', 'apple'],
+      ['nan', 'bread'],
+      ['av', 'water'],
+    ] as const) {
+      tap(left);
+      tap(right);
+    }
+    expect(felt.filter((e) => e === 'correct')).toHaveLength(2);
+    expect(heard).toEqual(['correct-1', 'correct-1']);
   });
 });
 

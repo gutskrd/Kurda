@@ -2,12 +2,14 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LeagueView, LeagueWeekResult } from '@kurda/shared';
-import { Share } from 'react-native';
+import { AccessibilityInfo, Share } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { readReducedMotion } from '../a11y/useReducedMotion';
 import type { DeviceStore } from '../keyboard/deviceStore';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
+import { onSound, resetSounds } from '../feedback/sounds';
 import { LeagueMoment } from './LeagueMoment';
 
 vi.mock('react-native', () => import('../play/testing/native'));
@@ -147,23 +149,54 @@ describe('the league week’s ceremony', () => {
   it('knocks lightly as the emblem lands, and only when it travelled', async () => {
     const felt: HapticEvent[] = [];
     const stop = onHaptic((e) => felt.push(e));
+    const stayed = closed({ tierAfter: 'kani', outcome: 'stayed', rank: 9 });
     try {
       patchReactNativeWeb({ reduceMotion: false });
-      renderWithProviders(<LeagueMoment league={view(closed())} store={memoryStore()} />);
+      renderWithProviders(<LeagueMoment league={view(stayed)} store={memoryStore()} />);
       expect(await screen.findByTestId('league-strip')).toBeTruthy();
-      // A promotion keeps the burst.
-      expect(await screen.findByTestId('league-burst')).toBeTruthy();
       await waitFor(() => expect(felt).toEqual(['tap']), { timeout: 2000 });
       cleanup();
 
       patchReactNativeWeb({ reduceMotion: true });
-      renderWithProviders(<LeagueMoment league={view(closed())} store={memoryStore()} />);
+      renderWithProviders(<LeagueMoment league={view(stayed)} store={memoryStore()} />);
       expect(await screen.findByTestId('league-strip')).toBeTruthy();
-      await waitFor(() => expect(screen.queryByTestId('league-burst')).toBeNull());
       await new Promise((r) => setTimeout(r, 500));
       expect(felt).toEqual(['tap']);
     } finally {
       stop();
+    }
+  });
+
+  it('celebrates a new league, felt and heard once, as the emblem lands or at once under Reduce Motion', async () => {
+    const felt: HapticEvent[] = [];
+    const heard: string[] = [];
+    const stopFeeling = onHaptic((e) => felt.push(e));
+    const stopHearing = onSound((f) => heard.push(f));
+    try {
+      resetHaptics();
+      resetSounds();
+      patchReactNativeWeb({ reduceMotion: false });
+      renderWithProviders(<LeagueMoment league={view(closed())} store={memoryStore()} />);
+      // A promotion keeps the burst.
+      expect(await screen.findByTestId('league-burst')).toBeTruthy();
+      await waitFor(() => expect(felt).toEqual(['celebrate']), { timeout: 2000 });
+      expect(heard).toEqual(['reward']);
+      cleanup();
+
+      resetHaptics();
+      resetSounds();
+      patchReactNativeWeb({ reduceMotion: true });
+      // Read as the app reads it at start, so the screen does not begin from the first run’s answer.
+      readReducedMotion();
+      await AccessibilityInfo.isReduceMotionEnabled();
+      renderWithProviders(<LeagueMoment league={view(closed())} store={memoryStore()} />);
+      expect(await screen.findByTestId('league-strip')).toBeTruthy();
+      expect(screen.queryByTestId('league-burst')).toBeNull();
+      await waitFor(() => expect(felt).toEqual(['celebrate', 'celebrate']));
+      expect(heard).toEqual(['reward', 'reward']);
+    } finally {
+      stopFeeling();
+      stopHearing();
     }
   });
 });

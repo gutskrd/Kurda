@@ -66,12 +66,12 @@ export function GroupRequestsScreen({ groupId, onExit }: { groupId: string; onEx
     without(request.userId);
     const res = await approveRejoin(client, groupId, request.userId);
     if (!res.ok) {
-      haptic('wrong');
+      haptic('error');
       setFailed(groupError(res.error, t));
       putBack(request);
       return;
     }
-    haptic('correct');
+    haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(
       t(res.data.rejoined ? 'groups.requests.approved' : 'groups.requests.approvedNotAdded', { name: request.username }),
     );
@@ -195,11 +195,11 @@ function DeclineSheet({
     const res = await declineRejoin(client, groupId, request.userId, stop);
     setBusy(false);
     if (!res.ok) {
-      haptic('wrong');
+      haptic('error');
       setError(groupError(res.error, t));
       return;
     }
-    haptic('correct');
+    haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(t('groups.requests.declined'));
     onDeclined(request.userId);
   };

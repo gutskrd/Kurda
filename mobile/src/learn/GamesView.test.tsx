@@ -14,8 +14,8 @@ vi.mock('../net/usePullRefresh', () => import('../net/testing/pullRefresh'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
-import { navigation } from '../play/testing/navigation';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { navigation, refocus } from '../play/testing/navigation';
 import { setListsUpcomingGames } from '../games/learnGames';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
 import { resetCourseDialect } from './courseDialect';
@@ -131,6 +131,24 @@ describe('the games list', () => {
     fireEvent.click(card);
     expect(navigation.navigate).toHaveBeenCalledWith('MemoryThief');
     expect(screen.getByTestId('card-wordle')).toBeTruthy();
+  });
+
+  it('says the learning games could not be read, and asks again on coming back and when pulled down', async () => {
+    let reachable = false;
+    const offline = fail({ kind: 'network', status: undefined });
+    const client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => (reachable ? availability([game('memory-thief')]) : offline) });
+    testAuth.client = client;
+    renderWithProviders(<GamesView />);
+    const said = 'Can’t reach Hevalo right now. Check your connection and try again.';
+    expect(await screen.findByText(said)).toBeTruthy();
+    const asked = () => client.calls.filter((c) => c.path === '/games/availability?dialect=kmr').length;
+    const before = asked();
+    refocus();
+    await waitFor(() => expect(asked()).toBe(before + 1));
+    reachable = true;
+    fireEvent.click(screen.getByTestId('pull-to-refresh'));
+    expect(await screen.findByTestId('game-memory-thief')).toBeTruthy();
+    expect(screen.queryByText(said)).toBeNull();
   });
 
   it('leaves it out while there is not enough approved content: the phone lists what can be played', async () => {

@@ -8,6 +8,14 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+// The connection's live events, handed to the test to send.
+const live = vi.hoisted(() => ({ send: (() => undefined) as (event: { type: string }, room: string) => void }));
+vi.mock('../realtime/RealtimeProvider', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../realtime/RealtimeProvider')>()),
+  useRealtimeListener: (onEvent: (event: { type: string }, room: string) => void) => {
+    live.send = onEvent;
+  },
+}));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { DEFAULT_PAPER, type LettersHome } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -216,6 +224,33 @@ describe('Messages', () => {
   it('starts a new conversation from the pencil in its header', async () => {
     open();
     expect(await screen.findByRole('button', { name: 'New message' })).toBeTruthy();
+  });
+});
+
+describe('Messages while open', () => {
+  it('reads the list again once after a burst of new messages, receipts and group messages, as the website does', async () => {
+    const dilan = { userId: 'u-dilan', username: 'dilan', lastMessage: 'Silav', lastAt: '2026-10-21T09:00:00Z', lastFromMe: false, unread: 1 };
+    let reads = 0;
+    testAuth.client = fakeClient({
+      // A later read has a new conversation in it.
+      'GET /chat/conversations': () => ok({ conversations: reads++ > 0 ? [dilan, ...CHATS] : CHATS }),
+      'GET /me/groups': ok({ groups: GROUPS }),
+      'GET /me/groups/unread': ok({ unread: [] }),
+      'GET /friends/requests': ok({ requests: [] }),
+      'GET /me/notifications': ok({ notifications: [] }),
+    });
+    renderWithProviders(<MessagesScreen />);
+    await screen.findByTestId('conversation-dm:u-azad');
+    const before = reads;
+    // Typing changes no row.
+    act(() => live.send({ type: 'dm_typing' }, 'user:me'));
+    act(() => {
+      live.send({ type: 'dm' }, 'user:me');
+      live.send({ type: 'dm_read' }, 'user:me');
+      live.send({ type: 'group_msg' }, 'group:g1');
+    });
+    expect(await screen.findByTestId('conversation-dm:u-dilan')).toBeTruthy();
+    expect(reads).toBe(before + 1);
   });
 });
 

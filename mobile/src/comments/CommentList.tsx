@@ -14,6 +14,7 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
 import { EmptyState } from '../theme/EmptyState';
+import { ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
@@ -47,7 +48,7 @@ export function CommentList({
   const { t } = useI18n();
   const dir = useDirection();
   const { top, replies } = thread.state;
-  if (top === null) return <CommentsSkeleton />;
+  if (top === null) return thread.failed ? <ErrorRetry message={thread.failed} onRetry={() => void thread.load()} /> : <CommentsSkeleton />;
   if (top.length === 0) return <EmptyState title={t('comments.empty')} body={t('comments.emptyBody')} />;
 
   // A reply's own replies sit beside it, under the same comment, one step in.

@@ -289,7 +289,9 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
       {correction ? (
         <View style={[styles.said, dir.rtl ? styles.edgeRight : styles.edgeLeft, { backgroundColor: colors.surface, borderColor: tone.fill }]} accessibilityLabel={t('games.hear.said')}>
           <Text style={[styles.saidLabel, dir.text, { color: colors.textSecondary }]}>{t('games.hear.said')}</Text>
-          <Text style={[styles.saidText, { color: tone.text }, rtl ? styles.rtlText : null]}>{correction.text}</Text>
+          <Text style={[styles.saidText, { color: tone.text }, rtl ? styles.rtlText : null]} accessibilityLanguage={rtl ? 'ckb' : 'ku'}>
+            {correction.text}
+          </Text>
           {meaning ? <Text style={[dir.text, styles.saidMeaning, { color: colors.textSecondary }]}>{meaning}</Text> : null}
           {correction.verdict === 'typo' ? <Text style={[dir.text, styles.note, { color: colors.textSecondary }]}>{t('games.hear.typo')}</Text> : null}
         </View>
@@ -328,7 +330,7 @@ export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const { t } = useI18n();
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
-  const availability = useAvailability(dialect);
+  const { availability, failed, reload } = useAvailability(dialect);
   const open = useOpenRound('hear-it', dialect);
   const game = availability?.games.find((g) => g.id === 'hear-it');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
@@ -340,6 +342,7 @@ export function HearItScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       blurb={t('games.hear.intro')}
       intro={<HearLadder />}
       difficulties={difficulties}
+      unread={failed && !availability ? reload : undefined}
       open={open}
       renderRound={(round) => <HearBoard round={round} dialect={dialect} />}
       explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as HearStage]) : null)}

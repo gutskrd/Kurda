@@ -7,14 +7,13 @@ import { describeError, isRetryable } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
-import { SessionPlayer } from '../lesson/LessonPlayerScreen';
+import { SessionLoading, SessionPlayer } from '../lesson/LessonPlayerScreen';
 import type { Exercise, SessionView } from '../lesson/types';
 import { PRACTICE_PATHS } from '../practice/PracticeScreen';
 import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground } from '../theme/glass';
-import { Skeleton, SkeletonLines } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing, typography } from '../theme/tokens';
+import { spacing, typography } from '../theme/tokens';
 import { JumpResults } from './JumpResults';
 
 /** The start-test response (api/src/jump/service.ts `JumpTest`). */
@@ -91,17 +90,8 @@ export function JumpTestScreen({
     );
   }
 
-  if (!start) {
-    return (
-      <GradientBackground>
-        <View style={styles.loading}>
-          <Skeleton width="55%" height={22} />
-          <SkeletonLines count={3} />
-          <Skeleton height={140} radius={radii.lg} />
-        </View>
-      </GradientBackground>
-    );
-  }
+  // The lesson's frame with its ✕, the only way out of a full-screen modal while the test starts.
+  if (!start) return <SessionLoading onExit={onExit} />;
 
   const view: SessionView = {
     sessionId: start.sessionId,
@@ -117,6 +107,7 @@ export function JumpTestScreen({
       paths={PRACTICE_PATHS}
       kind="practice"
       onExit={onExit}
+      onRestart={onAgain}
       renderResults={(results) => <JumpResults test={start.jump} outcome={results.jump ?? null} onPath={onPath} onAgain={onAgain} />}
     />
   );
@@ -124,7 +115,6 @@ export function JumpTestScreen({
 
 const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
-  loading: { flex: 1, gap: spacing.lg, padding: spacing.xl, paddingTop: spacing.xxl },
   title: { ...display(typography.sizes.title), textAlign: 'center' },
   detail: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },

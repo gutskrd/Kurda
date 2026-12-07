@@ -4,7 +4,7 @@
  * only with the consent ticked, child mode's home with nothing social and the way back behind the PIN, and the
  * header with no search or bell for a child.
  */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describeError } from '../api/errors';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -19,6 +19,7 @@ import type { FamilyOverview } from './api';
 import { ChildHome } from './ChildHome';
 import { ChildProfile } from './ChildProfile';
 import { forgetFamily } from './overview';
+import { OfflineContext, type OfflineValue } from '../offline/OfflineContext';
 
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
@@ -105,6 +106,20 @@ describe('the family page', () => {
     fireEvent.click(screen.getByTestId('family-child-c1'));
     expect(navigation.navigate).toHaveBeenLastCalledWith('SettingsPage', { page: 'familyChild', teenId: 'c1' });
   });
+
+  it('takes someone out once however often Remove is pressed, showing it at work meanwhile', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    const client = fakeClient({ 'GET /me/family': ok(IN_FAMILY), 'DELETE /me/family/members/a2': () => new Promise((go) => (answer = go)) as never });
+    testAuth.client = client;
+    page('family');
+    fireEvent.click(await screen.findByTestId('family-member-a2'));
+    const confirm = await screen.findByTestId('family-remove-confirm');
+    fireEvent.click(confirm);
+    expect(confirm.getAttribute('aria-busy')).toBe('true');
+    fireEvent.click(confirm);
+    await act(async () => answer(ok({ removed: true })));
+    expect(client.calls.filter((c) => c.method === 'DELETE')).toHaveLength(1);
+  });
 });
 
 describe('making a child’s profile', () => {
@@ -160,6 +175,26 @@ describe('child mode', () => {
     fireEvent.click(screen.getByTestId('child-ask-go'));
     expect(await screen.findByText(t('child.ask.done', { name: 'Rojda' }))).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ kind: 'plus', product: 'app.hevalo.family.monthly' });
+  });
+
+  it('offers a child on a family’s Hevalo+ their downloads, and nobody else', () => {
+    testAuth.user = kid(false);
+    testAuth.client = fakeClient({ 'GET /me': ok({ user: { xp: 0, streak: null } }) });
+    const offline = (member: boolean) => ({ supported: true, online: true, member, units: [], waiting: 0 }) as unknown as OfflineValue;
+    renderWithProviders(
+      <OfflineContext.Provider value={offline(true)}>
+        <ChildHome />
+      </OfflineContext.Provider>,
+    );
+    fireEvent.click(screen.getByTestId('child-tile-Downloads'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Downloads');
+    cleanup();
+    renderWithProviders(
+      <OfflineContext.Provider value={offline(false)}>
+        <ChildHome />
+      </OfflineContext.Provider>,
+    );
+    expect(screen.queryByTestId('child-tile-Downloads')).toBeNull();
   });
 
   it('gives the parent’s phone back only with the PIN', async () => {

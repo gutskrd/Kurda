@@ -38,6 +38,7 @@ import { Card, Cloth, GoldButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { useQuietInvites } from '../play/quietInvites';
 import { useDirection } from '../reports/direction';
 import { ChoiceChips, Note } from '../stories/ui';
 import { BURST } from '../theme/celebration';
@@ -155,6 +156,8 @@ export function WhoAmICouch({
   const ask = (): void => setLeaving(true);
   usePreventRemove(held, ask);
   useHardwareBack(held ? ask : null);
+  // An invitation's banner waits while a round is on, so it never covers a card or the friends' answers.
+  useQuietInvites(held);
 
   // The friends' screen is the one place a hidden card is drawn. When the app leaves the foreground it goes back to
   // what was waiting to be said, so the card is not on screen when its wearer picks the phone up.
@@ -400,7 +403,8 @@ function Setup({
       {/* Deal the cards stays under the list, where a thumb is, however the list is scrolled. */}
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>
         {failed ? <Note tone="danger">{failed}</Note> : null}
-        <GoldButton label={t('games.couch.start')} busy={busy} onPress={start} />
+        {/* The game starting is felt once the cards are dealt (`deal`). */}
+        <GoldButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
         <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
       </View>
     </View>
@@ -896,7 +900,7 @@ function End({
         ))}
       </Card>
       {failed ? <Note tone="danger">{failed}</Note> : null}
-      <GoldButton label={t('games.playAgain')} busy={busy} onPress={onAgain} />
+      <GoldButton label={t('games.playAgain')} busy={busy} felt={false} onPress={onAgain} />
       <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
       <ClayButton label={t('games.couch.finish')} onPress={onLeave} />
       <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>

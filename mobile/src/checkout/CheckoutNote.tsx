@@ -1,13 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { plusGiftForProduct, plusPlanForProduct, zerPackForProduct } from '@kurda/shared';
+import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { contactSupport } from '../legal/links';
 import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -89,6 +91,13 @@ export function CheckoutNote({ kind }: { kind: CheckoutNoteKind }): React.JSX.El
   useEffect(() => {
     if (text && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility?.(text);
   }, [text]);
+  // A purchase that fails here is felt as it fails, as a Zêr one is; not again when the note is drawn anew.
+  const failed = shown && status.phase === 'failed' ? status : null;
+  const feltFailure = useRef(failed);
+  useEffect(() => {
+    if (failed && failed !== feltFailure.current) haptic('error');
+    feltFailure.current = failed;
+  }, [failed]);
   if (landed && landed.answer.kind === 'zer') return <ZerLanded productId={landed.productId} answer={landed.answer} onDone={dismiss} />;
   if (!words || welcome) return null;
   const settled = status.phase !== 'confirming' && status.phase !== 'restoring';
@@ -100,7 +109,7 @@ export function CheckoutNote({ kind }: { kind: CheckoutNoteKind }): React.JSX.El
           {words.text}
         </Text>
         {settled ? (
-          <Pressable onPress={dismiss} accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.close}>
+          <Pressable onPress={dismiss} accessibilityRole="button" accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.close, pressed && heldDim]}>
             <Icon name="close" size={16} color={colors.textSecondary} />
           </Pressable>
         ) : null}

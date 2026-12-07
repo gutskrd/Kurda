@@ -44,7 +44,7 @@ import { Loading } from '../theme/Loading';
 import { GameArt } from '../games/GameArt';
 import { useDirection } from '../reports/direction';
 import { useCourseDialect } from '../learn/courseDialect';
-import { MissedRhymes, wordDirection } from '../wordle/WordAnswer';
+import { MissedRhymes, wordDirection, wordLanguage } from '../wordle/WordAnswer';
 import { Shell } from '../wordle/WordleBattleScreen';
 import { isRhymeOffered, offeredRhymeDialects, openingRhymeDialect, useRhymeOffered } from './availability';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -227,7 +227,9 @@ function MatchRoom({
   const [notice, setNotice] = useState<string | null>(null);
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
-  const [remaining, setRemaining] = useState(0);
+  // When the round ends by this phone's clock, set afresh from every view of the match the server sends.
+  const [endsAt, setEndsAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const [found, setFound] = useState<Array<{ word: string; quality: RhymeQuality; points: number }>>([]);
   const loadedOnce = useRef(false);
   // Results: "Invite someone else" opens the invite sheet for this game.
@@ -235,11 +237,18 @@ function MatchRoom({
   // The server has no match here for this viewer: never one, not theirs, or the host removed them.
   const [gone, setGone] = useState(false);
 
+  /** Takes the server's view of the match, and its time left with it. */
+  const take = useCallback((view: MatchState) => {
+    const at = Date.now();
+    setMatch(view);
+    setNow(at);
+    setEndsAt(at + view.remainingMs);
+  }, []);
+
   const load = useCallback(async () => {
     const res = await getMatch(client, id);
     if (res.ok) {
-      setMatch(res.data);
-      setRemaining(res.data.remainingMs);
+      take(res.data);
       loadedOnce.current = true;
     } else if (res.error.status === 404) {
       setGone(true);
@@ -247,7 +256,7 @@ function MatchRoom({
       // A later poll failing is a blip; the first one failing is the whole screen.
       setError(res.error.code === 'GAME_STARTED' ? t('stories.join.started') : describeError(res.error, t));
     }
-  }, [client, id, t]);
+  }, [client, id, t, take]);
 
   /*
    * Every scored word, join and start is pushed as `play_changed` and the screen refetches then, with a slow poll
@@ -284,11 +293,13 @@ function MatchRoom({
   }, [results, user?.id]);
 
   /* The clock runs locally between polls and resyncs on each, so it neither stutters in whole seconds nor drifts. */
+  const remaining = Math.max(0, endsAt - now);
+  const ticking = match?.status === 'active' && remaining > 0;
   useEffect(() => {
-    if (match?.status !== 'active' || remaining <= 0) return;
-    const timer = setTimeout(() => setRemaining((ms) => Math.max(0, ms - TICK_MS)), TICK_MS);
-    return () => clearTimeout(timer);
-  }, [remaining, match?.status]);
+    if (!ticking) return;
+    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => clearInterval(timer);
+  }, [ticking]);
 
   const active = match?.status === 'active' && match.me != null && remaining > 0;
   // An invite waits while a match is on (the banner would sit over the clock).
@@ -311,8 +322,7 @@ function MatchRoom({
       setNotice(res.error.code === 'NOT_ACTIVE' ? t('games.rhymeMatch.timeUpMatch') : describeError(res.error, t));
       return;
     }
-    setMatch(res.data.match);
-    setRemaining(res.data.match.remainingMs);
+    take(res.data.match);
     setWord('');
     const { result } = res.data;
     haptic(result.accepted ? 'correct' : 'wrong');
@@ -321,14 +331,14 @@ function MatchRoom({
     } else {
       setNotice(t(result.reason ? REJECT_KEY[result.reason] : 'games.rhyme.reject.other'));
     }
-  }, [word, active, busy, client, id, t]);
+  }, [word, active, busy, client, id, t, take]);
 
   const act = async (work: () => Promise<{ ok: true; data: MatchState } | { ok: false; error: ApiError }>) => {
     setBusy(true);
     setNotice(null);
     const res = await work();
     setBusy(false);
-    if (res.ok) setMatch(res.data);
+    if (res.ok) take(res.data);
     else setNotice(describeError(res.error, t));
   };
 
@@ -494,7 +504,9 @@ function MatchRoom({
       <View style={styles.stage}>
         <View>
           <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.rhyme.rhymeWith')}</Text>
-          <Text style={[styles.prompt, wordDirection(match.dialect), { color: colors.textPrimary }]}>{match.prompt}</Text>
+          <Text style={[styles.prompt, wordDirection(match.dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(match.dialect)}>
+            {match.prompt}
+          </Text>
         </View>
         <Text
           accessibilityLabel={t('games.timeLeft')}
@@ -550,7 +562,9 @@ function MatchRoom({
         <View style={styles.found} accessibilityLabel={t('games.rhyme.foundList')}>
           {found.map((f, i) => (
             <View key={`${f.word}-${i}`} style={[styles.foundRow, { backgroundColor: colors.controlTrack }]}>
-              <Text style={[styles.foundWord, wordDirection(match.dialect), { color: colors.textPrimary }]}>{f.word}</Text>
+              <Text style={[styles.foundWord, wordDirection(match.dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(match.dialect)}>
+                {f.word}
+              </Text>
               <View style={styles.foundMeta}>
                 <Text style={[styles.foundQuality, { color: f.quality === 'perfect' ? colors.success : colors.goldText }]}>
                   {t(f.quality === 'perfect' ? 'games.rhyme.quality.perfect' : 'games.rhyme.quality.near')}

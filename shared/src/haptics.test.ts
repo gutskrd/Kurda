@@ -31,6 +31,22 @@ describe('the pacing', () => {
     expect(p.allow('select', 2100)).toBe(true);
   });
 
+  it('a run of tile taps never uses up the verdict that follows it', () => {
+    const p = createPacer();
+    for (const t of [0, 100, 200, 300]) expect(p.allow('select', t)).toBe(true);
+    expect(p.allow('tap', 400)).toBe(false);
+    expect(p.allow('correct', 500)).toBe(true);
+    expect(p.allow('wrong', 900)).toBe(true);
+  });
+
+  it('still allows at most four verdicts in any two seconds', () => {
+    const p = createPacer();
+    for (const t of [0, 100, 200, 300]) expect(p.allow('correct', t)).toBe(true);
+    expect(p.allow('wrong', 400)).toBe(false);
+    expect(p.allow('error', 500)).toBe(false);
+    expect(p.allow('correct', 2000)).toBe(true);
+  });
+
   it('a dropped buzz does not count against the next', () => {
     const p = createPacer();
     for (let t = 0; t < 400; t += 100) p.allow('tap', t);

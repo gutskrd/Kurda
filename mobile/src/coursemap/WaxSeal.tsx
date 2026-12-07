@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -76,15 +76,18 @@ export function WaxSeal({
   // Once the stamp has lifted from its third apple, one flame passes up over the seal and leaves it gold (`SealFlame`), felt
   // as a light tap as it lights and a firmer one as it goes out.
   const warm = useRef(new Animated.Value(warmAt === null ? 1 : 0)).current;
+  // The flame is drawn only while it burns, so its flicker does not run on behind a seal already gold.
+  const [burning, setBurning] = useState(true);
   useEffect(() => {
     if (warmAt === null) {
       warm.setValue(1);
       return;
     }
     warm.setValue(0);
+    setBurning(true);
     const at = warmAt + PATH_WAX_GOLD.afterMs;
     const run = Animated.timing(warm, { toValue: 1, duration: PATH_WAX_FIRE.ms, delay: at, easing: Easing.linear, useNativeDriver: true });
-    run.start();
+    run.start(({ finished }) => finished && setBurning(false));
     const knocks = [setTimeout(() => haptic('tap'), at), setTimeout(() => haptic('celebrate'), at + PATH_WAX_FIRE.ms * PATH_WAX_FIRE.outAt)];
     return () => {
       run.stop();
@@ -166,8 +169,8 @@ export function WaxSeal({
       ) : xml.coat ? (
         layer(xml.coat)
       ) : null}
-      {xml.gold && warmAt !== null ? (
-        <SealFlame dark={dark} gold={xml.gold} warm={warm} />
+      {xml.gold && warmAt !== null && burning ? (
+        <SealFlame dark={dark} gold={xml.gold} warm={warm} live={live} />
       ) : xml.gold ? (
         // Over the red, the whole seal's size: laid beside it, the two would share its height.
         <View style={StyleSheet.absoluteFill}>{layer(xml.gold)}</View>
@@ -185,19 +188,20 @@ function drawn(svg: string): React.JSX.Element {
 /**
  * One flame passing up over a seal as its third apple is pressed in, leaving it gold (shared `PATH_WAX_FIRE`), as on the
  * website: the gold shown through a window whose top is the flame's foot, moved up while the gold in it is moved back
- * down, and over it the flame's three painted layers, each flickering on its own clock. Decorative.
+ * down, and over it the flame's three painted layers, each flickering on its own clock while `live`. Decorative.
  */
-function SealFlame({ dark, gold, warm }: { dark: boolean; gold: string; warm: Animated.Value }): React.JSX.Element {
+function SealFlame({ dark, gold, warm, live }: { dark: boolean; gold: string; warm: Animated.Value; live: boolean }): React.JSX.Element {
   const { front, rise, wide, lick, shown, flicker } = PATH_WAX_FIRE;
   const layers = useMemo(() => LAYERS.map((part) => pathSealFireSvg({ part, dark })), [dark]);
   const clocks = useRef(LAYERS.map(() => new Animated.Value(0))).current;
   useEffect(() => {
+    if (!live) return;
     const loops = LAYERS.map((part, i) =>
       Animated.loop(Animated.timing(clocks[i]!, { toValue: 1, duration: flicker[part].periodMs, easing: Easing.linear, useNativeDriver: true })),
     );
     loops.forEach((l) => l.start());
     return () => loops.forEach((l) => l.stop());
-  }, [clocks, flicker]);
+  }, [live, clocks, flicker]);
   // A layer's flicker, the small flame's own poses round its clock.
   const flickers = (clock: Animated.Value, motion: (typeof flicker)['shell']) => {
     const inputRange = Array.from({ length: 17 }, (_, i) => i / 16);

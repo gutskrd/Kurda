@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, isLetterBird, type LettersHome } from '@kurda/shared';
+import { LETTER_BIRD_ORDER, LETTER_BIRD_PRICE, REWARD_GOLD, isLetterBird, isMembersBird, letterBirdPrice, type LettersHome } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError, isMaintenance } from '../api/errors';
 import type { ApiError } from '../api/types';
@@ -24,9 +24,10 @@ import { LETTERS_HOME_PATH } from '../letters/homePath';
 
 /**
  * Your pen pal bird in the Shop, as on the website (web/src/shop/YourBird.tsx): a row saying which bird is yours,
- * opening the same choice as the letters screen (letters/BirdPicker): the eight birds as radio buttons, what a new one
- * costs against your Zêr, and how many are missing when short. A new bird is confirmed as a purchase is; the first is
- * free and simply taken. Hidden for anyone letters are not for (a guest, no birth month, a writing limit), and on a
+ * opening the same choice as the letters screen (letters/BirdPicker): the birds as radio buttons, what a new one costs
+ * against your Zêr, and how many are missing when short. A new bird is confirmed as a purchase is; a free one (the
+ * first, or the golden one for a Hevalo+ member) is simply taken. The golden bird leads on a row of its own, locked for
+ * anyone but a member. Hidden for anyone letters are not for (a guest, no birth month, a writing limit), and on a
  * server without letters.
  */
 
@@ -67,7 +68,18 @@ export function useLettersHome(): LettersHomeState {
   return { ...state, reload, set };
 }
 
-export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: number | null; onZer: (zer: number) => void }): React.JSX.Element | null {
+export function YourBird({
+  home,
+  zer,
+  onZer,
+  onSeePlus,
+}: {
+  home: LettersHomeState;
+  zer: number | null;
+  onZer: (zer: number) => void;
+  /** the way to Hevalo+ under a locked golden bird, only for a known adult who could join */
+  onSeePlus?: () => void;
+}): React.JSX.Element | null {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const data = home.data;
@@ -90,23 +102,25 @@ export function YourBird({ home, zer, onZer }: { home: LettersHomeState; zer: nu
         onPress={() => setOpen(true)}
         testID="shop-your-bird"
       />
-      {open ? <BirdSheet home={home} data={data} zer={zer ?? data.zer} onZer={onZer} onClose={() => setOpen(false)} /> : null}
+      {open ? <BirdSheet home={home} data={data} zer={zer ?? data.zer} onZer={onZer} onSeePlus={onSeePlus} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
 
-/** The eight birds, the one picked, and what getting it takes. */
+/** The birds, the one picked, and what getting it takes. */
 function BirdSheet({
   home,
   data,
   zer,
   onZer,
+  onSeePlus,
   onClose,
 }: {
   home: LettersHomeState;
   data: LettersHome;
   zer: number;
   onZer: (zer: number) => void;
+  onSeePlus?: () => void;
   onClose: () => void;
 }): React.JSX.Element {
   const { client } = useAuth();
@@ -122,9 +136,50 @@ function BirdSheet({
   const value = useZerValue();
   const first = !data.birdChosen;
   const same = !first && picked === data.bird;
-  const missing = first ? 0 : Math.max(0, LETTER_BIRD_PRICE - zer);
+  const member = data.birdMember ?? false;
+  // null for the golden bird to anyone but a member
+  const price = letterBirdPrice({ chosen: data.birdChosen, current: data.bird, before: data.birdBefore ?? null, member }, picked);
+  const missing = price ? Math.max(0, price - zer) : 0;
   const title = first ? t('letters.bird.chooseTitle') : t('letters.bird.changeTitle');
   const name = (bird: number): string => t(BIRD_NAMES[bird]!);
+  const radio = (bird: number): React.JSX.Element => {
+    const mine = !first && bird === data.bird;
+    const on = bird === picked;
+    const members = isMembersBird(bird);
+    return (
+      <PressableScale
+        key={bird}
+        onPress={() => {
+          haptic('select');
+          setPicked(bird);
+          setFailed(null);
+          setDone(false);
+        }}
+        disabled={busy}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: on, disabled: busy }}
+        aria-checked={on}
+        accessibilityLabel={mine ? t('letters.bird.yours', { name: name(bird) }) : name(bird)}
+        accessibilityHint={members ? (member ? t('letters.bird.goldFree') : t('bundle.plus.locked')) : undefined}
+        testID={`shop-bird-${bird}`}
+        style={[styles.bird, { borderColor: on ? colors.primary : 'transparent' }]}
+      >
+        <Pop when={done && on}>
+          <BirdBadge bird={bird} size={BIRD} />
+        </Pop>
+        {mine ? (
+          <View style={[styles.mine, { backgroundColor: colors.primary, borderColor: colors.surface }]}>
+            <Icon name="check" size={10} tone="onPrimary" />
+          </View>
+        ) : null}
+        {members ? (
+          <View style={[styles.crown, { backgroundColor: colors.gold, borderColor: colors.surface }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Icon name="crown" size={11} color={REWARD_GOLD.light.onGold} />
+          </View>
+        ) : null}
+      </PressableScale>
+    );
+  };
 
   const choose = async (): Promise<void> => {
     setBusy(true);
@@ -139,8 +194,8 @@ function BirdSheet({
       return;
     }
     // Spent elsewhere meanwhile: the Zêr there are now say how many are missing. The same bird again is no change, with
-    // nothing to pay or say.
-    if (res.error.code === 'INSUFFICIENT_FUNDS' || res.error.code === 'LETTER_BIRD_SAME') {
+    // nothing to pay or say. Membership ended meanwhile: the page read again locks the golden bird.
+    if (res.error.code === 'INSUFFICIENT_FUNDS' || res.error.code === 'LETTER_BIRD_SAME' || res.error.code === 'LETTER_BIRD_MEMBERS') {
       const again = await client.get<LettersHome>(LETTERS_HOME_PATH);
       setBusy(false);
       if (again.ok && isLettersHome(again.data)) {
@@ -148,6 +203,7 @@ function BirdSheet({
         onZer(again.data.zer);
       }
       if (res.error.code === 'INSUFFICIENT_FUNDS') haptic('error');
+      if (res.error.code === 'LETTER_BIRD_MEMBERS') setFailed(describeError(res.error, t));
       return;
     }
     setBusy(false);
@@ -157,15 +213,15 @@ function BirdSheet({
     setFailed(describeError(res.error, t));
   };
 
-  /** The first bird is free and simply taken; another is asked about first, as anything bought in the Shop is. */
+  /** A free bird is simply taken; one paid for is asked about first, as anything bought in the Shop is. */
   const get = (): void => {
-    if (first) {
+    if (!price) {
       void choose();
       return;
     }
     Alert.alert(
       t('shop.confirmPurchase'),
-      `${t('shop.spendOn', { price: number(LETTER_BIRD_PRICE), currency: 'Zêr', name: name(picked) })} ${value(LETTER_BIRD_PRICE)}\n${t('shop.balance', { zer: number(zer) })}\n\n${t('shop.finalNote')}`,
+      `${t('shop.spendOn', { price: number(price), currency: 'Zêr', name: name(picked) })} ${value(price)}\n${t('shop.balance', { zer: number(zer) })}\n\n${t('shop.finalNote')}`,
       [
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('shop.buy'), onPress: () => void choose() },
@@ -177,15 +233,19 @@ function BirdSheet({
     <ClayButton label={t('common.done')} tone="primary" size="large" onPress={onClose} testID="shop-bird-done" />
   ) : (
     <>
-      <ClayButton
-        label={first ? t('letters.bird.choose') : t('letters.bird.buy', { price: number(LETTER_BIRD_PRICE) })}
-        tone="primary"
-        size="large"
-        busy={busy}
-        disabled={same || missing > 0}
-        onPress={get}
-        testID="shop-bird-get"
-      />
+      {price === null ? (
+        onSeePlus && !same ? <ClayButton label={t('shop.plus.see')} icon="crown" size="large" onPress={onSeePlus} testID="shop-bird-see-plus" /> : null
+      ) : (
+        <ClayButton
+          label={price === 0 ? t('letters.bird.choose') : t('letters.bird.buy', { price: number(price) })}
+          tone="primary"
+          size="large"
+          busy={busy}
+          disabled={same || missing > 0}
+          onPress={get}
+          testID="shop-bird-get"
+        />
+      )}
       {!first ? <ClayButton label={t('letters.bird.keep')} variant="outline" disabled={busy} onPress={onClose} testID="shop-bird-keep" /> : null}
     </>
   );
@@ -196,44 +256,21 @@ function BirdSheet({
         {first ? t('letters.bird.chooseLead', { price: number(LETTER_BIRD_PRICE) }) : t('letters.bird.changeLead', { price: number(LETTER_BIRD_PRICE), zer: number(zer) })}
       </Text>
       <ZerValue zer={LETTER_BIRD_PRICE} style={styles.lead} />
-      <View style={[styles.birds, { flexDirection: dir.row }]} accessibilityRole="radiogroup" accessibilityLabel={title}>
-        {LETTER_BIRD_ORDER.map((bird) => {
-          const mine = !first && bird === data.bird;
-          const on = bird === picked;
-          return (
-            <PressableScale
-              key={bird}
-              onPress={() => {
-                haptic('select');
-                setPicked(bird);
-                setFailed(null);
-                setDone(false);
-              }}
-              disabled={busy}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on, disabled: busy }}
-              aria-checked={on}
-              accessibilityLabel={mine ? t('letters.bird.yours', { name: name(bird) }) : name(bird)}
-              testID={`shop-bird-${bird}`}
-              style={[styles.bird, { borderColor: on ? colors.primary : 'transparent' }]}
-            >
-              <Pop when={done && on}>
-                <BirdBadge bird={bird} size={BIRD} />
-              </Pop>
-              {mine ? (
-                <View style={[styles.mine, { backgroundColor: colors.primary, borderColor: colors.surface }]}>
-                  <Icon name="check" size={10} tone="onPrimary" />
-                </View>
-              ) : null}
-            </PressableScale>
-          );
-        })}
+      <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={title}>
+        <View style={[styles.birds, { flexDirection: dir.row }]}>{LETTER_BIRD_ORDER.filter(isMembersBird).map(radio)}</View>
+        <View style={[styles.birds, { flexDirection: dir.row }]}>{LETTER_BIRD_ORDER.filter((bird) => !isMembersBird(bird)).map(radio)}</View>
       </View>
       {/* The bird picked, by its colour; the one that is yours says so, and again once a new one is. */}
       <View style={[styles.picked, { flexDirection: dir.row }]} accessibilityLiveRegion="polite">
         {same ? <Icon name="check" size={18} color={colors.primary} /> : null}
         <Text style={[styles.pickedText, { color: colors.textPrimary }]}>{same ? t('letters.bird.yours', { name: name(picked) }) : name(picked)}</Text>
       </View>
+      {isMembersBird(picked) && !same ? (
+        <View style={[styles.picked, { flexDirection: dir.row }]}>
+          {price === null ? <Icon name="lock" size={15} color={colors.textSecondary} /> : null}
+          <Text style={[styles.lead, { color: colors.textSecondary }]}>{price === null ? t('bundle.plus.locked') : t('letters.bird.goldFree')}</Text>
+        </View>
+      ) : null}
       {!same && missing > 0 ? <Text style={[styles.short, { color: colors.textPrimary }]}>{t('letters.bird.short', { count: number(missing) })}</Text> : null}
       {failed ? (
         <Text style={[styles.lead, { color: colors.danger }]} accessibilityRole="alert">
@@ -249,10 +286,13 @@ const BIRD = 56;
 
 const styles = StyleSheet.create({
   lead: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
-  // Two even rows of four.
+  // The members' golden bird leads on a row of its own, above two even rows of four.
+  group: { alignItems: 'center', gap: spacing.md },
   birds: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md, alignSelf: 'center', maxWidth: 4 * (BIRD + 10) + 3 * spacing.md + 2 },
   // Each bird a round button; the one picked ringed in the ink every chosen option wears.
   bird: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', padding: 3, borderWidth: 2, borderRadius: radii.pill },
+  // The golden bird's crown, in the members' gold wherever it is offered.
+  crown: { position: 'absolute', top: 0, right: 0, width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: radii.pill },
   // The bird that is yours, ticked, whichever is picked.
   mine: { position: 'absolute', right: 0, bottom: 0, width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: radii.pill },
   picked: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, minHeight: MIN_TOUCH_TARGET },

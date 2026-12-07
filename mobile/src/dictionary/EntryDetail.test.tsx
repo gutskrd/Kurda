@@ -11,7 +11,7 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('../navigation/hardwareBack', () => import('../navigation/testing/hardwareBack'));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { encodeLipsync, type DictionaryAudio } from '@kurda/shared';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { characterLayers } from '../characters/layers';
@@ -92,6 +92,10 @@ describe('a dictionary entry’s pronunciations', () => {
     expect(await screen.findByRole('img', { name: 'Said by Xezo' })).toBeTruthy();
     expect(screen.getAllByRole('img', { name: /^Said by/ })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Play pronunciation' })).toHaveLength(2);
+    // Each dialect by its name, never as the dictionary stores it.
+    expect(screen.getAllByText('Kurmancî')).toHaveLength(2);
+    expect(screen.getByText('Soranî')).toBeTruthy();
+    expect(screen.queryByText(/kurmanji|sorani/i)).toBeNull();
   });
 
   it('keeps the one play button by the word, and no character, when nobody says any of them', async () => {
@@ -157,6 +161,39 @@ describe('saving a word', () => {
     await act(async () => answer({ ok: false, error: { kind: 'client', status: 403, code: 'LIMIT', message: 'Your vocabulary is full.' } }));
     expect(screen.getByRole('button', { name: 'Bookmark word' })).toBeTruthy();
     expect(said).toHaveBeenCalledWith('Your vocabulary is full.');
+  });
+});
+
+describe('an entry that does not load', () => {
+  it('says so with a way to try again, and shows the word once it comes', async () => {
+    const routes: Parameters<typeof fakeClient>[0] = { 'GET /dictionary/entries/e1': fail({ kind: 'network', status: undefined }) };
+    testAuth.client = fakeClient(routes);
+    renderWithProviders(<EntryDetail entryId="e1" onBack={() => undefined} />);
+    expect(await screen.findByText('Can’t reach Hevalo right now. Check your connection and try again.')).toBeTruthy();
+    routes['GET /dictionary/entries/e1'] = ok(entry([]));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('mal')).toBeTruthy();
+  });
+});
+
+describe('related words', () => {
+  const related: Entry = { ...entry([]), xrefs: [{ entryId: 'e2', headword: 'xanî', relation: 'synonym' }] };
+  const xani: Entry = { ...entry([]), id: 'e2', headword: 'xanî', senses: [{ id: 's2', position: 1, pos: 'noun', definitionEn: 'house, building', definitionKu: null, examples: [] }] };
+
+  it('opens a related word in the entry’s place, named with how it is related, and goes back to the first with Back', async () => {
+    resetHardwareBack();
+    const onBack = vi.fn();
+    testAuth.client = fakeClient({ 'GET /dictionary/entries/e1': ok(related), 'GET /dictionary/entries/e2': ok(xani) });
+    renderWithProviders(<EntryDetail entryId="e1" onBack={onBack} />);
+    expect(await screen.findByText('Synonym')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /xanî/ }));
+    expect(await screen.findByText(/house, building/)).toBeTruthy();
+    // Back returns to the word it was opened from, not to the search.
+    expect(pressBack()).toBe(true);
+    expect(await screen.findByText(/house, home/)).toBeTruthy();
+    expect(onBack).not.toHaveBeenCalled();
+    expect(pressBack()).toBe(true);
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });
 

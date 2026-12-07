@@ -102,7 +102,7 @@ describe('clearing a group chat', () => {
     expect(client.calls.find((c) => c.path === '/groups/g1/chat/clear')?.body).toEqual({ for: 'me' });
     expect(await screen.findByText('You cleared this chat just now. New messages will show here.')).toBeTruthy();
     expect(screen.queryByText('Ev peyama kevn e')).toBeNull();
-    expect(felt).toContain('correct');
+    expect(felt).toContain('tap');
     expect(announce).toHaveBeenCalledWith('Chat cleared for you');
   });
 
@@ -132,7 +132,7 @@ describe('clearing a group chat', () => {
     await press(shown[1]!.buttons, 'Clear chat for everyone');
     expect(await screen.findByText('Only the owner and admins can change the group.')).toBeTruthy();
     expect(screen.getByText('Spas')).toBeTruthy();
-    expect(felt).toContain('wrong');
+    expect(felt).toContain('error');
   });
 
   it('empties every open view at once when an admin clears it for everyone', async () => {

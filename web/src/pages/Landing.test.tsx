@@ -134,6 +134,11 @@ describe('the front page', () => {
     const dots = await within(tree).findAllByRole('button');
     expect(dots).toHaveLength(7);
     expect(within(tree).getByRole('img', { name: /^A pomegranate tree: / })).toBeInTheDocument();
+    // Every stage in order, each with the lessons it takes, the one reached marked as the current step.
+    const steps = within(tree).getAllByRole('listitem');
+    expect(steps).toHaveLength(7);
+    expect(steps.filter((s) => s.getAttribute('aria-current') === 'step')).toHaveLength(1);
+    expect(steps[6]).toHaveTextContent('After 63 lessons');
   });
 
   it('lets Hevalo lean in from the page’s edge to eat an apple after the tree, as on the road, out of the reading order', async () => {
@@ -145,31 +150,38 @@ describe('the front page', () => {
     expect(place.querySelector('.fp-apple-edge')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('shows the legends on their paintings, each described, and the way to read them', () => {
+  it('shelves the legends as books, one turned to show its cover, and turns another out when it is chosen', () => {
     show();
     const legends = document.getElementById('legends')!;
-    const paintings = within(legends).getAllByRole('img');
-    expect(paintings).toHaveLength(5);
-    for (const p of paintings) expect(p).toHaveAccessibleName(/^The painting for /);
+    const books = within(legends).getAllByRole('button');
+    expect(books.map((b) => b.getAttribute('aria-label'))).toEqual(['Kawa the blacksmith', 'The queen of the snakes', 'Mem and Zîn', 'Siyabend and Xecê', 'The fortress of Dimdim']);
+    expect(books.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false']);
+    // The covers are pictures the book’s name already describes, so screen readers hear each legend once.
+    expect(within(legends).queryAllByRole('img')).toHaveLength(0);
+    fireEvent.click(books[2]!);
+    expect(books[2]).toHaveAttribute('aria-pressed', 'true');
+    expect(books[0]).toHaveAttribute('aria-pressed', 'false');
+    expect(books[0]!.closest('li')).toHaveClass('is-closing');
     expect(within(legends).getByRole('link', { name: 'Open the stories' })).toHaveAttribute('href', '/app/learn/stories');
   });
 
-  it('runs the legends as an endless row of two sets, the second unseen by screen readers, and still under Reduce Motion', () => {
+  it('turns the shelf’s books by itself only when motion is welcome, waiting while the reader is on it', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
     show();
     let legends = document.getElementById('legends')!;
-    const sets = legends.querySelectorAll('.fp-legend-row');
-    expect(sets).toHaveLength(2);
-    expect(sets[1]).toHaveAttribute('aria-hidden', 'true');
-    for (const img of sets[1]!.querySelectorAll('img')) expect(img).toHaveAttribute('alt', '');
-    expect(within(legends).getAllByRole('img')).toHaveLength(5);
-    expect(legends.querySelector('.fp-legend-rail')).toHaveClass('is-endless');
+    const shelf = legends.querySelector<HTMLElement>('.fp-shelf')!;
+    expect(shelf).toHaveAttribute('data-turning');
+    const fill = legends.querySelector('.fp-shelf-fill')!;
+    fireEvent.animationEnd(fill);
+    expect(within(legends).getAllByRole('button')[1]).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.focus(within(legends).getAllByRole('button')[3]!);
+    expect(shelf).toHaveAttribute('data-waiting');
     cleanup();
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)', media: query, addEventListener() {}, removeEventListener() {} }));
     show();
     legends = document.getElementById('legends')!;
-    expect(legends.querySelectorAll('.fp-legend-row')).toHaveLength(1);
-    expect(legends.querySelector('.fp-legend-rail')).not.toHaveClass('is-endless');
+    expect(legends.querySelector('.fp-shelf')).not.toHaveAttribute('data-turning');
+    expect(legends.querySelector('.fp-shelf-fill')).toBeNull();
   });
 
   it('holds up each game’s stamp in turn, turns to the next on a tap, and leads to the games page', async () => {

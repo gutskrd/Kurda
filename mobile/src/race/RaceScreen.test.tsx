@@ -138,7 +138,7 @@ describe('RaceScreen', () => {
     await screen.findByText('Perfect run!');
     expect(screen.getByText('42.3')).toBeTruthy();
     expect(screen.getByText('100%')).toBeTruthy();
-    expect(screen.getByText('3.1s')).toBeTruthy();
+    expect(screen.getByText('3.1 s')).toBeTruthy();
     expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeTruthy();
     // Nothing earned is shown, not even a zero.
     expect(screen.queryByText('XP')).toBeNull();

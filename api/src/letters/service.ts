@@ -6,7 +6,7 @@ import {
   LETTERS_CHANGED,
   LETTERS_PAGE,
   LETTERS_PER_DAY,
-  LETTER_BIRD_PRICE,
+  LETTER_BIRD_GOLD,
   PEN_PALS_MAX,
   SKY_BIRDS_SHOWN,
   VISIT_HOURS,
@@ -14,9 +14,11 @@ import {
   checkLetterDecor,
   decorErrorCode,
   isLetterBird,
+  isMembersBird,
   isPlainDecor,
   letterAgeBand,
   letterBirdOf,
+  letterBirdPrice,
   letterProblem,
   letterText,
   stripControlChars,
@@ -47,6 +49,7 @@ import type { FlaggedMessage } from '../moderation/service.js';
 import type { WalletService } from '../wallet/service.js';
 import { letterNoticeText, type LetterNoticeHow } from './notice.js';
 import { unseenByOthersSql } from '../users/kind.js';
+import { premiumUntilSql } from '../cosmetics/access.js';
 
 /**
  * Letters by bird (shared/src/letters.ts). A bird sent out waits with its letter until somebody calls it to their
@@ -207,8 +210,24 @@ const keyed = (kind: 'out' | 'answer' | 'reply', key?: string | null): string | 
 /** Somebody as the letters show them: the bird they chose, or the one their id gives them until they choose. */
 export const personOf = (id: string, name: string, bird: number | null): LetterPerson => ({ id, name, bird: isLetterBird(bird) ? bird : letterBirdOf(id) });
 
-/** SQL: the bird the user behind `alias` chose, or NULL before they choose one. `alias` is a literal from this file. */
-export const BIRD_SQL = (alias: string): string => `(SELECT lb.bird FROM letter_birds lb WHERE lb.user_id = ${alias}.id)`;
+/** SQL: whether the user behind `alias` is a Hevalo+ member now, and so shows the golden bird. */
+const MEMBER_SQL = (alias: string): string => `coalesce(${premiumUntilSql(alias)} > now(), false)`;
+
+/**
+ * SQL: the bird the user behind `alias` chose, or NULL before they choose one. The golden bird shows only while they are
+ * a member; after that the bird under it does, until the hourly take-off puts it back (cosmetics/royal-take-off.ts).
+ * `alias` is a literal from this file.
+ */
+export const BIRD_SQL = (alias: string): string =>
+  `(SELECT CASE WHEN lb.bird = ${LETTER_BIRD_GOLD} AND NOT ${MEMBER_SQL(alias)} THEN lb.bird_before ELSE lb.bird END
+      FROM letter_birds lb WHERE lb.user_id = ${alias}.id)`;
+
+/** A stored bird as everyone sees it: `shown` null before one is chosen, and the golden bird off once membership ends. */
+function birdAsSeen(row: { bird: number; before: number | null } | undefined, member: boolean): { shown: number | null; before: number | null } {
+  if (!row) return { shown: null, before: null };
+  if (isMembersBird(row.bird) && !member) return { shown: row.before, before: null };
+  return { shown: row.bird, before: isMembersBird(row.bird) ? row.before : null };
+}
 
 /**
  * SQL: the birds person `$1` in band `$2` could call: out under `BIRD_OUT_DAYS`, from a writer in the band now and
@@ -566,7 +585,8 @@ export class LetterService {
       const figures = await db.query<{
         now: Date;
         chosen: number | null;
-        bird_chosen: boolean;
+        before: number | null;
+        member: boolean;
         open: number;
         calls: number;
         out_since: Date | null;
@@ -577,7 +597,8 @@ export class LetterService {
       }>(
         `SELECT now() AS now,
                 (SELECT bird FROM letter_birds WHERE user_id = $1) AS chosen,
-                EXISTS (SELECT 1 FROM letter_birds WHERE user_id = $1) AS bird_chosen,
+                (SELECT bird_before FROM letter_birds WHERE user_id = $1) AS before,
+                (SELECT ${MEMBER_SQL('me')} FROM users me WHERE me.id = $1) AS member,
                 (${OPEN_THREADS_SQL}) AS open,
                 (${CALLS_TODAY_SQL}) AS calls,
                 out.created_at AS out_since, out.called_at AS out_called,
@@ -643,10 +664,13 @@ export class LetterService {
           LIMIT ${LANDINGS_MAX}`,
         [userId],
       );
+      const mine = birdAsSeen(f.chosen === null ? undefined : { bird: f.chosen, before: f.before }, f.member);
       return {
         now: f.now,
-        chosen: f.chosen,
-        birdChosen: f.bird_chosen,
+        chosen: mine.shown,
+        birdChosen: mine.shown !== null,
+        birdBefore: mine.before,
+        member: f.member,
         open: f.open,
         out: f.out_since ? { created_at: f.out_since, called_at: f.out_called } : null,
         pals: pals.rows,
@@ -714,6 +738,8 @@ export class LetterService {
       refusal: !band ? 'birth_month' : restricted ? 'restricted' : null,
       bird: personOf(userId, me.name, seen.chosen).bird,
       birdChosen: seen.birdChosen,
+      birdBefore: seen.birdBefore,
+      birdMember: seen.member,
       zer: balances?.zer ?? 0,
       out,
       flight,
@@ -747,36 +773,55 @@ export class LetterService {
   }
 
   /**
-   * Chooses your bird: the first choice is free, later ones cost `LETTER_BIRD_PRICE` Zêr in the same transaction. Each
-   * change pays under its own key (its change number), so a repeated request pays once. 404 LETTER_BIRD_NOT_FOUND, 409
-   * LETTER_BIRD_SAME, 402 INSUFFICIENT_FUNDS, and 409 BIRD_OUT while your bird is out, since the bird that flew must be
-   * the one that returns.
+   * Chooses your bird at the price shared `letterBirdPrice` sets: the first is free, and so is the golden bird for a
+   * Hevalo+ member, who keeps the bird under it to go back to; other changes cost `LETTER_BIRD_PRICE` Zêr in the same
+   * transaction, each under its own key (its change number), so a repeated request pays once. 404 LETTER_BIRD_NOT_FOUND,
+   * 403 LETTER_BIRD_MEMBERS for the golden bird without Hevalo+, 409 LETTER_BIRD_SAME, 402 INSUFFICIENT_FUNDS, and 409
+   * BIRD_OUT while your bird is out, since the bird that flew must be the one that returns.
    */
   async chooseBird(userId: string, bird: number): Promise<LettersHome> {
     if (!isLetterBird(bird)) throw new AppError('LETTER_BIRD_NOT_FOUND', 404, 'no such bird');
     await inTransaction(this.pool, async (client) => {
+      // every change of this person's bird holds this lock, so the row read here stays as read
       await client.query(`SELECT pg_advisory_xact_lock(hashtext('letters:' || $1::text))`, [userId]);
       await this.me(client, userId);
       const flying = await client.query(`SELECT 1 FROM letters WHERE sender_id = $1 AND status = 'flying'`, [userId]);
       if (flying.rowCount) throw new AppError('BIRD_OUT', 409, 'your bird is out: choose another once it is home');
-      const first = await client.query(`INSERT INTO letter_birds (user_id, bird) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`, [userId, bird]);
-      if ((first.rowCount ?? 0) === 0) {
-        const had = await client.query<{ bird: number; changes: number }>(`SELECT bird, changes FROM letter_birds WHERE user_id = $1 FOR UPDATE`, [userId]);
-        const row = had.rows[0]!;
-        if (row.bird === bird) throw new AppError('LETTER_BIRD_SAME', 409, 'this bird is already yours');
-        // the app always pays through the wallet; without one a chosen bird stays as it is
-        if (!this.deps.wallet) throw new AppError('LETTER_BIRD_CHOSEN', 409, 'a bird once chosen cannot be changed here');
-        const change = row.changes + 1;
-        await this.deps.wallet.debitWithin(client, {
-          userId,
-          currency: 'zer',
-          amount: LETTER_BIRD_PRICE,
-          reason: LETTER_BIRD_REASON,
-          refId: String(bird),
-          idempotencyKey: `letter-bird:${userId}:${change}`,
-        });
-        await client.query(`UPDATE letter_birds SET bird = $2, changes = $3, updated_at = now() WHERE user_id = $1`, [userId, bird, change]);
+      const had = await client.query<{ bird: number; before: number | null; changes: number; member: boolean }>(
+        `SELECT lb.bird, lb.bird_before AS before, lb.changes, ${MEMBER_SQL('u')} AS member
+           FROM users u LEFT JOIN letter_birds lb ON lb.user_id = u.id WHERE u.id = $1`,
+        [userId],
+      );
+      const row = had.rows[0]!;
+      const stored = row.bird === null ? undefined : row;
+      const { shown, before } = birdAsSeen(stored, row.member);
+      const current = shown ?? letterBirdOf(userId);
+      if (shown !== null && current === bird) throw new AppError('LETTER_BIRD_SAME', 409, 'this bird is already yours');
+      const price = letterBirdPrice({ chosen: shown !== null, current, before, member: row.member }, bird);
+      if (price === null) throw new AppError('LETTER_BIRD_MEMBERS', 403, 'the golden bird comes with Hevalo+');
+      // Putting the golden bird on keeps the chosen bird under it; anything else forgets it.
+      const under = isMembersBird(bird) ? shown : null;
+      if (price === 0) {
+        // A take-off running now may have deleted the row, so the choice is written either way.
+        await client.query(
+          `INSERT INTO letter_birds (user_id, bird, bird_before) VALUES ($1, $2, $3)
+           ON CONFLICT (user_id) DO UPDATE SET bird = $2, bird_before = $3, updated_at = now()`,
+          [userId, bird, under],
+        );
+        return;
       }
+      // the app always pays through the wallet; without one a chosen bird stays as it is
+      if (!this.deps.wallet) throw new AppError('LETTER_BIRD_CHOSEN', 409, 'a bird once chosen cannot be changed here');
+      const change = row.changes + 1;
+      await this.deps.wallet.debitWithin(client, {
+        userId,
+        currency: 'zer',
+        amount: price,
+        reason: LETTER_BIRD_REASON,
+        refId: String(bird),
+        idempotencyKey: `letter-bird:${userId}:${change}`,
+      });
+      await client.query(`UPDATE letter_birds SET bird = $2, bird_before = NULL, changes = $3, updated_at = now() WHERE user_id = $1`, [userId, bird, change]);
     });
     this.ping(userId);
     return this.home(userId);

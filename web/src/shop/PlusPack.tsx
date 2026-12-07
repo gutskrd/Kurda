@@ -1,13 +1,15 @@
 /**
  * Hevalo+'s royal set as the first pack in the shop's Bundles row (`GET /shop`'s `members`, shared plus.ts): the same
- * card as a bundle, with what it is to the viewer where a price would be, since it is never sold. A member can wear the
- * whole set at once; anyone else sees it locked, and only a known adult who could join is shown the way to Hevalo+.
+ * card as a bundle, with what it is to the viewer where a price would be, since it is never sold. With it comes the
+ * golden pen-pal bird, chosen under the letters window rather than worn from here. A member can wear the whole set at
+ * once; anyone else sees it locked, and only a known adult who could join is shown the way to Hevalo+.
  */
-import { PLUS_TAG_SKU, shopItemDescription, type BundleView } from '@kurda/shared';
+import { LETTER_BIRD_GOLD, PLUS_TAG_SKU, shopItemDescription, type BundleView } from '@kurda/shared';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { LockIcon, MembersIcon } from '../components/icons';
+import { BirdBadge } from '../letters/LetterParts';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { PublicProfile, ShopItem } from '../lib/types';
 import { BundleShowcase } from './Bundles';
@@ -140,6 +142,15 @@ export function PlusPackSheet({
               </li>
             );
           })}
+          <li className="bundle-part bundle-part-bird">
+            <span className="bundle-part-art" aria-hidden="true">
+              <BirdBadge bird={LETTER_BIRD_GOLD} size={52} />
+            </span>
+            <span className="bundle-part-words">
+              <span className="bundle-part-name">{t('letters.bird.gold')}</span>
+              <span className="bundle-part-desc">{t('bundle.plus.part.bird')}</span>
+            </span>
+          </li>
         </ul>
 
         <div className="bundle-plus-foot">

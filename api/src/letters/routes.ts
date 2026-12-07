@@ -8,6 +8,7 @@ import { requireBirthMonth } from '../users/age.js';
 import { requireUnrestricted } from '../moderation/restrictions.js';
 import { requireParental, requireSwitchOn } from '../parental/supervision.js';
 import type { LetterService } from './service.js';
+import { forOlderApps } from './older-apps.js';
 import { registerLetterWidgetRoutes } from './widget-routes.js';
 import { LetterWidgetService } from './widget.js';
 
@@ -52,6 +53,9 @@ function idempotencyKey(req: FastifyRequest): string | null {
  * are in widget-routes.ts.
  */
 export function registerLetterRoutes(app: FastifyInstance, letters: LetterService): void {
+  // phone builds from before the golden bird are sent a bird they can draw in its place
+  app.addHook('preSerialization', async (req, _reply, payload) => forOlderApps(req, payload));
+
   // not while a parent has letters switched off; what arrives meanwhile waits for when they are on again
   app.get('/letters', { schema: { querystring: homeQuery }, preHandler: [requireAccount, requireSwitchOn('letters')] }, async (req) =>
     letters.home(req.user!.id, { legacyWindow: (req.query as { landings?: string }).landings !== '1' }),

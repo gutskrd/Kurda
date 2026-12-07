@@ -25,7 +25,7 @@ import { Cloth, GoldButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useDirection } from '../reports/direction';
-import { ClayButton, GradientBackground } from '../theme/glass';
+import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { TileButton } from '../theme/Tile';
@@ -34,6 +34,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { GameArt } from './GameArt';
 import { DIFFICULTY_KEY } from './partyChoices';
 import { dialectNameKey } from '../i18n/dialectName';
+import { useQuietInvites } from '../play/quietInvites';
 
 /**
  * What every learning game played alone has around its own board (`renderRound`): the intro, the round's progress with
@@ -79,6 +80,8 @@ interface Props<Item, H, C, B> {
   blurb: string;
   intro?: ReactNode;
   difficulties: GameDifficulty[] | null;
+  /** Asks again for what can be played, given while that could not be read: no difficulty would ever come to choose. */
+  unread?: () => void;
   suggested?: GameDifficulty;
   open: string | null;
   renderRound: (round: SoloRound<Item, H, C, B>) => ReactNode;
@@ -135,6 +138,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   blurb,
   intro,
   difficulties,
+  unread,
   suggested,
   open,
   renderRound,
@@ -164,6 +168,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   const [results, setResults] = useState<SoloResults | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useQuietInvites(phase === 'round');
 
   const offered = difficulties ?? [];
   const chosen = difficulty && offered.includes(difficulty) ? difficulty : suggested && offered.includes(suggested) ? suggested : (offered[0] ?? null);
@@ -380,34 +385,41 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         {intro}
         {/* A round left part-way is most likely what brought the learner back, so it is offered first. */}
         {open ? <TileButton label={t('games.solo.continue')} onPress={() => void resume()} busy={busy} /> : null}
-        <Text style={[styles.legend, ...text]}>{t('games.solo.difficulty')}</Text>
-        <View style={[styles.chips, { flexDirection: dir.row }]} accessibilityRole="radiogroup">
-          {GAME_DIFFICULTIES.map((d) => {
-            const can = offered.includes(d);
-            const on = chosen === d;
-            return (
-              <PressableScale
-                key={d}
-                onPress={() => (can ? setDifficulty(d) : undefined)}
-                disabled={!can}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on, disabled: !can }}
-                accessibilityLabel={t(DIFFICULTY_KEY[d])}
-                // The chosen one is marked as every chosen chip and segment is: solid violet.
-                style={[styles.chip, { backgroundColor: on ? colors.pickedFill : colors.controlTrack, opacity: can ? 1 : 0.5 }]}
-              >
-                <Text style={[styles.chipText, { color: on ? colors.pickedInk : colors.textPrimary, fontWeight: on ? typography.weights.semibold : typography.weights.regular }]}>
-                  {t(DIFFICULTY_KEY[d])}
-                </Text>
-              </PressableScale>
-            );
-          })}
-        </View>
-        {chosen && pays ? <Text style={muted}>{t('games.solo.upToXp', { xp: roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems) })}</Text> : null}
-        {exercise ? (
-          <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
+        {/* What can be played could not be read: no difficulty would ever come to choose, so the way to ask again stands in their place. */}
+        {unread ? (
+          <ErrorRetry onRetry={unread} />
         ) : (
-          <GoldButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
+          <>
+            <Text style={[styles.legend, ...text]}>{t('games.solo.difficulty')}</Text>
+            <View style={[styles.chips, { flexDirection: dir.row }]} accessibilityRole="radiogroup">
+              {GAME_DIFFICULTIES.map((d) => {
+                const can = offered.includes(d);
+                const on = chosen === d;
+                return (
+                  <PressableScale
+                    key={d}
+                    onPress={() => (can ? setDifficulty(d) : undefined)}
+                    disabled={!can}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on, disabled: !can }}
+                    accessibilityLabel={t(DIFFICULTY_KEY[d])}
+                    // The chosen one is marked as every chosen chip and segment is: solid violet.
+                    style={[styles.chip, { backgroundColor: on ? colors.pickedFill : colors.controlTrack, opacity: can ? 1 : 0.5 }]}
+                  >
+                    <Text style={[styles.chipText, { color: on ? colors.pickedInk : colors.textPrimary, fontWeight: on ? typography.weights.semibold : typography.weights.regular }]}>
+                      {t(DIFFICULTY_KEY[d])}
+                    </Text>
+                  </PressableScale>
+                );
+              })}
+            </View>
+            {chosen && pays ? <Text style={muted}>{t('games.solo.upToXp', { xp: roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems) })}</Text> : null}
+            {exercise ? (
+              <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
+            ) : (
+              <GoldButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
+            )}
+          </>
         )}
         {/* None of the three can be chosen: "try another one" would point to a choice that is not there. */}
         {difficulties !== null && offered.length === 0 ? <Text style={muted}>{t('games.solo.noneYet')}</Text> : null}

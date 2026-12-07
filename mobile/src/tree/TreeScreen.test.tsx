@@ -14,6 +14,7 @@ import { navigation } from '../play/testing/navigation';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { MyTree, Watered } from './api';
 import { ProfileTree } from './ProfileTree';
 import { TreeScreen } from './TreeScreen';
@@ -173,21 +174,30 @@ describe('the tree’s screen', () => {
     expect(screen.getAllByTestId('tree-art')).toHaveLength(2);
   });
 
-  it('leads back to the lessons when no water is held', async () => {
+  it('opens the next lesson when no water is held', async () => {
     const onExit = vi.fn();
     testAuth.client = fakeClient({ 'GET /me/tree': ok(mine(view({ water: 0 }))) });
     renderWithProviders(<TreeScreen onExit={onExit} />);
     expect(await screen.findByText('No water left. A finished lesson earns some.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Water the tree' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Start a lesson' }));
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(navigation.navigate).toHaveBeenCalledWith('NextLesson');
+    expect(onExit).not.toHaveBeenCalled();
   });
 
-  it('says why when the server refuses a pour', async () => {
+  it('says why when the server refuses a pour, felt as a failure', async () => {
     testAuth.client = fakeClient({ 'GET /me/tree': ok(mine(view())), 'POST /me/tree/water': fail({ kind: 'client', status: 409, code: 'TREE_NO_WATER', message: 'there is no water to pour: a lesson earns some' }) });
-    renderWithProviders(<TreeScreen onExit={() => undefined} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Water the tree' }));
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    resetHaptics();
+    const felt: string[] = [];
+    const stop = onHaptic((e) => felt.push(e));
+    try {
+      renderWithProviders(<TreeScreen onExit={() => undefined} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Water the tree' }));
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      expect(felt).toEqual(['error']);
+    } finally {
+      stop();
+    }
   });
 
   describe('the nursery', () => {

@@ -3,7 +3,7 @@ import { Text } from './Text';
 import { Pressable, ReachGroup, useReachLimit } from './Pressable';
 import { MIN_TOUCH_TARGET, reachSlop } from '../a11y/a11y';
 import { haptic } from '../feedback/haptics';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from './BottomSheet';
@@ -170,7 +170,7 @@ export function FilterPill({ label, count, on, onPress }: { label: string; count
     >
       <Text style={[styles.pillText, { color: on ? colors.background : colors.textPrimary }]}>{label}</Text>
       {count !== undefined ? (
-        <Text style={[styles.pillCount, { color: on ? colors.background : colors.textSecondary }]}>{formatNumber(count, locale)}</Text>
+        <Text style={[styles.pillCount, { color: on ? colors.background : colors.textSecondary }]}>{formatCompact(count, locale)}</Text>
       ) : null}
     </Pressable>
   );

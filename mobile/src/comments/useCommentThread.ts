@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { type TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
-import { notReached } from '../api/errors';
+import { describeError, notReached } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -34,6 +34,8 @@ export type SendOutcome =
 
 export interface CommentThread {
   state: ThreadState;
+  /** Why the thread could not be read, while there is nothing of it to show; null otherwise. */
+  failed: string | null;
   /** The branches whose replies are on their way. */
   loadingReplies: readonly string[];
   replyingTo: ReplyTarget | null;
@@ -80,6 +82,7 @@ export function useCommentThread(
   const calls = THREAD_CALLS[surface];
 
   const [state, setState] = useState<ThreadState>({ top: null, replies: {} });
+  const [failed, setFailed] = useState<string | null>(null);
   const [loadingReplies, setLoadingReplies] = useState<string[]>([]);
   const [replyingTo, setReplyingTo] = useState<ReplyTarget | null>(null);
   const inputRef = useRef<TextInput | null>(null);
@@ -95,15 +98,21 @@ export function useCommentThread(
   const unsent = useRef(new Map<string, { request: (parentId: string | undefined) => Promise<SendOutcome>; parent: ReplyTarget | null }>());
 
   const load = useCallback(async () => {
+    // Trying again shows the thread loading, not the last failure.
+    setFailed(null);
     const res = await calls.list(client, postId);
-    if (!res.ok) return;
+    // Comments already shown stay as they were; with none yet, the list says why and offers to try again.
+    if (!res.ok) {
+      if (stateRef.current.top === null) setFailed(describeError(res.error, t));
+      return;
+    }
     // Anything still on its way stays on top of what the server knows so far; one sent from here keeps its row.
     setState((prev) => {
       const local = new Map((prev.top ?? []).filter((c) => c.localId).map((c) => [c.id, c.localId]));
       const fresh = res.data.comments.map((c) => (local.has(c.id) ? { ...c, localId: local.get(c.id) } : c));
       return { top: [...(prev.top ?? []).filter((c) => c.pending), ...fresh], replies: {} };
     });
-  }, [calls, client, postId]);
+  }, [calls, client, postId, t]);
 
   const showReplies = useCallback(
     async (commentId: string) => {
@@ -235,7 +244,7 @@ export function useCommentThread(
     [remove, t],
   );
 
-  return { state, loadingReplies, replyingTo, inputRef, load, showReplies, reply, cancelReply, confirmDelete, send, retry, discard };
+  return { state, failed, loadingReplies, replyingTo, inputRef, load, showReplies, reply, cancelReply, confirmDelete, send, retry, discard };
 }
 
 function findComment(state: ThreadState, id: string): ThreadComment | null {

@@ -504,6 +504,29 @@
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+/* the members' golden bird leads, on a row of its own above the eight anyone may have */
+.letters-bird--members {
+  margin: 0 calc(50% - 29px);
+}
+/* its crown, in gold wherever it is offered, as on the phone */
+.letters-bird-crown {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.letters-bird-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 /* the bird that is yours now, marked with a small dot when choosing another */
 .letters-bird-mine {
   position: absolute;

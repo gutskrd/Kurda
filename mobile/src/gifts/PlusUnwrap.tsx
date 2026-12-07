@@ -19,6 +19,7 @@ import {
   type PlusUnwrapSettle,
 } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { useDirection } from '../reports/direction';
 import { spacing, typography } from '../theme/tokens';
 import { GiftLight } from './GiftLight';
@@ -72,9 +73,9 @@ function stillPose(play: PlusUnwrapPlay, part: PlusUnwrapPart): GiftLoopPose {
  * Hevalo+ given as a gift, opening (shared art/plus-unwrap.ts): a card bound in teal and gold, held shut by the member's
  * rosette as its seal. The seal is pressed, the leaves swing open on a warm light, the rosette rises and turns in it (a
  * year's ringed by twelve stars), then flies down to settle beside the person's own name, at the size their seal is
- * worn there. The phone is felt as the seal is pressed, as the light breaks out and as it lands; the rays then sink, so
- * the name and the words over them read calmly. `skipped` (a tap) goes straight to the seal beside the name. Under
- * Reduce Motion the open card and the settled seal show at once. Each part is its own small picture over one stage,
+ * worn there. The phone is felt as the seal is pressed, as the light breaks out and as it lands, with the reward chime;
+ * the rays then sink, so the name and the words over them read calmly. `skipped` (a tap) goes straight to the seal
+ * beside the name. Under Reduce Motion the open card and the settled seal show at once, still felt and heard. Each part is its own small picture over one stage,
  * moved on the native driver. Decorative: the words round it say what came.
  */
 export function PlusUnwrapStage({
@@ -123,10 +124,12 @@ export function PlusUnwrapStage({
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const run = useRef<Animated.CompositeAnimation | null>(null);
 
-  // The seal is beside the name, once, however it got there.
+  // The seal is beside the name, once, however it got there, and the gift's celebration is felt and heard then.
   const land = (): void => {
     if (landedRef.current) return;
     landedRef.current = true;
+    haptic('celebrate');
+    playSound('reward');
     setLit(true);
     setLanded(true);
     settled.current();
@@ -144,7 +147,8 @@ export function PlusUnwrapStage({
     run.current = Animated.timing(clock, { toValue: 1, duration: beats.ms, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
     run.current.start();
     timers.current = [
-      ...beats.haptics.map((beat) => setTimeout(() => haptic(beat.event), beat.ms)),
+      // The landing's own buzz is `land`'s, so a skip or Reduce Motion still has it.
+      ...beats.haptics.filter((beat) => beat.event !== 'celebrate').map((beat) => setTimeout(() => haptic(beat.event), beat.ms)),
       setTimeout(() => setLit(true), beats.burstMs),
       setTimeout(land, beats.settleMs),
     ];

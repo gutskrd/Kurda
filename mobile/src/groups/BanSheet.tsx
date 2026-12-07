@@ -64,13 +64,13 @@ export function BanSheet({
     const res = await banMember(client, groupId, { userId: member.userId, duration, reason: reason.trim() || null, deleteMessages });
     setBusy(false);
     if (!res.ok) {
-      haptic('wrong');
+      haptic('error');
       // Someone the reader does not outrank (or who has left) is said plainly, not in the server's English.
       const notThem = res.error.code === 'FORBIDDEN' || res.error.code === 'BAD_TARGET';
       setError(notThem ? t('groups.ban.notAllowed', { name }) : groupError(res.error, t));
       return;
     }
-    haptic('correct');
+    haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(t('groups.ban.done', { name }));
     onBanned(res.data.ban);
   };

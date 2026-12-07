@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Ref } from 'react';
+import { useCallback, useMemo, useRef, useState, type Ref } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -13,7 +13,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { useTabBarInset } from '../navigation/tabBarLayout';
 import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { BottomSheet } from '../theme/BottomSheet';
-import { ClayButton } from '../theme/glass';
+import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { sectionLabel } from '../theme/fonts';
@@ -34,7 +34,7 @@ import { GAME_NAME_KEY } from '../play/labels';
 import { lobbyRoute } from '../play/routes';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useUserEvents } from '../realtime/useUserEvents';
-import { PHONE_LEARN_GAMES, useListedLearnGames } from '../games/learnGames';
+import { PHONE_LEARN_GAMES, useLearnGamesListing } from '../games/learnGames';
 import { GAME_CARDS, GAME_MEANING, learnGameCard, type GameCard, type GameMode, type GameWay } from '../games/gameCards';
 import { GameArt } from '../games/GameArt';
 import { GameStamp } from '../games/GameStamp';
@@ -105,7 +105,10 @@ export function GamesView({
   // The way to Hevalo+ only for a known adult whose checkout is open (checkout/CheckoutProvider.tsx).
   const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN;
   // The learning games (games/learnGames.ts): all of them, those without enough approved content as coming soon.
-  const learnGames = useListedLearnGames();
+  const { games: learnGames, failed: gamesFailed, reload: reloadGames } = useLearnGamesListing();
+  // Read by the focus callback, so a failure does not itself count as coming back to the tab.
+  const gamesUnread = useRef(gamesFailed);
+  gamesUnread.current = gamesFailed;
   // The emblems act while this screen is the one being looked at, and rest while another is.
   const watching = useIsFocused();
   const cards: GameCard[] = [
@@ -144,14 +147,19 @@ export function GamesView({
     useCallback(() => {
       let live = true;
       void read(() => live);
+      // The learning games are read once; coming back asks again only after that read failed.
+      if (gamesUnread.current) reloadGames();
       return () => {
         live = false;
       };
-    }, [read]),
+    }, [read, reloadGames]),
   );
 
   // Pull to refresh reloads, as Lessons and Stories do, so invites need not wait for a tab change.
-  const pull = usePullRefresh(() => read(() => true));
+  const pull = usePullRefresh(() => {
+    reloadGames();
+    return read(() => true);
+  });
 
   // An invite that arrives, or is answered somewhere else, while this is open.
   useUserEvents(
@@ -326,6 +334,9 @@ export function GamesView({
           })}
         </View>
       </View>
+
+      {/* Without the learning games' list only the games with friends are shown, so the gap is said and can be filled. */}
+      {gamesFailed ? <ErrorRetry onRetry={reloadGames} /> : null}
 
       {upcoming.length > 0 ? (
         <View style={styles.section}>

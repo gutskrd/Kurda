@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import * as ImagePicker from 'expo-image-picker';
@@ -24,6 +24,7 @@ import { Loading } from '../theme/Loading';
 import { heldDim } from '../theme/MotionParts';
 import { PendingPhoto, PictureRefusal } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 /**
  * Change a group's picture, name and description, as its owner or an admin. The picture changes as soon as one is
@@ -138,7 +139,7 @@ export function GroupEditScreen({ groupId, onExit }: { groupId: string; onExit: 
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior={KEYBOARD_ROOM}>
         <ScreenHeader
           title={t('groups.edit')}
           onBack={onExit}

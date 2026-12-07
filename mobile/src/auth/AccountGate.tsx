@@ -145,20 +145,30 @@ export function useAccountGate(): { isGuest: boolean; require: (reason: GateReas
 
 /**
  * A route a guest should not see, behind the offer: an account gets the screen; a guest gets the offer as a whole
- * screen, with the screen's way back.
+ * screen, with the screen's way back (`leading="close"` on a route presented over the app, as its own screen has).
  */
-export function GuestWall({ reason = 'generic', onBack, children }: { reason?: GateReason; onBack: () => void; children: ReactNode }): React.JSX.Element {
+export function GuestWall({
+  reason = 'generic',
+  leading,
+  onBack,
+  children,
+}: {
+  reason?: GateReason;
+  leading?: 'back' | 'close';
+  onBack: () => void;
+  children: ReactNode;
+}): React.JSX.Element {
   const { isGuest } = useAuth();
   if (!isGuest) return <>{children}</>;
-  return <GuestWallScreen reason={reason} onBack={onBack} />;
+  return <GuestWallScreen reason={reason} leading={leading} onBack={onBack} />;
 }
 
-function GuestWallScreen({ reason, onBack }: { reason: GateReason; onBack: () => void }): React.JSX.Element {
+function GuestWallScreen({ reason, leading, onBack }: { reason: GateReason; leading?: 'back' | 'close'; onBack: () => void }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   return (
     <GradientBackground>
-      <ScreenHeader onBack={onBack} />
+      <ScreenHeader onBack={onBack} leading={leading} />
       <ScrollView contentContainerStyle={styles.wall} showsVerticalScrollIndicator={false}>
         <Offer
           reason={reason}

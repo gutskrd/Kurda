@@ -3,7 +3,7 @@
  * separators and date order follow the user's language. Event windows are stored in UTC and shown in the device's
  * time zone.
  */
-import { compactCount } from '@kurda/shared';
+import { compactCount, type CompactCut } from '@kurda/shared';
 import { RTL_LOCALES, type Locale } from './translations.js';
 
 export function isRTL(locale: Locale): boolean {
@@ -18,9 +18,9 @@ export function interpolate(template: string, vars?: Record<string, string | num
   );
 }
 
-export function formatNumber(value: number, locale: Locale): string {
+export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
   try {
-    return new Intl.NumberFormat(locale).format(value);
+    return new Intl.NumberFormat(locale, options).format(value);
   } catch {
     return String(value);
   }
@@ -40,8 +40,8 @@ export function formatSize(bytes: number, locale: Locale): string {
  * A count of people or things as every count on a screen is written (300, then "3.4K", "5.6M"), in the reader's
  * language and as the website writes it. A screen reader is given the whole number (`formatNumber`) beside it.
  */
-export function formatCompact(value: number, locale: Locale): string {
-  return compactCount(value, locale);
+export function formatCompact(value: number, locale: Locale, cut?: CompactCut): string {
+  return compactCount(value, locale, cut);
 }
 
 /**

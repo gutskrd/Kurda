@@ -145,4 +145,17 @@ describe('the guest wall', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  it('closes with an ✕ on a screen presented over the app, as the screen itself would', () => {
+    testAuth.user = GUEST;
+    const onBack = vi.fn();
+    renderWithProviders(
+      <GuestWall reason="post" leading="close" onBack={onBack}>
+        <Text>The composer</Text>
+      </GuestWall>,
+    );
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });

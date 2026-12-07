@@ -11,15 +11,19 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 // The pull to refresh as a button: the web's control has nothing to pull.
 vi.mock('../net/usePullRefresh', () => import('../net/testing/pullRefresh'));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { OPEN_CONTROLS } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import type { ApiResult } from '../api/types';
+import { navigation } from '../play/testing/navigation';
+import { SupervisionProvider } from '../parental/supervision';
 import { UnreadProvider, useUnread } from './unread';
 import { FriendRequestsScreen } from './FriendRequestsScreen';
 import { watchNotices } from '../testing/notices';
 
 patchReactNativeWeb({ reduceMotion: true });
+const ME = { ...testAuth.user };
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -147,5 +151,35 @@ describe('friend requests, as friendship tickets', () => {
     const before = count();
     fireEvent.click(screen.getByTestId('pull-to-refresh'));
     await waitFor(() => expect(count()).toBe(before + 1));
+  });
+});
+
+describe('friend requests a parent switched off', () => {
+  afterEach(() => {
+    testAuth.user = ME;
+  });
+
+  it('shows who asked with the parental note, and no way to accept or decline', async () => {
+    const supervision = { controls: { ...OPEN_CONTROLS, friends: false }, minutesToday: 0, timeZone: 'UTC', paused: null, resumesAt: null };
+    testAuth.user = { ...ME, supervision };
+    testAuth.client = fakeClient({
+      ...unread,
+      'POST /me/usage': ok(supervision),
+      'GET /friends/requests': ok({ requests: [{ userId: 'u3', username: 'rojin', displayName: 'Rojîn' }] }),
+    } as never);
+    renderWithProviders(
+      <SupervisionProvider>
+        <UnreadProvider>
+          <FriendRequestsScreen onExit={() => undefined} />
+        </UnreadProvider>
+      </SupervisionProvider>,
+    );
+    expect(await screen.findByText('Rojîn wants to be friends')).toBeTruthy();
+    expect(screen.getByTestId('parental-note').textContent).toBe('Your parent turned this off.');
+    expect(screen.queryByRole('button', { name: 'Accept friend request from rojin' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Decline friend request from rojin' })).toBeNull();
+    // Who asked can still be looked at.
+    fireEvent.click(screen.getByRole('button', { name: 'rojin, Rojîn' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u3' });
   });
 });

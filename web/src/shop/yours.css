@@ -138,6 +138,44 @@ label.yours-bird:hover {
   background: var(--ink);
   color: var(--surface-solid);
 }
+/* The members' golden bird leads on a row of its own, named beside it, above the eight anyone may have. */
+.yours-bird-members {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.yours-bird-members-words {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+}
+.yours-bird-members-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+.yours-bird-members-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+/* Its crown, in gold wherever it is offered, as on the phone. */
+.yours-bird-crown {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--surface-2);
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-gold);
+}
 /* A bird just got takes the bow a bought tile takes (pages.css `shop-pop`). */
 .yours-bird.is-won,
 .yours-tree.is-won {

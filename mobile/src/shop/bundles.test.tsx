@@ -214,7 +214,7 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
     expect(within(royal).getAllByText('Hevalo+')).toHaveLength(1);
     expect(within(royal).queryByText(/Zêr/)).toBeNull();
     expect(within(royal).getByText('Part of your membership')).toBeTruthy();
-    expect(within(royal).getByText('A crown, an emerald ring, velvet and a gold tag')).toBeTruthy();
+    expect(within(royal).getByText('A crown, an emerald ring, velvet, a gold tag and a golden pigeon')).toBeTruthy();
 
     fireEvent.click(royal);
     const words = [
@@ -223,6 +223,7 @@ describe('the Hevalo+ royal set at the start of the phone’s bundles', () => {
       'A gold ring around your picture, set with emeralds, rubies and a pearl',
       'A gold crown with pearls, a ruby, an emerald and the sun',
       'The gold Hevalo+ tag beside your name',
+      'Golden pigeon', 'A golden pigeon with an emerald eye, to carry your letters',
     ];
     for (const word of words) {
       expect((await screen.findAllByText(word)).length).toBeGreaterThan(0);

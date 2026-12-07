@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   PanResponder,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -34,6 +33,7 @@ import { SHEET_MAX, detentHeights, dragOffset, leaveMs, restingOffsets, settleSh
 import { useTheme } from './ThemeProvider';
 import { layout, radii, spacing, typography } from './tokens';
 import { heldDim } from './MotionParts';
+import { KEYBOARD_ROOM } from './keyboard';
 
 export type { SheetDetent } from './sheetMotion';
 
@@ -98,7 +98,8 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, ref, ...props 
  * with or without a title) or the system back gesture also closes it.
  *
  * It opens on the interface spring within 300 ms and leaves in the standard exit time, sooner after a fast flick
- * (`leaveMs`), and reports closed as soon as it has left so the page behind takes taps at once.
+ * (`leaveMs`), and reports closed as soon as it has left so the page behind takes taps at once. Closed by its caller
+ * (`visible` false), it leaves the same way.
  *
  * By default it fits its content up to nine tenths of the screen. With `detents` it rests at those heights
  * (`medium`, `large`, or screen fractions), opening at the shortest; flicks move between them, the grabber cycles
@@ -192,6 +193,20 @@ export function BottomSheet({
     timing(y, gone, leaveMs(gone - from, velocity, duration.base, duration.quick)).start(() => onClose());
     return true;
   };
+
+  // Closed by its caller (an action picked, a sheet done with), it slides out as the ✕ would before the Modal goes,
+  // rather than fading in place; closed from inside, it has slid out already.
+  const [up, setUp] = useState(visible);
+  useEffect(() => {
+    if (visible) return setUp(true);
+    if (!up) return;
+    if (closing.current || reduce) return setUp(false);
+    closing.current = true;
+    const gone = (height || screen) + insets.bottom;
+    const run = timing(y, gone, leaveMs(gone - rest.current, 0, duration.base, duration.quick));
+    run.start(({ finished }) => finished && setUp(false));
+    return () => run.stop();
+  }, [visible]);
 
   /** Rests at `offset` after a release at `velocity`; a change of height gets a haptic as it lands. */
   const settle = (offset: number, velocity: number): void => {
@@ -304,10 +319,10 @@ export function BottomSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => dismiss()} statusBarTranslucent>
+    <Modal visible={up} transparent animationType="fade" onRequestClose={() => dismiss()} statusBarTranslucent>
       {/* The sheet is not beside its opener's controls, so their reach group caps nothing here. */}
       <ReachReset>
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.fill} behavior={KEYBOARD_ROOM}>
           <Animated.View style={[styles.scrim, { backgroundColor: colors.scrim, opacity: dim }]}>
             <Pressable style={styles.fill} onPress={onScrim} accessibilityRole="button" accessibilityLabel={t('social.close')} />
           </Animated.View>

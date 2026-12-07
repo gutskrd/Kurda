@@ -35,7 +35,7 @@ export function Closing(): React.JSX.Element {
     <section id="join" className="fp-section fp-final" aria-labelledby="fp-final-title">
       <div className="fp-final-in">
         <div className="fp-final-hevalo" ref={figure} aria-hidden="true">
-          <HevaloPeek size={wide ? 240 : 204} pop={seen} flip={rtl} />
+          <HevaloPeek size={wide ? 240 : 204} pop={seen} flip={rtl} burst still />
         </div>
         <h2 id="fp-final-title" className="fp-title">
           {title}

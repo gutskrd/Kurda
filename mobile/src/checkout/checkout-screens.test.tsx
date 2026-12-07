@@ -15,6 +15,7 @@ import { PLUS_PLANS, ZER_PACKS, type PlusMembershipView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { forgetReach } from '../testing/reach';
 import { navigation } from '../play/testing/navigation';
 import { PlusScreen } from '../plus/PlusScreen';
@@ -162,6 +163,30 @@ describe('the Zêr packs', () => {
     show(<ZerPacks />, checkoutOf({ status: { phase: 'failed', productId: 'app.hevalo.zer.500', why: 'invalid' } }));
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Contact support' })).toBeTruthy();
+  });
+
+  it('feel a purchase that fails as it fails, and not again when the note is drawn anew', () => {
+    resetHaptics();
+    const felt: string[] = [];
+    const stop = onHaptic((e) => felt.push(e));
+    try {
+      const failed: CheckoutStatus = { phase: 'failed', productId: 'app.hevalo.zer.500', why: 'store' };
+      const view = show(<ZerPacks />, checkoutOf({ status: { phase: 'buying', productId: 'app.hevalo.zer.500' } }));
+      expect(felt).toEqual([]);
+      view.rerender(
+        <CheckoutContextProvider value={checkoutOf({ status: failed })}>
+          <ZerPacks />
+        </CheckoutContextProvider>,
+      );
+      expect(felt).toEqual(['error']);
+      cleanup();
+      resetHaptics();
+      show(<ZerPacks />, checkoutOf({ status: failed }));
+      expect(screen.getByTestId('checkout-note')).toBeTruthy();
+      expect(felt).toEqual(['error']);
+    } finally {
+      stop();
+    }
   });
 
   it('celebrate a pack that landed, with the purse at its new balance', () => {

@@ -10,7 +10,7 @@ import { DailySheet } from '../daily/DailySheet';
 import { useToday } from '../daily/today';
 import { GoalPicker } from '../goals/GoalPicker';
 import type { DailyGoalStatus, GoalOption } from '../goals/format';
-import { formatNumber } from '../i18n/format';
+import { formatCompact, formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { GoalRing } from '../leagues/GoalRing';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -170,7 +170,8 @@ export function LearnBar({
           testID="learn-bar-zer"
         >
           <Icon name="coin" size={22} color={colors.gold} />
-          <Text style={[styles.number, { color: colors.textPrimary }]}>{formatNumber(zer, locale)}</Text>
+          {/* Short once it is large (12.3K), so the bar keeps to one line; its label says it whole. */}
+          <Text style={[styles.number, { color: colors.textPrimary }]}>{formatCompact(zer, locale)}</Text>
         </Pressable>
       ) : null}
 

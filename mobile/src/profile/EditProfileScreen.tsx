@@ -37,6 +37,7 @@ import { SectionToggles } from './SectionToggles';
 import { avatarAssetUrl } from './cosmetics';
 import { PendingPhoto } from '../pictures/PictureReview';
 import { pendingOf } from '../pictures/review';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 interface Me {
   username: string;
@@ -237,7 +238,7 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={topInset}>
+      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset : 0}>
       <ScreenHeader title={t('profile.edit')} onBack={onExit} />
       <View style={styles.screen}>
 

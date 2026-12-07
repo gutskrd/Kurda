@@ -290,6 +290,18 @@
 .bundle-part-tag .bundle-part-art {
   overflow: visible;
 }
+/* the golden pen-pal bird, round on the sky it is drawn against everywhere else */
+.bundle-part-bird .letter-badge {
+  display: grid;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e3f1fb;
+}
+.bundle-part-bird .letter-badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .tag-pill-mark-only {
   padding: 0 14px;
 }

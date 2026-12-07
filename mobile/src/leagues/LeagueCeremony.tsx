@@ -5,6 +5,7 @@ import { leagueWin, tierAbove, tierBelow, type LeagueTier, type LeagueWeekResult
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { sayReactionLater } from '../characters/reactions';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
 import { LeagueEmblem } from '../ranks/art';
@@ -33,8 +34,8 @@ const LAND_MS = 260;
 
 /**
  * The week's ceremony in two beats, each with Continue. First the ladder slides until the current league is
- * centred, landing on a spring with a light haptic (and the burst for a promotion or the trophy), with one line
- * on what happened; a demotion reads as a fresh start. Then the league's name, its meaning and how to move up.
+ * centred, landing on a spring with a light haptic, or for a promotion or the trophy with the burst, a celebration's
+ * buzz and the reward chime (at once under Reduce Motion), with one line on what happened; a demotion reads as a fresh start. Then the league's name, its meaning and how to move up.
  * Nothing counts down. Under Reduce Motion the text fades in and nothing travels. A week worth sharing (shared
  * `leagueWin`) gets a quiet Share under the first Continue, naming only the league and place.
  */
@@ -78,6 +79,8 @@ export function LeagueCeremony({
   const words = useRef(new Animated.Value(0)).current;
   const ring = useRef(new Animated.Value(0)).current;
   const burst = useRef(new Animated.Value(0)).current;
+  // A promotion or the trophy is celebrated once, even when a late Reduce Motion answer replays the stage.
+  const cheered = useRef(false);
 
   useEffect(() => {
     const parts: Animated.CompositeAnimation[] = [];
@@ -95,8 +98,16 @@ export function LeagueCeremony({
     parts.push(timing(words, 1, plan.detailsMs, { delay: plan.travel ? LAND_MS + 120 : 0 }));
     const run = Animated.parallel(parts);
     run.start();
-    // The knock of the emblem landing, only when it travelled to get there.
-    const knock = plan.travel ? setTimeout(() => haptic('tap'), LAND_MS) : null;
+    // The emblem landing: a new league or the trophy is celebrated; otherwise a knock, only when it travelled to get there.
+    const land = (): void => {
+      if (!burstKind) return haptic('tap');
+      if (cheered.current) return;
+      cheered.current = true;
+      haptic('celebrate');
+      playSound('reward');
+    };
+    const knock = plan.travel ? setTimeout(land, LAND_MS) : null;
+    if (!plan.travel && burstKind) land();
     return () => {
       run.stop();
       if (knock) clearTimeout(knock);

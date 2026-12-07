@@ -13,6 +13,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { SourceLine } from '../dictionary/SourceLine';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { pushRecent } from '../dictionary/recents';
+import { kurdishWord } from '../dictionary/kurdishWord';
 import { useDebouncedValue } from '../dictionary/useDebouncedValue';
 import type { SavedWord, SearchHit, SearchResult } from '../dictionary/types';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -45,6 +46,8 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
   const [result, setResult] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The search the last answer (results or a failure) was for, so nothing is said of one still being typed or asked.
+  const [answered, setAnswered] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [recents, setRecents] = useState<string[]>([]);
   const [openEntry, setOpenEntry] = useState<string | null>(null);
@@ -67,6 +70,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
     if (q.length === 0) {
       setResult(null);
       setFailed(false);
+      setAnswered(null);
       return;
     }
     let active = true;
@@ -75,6 +79,7 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
     void client.get<SearchResult>(`/dictionary/search?q=${encodeURIComponent(q)}`).then((res) => {
       if (!active) return;
       setLoading(false);
+      setAnswered(q);
       if (res.ok) setResult(res.data);
       else setFailed(true);
     });
@@ -115,6 +120,8 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
 
   const results = result?.results ?? [];
   const isEmpty = query.trim().length === 0;
+  // Settled once what is typed now has been answered: until then a search waits for its debounce or its answer.
+  const settled = !isEmpty && !loading && answered === query.trim();
   // A saved word's ✕ is at the row's end, which is on the left when the row is mirrored.
   const towardWord = dir.row === 'row-reverse' ? 'right' : 'left';
   const removeReach = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET, { edge: SAVED_ROW_REACH, limit: { [towardWord]: 0 } });
@@ -146,7 +153,9 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
               style={({ pressed }) => [styles.recentRow, pressed && heldRow(colors.controlTrack)]}
               accessibilityRole="button"
             >
-              <Text style={[styles.recentText, dir.free, { color: colors.primary }]}>{r}</Text>
+              <Text style={[styles.recentText, dir.free, { color: colors.primary }]} accessibilityLanguage={kurdishWord(r).lang}>
+                {r}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -169,7 +178,9 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
                 accessibilityRole="button"
                 hitSlop={SAVED_WORD_REACH}
               >
-                <Text style={[styles.recentText, dir.free, { color: colors.primary }]}>{w.headword}</Text>
+                <Text style={[styles.recentText, dir.free, { color: colors.primary }]} accessibilityLanguage={kurdishWord(w.headword).lang}>
+                  {w.headword}
+                </Text>
                 <Text style={[styles.hitDef, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
                   {w.definitionEn ?? w.definitionKu ?? ''}
                 </Text>
@@ -203,14 +214,14 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
 
         {result?.fuzzy ? <Text style={[styles.banner, dir.text, { color: colors.textSecondary }]}>{t('dictionary.noExactMatch')}</Text> : null}
 
-        {loading && results.length === 0 ? <HitsSkeleton /> : null}
+        {!isEmpty && !settled && results.length === 0 ? <HitsSkeleton /> : null}
 
-        {failed && !loading ? (
+        {failed && settled ? (
           <ErrorRetry
             message={t('dictionary.searchFailed')}
             onRetry={() => setRetryKey((k) => k + 1)}
           />
-        ) : query.trim().length > 0 && !loading && results.length === 0 ? (
+        ) : settled && results.length === 0 ? (
           <EmptyState title={t('dictionary.noResults', { query: query.trim() })} />
         ) : null}
 
@@ -222,7 +233,9 @@ export function DictionaryScreen({ onBack }: { onBack: () => void }) {
           contentContainerStyle={[styles.hitsBody, { paddingBottom: tabBarInset }]}
           renderItem={({ item }) => (
             <Pressable onPress={() => openHit(item)} style={({ pressed }) => [styles.hit, pressed && heldRow(colors.controlTrack)]} accessibilityRole="button">
-              <Text style={[styles.hitWord, dir.free, { color: colors.textPrimary }]}>{item.headword}</Text>
+              <Text style={[styles.hitWord, dir.free, { color: colors.textPrimary }]} accessibilityLanguage={kurdishWord(item.headword).lang}>
+                {item.headword}
+              </Text>
               <Text style={[styles.hitDef, dir.free, { color: colors.textSecondary }]} numberOfLines={1}>
                 {item.pos ? `${item.pos} · ` : ''}
                 {item.definitionEn ?? item.definitionKu ?? ''}

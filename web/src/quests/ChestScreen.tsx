@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BURST, CHEST_BOX, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
+import { BURST, CHEST_BOX, compactCount, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { CloseIcon, CoinIcon } from '../components/icons';
 import { wrapTab } from '../components/Sheet';
@@ -249,7 +249,8 @@ function Balance({ opening }: { opening: ChestOpening }): React.JSX.Element {
   return (
     <p className="chest-balance">
       <CoinIcon size={20} weight="fill" />
-      <span aria-hidden="true">{number(shown)}</span>
+      {/* Short where the purse has grown long (12.3K), as in the top bar; said whole as it lands. */}
+      <span aria-hidden="true">{compactCount(shown, locale)}</span>
       {/* Announced once, as it lands. */}
       <span className="sr-only" role="status">
         {t('quests.got', { amount: number(opening.amount), balance: number(opening.balance) })}

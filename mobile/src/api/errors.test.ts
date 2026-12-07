@@ -65,6 +65,8 @@ describe('describeError', () => {
 
   it('falls back to a generic message when the server sends none', () => {
     expect(describeError({ kind: 'client', message: '' }, t)).toBe(TRANSLATIONS.en['error.generic']);
+    // A proxy's own error page carries no message, and the client's placeholder for it is no sentence for a reader.
+    expect(describeError({ kind: 'client', status: 413, message: 'request failed (413)' }, t)).toBe(TRANSLATIONS.en['error.generic']);
   });
 
   it('says an unactivated account is an instruction, not a refusal', () => {

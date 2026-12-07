@@ -14,6 +14,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { BackButton } from '../layouts/BackButton';
 import { PHONE_CHROME, barHasSearch, isPlaceRoot } from '../layouts/roots';
 import { IconSwap } from './IconSwap';
+import { useCountForms } from './Count';
 
 export interface NavItem {
   /** Identifies the place for tests and the menu. */
@@ -289,11 +290,12 @@ function PhoneBar({ links }: { links: NavItem[] }): React.JSX.Element {
 }
 
 /**
- * Your Zêr, linking to the shop. The number comes from the rail's poll; until it arrives, a grey bar of the same size
+ * Your Zêr, linking to the shop, short in the bar (13.9K) and whole to screen readers. The number comes from the rail's poll; until it arrives, a grey bar of the same size
  * holds the place, since a zero that turns into 13,880 is worse than a moment of nothing.
  */
 function Purse(): React.JSX.Element | null {
   const t = useT();
+  const count = useCountForms();
   const { data, loading } = useRail();
   const you = data.you;
   if (!you) {
@@ -312,8 +314,8 @@ function Purse(): React.JSX.Element | null {
     <Link to={SHOP} className="purse nav-desktop-only" title={t('nav.yourPurse')}>
       <span className="purse-row">
         <CoinIcon size={15} />
-        <span className="purse-amount">{you.balances.zer.toLocaleString()}</span>
-        <span className="sr-only">Zêr</span>
+        <span className="purse-amount" aria-hidden="true">{count.short(you.balances.zer)}</span>
+        <span className="sr-only">{`${count.whole(you.balances.zer)} Zêr`}</span>
       </span>
     </Link>
   );
@@ -321,6 +323,7 @@ function Purse(): React.JSX.Element | null {
 
 /** The purse on one line, at the end of the menu's Shop row on a phone. */
 function PurseAmounts(): React.JSX.Element | null {
+  const count = useCountForms();
   const { data } = useRail();
   const you = data.you;
   if (!you) return null;
@@ -328,8 +331,8 @@ function PurseAmounts(): React.JSX.Element | null {
     <span className="nav-menu-purse">
       <span className="purse-row">
         <CoinIcon size={15} />
-        <span className="purse-amount">{you.balances.zer.toLocaleString()}</span>
-        <span className="sr-only">Zêr</span>
+        <span className="purse-amount" aria-hidden="true">{count.short(you.balances.zer)}</span>
+        <span className="sr-only">{`${count.whole(you.balances.zer)} Zêr`}</span>
       </span>
     </span>
   );

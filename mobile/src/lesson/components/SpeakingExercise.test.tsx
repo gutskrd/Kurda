@@ -28,8 +28,8 @@ import type { Exercise, SelfRating } from '../types';
 import { SpeakingExercise } from './SpeakingExercise';
 
 const exercise: Exercise = { id: 's1', type: 'speaking', prompt: 'Silav', modelAudioUrl: 'https://media.test/silav.wav' };
-const RECORDING = { allowsRecording: true, playsInSilentMode: true };
-const PLAYBACK = { allowsRecording: false, playsInSilentMode: true };
+const RECORDING = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
+const PLAYBACK = { allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
 
 let felt: HapticEvent[] = [];
 let stopFeeling: () => void = () => undefined;

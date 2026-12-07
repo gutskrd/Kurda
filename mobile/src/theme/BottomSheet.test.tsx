@@ -8,7 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('./Pressable', () => import('../testing/reach'));
 import { Text } from 'react-native';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { onHaptic, setHapticDriver } from '../feedback/haptics';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -118,6 +118,32 @@ describe('the bottom sheet', () => {
       </BottomSheet>,
     );
     expect(screen.queryByText('Name')).toBeNull();
+  });
+
+  it('slides out before it goes when its caller closes it, as it does from its ✕, and goes where it stands under Reduce Motion', async () => {
+    const sheet = (visible: boolean) => (
+      <BottomSheet visible={visible} onClose={() => undefined} title="New club" testID="sheet">
+        <Text>Name</Text>
+      </BottomSheet>
+    );
+    // Below the screen's 800 points, with nothing of it left showing.
+    const away = (): boolean => screen.getByTestId('sheet').style.transform.includes('translateY(800px)');
+    patchReactNativeWeb({ reduceMotion: false });
+    try {
+      const moving = renderWithProviders(sheet(true));
+      await act(() => new Promise((done) => setTimeout(done, 400)));
+      expect(away()).toBe(false);
+      moving.rerender(sheet(false));
+      await waitFor(() => expect(away()).toBe(true));
+      cleanup();
+    } finally {
+      patchReactNativeWeb({ reduceMotion: true });
+    }
+    const still = renderWithProviders(sheet(true));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    still.rerender(sheet(false));
+    await act(() => new Promise((done) => setTimeout(done, 400)));
+    expect(away()).toBe(false);
   });
 });
 

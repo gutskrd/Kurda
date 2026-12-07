@@ -356,6 +356,51 @@
   .hevalo-peek.is-popping .hevalo-peek-art:is(.is-cast-ears, .is-shadow) {
     animation: hevalo-peek-shade var(--peek-pop-ms, 620ms) var(--ease-out) var(--peek-pop-delay, 220ms) both;
   }
+  /* The bigger entrance: each beat overshoots and settles back, so it eases in and out between them. */
+  .hevalo-peek.is-bursting .hevalo-peek-art:is(.is-back, .is-front) {
+    animation: hevalo-peek-burst-tear var(--peek-tear-ms) cubic-bezier(0.45, 0, 0.25, 1) var(--peek-pop-delay) both;
+  }
+  .hevalo-peek.is-bursting .hevalo-peek-place {
+    animation: hevalo-peek-burst-come var(--peek-pop-ms) cubic-bezier(0.45, 0, 0.25, 1) calc(var(--peek-pop-delay) + 80ms) both;
+  }
+  /* His shadow follows him onto the page, so it lands only once he is through. */
+  .hevalo-peek.is-bursting .hevalo-peek-art.is-cast {
+    animation-delay: calc(var(--peek-pop-delay) + 260ms);
+  }
+  .hevalo-peek.is-bursting .hevalo-peek-art:is(.is-cast-ears, .is-shadow) {
+    animation-delay: calc(var(--peek-pop-delay) + 300ms);
+  }
+  .hevalo-peek.is-bursting .hevalo-peek-scraps > i {
+    animation: hevalo-peek-scrap 1100ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--peek-pop-delay) + 60ms + var(--scrap-at)) both;
+  }
+}
+/* Out of sight until it bursts in. */
+.hevalo-peek.is-waiting {
+  visibility: hidden;
+}
+/* The scraps of page it throws, torn into uneven shapes, in the paper's own colour. */
+.hevalo-peek-scraps {
+  --scrap-paper: #4a4160;
+  --scrap-under: #332c44;
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+:root[data-theme='light'] .hevalo-peek-scraps {
+  --scrap-paper: #ffffff;
+  --scrap-under: #d9dce1;
+}
+.hevalo-peek-scraps > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--scrap-size);
+  height: calc(var(--scrap-size) * 0.72);
+  background: linear-gradient(135deg, var(--scrap-paper) 52%, var(--scrap-under));
+  clip-path: polygon(10% 0, 100% 16%, 84% 100%, 0 74%);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.34));
+  opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .hevalo-peek :is(.hevalo-peek-place, .hevalo-peek-art) {
@@ -391,6 +436,73 @@
 }
 @keyframes hevalo-peek-shade {
   from {
+    opacity: 0;
+  }
+}
+/* The page bursts wide open, overshooting, and settles back to its tear. */
+@keyframes hevalo-peek-burst-tear {
+  0% {
+    scale: 0.1;
+    rotate: -10deg;
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  48% {
+    scale: 1.16;
+    rotate: 3deg;
+  }
+  70% {
+    scale: 0.95;
+    rotate: -1.5deg;
+  }
+  86% {
+    scale: 1.02;
+    rotate: 0.5deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+/* He springs up and out from deep behind the page, past where he rests, and lands with a small sway; never higher than
+   his place, which would lift his neck clear of the tear. */
+@keyframes hevalo-peek-burst-come {
+  0% {
+    transform: translateY(42%) scale(0.45);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  46% {
+    transform: scale(1.18) rotate(-5deg);
+  }
+  66% {
+    transform: translateY(3%) scale(0.95) rotate(2.5deg);
+  }
+  84% {
+    transform: scale(1.03) rotate(-0.8deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* A scrap flies out from the rim of the tear, spinning, and fades as it goes. */
+@keyframes hevalo-peek-scrap {
+  0% {
+    transform: translate(-50%, -50%) translate(var(--scrap-x0), var(--scrap-y0)) scale(0.3);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--scrap-x), var(--scrap-y)) rotate(var(--scrap-spin)) scale(1);
     opacity: 0;
   }
 }

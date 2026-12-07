@@ -10,7 +10,7 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
 import { StyleSheet, type ViewStyle } from 'react-native';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { forgetReach, pressablePropsOf, reachOf } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -61,9 +61,10 @@ const comment = (over: Partial<ThreadComment> = {}): ThreadComment => ({
   ...over,
 });
 
-function thread(state: ThreadState): CommentThread {
+function thread(state: ThreadState, failed: string | null = null): CommentThread {
   return {
     state,
+    failed,
     loadingReplies: [],
     replyingTo: null,
     inputRef: { current: null },
@@ -160,5 +161,15 @@ describe('a comment’s replies', () => {
     show({ top: [comment({ replyCount: n })], replies: {} });
     expect(screen.getByText(`Show ${shown} replies`)).toBeTruthy();
     expect(screen.getByRole('button', { name: `Show ${whole} replies` })).toBeTruthy();
+  });
+});
+
+describe('a thread that could not be read', () => {
+  it('says why and offers to try again, rather than loading for ever', () => {
+    const t = thread({ top: null, replies: {} }, 'Can’t reach Hevalo right now.');
+    renderWithProviders(<CommentList thread={t} onReport={vi.fn()} />);
+    expect(screen.getByText('Can’t reach Hevalo right now.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(t.load).toHaveBeenCalled();
   });
 });

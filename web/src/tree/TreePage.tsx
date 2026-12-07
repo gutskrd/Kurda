@@ -19,6 +19,7 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { Button, LinkButton } from '../components/Button';
 import { CoinIcon } from '../components/icons';
+import { CountWords, useCountForms } from '../components/Count';
 import { Sheet } from '../components/Sheet';
 import { Skeleton } from '../components/Skeleton';
 import { ErrorState } from '../components/states';
@@ -594,6 +595,7 @@ function Nursery({
   const locale = useLocale();
   const [asking, setAsking] = useState<{ kind: TreeKindOffer; what: 'buy' | 'plant' } | null>(null);
   const number = (n: number): string => new Intl.NumberFormat(locale).format(n);
+  const count = useCountForms();
   const standing = data.tree?.species ?? null;
   const asked = asking ? treeNamed(t, asking.kind.species) : null;
   const short = asking?.what === 'buy' ? Math.max(0, asking.kind.price - data.zer) : 0;
@@ -646,7 +648,10 @@ function Nursery({
           <p className="tree-nursery-sub">{t('tree.nursery.sub')}</p>
           <p className="tree-nursery-zer">
             <CoinIcon size={18} />
-            <span dir="ltr">{number(data.zer)}</span> Zêr
+            <span dir="ltr">
+              <CountWords shown={count.short(data.zer)} said={count.whole(data.zer)} />
+            </span>{' '}
+            Zêr
           </p>
           <ul className="tree-kinds">
             {data.kinds.map((k) => {

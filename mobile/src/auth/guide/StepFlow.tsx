@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '../../feedback/haptics';
@@ -17,6 +17,7 @@ import { spacing, typography } from '../../theme/tokens';
 import { GAZE_AT_FIELD, HevaloGuide } from './HevaloGuide';
 import { PageDots } from './PageDots';
 import { useGuideReaction } from './reaction';
+import { KEYBOARD_ROOM } from '../../theme/keyboard';
 
 /**
  * How a step's turn with the server ended: on to the next (after `hold` milliseconds on this step, for a moment such as a
@@ -258,7 +259,7 @@ export function StepFlow({
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
         <View style={[styles.flex, { paddingTop: insets.top + spacing.md }]} testID={testID}>
           {/* The dots on the reading-start side and the corner action at the far end, mirrored for right-to-left. */}
           <View style={[styles.bar, { flexDirection: dir.row }]}>

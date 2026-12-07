@@ -9,6 +9,7 @@ import { heldRow } from '../theme/MotionParts';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Sense } from './types';
+import { kurdishWord } from './kurdishWord';
 
 /** One collapsible sense. Long entries (20+ senses) start collapsed; tapping the header shows the examples. */
 export function SenseSection({ sense, startCollapsed }: { sense: Sense; startCollapsed: boolean }) {
@@ -39,13 +40,17 @@ export function SenseSection({ sense, startCollapsed }: { sense: Sense; startCol
         {hasExamples ? <Icon name={open ? 'chevron-down' : 'chevron-right'} size={16} color={colors.textSecondary} style={open ? undefined : (flip ?? undefined)} /> : null}
       </Pressable>
       {sense.definitionEn && sense.definitionKu ? (
-        <Text style={[styles.defKu, indent, dir.text, { color: colors.textSecondary }]}>{sense.definitionKu}</Text>
+        <Text style={[styles.defKu, indent, dir.text, { color: colors.textSecondary }]} accessibilityLanguage={kurdishWord(sense.definitionKu).lang}>
+          {sense.definitionKu}
+        </Text>
       ) : null}
       {open && hasExamples ? (
         <View style={[styles.examples, indent]}>
           {sense.examples.map((ex, i) => (
             <View key={i} style={[styles.example, { backgroundColor: colors.glassFill }]}>
-              <Text style={[styles.exKu, { color: colors.textPrimary }]}>{ex.textKu}</Text>
+              <Text style={[styles.exKu, kurdishWord(ex.textKu).style, { color: colors.textPrimary }]} accessibilityLanguage={kurdishWord(ex.textKu).lang}>
+                {ex.textKu}
+              </Text>
               {ex.textEn ? <Text style={[styles.exEn, { color: colors.textSecondary }]}>{ex.textEn}</Text> : null}
             </View>
           ))}

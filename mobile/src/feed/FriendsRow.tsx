@@ -8,13 +8,12 @@ import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
-import { Avatar, ownAvatarUrl } from '../profile/Avatar';
+import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { springTo, useListEntrance } from '../theme/animate';
 import { bucket, type RailFriend, type SocialRailData } from '../social/rail';
-import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { layout, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
 import { FadeEdges } from '../theme/FadeEdges';
 
@@ -27,19 +26,17 @@ const CIRCLE = FACE + 2 * (RING + AIR);
 const MOST = 20;
 
 /**
- * The row of faces atop the wall: you first, with a "+" to post, then your friends, those playing a game now with
- * a warm ring and those online with a green one, the most recently active first. A tap opens their profile.
- * Nobody is ranked or counted; the rings only show who is around. With no friends yet, the second circle finds
- * some.
+ * The row of your friends' faces atop the wall: those playing a game now with an ink ring, those online with a grey
+ * one, the most recently active first. A tap opens their profile. Nobody is ranked or counted; the rings only show who
+ * is around. With no friends yet there is no row: posting is the header's "+", and the empty wall finds people.
  *
  * Faces spring in one after another the first time they arrive; a later render shows them in place.
  */
-export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.Element {
-  const { client, user } = useAuth();
-  // A guest has no friends and the social summary refuses guests, so the row is you and the way to find some.
-  const { isGuest, require } = useAccountGate();
+export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.JSX.Element | null {
+  const { client } = useAuth();
+  // A guest has no friends and the social summary refuses guests, so a guest has no row.
+  const { isGuest } = useAccountGate();
   const navigation = useNavigation<RootNavigation>();
-  const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
   const [friends, setFriends] = useState<RailFriend[] | null>(null);
@@ -66,9 +63,9 @@ export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.J
 
   const { playing, online, offline } = bucket(friends ?? []);
   const ordered = [...playing, ...online, ...offline].slice(0, MOST);
-  const me = user?.displayName ?? user?.username ?? '';
-  // The first faces spring in once, as the friends arrive; "you" is there from the start.
+  // The first faces spring in once, as the friends arrive.
   const entering = useListEntrance(friends !== null);
+  if (ordered.length === 0) return null;
 
   return (
     <FadeEdges>
@@ -87,36 +84,12 @@ export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.J
         accessibilityLabel={t('nav.friends')}
         testID="friends-row"
       >
-        <Face
-          label={t('feed.friends.you')}
-          spoken={`${t('feed.friends.you')}, ${t('post.open')}`}
-          onPress={() => require('post') && navigation.navigate('Compose')}
-        >
-          <Avatar name={me} size={FACE} photoUrl={ownAvatarUrl(user)} />
-          <View style={[styles.plus, { backgroundColor: colors.primary, borderColor: colors.background }]}>
-            <Icon name="plus" size={14} color={colors.textOnPrimary} />
-          </View>
-        </Face>
-
-        {friends !== null && ordered.length === 0 ? (
-          <Face
-            label={t('feed.friends.find')}
-            spoken={t('feed.friends.find')}
-            delay={entering(1)}
-            onPress={() => require('friends') && navigation.navigate('Search')}
-          >
-            <View style={[styles.find, { backgroundColor: colors.controlTrack }]}>
-              <Icon name="people" size={26} color={colors.textPrimary} />
-            </View>
-          </Face>
-        ) : null}
-
         {ordered.map((f, i) => {
           const name = f.displayName || f.username;
           const ring = f.activity ? 'playing' : f.online ? 'online' : 'none';
           const spoken = f.activity ? t('feed.friends.playing', { name }) : f.online ? t('feed.friends.online', { name }) : name;
           return (
-            <Face key={f.userId} label={name} spoken={spoken} ring={ring} delay={entering(i + 1)} onPress={() => navigation.navigate('UserProfile', { userId: f.userId })}>
+            <Face key={f.userId} label={name} spoken={spoken} ring={ring} delay={entering(i)} onPress={() => navigation.navigate('UserProfile', { userId: f.userId })}>
               <Avatar name={name} size={FACE} photoUrl={f.avatarUrl ?? undefined} />
             </Face>
           );
@@ -207,17 +180,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   name: { fontSize: typography.sizes.text, maxWidth: CIRCLE + 6, textAlign: 'center' },
-  // The "+" on your own face, sitting on its rim at the bottom corner.
-  plus: {
-    position: 'absolute',
-    right: AIR,
-    bottom: AIR,
-    width: 22,
-    height: 22,
-    borderRadius: radii.pill,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  find: { width: FACE, height: FACE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
 });

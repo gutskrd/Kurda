@@ -64,7 +64,7 @@ export function ActionSheetHost(): React.JSX.Element | null {
   );
 }
 
-/** The delay before a chosen action runs: the sheet's fade, so a sheet the action opens is not laid over it. */
+/** The delay before a chosen action runs: the sheet's slide out, so a sheet the action opens is not laid over it. */
 const AFTER_CLOSE_MS = 220;
 
 const styles = StyleSheet.create({

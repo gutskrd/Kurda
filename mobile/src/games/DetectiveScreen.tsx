@@ -154,7 +154,12 @@ function EvidenceCard({
           {from ? ` · ${t('games.detective.from', { name: from })}` : ''}
         </Text>
       </View>
-      <Text style={[styles.cardKu, { color: colors.textPrimary, writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}>{card.ku}</Text>
+      <Text
+        style={[styles.cardKu, { color: colors.textPrimary, writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }]}
+        accessibilityLanguage={rtl ? 'ckb' : 'ku'}
+      >
+        {card.ku}
+      </Text>
       {card.audio && player.supported ? (
         <PressableScale
           onPress={() => player.play(1)}
@@ -434,7 +439,7 @@ export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.E
   const { t } = useI18n();
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
-  const availability = useAvailability(dialect);
+  const { availability, failed, reload } = useAvailability(dialect);
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
@@ -458,6 +463,7 @@ export function DetectiveScreen({ onExit }: { onExit: () => void }): React.JSX.E
       title={t('games.detective.name')}
       blurb={t('games.detective.intro')}
       difficulties={difficulties}
+      unread={failed && !availability ? reload : undefined}
       open={open}
       renderRound={(round) => <CaseRound key={round.sessionId} round={round} dialect={dialect} />}
       feedbackInRound

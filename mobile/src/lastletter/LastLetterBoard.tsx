@@ -57,6 +57,11 @@ function scriptStyle(dialect: LetterDialect): { writingDirection: 'rtl' | 'ltr';
   return letterDirection(dialect) === 'rtl' ? { writingDirection: 'rtl', textAlign: 'right' } : { writingDirection: 'ltr', textAlign: 'left' };
 }
 
+/** The language a screen reader reads a chain word in, so it is spoken as Kurdish rather than spelled out. */
+function scriptLanguage(dialect: LetterDialect): 'ku' | 'ckb' {
+  return letterDirection(dialect) === 'rtl' ? 'ckb' : 'ku';
+}
+
 /** A chain word's meaning in the reader's language, falling back to English, then to the single `meaning` older boards have. */
 export function meaningIn(word: Pick<LastLetterChainWord, 'meaning' | 'meanings'>, locale: string): string | null {
   return word.meanings?.[locale] ?? word.meanings?.en ?? word.meaning ?? null;
@@ -128,7 +133,9 @@ export function LastLetterBoardView({
     <View style={styles.board}>
       <View style={styles.turn} accessibilityLiveRegion="polite">
         <TurnRing share={Math.min(1, remaining / total)} low={low} label={t('games.lastLetter.timeLeft', { count: seconds })}>
-          <Text style={[styles.letter, { color: board.required ? colors.goldText : colors.textSecondary }]}>{board.requiredSpellings[0] ?? board.required ?? '✱'}</Text>
+          <Text style={[styles.letter, { color: board.required ? colors.goldText : colors.textSecondary }]} accessibilityLanguage={scriptLanguage(board.dialect)}>
+            {board.requiredSpellings[0] ?? board.required ?? '✱'}
+          </Text>
         </TurnRing>
         <View style={styles.turnText}>
           <Text style={[styles.whose, { color: board.yourTurn ? colors.primary : colors.textPrimary }]}>
@@ -170,7 +177,9 @@ export function LastLetterBoardView({
                 accessibilityLabel={[w.word, meaning, name(w.seat)].filter(Boolean).join(', ')}
                 style={[styles.card, { borderColor: w.seat === view.me?.seat ? colors.primary : colors.clayBorder, backgroundColor: colors.glassFill }]}
               >
-                <Text style={[styles.word, scriptStyle(board.dialect), { color: colors.textPrimary }]}>{w.word}</Text>
+                <Text style={[styles.word, scriptStyle(board.dialect), { color: colors.textPrimary }]} accessibilityLanguage={scriptLanguage(board.dialect)}>
+                  {w.word}
+                </Text>
                 {meaning ? <Text style={[styles.meaning, { color: colors.textSecondary }]}>{meaning}</Text> : null}
                 <Text style={[styles.by, { color: colors.textSecondary }]} numberOfLines={1}>
                   {name(w.seat)}
@@ -244,7 +253,9 @@ export function ChainReview({ board, name }: { board: LastLetterBoard; name: (se
         const meaning = meaningIn(w, locale);
         return (
           <View key={w.n} accessible accessibilityLabel={[w.word, meaning, name(w.seat)].filter(Boolean).join(', ')} style={[styles.reviewRow, { borderBottomColor: colors.separator }]}>
-            <Text style={[styles.reviewWord, scriptStyle(board.dialect), { color: colors.textPrimary }]}>{w.word}</Text>
+            <Text style={[styles.reviewWord, scriptStyle(board.dialect), { color: colors.textPrimary }]} accessibilityLanguage={scriptLanguage(board.dialect)}>
+              {w.word}
+            </Text>
             {meaning ? <Text style={[styles.meaning, { color: colors.textSecondary }]}>{meaning}</Text> : null}
             <Text style={[styles.by, { color: colors.textSecondary }]}>{name(w.seat)}</Text>
           </View>

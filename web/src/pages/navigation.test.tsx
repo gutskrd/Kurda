@@ -97,9 +97,10 @@ describe('the five places', () => {
     const story = visit('/app/games/stories/senge-u-penge');
     await waitFor(() => expect(where()).toBe('/app/learn/stories/senge-u-penge'));
     story.unmount();
-    // The ranked quiz's address, from before the stories, lands on them too.
+    // The ranked quiz's old address now belongs to the quiz night, so it opens that rather than the stories.
     const quiz = visit('/app/games/quiz');
-    await waitFor(() => expect(where()).toBe('/app/learn/stories'));
+    expect(await screen.findByRole('heading', { name: 'Şeva Pirsan' })).toBeInTheDocument();
+    expect(where()).toBe('/app/games/quiz');
     quiz.unmount();
     // The game itself keeps its address.
     visit('/app/games/stories/play/g1');

@@ -56,11 +56,11 @@ export function NewGroupSheet({
     const res = await createGroup(client, { name: trimmed, description: description.trim() || undefined });
     setBusy(false);
     if (!res.ok) {
-      haptic('wrong');
+      haptic('error');
       setError(res.error);
       return;
     }
-    haptic('correct');
+    haptic('tap');
     setName('');
     setDescription('');
     onCreated(res.data.id, trimmed);

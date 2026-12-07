@@ -3,6 +3,7 @@ import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { JumpOutcome } from '../lesson/types';
@@ -49,7 +50,10 @@ export function JumpResults({
 
   // Only once, when the result opens.
   useEffect(() => {
-    if (passed) haptic('celebrate');
+    if (passed) {
+      haptic('celebrate');
+      playSound('complete');
+    }
     AccessibilityInfo.announceForAccessibility?.(title);
   }, []);
 

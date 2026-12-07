@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { AppState, Linking, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
@@ -40,6 +40,10 @@ import {
 import { forgetFamily, useFamily } from './overview';
 import { CodeCard, FormError, useValidLine } from './parts';
 import { PinSheet } from './PinSheet';
+
+/** How often, and how many times, the page looks for the copy of a child's data it asked for before saying it is still coming. */
+const EXPORT_LOOK_MS = 2000;
+const EXPORT_LOOKS = 10;
 
 /** One child, as their parent reads them, again on coming back to the page. */
 function useChild(childId: string): { detail: ChildDetail | null; failed: string | null; reload: () => void; set: (d: ChildDetail) => void } {
@@ -84,7 +88,17 @@ export function ChildPage({ teenId: childId }: { teenId: string }): React.JSX.El
   const [pinSheet, setPinSheet] = useState(false);
   const [handing, setHanding] = useState<'ask' | 'busy' | null>(null);
   const [deleting, setDeleting] = useState<'ask' | 'busy' | null>(null);
-  const [exporting, setExporting] = useState<'asked' | 'ready' | null>(null);
+  // The data download: being asked for, being made, or still being made after the last look.
+  const [exporting, setExporting] = useState<'busy' | 'asked' | 'late' | 'ready' | null>(null);
+  // One download at a time, and none still looking once the page has gone.
+  const exportRunning = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [converting, setConverting] = useState(false);
 
   if (!detail) return failed ? <SettingsNotRead failed={failed} retry={reload} /> : <Loading style={styles.loading} />;
@@ -122,27 +136,39 @@ export function ChildPage({ teenId: childId }: { teenId: string }): React.JSX.El
     });
   };
   const download = async (): Promise<void> => {
+    if (exportRunning.current) return;
+    exportRunning.current = true;
+    const finish = (state: 'late' | 'ready' | null): void => {
+      exportRunning.current = false;
+      if (mounted.current) setExporting(state);
+    };
+    setExporting('busy');
     const status = await readChildExport(client, childId);
     if (status.ok && status.data.status === 'ready' && status.data.downloadUrl) {
+      finish(null);
       void Linking.openURL(status.data.downloadUrl);
       return;
     }
     const res = await askChildExport(client, childId);
     if (!res.ok) {
+      finish(null);
       sayNotSaved(res.error, t);
       return;
     }
-    setExporting('asked');
+    if (mounted.current) setExporting('asked');
     // A copy is made in moments; it opens from here once it is.
-    for (let i = 0; i < 10; i++) {
-      await new Promise((r) => setTimeout(r, 2000));
+    for (let i = 0; i < EXPORT_LOOKS; i++) {
+      await new Promise((r) => setTimeout(r, EXPORT_LOOK_MS));
+      if (!mounted.current) return;
       const again = await readChildExport(client, childId);
+      if (!mounted.current) return;
       if (again.ok && again.data.status === 'ready' && again.data.downloadUrl) {
-        setExporting('ready');
+        finish('ready');
         void Linking.openURL(again.data.downloadUrl);
         return;
       }
     }
+    finish('late');
   };
   const remove = (): void => {
     setDeleting('busy');
@@ -231,9 +257,10 @@ export function ChildPage({ teenId: childId }: { teenId: string }): React.JSX.El
         <SettingsRow
           icon="download"
           title={t('family.data.download', { name: child.name })}
-          subtitle={exporting === 'asked' ? t('family.data.making') : undefined}
+          subtitle={exporting === 'asked' ? t('family.data.making') : exporting === 'late' ? t('family.data.late') : undefined}
           opens={false}
-          onPress={() => void download()}
+          // Not a button while a copy is being asked for or made, so a second tap asks for nothing.
+          onPress={exporting === 'busy' || exporting === 'asked' ? undefined : () => void download()}
           testID="child-download"
         />
         <SettingsRow icon="trash" title={t('family.delete', { name: child.name })} destructive opens={false} onPress={() => setDeleting('ask')} testID="child-delete" />

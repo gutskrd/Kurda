@@ -340,7 +340,10 @@ describe('Shop', () => {
     expect(within(tile).getByText('≈ €9')).toBeInTheDocument();
     const pricey = screen.getByText('Pricey').closest('figure')!;
     expect(within(pricey).getByText('≈ €50')).toBeInTheDocument();
-    expect(within(pricey).getByText(/4,000 more/)).toBeInTheDocument();
+    // Short on the small tile, whole to a screen reader.
+    expect(within(pricey).getByText('5K Zêr')).toBeInTheDocument();
+    expect(within(pricey).getByText('4K more')).toBeInTheDocument();
+    expect(within(pricey).getByRole('button', { name: '4,000 more' })).toBeInTheDocument();
   });
 
   it('keeps something you already own, however dear it was', async () => {
@@ -586,14 +589,18 @@ describe('Shop: your bird and your tree', () => {
   const balance = (): string => document.querySelector('.page-sub strong')?.textContent ?? '';
 
   describe('the bird', () => {
-    it('shows the eight birds as one group of radio buttons, the one that is yours ticked and said to be yours', async () => {
+    it('shows the birds as one group of radio buttons, the one that is yours ticked and said to be yours', async () => {
       const calls = signedInShop({ 'GET /letters': ok(letters()) });
       renderApp(<Shop />, ['/app/shop']);
       expect(await screen.findByRole('heading', { name: 'Your pen pal bird' })).toBeInTheDocument();
       // Read as the window reads it, so looking at the shop never lands a letter the window has not shown.
       expect(calls.filter((c) => c.path === '/letters').map((c) => c.search)).toEqual(['?landings=1']);
       const group = screen.getByRole('radiogroup', { name: 'Choose a new bird' });
-      expect(within(group).getAllByRole('radio')).toHaveLength(8);
+      const radios = within(group).getAllByRole('radio');
+      expect(radios).toHaveLength(9);
+      // The members' golden bird leads, said to be theirs alone.
+      expect(radios[0]).toHaveAccessibleName('Golden pigeon');
+      expect(radios[0]).toHaveAccessibleDescription('Only for Hevalo+ members');
       expect(within(group).getByRole('radio', { name: 'Pink bird, your bird now' })).toBeChecked();
       expect(within(group).getByRole('radio', { name: 'Brown bird' })).not.toBeChecked();
       // What a new one costs, against what there is, before anything is picked.
@@ -603,6 +610,33 @@ describe('Shop: your bird and your tree', () => {
       expect(screen.queryByRole('button', { name: /Get this bird/ })).toBeNull();
       // And the way to the letters themselves.
       expect(screen.getByRole('link', { name: 'Letters' })).toHaveAttribute('href', '/app/letters');
+    });
+
+    it('locks the golden bird for anyone but a member, with nothing to buy it with', async () => {
+      const calls = signedInShop({ 'GET /letters': ok(letters({ birdMember: false })) });
+      renderApp(<Shop />, ['/app/shop']);
+      const group = await screen.findByRole('radiogroup', { name: 'Choose a new bird' });
+      await userEvent.click(within(group).getByRole('radio', { name: 'Golden pigeon' }));
+      expect(screen.queryByRole('button', { name: /Get this bird|This is my bird/ })).toBeNull();
+      // Not a known adult, so not shown the way to Hevalo+ either.
+      expect(screen.queryByRole('link', { name: 'See Hevalo+' })).toBeNull();
+      expect(calls.some((c) => c.method === 'POST' && c.path === '/letters/bird')).toBe(false);
+    });
+
+    it('gives a member the golden bird for nothing, with no question', async () => {
+      const calls = signedInShop({
+        'GET /letters': ok(letters({ birdMember: true, birdBefore: null })),
+        'POST /letters/bird': ok(letters({ bird: 8, birdBefore: 2, birdMember: true })),
+      });
+      renderApp(<Shop />, ['/app/shop']);
+      const group = await screen.findByRole('radiogroup', { name: 'Choose a new bird' });
+      expect(within(group).getByRole('radio', { name: 'Golden pigeon' })).toHaveAccessibleDescription('Free for Hevalo+ members');
+      await userEvent.click(within(group).getByRole('radio', { name: 'Golden pigeon' }));
+      await userEvent.click(screen.getByRole('button', { name: 'This is my bird' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/letters/bird')?.body).toEqual({ bird: 8 }));
+      expect(await screen.findByRole('radio', { name: 'Golden pigeon, your bird now' })).toBeChecked();
+      expect(balance()).toBe('1,200 Zêr');
     });
 
     it('takes the first bird for free, with no question, and posts the bird picked', async () => {

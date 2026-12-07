@@ -318,7 +318,6 @@ export function AppRoutes(): React.JSX.Element {
         <Route path="games/memory-thief" element={<RequireAccount what="gate.what.play"><MemoryThief /></RequireAccount>} />
         <Route path="games/detective" element={<RequireAccount what="gate.what.play"><Detective /></RequireAccount>} />
         {/* Both old story addresses lead to Learn's Stories group (an invite's `?id=` and a slug kept); story games stay here and need an account. */}
-        <Route path="games/quiz" element={<Navigate to="/app/learn/stories" replace />} />
         <Route path="games/stories" element={<StoriesMoved />} />
         <Route path="games/stories/:slug" element={<StoriesMoved />} />
         <Route

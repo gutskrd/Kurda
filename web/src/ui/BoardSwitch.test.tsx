@@ -177,7 +177,10 @@ describe('a leaderboard row', () => {
       </I18nProvider>,
     );
     const rows = screen.getAllByRole('listitem');
-    expect(rows.map(readable)).toEqual(['1dilan12,400Zêr', '2azad75Zêr', '3rojin420 XP', '4baran12,000 XP']);
+    expect(rows.map(readable)).toEqual(['1dilan12,400 Zêr', '2azad75 Zêr', '3rojin420 XP', '4baran12,000 XP']);
+    // A large amount is short to the eye, so a row never wraps.
+    expect(rows[0]).toHaveTextContent('12.4K');
+    expect(rows[3]).toHaveTextContent('12K XP');
     expect(screen.getByRole('link', { name: 'dilan' })).toHaveAttribute('href', '/app/users/p1');
     // A face for every row, the silhouette where there is no picture.
     expect(container.querySelectorAll('.rank-face')).toHaveLength(4);

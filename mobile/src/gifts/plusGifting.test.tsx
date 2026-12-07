@@ -38,6 +38,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { sameIds } from '../reports/testing/sameIds';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
+import { onSound, resetSounds } from '../feedback/sounds';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { noteCurrentRoute } from '../navigation/currentRoute';
 import { LOCALES, TRANSLATIONS, type TranslationKey } from '../i18n/translations';
@@ -431,33 +432,45 @@ describe('Hevalo+ opened', () => {
     }
   });
 
-  it('puts the seal beside the name at once on a tap', async () => {
+  it('puts the seal beside the name at once on a tap, celebrated then and only then', async () => {
     resetHaptics();
+    resetSounds();
     const felt: string[] = [];
+    const heard: string[] = [];
     const off = onHaptic((e) => felt.push(e));
+    const offSound = onSound((f) => heard.push(f));
     try {
       unwrap();
       fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
       expect(screen.getByRole('button', { name: 'Say thanks' })).toBeTruthy();
       expect(screen.getByTestId('plus-unwrap-name').textContent).toBe('rojda');
+      expect(felt).toEqual(['celebrate']);
+      expect(heard).toEqual(['reward']);
       await new Promise((r) => setTimeout(r, 2_100));
-      expect(felt).not.toContain('celebrate');
+      expect(felt).toEqual(['celebrate']);
+      expect(heard).toEqual(['reward']);
     } finally {
       off();
+      offSound();
     }
   });
 
-  it('shows the open card and the settled seal under Reduce Motion, with nothing felt', async () => {
+  it('shows the open card and the settled seal under Reduce Motion, still felt and heard as it settles', async () => {
     await reduceMotion(true);
     resetHaptics();
+    resetSounds();
     const felt: string[] = [];
+    const heard: string[] = [];
     const off = onHaptic((e) => felt.push(e));
+    const offSound = onSound((f) => heard.push(f));
     try {
       unwrap();
       expect(await screen.findByRole('button', { name: 'Say thanks' }, { timeout: 2_000 })).toBeTruthy();
-      expect(felt).toEqual([]);
+      expect(felt).toEqual(['celebrate']);
+      expect(heard).toEqual(['reward']);
     } finally {
       off();
+      offSound();
     }
   });
 

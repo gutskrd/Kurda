@@ -10,6 +10,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { display, sectionLabel } from '../theme/fonts';
 import { useTheme } from '../theme/ThemeProvider';
 import { EntryDetail } from './EntryDetail';
+import { kurdishWord } from './kurdishWord';
 import { useI18n } from '../i18n/I18nContext';
 
 interface WordOfDay {
@@ -55,7 +56,9 @@ export function WordOfDayCard() {
         accessibilityLabel={`${t('dictionary.wordOfDay')}: ${word.headword}`}
       >
         <Text style={[styles.label, { color: colors.goldText }]}>{t('dictionary.wordOfDay')}</Text>
-        <Text style={[styles.headword, { color: colors.textPrimary }]}>{word.headword}</Text>
+        <Text style={[styles.headword, kurdishWord(word.headword).style, { color: colors.textPrimary }]} accessibilityLanguage={kurdishWord(word.headword).lang}>
+          {word.headword}
+        </Text>
         <Text style={[styles.def, { color: colors.textSecondary }]} numberOfLines={1}>
           {word.pos ? `${word.pos} · ` : ''}
           {word.definitionEn ?? word.definitionKu ?? ''}

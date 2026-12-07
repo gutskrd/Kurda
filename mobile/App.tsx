@@ -36,6 +36,8 @@ import { Entrance, LaunchScreen } from './src/navigation/LaunchScreen';
 import {
   chatRouteId,
   groupThreadRouteId,
+  libraryPostRouteId,
+  postRouteId,
   settingsPageRouteId,
   userProfileRouteId,
   type RootNavigation,
@@ -200,7 +202,8 @@ const linking: LinkingOptions<RootStackParamList> = {
     screens: {
       // `?view=games` on Learn arrives as the tab's own param.
       Tabs: { screens: linkingScreens() },
-      // Search, a lesson and the words at the website's addresses, the phone's older ones kept as aliases.
+      // Search, a lesson, practice, the words, a riddle, the menu's places and the solo games at the website's addresses,
+      // the phone's older ones kept as aliases.
       ...WEB_PATH_LINKS,
       // A shared profile (Profile → Share) opens in the app for anyone who has it.
       UserProfile: 'app/users/:userId',
@@ -213,8 +216,6 @@ const linking: LinkingOptions<RootStackParamList> = {
       ...(PLUS_PAGE_OPEN ? { Plus: 'app/plus' } : {}),
       // The gift vault at the website's address; it leaves at once for anyone it is never for.
       Vault: 'app/vault',
-      // Practice opens on its hub, where every kind is one tap away.
-      PracticeHub: 'practice',
       // The two former games, at the lessons' own addresses (the website's too); their old `app/games/…` addresses are
       // rewritten to these (navigation/tabs.ts).
       BuildSentence: 'app/learn/practice/build-sentence',
@@ -226,14 +227,13 @@ const linking: LinkingOptions<RootStackParamList> = {
       LastLetter: inviteRoutePath('last-letter'),
       Impostor: inviteRoutePath('impostor'),
       WhoAmI: inviteRoutePath('who-am-i'),
+      Quiz: inviteRoutePath('quiz'),
       // `/app/games/stories?id=…` is a game to join; without an id it is the library.
       Stories: inviteRoutePath('stories'),
       // A story's address; the website's `/app/learn/stories/:slug` is rewritten to it (navigation/tabs.ts).
       StoryReader: 'app/games/stories/:slug',
-      // Riddles and proverbs at the website's addresses, so a shared riddle opens here; a riddle's answer has no address,
-      // so no link can open it.
+      // Riddles and proverbs at the website's addresses, so a shared one opens here.
       Riddles: 'app/learn/riddles',
-      Riddle: 'app/learn/riddles/:slug',
       Proverbs: 'app/learn/proverbs',
       Proverb: 'app/learn/proverbs/:slug',
       // A shared post, at the address the website gives written and picture posts.
@@ -285,18 +285,25 @@ function OpenHeldLink(): null {
 /**
  * The profile menu: everywhere the five tabs have no room for, such as the shop, settings, saved items and the league,
  * one tap from the profile where people look for their own things. Writing and Pictures open Home on that half of the
- * wall. The Shop row counts unopened gifts, as the dot on the Profile tab and the menu button marks them. Rows needing an account go through
- * the gate (auth/AccountGate), so a guest gets the offer to make one rather than a screen that cannot load.
+ * wall. The Shop row counts unopened gifts, as the dot on the Profile tab and the menu button marks them, and Friends the
+ * requests waiting, as the website's menu does. Rows needing an account go through the gate (auth/AccountGate), so a
+ * guest gets the offer to make one rather than a screen that cannot load.
  */
 function useMenuGroups(navigation: RootNavigation, require: ReturnType<typeof useAccountGate>['require']): MenuGroup[] {
-  const gifts = useUnread().counts.gifts;
+  const { gifts, requests } = useUnread().counts;
   // The events page only while one runs; between events it could only say "check back soon".
   const { live: eventLive } = useEventTheme();
   return [
     {
       titleKey: null,
       links: [
-        { key: 'friends', labelKey: 'nav.friends', icon: 'people', onPress: () => require('friends') && navigation.navigate('Friends') },
+        {
+          key: 'friends',
+          labelKey: 'nav.friends',
+          icon: 'people',
+          badge: requests || undefined,
+          onPress: () => require('friends') && navigation.navigate('Friends'),
+        },
       ],
     },
     {
@@ -512,7 +519,7 @@ function SignedInRoot() {
         Guest-restricted routes sit behind the account offer (auth/AccountGate `GuestWall`), so a tap or link lands on the
         offer with a way back. Lessons, practice, the dictionary, solo games, badges, posts and profiles stay open.
       */}
-      <RootStack.Screen name="Shop" options={{ presentation: 'fullScreenModal' }}>
+      <RootStack.Screen name="Shop" options={card}>
         {({ route, navigation }) => (
           <GuestWall reason="shop" onBack={backFrom(navigation)}>
             {/* A member earns Zêr by learning, so "earn more" opens the lessons; a known adult can also get Zêr there. */}
@@ -524,7 +531,7 @@ function SignedInRoot() {
           </GuestWall>
         )}
       </RootStack.Screen>
-      <RootStack.Screen name="Rankings" options={{ presentation: 'fullScreenModal' }}>
+      <RootStack.Screen name="Rankings" options={card}>
         {({ route, navigation }) => (
           <GuestWall reason="league" onBack={backFrom(navigation)}>
             <RankingsScreen board={route.params?.board} span={route.params?.span} onExit={backFrom(navigation)} />
@@ -805,7 +812,7 @@ function SignedInRoot() {
       {/* Writing or editing a post: full screen without swipe-down, since the composer asks before discarding text. */}
       <RootStack.Screen name="Compose" options={{ presentation: 'fullScreenModal', gestureEnabled: false }}>
         {({ route, navigation }) => (
-          <GuestWall reason="post" onBack={backFrom(navigation)}>
+          <GuestWall reason="post" leading="close" onBack={backFrom(navigation)}>
             <ComposeScreen
               postId={route.params?.postId}
               startWithPictures={route.params?.pickPictures}
@@ -815,7 +822,8 @@ function SignedInRoot() {
           </GuestWall>
         )}
       </RootStack.Screen>
-      <RootStack.Screen name="MemeDetail" options={card}>
+      {/* One page per post, as per person (rootStack.postRouteId). */}
+      <RootStack.Screen name="MemeDetail" options={card} getId={postRouteId}>
         {({ route, navigation }) => <MemeDetailScreen postId={route.params.postId} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       <RootStack.Screen name="EditProfile" options={card}>
@@ -893,7 +901,7 @@ function SignedInRoot() {
       <RootStack.Screen name="ForgotPassword" options={card}>
         {({ route, navigation }) => <ForgotPasswordForm email={route.params?.email} onBack={backFrom(navigation)} />}
       </RootStack.Screen>
-      <RootStack.Screen name="LibraryPost" options={card}>
+      <RootStack.Screen name="LibraryPost" options={card} getId={libraryPostRouteId}>
         {({ route, navigation }) => <LibraryPostScreen postId={route.params.postId} openGift={route.params.openGift} onExit={backFrom(navigation)} />}
       </RootStack.Screen>
       {/* A guest's two ways to an account, over the app: claiming this one, or signing in to another. Both close once the session belongs to an account. */}
@@ -1040,6 +1048,7 @@ function Root() {
 /** NavigationContainer and StatusBar wired to the active palette. */
 function ThemedNavigation() {
   const { colors, scheme } = useTheme();
+  const { rtl } = useI18n();
   const navigation = useNavigationContainerRef<RootStackParamList>();
   // While Hevalo is offline or this app must be updated, the screen saying so is all there is.
   const offline = useMaintenance() !== null;
@@ -1082,7 +1091,17 @@ function ThemedNavigation() {
     },
   };
   return (
-    <NavigationContainer key={opened.round} ref={navigation} initialState={opened.state} linking={linking} theme={navTheme} onReady={onScreen} onStateChange={onScreen}>
+    <NavigationContainer
+      key={opened.round}
+      ref={navigation}
+      initialState={opened.state}
+      linking={linking}
+      theme={navTheme}
+      // The screens mirror themselves in Arabic and Soranî (reports/direction.ts); the stack's slide and swipe back follow.
+      direction={rtl ? 'rtl' : 'ltr'}
+      onReady={onScreen}
+      onStateChange={onScreen}
+    >
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {/* On an unfolded phone or a tablet the app stands in a centred column (theme/pageWidth.ts), the page's colour round it. */}
       <View style={[styles.page, { backgroundColor: colors.background }]}>

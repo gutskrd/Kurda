@@ -10,6 +10,7 @@ import { useDirection } from '../reports/direction';
 import { timing } from './animate';
 import { Icon } from './Icon';
 import { duration } from './motion';
+import { heldDim } from './MotionParts';
 import { onNotice } from './notice';
 import { Pressable } from './Pressable';
 import { useTheme } from './ThemeProvider';
@@ -112,7 +113,7 @@ function NoticeCard({ text, leaving = false, onClose }: { text: string; leaving?
       testID="notice-toast"
     >
       <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>{text}</Text>
-      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.close}>
+      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} style={({ pressed }) => [styles.close, pressed && heldDim]}>
         <Icon name="close" size={16} tone="secondary" />
       </Pressable>
     </Animated.View>

@@ -14,6 +14,7 @@ import { useDirection } from '../reports/direction';
 import { useI18n } from '../i18n/I18nContext';
 import { Field, FormError } from '../screens/auth/AuthForm';
 import { changePassword } from './api';
+import { KEYBOARD_ROOM } from '../theme/keyboard';
 
 type Errors = { current?: string | null; next?: string | null; confirm?: string | null };
 
@@ -98,7 +99,7 @@ export function ChangePasswordScreen({
 
   return (
     <GradientBackground>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={topInset}>
+      <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM} keyboardVerticalOffset={Platform.OS === 'ios' ? topInset : 0}>
         <ScreenHeader title={t('security.password.heading')} onBack={onExit} />
         <ScrollView
           contentContainerStyle={[styles.column, { paddingBottom: bottom }]}

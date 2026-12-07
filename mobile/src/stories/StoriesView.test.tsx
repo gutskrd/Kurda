@@ -277,6 +277,22 @@ describe('StoriesView', () => {
     expect(c.calls.some((call) => call.path === '/story-games/active')).toBe(false);
   });
 
+  it('keeps a child’s library to reading: its bookmarks, and no games with others or codes to join them', async () => {
+    const was = testAuth.user;
+    testAuth.user = { ...testAuth.user, kind: 'child' };
+    try {
+      const c = client();
+      testAuth.client = c;
+      renderWithProviders(<StoriesView />);
+      expect(await screen.findByRole('heading', { name: 'Bookmarks' })).toBeTruthy();
+      expect(screen.queryByRole('heading', { name: 'Play together' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Join with a code' })).toBeNull();
+      expect(c.calls.some((call) => call.path === '/story-games/active')).toBe(false);
+    } finally {
+      testAuth.user = was;
+    }
+  });
+
   it('searches as you type, with a short pause, and pages with More', async () => {
     const c = client({
       'GET /stories?q=nan&dialect=kurmanci&limit=24': ok({ stories: [NAN], total: 25 }),

@@ -37,6 +37,9 @@ describe('a dictionary entry’s pronunciations', () => {
     expect(faces[0]).toHaveAttribute('data-speaker', 'hamo');
     expect(buttons[0]!.closest('.dict-voice')).not.toBeNull();
     expect(buttons[1]!.closest('.dict-voice')).toBeNull();
+    // The dialect by its name, never as the dictionary stores it.
+    expect(screen.getByText('Kurmancî')).toBeInTheDocument();
+    expect(screen.queryByText('kurmanji')).toBeNull();
 
     await userEvent.click(buttons[0]!);
     expect(played).toHaveBeenCalledTimes(1);

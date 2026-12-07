@@ -87,11 +87,16 @@ export const PEOPLE = {
   dilan: { name: 'Dilan', avatar: avatarAssetUrl('default-07') },
 } as const;
 
-/** The five legends painted for the story library (`shared/src/story-covers.ts`), with their Kurmancî titles. */
-export const LEGENDS: ReadonlyArray<{ cover: string; ku: string; name: MessageKey }> = [
-  { cover: 'kawa', ku: 'Kawayê Hesinkar', name: 'landing.legends.kawa' },
-  { cover: 'sahmaran', ku: 'Şahmaran', name: 'landing.legends.sahmaran' },
-  { cover: 'mem-u-zin', ku: 'Mem û Zîn', name: 'landing.legends.memUZin' },
-  { cover: 'siyabend', ku: 'Siyabend û Xecê', name: 'landing.legends.siyabend' },
-  { cover: 'dimdim', ku: 'Kela Dimdimê', name: 'landing.legends.dimdim' },
+/**
+ * The five legends painted for the story library (`shared/src/story-covers.ts`), with their Kurmancî titles, each bound
+ * as a book on the front page's shelf: its cloth (neutrals, with Kawa's fire for the one red), whether its title is
+ * stamped light or dark, and where across the painting its cover is cut from (a share of the way, so the cover keeps
+ * the painting's heart).
+ */
+export const LEGENDS: ReadonlyArray<{ cover: string; ku: string; name: MessageKey; spine: string; stamp: 'light' | 'dark'; focus: number }> = [
+  { cover: 'kawa', ku: 'Kawayê Hesinkar', name: 'landing.legends.kawa', spine: '#b8402c', stamp: 'light', focus: 60 },
+  { cover: 'sahmaran', ku: 'Şahmaran', name: 'landing.legends.sahmaran', spine: '#e9e3d7', stamp: 'dark', focus: 50 },
+  { cover: 'mem-u-zin', ku: 'Mem û Zîn', name: 'landing.legends.memUZin', spine: '#2a2e33', stamp: 'light', focus: 75 },
+  { cover: 'siyabend', ku: 'Siyabend û Xecê', name: 'landing.legends.siyabend', spine: '#b3aea6', stamp: 'dark', focus: 66 },
+  { cover: 'dimdim', ku: 'Kela Dimdimê', name: 'landing.legends.dimdim', spine: '#17191c', stamp: 'light', focus: 84 },
 ];

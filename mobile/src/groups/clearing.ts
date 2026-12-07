@@ -74,11 +74,11 @@ export function useClearChat(groupId: string, memberCount: number, onError: (mes
       const run = async (): Promise<void> => {
         const res = await clearGroupChat(client, groupId, scope);
         if (!res.ok) {
-          haptic('wrong');
+          haptic('error');
           onError(groupError(res.error, t));
           return;
         }
-        haptic('correct');
+        haptic('tap');
         AccessibilityInfo.announceForAccessibility?.(t(scope === 'me' ? 'groups.clear.doneMe' : 'groups.clear.doneEveryone'));
         for (const listen of [...listeners]) listen(groupId, res.data.cleared);
       };

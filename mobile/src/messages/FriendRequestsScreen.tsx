@@ -22,6 +22,12 @@ import { ACCEPTED_HOLD_MS, DECLINE_FOLD_MS, FriendRequestTicket, type RequestAns
 import { useAnnouncer } from '../stories/ui';
 import { useUnread } from './unread';
 import { usePullRefresh } from '../net/usePullRefresh';
+import { Text } from '../theme/Text';
+import { Pressable } from '../theme/Pressable';
+import { heldDim } from '../theme/MotionParts';
+import { Avatar } from '../profile/Avatar';
+import { ParentalNote } from '../parental/ParentalNote';
+import { useParentalOff } from '../parental/supervision';
 
 interface RequestRow {
   userId: string;
@@ -40,6 +46,8 @@ export function FriendRequestsScreen({ onExit }: { onExit: () => void }): React.
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const { refresh, report } = useUnread();
+  // A parent switched friend requests off: who asked still shows, with the calm line in place of Accept and Decline.
+  const friendsOff = useParentalOff('friends');
   const [requests, setRequests] = useState<RequestRow[] | null>(null);
   // A list that could not be loaded says so, rather than passing for an empty one.
   const [error, setError] = useState<ApiError | null>(null);
@@ -162,20 +170,52 @@ export function FriendRequestsScreen({ onExit }: { onExit: () => void }): React.
             <EmptyState title={t('messages.requestsEmpty')} body={t('messages.requestsEmpty.body')} />
           )
         }
-        renderItem={({ item: r }) => (
-          <FriendRequestTicket
-            person={r}
-            answer={answers[r.userId] ?? null}
-            onOpen={() => navigation.navigate('UserProfile', { userId: r.userId })}
-            onAccept={() => respond(r, true)}
-            onDecline={() => respond(r, false)}
-            acceptLabel={t('friends.acceptFrom', { username: r.username })}
-            declineLabel={t('friends.declineFrom', { username: r.username })}
-          />
-        )}
+        renderItem={({ item: r }) =>
+          friendsOff ? (
+            <RequestSwitchedOff person={r} onOpen={() => navigation.navigate('UserProfile', { userId: r.userId })} />
+          ) : (
+            <FriendRequestTicket
+              person={r}
+              answer={answers[r.userId] ?? null}
+              onOpen={() => navigation.navigate('UserProfile', { userId: r.userId })}
+              onAccept={() => respond(r, true)}
+              onDecline={() => respond(r, false)}
+              acceptLabel={t('friends.acceptFrom', { username: r.username })}
+              declineLabel={t('friends.declineFrom', { username: r.username })}
+            />
+          )
+        }
       />
       {region}
     </GradientBackground>
+  );
+}
+
+/** A request while friend requests are switched off: who asked, opening their profile, and the parental line under them. */
+function RequestSwitchedOff({ person, onOpen }: { person: RequestRow; onOpen: () => void }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={person.displayName ? `${person.username}, ${person.displayName}` : person.username}
+        style={({ pressed }) => [styles.who, { flexDirection: dir.row }, pressed && heldDim]}
+      >
+        <Avatar name={person.username} size={44} photoUrl={person.avatarUrl ?? undefined} />
+        <View style={styles.names}>
+          <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
+            {person.username}
+          </Text>
+          <Text style={[styles.wants, dir.text, { color: colors.textSecondary }]} numberOfLines={2}>
+            {person.displayName ? t('rail.wantsToBeFriendsWith', { name: person.displayName }) : t('rail.wantsToBeFriends')}
+          </Text>
+        </View>
+      </Pressable>
+      <ParentalNote />
+    </View>
   );
 }
 
@@ -212,6 +252,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.md - 4 },
   who: { alignItems: 'center', gap: spacing.md - 4 },
   names: { flex: 1, gap: 2 },
+  name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  wants: { fontSize: typography.sizes.text },
   actions: { gap: spacing.sm },
   action: { flex: 1 },
 });

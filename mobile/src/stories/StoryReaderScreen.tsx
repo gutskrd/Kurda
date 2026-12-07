@@ -126,7 +126,7 @@ type Mode = 'overview' | 'reading';
  * the setup sheet with this story.
  */
 export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, isChild } = useAuth();
   const gate = useAccountGate();
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
@@ -575,7 +575,8 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
         }
       : null;
 
-  const check = (
+  // A check is a story game, and a child plays none: a child's account reads stories and is never sent a game.
+  const check = isChild ? null : (
     <CheckCard
       me={me}
       unlocked={finished}
@@ -692,13 +693,15 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
           <AboutStory story={story} />
           <StorySources story={story} />
 
-          <View style={styles.section}>
-            <SectionLabel>{t('stories.library.together')}</SectionLabel>
-            <View style={styles.actions}>
-              <ClayButton label={t('stories.mode.duo')} icon="person" onPress={() => setSetupMode('duo')} />
-              <ClayButton label={t('stories.mode.group')} icon="people" onPress={() => setSetupMode('group')} />
+          {isChild ? null : (
+            <View style={styles.section}>
+              <SectionLabel>{t('stories.library.together')}</SectionLabel>
+              <View style={styles.actions}>
+                <ClayButton label={t('stories.mode.duo')} icon="person" onPress={() => setSetupMode('duo')} />
+                <ClayButton label={t('stories.mode.group')} icon="people" onPress={() => setSetupMode('group')} />
+              </View>
             </View>
-          </View>
+          )}
         </ScrollView>
       ) : (
         <>

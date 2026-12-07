@@ -578,7 +578,8 @@ function Setup({
       {/* Deal the cards stays under the list, where a thumb is, however the list is scrolled. */}
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>
         {failed ? <Note tone="danger">{t('games.couch.failed')}</Note> : null}
-        <GoldButton label={t('games.couch.start')} busy={busy} onPress={start} />
+        {/* The game starting is felt once it has (`begin`). */}
+        <GoldButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
         <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
       </View>
     </View>
@@ -859,7 +860,6 @@ function Countdown({ seconds, onEnd, small = false }: { seconds: number; onEnd: 
   useEffect(() => {
     if (now < endsAt || ended.current) return;
     ended.current = true;
-    haptic('wrong');
     onEnd();
   }, [now, endsAt, onEnd]);
   const left = Math.max(0, Math.ceil((endsAt - now) / 1000));

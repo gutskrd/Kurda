@@ -30,6 +30,7 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useDirection } from '../reports/direction';
 import { Pressable } from '../theme/Pressable';
 import { Icon, type IconName } from '../theme/Icon';
+import { heldDim } from '../theme/MotionParts';
 import { PlusButton } from '../theme/PlusButton';
 import { HeaderButton } from '../navigation/HeaderButton';
 import { display } from '../theme/fonts';
@@ -576,7 +577,7 @@ function PlanRow({
 function FineLink({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={label} style={styles.link}>
+    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={label} style={({ pressed }) => [styles.link, pressed && heldDim]}>
       <Text style={[styles.linkText, { color: colors.textPrimary }]}>{label}</Text>
     </Pressable>
   );
