@@ -10,7 +10,9 @@ import { checkLetterDecor, type DecorCheck, type LetterDecor, type PaperSticker 
 /** A çîrok's or a helbest's name. */
 export const POST_TITLE_MAX = 200;
 /** The text of a post, with or without pictures. */
-export const POST_BODY_MAX = 50_000;
+export const POST_BODY_MAX = 3_000;
+/** The text of a post by someone with Hevalo+ when they write it; a post keeps its length if Hevalo+ later ends. */
+export const POST_BODY_MAX_PLUS = 50_000;
 /** What a picture shows, for someone who cannot see it. */
 export const POST_ALT_MAX = 1_000;
 /** "Source / credit", shown under the post: where a quote or a picture came from. */
@@ -23,6 +25,11 @@ export const SLIDESHOW_MAX_PICTURES_PLUS = 30;
 /** How many pictures this person may put on a post now. */
 export function slideshowMaxPictures(plus: boolean): number {
   return plus ? SLIDESHOW_MAX_PICTURES_PLUS : SLIDESHOW_MAX_PICTURES;
+}
+
+/** How many characters this person may write in a post now. */
+export function postBodyMax(plus: boolean): number {
+  return plus ? POST_BODY_MAX_PLUS : POST_BODY_MAX;
 }
 
 export const WRITTEN_POST_TYPES = ['gotin', 'story', 'poem'] as const;
@@ -101,6 +108,8 @@ const LIMITS: Readonly<Record<PostTextField, number>> = {
 export interface PostLimits {
   /** pictures this person may put on the post (`slideshowMaxPictures`); everyone's limit when left out */
   maxPictures?: number;
+  /** characters this person may write in it (`postBodyMax`); everyone's limit when left out */
+  maxBody?: number;
 }
 
 /** Everything that stops this post from being posted, most fundamental first; empty when it can be. */
@@ -109,6 +118,7 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   const pictures = post.pictures ?? [];
   const type = derivePostType(post);
   const maxPictures = limits.maxPictures ?? SLIDESHOW_MAX_PICTURES;
+  const max = { ...LIMITS, body: limits.maxBody ?? POST_BODY_MAX };
 
   if (!postTextLength(post.body) && pictures.length === 0 && !post.drawn && !post.stuck) problems.push({ code: 'EMPTY_POST' });
   if (titleRequiredFor(type) && !postTextLength(post.title)) problems.push({ code: 'TITLE_REQUIRED' });
@@ -116,7 +126,7 @@ export function postProblems(post: PostContent, limits: PostLimits = {}): PostPr
   if (post.meme && pictures.length === 0) problems.push({ code: 'MEME_NEEDS_PICTURE' });
 
   const tooLong = (field: PostTextField, text: string | null | undefined): void => {
-    if (postTextLength(text) > LIMITS[field]) problems.push({ code: 'TOO_LONG', field, max: LIMITS[field] });
+    if (postTextLength(text) > max[field]) problems.push({ code: 'TOO_LONG', field, max: max[field] });
   };
   tooLong('title', post.title);
   tooLong('body', post.body);

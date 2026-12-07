@@ -522,21 +522,56 @@ describe('the composer', () => {
     expect(postButton()).toBeEnabled();
   });
 
-  it('counts the way the server does, only near the end, and stops at the limit', async () => {
+  it('always shows the count against three thousand, the way the server counts, and stops at the limit', async () => {
     await open();
-    // 45,000 is not near the 50,000 limit; 49,990 is.
-    const long = 'a'.repeat(49_990);
+    const count = () => screen.getByTestId('composer-count');
+    expect(count()).toHaveTextContent('0 / 3,000');
+    expect(count()).toHaveTextContent('3,000 characters left');
+    // spaces at the ends are not counted
     await act(async () => {
       await userEvent.click(box());
-      await userEvent.paste(long);
+      await userEvent.paste(`  ${'a'.repeat(2_990)}`);
     });
-    expect(screen.getByLabelText('10 characters left')).toBeInTheDocument();
+    expect(count()).toHaveTextContent('2,990 / 3,000');
+    expect(count()).toHaveTextContent('10 characters left');
     expect(postButton()).toBeEnabled();
 
     await userEvent.paste('b'.repeat(20));
-    expect(screen.getByLabelText('-10 characters left')).toBeInTheDocument();
+    expect(count()).toHaveTextContent('3,010 / 3,000');
+    expect(count()).toHaveTextContent('10 over the limit');
+    expect(count()).toHaveClass('cmp-over');
+    expect(postButton()).toBeDisabled();
+    expect(screen.getByText('The text is over 3,000 characters.')).toBeInTheDocument();
+    // nobody here is known to be an adult, so Hevalo+ is not offered
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
+  });
+
+  it('tells a known adult at the limit that Hevalo+ members can write fifty thousand', async () => {
+    me = { ...ME, knownAdult: true };
+    await open();
+    await act(async () => {
+      await userEvent.click(box());
+      await userEvent.paste('a'.repeat(2_999));
+    });
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
+    await userEvent.paste('a');
+    expect(screen.getByTestId('composer-plus-longer')).toHaveTextContent('Hevalo+ members can write up to 50,000 characters in a post.');
+    expect(within(screen.getByTestId('composer-plus-longer')).getByRole('button', { name: 'About Hevalo+' })).toBeInTheDocument();
+  });
+
+  it('lets someone with Hevalo+ write fifty thousand, and never offers it to them', async () => {
+    me = { ...ME, knownAdult: true, premiumUntil: AHEAD };
+    await open();
+    expect(screen.getByTestId('composer-count')).toHaveTextContent('0 / 50,000');
+    await act(async () => {
+      await userEvent.click(box());
+      await userEvent.paste('a'.repeat(50_000));
+    });
+    expect(postButton()).toBeEnabled();
+    await userEvent.paste('a');
     expect(postButton()).toBeDisabled();
     expect(screen.getByText('The text is over 50,000 characters.')).toBeInTheDocument();
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
   });
 
   it('adds a source under the post, and always shows the hint about it', async () => {
@@ -684,6 +719,16 @@ describe('editing a post', () => {
     });
     // No picture was uploaded for an edit that only removed one.
     expect(uploads).toHaveLength(0);
+  });
+
+  it('keeps a long post editable at its own length after Hevalo+ ends, but no longer', async () => {
+    const post = posted({ id: 'p-long', body: 'a'.repeat(4_000) });
+    renderApp(<Composer editing={post} onClose={() => undefined} onPosted={() => undefined} />);
+    expect(await screen.findByTestId('composer-count')).toHaveTextContent('4,000 / 4,000');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    await userEvent.type(box(), 'b');
+    expect(screen.getByTestId('composer-count')).toHaveTextContent('1 over the limit');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('sends the stickers only once they change, counted along the pictures as they now stand', async () => {

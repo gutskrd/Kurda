@@ -26,7 +26,7 @@ vi.mock('expo-camera', async () => {
   };
 });
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, PICTURE_CHECKS_PATH, STICKERS_MAX, STICKER_SIZE, paperColors, postDraftStorageKey, writingFace, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -150,14 +150,24 @@ describe('writing a post', () => {
     );
   });
 
-  it('counts as the server counts, and stops at the limit', async () => {
+  it('always shows the count against three thousand under the title, as the server counts, and stops at the limit', async () => {
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
     renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} />);
-    fireEvent.change(await screen.findByLabelText('Your post'), { target: { value: 'a'.repeat(45_100) } });
-    expect(screen.getByText('4900 left')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: `${'a'.repeat(50_002)}\n\n` } });
-    expect(screen.getByText('2 too many')).toBeTruthy();
+    const box = await screen.findByLabelText('Your post');
+    const count = () => screen.getByTestId('composer-count');
+    expect(count().textContent).toBe('0 / 3,000');
+    expect(screen.getByLabelText('3,000 characters left')).toBeTruthy();
+    // spaces at the ends are not counted
+    fireEvent.change(box, { target: { value: `  ${'a'.repeat(2_990)}` } });
+    expect(count().textContent).toBe('2,990 / 3,000');
+    expect(screen.getByLabelText('10 characters left')).toBeTruthy();
+    expect(disabled(postButton())).toBe(false);
+    fireEvent.change(box, { target: { value: `${'a'.repeat(3_002)}\n\n` } });
+    expect(count().textContent).toBe('3,002 / 3,000');
+    expect(screen.getByLabelText('2 over the limit')).toBeTruthy();
     expect(disabled(postButton())).toBe(true);
+    // nobody here is known to be an adult, so Hevalo+ is not offered
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
   });
 
   it('says why a post was refused', async () => {
@@ -527,6 +537,32 @@ describe('a slideshow', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Plus');
   });
 
+  it('tells a known adult the checkout lets buy, at the end of the text, that Hevalo+ members can write fifty thousand', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true, premiumUntil: null };
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(withCheckout(<ComposeScreen onExit={() => undefined} store={memoryStore()} />));
+    const box = await screen.findByLabelText('Your post');
+    fireEvent.change(box, { target: { value: 'a'.repeat(2_999) } });
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
+    fireEvent.change(box, { target: { value: 'a'.repeat(3_000) } });
+    expect(screen.getByText('Hevalo+ members can write up to 50,000 characters in a post.')).toBeTruthy();
+    fireEvent.click(within(screen.getByTestId('composer-plus-longer')).getByRole('link', { name: 'About Hevalo+' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Plus');
+  });
+
+  it('lets someone with Hevalo+ write fifty thousand, and never offers it to them', async () => {
+    testAuth.user = { ...testAuth.user, knownAdult: true, premiumUntil: AHEAD };
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    renderWithProviders(withCheckout(<ComposeScreen onExit={() => undefined} store={memoryStore()} />));
+    const box = await screen.findByLabelText('Your post');
+    expect(screen.getByTestId('composer-count').textContent).toBe('0 / 50,000');
+    fireEvent.change(box, { target: { value: 'a'.repeat(50_000) } });
+    expect(disabled(postButton())).toBe(false);
+    fireEvent.change(box, { target: { value: 'a'.repeat(50_001) } });
+    expect(disabled(postButton())).toBe(true);
+    expect(screen.queryByTestId('composer-plus-longer')).toBeNull();
+  });
+
   it('never tells someone under 18, of unknown age, or whose phone sells nothing about Hevalo+', async () => {
     for (const [user, open] of [
       [{ knownAdult: false }, true],
@@ -746,6 +782,17 @@ describe('editing', () => {
     expect(client.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ body: 'Niha' });
     // The post's own page hears of it, and reloads then rather than on every return.
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ id: 'post-1' }));
+  });
+
+  it('keeps a long post editable at its own length after Hevalo+ ends, but no longer', async () => {
+    testAuth.client = fakeClient({ 'GET /library/posts/post-1': ok(created({ body: 'a'.repeat(4_000) })) });
+    renderWithProviders(<ComposeScreen postId="post-1" onExit={() => undefined} />);
+    expect(await screen.findByText('Edit post')).toBeTruthy();
+    expect(screen.getByTestId('composer-count').textContent).toBe('4,000 / 4,000');
+    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'b'.repeat(4_000) } });
+    expect(disabled(screen.getByRole('button', { name: 'Save' }))).toBe(false);
+    fireEvent.change(screen.getByLabelText('Your post'), { target: { value: 'b'.repeat(4_001) } });
+    expect(disabled(screen.getByRole('button', { name: 'Save' }))).toBe(true);
   });
 
   it('asks before throwing an edit away', async () => {

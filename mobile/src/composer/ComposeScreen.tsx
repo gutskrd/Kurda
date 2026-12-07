@@ -11,12 +11,15 @@ import {
   DEFAULT_PAPER,
   PICTURE_CHECKS_PATH,
   POST_ALT_MAX,
+  POST_BODY_MAX_PLUS,
   SLIDESHOW_MAX_PICTURES_PLUS,
   STICKERS_MAX,
   canPost,
   checksLeftOf,
   derivePostType,
   limitConcurrency,
+  postBodyMax,
+  postTextLength,
   slideshowMaxPictures,
   type LetterDecor,
   type LetterPaper,
@@ -27,6 +30,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { isKnownAdult, isPlusMember } from '../gifts/nudges';
+import { formatNumber } from '../i18n/format';
 import type { ComposeStart, RootNavigation } from '../navigation/rootStack';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -278,9 +282,10 @@ export function ComposeScreen({
     then?.();
   };
 
-  // Hevalo+ now gives the bigger slideshow; a post made with it keeps its pictures if membership has ended since.
+  // Hevalo+ now gives the bigger slideshow and longer text; a post made with it keeps both if membership has ended since.
   const member = isPlusMember(user);
   const maxPictures = Math.max(slideshowMaxPictures(member), original ? editablePictures(original).length : 0);
+  const maxBody = Math.max(postBodyMax(member), original ? postTextLength(original.body) : 0);
   const maxRef = useRef(maxPictures);
   maxRef.current = maxPictures;
 
@@ -510,7 +515,7 @@ export function ComposeScreen({
   // What can be posted.
 
   const draft = withPictures(full);
-  const check = canPost(postContent(draft), { maxPictures });
+  const check = canPost(postContent(draft), { maxPictures, maxBody });
   const uploading = state.pictures.some((p) => p.status === 'uploading');
   const failedPicture = state.pictures.some((p) => p.status === 'failed');
   const patch = original ? toUpdateRequest(original, full) : null;
@@ -718,7 +723,7 @@ export function ComposeScreen({
 
   // Drawing.
 
-  const bodyCounter = counterFor(state.draft.body, FIELD_MAX.body);
+  const bodyCounter = counterFor(state.draft.body, maxBody);
   const titleCounter = counterFor(state.draft.title, FIELD_MAX.title);
   const sourceCounter = counterFor(state.draft.sourceCredit, FIELD_MAX.sourceCredit);
   const titleMissing = !check.ok && check.problem.code === 'TITLE_REQUIRED' && (state.draft.type === 'story' || state.draft.type === 'poem');
@@ -746,9 +751,12 @@ export function ComposeScreen({
           >
             <Text style={[styles.cancelText, { color: colors.textPrimary }]}>{t('common.cancel')}</Text>
           </Pressable>
-          <Text style={[styles.heading, { color: colors.textPrimary }]} accessibilityRole="header" numberOfLines={1}>
-            {mode === 'edit' ? t('composer.editTitle') : mode === 'finish' ? t('composer.finishTitle') : t('composer.newTitle')}
-          </Text>
+          <View style={styles.heading}>
+            <Text style={[styles.headingText, { color: colors.textPrimary }]} accessibilityRole="header" numberOfLines={1}>
+              {mode === 'edit' ? t('composer.editTitle') : mode === 'finish' ? t('composer.finishTitle') : t('composer.newTitle')}
+            </Text>
+            {ready && !held && !postsOff ? <BodyCount counter={bodyCounter} max={maxBody} /> : null}
+          </View>
           <ClayButton label={postLabel} tone="primary" busy={posting} disabled={!postable} onPress={() => void submit()} style={styles.post} />
         </View>
 
@@ -883,7 +891,7 @@ export function ComposeScreen({
                 stuck={stuck}
                 onStuck={setStuck}
                 canDraw
-                maxLength={FIELD_MAX.body + 200}
+                maxLength={maxBody + 200}
                 autoFocus={mode === 'new' && start !== 'camera'}
                 host={page.host}
                 words={POST_WORDS}
@@ -894,6 +902,21 @@ export function ComposeScreen({
               </Animated.View>
             )}
             {drawingRefused ? <PictureRefusal rejection={drawingRefused} testID="composer-drawing-refused" /> : null}
+            {bodyCounter.left <= 0 && maxBody < POST_BODY_MAX_PLUS && !member && isKnownAdult(user) && canBuyPlus ? (
+              // As with pictures: a calm word at the limit, only to a known adult whom the checkout lets buy.
+              <View style={[styles.plusLine, { flexDirection: dir.row }]} testID="composer-plus-longer">
+                <Text style={[styles.hint, styles.plusText, dir.text, { color: colors.textSecondary }]}>
+                  {t('composer.plusLonger', { max: formatNumber(POST_BODY_MAX_PLUS, locale) })}
+                </Text>
+                <Pressable
+                  onPress={() => navigation.navigate('Plus')}
+                  accessibilityRole="link"
+                  style={({ pressed }) => [styles.plusLink, pressed && heldDim]}
+                >
+                  <Text style={[styles.plusLinkText, { color: colors.primary }]}>{t('composer.plusMoreLink')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
             {state.pictures.length >= maxPictures && !member && isKnownAdult(user) && canBuyPlus ? (
               // A calm word at the limit, only to a known adult whom the checkout lets buy.
               <View style={[styles.plusLine, { flexDirection: dir.row }]} testID="composer-plus-more">
@@ -990,8 +1013,6 @@ export function ComposeScreen({
               )}
               <Tool icon="text-t" label={t('composer.addTitle')} on={showTitle} onPress={toggleTitle} />
               <Tool icon="quotes" label={t('composer.addSource')} on={showSource} onPress={toggleSource} />
-              <View style={styles.flex} />
-              {bodyCounter.show ? <Counter counter={bodyCounter} /> : null}
             </View>
           </View>
         ) : null}
@@ -1104,6 +1125,27 @@ export function ComposeScreen({
         </ReachReset>
       </Modal>
     </GradientBackground>
+  );
+}
+
+/**
+ * The text's count against its limit, always in sight under the title as the server counts it. Read as what is left, and
+ * spoken as it changes only near the end, so a screen reader is not interrupted at every letter.
+ */
+function BodyCount({ counter, max }: { counter: { show: boolean; left: number; over: boolean }; max: number }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  const count = (n: number): string => formatNumber(n, locale);
+  return (
+    <Text
+      style={[styles.count, styles.bodyCount, { color: counter.over ? colors.danger : colors.textSecondary }]}
+      accessibilityLabel={counter.over ? t('composer.charsOver', { count: count(-counter.left) }) : t('composer.charsLeft', { count: count(counter.left) })}
+      accessibilityLiveRegion={counter.show ? 'polite' : 'none'}
+      numberOfLines={1}
+      testID="composer-count"
+    >
+      {t('composer.charCount', { count: count(max - counter.left), max: count(max) })}
+    </Text>
   );
 }
 
@@ -1260,7 +1302,8 @@ const styles = StyleSheet.create({
   },
   cancel: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.xs },
   cancelText: { fontSize: typography.sizes.text },
-  heading: { flex: 1, textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  heading: { flex: 1, minWidth: 0, alignItems: 'center' },
+  headingText: { textAlign: 'center', fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   post: { minWidth: 88 },
   banner: {
     flexDirection: 'row',
@@ -1315,6 +1358,7 @@ const styles = StyleSheet.create({
   tool: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
   count: { fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
+  bodyCount: { letterSpacing: 0.3 },
   scrim: { flex: 1, justifyContent: 'flex-end' },
   sheet: { margin: spacing.md, padding: spacing.lg, borderRadius: radii.lg, gap: spacing.sm, maxWidth: 520, width: '100%', alignSelf: 'center' },
   sheetTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

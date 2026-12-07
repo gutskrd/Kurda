@@ -52,6 +52,22 @@
   padding: 10px 12px;
   border-bottom: 1px solid var(--separator);
 }
+/* The title, with the text's count under it while writing. */
+.cmp-heading {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  min-width: 0;
+}
+.cmp-heading .cmp-count {
+  margin: 0;
+  color: var(--ink-3);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+.cmp-heading .cmp-over {
+  color: var(--danger);
+}
 .cmp-title {
   flex: 1;
   margin: 0;

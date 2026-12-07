@@ -9,6 +9,7 @@ import {
   moveStickers,
   paperStickers,
   postProblems,
+  postTextLength,
   titleRequiredFor,
   type DecorProblem,
   type LetterDecor,
@@ -27,10 +28,10 @@ import {
   claimPostPictures,
   drawingWaitsSql,
   pictureStateSql,
-  postPictureLimit,
   releasePostPictures,
   type PictureClaimFailure,
 } from '../media/postMedia.js';
+import { postLimits, type PostAsks } from './limits.js';
 import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
 import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
@@ -243,13 +244,21 @@ function livePictures(media: readonly PostMedia[]): PostMedia[] {
   return media.filter((m) => m.state !== 'removed');
 }
 
+/** What a new post asks of its author's limits. */
+export function createAsks(input: Pick<CreateInput, 'body' | 'media'>): PostAsks {
+  return { pictures: input.media?.length ?? 0, body: postTextLength(input.body) };
+}
+
 /**
- * How many pictures an edit may leave on a post: its author's limit now, or as many as it already has, so a post made
- * with Hevalo+ keeps its slideshow when membership ends.
+ * The limits an edit is checked within: its author's now, or what the post already has, so a post made with Hevalo+
+ * keeps its slideshow and its length when membership ends. Only asking for more than it has needs the author's plan.
  */
-export async function editPictureLimit(executor: Pick<pg.Pool, 'query'>, current: LibraryPost, patch: UpdateInput): Promise<number> {
-  const kept = livePictures(current.media).length;
-  return Math.max(kept, await postPictureLimit(executor, current.authorId, patch.media?.length ?? kept));
+export async function editLimits(executor: Pick<pg.Pool, 'query'>, current: LibraryPost, patch: UpdateInput): Promise<Required<PostLimits>> {
+  const kept = { pictures: livePictures(current.media).length, body: postTextLength(current.body) };
+  const pictures = patch.media?.length ?? kept.pictures;
+  const body = patch.body === undefined ? kept.body : postTextLength(patch.body);
+  const plan = await postLimits(executor, current.authorId, { pictures: pictures > kept.pictures ? pictures : 0, body: body > kept.body ? body : 0 });
+  return { maxPictures: Math.max(kept.pictures, plan.maxPictures), maxBody: Math.max(kept.body, plan.maxBody) };
 }
 
 /**
@@ -327,7 +336,7 @@ export class LibraryService {
   }
 
   async create(authorId: string, authorRole: AuthorRole, input: CreateInput): Promise<CreateResult> {
-    const checked = checkCreate(input, { maxPictures: await postPictureLimit(this.pool, authorId, input.media?.length ?? 0) });
+    const checked = checkCreate(input, await postLimits(this.pool, authorId, createAsks(input)));
     if (!checked.ok) return { ok: false, reason: 'invalid', problem: checked.problem };
     const { decor } = checked;
     const type = derivePostType(contentOf(input, decor));
@@ -483,7 +492,7 @@ export class LibraryService {
       const edit = mergeEdit(current, patch);
       const { content: next, media: nextMedia } = edit;
       if (!edit.decor.ok) return { ok: false as const, reason: 'invalid' as const, problem: { decor: edit.decor.problem } };
-      const [problem] = postProblems(next, { maxPictures: await editPictureLimit(client, current, patch) });
+      const [problem] = postProblems(next, await editLimits(client, current, patch));
       if (problem) return { ok: false as const, reason: 'invalid' as const, problem };
       const decor = edit.decor.decor;
       const words = editWords(edit);
@@ -695,7 +704,7 @@ function editWords(edit: MergedEdit): string {
   return postWords({ ...edit.content, media: edit.media, decor: edit.decor.ok ? edit.decor.decor : null });
 }
 
-/** The shape check for an edit: the post it would leave, checked as a new one is, within `editPictureLimit`. */
+/** The shape check for an edit: the post it would leave, checked as a new one is, within `editLimits`. */
 export function checkEdit(current: LibraryPost, patch: UpdateInput, limits: PostLimits = {}): PostCheck {
   const edit = mergeEdit(current, patch);
   if (!edit.decor.ok) return { ok: false, problem: { decor: edit.decor.problem } };

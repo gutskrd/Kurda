@@ -4,7 +4,8 @@ import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { decorErrorCode, isWrittenPostType } from '@kurda/shared';
-import { checkPostPictures, postPictureLimit } from '../media/postMedia.js';
+import { checkPostPictures } from '../media/postMedia.js';
+import { postLimits } from './limits.js';
 import { assertUnrestricted, requireUnrestricted, voiceAttachable } from '../moderation/restrictions.js';
 import { requireParental } from '../parental/supervision.js';
 import {
@@ -14,7 +15,8 @@ import {
   checkCreate,
   checkEdit,
   decorFor,
-  editPictureLimit,
+  createAsks,
+  editLimits,
   isNewDrawing,
   postWords,
   shownPictures,
@@ -178,7 +180,7 @@ export function registerLibraryRoutes(
       const body = req.body as z.infer<typeof createBody>;
       const keys = (body.media ?? []).map((m) => m.mediaKey);
       // Shape first, so a refused post neither counts toward velocity nor enters the spam check's memory.
-      const checked = checkCreate(body, { maxPictures: await postPictureLimit(app.db, req.user!.id, keys.length) });
+      const checked = checkCreate(body, await postLimits(app.db, req.user!.id, createAsks(body)));
       if (!checked.ok) return refuse(reply, checked.problem);
       // A media restriction also covers posting a picture uploaded before it (403 MUTED).
       if (keys.length > 0) await assertUnrestricted(app.db, req.user!.id, 'media');
@@ -243,7 +245,7 @@ export function registerLibraryRoutes(
       const current = await editable(req, reply);
       if (!current) return reply;
       // Refused for its shape before it counts; the update checks again under the post's lock and decides.
-      const edit = checkEdit(current, patch, { maxPictures: await editPictureLimit(app.db, current, patch) });
+      const edit = checkEdit(current, patch, await editLimits(app.db, current, patch));
       if (!edit.ok) return refuse(reply, edit.problem);
       const added = addedPictures(current, patch);
       if (added.length > 0) await assertUnrestricted(app.db, req.user!.id, 'media');

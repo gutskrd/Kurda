@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   POST_ALT_MAX,
   POST_BODY_MAX,
+  POST_BODY_MAX_PLUS,
   POST_DRAFT_VERSION,
   SLIDESHOW_MAX_PICTURES,
   checksLeftOf,
   SLIDESHOW_MAX_PICTURES_PLUS,
   slideshowMaxPictures,
+  postBodyMax,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
   canPost,
@@ -105,6 +107,21 @@ describe('whether a post can be posted', () => {
       ok: false,
       problem: { code: 'TOO_MANY_PICTURES', max: 30 },
     });
+  });
+
+  it('allows three thousand characters, or fifty thousand for someone with Hevalo+', () => {
+    expect([POST_BODY_MAX, POST_BODY_MAX_PLUS]).toEqual([3_000, 50_000]);
+    expect([postBodyMax(false), postBodyMax(true)]).toEqual([3_000, 50_000]);
+    expect(canPost({ body: 'x'.repeat(3_001) })).toEqual({ ok: false, problem: { code: 'TOO_LONG', field: 'body', max: 3_000 } });
+    expect(canPost({ body: 'x'.repeat(50_000) }, { maxBody: postBodyMax(true) }).ok).toBe(true);
+    expect(canPost({ body: 'x'.repeat(50_001) }, { maxBody: 50_000 })).toEqual({
+      ok: false,
+      problem: { code: 'TOO_LONG', field: 'body', max: 50_000 },
+    });
+    // the text's own limit leaves the other fields at theirs
+    expect(postProblems({ body: 'b', title: 'x'.repeat(POST_TITLE_MAX + 1) }, { maxBody: 50_000 })).toEqual([
+      { code: 'TOO_LONG', field: 'title', max: POST_TITLE_MAX },
+    ]);
   });
 
   it('reads how many checks are left from a refused reservation, and nothing else', () => {

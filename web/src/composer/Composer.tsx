@@ -4,7 +4,7 @@ import {
   PAPER_TOP,
   PAPER_W,
   PICTURE_CHECKS_PATH,
-  POST_BODY_MAX,
+  POST_BODY_MAX_PLUS,
   POST_DRAFT_VERSION,
   POST_SOURCE_MAX,
   POST_TITLE_MAX,
@@ -17,6 +17,7 @@ import {
   derivePostType,
   isEmptyDraft,
   pictureUploadPath,
+  postBodyMax,
   postTextLength,
   slideshowMaxPictures,
   toCreatePostRequest,
@@ -33,7 +34,8 @@ import { Avatar } from '../components/Avatar';
 import { LinkIcon, PhotoIcon, StickerIcon, TextIcon } from '../components/icons';
 import { PictureEditor } from '../images/PostPicture';
 import { sniffPictureFormat } from '../images/decode';
-import { useT } from '../i18n/I18nProvider';
+import { wholeCount } from '../components/Count';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import { ComposerDialog } from './ComposerDialog';
 import { OldDrafts } from './OldDrafts';
 import { PictureDetails, PictureRefusals, PictureTiles, type ComposerPicture } from './PictureTiles';
@@ -97,6 +99,7 @@ interface ComposerProps {
 export function Composer({ onClose, onPosted, editing = null }: ComposerProps): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
+  const locale = useLocale();
   const navigate = useNavigate();
   // A held account is told before writing anything, rather than when Post is refused.
   const held = useAccountHeld();
@@ -151,10 +154,11 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
   /** While the checks for pictures just chosen are being set aside, so a second choice waits for the first. */
   const [reserving, setReserving] = useState(false);
 
-  // Hevalo+ now gives the bigger slideshow; a post made with it keeps its pictures if membership has ended since.
+  // Hevalo+ now gives the bigger slideshow and longer text; a post made with it keeps both if membership has ended since.
   const member = isPlusMember(user);
   const kept = target ? target.media.filter((m) => m.state !== 'removed').length : 0;
   const maxPictures = Math.max(slideshowMaxPictures(member), kept);
+  const maxBody = Math.max(postBodyMax(member), target ? postTextLength(target.body) : 0);
   // The paper the post being edited is written on, if any; only the phone app can choose it.
   const scheme = useScheme();
   const decor = target && decorated(target.decor) ? target.decor : null;
@@ -359,7 +363,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     drawn,
     stuck: stuck.paper.length > 0,
   };
-  const verdict = canPost(content, { maxPictures });
+  const verdict = canPost(content, { maxPictures, maxBody });
   // A drawing or notes are refused over pictures, so a post that has them takes none.
   const drawingOverPictures = drawn && pictures.length > 0;
   // So are stickers on the paper: over pictures they go on the pictures themselves.
@@ -386,7 +390,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
   const ready = verdict.ok && !drawingOverPictures && !stuckOverPictures && !uploading && !failed && !busy && !held && !postsOff;
 
   const bodyUsed = postTextLength(body);
-  const bodyLeft = POST_BODY_MAX - bodyUsed;
+  const bodyLeft = maxBody - bodyUsed;
   const titleLeft = POST_TITLE_MAX - postTextLength(title);
   const sourceLeft = POST_SOURCE_MAX - postTextLength(source);
 
@@ -568,15 +572,46 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
   const sheetShown = stuck.paper.length > 0 || (sheetOpen && pictures.length === 0);
   const sheetDecor = { ...(decor ?? { paper: DEFAULT_PAPER, strokes: [], notes: [] }), stickers: stuck.paper };
 
+  // The words and their tools, as opposed to a picture's editor, its stickers, the old drafts or a notice.
+  const writing = !held && !postsOff && !pictureEditing && !stickering && !confirmClose && view === 'write';
+  // The way to Hevalo+ from a limit; only a new post's draft can be kept on the way, so an edit gives the words alone.
+  const plusLink = mode === 'create' && (
+    <>
+      {' '}
+      <button
+        type="button"
+        className="link-button"
+        onClick={() => {
+          if (userId) saveDraft(userId, draft);
+          onClose();
+          navigate('/app/plus');
+        }}
+      >
+        {t('composer.plusMoreLink')}
+      </button>
+    </>
+  );
+
   return (
     <ComposerDialog labelledBy={titleId} onRequestClose={requestClose} initialFocus={bodyRef}>
       <header className="cmp-head">
         <button type="button" className="cmp-cancel" onClick={requestClose} disabled={busy}>
           {pictureEditing || stickering ? t('composer.back') : t('common.cancel')}
         </button>
-        <h2 className="cmp-title" id={titleId}>
-          {pictureEditing ? t('photo.title') : stickering ? t('composer.stickersOn', { n: stickerIndex + 1 }) : heading}
-        </h2>
+        <div className="cmp-heading">
+          <h2 className="cmp-title" id={titleId}>
+            {pictureEditing ? t('photo.title') : stickering ? t('composer.stickersOn', { n: stickerIndex + 1 }) : heading}
+          </h2>
+          {writing && (
+            // Always in sight while writing, as the server counts; read as what is left rather than as a fraction.
+            <p className={`cmp-count${bodyLeft < 0 ? ' cmp-over' : ''}`} data-testid="composer-count">
+              <span aria-hidden="true">{t('composer.charCount', { n: wholeCount(bodyUsed, locale), max: wholeCount(maxBody, locale) })}</span>
+              <span className="sr-only">
+                {bodyLeft < 0 ? t('composer.charsOver', { n: wholeCount(-bodyLeft, locale) }) : t('composer.charsLeft', { n: wholeCount(bodyLeft, locale) })}
+              </span>
+            </p>
+          )}
+        </div>
         {!pictureEditing && !stickering && (
           <button type="button" className="cmp-post" onClick={() => void submit()} disabled={!ready} aria-describedby={blocker ? `${titleId}-why` : undefined}>
             {busy ? t('post.submitting') : postLabel}
@@ -742,6 +777,13 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
               onPaste={onPaste}
             />
           </div>
+          {bodyLeft <= 0 && maxBody < POST_BODY_MAX_PLUS && !member && plusOfferAllowed(user) && (
+            // As with pictures: a calm word at the limit, only to a known adult who may be offered Hevalo+.
+            <p className="cmp-plus" data-testid="composer-plus-longer">
+              {t('composer.plusLonger', { max: wholeCount(POST_BODY_MAX_PLUS, locale) })}
+              {plusLink}
+            </p>
+          )}
           {drawn && !drawingOverPictures && <p className="cmp-kept">{t('composer.drawingKept')}</p>}
 
           {sheetShown && (
@@ -789,22 +831,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
             // A calm word at the limit, only to a known adult who may be offered Hevalo+; the draft is kept on the way.
             <p className="cmp-plus">
               {t('composer.plusMore', { max: SLIDESHOW_MAX_PICTURES_PLUS })}
-              {mode === 'create' && (
-                <>
-                  {' '}
-                  <button
-                    type="button"
-                    className="link-button"
-                    onClick={() => {
-                      if (userId) saveDraft(userId, draft);
-                      onClose();
-                      navigate('/app/plus');
-                    }}
-                  >
-                    {t('composer.plusMoreLink')}
-                  </button>
-                </>
-              )}
+              {plusLink}
             </p>
           )}
           <PictureRefusals pictures={pictures} />
@@ -862,7 +889,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
         </div>
       )}
 
-      {!held && !postsOff && !pictureEditing && !stickering && !confirmClose && view === 'write' && (
+      {writing && (
         <footer className="cmp-foot">
           <div className="cmp-tools" role="toolbar" aria-label={t('composer.tools')}>
             <button
@@ -934,12 +961,6 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
                 </p>
               ))}
           </div>
-
-          {bodyLeft <= POST_BODY_MAX * 0.1 && (
-            <span className={`cmp-count${bodyLeft < 0 ? ' cmp-over' : ''}`} aria-label={t('composer.charsLeft', { n: bodyLeft.toLocaleString() })}>
-              {bodyLeft.toLocaleString()}
-            </span>
-          )}
 
           <input
             ref={fileRef}

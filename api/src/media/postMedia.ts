@@ -1,6 +1,4 @@
 import type pg from 'pg';
-import { SLIDESHOW_MAX_PICTURES, slideshowMaxPictures } from '@kurda/shared';
-import { premiumUntilSql } from '../cosmetics/access.js';
 
 /** The upload kind `POST /images/upload` stores pictures under. */
 export const POST_PICTURE_KIND = 'image-post';
@@ -23,16 +21,6 @@ export function pictureStateSql(m: string): string {
  */
 export function drawingWaitsSql(p: string): string {
   return `EXISTS (SELECT 1 FROM media_uploads d WHERE d.key = ${p}.drawing_key AND ${pictureStateSql('d')} = 'held')`;
-}
-
-/**
- * How many pictures `userId` may put on a post now: more while they have Hevalo+, however they have it. A post asking
- * for no more than everyone may have needs no lookup.
- */
-export async function postPictureLimit(executor: Pick<pg.Pool, 'query'>, userId: string, asking = Infinity): Promise<number> {
-  if (asking <= SLIDESHOW_MAX_PICTURES) return SLIDESHOW_MAX_PICTURES;
-  const r = await executor.query<{ member: boolean | null }>(`SELECT ${premiumUntilSql('u')} > now() AS member FROM users u WHERE u.id = $1`, [userId]);
-  return slideshowMaxPictures(r.rows[0]?.member === true);
 }
 
 /** Why a picture cannot go on a post. */

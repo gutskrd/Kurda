@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { POST_BODY_MAX } from '@kurda/shared';
+import { POST_BODY_MAX, POST_BODY_MAX_PLUS } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
@@ -184,6 +184,29 @@ describe.skipIf(!DATABASE_URL)('written posts with pictures (integration)', () =
     const full = await call('POST', '/library/posts', me.token, { body: `${'x'.repeat(POST_BODY_MAX)}\n\n  ` });
     expect(full.statusCode).toBe(201);
     expect(full.json().body).toHaveLength(POST_BODY_MAX);
+  });
+
+  it('lets everyone write three thousand characters and someone with Hevalo+ fifty thousand, kept when it ends', async () => {
+    const me = await person('longplus');
+    const plus = (on: boolean) => pool.query(`UPDATE users SET premium_until = now() + ($2::text)::interval WHERE id = $1`, [me.id, on ? '30 days' : '-1 day']);
+    const over = await call('POST', '/library/posts', me.token, { body: 'x'.repeat(POST_BODY_MAX + 1) });
+    expect([over.statusCode, over.json().code, over.json().max]).toEqual([422, 'TOO_LONG', POST_BODY_MAX]);
+
+    await plus(true);
+    const long = await call('POST', '/library/posts', me.token, { body: 'x'.repeat(POST_BODY_MAX_PLUS) });
+    expect(long.statusCode, long.body).toBe(201);
+    const tooLong = await call('POST', '/library/posts', me.token, { body: 'x'.repeat(POST_BODY_MAX_PLUS + 1) });
+    expect([tooLong.statusCode, tooLong.json().max]).toEqual([422, POST_BODY_MAX_PLUS]);
+
+    // once Hevalo+ ends, a long post can still be edited within its own length, but not grown, and the next is held to everyone's
+    await plus(false);
+    const id = long.json().id as string;
+    const trimmed = await call('PATCH', `/library/posts/${id}`, me.token, { body: 'y'.repeat(POST_BODY_MAX_PLUS - 10) });
+    expect(trimmed.statusCode, trimmed.body).toBe(200);
+    const grown = await call('PATCH', `/library/posts/${id}`, me.token, { body: 'y'.repeat(POST_BODY_MAX_PLUS - 9) });
+    expect([grown.statusCode, grown.json().code, grown.json().max]).toEqual([422, 'TOO_LONG', POST_BODY_MAX_PLUS - 10]);
+    const next = await call('POST', '/library/posts', me.token, { body: 'x'.repeat(POST_BODY_MAX + 1) });
+    expect([next.statusCode, next.json().max]).toEqual([422, POST_BODY_MAX]);
   });
 
   it('only takes the author’s own cleared picture uploads', async () => {
