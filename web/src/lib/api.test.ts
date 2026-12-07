@@ -481,6 +481,18 @@ describe('the device id header', () => {
     // A header, never part of an address.
     for (const [url] of sent) expect(String(url)).not.toContain(deviceId());
   });
+
+  it('is never made for a visitor who only reads, and goes with signing in', async () => {
+    localStorage.removeItem('hevalo_device_id');
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => jsonResponse(200, {}));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new ApiClient('https://api.test', createTokenStorage(), () => {});
+    await client.get('/dictionary/search?q=av');
+    expect((fetchMock.mock.calls[0]![1]!.headers as Record<string, string>)['x-device-id']).toBeUndefined();
+    expect(localStorage.getItem('hevalo_device_id')).toBeNull();
+    await client.post('/auth/login', { email: 'a', password: 'b' });
+    expect((fetchMock.mock.calls[1]![1]!.headers as Record<string, string>)['x-device-id']).toBe(deviceId());
+  });
 });
 
 describe('replacing the access token', () => {

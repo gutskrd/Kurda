@@ -1,10 +1,11 @@
 /**
- * This browser's device id, sent as `X-Device-Id`. Sign-in protection keys on it (api/src/auth/known-devices.ts): a
- * known device keeps its own budget of failed attempts, and a sign-in from a new one emails the owner.
+ * This browser's device id, sent as `X-Device-Id` with account actions only (lib/api.ts `forAccount`). Sign-in
+ * protection keys on it (api/src/auth/known-devices.ts): a known device keeps its own budget of failed attempts, and a
+ * sign-in from a new one emails the owner. Someone who only reads the public pages is never given one.
  *
- * It is a random UUID kept in localStorage with a copy in a cookie, so a browser that purges one store does not become a
- * new device. The server never reads the cookie. Where both stores fail the id lasts for this tab. Send it only as a
- * header, never in a URL or a log.
+ * It is a random UUID kept in localStorage; where that fails it lasts for this tab. Earlier versions also kept a cookie
+ * copy, which is read once to keep the device recognised and then removed. Send it only as a header, never in a URL or
+ * a log.
  */
 const KEY = 'hevalo_device_id';
 /** The API's limit (api/src/auth/routes.ts `deviceIdOf`). */
@@ -31,15 +32,17 @@ function stored(): string | null {
   }
 }
 
-function cookieStored(): string | null {
+/** The old cookie copy, taken once and removed, so the site keeps no cookie. */
+function takeOldCookie(): string | null {
   try {
     for (const part of document.cookie.split('; ')) {
       if (!part.startsWith(`${KEY}=`)) continue;
+      document.cookie = `${KEY}=; Max-Age=0; Path=/`;
       const value = decodeURIComponent(part.slice(KEY.length + 1));
       return value && value.length <= MAX ? value : null;
     }
   } catch {
-    // No cookies here; localStorage or a fresh id answers instead.
+    // No cookies here, so there is nothing to take.
   }
   return null;
 }
@@ -50,18 +53,13 @@ function keep(id: string): void {
   } catch {
     // Kept in memory for this tab.
   }
-  try {
-    const secure = location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `${KEY}=${encodeURIComponent(id)}; Max-Age=31536000; Path=/; SameSite=Lax${secure}`;
-  } catch {
-    // Without the copy, a purged localStorage makes this a new device again.
-  }
 }
 
-/** The id, made on first use and stable for the life of the tab. */
+/** The id, made on first use and stable for the life of the tab. Call it only for an account action. */
 export function deviceId(): string {
   if (current) return current;
-  current = stored() ?? cookieStored() ?? newId();
+  const old = takeOldCookie();
+  current = stored() ?? old ?? newId();
   keep(current);
   return current;
 }

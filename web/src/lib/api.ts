@@ -33,6 +33,14 @@ import type { Translate } from '../i18n/I18nProvider';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+/**
+ * Whether a request carries the device id: when signed in, or when signing in, signing up or switching family profiles.
+ * A visitor who only reads the public pages is never given one, so nothing is stored for them.
+ */
+export function forAccount(path: string, signedIn: boolean): boolean {
+  return signedIn || /^\/(auth|family)\//.test(path);
+}
+
 type ParentalRefusal = (code: 'PARENTAL_PAUSED' | 'PARENTAL_BLOCKED', details: unknown) => void;
 const parentalListeners = new Set<ParentalRefusal>();
 
@@ -124,8 +132,7 @@ export class ApiClient {
         headers: {
           'content-type': blob.type || 'application/octet-stream',
           'idempotency-key': requestId(),
-          'x-device-id': deviceId(),
-          ...(tokens ? { authorization: `Bearer ${tokens.accessToken}` } : {}),
+          ...(tokens ? { authorization: `Bearer ${tokens.accessToken}`, 'x-device-id': deviceId() } : {}),
         },
         body: blob,
       });
@@ -145,8 +152,10 @@ export class ApiClient {
       xhr.timeout = TIMEOUT_MS * 4;
       xhr.setRequestHeader('content-type', blob.type || 'application/octet-stream');
       xhr.setRequestHeader('idempotency-key', requestId());
-      xhr.setRequestHeader('x-device-id', deviceId());
-      if (tokens) xhr.setRequestHeader('authorization', `Bearer ${tokens.accessToken}`);
+      if (tokens) {
+        xhr.setRequestHeader('authorization', `Bearer ${tokens.accessToken}`);
+        xhr.setRequestHeader('x-device-id', deviceId());
+      }
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable && e.total > 0) onProgress(Math.min(1, e.loaded / e.total));
       };
@@ -193,7 +202,8 @@ export class ApiClient {
 
   private async send<T>(method: string, path: string, options: RequestOptions): Promise<ApiResult<T>> {
     if (!isPlainPath(path)) return OFF_PATH;
-    const headers: Record<string, string> = { ...options.headers, 'x-device-id': deviceId() };
+    const headers: Record<string, string> = { ...options.headers };
+    if (forAccount(path, this.storage.get() !== null)) headers['x-device-id'] = deviceId();
     if (options.body !== undefined) headers['content-type'] = 'application/json';
     if (MUTATING.has(method)) headers['idempotency-key'] = requestId();
 
