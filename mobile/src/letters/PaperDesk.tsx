@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Animated, Keyboard, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
+import { Animated, Dimensions, Keyboard, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
 import { ArabicScript, Text, TextInput } from '../theme/Text';
 import {
   DRAW_TOOLS,
@@ -14,6 +14,7 @@ import {
   PAPER_TEXT,
   PAPER_TONES,
   PAPER_W,
+  STICKERS_MAX,
   letterProblem,
   type DrawTool,
   type LetterDecor,
@@ -22,6 +23,7 @@ import {
   type PaperNote,
   type PaperStroke,
   type PaperTone,
+  type StickerKind,
 } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -35,7 +37,9 @@ import { duration } from '../theme/motion';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useCourseDialect } from '../learn/courseDialect';
+import { haptic } from '../feedback/haptics';
 import {
+  DRAWING_DEEPEST,
   EMPTY_DRAWING,
   PEN_SIZES,
   PenLine,
@@ -86,15 +90,18 @@ import { SheetTop } from '../writing/SheetTop';
 import { fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
 import { useTypewriterFeel } from '../writing/typewriterFeel';
 import type { PaperHost } from './usePaperScroll';
+import { StickerBoard, StickerTray } from './StickerBoard';
+import { keptStickers, middleInSight, nextStickerKey, placeSticker, type Stuck } from './stickerKit';
 
 /**
  * The desk a sheet of paper is written on, for a letter (LetterComposer.tsx) and a post (composer/ComposeScreen.tsx)
- * alike. Four tools sit above the sheet, where a drawing hand does not cover them: Write (type on the rules in one of
+ * alike. Five tools sit above the sheet, where a drawing hand does not cover them: Write (type on the rules in one of
  * four faces, a typewriter's carriage riding the line being written), Draw (pen, brush, marker, pencil or crayon and an
- * eraser, with undo, redo and an undoable clear), Text (notes placed by a tap, dragged, and restyled), and Paper (lines,
- * colour and ink). An empty page offers a first line in the writer's Kurdish (writing/FirstLine.tsx).
+ * eraser, with undo, redo and an undoable clear), Text (notes placed by a tap, dragged, and restyled), Stickers (slapped
+ * on from a tray, then dragged, sized and turned; StickerBoard.tsx), and Paper (lines, colour and ink). An empty page
+ * offers a first line in the writer's Kurdish (writing/FirstLine.tsx).
  *
- * What is written is the host's to keep (words, paper, drawing and notes come in and go out as props), so each host
+ * What is written is the host's to keep (words, paper, drawing, notes and stickers come in and go out as props), so each host
  * saves and sends it its own way; the desk keeps only what the hands are doing. Drawing holds the page still; two
  * fingers scroll it instead, and a hand resting on the glass is ignored. Where drawing is not allowed, Draw is locked
  * and says why. The page keeps what is being typed above the keyboard (`host`).
@@ -117,9 +124,10 @@ export const keptNotes = (placed: readonly Placed[]): PaperNote[] => placed.filt
 /** A kept drawing replayed stroke by stroke, so it can be undone as it was made. */
 export const drawingFrom = (strokes: readonly PaperStroke[]): Drawing => strokes.reduce(addStroke, EMPTY_DRAWING);
 
-/** The paper with what is drawn and stuck on it, as it is sent. */
-export function decorOf(paper: LetterPaper, drawing: Drawing, placed: readonly Placed[]): LetterDecor {
-  return { paper, strokes: [...drawing.strokes], notes: keptNotes(placed) };
+/** The paper with what is drawn and stuck on it, as it is sent; stickers are left out when there are none. */
+export function decorOf(paper: LetterPaper, drawing: Drawing, placed: readonly Placed[], stuck: readonly Stuck[] = []): LetterDecor {
+  const decor: LetterDecor = { paper, strokes: [...drawing.strokes], notes: keptNotes(placed) };
+  return stuck.length > 0 ? { ...decor, stickers: keptStickers(stuck) } : decor;
 }
 
 /** The words that name what is being written; a letter's unless the host says otherwise. */
@@ -131,6 +139,8 @@ export interface DeskWords {
   /** Said of a note holding a link, or a way to be reached. */
   noteLink: TranslationKey;
   noteContact: TranslationKey;
+  /** Said once the stickers are full, with `{max}`. */
+  stickersFull: TranslationKey;
 }
 
 const LETTER_WORDS: DeskWords = {
@@ -138,6 +148,7 @@ const LETTER_WORDS: DeskWords = {
   notesFull: 'letters.paper.notesFull',
   noteLink: 'letters.paper.noteLink',
   noteContact: 'letters.paper.noteContact',
+  stickersFull: 'letters.paper.stickersFull',
 };
 
 /** How far a screen reader's move action takes a note, in page units: a line down, or a little along it. */
@@ -213,6 +224,8 @@ export interface PaperDeskProps {
   onDrawing: Dispatch<SetStateAction<Drawing>>;
   placed: readonly Placed[];
   onPlaced: Dispatch<SetStateAction<Placed[]>>;
+  stuck: readonly Stuck[];
+  onStuck: Dispatch<SetStateAction<Stuck[]>>;
   /** Whether this sheet may carry a drawing; a locked Draw says `drawLocked` instead. */
   canDraw: boolean;
   drawLocked?: TranslationKey;
@@ -243,6 +256,8 @@ export function PaperDesk({
   onDrawing: setDrawing,
   placed,
   onPlaced: setPlaced,
+  stuck,
+  onStuck: setStuck,
   canDraw,
   drawLocked = 'letters.paper.drawLocked',
   maxLength,
@@ -282,6 +297,9 @@ export function PaperDesk({
   const noteField = useRef<TextInput>(null);
   const caret = useRef<View>(null);
   const canvas = useRef<View>(null);
+  // The composer's handle on the sheet when it holds one, so it can find the sheet on screen; the desk's own otherwise.
+  const ownSheet = useRef<View>(null);
+  const sheetView = sheetRef ?? ownSheet;
   const typing = useRef(false);
   const nextKey = useRef(0);
   const bodyNow = useRef(body);
@@ -293,10 +311,10 @@ export function PaperDesk({
   const scale = width / PAPER_W;
   const step = PAPER_RULE * scale;
   const notes = useMemo(() => placed.map((p) => p.note), [placed]);
-  const decor = useMemo(() => decorOf(paper, drawing, placed), [paper, drawing, placed]);
+  const decor = useMemo(() => decorOf(paper, drawing, placed, stuck), [paper, drawing, placed, stuck]);
   const kept = decor.notes;
   const writing = scale > 0 ? written / scale - WRITING_FOOT : 0;
-  const length = pagesFor(writing, drawing.strokes, notes) * PAPER_H;
+  const length = pagesFor(writing, drawing.strokes, notes, decor.stickers) * PAPER_H;
   const room = useMemo(() => canDrawMore(decor), [decor]);
   const drawingOn = tool === 'draw' && canDraw;
 
@@ -352,8 +370,8 @@ export function PaperDesk({
     }
     input.current?.blur();
     Keyboard.dismiss();
-    // Brings the tools and the sheet into sight together, to draw or choose a paper.
-    if (next === 'draw' || next === 'paper') host?.reveal(canvas.current, { once: true });
+    // Brings the tools and the sheet into sight together, to draw, stick on or choose a paper.
+    if (next === 'draw' || next === 'stickers' || next === 'paper') host?.reveal(canvas.current, { once: true });
   };
 
   // ── drawing
@@ -568,6 +586,24 @@ export function PaperDesk({
     addNote(Number.isFinite(x) && Number.isFinite(y) ? { x: x / (scale || 1), y: y / (scale || 1) } : undefined);
   };
 
+  // ── stickers
+
+  // A sticker lies anywhere a note may, on the sheet as long as it is now.
+  const stickerArea = { width: PAPER_W, height: Math.min(length, DRAWING_DEEPEST) };
+  /** Slaps a sticker on the middle of the part of the sheet in sight. */
+  const addSticker = (kind: StickerKind): void => {
+    if (stuck.length >= STICKERS_MAX) return;
+    const area = stickerArea;
+    const place = (top: number, height: number): void => {
+      const centre = middleInSight(top, height || length * scale, Dimensions.get('window').height, scale, area);
+      setStuck((list) => (list.length >= STICKERS_MAX ? list : [...list, { key: nextStickerKey(list), sticker: placeSticker(kind, centre, area, list.length) }]));
+      haptic('tap');
+    };
+    const node = sheetView.current;
+    if (node && typeof node.measureInWindow === 'function') node.measureInWindow((_x, top, _w, height) => place(top, height));
+    else place(0, 0);
+  };
+
   const noteProblem = chosenNote ? letterProblem(chosenNote.text) : null;
   const noteSaid = noteProblem === 'contact' ? t(words.noteContact) : noteProblem === 'link' ? t(words.noteLink) : null;
 
@@ -757,6 +793,8 @@ export function PaperDesk({
         </Text>
       </View>
     );
+  } else if (tool === 'stickers') {
+    panel = <StickerTray onPick={addSticker} full={stuck.length >= STICKERS_MAX} fullSaid={t(words.stickersFull, { max: STICKERS_MAX })} testID={id('stickers')} />;
   } else if (tool === 'paper') {
     panel = (
       <View style={styles.panel}>
@@ -808,7 +846,7 @@ export function PaperDesk({
       {panel}
 
       <View
-        ref={sheetRef}
+        ref={sheetView}
         collapsable={false}
         onLayout={(e) => {
           setWidth(e.nativeEvent.layout.width);
@@ -901,7 +939,7 @@ export function PaperDesk({
           />
         ) : null}
 
-        {/* The paper without a pen in hand: a tap adds a note (Text) or picks up the pen to write. */}
+        {/* The paper without a pen in hand: a tap adds a note (Text) or picks up the pen to write; with Stickers, the board takes it. */}
         {tool === 'text' ? (
           <Pressable
             accessible={false}
@@ -910,7 +948,7 @@ export function PaperDesk({
             style={StyleSheet.absoluteFill}
             testID={id('paper-tap')}
           />
-        ) : tool !== 'write' && !drawingOn ? (
+        ) : tool !== 'write' && tool !== 'stickers' && !drawingOn ? (
           <Pressable accessible={false} importantForAccessibility="no" onPress={() => choose('write')} style={StyleSheet.absoluteFill} testID={id('paper-tap')} />
         ) : null}
 
@@ -929,7 +967,18 @@ export function PaperDesk({
           />
         ))}
 
-        {/* Over everything on the sheet, so with the lights out the room's dark falls on the notes too. */}
+        <StickerBoard
+          stuck={stuck}
+          onStuck={setStuck}
+          area={stickerArea}
+          frame={{ scale, left: 0, top: 0 }}
+          active={tool === 'stickers'}
+          host={host}
+          ring={sheet.muted}
+          testID={id('sticker')}
+        />
+
+        {/* Over everything on the sheet, so with the lights out the room's dark falls on the notes and stickers too. */}
         {showCarriage ? (
           <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={lightsOut} />
         ) : null}

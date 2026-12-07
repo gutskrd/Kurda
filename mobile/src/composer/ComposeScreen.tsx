@@ -83,6 +83,7 @@ import { PostCamera } from './PostCamera';
 import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { EMPTY_DRAWING, type Drawing } from '../letters/paperKit';
 import { PaperDesk, decorOf, drawingFrom, placedFrom, type DeskWords, type Placed } from '../letters/PaperDesk';
+import { paperStickers, stuckFrom, type Stuck } from '../letters/stickerKit';
 import { usePaperScroll } from '../letters/usePaperScroll';
 import { useSheetColors } from '../letters/PaperSheet';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -107,6 +108,7 @@ const POST_WORDS: DeskWords = {
   notesFull: 'composer.paper.notesFull',
   noteLink: 'composer.paper.noteLink',
   noteContact: 'composer.paper.noteContact',
+  stickersFull: 'composer.paper.stickersFull',
 };
 
 const KINDS: ReadonlyArray<{ type: WrittenPostType; label: TranslationKey }> = [
@@ -224,13 +226,15 @@ export function ComposeScreen({
   const afterFlight = useRef<(() => void) | null>(null);
   const [drawing, setDrawing] = useState<Drawing>(EMPTY_DRAWING);
   const [placed, setPlaced] = useState<Placed[]>([]);
-  const decor = useMemo(() => decorOf(paper, drawing, placed), [paper, drawing, placed]);
+  const [stuck, setStuck] = useState<Stuck[]>([]);
+  const decor = useMemo(() => decorOf(paper, drawing, placed, stuck), [paper, drawing, placed, stuck]);
   const full = useMemo<ComposerState>(() => ({ ...state, draft: { ...state.draft, decor } }), [state, decor]);
   /** Puts a kept or posted paper back on the desk, its drawing replayed so it can be undone as it was made. */
   const restorePaper = (kept: LetterDecor | null | undefined): void => {
     setPaper(kept?.paper ?? DEFAULT_PAPER);
     setDrawing(drawingFrom(kept?.strokes ?? []));
     setPlaced(placedFrom(kept?.notes ?? []));
+    setStuck(stuckFrom(paperStickers(kept?.stickers)));
   };
   /** A drawing the check refused, said under the sheet with the way to ask a person. */
   const [drawingRefused, setDrawingRefused] = useState<PictureRejection | null>(null);
@@ -861,6 +865,8 @@ export function ComposeScreen({
                 onDrawing={setDrawing}
                 placed={placed}
                 onPlaced={setPlaced}
+                stuck={stuck}
+                onStuck={setStuck}
                 canDraw
                 maxLength={FIELD_MAX.body + 200}
                 autoFocus={mode === 'new' && start !== 'camera'}

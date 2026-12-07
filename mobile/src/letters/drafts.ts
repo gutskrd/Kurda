@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { checkLetterDecor, DEFAULT_PAPER, type LetterPaper, type PaperNote, type PaperStroke } from '@kurda/shared';
+import { checkLetterDecor, DEFAULT_PAPER, STICKERS_MAX, type LetterPaper, type PaperNote, type PaperSticker, type PaperStroke } from '@kurda/shared';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
@@ -14,12 +14,13 @@ import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
  * only while the app is open.
  */
 
-/** What is on the paper of a letter not yet sent. */
+/** What is on the paper of a letter not yet sent; a draft kept before stickers has none. */
 interface LetterDraft {
   body: string;
   paper: LetterPaper;
   strokes: PaperStroke[];
   notes: PaperNote[];
+  stickers?: PaperSticker[];
 }
 
 interface Kept extends LetterDraft {
@@ -120,7 +121,7 @@ function writeSoon(): void {
 
 /**
  * The draft for `place`, validated as the composer will use it: an unknown paper falls back to the default, and
- * invalid drawings or notes are dropped rather than breaking the paper.
+ * invalid drawings, notes or stickers are dropped rather than breaking the paper.
  */
 export function draftOf(who: string | null, place: string): LetterDraft | null {
   if (!who || drawer?.who !== who) return null;
@@ -130,12 +131,19 @@ export function draftOf(who: string | null, place: string): LetterDraft | null {
   const paper = paperCheck.ok ? paperCheck.value.paper : DEFAULT_PAPER;
   const strokeCheck = checkLetterDecor({ paper, strokes: Array.isArray(d.strokes) ? d.strokes : [] }, { strokes: true });
   const notes = (Array.isArray(d.notes) ? d.notes : []).filter((n) => checkLetterDecor({ paper, notes: [n] }, { strokes: false }).ok);
-  return { body: d.body, paper, strokes: strokeCheck.ok ? strokeCheck.value.strokes : [], notes };
+  // Only stickers on the sheet itself: a letter has no pictures for one to be on.
+  const stickers = (Array.isArray(d.stickers) ? d.stickers : [])
+    .flatMap((k) => {
+      const check = checkLetterDecor({ paper, stickers: [k] }, { strokes: false });
+      return check.ok ? (check.value.stickers ?? []) : [];
+    })
+    .slice(0, STICKERS_MAX);
+  return { body: d.body, paper, strokes: strokeCheck.ok ? strokeCheck.value.strokes : [], notes, stickers };
 }
 
-/** Whether a draft holds words, a drawing or a note; a chosen paper alone does not count. */
+/** Whether a draft holds words, a drawing, a note or a sticker; a chosen paper alone does not count. */
 function draftHasWork(d: LetterDraft): boolean {
-  return d.body.trim().length > 0 || d.strokes.length > 0 || d.notes.some((n) => n.text.trim().length > 0);
+  return d.body.trim().length > 0 || d.strokes.length > 0 || d.notes.some((n) => n.text.trim().length > 0) || (d.stickers?.length ?? 0) > 0;
 }
 
 /** Saves the paper for `place`, or drops it (`null`, or nothing written). */
@@ -150,7 +158,8 @@ export function keepDraft(who: string | null, place: string, draft: LetterDraft 
 
 /**
  * Moves the draft from `from` to `to`, e.g. when a visitor's bird has flown and the answer becomes a new letter.
- * With `strokes: false` (a first letter to someone new) the drawing stays behind. Returns whether there was a draft.
+ * With `strokes: false` (a first letter to someone new) the drawing stays behind; notes and stickers go with it.
+ * Returns whether there was a draft.
  */
 export function moveDraft(who: string | null, from: string, to: string, opts: { strokes: boolean }): boolean {
   const moved = draftOf(who, from);

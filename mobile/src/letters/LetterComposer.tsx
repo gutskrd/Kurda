@@ -6,6 +6,7 @@ import {
   LETTER_MAX,
   NOTES_MAX,
   NOTE_MAX,
+  STICKERS_MAX,
   checkLetterDecor,
   letterProblem,
   type DecorProblem,
@@ -22,6 +23,7 @@ import { fontScaleCap, spacing, typography } from '../theme/tokens';
 import { haptic } from '../feedback/haptics';
 import { EMPTY_DRAWING, type Drawing } from './paperKit';
 import { PaperDesk, decorOf, drawingFrom, placedFrom, type Placed } from './PaperDesk';
+import { stuckFrom, type Stuck } from './stickerKit';
 import { countLabel } from '../writing/caret';
 import { faceFamily, fontOf } from '../writing/faces';
 import type { PaperHost } from './usePaperScroll';
@@ -122,14 +124,16 @@ function LetterPaperComposer({
   const [paper, setPaper] = useState<LetterPaper>(left?.paper ?? firstPaper ?? DEFAULT_PAPER);
   const [drawing, setDrawing] = useState<Drawing>(() => (left && canDraw ? drawingFrom(left.strokes) : EMPTY_DRAWING));
   const [placed, setPlaced] = useState<Placed[]>(() => (left ? placedFrom(left.notes) : []));
+  const [stuck, setStuck] = useState<Stuck[]>(() => stuckFrom(left?.stickers));
   const [decorProblem, setDecorProblem] = useState<DecorProblem | null>(null);
-  const decor = useMemo(() => decorOf(paper, drawing, placed), [paper, drawing, placed]);
+  const decor = useMemo(() => decorOf(paper, drawing, placed, stuck), [paper, drawing, placed, stuck]);
   const kept = decor.notes;
+  const stickers = decor.stickers;
 
   // Saved as it is written, so nothing changing around the screen can lose it.
   useEffect(() => {
-    if (place) keepDraft(who, place, { body, paper, strokes: canDraw ? [...drawing.strokes] : [], notes: kept });
-  }, [who, place, body, paper, drawing.strokes, kept, canDraw]);
+    if (place) keepDraft(who, place, { body, paper, strokes: canDraw ? [...drawing.strokes] : [], notes: kept, stickers: stickers ?? [] });
+  }, [who, place, body, paper, drawing.strokes, kept, stickers, canDraw]);
 
   // The letter and its notes are checked together, as the server does, so a number split between them is still caught;
   // a note that holds one by itself is named as the one to change.
@@ -151,7 +155,7 @@ function LetterPaperComposer({
     onSend({ body, decor: check.value });
   };
   const bodySaid = problem && (problem !== 'short' || tried) ? t(PROBLEM[problem]) : null;
-  const decorSaid = decorProblem ? t(DECOR_PROBLEM[decorProblem], { max: NOTES_MAX, most: NOTE_MAX }) : null;
+  const decorSaid = decorProblem ? t(DECOR_PROBLEM[decorProblem], { max: decorProblem === 'too-many-stickers' ? STICKERS_MAX : NOTES_MAX, most: NOTE_MAX }) : null;
   const said = bodySaid ?? decorSaid ?? error ?? null;
 
   return (
@@ -183,6 +187,8 @@ function LetterPaperComposer({
         onDrawing={setDrawing}
         placed={placed}
         onPlaced={setPlaced}
+        stuck={stuck}
+        onStuck={setStuck}
         canDraw={canDraw}
         maxLength={LETTER_MAX + 200}
         autoFocus={autoFocus}

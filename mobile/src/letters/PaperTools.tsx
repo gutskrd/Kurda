@@ -17,16 +17,16 @@ import { HIDDEN } from './PaperSheet';
 import { PEN_WIDTHS, RUB_REACH, type PenSize } from './paperKit';
 
 /**
- * The paper's tools (PaperDesk.tsx), kept quiet so the paper stays the focus: a bar of Write, Draw, Text and Paper,
- * and under it the chosen tool's controls. Each choice is a small live sample of itself rather than a word,
+ * The paper's tools (PaperDesk.tsx), kept quiet so the paper stays the focus: a bar of Write, Draw, Text, Stickers
+ * and Paper, and under it the chosen tool's controls. Each choice is a small live sample of itself rather than a word,
  * at least a fingertip wide, and named for screen readers.
  */
 
-export type PaperTool = 'write' | 'draw' | 'text' | 'paper';
-const TOOLS: readonly PaperTool[] = ['write', 'draw', 'text', 'paper'];
+export type PaperTool = 'write' | 'draw' | 'text' | 'stickers' | 'paper';
+const TOOLS: readonly PaperTool[] = ['write', 'draw', 'text', 'stickers', 'paper'];
 
 /**
- * The four tools above the paper, under the bar's `label`. Where drawing is not allowed (a first letter) Draw stays in
+ * The five tools above the paper, under the bar's `label`. Where drawing is not allowed (a first letter) Draw stays in
  * place, dimmed with a lock, and says why (`drawLocked`) when touched.
  */
 export function ToolBar({
@@ -49,6 +49,7 @@ export function ToolBar({
     write: t('letters.paper.write'),
     draw: t('letters.paper.draw'),
     text: t('letters.paper.text'),
+    stickers: t('letters.paper.stickers'),
     paper: t('letters.paper.paper'),
   };
   const mirrored = dir.row === 'row-reverse';
@@ -78,7 +79,17 @@ export function ToolBar({
             hitSlop={reach}
             style={[styles.barItem, active ? { backgroundColor: colors.primary } : null, locked ? styles.locked : null]}
           >
-            {each === 'draw' ? locked ? <Icon name="lock" size={17} color={tint} /> : <Glyph kind="draw" color={tint} /> : <Icon name={TOOL_ICON[each]} size={17} color={tint} />}
+            {each === 'draw' ? (
+              locked ? (
+                <Icon name="lock" size={17} color={tint} />
+              ) : (
+                <Glyph kind="draw" color={tint} />
+              )
+            ) : each === 'stickers' ? (
+              <Glyph kind="sticker" color={tint} />
+            ) : (
+              <Icon name={TOOL_ICON[each]} size={17} color={tint} />
+            )}
             <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} style={[styles.barText, { color: tint }, active ? styles.barTextOn : null]}>
               {name[each]}
             </Text>
@@ -89,7 +100,7 @@ export function ToolBar({
   );
 }
 
-const TOOL_ICON: Record<Exclude<PaperTool, 'draw'>, IconName> = { write: 'pencil', text: 'text-t', paper: 'note' };
+const TOOL_ICON: Record<Exclude<PaperTool, 'draw' | 'stickers'>, IconName> = { write: 'pencil', text: 'text-t', paper: 'note' };
 
 /** The tool bar's padding and the gap between its tools, as `styles.bar` draws them. */
 const BAR_PAD = 3;
@@ -326,14 +337,19 @@ export function InkSample({ ink, tone }: { ink: Ink; tone: PaperTone }): React.J
   );
 }
 
-/** Glyphs the icon set lacks, drawn in its style (fine round-ended lines): Draw's stroke, and undo and redo arrows. */
-export function Glyph({ kind, color, size = 17 }: { kind: 'draw' | 'undo' | 'redo'; color: string; size?: number }): React.JSX.Element {
+/**
+ * Glyphs the icon set lacks, drawn in its style (fine round-ended lines): Draw's stroke, a sticker with its corner
+ * peeling, and undo and redo arrows.
+ */
+export function Glyph({ kind, color, size = 17 }: { kind: 'draw' | 'sticker' | 'undo' | 'redo'; color: string; size?: number }): React.JSX.Element {
   const d =
     kind === 'draw'
       ? 'M3 17 C 6 8, 10 7, 11 12 S 16 19, 21 6'
-      : kind === 'undo'
-        ? 'M8 5 L4 9 L8 13 M4 9 H14.5 A5.5 5.5 0 0 1 14.5 20 H10'
-        : 'M16 5 L20 9 L16 13 M20 9 H9.5 A5.5 5.5 0 0 0 9.5 20 H14';
+      : kind === 'sticker'
+        ? 'M8 4H16A4 4 0 0 1 20 8V13L13 20H8A4 4 0 0 1 4 16V8A4 4 0 0 1 8 4Z M13 20V16A3 3 0 0 1 16 13H20'
+        : kind === 'undo'
+          ? 'M8 5 L4 9 L8 13 M4 9 H14.5 A5.5 5.5 0 0 1 14.5 20 H10'
+          : 'M16 5 L20 9 L16 13 M20 9 H9.5 A5.5 5.5 0 0 0 9.5 20 H14';
   return (
     <View {...HIDDEN}>
       <Svg width={size} height={size} viewBox="0 0 24 24">

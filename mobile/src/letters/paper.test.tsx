@@ -237,9 +237,9 @@ async function writeAndSend(body = 'Silav Baran!'): Promise<void> {
 }
 
 describe('the composer', () => {
-  it('offers four tools over the sheet, and sends the words with the paper they are on', async () => {
+  it('offers five tools over the sheet, and sends the words with the paper they are on', async () => {
     const sent = compose();
-    for (const name of ['Write', 'Draw', 'Text', 'Paper']) expect(screen.getByRole('tab', { name })).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Write', 'Draw', 'Text', 'Stickers', 'Paper']);
     expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
     // The sheet is the paper itself, drawn under the writing.
     expect(screen.getByTestId('c-sheet').querySelector('[data-markup]')?.getAttribute('data-markup')).toContain(paperColors(DEFAULT_PAPER).sheet);
