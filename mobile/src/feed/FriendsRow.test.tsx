@@ -29,12 +29,6 @@ function open(friends: unknown[]) {
 }
 
 describe('the row of friends on Home', () => {
-  it('starts with you, and posting from there', async () => {
-    open([]);
-    fireEvent.click(await screen.findByRole('button', { name: 'You, Post something' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Compose');
-  });
-
   /* The rings show only who is around: playing first, then online, then the rest; screen readers hear the same. */
   it('puts friends who are playing first, then those online, each opening their profile', async () => {
     open([
@@ -43,10 +37,7 @@ describe('the row of friends on Home', () => {
       { userId: 'p', username: 'azad', online: true, activity: { kind: 'race', since: '2026-10-21T10:00:00Z' } },
     ]);
     await screen.findByRole('button', { name: 'away' });
-    const names = screen
-      .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label'))
-      .filter((n) => n !== 'You, Post something');
+    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual(['azad, playing now', 'rojin, online', 'away']);
     fireEvent.click(screen.getByRole('button', { name: 'rojin, online' }));
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'o' });
@@ -62,9 +53,11 @@ describe('the row of friends on Home', () => {
     expect(face.querySelectorAll('stop')).toHaveLength(0);
   });
 
-  it('offers to find friends when there are none yet', async () => {
+  // Posting is the header’s "+", and the empty wall finds people, so an empty row would only repeat them.
+  it('is not there at all until there are friends to show', async () => {
     open([]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Find friends' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Search');
+    await vi.waitFor(() => expect(testAuth.client.get).toHaveBeenCalled());
+    expect(screen.queryByTestId('friends-row')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });
