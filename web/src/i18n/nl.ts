@@ -3577,7 +3577,6 @@ export const nl: Catalogue = {
   'landing.join.start': 'Begin gratis met leren',
   'landing.hero.start': 'Begin met Koerdisch',
   'landing.hero.play': 'Bekijk de spellen',
-  'landing.hero.or': 'of',
   'landing.hero.ios': 'Download voor iOS',
   'landing.hero.android': 'Download voor Android',
   'landing.hero.haveAccount': 'Heb je al een account?',

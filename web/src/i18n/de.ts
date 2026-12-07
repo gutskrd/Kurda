@@ -3589,7 +3589,6 @@ export const de: Catalogue = {
   'landing.join.start': 'Kostenlos loslegen',
   'landing.hero.start': 'Kurdisch lernen',
   'landing.hero.play': 'Die Spiele ansehen',
-  'landing.hero.or': 'oder',
   'landing.hero.ios': 'Für iOS herunterladen',
   'landing.hero.android': 'Für Android herunterladen',
   'landing.hero.haveAccount': 'Schon ein Konto?',

@@ -12,14 +12,13 @@ afterEach(() => {
 });
 
 describe('the front page', () => {
-  it('says what Hevalo is in its heading, and offers every way in', () => {
+  it('says what Hevalo is in its heading, and offers one way in and the way back', () => {
     show();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Learn Kurdish with a friend.');
     const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
     expect(within(hero).getByRole('link', { name: 'Start learning, it’s free' })).toHaveAttribute('href', '/start');
-    expect(within(hero).getByRole('button', { name: 'Download for iOS' })).toBeInTheDocument();
-    expect(within(hero).getByRole('button', { name: 'Download for Android' })).toBeInTheDocument();
     expect(within(hero).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    expect(within(hero).queryByRole('button', { name: /^Download/ })).toBeNull();
   });
 
   it('says only what is new and real, each pointing at the part of the page that shows it', () => {
@@ -220,16 +219,14 @@ describe('the front page', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Hevalo for Android');
   });
 
-  it('offers the two download buttons twice, in the hero and beside the phone, and nowhere else', () => {
+  it('offers the two download buttons once, under the phone, and nowhere else', () => {
     show();
-    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
     const phone = document.getElementById('phone')!;
     for (const name of ['Download for iOS', 'Download for Android']) {
-      expect(screen.getAllByRole('button', { name })).toHaveLength(2);
-      expect(within(hero).getByRole('button', { name })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name })).toHaveLength(1);
       expect(within(phone).getByRole('button', { name })).toBeInTheDocument();
     }
-    expect(document.querySelectorAll('.fp-store')).toHaveLength(4);
+    expect(document.querySelectorAll('.fp-store')).toHaveLength(2);
   });
 
   it('ends with Hevalo, the way to start and the way back in', () => {

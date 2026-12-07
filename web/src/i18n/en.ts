@@ -3680,7 +3680,6 @@ export const en = {
   'landing.join.start': 'Start learning, it’s free',
   'landing.hero.start': 'Start learning Kurdish',
   'landing.hero.play': 'See the games',
-  'landing.hero.or': 'or',
   'landing.hero.ios': 'Download for iOS',
   'landing.hero.android': 'Download for Android',
   'landing.hero.haveAccount': 'Already have an account?',

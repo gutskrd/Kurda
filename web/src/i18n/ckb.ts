@@ -3589,7 +3589,6 @@ export const ckb: Catalogue = {
   'landing.join.start': 'دەست بە فێربوون بکە، بەخۆڕاییە',
   'landing.hero.start': 'دەست بە فێربوونی کوردی بکە',
   'landing.hero.play': 'یارییەکان ببینە',
-  'landing.hero.or': 'یان',
   'landing.hero.ios': 'بۆ iOS دایبگرە',
   'landing.hero.android': 'بۆ Android دایبگرە',
   'landing.hero.haveAccount': 'پێشتر هەژمارت هەیە؟',

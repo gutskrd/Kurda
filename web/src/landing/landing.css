@@ -1,6 +1,6 @@
 /*
- * The front page (pages/Landing.tsx and landing/*): a calm centred hero, then one scene per section, each laid out its
- * own way so the scroll keeps changing. Its classes, custom properties and keyframes carry their own `fp-` prefix, since
+ * The front page (pages/Landing.tsx and landing/*): a calm centred hero, then one scene per section, each in its own
+ * panel under a centred head. Its classes, custom properties and keyframes carry their own `fp-` prefix, since
  * the lesson path and the other public pages use `lp-`. Scenes are timed here: each beat waits for its `--at`, and a
  * paused player stops them all. Everything self-moving stops under Reduce Motion, with each scene left at its end.
  */
@@ -41,6 +41,18 @@
 .fp .fp-h2 {
   max-width: 22ch;
 }
+/* On a wide screen a section's headline takes the display size, so each section opens with one clear statement. */
+@media (min-width: 1000px) {
+  .fp .fp-h2 {
+    max-width: 17ch;
+    font-size: var(--text-display);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+  .fp .fp-lead {
+    max-width: 48ch;
+  }
+}
 .fp .fp-lead {
   font-size: var(--text);
   line-height: 1.6;
@@ -49,13 +61,17 @@
   text-wrap: pretty;
 }
 .fp .fp-head .fp-lead {
-  margin-top: 14px;
+  margin-top: 18px;
 }
 .fp .fp-head--center {
   text-align: center;
 }
 .fp .fp-head--center :is(.fp-h2, .fp-lead) {
   margin-inline: auto;
+}
+/* a centred line breaks evenly, so it never leaves one word alone under it */
+.fp :is(.fp-head--center, .fp-hero, .fp-final) .fp-lead {
+  text-wrap: balance;
 }
 .fp-ku {
   font-family: var(--font-sans);
@@ -100,10 +116,10 @@
 
 /* ---- rhythm ---------------------------------------------------------------- */
 .fp .fp-section {
-  padding-block: clamp(60px, 11vw, 136px);
+  padding-block: clamp(64px, 8.5vw, 128px);
 }
 .fp .fp-head {
-  margin-bottom: clamp(28px, 4vw, 44px);
+  margin-bottom: clamp(36px, 5vw, 64px);
 }
 /* On a phone every head is centred over what it introduces, as the hero's is: one headline, one short line under it. */
 @media (max-width: 759px) {
@@ -125,20 +141,6 @@
 }
 .fp-start {
   height: 56px;
-}
-.fp-or {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 2px 0;
-  color: var(--ink-4);
-}
-.fp-or::before,
-.fp-or::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
 }
 .fp-store {
   --lip-h: 4px;
@@ -203,25 +205,13 @@
 
 /* ---- hero ------------------------------------------------------------------ */
 .fp-hero {
-  position: relative;
-  padding: clamp(28px, 6vw, 72px) 16px clamp(48px, 7vw, 104px);
+  padding: clamp(36px, 5.5vw, 76px) 16px 0;
   text-align: center;
-  isolation: isolate;
-}
-/* a faint dotted field behind the hero, fading out toward its edges */
-.fp-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(circle, var(--border-strong) 1px, transparent 1.4px) 0 0 / 22px 22px;
-  mask: radial-gradient(ellipse 70% 62% at 50% 46%, #000 30%, transparent 78%);
-  pointer-events: none;
 }
 .fp-hero-in {
   display: grid;
   justify-items: center;
-  gap: clamp(36px, 6vw, 56px);
+  gap: clamp(44px, 6vw, 72px);
   max-width: 1160px;
   margin-inline: auto;
 }
@@ -229,31 +219,7 @@
   display: grid;
   justify-items: center;
   width: 100%;
-  max-width: 460px;
-}
-@media (min-width: 1000px) {
-  .fp-hero {
-    display: grid;
-    align-items: center;
-    min-height: min(820px, calc(100svh - var(--nav-bottom, 64px)));
-    text-align: start;
-  }
-  .fp-hero-in {
-    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
-    align-items: center;
-    justify-items: stretch;
-    gap: 48px;
-    width: 100%;
-  }
-  .fp-hero-copy {
-    justify-items: start;
-  }
-  .fp-hero-copy .fp-join-buttons {
-    margin-inline: 0;
-  }
-  .fp-hero-copy .fp-login {
-    text-align: start;
-  }
+  max-width: 760px;
 }
 .fp-pill {
   display: inline-flex;
@@ -391,51 +357,28 @@
   color: var(--ink-3);
 }
 .fp-hero .fp-title {
-  margin-top: clamp(20px, 3vw, 28px);
-  max-width: 11ch;
+  margin-top: clamp(22px, 3vw, 32px);
+  max-width: 12ch;
   font-size: var(--text-display);
   line-height: 1.02;
   letter-spacing: -0.045em;
 }
 .fp-hero-lead {
-  margin: 12px auto 0;
-}
-@media (min-width: 1000px) {
-  .fp-hero-lead {
-    margin-inline: 0;
-  }
+  margin: 20px auto 0;
 }
 .fp-hero .fp-join-buttons {
-  max-width: 460px;
+  max-width: 340px;
+  margin-top: 34px;
 }
-.fp-apps-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-}
-/* quieter than the way in: an outline, with no lip to press, since the apps are not out yet */
-.fp-apps-row .fp-store {
-  height: 46px;
-  padding: 0 12px;
-  gap: 8px;
-  border: 1px solid var(--border-strong);
-  background: transparent;
-  color: var(--ink);
-  white-space: nowrap;
-  box-shadow: none;
-}
-.fp-apps-row .fp-store:hover {
-  background: var(--surface-2);
-}
-.fp-apps-row .fp-store:active {
-  transform: none;
+.fp-hero .fp-start {
+  border-radius: var(--r-pill);
 }
 
-/* ---- the hero's stage: Hevalo among pieces of the app ------------------------ */
-/* Drawn at one size and scaled to the room it has, so the pieces keep their places on any screen. */
+/* ---- the hero's stage: the app on a phone, its pieces floating round it --------- */
+/* Drawn at one size and scaled to the room it has, so the pieces keep their places; a phone gets its own taller layout. */
 .fp-hero-art {
-  --stage-w: 560px;
-  --stage-h: 540px;
+  --stage-w: 1000px;
+  --stage-h: 700px;
   --stage-s: 1;
   width: 100%;
   height: calc(var(--stage-h) * var(--stage-s));
@@ -444,46 +387,51 @@
   position: relative;
   width: var(--stage-w);
   height: var(--stage-h);
-  margin-inline: auto;
+  /* centred on the column even when wider than it, then scaled about its middle */
+  margin-inline-start: calc(50% - var(--stage-w) / 2);
   scale: var(--stage-s);
   transform-origin: 50% 0;
 }
-@media (max-width: 999px) {
-  /* centred on the column even when wider than it, then scaled about its middle */
-  .fp-hero-scale {
-    margin-inline-start: calc(50% - var(--stage-w) / 2);
+@media (max-width: 1079px) {
+  .fp-hero-art {
+    --stage-s: 0.86;
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 899px) {
   .fp-hero-art {
-    --stage-s: 0.8;
+    --stage-s: 0.74;
   }
 }
-@media (max-width: 479px) {
+@media (max-width: 759px) {
   .fp-hero-art {
-    --stage-s: 0.68;
+    --stage-w: 460px;
+    --stage-h: 720px;
   }
 }
-@media (max-width: 399px) {
+@media (max-width: 491px) {
   .fp-hero-art {
-    --stage-s: 0.62;
+    --stage-s: 0.78;
   }
 }
-@media (max-width: 359px) {
+@media (max-width: 379px) {
   .fp-hero-art {
-    --stage-s: 0.55;
+    --stage-s: 0.7;
   }
 }
 .fp-hs {
   position: absolute;
   inset: 0;
 }
+/* Each piece is a sticker: a white edge, a soft shadow below, and a slight turn. */
 .fp-hs-card {
   position: absolute;
+  z-index: 4;
   border: 1px solid var(--border);
   border-radius: var(--r-xl);
   background: var(--surface-solid);
-  box-shadow: var(--shadow-lg);
+  box-shadow:
+    0 1px 2px rgba(15, 25, 30, 0.06),
+    0 22px 44px -26px rgba(15, 25, 30, 0.32);
   text-align: start;
 }
 .fp-hs-face {
@@ -491,14 +439,159 @@
   border-radius: 50%;
   background: var(--surface-2);
 }
+
+/* the phone, its screen showing a lesson's question just answered */
+.fp-hs-phone {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
+  width: 310px;
+  height: 640px;
+  padding: 11px;
+  translate: -50% 0;
+  border-radius: 54px;
+  background: #0e1417;
+  box-shadow:
+    inset 0 0 0 1.5px #2c363b,
+    0 60px 100px -50px rgba(10, 20, 26, 0.5),
+    0 24px 40px -28px rgba(10, 20, 26, 0.4);
+}
+.fp-hs-screen {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  overflow: hidden;
+  padding: 58px 18px 0;
+  border-radius: 43px;
+  background: var(--app-bg);
+  text-align: start;
+}
+.fp-hs-island {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 98px;
+  height: 29px;
+  translate: -50% 0;
+  border-radius: var(--r-pill);
+  background: #0e1417;
+}
+.fp-hs-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fp-hs-close {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.fp-hs-close::before,
+.fp-hs-close::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 16px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--ink-4);
+  rotate: 45deg;
+}
+.fp-hs-close::after {
+  rotate: -45deg;
+}
+.fp-hs-progress {
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.fp-hs-progress span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+}
+.fp-hs-lesson {
+  align-self: start;
+  display: grid;
+  gap: 4px;
+  padding-top: 36px;
+}
+.fp-hs-ask {
+  color: var(--ink-3);
+}
+.fp-hs-word {
+  font-size: var(--text-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.fp-hs-options {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fp-hs-options li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--r-lg);
+  font-weight: 700;
+}
+.fp-hs-options li.is-right {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+/* the answer's sheet, risen from the foot of the screen */
+.fp-hs-sheet {
+  display: grid;
+  gap: 6px;
+  margin-inline: -18px;
+  padding: 18px 18px 26px;
+  background: var(--accent-soft);
+}
+.fp-hs-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-text);
+  font-weight: 800;
+}
+.fp-hs-note {
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.fp-hs-continue {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  margin-top: 12px;
+  border-radius: var(--r-lg);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--accent-lip);
+}
+
 /* a member's post, the picture wearing the mark the server burns in */
 .fp-hs-post {
-  top: 196px;
-  left: 0;
-  z-index: 1;
-  width: 282px;
+  top: 336px;
+  left: 44px;
+  width: 268px;
   padding: 12px;
-  rotate: -4deg;
+  rotate: -6deg;
 }
 .fp-hs-who {
   display: flex;
@@ -532,57 +625,15 @@
   padding: 10px 4px 2px;
   font-weight: 700;
 }
-/* a lesson's question, answered */
-.fp-hs-lesson {
-  top: 176px;
-  right: 0;
-  z-index: 3;
-  display: grid;
-  gap: 4px;
-  width: 228px;
-  padding: 18px;
-  rotate: 3.5deg;
-}
-.fp-hs-word {
-  font-size: var(--text-title);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.fp-hs-ask {
-  color: var(--ink-3);
-}
-.fp-hs-options {
-  display: grid;
-  gap: 8px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.fp-hs-options li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  font-weight: 700;
-}
-.fp-hs-options li.is-right {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
 /* a letter from a pen pal */
 .fp-hs-letter {
-  bottom: 6px;
-  left: 236px;
-  z-index: 4;
+  top: 196px;
+  left: 636px;
   display: grid;
   gap: 6px;
-  width: 286px;
+  width: 280px;
   padding: 16px 18px;
-  rotate: -1.5deg;
+  rotate: 4deg;
 }
 .fp-hs-from {
   display: flex;
@@ -598,31 +649,29 @@
 }
 /* the streak's fire and the tree, as small chips */
 .fp-hs-chip {
-  z-index: 5;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 16px 0 10px;
+  height: 48px;
+  padding: 0 18px 0 12px;
   border-radius: var(--r-pill);
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: var(--shadow);
 }
 .fp-hs-streak {
-  top: 78px;
-  left: 20px;
-  rotate: -3deg;
+  top: 176px;
+  left: 150px;
+  rotate: -8deg;
 }
 .fp-hs-tree {
-  top: 94px;
-  right: 0;
-  rotate: 3deg;
+  top: 70px;
+  left: 640px;
+  rotate: 7deg;
 }
 .fp-hs-tree-art {
   display: block;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   margin-block: -4px;
 }
 .fp-hs-tree-art svg {
@@ -632,25 +681,62 @@
 /* the members' names, as the tags beside what they made */
 .fp-hs-tag {
   position: absolute;
-  z-index: 6;
+  z-index: 5;
   padding: 6px 12px;
   border-radius: 14px 14px 14px 4px;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
 }
 .fp-hs-tag--rojin {
-  top: 164px;
-  left: 28px;
+  top: 306px;
+  left: 24px;
   background: var(--accent);
   color: var(--accent-ink);
 }
 .fp-hs-tag--dilan {
-  bottom: 26px;
-  left: 166px;
+  top: 352px;
+  left: 880px;
   border-radius: 14px 14px 4px 14px;
   background: var(--ink);
   color: var(--app-bg);
+}
+/* Hevalo, bursting through the page at the phone's foot */
+.fp-hero .fp-hevalo {
+  top: 468px;
+  left: 642px;
+  z-index: 4;
+  translate: none;
+}
+
+/*
+ * On a phone the phone fills the column, so nothing with words is laid over its screen: the two chips sit above its
+ * corners, Hevalo bursts out at its foot, and the post, the letter and the names are left for the sections below.
+ */
+@media (max-width: 759px) {
+  .fp-hs-phone {
+    top: 58px;
+  }
+  .fp-hs-post,
+  .fp-hs-letter,
+  .fp-hs-tag {
+    display: none;
+  }
+  .fp-hs-streak {
+    top: 8px;
+    left: 6px;
+  }
+  .fp-hs-tree {
+    top: 0;
+    left: auto;
+    right: 6px;
+  }
+  .fp-hero .fp-hevalo {
+    top: 552px;
+    left: -30px;
+    scale: 0.8;
+    transform-origin: 0 100%;
+  }
 }
 
 /* ---- who for --------------------------------------------------------------- */
@@ -919,21 +1005,26 @@
   grid-area: head;
 }
 @media (min-width: 1000px) {
-  /* the games moment sits under the words, beside the player, so on a wide screen it takes no length of its own */
+  /* under the centred head, the player and the games stand side by side as two panels of one row */
   .fp-stories-grid {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    grid-template-areas: 'head player' 'games player';
-    align-items: center;
-    column-gap: 56px;
-  }
-  .fp-stories-grid > .fp-head {
-    align-self: end;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    grid-template-areas: 'head head' 'player games';
+    align-items: stretch;
+    column-gap: 24px;
   }
 }
 /* the player's place, kept its size before the scenes arrive */
 .fp-player-place {
   grid-area: player;
   min-height: 580px;
+}
+@media (min-width: 1000px) {
+  .fp-player-place {
+    padding: 28px 28px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    background: var(--surface);
+  }
 }
 
 /* ---- the games' stamps ------------------------------------------------------ */
@@ -952,16 +1043,24 @@
     --fp-flip-scale: 0.88;
   }
 }
+/* On a wide screen the games take a panel of their own beside the player: the stamp over its words, both centred. */
 @media (min-width: 1000px) {
   .fp-flip-place {
-    align-self: start;
+    display: grid;
+    align-content: center;
     margin-top: 0;
-    --fp-flip-scale: 0.84;
+    padding: 40px 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    background: var(--surface);
+    --fp-flip-scale: 1;
   }
-}
-@media (min-width: 1200px) {
-  .fp-flip-place {
-    --fp-flip-scale: 0.92;
+  .fp-flip-place .fp-flip {
+    flex-direction: column;
+    text-align: center;
+  }
+  .fp-flip-place .fp-flip-words {
+    justify-items: center;
   }
 }
 .fp-flip {
@@ -1741,21 +1840,16 @@
 .fp-table .fp-wrap {
   display: grid;
 }
-@media (min-width: 1000px) {
-  .fp-table .fp-wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 56px;
-  }
-  .fp-table .fp-head {
-    order: 2;
-    margin-bottom: 0;
-  }
-}
+/* the scene in a quiet panel under its head, as the tree's card and the shelf are */
 .fp-table-scene {
   display: grid;
   justify-items: center;
   gap: 18px;
+  width: min(100%, 820px);
+  margin-inline: auto;
+  padding: clamp(32px, 5vw, 56px) 16px;
+  border-radius: var(--r-xl);
+  background: var(--surface-2);
 }
 .fp-table-host {
   position: relative;
@@ -1821,20 +1915,9 @@
   padding: 0 14px;
 }
 
-/* ---- the tree, grown by the scroll ----------------------------------------- */
+/* ---- the tree, grown as it comes into view ---------------------------------- */
 .fp-tree {
-  position: relative;
-  height: 185vh;
-  height: 185svh;
-}
-.fp-tree-hold {
-  position: sticky;
-  top: var(--nav-bottom, 64px);
-  display: grid;
-  align-items: center;
-  height: calc(100vh - var(--nav-bottom, 64px));
-  height: calc(100svh - var(--nav-bottom, 64px));
-  overflow: clip;
+  padding-block: clamp(64px, 8.5vw, 128px);
 }
 .fp-tree-grid {
   display: grid;
@@ -1847,7 +1930,7 @@
 /* Its place keeps the card's room before it draws. */
 .fp-tree-place {
   width: min(100%, 820px);
-  min-height: min(470px, calc(100svh - var(--nav-bottom, 64px) - 240px));
+  min-height: 470px;
   margin-inline: auto;
 }
 /* The card: what it has reached and the lessons so far over the tree, the track under it, and every stage beside it where there is room. */
@@ -1924,7 +2007,7 @@
 /* The tree, as large as the screen leaves room for, on a soft green light. */
 .fp-tree-art {
   position: relative;
-  width: min(100%, 340px, calc(100svh - var(--nav-bottom, 64px) - 430px));
+  width: min(100%, 340px);
   min-width: 190px;
   aspect-ratio: 1;
   margin: 4px auto 0;
@@ -2151,20 +2234,10 @@
     border-inline-end: 1px solid var(--border);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fp-tree {
-    height: auto;
-  }
-  .fp-tree-hold {
-    position: static;
-    height: auto;
-    padding-block: clamp(72px, 11vw, 136px);
-  }
-}
 
 /* ---- legends: a shelf of books ---------------------------------------------- */
 /*
- * A dark band, so the paintings glow as they would on a shelf in a lamp-lit room. Each book is a box drawn in 3D: its
+ * A dark panel, so the paintings glow as they would on a shelf in a lamp-lit room. Each book is a box drawn in 3D: its
  * cover in front, its spine on its left, its pages on its right and its back behind. Closed, it is turned a quarter
  * round so its spine faces out; open, its cover does. How far round it is (`--book-turn`, 0 to 1) is one number that
  * the browser eases, so its turn, the room it takes on the shelf and the light on it all move together; where that
@@ -2181,15 +2254,25 @@
   --fp-shelf-ink-2: rgba(243, 241, 236, 0.66);
   --fp-shelf-ink-3: rgba(243, 241, 236, 0.46);
   /* a cover's width; a spine is a fifth of it, and the five books with their gaps fit a phone's width */
-  --book-w: min(272px, calc((100vw - 40px) / 1.96));
+  --book-w: min(272px, calc((100vw - 72px) / 1.96));
   --book-h: calc(var(--book-w) * 4 / 3);
   --book-d: calc(var(--book-w) * 0.2);
   --book-gap: calc(var(--book-w) * 0.04);
-  background: var(--fp-shelf-bg);
   color: var(--fp-shelf-ink);
 }
 :root[data-theme='light'] .fp-legends {
   --fp-shelf-bg: #10181c;
+}
+/* the room is a panel set into the page, its edge caught by a faint light where the page is as dark as it is */
+.fp .fp-legends {
+  padding-block: clamp(24px, 4vw, 56px);
+}
+.fp-legends > .fp-wrap {
+  width: min(100% - 32px, 1240px);
+  padding: clamp(64px, 9vw, 120px) 0;
+  border-radius: 32px;
+  background: var(--fp-shelf-bg);
+  box-shadow: inset 0 0 0 1px rgba(243, 241, 236, 0.06);
 }
 .fp-legends .fp-h2 {
   color: var(--fp-shelf-ink);
@@ -2570,23 +2653,11 @@
   max-width: 380px;
   margin-top: 28px;
 }
-@media (min-width: 900px) {
-  .fp-phone-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto 1fr;
-    grid-template-areas: 'art .' 'art head' 'art buttons' 'art .';
-    column-gap: 56px;
-    justify-items: start;
-    text-align: start;
-  }
-  .fp-phone-panel {
-    justify-self: end;
-  }
-  .fp .fp-phone-head {
-    margin-bottom: 0;
-  }
-  .fp-phone-head :is(.fp-h2, .fp-lead) {
-    margin-inline: 0;
+@media (min-width: 600px) {
+  .fp-phone-buttons {
+    grid-template-columns: 1fr 1fr;
+    max-width: 520px;
+    margin-top: 36px;
   }
 }
 
@@ -2616,7 +2687,21 @@
   margin-bottom: 16px;
 }
 .fp-final .fp-lead {
-  margin: 12px auto 0;
+  margin: 18px auto 0;
+}
+.fp-final .fp-start {
+  border-radius: var(--r-pill);
+}
+@media (min-width: 1000px) {
+  .fp-final-in {
+    max-width: 760px;
+  }
+  .fp-final .fp-title {
+    max-width: 14ch;
+    font-size: var(--text-display);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
 }
 
 /*

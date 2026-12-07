@@ -3572,7 +3572,6 @@ export const tr: Catalogue = {
   'landing.join.start': 'Ücretsiz öğrenmeye başla',
   'landing.hero.start': 'Kürtçe öğrenmeye başla',
   'landing.hero.play': 'Oyunlara göz at',
-  'landing.hero.or': 'veya',
   'landing.hero.ios': 'iOS için indir',
   'landing.hero.android': 'Android için indir',
   'landing.hero.haveAccount': 'Zaten hesabın var mı?',

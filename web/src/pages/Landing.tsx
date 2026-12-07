@@ -127,7 +127,7 @@ export function Landing(): React.JSX.Element {
 
       <section id="learn" className="fp-section fp-stories" aria-labelledby="fp-stories-title">
         <div className="fp-wrap fp-stories-grid">
-          <header className="fp-head fp-reveal">
+          <header className="fp-head fp-head--center fp-reveal">
             <p className="fp-eyebrow">{t('landing.eyebrow.stories')}</p>
             <h2 id="fp-stories-title" className="fp-h2">{t('landing.stories.title')}</h2>
             <p className="fp-lead">{t('landing.stories.lead')}</p>
@@ -144,19 +144,17 @@ export function Landing(): React.JSX.Element {
       <Table />
 
       <section id="tree" className="fp-tree" aria-labelledby="fp-tree-title">
-        <div className="fp-tree-hold">
-          <div className="fp-wrap fp-tree-grid">
-            <header className="fp-head fp-head--center">
-              <p className="fp-eyebrow">{t('landing.eyebrow.tree')}</p>
-              <h2 id="fp-tree-title" className="fp-h2">
-                {t('landing.tree.title')}
-              </h2>
-              <p className="fp-lead">{t('landing.tree.lead')}</p>
-            </header>
-            <Later settled={settled} className="fp-tree-place">
-              <TreeGrowth />
-            </Later>
-          </div>
+        <div className="fp-wrap fp-tree-grid">
+          <header className="fp-head fp-head--center fp-reveal">
+            <p className="fp-eyebrow">{t('landing.eyebrow.tree')}</p>
+            <h2 id="fp-tree-title" className="fp-h2">
+              {t('landing.tree.title')}
+            </h2>
+            <p className="fp-lead">{t('landing.tree.lead')}</p>
+          </header>
+          <Later settled={settled} className="fp-tree-place fp-reveal">
+            <TreeGrowth />
+          </Later>
         </div>
       </section>
 
@@ -169,7 +167,7 @@ export function Landing(): React.JSX.Element {
 
       <section id="phone" className="fp-section fp-phone" aria-labelledby="fp-phone-title">
         <div className="fp-wrap fp-phone-grid">
-          <header className="fp-head fp-phone-head fp-reveal">
+          <header className="fp-head fp-head--center fp-phone-head fp-reveal">
             <p className="fp-eyebrow">{t('landing.eyebrow.phone')}</p>
             <h2 id="fp-phone-title" className="fp-h2">
               {t('landing.phone.title')}

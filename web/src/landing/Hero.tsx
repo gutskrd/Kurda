@@ -11,9 +11,9 @@ import { HeroStage } from './HeroStage';
 import { JoinButtons, Ku } from './parts';
 
 /**
- * The top of the front page: what is new, one line of what this is and the ways in, beside Hevalo bursting through the
- * page toward us (the apps' own torn-page peek, characters/HevaloPeek) among pieces of the app (HeroStage). It stays
- * light, so it paints quickly on a slow phone: the deer, his torn page and the cards are drawings and one picture.
+ * The top of the front page, centred: what is new, one line of what this is and one way in, over the app on a phone
+ * with its pieces floating round it (HeroStage) and Hevalo bursting through the page beside it (the apps' own torn-page
+ * peek, characters/HevaloPeek). It stays light, so it paints quickly on a slow phone: everything is drawn but one picture.
  */
 
 /** Only what has really shipped, each pointing at the part of the page that shows it. */
@@ -75,7 +75,7 @@ export function Hero(): React.JSX.Element {
             {t('landing.hero.title')}
           </h1>
           <p className="fp-lead fp-hero-lead">{t('landing.hero.lead')}</p>
-          <JoinButtons apps="row" />
+          <JoinButtons />
         </div>
 
         <div className="fp-hero-art">

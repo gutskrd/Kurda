@@ -3587,7 +3587,6 @@ export const ku: Catalogue = {
   'landing.join.start': 'Dest bi hînbûnê bike, bêpere ye',
   'landing.hero.start': 'Dest bi fêrbûna kurdî bike',
   'landing.hero.play': 'Li lîstikan binêre',
-  'landing.hero.or': 'an',
   'landing.hero.ios': 'Ji bo iOS daxe',
   'landing.hero.android': 'Ji bo Android daxe',
   'landing.hero.haveAccount': 'Hesabê te jixwe heye?',

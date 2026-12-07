@@ -3577,7 +3577,6 @@ export const es: Catalogue = {
   'landing.join.start': 'Empezar gratis',
   'landing.hero.start': 'Empezar a aprender kurdo',
   'landing.hero.play': 'Ver los juegos',
-  'landing.hero.or': 'o',
   'landing.hero.ios': 'Descargar para iOS',
   'landing.hero.android': 'Descargar para Android',
   'landing.hero.haveAccount': '¿Ya tienes una cuenta?',

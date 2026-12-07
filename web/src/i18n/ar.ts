@@ -3564,7 +3564,6 @@ export const ar: Catalogue = {
   'landing.join.start': 'ابدأ التعلّم مجانًا',
   'landing.hero.start': 'ابدأ تعلّم الكردية',
   'landing.hero.play': 'تصفّح الألعاب',
-  'landing.hero.or': 'أو',
   'landing.hero.ios': 'نزّل لنظام iOS',
   'landing.hero.android': 'نزّل لنظام Android',
   'landing.hero.haveAccount': 'لديك حساب بالفعل؟',
