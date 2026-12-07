@@ -1,11 +1,15 @@
 import type pg from 'pg';
 import {
   MAX_OPEN_DRAFTS,
+  checkPostDecor,
   cleanPostText,
   derivePostType,
+  isPlainDecor,
   limitDetails,
   postProblems,
   titleRequiredFor,
+  type DecorProblem,
+  type LetterDecor,
   type PostContent,
   type PostLimits,
   type PostPictureState,
@@ -13,12 +17,20 @@ import {
   type WrittenPostType,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
-import { AppError } from '../plugins/errors.js';
+import { AppError, ShapedError } from '../plugins/errors.js';
 import { lockPersonFor } from '../limits/limits.js';
 import { assertPostsToday } from '../limits/posts.js';
-import { claimPostPictures, pictureStateSql, postPictureLimit, releasePostPictures, type PictureClaimFailure } from '../media/postMedia.js';
+import { letterDrawingPng } from '../letters/widget-image.js';
+import {
+  claimPostPictures,
+  drawingWaitsSql,
+  pictureStateSql,
+  postPictureLimit,
+  releasePostPictures,
+  type PictureClaimFailure,
+} from '../media/postMedia.js';
 import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
-import { attachPostContext } from '../moderation/pictures-service.js';
+import { REFUSAL_MESSAGES, attachPostContext, uploadRefusal, type PictureReviewService } from '../moderation/pictures-service.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
 import { notBlockedSql } from '../friends/blocked.js';
@@ -75,6 +87,8 @@ export interface CreateInput {
   sourceCredit?: string | null;
   audioMediaId?: string | null;
   language?: string;
+  /** the paper, face, drawing and notes as sent, checked here (`checkPostDecor`); left out or null, plain */
+  decor?: unknown;
   publish?: boolean; // default true; false = draft
 }
 
@@ -89,6 +103,13 @@ export interface UpdateInput {
   sourceCredit?: string | null;
   audioMediaId?: string | null;
   language?: string;
+  /** replaces the paper, face, drawing and notes as sent; null makes the post plain, and left out it keeps its own */
+  decor?: unknown;
+}
+
+/** What the service needs from the app: the picture check a post's drawing goes through, as a letter's does. */
+export interface LibraryDeps {
+  pictures?: Pick<PictureReviewService, 'checkDrawing'>;
 }
 
 export interface LibraryPost {
@@ -114,7 +135,9 @@ export interface LibraryPost {
   meme: boolean;
   /** "Source / credit", shown under the post */
   sourceCredit: string | null;
-  /** the author's own copy of a post whose pictures a person is checking; nobody else is shown it */
+  /** the paper, face, drawing and notes it is written with; null on plain paper */
+  decor: LetterDecor | null;
+  /** the author's own copy of a post whose pictures or drawing a person is checking; nobody else is shown it */
   review?: 'held';
 }
 
@@ -135,23 +158,62 @@ export interface ListFilters {
   viewerId?: string | null;
 }
 
-/** Why a post was refused: its shape (the composer's check) or one of its pictures. */
-export type PostRejection = PostProblem | { code: PictureClaimFailure; mediaKey: string };
+/** A paper, drawing or notes the post cannot carry, answered with the code a letter's would be (`decorErrorCode`). */
+export interface DecorRejection {
+  decor: DecorProblem;
+}
+
+/** Why a post was refused: its shape (the composer's check), its paper, or one of its pictures. */
+export type PostRejection = PostProblem | DecorRejection | { code: PictureClaimFailure; mediaKey: string };
 
 type Invalid = { ok: false; reason: 'invalid'; problem: PostRejection };
 export type CreateResult = { ok: true; post: LibraryPost } | Invalid;
 export type MutateResult = { ok: true; post: LibraryPost } | { ok: false; reason: 'not-found' | 'forbidden' } | Invalid;
 
+/** A post or an edit as the composer's rules read it: why it cannot be, or the decor it will keep (null when plain). */
+export type PostCheck = { ok: true; decor: LetterDecor | null } | { ok: false; problem: PostDecorProblem };
+type PostDecorProblem = PostProblem | DecorRejection;
+
 interface Row {
   id: string; author_id: string; author_role: AuthorRole; type: PostType; title: string | null; body: string;
   audio_media_id: string | null; language: string; status: PostStatus; view_count: number;
   comment_count: number; created_at: Date; updated_at: Date; published_at: Date | null;
-  is_meme: boolean; source_credit: string | null;
+  is_meme: boolean; source_credit: string | null; decor: LetterDecor | null; drawing_key: string | null;
+}
+
+/**
+ * A decor as sent, checked against how many pictures its post will have: the decor to keep, null when it adds nothing to
+ * plain paper, or why it cannot be. A post with pictures may carry paper and a face but nothing drawn and no notes.
+ */
+export function postDecor(raw: unknown, pictures: number): { ok: true; decor: LetterDecor | null } | { ok: false; problem: DecorProblem } {
+  if (raw === undefined || raw === null) return { ok: true, decor: null };
+  const checked = checkPostDecor(raw, { pictures: pictures > 0 });
+  if (!checked.ok) return checked;
+  return { ok: true, decor: isPlainDecor(checked.value) ? null : checked.value };
+}
+
+/** Something is drawn on this decor, which makes a post of it even without words. */
+function drawnOn<T extends Pick<LetterDecor, 'strokes'>>(decor: T | null | undefined): decor is T {
+  return (decor?.strokes.length ?? 0) > 0;
+}
+
+/** A drawing's lines in one canonical form, so an edit that sends the same lines back is known not to change it. */
+export function strokesKey(decor: Pick<LetterDecor, 'strokes'> | null | undefined): string {
+  return JSON.stringify((decor?.strokes ?? []).map((s) => [s.tool, s.color, s.width, s.points]));
 }
 
 /** The shape check for a new post, before anything else is looked at, with the author's own picture limit. */
-export function createProblem(input: CreateInput, limits: PostLimits = {}): PostProblem | null {
-  return postProblems(contentOf(input), limits)[0] ?? null;
+export function checkCreate(input: CreateInput, limits: PostLimits = {}): PostCheck {
+  const decor = postDecor(input.decor, input.media?.length ?? 0);
+  if (!decor.ok) return { ok: false, problem: { decor: decor.problem } };
+  const [problem] = postProblems(contentOf(input, decor.decor), limits);
+  return problem ? { ok: false, problem } : decor;
+}
+
+/** Why a new post cannot be posted, or null. */
+export function createProblem(input: CreateInput, limits: PostLimits = {}): PostDecorProblem | null {
+  const checked = checkCreate(input, limits);
+  return checked.ok ? null : checked.problem;
 }
 
 /** The pictures of a post anyone but its author is shown: the clear ones, in order. */
@@ -173,32 +235,40 @@ export async function editPictureLimit(executor: Pick<pg.Pool, 'query'>, current
   return Math.max(kept, await postPictureLimit(executor, current.authorId, patch.media?.length ?? kept));
 }
 
-/** Every word a post shows as one block, for the spam check and screening: title, text, alt texts and credit, empty ones left out. */
+/**
+ * Every word a post shows as one block, for the spam check and screening: title, text, alt texts, credit and the notes
+ * on its paper, empty ones left out. `decor` is a checked one, never a request's as sent.
+ */
 export function postWords(post: {
   title?: string | null;
   body?: string | null;
   media?: ReadonlyArray<{ altText?: string | null }>;
   sourceCredit?: string | null;
+  decor?: Pick<LetterDecor, 'notes'> | null;
 }): string {
-  return [post.title, post.body, ...(post.media ?? []).map((m) => m.altText), post.sourceCredit]
+  return [post.title, post.body, ...(post.media ?? []).map((m) => m.altText), post.sourceCredit, ...(post.decor?.notes ?? []).map((n) => n.text)]
     .map(cleanPostText)
     .filter(Boolean)
     .join('\n');
 }
 
 /**
- * Only the words an edit adds or changes: a different title, text or credit, or a new alt text. Empty for reorders,
- * removals and resends, since re-screening unchanged words would count them as spam repeats.
+ * Only the words an edit adds or changes: a different title, text or credit, a new alt text, or a note not on the paper
+ * before. Empty for reorders, removals and resends, since re-screening unchanged words would count them as spam repeats.
  */
 export function changedWords(current: LibraryPost, patch: UpdateInput): string {
   const changed = (next: string | null | undefined, now: string | null): string | null =>
     next !== undefined && cleanPostText(next) !== cleanPostText(now) ? next : null;
   const altNow = new Map(current.media.map((m) => [m.mediaKey, m.altText]));
+  const notesNow = new Set((current.decor?.notes ?? []).map((n) => n.text));
+  const edit = mergeEdit(current, patch);
+  const notes = patch.decor !== undefined && edit.decor.ok ? (edit.decor.decor?.notes ?? []).filter((n) => !notesNow.has(n.text)) : [];
   return postWords({
     title: changed(patch.title, current.title),
     body: changed(patch.body, current.body),
     media: (patch.media ?? []).map((m) => ({ altText: changed(m.altText ?? null, altNow.get(m.mediaKey) ?? null) })),
     sourceCredit: changed(patch.sourceCredit, current.sourceCredit),
+    decor: { notes },
   });
 }
 
@@ -208,17 +278,50 @@ export function changedWords(current: LibraryPost, patch: UpdateInput): string {
  * is soft and kept for moderation, pictures included. A minor's posts are read only by them and their friends
  * (users/age.ts `writtenForSql`), decided at read time so it ends at 18, and nothing is read across a block in either
  * direction (friends/blocked.ts).
+ *
+ * A post may be written on paper as a letter is (`decor`): its paper, ink and face, a drawing and notes, or over pictures
+ * only the paper and face. Notes are words like the body's, and a drawing is checked as a picture before anyone sees it.
  */
 export class LibraryService {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly deps: LibraryDeps = {},
+  ) {}
+
+  /**
+   * A post's drawing checked as a picture before it goes up, as a letter's is: the key of the picture a person must check
+   * first, or null when it is clear or there is none. A refusal answers 422 IMAGE_REJECTED, with a reason its writer may
+   * ask a person about, and a day's checks spent 429 RATE_LIMITED.
+   */
+  private async checkDrawing(authorId: string, decor: LetterDecor | null, words: string): Promise<string | null> {
+    const pictures = this.deps.pictures;
+    if (!pictures || !drawnOn(decor)) return null;
+    const checked = await pictures.checkDrawing(authorId, await letterDrawingPng(decor), words || null, 'post');
+    if (checked.state === 'refused') {
+      throw new ShapedError('IMAGE_REJECTED', 422, REFUSAL_MESSAGES[checked.reason], { ...uploadRefusal(checked.reason, checked.reviewId) });
+    }
+    if (checked.state === 'limited') {
+      throw new AppError('RATE_LIMITED', 429, 'you have posted as many drawings as can be checked today', { retryAfterSec: checked.retryAfterSec });
+    }
+    return checked.state === 'held' ? checked.key : null;
+  }
 
   async create(authorId: string, authorRole: AuthorRole, input: CreateInput): Promise<CreateResult> {
-    const problem = createProblem(input, { maxPictures: await postPictureLimit(this.pool, authorId, input.media?.length ?? 0) });
-    if (problem) return { ok: false, reason: 'invalid', problem };
-    const content = contentOf(input);
-    const type = derivePostType(content);
+    const checked = checkCreate(input, { maxPictures: await postPictureLimit(this.pool, authorId, input.media?.length ?? 0) });
+    if (!checked.ok) return { ok: false, reason: 'invalid', problem: checked.problem };
+    const { decor } = checked;
+    const type = derivePostType(contentOf(input, decor));
     const media = (input.media ?? []).map((m) => ({ mediaKey: m.mediaKey, altText: cleanPostText(m.altText) || null }));
     const publish = input.publish !== false;
+    const words = postWords({ ...input, media, decor });
+
+    // The drawing is checked before the post is written, since the check takes a while; a post that would be refused
+    // for the day's count anyway is refused before it spends one.
+    let drawing: string | null = null;
+    if (drawnOn(decor) && this.deps.pictures) {
+      if (authorRole !== 'admin') await assertPostsToday(this.pool, authorId);
+      drawing = await this.checkDrawing(authorId, decor, words);
+    }
 
     return this.inTransaction(async (client) => {
       // A member's new posts and drafts are counted with their picture posts; staff writing for the library are not.
@@ -237,23 +340,24 @@ export class LibraryService {
       // the pictures first: they are the part that can still be refused
       const claim = await claimPostPictures(client, authorId, media.map((m) => m.mediaKey));
       if (!claim.ok) return { ok: false, reason: 'invalid', problem: { code: claim.code, mediaKey: claim.mediaKey } };
-      // a picture a person checks first makes the whole post wait, seen only by its author until then
-      const held = claim.pictures.filter((p) => p.held).map((p) => p.key);
+      // a picture or a drawing a person checks first makes the whole post wait, seen only by its author until then
+      const held = [...claim.pictures.filter((p) => p.held).map((p) => p.key), ...(drawing ? [drawing] : [])];
 
       const res = await client.query<Row>(
         `INSERT INTO library_posts
-           (author_id, author_role, type, title, body, audio_media_id, language, status, published_at, is_meme, source_credit)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10)
+           (author_id, author_role, type, title, body, audio_media_id, language, status, published_at, is_meme, source_credit,
+            decor, drawing_key)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 = 'published' THEN now() ELSE NULL END, $9, $10, $11::jsonb, $12)
          RETURNING *`,
         [
           authorId, authorRole, type, cleanPostText(input.title) || null, cleanPostText(input.body),
           input.audioMediaId ?? null, input.language ?? 'kmr', publish ? (held.length > 0 ? 'held' : 'published') : 'draft',
-          input.meme === true, cleanPostText(input.sourceCredit) || null,
+          input.meme === true, cleanPostText(input.sourceCredit) || null, decor ? JSON.stringify(decor) : null, drawing,
         ],
       );
       const row = res.rows[0]!;
       await writeMedia(client, row.id, media);
-      if (held.length > 0) await attachPostContext(client, held, postWords({ ...input, media }) || null, row.id);
+      if (held.length > 0) await attachPostContext(client, held, words || null, row.id);
       return { ok: true, post: toPost(row, await this.mediaFor(client, [row.id])) };
     });
   }
@@ -336,13 +440,44 @@ export class LibraryService {
    * orphan sweep unless a moderator still needs them.
    */
   async update(id: string, actorId: string, actorIsAdmin: boolean, patch: UpdateInput): Promise<MutateResult> {
+    // A drawing is checked once for each set of lines, and only when they change. It is checked before the post is
+    // locked, since the check takes a while, and again under the lock only if the post's own lines changed meanwhile.
+    const checkedLines = new Map<string, string | null>();
+    const drawingKeyOf = async (authorId: string, decor: LetterDecor, words: string): Promise<string | null> => {
+      const lines = strokesKey(decor);
+      if (!checkedLines.has(lines)) checkedLines.set(lines, await this.checkDrawing(authorId, decor, words));
+      return checkedLines.get(lines) ?? null;
+    };
+    if (this.deps.pictures && patch.decor !== undefined && patch.decor !== null) {
+      const before = await this.current(id);
+      const edit = before ? mergeEdit(before, patch) : null;
+      if (before && edit?.decor.ok && isNewDrawing(before, edit.decor.decor)) {
+        await drawingKeyOf(before.authorId, edit.decor.decor, editWords(edit));
+      }
+    }
+
     return this.owned(id, actorId, actorIsAdmin, async (client, row) => {
       const current = toPost(row, await this.mediaFor(client, [id]));
       // Nothing asked for, so nothing changes, not even the edit time.
       if (Object.values(patch).every((v) => v === undefined)) return { ok: true as const, post: current };
-      const { content: next, media: nextMedia } = mergeEdit(current, patch);
+      const edit = mergeEdit(current, patch);
+      const { content: next, media: nextMedia } = edit;
+      if (!edit.decor.ok) return { ok: false as const, reason: 'invalid' as const, problem: { decor: edit.decor.problem } };
       const [problem] = postProblems(next, { maxPictures: await editPictureLimit(client, current, patch) });
       if (problem) return { ok: false as const, reason: 'invalid' as const, problem };
+      const decor = edit.decor.decor;
+      const words = editWords(edit);
+
+      // New lines are a new drawing: its picture, if a person must check it first, is what the post waits for now.
+      const redrawn = strokesKey(decor) !== strokesKey(current.decor);
+      if (redrawn) {
+        const key = drawnOn(decor) ? await drawingKeyOf(row.author_id, decor, words) : null;
+        await client.query(`UPDATE library_posts SET drawing_key = $2 WHERE id = $1`, [id, key]);
+        if (key) {
+          await client.query(`UPDATE library_posts SET status = 'held' WHERE id = $1 AND status = 'published'`, [id]);
+          await attachPostContext(client, [key], words || null, id);
+        }
+      }
 
       if (patch.media) {
         const nowKeys = livePictures(current.media).map((m) => m.mediaKey);
@@ -357,7 +492,7 @@ export class LibraryService {
         if (held.length > 0) {
           // a picture a person checks first takes a published post back to waiting, seen only by its author until then
           await client.query(`UPDATE library_posts SET status = 'held' WHERE id = $1 AND status = 'published'`, [id]);
-          await attachPostContext(client, held, postWords(mergeEdit(current, patch).content) || null, id);
+          await attachPostContext(client, held, words || null, id);
         }
         // A reported post's removed pictures are kept for its moderator, as a removed post's are, so an author cannot clear
         // one away before the case is opened.
@@ -368,12 +503,15 @@ export class LibraryService {
         const removed = current.media.filter((m) => m.state === 'removed' && !nextKeys.includes(m.mediaKey));
         await client.query(`DELETE FROM library_post_media WHERE post_id = $1`, [id]);
         await writeMedia(client, id, [...nextMedia, ...removed]);
-        // Taking off the pictures it waited for lets a held post go up with the rest.
+      }
+      if (patch.media || redrawn) {
+        // Taking off the pictures or the drawing it waited for lets a held post go up with the rest.
         await client.query(
           `UPDATE library_posts p SET status = 'published', published_at = COALESCE(p.published_at, now())
             WHERE p.id = $1 AND p.status = 'held'
               AND NOT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
-                               WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held')`,
+                               WHERE pm.post_id = p.id AND ${pictureStateSql('m')} = 'held')
+              AND NOT ${drawingWaitsSql('p')}`,
           [id],
         );
       }
@@ -381,13 +519,13 @@ export class LibraryService {
       const res = await client.query<Row>(
         `UPDATE library_posts
             SET type = $2, title = $3, body = $4, is_meme = $5, source_credit = $6,
-                audio_media_id = $7, language = $8, updated_at = now()
+                audio_media_id = $7, language = $8, decor = $9::jsonb, updated_at = now()
           WHERE id = $1 RETURNING *`,
         [
           id, derivePostType(next), cleanPostText(next.title) || null, cleanPostText(next.body), next.meme === true,
           cleanPostText(next.sourceCredit) || null,
           patch.audioMediaId !== undefined ? patch.audioMediaId : current.audioMediaId,
-          patch.language ?? current.language,
+          patch.language ?? current.language, decor ? JSON.stringify(decor) : null,
         ],
       );
       return { ok: true as const, post: toPost(res.rows[0]!, await this.mediaFor(client, [id])) };
@@ -396,11 +534,12 @@ export class LibraryService {
 
   async setStatus(id: string, actorId: string, actorIsAdmin: boolean, status: 'published' | 'draft' | 'removed'): Promise<MutateResult> {
     return this.owned(id, actorId, actorIsAdmin, async (client) => {
-      // publishing waits for a person while any of its pictures does
+      // publishing waits for a person while any of its pictures, or its drawing, does
       const res = await client.query<Row>(
         `WITH waiting AS (
            SELECT EXISTS (SELECT 1 FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
-                           WHERE pm.post_id = $1 AND ${pictureStateSql('m')} = 'held') AS yes
+                           WHERE pm.post_id = $1 AND ${pictureStateSql('m')} = 'held')
+               OR EXISTS (SELECT 1 FROM library_posts p WHERE p.id = $1 AND ${drawingWaitsSql('p')}) AS yes
          )
          UPDATE library_posts
             SET status = CASE WHEN $2 = 'published' AND (SELECT yes FROM waiting) THEN 'held' ELSE $2 END, updated_at = now(),
@@ -484,16 +623,31 @@ export class LibraryService {
   }
 }
 
-/** The post an edit would make (the patch over the current post) as the shared check reads it, and its pictures. */
-function mergeEdit(
-  current: LibraryPost,
-  patch: UpdateInput,
-): { content: PostContent; media: Array<{ mediaKey: string; altText: string | null }> } {
+/** An edit worked out: the post it would make as the shared check reads it, its pictures, and the decor it would keep. */
+interface MergedEdit {
+  content: PostContent;
+  media: Array<{ mediaKey: string; altText: string | null }>;
+  decor: { ok: true; decor: LetterDecor | null } | { ok: false; problem: DecorProblem };
+}
+
+/**
+ * The post an edit would make, the patch over the current post. A decor left out is kept, except that a post gaining
+ * pictures cannot keep a drawing or notes, which is refused as a post sent so would be.
+ */
+function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
   const media = patch.media
     ? patch.media.map((m) => ({ mediaKey: m.mediaKey, altText: cleanPostText(m.altText) || null }))
     : livePictures(current.media);
+  const kept = current.decor;
+  const decor: MergedEdit['decor'] =
+    patch.decor !== undefined
+      ? postDecor(patch.decor, media.length)
+      : media.length > 0 && kept && (kept.strokes.length > 0 || kept.notes.length > 0)
+        ? { ok: false, problem: 'drawing-not-here' }
+        : { ok: true, decor: kept };
   return {
     media,
+    decor,
     content: {
       type: patch.type ?? current.type,
       title: patch.title !== undefined ? patch.title : current.title,
@@ -502,13 +656,33 @@ function mergeEdit(
       // Removing the last picture from a meme makes it an ordinary post, unless the edit asks for a pictureless meme, which is refused.
       meme: patch.meme ?? (current.meme && media.length > 0),
       sourceCredit: patch.sourceCredit !== undefined ? patch.sourceCredit : current.sourceCredit,
+      drawn: decor.ok && drawnOn(decor.decor),
     },
   };
 }
 
+/** Every word the post an edit makes shows, for the context a person checking its pictures or drawing reads. */
+function editWords(edit: MergedEdit): string {
+  return postWords({ ...edit.content, media: edit.media, decor: edit.decor.ok ? edit.decor.decor : null });
+}
+
 /** The shape check for an edit: the post it would leave, checked as a new one is, within `editPictureLimit`. */
-export function editProblem(current: LibraryPost, patch: UpdateInput, limits: PostLimits = {}): PostProblem | null {
-  return postProblems(mergeEdit(current, patch).content, limits)[0] ?? null;
+export function checkEdit(current: LibraryPost, patch: UpdateInput, limits: PostLimits = {}): PostCheck {
+  const edit = mergeEdit(current, patch);
+  if (!edit.decor.ok) return { ok: false, problem: { decor: edit.decor.problem } };
+  const [problem] = postProblems(edit.content, limits);
+  return problem ? { ok: false, problem } : edit.decor;
+}
+
+/** Why an edit cannot be made, or null. */
+export function editProblem(current: LibraryPost, patch: UpdateInput, limits: PostLimits = {}): PostDecorProblem | null {
+  const checked = checkEdit(current, patch, limits);
+  return checked.ok ? null : checked.problem;
+}
+
+/** Whether an edit leaving `decor` puts new lines on the post: a drawing to check, and something new for readers. */
+export function isNewDrawing(current: Pick<LibraryPost, 'decor'>, decor: LetterDecor | null): decor is LetterDecor {
+  return drawnOn(decor) && strokesKey(decor) !== strokesKey(current.decor);
 }
 
 /** The pictures an edit puts on a post that were not on it. */
@@ -534,8 +708,8 @@ async function underReport(executor: Pick<pg.PoolClient, 'query'>, postId: strin
   return res.rows[0]!.reported;
 }
 
-/** A create request as the shared check reads it. */
-function contentOf(input: CreateInput): PostContent {
+/** A create request as the shared check reads it, with its checked decor. */
+function contentOf(input: CreateInput, decor: LetterDecor | null): PostContent {
   return {
     type: input.type,
     title: input.title,
@@ -543,6 +717,7 @@ function contentOf(input: CreateInput): PostContent {
     pictures: input.media ?? [],
     meme: input.meme,
     sourceCredit: input.sourceCredit,
+    drawn: drawnOn(decor),
   };
 }
 
@@ -567,7 +742,7 @@ function toPost(r: Row, media: Map<string, PostMedia[]>): LibraryPost {
     id: r.id, authorId: r.author_id, authorRole: r.author_role, type: r.type, title: r.title, body: r.body,
     audioMediaId: r.audio_media_id, language: r.language, status: r.status, viewCount: r.view_count,
     commentCount: r.comment_count, createdAt: r.created_at, updatedAt: r.updated_at, publishedAt: r.published_at,
-    media: media.get(r.id) ?? [], meme: r.is_meme, sourceCredit: r.source_credit,
+    media: media.get(r.id) ?? [], meme: r.is_meme, sourceCredit: r.source_credit, decor: r.decor ?? null,
     ...(r.status === 'held' ? { review: 'held' as const } : {}),
   };
 }

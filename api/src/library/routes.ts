@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
-import { isWrittenPostType } from '@kurda/shared';
+import { decorErrorCode, isWrittenPostType } from '@kurda/shared';
 import { checkPostPictures, postPictureLimit } from '../media/postMedia.js';
 import { assertUnrestricted, requireUnrestricted, voiceAttachable } from '../moderation/restrictions.js';
 import { requireParental } from '../parental/supervision.js';
@@ -11,11 +11,13 @@ import {
   LibraryService,
   addedPictures,
   changedWords,
-  createProblem,
+  checkCreate,
+  checkEdit,
   editPictureLimit,
-  editProblem,
+  isNewDrawing,
   postWords,
   shownPictures,
+  type DecorRejection,
   type LibraryPost,
   type MutateResult,
   type PostRejection,
@@ -36,7 +38,8 @@ const isAdmin = (req: FastifyRequest): boolean => !!req.user?.roles.some((r) => 
 /*
  * What a post may be is checked in the service by the composer's rules (`@kurda/shared` post-composer), answering 422
  * with a code the apps show. The caps here only bound the request; the real limits are measured trimmed, as the
- * composer's counter measures them, and a slideshow past its author's own limit is told that limit.
+ * composer's counter measures them, and a slideshow past its author's own limit is told that limit. A decor is checked
+ * there as the apps check it (`checkPostDecor`), so here it only has to be present, null or left out.
  */
 const mediaList = z
   .array(z.object({ mediaKey: z.string().min(1).max(512), altText: z.string().max(10_000).nullable().optional() }))
@@ -51,6 +54,7 @@ const createBody = z.object({
   sourceCredit: z.string().max(2_000).nullable().optional(),
   audioMediaId: z.string().max(512).optional(),
   language: z.string().max(16).optional(),
+  decor: z.unknown().optional(),
   publish: z.boolean().optional(),
 });
 
@@ -63,6 +67,7 @@ const updateBody = z.object({
   sourceCredit: z.string().max(2_000).nullable().optional(),
   audioMediaId: z.string().max(512).nullable().optional(),
   language: z.string().max(16).optional(),
+  decor: z.unknown().optional(),
 });
 
 const page = z.object({
@@ -74,8 +79,9 @@ const idParam = z.object({ id: lowerUuid() });
 
 /**
  * Library writing and browsing. Reads are public; writing needs an account and an ownership or staff check. A post is
- * words, a slideshow of pictures uploaded through `POST /images/upload`, or both; every way words reach readers (new
- * post, edit, published draft) passes the same gate (trust/post-gate.ts).
+ * words, a slideshow of pictures uploaded through `POST /images/upload`, a drawing on its paper, or words with either;
+ * every way words reach readers (new post, edit, published draft) passes the same gate (trust/post-gate.ts), notes on
+ * the paper included. A drawing is checked as a picture by the service, after the gate.
  */
 export function registerLibraryRoutes(
   app: FastifyInstance,
@@ -168,8 +174,8 @@ export function registerLibraryRoutes(
       const body = req.body as z.infer<typeof createBody>;
       const keys = (body.media ?? []).map((m) => m.mediaKey);
       // Shape first, so a refused post neither counts toward velocity nor enters the spam check's memory.
-      const problem = createProblem(body, { maxPictures: await postPictureLimit(app.db, req.user!.id, keys.length) });
-      if (problem) return refuse(reply, problem);
+      const checked = checkCreate(body, { maxPictures: await postPictureLimit(app.db, req.user!.id, keys.length) });
+      if (!checked.ok) return refuse(reply, checked.problem);
       // A media restriction also covers posting a picture uploaded before it (403 MUTED).
       if (keys.length > 0) await assertUnrestricted(app.db, req.user!.id, 'media');
       const pictures = await checkPostPictures(app.db, req.user!.id, keys);
@@ -178,7 +184,7 @@ export function registerLibraryRoutes(
       // A draft reaches nobody, so it is gated when published; the service bounds how many a person keeps (429 DRAFT_LIMIT).
       const publish = body.publish !== false;
       if (publish) {
-        const refused = await gate.check(req.user!.id, postWords(body));
+        const refused = await gate.check(req.user!.id, postWords({ ...body, decor: checked.decor }));
         if (refused) return sendRefusal(reply, refused);
       }
       const res = await library.create(req.user!.id, isAdmin(req) ? 'admin' : 'user', body);
@@ -233,8 +239,8 @@ export function registerLibraryRoutes(
       const current = await editable(req, reply);
       if (!current) return reply;
       // Refused for its shape before it counts; the update checks again under the post's lock and decides.
-      const problem = editProblem(current, patch, { maxPictures: await editPictureLimit(app.db, current, patch) });
-      if (problem) return refuse(reply, problem);
+      const edit = checkEdit(current, patch, { maxPictures: await editPictureLimit(app.db, current, patch) });
+      if (!edit.ok) return refuse(reply, edit.problem);
       const added = addedPictures(current, patch);
       if (added.length > 0) await assertUnrestricted(app.db, req.user!.id, 'media');
       const pictures = await checkPostPictures(app.db, current.authorId, added);
@@ -243,11 +249,11 @@ export function registerLibraryRoutes(
       if (patch.audioMediaId !== current.audioMediaId && !(await audioOk(req, patch.audioMediaId))) {
         return reply.code(422).send(audioRefused);
       }
-      // New words or pictures on a published post are gated like a post; a draft's are gated whole when published. Staff
-      // edits are not the staff member's posting, nor the author's words (trust/post-gate.ts).
+      // New words, pictures or lines on a published post are gated like a post; a draft's are gated whole when published.
+      // Staff edits are not the staff member's posting, nor the author's words (trust/post-gate.ts).
       const words = changedWords(current, patch);
       const own = current.authorId === req.user!.id;
-      const gated = own && current.status === 'published' && (words !== '' || added.length > 0);
+      const gated = own && current.status === 'published' && (words !== '' || added.length > 0 || isNewDrawing(current, edit.decor));
       if (gated) {
         const refused = await gate.check(req.user!.id, words);
         if (refused) return sendRefusal(reply, refused);
@@ -330,12 +336,18 @@ function screened(post: LibraryPost): { surface: 'library'; contentType: 'post';
   return { surface: 'library', contentType: 'post', contentRef: post.id, text: postWords(post) };
 }
 
-/** A refused post: 422 with a composer error code and what it concerns, a field and its limit or a picture. */
+/**
+ * A refused post: 422 with a composer error code and what it concerns, a field and its limit or a picture. A paper the
+ * post cannot carry answers with the code a letter's would (`decorErrorCode`).
+ */
 function refuse(reply: FastifyReply, problem: PostRejection): FastifyReply {
+  if ('decor' in problem) {
+    return reply.code(422).send({ code: decorErrorCode(problem.decor), message: `the post's paper cannot be posted: ${problem.decor}` });
+  }
   return reply.code(422).send({ ...problem, message: refusalMessage(problem) });
 }
 
-function refusalMessage(problem: PostRejection): string {
+function refusalMessage(problem: Exclude<PostRejection, DecorRejection>): string {
   switch (problem.code) {
     case 'EMPTY_POST':
       return 'a post needs words or a picture';
