@@ -22,6 +22,14 @@ export const PICTURE_REJECT_REASONS = ['sexual', 'violence', 'self_harm', 'hate'
 export type PictureRejectReason = (typeof PICTURE_REJECT_REASONS)[number];
 
 /**
+ * Who made a decision about a picture. A refusal at upload is always `automatic`: the check decided, or the same
+ * picture was refused or removed before and was matched. Its owner is told so (DSA Art. 17(3)(c)); a person decides
+ * only once asked, and says so in the notice that follows.
+ */
+export const PICTURE_DECIDERS = ['automatic', 'person'] as const;
+export type PictureDecidedBy = (typeof PICTURE_DECIDERS)[number];
+
+/**
  * The body of a 422 when a picture is refused at upload: `IMAGE_REJECTED` for post pictures, `PHOTO_REJECTED` for
  * profile and group photos. `reviewId` lets the owner ask a person to check it (`POST /me/picture-reviews/:reviewId`);
  * it is null when a person must check it anyway, or the same picture was refused before.
@@ -31,6 +39,8 @@ export interface PictureRejection {
   message: string;
   reason: PictureRejectReason;
   reviewId: string | null;
+  /** who refused it; this server always sends it, older ones did not */
+  decidedBy?: PictureDecidedBy;
 }
 
 /** A picture waiting for a person, as its owner sees it: a short-lived private link only they can open. */

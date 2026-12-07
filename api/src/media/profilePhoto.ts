@@ -12,7 +12,7 @@ import {
   type MediaLimits,
 } from './mediaLimits.js';
 import type { MediaUsageService } from './mediaUsage.js';
-import { REFUSAL_MESSAGES, type PictureReviewService } from '../moderation/pictures-service.js';
+import { REFUSAL_MESSAGES, uploadRefusal, type PictureReviewService, type UploadRefusal } from '../moderation/pictures-service.js';
 
 const PROFILE_KIND = 'profile-photo';
 
@@ -22,8 +22,8 @@ type Refused = {
   code: string;
   message: string;
   reason: string;
-  /** a refusal by the picture check: why, and what its owner may ask a person about */
-  refusal?: { reason: PictureRejectReason; reviewId: string | null };
+  /** a refusal by the picture check: why, what its owner may ask a person about, and that the check decided */
+  refusal?: UploadRefusal;
   /** a 429: when to try again */
   retryAfterSec?: number;
 };
@@ -171,7 +171,7 @@ export async function storeScannedPhoto(
 
 /** A photo the check refused, as the 422 the apps read (`PictureRejection`). */
 function photoRefusal(reason: PictureRejectReason, reviewId: string | null): Refused {
-  return { ok: false, status: 422, code: 'PHOTO_REJECTED', message: REFUSAL_MESSAGES[reason], reason: 'moderation', refusal: { reason, reviewId } };
+  return { ok: false, status: 422, code: 'PHOTO_REJECTED', message: REFUSAL_MESSAGES[reason], reason: 'moderation', refusal: uploadRefusal(reason, reviewId) };
 }
 
 /**

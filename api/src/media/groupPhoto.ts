@@ -1,6 +1,7 @@
 import type pg from 'pg';
-import { canEditGroup, isRole, type PendingPicture, type PictureRejectReason, type PictureReviewState } from '@kurda/shared';
+import { canEditGroup, isRole, type PendingPicture, type PictureReviewState } from '@kurda/shared';
 import { storeScannedPhoto, type ProfilePhotoDeps } from './profilePhoto.js';
+import type { UploadRefusal } from '../moderation/pictures-service.js';
 import type { MediaStorage } from './storage.js';
 import type { MediaUsageService } from './mediaUsage.js';
 
@@ -22,7 +23,7 @@ export type SetGroupPhotoResult =
       code: string;
       message: string;
       reason: string;
-      refusal?: { reason: PictureRejectReason; reviewId: string | null };
+      refusal?: UploadRefusal;
       retryAfterSec?: number;
     };
 

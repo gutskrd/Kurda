@@ -145,7 +145,7 @@ describe.skipIf(!DATABASE_URL)('letter drawings are checked before they fly (int
     const sent = await call('POST', `/letters/threads/${met.threadId}`, a.token, { body: 'Na.', decor: drawing() });
     expect(sent.statusCode).toBe(422);
     expect(isPictureRejection(sent.json())).toBe(true);
-    expect(sent.json()).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'other', reviewId: null });
+    expect(sent.json()).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'other', reviewId: null, decidedBy: 'automatic' });
     expect((await thread(a, met.threadId)).letters.map((l) => l.body)).not.toContain('Na.');
     const hit = await pool.query(`SELECT 1 FROM moderation_cases WHERE source = 'image_flag' AND subject_user_id = $1 AND priority = 0`, [a.id]);
     expect(hit.rowCount).toBe(1);

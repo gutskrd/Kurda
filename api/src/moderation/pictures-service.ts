@@ -10,6 +10,7 @@ import {
   type PictureCaseList,
   type PictureCaseOrigin,
   type PictureCaseView,
+  type PictureDecidedBy,
   type PictureDecision,
   type PictureRejectReason,
   type PictureScanCategory,
@@ -113,6 +114,20 @@ const PAGE = 30;
 
 /** What the owner is told for a removal from the Pictures page. */
 export const PICTURE_REMOVAL_STATEMENT = "A moderator checked a picture you shared and found that it breaks Hevalo's rules, so it was removed.";
+
+/**
+ * What a refusal at upload carries besides its message (`PictureRejection`): why, what its owner may ask a person
+ * about, and that the automatic check decided, which its owner must be told.
+ */
+export interface UploadRefusal {
+  reason: PictureRejectReason;
+  reviewId: string | null;
+  decidedBy: Extract<PictureDecidedBy, 'automatic'>;
+}
+
+export function uploadRefusal(reason: PictureRejectReason, reviewId: string | null): UploadRefusal {
+  return { reason, reviewId, decidedBy: 'automatic' };
+}
 
 /** A refused picture's English words; the apps say it in their own language from `reason`. */
 export const REFUSAL_MESSAGES: Readonly<Record<PictureRejectReason, string>> = {
