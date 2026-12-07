@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import sharp, { type Region } from 'sharp';
 import { existsSync } from 'node:fs';
 import { handleEms, signatureLayout } from '@kurda/shared';
-import { renderSignature, signPicture } from './signature.js';
+import { processImage } from './imageProcess.js';
+import { renderSignature, signatureOverlay } from './signature.js';
 
 const picture = (width: number, height: number, rgb = { r: 40, g: 90, b: 60 }): Promise<Buffer> =>
   sharp({ create: { width, height, channels: 3, background: rgb } }).webp().toBuffer();
@@ -53,23 +54,31 @@ describe('renderSignature', () => {
   });
 });
 
-describe('signPicture', () => {
+/** The picture as an upload stores it, signed by `username` or left plain. */
+async function stored(base: Buffer, username?: string): Promise<{ webp: Buffer; marked: boolean }> {
+  const res = await processImage(base, {
+    maxDimension: 4000,
+    maxStoredBytes: 10 * 1024 * 1024,
+    allowedTypes: new Set(['image/webp']),
+    mark: username ? async (w, h) => ((s) => (s.ok ? s.overlay : null))(await signatureOverlay(w, h, username)) : undefined,
+  });
+  if (!res.ok) throw new Error(res.reason);
+  return { webp: res.webp, marked: res.marked };
+}
+
+describe('the signature on an uploaded picture', () => {
   it('marks the bottom-right and leaves the rest of the picture alone', async () => {
     const base = await picture(900, 700);
-    const res = await signPicture(base, 'rojhat');
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
-
-    expect(await changed(base, res.signed, { left: 620, top: 600, width: 260, height: 90 })).toBeGreaterThan(500);
+    const plain = await stored(base);
+    const signed = await stored(base, 'rojhat');
+    expect(signed.marked).toBe(true);
+    expect(await changed(plain.webp, signed.webp, { left: 620, top: 600, width: 260, height: 90 })).toBeGreaterThan(500);
     // the picture is the point; the mark is a corner of it
-    expect(await changed(base, res.signed, { left: 0, top: 0, width: 300, height: 300 })).toBe(0);
+    expect(await changed(plain.webp, signed.webp, { left: 0, top: 0, width: 300, height: 300 })).toBe(0);
   });
 
   it('keeps the size and format of the picture', async () => {
-    const res = await signPicture(await picture(640, 480), 'ada');
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
-    const meta = await sharp(res.signed).metadata();
+    const meta = await sharp((await stored(await picture(640, 480), 'ada')).webp).metadata();
     expect(meta.width).toBe(640);
     expect(meta.height).toBe(480);
     expect(meta.format).toBe('webp');
@@ -79,20 +88,19 @@ describe('signPicture', () => {
     // A plain white handle disappears on many photos, so the mark carries its own plate.
     for (const rgb of [{ r: 5, g: 5, b: 5 }, { r: 250, g: 250, b: 250 }]) {
       const base = await picture(800, 600, rgb);
-      const res = await signPicture(base, 'ada');
-      expect(res.ok).toBe(true);
-      if (!res.ok) return;
-      expect(await changed(base, res.signed, { left: 540, top: 510, width: 250, height: 80 })).toBeGreaterThan(500);
+      const signed = await stored(base, 'ada');
+      expect(signed.marked).toBe(true);
+      expect(await changed((await stored(base)).webp, signed.webp, { left: 540, top: 510, width: 250, height: 80 })).toBeGreaterThan(500);
     }
   });
 
   it('leaves a picture too small to mark unsigned rather than covering it', async () => {
-    const res = await signPicture(await picture(40, 30), 'ada');
-    expect(res.ok).toBe(false);
+    expect((await signatureOverlay(40, 30, 'ada')).ok).toBe(false);
+    expect((await stored(await picture(40, 30), 'ada')).marked).toBe(false);
   });
 
   it('says why rather than throwing when it cannot sign', async () => {
-    const res = await signPicture(Buffer.from('not an image'), 'ada');
+    const res = await signatureOverlay(120, 90, 'averyveryverylonghandle');
     // an upload must not fail because the mark could not be drawn
     expect(res.ok).toBe(false);
     if (res.ok) return;

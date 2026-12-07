@@ -1,11 +1,11 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { DECODED_FORMAT, processImage } from './imageProcess.js';
+import { DECODED_FORMAT, processImage, type PictureMark } from './imageProcess.js';
 import { sniffImageType } from './mimeSniff.js';
 
 const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const opts = (over: Partial<{ maxDimension: number; maxStoredBytes: number; allowedTypes: Set<string> }> = {}) => ({
+const opts = (over: Partial<{ maxDimension: number; maxStoredBytes: number; allowedTypes: Set<string>; mark: PictureMark }> = {}) => ({
   maxDimension: 512,
   maxStoredBytes: 250 * 1024,
   allowedTypes: ALLOWED,
@@ -56,6 +56,22 @@ describe('processImage', () => {
       expect(res.width).toBe(512); // 1000x800 fit-inside 512 -> 512x410
       expect(res.bytes).toBeLessThanOrEqual(250 * 1024);
     }
+  });
+
+  it('draws a mark at the final size, and keeps the picture unmarked when the mark fails', async () => {
+    const sizes: Array<[number, number]> = [];
+    const dot = await sharp({ create: { width: 20, height: 20, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } } }).png().toBuffer();
+    const marked = await processImage(await png(2000, 1000), opts({ mark: async (w, h) => (sizes.push([w, h]), { input: dot, left: w - 30, top: h - 30 }) }));
+    expect(marked.ok && marked.marked).toBe(true);
+    expect(sizes).toEqual([[512, 256]]);
+    if (!marked.ok) return;
+    const corner = await sharp(marked.webp).extract({ left: 492, top: 236, width: 1, height: 1 }).raw().toBuffer();
+    expect(corner[0]).toBeGreaterThan(230);
+    expect(corner[1]).toBeGreaterThan(230);
+
+    const failed = await processImage(await png(2000, 1000), opts({ mark: async () => { throw new Error('no font'); } }));
+    expect(failed.ok).toBe(true);
+    expect(failed.ok && failed.marked).toBe(false);
   });
 
   it('does not enlarge a small image', async () => {

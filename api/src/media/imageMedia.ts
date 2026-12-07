@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { mediaKey, type MediaStorage } from './storage.js';
 import { processImage } from './imageProcess.js';
-import { signPicture } from './signature.js';
+import { signatureOverlay } from './signature.js';
 import {
   ACCOUNT_STORAGE_LIMIT_BYTES,
   ACCOUNT_STORAGE_MESSAGE,
@@ -99,10 +99,20 @@ export async function storeImageMedia(
     return reject(503, 'MEDIA_OP_LIMIT_REACHED', 'media operation limit reached; try later', 'op-limit');
   }
 
+  const { signAs } = options;
   const proc = await processImage(raw, {
     maxDimension: limits.maxDimension,
     maxStoredBytes: limits.maxStoredBytes,
     allowedTypes: limits.allowedTypes,
+    mark: signAs
+      ? async (width, height) => {
+          const sig = await signatureOverlay(width, height, signAs);
+          if (sig.ok) return sig.overlay;
+          // an unsigned picture is still a picture; losing the upload would be worse
+          log.warn({ reason: sig.reason, kind }, 'could not sign image');
+          return null;
+        }
+      : undefined,
   });
   if (!proc.ok) {
     const [status, code, message] =
@@ -122,21 +132,11 @@ export async function storeImageMedia(
   }
 
   /*
-   * Sign before deriving the key: the key hashes the stored bytes, and the signature is part of them, so two people
-   * posting the same photo do not collide. An owned upload hashes its owner in too, for an unsigned picture.
+   * The key hashes the stored bytes, and the signature is part of them, so two people posting the same photo do not
+   * collide. An owned upload hashes its owner in too, for an unsigned picture.
    */
-  let stored = proc.webp;
-  let signed = false;
-  if (options.signAs) {
-    const sig = await signPicture(proc.webp, options.signAs);
-    if (sig.ok) {
-      stored = sig.signed;
-      signed = true;
-    } else {
-      // an unsigned picture is still a picture; losing the upload would be worse
-      log.warn({ reason: sig.reason, kind }, 'could not sign image');
-    }
-  }
+  const stored = proc.webp;
+  const signed = proc.marked;
 
   const keyFor = (upload?: string): string => {
     const hash = createHash('sha256').update(stored);
