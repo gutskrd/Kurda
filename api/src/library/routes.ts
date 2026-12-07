@@ -13,6 +13,7 @@ import {
   changedWords,
   checkCreate,
   checkEdit,
+  decorFor,
   editPictureLimit,
   isNewDrawing,
   postWords,
@@ -109,14 +110,17 @@ export function registerLibraryRoutes(
 
   /**
    * Resolve the audio rendition's and the pictures' media keys to public CDN URLs. Anyone but the author is given only
-   * the pictures others may see. The author is given every one with where it stands: one waiting for a person as a
-   * short-lived private link, one taken down with no address at all.
+   * the pictures others may see, with the stickers on them counted along those (`decorFor`). The author is given every
+   * one with where it stands: one waiting for a person as a short-lived private link, one taken down with no address at
+   * all.
    */
   const withAudioUrl = async <T extends LibraryPost>(post: T, viewerId: string | null) => {
     const own = viewerId !== null && viewerId === post.authorId;
     const ownerLink = async (key: string) => (app.hasDecorator('pictures') ? ((await app.pictures.ownerLink(key))?.url ?? null) : publicUrl(key));
+    const keys = (media: ReadonlyArray<{ mediaKey: string }>): string[] => media.map((m) => m.mediaKey);
     return {
       ...post,
+      decor: own ? post.decor : decorFor(post.decor, keys(post.media), keys(shownPictures(post.media))),
       audioUrl: post.audioMediaId ? publicUrl(post.audioMediaId) : null,
       media: own
         ? await Promise.all(

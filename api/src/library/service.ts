@@ -6,6 +6,8 @@ import {
   derivePostType,
   isPlainDecor,
   limitDetails,
+  moveStickers,
+  paperStickers,
   postProblems,
   titleRequiredFor,
   type DecorProblem,
@@ -198,6 +200,20 @@ function drawnOn<T extends Pick<LetterDecor, 'strokes'>>(decor: T | null | undef
   return (decor?.strokes.length ?? 0) > 0;
 }
 
+/** A sticker is on this decor's paper, which makes a post of it even without words, as a drawing does. */
+const stuckOn = (decor: LetterDecor | null | undefined): boolean => paperStickers(decor).length > 0;
+
+/**
+ * A post's decor as one reader is shown it. Stickers on pictures are stored counted along all the post's pictures, so
+ * for someone sent only some of them (`shown`, media keys in order) they are counted along those, and one on a picture
+ * they are not sent comes off. Its author is sent every picture, and the decor as it is.
+ */
+export function decorFor(decor: LetterDecor | null, all: readonly string[], shown: readonly string[]): LetterDecor | null {
+  if (!decor) return null;
+  const moved = moveStickers(decor, all, shown);
+  return isPlainDecor(moved) ? null : moved;
+}
+
 /** A drawing's lines in one canonical form, so an edit that sends the same lines back is known not to change it. */
 export function strokesKey(decor: Pick<LetterDecor, 'strokes'> | null | undefined): string {
   return JSON.stringify((decor?.strokes ?? []).map((s) => [s.tool, s.color, s.width, s.points]));
@@ -280,8 +296,9 @@ export function changedWords(current: LibraryPost, patch: UpdateInput): string {
  * (users/age.ts `writtenForSql`), decided at read time so it ends at 18, and nothing is read across a block in either
  * direction (friends/blocked.ts).
  *
- * A post may be written on paper as a letter is (`decor`): its paper, ink and face, a drawing and notes, or over pictures
- * only the paper and face. Notes are words like the body's, and a drawing is checked as a picture before anyone sees it.
+ * A post may be written on paper as a letter is (`decor`): its paper, ink and face, a drawing, notes and stickers, or over
+ * pictures the paper and face with stickers on the pictures. Notes are words like the body's, and a drawing is checked
+ * as a picture before anyone sees it.
  */
 export class LibraryService {
   constructor(
@@ -635,19 +652,27 @@ interface MergedEdit {
 
 /**
  * The post an edit would make, the patch over the current post. A decor left out is kept, except that a post gaining
- * pictures cannot keep a drawing or notes, which is refused as a post sent so would be.
+ * pictures cannot keep a drawing, notes or stickers on its paper, which is refused as a post sent so would be.
+ *
+ * Stickers on pictures are kept counted along all the post's pictures as stored, a picture moderation took down among
+ * them, so taking one down moves none. An edit's pictures go first in that order, so a decor sent with them counts
+ * along them; one sent without them counts along the pictures its author edits (`livePictures`) and is moved onto the
+ * stored order; and one left out follows its pictures to their new places, coming off with a picture let go.
  */
 function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
-  const media = patch.media
-    ? patch.media.map((m) => ({ mediaKey: m.mediaKey, altText: cleanPostText(m.altText) || null }))
-    : livePictures(current.media);
+  const live = livePictures(current.media);
+  const media = patch.media ? patch.media.map((m) => ({ mediaKey: m.mediaKey, altText: cleanPostText(m.altText) || null })) : live;
+  const keys = (list: ReadonlyArray<{ mediaKey: string }>): string[] => list.map((m) => m.mediaKey);
   const kept = current.decor;
-  const decor: MergedEdit['decor'] =
-    patch.decor !== undefined
-      ? postDecor(patch.decor, media.length)
-      : media.length > 0 && kept && (kept.strokes.length > 0 || kept.notes.length > 0)
-        ? { ok: false, problem: 'drawing-not-here' }
-        : { ok: true, decor: kept };
+  let decor: MergedEdit['decor'];
+  if (patch.decor !== undefined) {
+    decor = postDecor(patch.decor, media.length);
+    if (decor.ok && decor.decor && !patch.media) decor = { ok: true, decor: decorFor(decor.decor, keys(live), keys(current.media)) };
+  } else if (media.length > 0 && kept && (kept.strokes.length > 0 || kept.notes.length > 0 || stuckOn(kept))) {
+    decor = { ok: false, problem: 'drawing-not-here' };
+  } else {
+    decor = { ok: true, decor: kept && patch.media ? decorFor(kept, keys(current.media), keys(media)) : kept };
+  }
   return {
     media,
     decor,
@@ -660,6 +685,7 @@ function mergeEdit(current: LibraryPost, patch: UpdateInput): MergedEdit {
       meme: patch.meme ?? (current.meme && media.length > 0),
       sourceCredit: patch.sourceCredit !== undefined ? patch.sourceCredit : current.sourceCredit,
       drawn: decor.ok && drawnOn(decor.decor),
+      stuck: decor.ok && stuckOn(decor.decor),
     },
   };
 }
@@ -721,6 +747,7 @@ function contentOf(input: CreateInput, decor: LetterDecor | null): PostContent {
     meme: input.meme,
     sourceCredit: input.sourceCredit,
     drawn: drawnOn(decor),
+    stuck: stuckOn(decor),
   };
 }
 

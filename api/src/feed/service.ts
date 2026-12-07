@@ -1,5 +1,15 @@
 import type pg from 'pg';
-import { FEED_PERIOD_DAYS, sortRanks, type FeedImage, type FeedPeriod, type FeedSort, type LetterDecor, type PostGifts } from '@kurda/shared';
+import {
+  FEED_PERIOD_DAYS,
+  isPlainDecor,
+  moveStickers,
+  sortRanks,
+  type FeedImage,
+  type FeedPeriod,
+  type FeedSort,
+  type LetterDecor,
+  type PostGifts,
+} from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
 import { loadAuthors, unknownAuthor, type Author } from '../social/authors.js';
 import { writtenForSql } from '../users/age.js';
@@ -129,8 +139,12 @@ const IMAGE_COLUMNS = `'image', i.id, i.author_id, i.category, NULL, left(i.capt
 
 /** A written post with at least one picture. */
 const HAS_PICTURES = 'EXISTS (SELECT 1 FROM library_post_media pm WHERE pm.post_id = l.id)';
-/** A written post with something drawn on its paper, which is written even without words. */
-const HAS_DRAWING = "COALESCE(jsonb_array_length(l.decor->'strokes') > 0, false)";
+/**
+ * A written post with something drawn or stuck on its paper, which is written even without words. A sticker on the paper
+ * is one not on a picture (`on`).
+ */
+const HAS_DRAWING = `(COALESCE(jsonb_array_length(l.decor->'strokes') > 0, false)
+  OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(l.decor->'stickers', '[]'::jsonb)) s WHERE NOT s ? 'on'))`;
 
 /** Each order's sort. All end on the post's time and id, so ties keep the same order on every page for offset paging. */
 const ORDER: Record<FeedSort, string> = {
@@ -330,7 +344,8 @@ export class FeedService {
       const engagement = (isImage ? imageEngagement : libraryEngagement).get(r.id) ?? { ...NO_ENGAGEMENT };
       // an old picture post has its one picture on the row, with no alt text or size
       const oldPicture = r.media ? publicUrl(r.media) : null;
-      let images: FeedImage[] = pictures.get(r.id) ?? [];
+      const shown = pictures.get(r.id);
+      let images: FeedImage[] = shown?.images ?? [];
       if (isImage) images = oldPicture ? [{ url: oldPicture, alt: null, width: null, height: null }] : [];
       return {
         key: `${r.source}:${r.id}`,
@@ -344,7 +359,7 @@ export class FeedService {
         imageAlt: images[0]?.alt ?? null,
         images,
         meme: r.meme,
-        decor: isImage ? null : (decors.get(r.id) ?? null),
+        decor: isImage ? null : shownDecor(decors.get(r.id) ?? null, shown),
         href: isImage ? `/app/dimen/${r.id}` : `/app/library/${r.id}`,
         viewCount: r.view_count,
         commentCount: r.comment_count,
@@ -368,28 +383,47 @@ export class FeedService {
     return new Map(res.rows.map((r) => [r.id, r.decor]));
   }
 
-  /** The pictures on these written posts others may see, in order, as cards show them; one taken down drops out. */
-  private async pictures(postIds: string[], publicUrl: PublicUrl): Promise<Map<string, FeedImage[]>> {
-    const byPost = new Map<string, FeedImage[]>();
+  /**
+   * The pictures on these written posts others may see, in order, as cards show them; one taken down or still waiting
+   * drops out. With them, every picture's key in the post's order and the shown ones', for the stickers on them.
+   */
+  private async pictures(postIds: string[], publicUrl: PublicUrl): Promise<Map<string, ShownPictures>> {
+    const byPost = new Map<string, ShownPictures>();
     if (postIds.length === 0) return byPost;
     const res = await this.pool.query<{
-      post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null;
+      post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null; clear: boolean;
     }>(
-      `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height
+      `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height, ${pictureStateSql('m')} = 'clear' AS clear
          FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key
-        WHERE pm.post_id = ANY($1::uuid[]) AND ${pictureStateSql('m')} = 'clear'
+        WHERE pm.post_id = ANY($1::uuid[])
         ORDER BY pm.post_id, pm.position`,
       [postIds],
     );
     for (const r of res.rows) {
-      const url = publicUrl(r.media_key);
+      const post = byPost.get(r.post_id) ?? { images: [], all: [], shown: [] };
+      byPost.set(r.post_id, post);
+      post.all.push(r.media_key);
+      const url = r.clear ? publicUrl(r.media_key) : null;
       if (!url) continue;
-      const list = byPost.get(r.post_id) ?? [];
-      list.push({ url, alt: r.alt_text, width: r.width, height: r.height });
-      byPost.set(r.post_id, list);
+      post.images.push({ url, alt: r.alt_text, width: r.width, height: r.height });
+      post.shown.push(r.media_key);
     }
     return byPost;
   }
+}
+
+/** A post's pictures on a card, with the keys of all of them and of those shown. */
+interface ShownPictures {
+  images: FeedImage[];
+  all: string[];
+  shown: string[];
+}
+
+/** A post's decor on a card: the stickers on its pictures counted along the pictures the card shows (library `decorFor`). */
+function shownDecor(decor: LetterDecor | null, pictures: ShownPictures | undefined): LetterDecor | null {
+  if (!decor) return null;
+  const moved = moveStickers(decor, pictures?.all ?? [], pictures?.shown ?? []);
+  return isPlainDecor(moved) ? null : moved;
 }
 
 /** A card's excerpt from the start of a body, as the wall reads it (BODY_READ_CHARS). */
