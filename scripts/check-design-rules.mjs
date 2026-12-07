@@ -152,6 +152,8 @@ if (app === 'web') {
     }
     for (const m of src.matchAll(/fontFamily:\s*([^,}\n]+)/g)) {
       if (m[1].trim() === 'typography.fontFamily' || name === 'theme/tokens.ts') continue;
+      // The face a person chose for their own letter or post is theirs, set in one place for all the writing.
+      if (name === 'writing/faces.ts') continue;
       wrong.push(`${name}:${lineOf(src, m.index)} a second face: fontFamily: ${m[1].trim()}`);
     }
     for (const m of src.matchAll(SECOND)) wrong.push(`${name}:${lineOf(src, m.index)} a second colour beside the accent: ${m[0]}`);

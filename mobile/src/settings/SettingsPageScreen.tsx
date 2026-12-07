@@ -295,8 +295,8 @@ function Credits(): React.JSX.Element {
   );
 }
 
-/** The typeface, the icons and the emoji, in `CREDIT_LINES` order. */
-const CREDIT_ICONS: readonly IconName[] = ['text', 'star', 'image'];
+/** The writing faces, the icons and the emoji, in `CREDIT_LINES` order. */
+const CREDIT_ICONS: readonly IconName[] = ['text', 'text', 'star', 'image'];
 
 const styles = StyleSheet.create({
   birth: { paddingHorizontal: layout.gutter, paddingVertical: spacing.sm, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

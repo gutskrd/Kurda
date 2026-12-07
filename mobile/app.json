@@ -231,6 +231,19 @@
     "plugins": [
       "expo-iap",
       [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SpecialElite-Regular.ttf",
+            "./assets/fonts/Vazirmatn-Regular.ttf",
+            "./assets/fonts/Caveat-Regular.ttf",
+            "./assets/fonts/ArefRuqaa-Regular.ttf",
+            "./assets/fonts/Lora-Regular.ttf",
+            "./assets/fonts/NotoNaskhArabic-Regular.ttf"
+          ]
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "faceIDPermission": false

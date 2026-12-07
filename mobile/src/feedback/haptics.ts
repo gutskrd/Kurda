@@ -11,7 +11,7 @@ export type { HapticEvent } from './hapticPacing';
  *   select     selection tick: a choice changing (segmented control, chip, radio, picker, stepper, switch, tab)
  *   tap        light impact: something landing or sent (a sheet settling, a hold that took, a refresh pulled on
  *              Android, a bird landing on the letters sill when its flight was shown, a message, post, like, reaction,
- *              friend request, game started, purchase, the day's Zêr claimed)
+ *              friend request, game started, purchase, the day's Zêr claimed, a typewriter's carriage returning)
  *   correct    system "success": a right answer, an outcome
  *   wrong      system "warning": a wrong answer; never the harsh error pattern, since learners, often children, miss
  *              as part of learning
