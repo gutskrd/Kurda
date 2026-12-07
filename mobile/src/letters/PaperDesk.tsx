@@ -83,6 +83,7 @@ import { FontChips } from '../writing/FontChips';
 import { LampSwitch } from '../writing/LampSwitch';
 import { useLightsOut } from '../writing/lightsOut';
 import { fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
+import { useTypewriterFeel } from '../writing/typewriterFeel';
 import type { PaperHost } from './usePaperScroll';
 
 /**
@@ -320,6 +321,7 @@ export function PaperDesk({
     typeOut.stop();
     onBody(text);
   };
+  useTypewriterFeel(body, font, { keys: focused, typingOut: typeOut.typing });
 
   // The page holds still while the pen is in hand, and is released when the paper is put away.
   useEffect(() => {
