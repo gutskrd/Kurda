@@ -18,9 +18,9 @@ export function interpolate(template: string, vars?: Record<string, string | num
   );
 }
 
-export function formatNumber(value: number, locale: Locale): string {
+export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
   try {
-    return new Intl.NumberFormat(locale).format(value);
+    return new Intl.NumberFormat(locale, options).format(value);
   } catch {
     return String(value);
   }

@@ -26,7 +26,7 @@ vi.mock('@react-navigation/native', () => ({
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { DENIED, mic } from '../recording/testing/fakeMic';
 import type { ApiResult } from '../api/types';
 import { LessonPlayerScreen, SessionPlayer } from './LessonPlayerScreen';
@@ -127,6 +127,53 @@ describe('a lesson that cannot reach the server', () => {
     expect(await screen.findByText('Couldn’t load the lesson.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('radio', { name: 'av' })).toBeTruthy();
+  });
+});
+
+describe('a session closed somewhere else', () => {
+  const closedThere = fail({ code: 'SESSION_COMPLETED', status: 409 });
+  const offline: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'network request failed' } };
+  const right = ok({ verdict: 'correct', accepted: true, duplicate: false });
+
+  it('says it has closed when an answer is refused for it, with a way to start again and a way out', async () => {
+    testAuth.client = fakeClient({ ...standing, 'POST /sessions/s1/answers': closedThere });
+    const onRestart = vi.fn();
+    const onExit = vi.fn();
+    renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={onExit} onRestart={onRestart} />);
+    await answerFirst();
+    expect(await screen.findByText('This session has closed')).toBeTruthy();
+    expect(screen.getByText('It was finished somewhere else, or left open for more than a day. Try again to start a new one. What you finished stays finished.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRestart).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the answers kept while offline once the server refuses them, rather than retrying them for ever', async () => {
+    const client = fakeClient({ ...standing, 'POST /sessions/s1/answers': inTurn(offline, closedThere, right) });
+    testAuth.client = client;
+    renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={() => undefined} />);
+    await answerFirst();
+    fireEvent.click(await screen.findByRole('button', { name: 'You’re offline. Tap to try again' }));
+    expect(await screen.findByText('This session has closed')).toBeTruthy();
+    // Nothing to start it again with here, so the way out is all it offers.
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(client.calls.filter((c) => c.path === '/sessions/s1/answers')).toHaveLength(2);
+  });
+
+  it('starts a lesson afresh from Try again', async () => {
+    const client = fakeClient({
+      ...standing,
+      'GET /lessons/l1/session': ok(view),
+      'POST /sessions/s1/answers': inTurn(closedThere, right),
+    });
+    testAuth.client = client;
+    renderWithProviders(<LessonPlayerScreen lessonId="l1" onExit={() => undefined} />);
+    await answerFirst();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('radio', { name: 'av' })).toBeTruthy();
+    expect(screen.queryByText('This session has closed')).toBeNull();
+    expect(client.calls.filter((c) => c.path === '/lessons/l1/session')).toHaveLength(2);
   });
 });
 

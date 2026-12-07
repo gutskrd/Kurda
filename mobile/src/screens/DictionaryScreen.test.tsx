@@ -8,7 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { onNotice } from '../theme/notice';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -62,6 +62,25 @@ describe('the saved words', () => {
     expect(headwords()).toEqual(['mal', 'av', 'nan']);
     expect(notices).toEqual(['Can’t reach Hevalo right now. Check your connection and try again.']);
     stop();
+  });
+});
+
+describe('a search', () => {
+  it('says nothing was found only once the answer for what was typed has come', async () => {
+    let answer: (res: ApiResult<unknown>) => void = () => undefined;
+    const client = fakeClient({
+      'GET /me/saved-words': ok({ words: [] }),
+      'GET /dictionary/search?q=zzz': () => new Promise<ApiResult<unknown>>((done) => (answer = done)),
+    });
+    testAuth.client = client;
+    renderWithProviders(<DictionaryScreen onBack={() => undefined} />);
+    fireEvent.change(screen.getByLabelText('Dictionary search'), { target: { value: 'zzz' } });
+    // Typed, then asked: neither is an answer yet.
+    expect(screen.queryByText('No results for “zzz”.')).toBeNull();
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/dictionary/search?q=zzz')).toBe(true));
+    expect(screen.queryByText('No results for “zzz”.')).toBeNull();
+    await act(async () => answer(ok({ query: 'zzz', fuzzy: false, results: [] })));
+    expect(await screen.findByText('No results for “zzz”.')).toBeTruthy();
   });
 });
 

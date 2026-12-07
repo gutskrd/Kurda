@@ -38,7 +38,8 @@ import { shareOut } from '../share/ShareWin';
 import { wordGameShare } from '../share/winText';
 import { WordleBoard, cellSizeFor, turnMs } from './WordleBoard';
 import { WordleKeyboard } from './WordleKeyboard';
-import { WordAnswer, type WordCard } from './WordAnswer';
+import { WordAnswer, wordLanguage, type WordCard } from './WordAnswer';
+import { useQuietInvites } from '../play/quietInvites';
 import { useI18n } from '../i18n/I18nContext';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { Loading } from '../theme/Loading';
@@ -232,6 +233,8 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   // ---- render ----------------------------------------------------------------
 
   const finished = game != null && game.status !== 'playing';
+  // The invite banner would sit over the board and its keyboard while a word is being guessed.
+  useQuietInvites(game?.status === 'playing');
   const board = game ? buildBoard(game.guesses, game.targetLength, draft, { finished }) : [];
   const cellSize = game ? cellSizeFor(game.targetLength) : 48;
 
@@ -358,7 +361,10 @@ function ResultPanel({
             </Text>
           ) : (
             <Text style={[styles.resultLine, { color: colors.textSecondary }]}>
-              {t('games.wordle.theWordWas')} <Text style={{ color: colors.textPrimary, fontWeight: typography.weights.bold }}>{(game.target ?? '').toUpperCase()}</Text>
+              {t('games.wordle.theWordWas')}{' '}
+              <Text style={{ color: colors.textPrimary, fontWeight: typography.weights.bold }} accessibilityLanguage={wordLanguage('kurmanci')}>
+                {(game.target ?? '').toUpperCase()}
+              </Text>
             </Text>
           )}
           <Text style={[styles.resultNote, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text>

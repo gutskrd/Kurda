@@ -4,6 +4,7 @@ import { Text } from '../theme/Text';
 import { giftMeaning, reactionDelayMs } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
+import { describeError, isRetryable } from '../api/errors';
 import { sayReactionLater } from '../characters/reactions';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -35,6 +36,8 @@ export function DailyZer({ daily, onClaimed, onLearn }: { daily: DailyStatus; on
   const member = hasDailyZer(daily);
   const [busy, setBusy] = useState(false);
   const [landed, setLanded] = useState<DailyClaim | null>(null);
+  // Why a claim did not reach Hevalo; the button stays, since the day is still there to claim.
+  const [failed, setFailed] = useState<string | null>(null);
   const action = dailyAction(daily);
   const n = (v: number) => formatNumber(v, locale);
   const reduce = useReducedMotion();
@@ -42,6 +45,7 @@ export function DailyZer({ daily, onClaimed, onLearn }: { daily: DailyStatus; on
 
   const claim = useCallback(async () => {
     setBusy(true);
+    setFailed(null);
     const res = await client.post<DailyClaim & { cycleDay: number }>('/rewards/daily/claim');
     setBusy(false);
     if (res.ok) {
@@ -50,9 +54,13 @@ export function DailyZer({ daily, onClaimed, onLearn }: { daily: DailyStatus; on
       onClaimed({ ...daily, canClaim: false, alreadyClaimedToday: true, cycleDay: res.data.cycleDay ?? daily.claimableDay });
       return;
     }
+    if (isRetryable(res.error)) {
+      setFailed(describeError(res.error, t));
+      return;
+    }
     // Refused (a status from before midnight, nothing learned today): the view asks again and says what is needed.
     onClaimed(daily);
-  }, [client, daily, onClaimed]);
+  }, [client, daily, onClaimed, t]);
 
   const gift = landed?.bagGift ?? null;
   const giftMeant = gift ? giftMeaning(gift.sku, locale) : null;
@@ -89,6 +97,11 @@ export function DailyZer({ daily, onClaimed, onLearn }: { daily: DailyStatus; on
           {member && giftWords ? <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{giftWords}</Text> : null}
           {!member && landed && plusPitchAllowed(landed.nudges) ? (
             <Text style={[styles.line, dir.text, { color: colors.textSecondary }]}>{t('gift.membersEarnZer')}</Text>
+          ) : null}
+          {failed && action === 'claim' ? (
+            <Text style={[styles.line, dir.text, { color: colors.danger }]} accessibilityLiveRegion="polite" testID="daily-claim-failed">
+              {failed}
+            </Text>
           ) : null}
           {member ? (
           <View style={[styles.cycle, { flexDirection: dir.row }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

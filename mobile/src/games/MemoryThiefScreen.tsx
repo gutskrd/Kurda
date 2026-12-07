@@ -359,6 +359,8 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   const words = done ? (result?.correction?.words ?? null) : null;
   const text = [dir.text, { color: colors.textPrimary }];
   const wordStyle = [styles.word, { color: colors.textPrimary }, rtl ? styles.rtl : null, null];
+  // The page is Kurdish, read by a screen reader as Kurdish rather than spelled out.
+  const lang = rtl ? 'ckb' : 'ku';
 
   return (
     <View style={styles.board}>
@@ -368,7 +370,11 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
           <Text style={[styles.kicker, dir.text, { color: tone.text }]}>
             {t(item.kind === 'conversation' ? 'games.memory.kind.conversation' : 'games.memory.kind.story')}
           </Text>
-          {item.title ? <Text style={[styles.title, { color: colors.textPrimary }, rtl ? styles.rtl : null]}>{item.title}</Text> : null}
+          {item.title ? (
+            <Text style={[styles.title, { color: colors.textPrimary }, rtl ? styles.rtl : null]} accessibilityLanguage={lang}>
+              {item.title}
+            </Text>
+          ) : null}
           {lines.map((pieces, li) => {
             const speaker = item.speakers[li] ?? null;
             return (
@@ -380,7 +386,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
                   const key = `${li}-${ti}`;
                   if (!('gap' in tok)) {
                     return (
-                      <Text key={key} style={wordStyle}>
+                      <Text key={key} style={wordStyle} accessibilityLanguage={lang}>
                         {tok.word}
                       </Text>
                     );
@@ -500,7 +506,9 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
             return (
               <View key={w.gap} style={[styles.revealRow, { flexDirection: dir.row }]}>
                 <Text style={[styles.revealN, { color: colors.textSecondary }]}>{w.gap + 1}</Text>
-                <Text style={[styles.revealTerm, { color: tone.text }, rtl ? styles.rtl : null]}>{w.term}</Text>
+                <Text style={[styles.revealTerm, { color: tone.text }, rtl ? styles.rtl : null]} accessibilityLanguage={lang}>
+                  {w.term}
+                </Text>
                 <Text style={[styles.revealMeaning, dir.text, { color: colors.textSecondary }]}>{meaning ?? t('games.memory.noMeaning')}</Text>
                 {w.verdict === 'right' ? (
                   <View accessible accessibilityLabel={t('games.solo.right')}>
@@ -546,7 +554,7 @@ export function MemoryThiefScreen({ onExit }: { onExit: () => void }): React.JSX
   const { t } = useI18n();
   const { scheme } = useTheme();
   const dialect = useCourseDialect();
-  const availability = useAvailability(dialect);
+  const { availability, failed, reload } = useAvailability(dialect);
   const open = useOpenRound('memory-thief', dialect);
   const game = availability?.games.find((g) => g.id === 'memory-thief');
   const difficulties = availability ? (game?.difficulties ?? []) : null;
@@ -558,6 +566,7 @@ export function MemoryThiefScreen({ onExit }: { onExit: () => void }): React.JSX
       blurb={t('games.memory.intro')}
       intro={<MemorySteps />}
       difficulties={difficulties}
+      unread={failed && !availability ? reload : undefined}
       open={open}
       roundItems={MEMORY_ROUND_PASSAGES}
       renderRound={(round) => <MemoryBoard round={round} dialect={dialect} />}

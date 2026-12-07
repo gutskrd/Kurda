@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { listedLearnGames, type GameDialect, type GamesAvailability, type LearnGameId, type ListedLearnGame } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -54,20 +54,34 @@ export const PHONE_LEARN_GAMES: Partial<Record<LearnGameId, PhoneGame>> = {
 
 const PLAYABLE = Object.keys(PHONE_LEARN_GAMES) as LearnGameId[];
 
-/** What can be played in a variety, asked when the screen opens; null until it answers, or when it cannot. */
-export function useAvailability(dialect: GameDialect): GamesAvailability | null {
+/** What can be played in a variety: null until it answers. */
+export interface AvailabilityRead {
+  availability: GamesAvailability | null;
+  /** The last ask went unanswered, so a screen can say so rather than show a list that is merely empty. */
+  failed: boolean;
+  /** Asks again. */
+  reload: () => void;
+}
+
+/** What can be played in a variety, asked when the screen opens and again on `reload`. */
+export function useAvailability(dialect: GameDialect): AvailabilityRead {
   const { client } = useAuth();
   const [availability, setAvailability] = useState<GamesAvailability | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     let live = true;
     void client.get<GamesAvailability>(`/games/availability?dialect=${dialect}`).then((res) => {
-      if (live && res.ok) setAvailability(res.data);
+      if (!live) return;
+      if (res.ok) setAvailability(res.data);
+      setFailed(!res.ok);
     });
     return () => {
       live = false;
     };
-  }, [client, dialect]);
-  return availability;
+  }, [client, dialect, asked]);
+  const reload = useCallback(() => setAsked((n) => n + 1), []);
+  return { availability, failed, reload };
 }
 
 /** A round this learner left unfinished in a variety, to offer first; null when there is none (or until it answers). */
@@ -99,8 +113,13 @@ export function setListsUpcomingGames(on: boolean): void {
 
 /** The learning games to list for this learner now, in their own Kurdish, each with whether it can be played yet. */
 export function useListedLearnGames(): ListedLearnGame[] {
+  return useLearnGamesListing().games;
+}
+
+/** The learning games to list, with whether their list is missing for want of an answer and a way to ask again. */
+export function useLearnGamesListing(): { games: ListedLearnGame[]; failed: boolean; reload: () => void } {
   const dialect = useCourseDialect();
-  const availability = useAvailability(dialect);
+  const { availability, failed, reload } = useAvailability(dialect);
   // The Last Letter is offered where its dictionary can check words (from the multiplayer games' API).
   const chain = useLastLetterAvailability();
   const offered = [...offeredDialects(chain, 'group'), ...offeredDialects(chain, 'solo')].includes(dialect);
@@ -110,5 +129,5 @@ export function useListedLearnGames(): ListedLearnGame[] {
       ? { ...availability, games: [...(availability.games ?? []).filter((g) => g.id !== 'last-letter'), { id: 'last-letter', available: offered }] }
       : null;
   const listed = listedLearnGames(merged, PLAYABLE);
-  return listsUpcoming ? listed : listed.filter((g) => g.ready);
+  return { games: listsUpcoming ? listed : listed.filter((g) => g.ready), failed: failed && !availability, reload };
 }
