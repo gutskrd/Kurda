@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { localeDir, slideDots, type FeedImage, type PostPictureState } from '@kurda/shared';
+import { localeDir, slideDots, type FeedImage, type PaperSticker, type PostPictureState } from '@kurda/shared';
 import { BlockIcon, ChevronIcon, CloseIcon } from '../components/icons';
 import { HeldChip } from '../pictures/PictureCheck';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import { prefersReducedMotion } from '../lib/motion';
 import { lockPageScroll } from '../lib/scrollLock';
+import { PictureStickers, usePictureRatio } from '../letters/Stickers';
 import './pictures.css';
 
 /** How long one click on a picture waits for a second before it opens the picture. */
@@ -25,18 +26,25 @@ export interface SlideImage extends Omit<FeedImage, 'url'> {
   state?: PostPictureState;
 }
 
+/** The stickers on each picture, by its place among the pictures shown (feed/PostPaper.tsx `pictureStickers`). */
+export type StickersOn = ReadonlyMap<number, readonly PaperSticker[]>;
+const NONE_ON: StickersOn = new Map();
+const NONE: readonly PaperSticker[] = [];
+
 /**
  * A post's pictures: one at its own shape (within limits), several as a slideshow. The slideshow keeps one frame,
  * sized from the first picture, and fits the others inside it, so a post never changes height as it is swiped. Each
- * picture opens full screen. Alt text is the author's description, never the post's text; an undescribed picture is
- * "Picture 2 of 3".
+ * picture opens full screen, and its stickers stay on it wherever it is shown. Alt text is the author's description,
+ * never the post's text; an undescribed picture is "Picture 2 of 3".
  */
 export function PostPictures({
   images,
+  stickers = NONE_ON,
   className,
   onDoubleActivate,
 }: {
   images: SlideImage[];
+  stickers?: StickersOn;
   className?: string;
   /**
    * A double click or tap on a picture, which likes the post on the wall. When given, a single click waits briefly
@@ -80,14 +88,15 @@ export function PostPictures({
     <div className={className}>
       {total === 1 ? (
         <div className="pp-single" style={{ aspectRatio: String(frameRatio(images[0]!)) }} role="group" aria-label={t('pictures.group', { count: 1 })}>
-          <Slide img={images[0]!} label={label(images[0]!, 0)} load onActivate={activate(0)} />
+          <Slide img={images[0]!} stickers={stickers.get(0) ?? NONE} fit="cover" label={label(images[0]!, 0)} load onActivate={activate(0)} />
         </div>
       ) : (
-        <Slideshow images={images} label={label} onActivate={activate} land={land} />
+        <Slideshow images={images} stickers={stickers} label={label} onActivate={activate} land={land} />
       )}
       {open !== null && (
         <Lightbox
           images={images}
+          stickers={stickers}
           start={open}
           onClose={(at) => {
             setOpen(null);
@@ -104,9 +113,14 @@ export function frameRatio(img: Pick<FeedImage, 'width' | 'height'>): number {
   return img.width && img.height ? Math.min(Math.max(img.width / img.height, 0.8), 1.91) : 16 / 10;
 }
 
-/** One picture in its frame, fitted inside it; a picture not near enough to be seen yet is an empty frame until it is. */
+/**
+ * One picture in its frame, filling it (`cover`) or fitted inside it (`contain`), with its stickers fitted the same way;
+ * a picture not near enough to be seen yet is an empty frame until it is.
+ */
 function Slide({
   img,
+  stickers,
+  fit,
   label,
   load,
   eager = false,
@@ -114,6 +128,8 @@ function Slide({
   className = '',
 }: {
   img: SlideImage;
+  stickers: readonly PaperSticker[];
+  fit: 'cover' | 'contain';
   label: string;
   load: boolean;
   eager?: boolean;
@@ -121,6 +137,7 @@ function Slide({
   className?: string;
 }): React.JSX.Element {
   const t = useT();
+  const [ratio, onLoad] = usePictureRatio(img.width, img.height);
   if (img.state === 'removed' || !img.url) {
     // only the author is ever sent a picture moderation took down, and never its address
     return (
@@ -132,7 +149,8 @@ function Slide({
   }
   return (
     <button type="button" className={`pp-cell${className}`} onClick={onActivate} aria-label={label} aria-haspopup="dialog">
-      {load ? <img src={img.url} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <span className="pp-wait" />}
+      {load ? <img src={img.url} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} onLoad={onLoad} /> : <span className="pp-wait" />}
+      {load && <PictureStickers stickers={stickers} ratio={ratio} fit={fit} />}
       {img.alt && (
         <span className="pp-alt" aria-hidden="true">
           {t('composer.alt')}
@@ -152,11 +170,13 @@ function Slide({
  */
 function Slideshow({
   images,
+  stickers,
   label,
   onActivate,
   land,
 }: {
   images: SlideImage[];
+  stickers: StickersOn;
   label: (img: SlideImage, i: number) => string;
   onActivate: (i: number) => (e: React.MouseEvent) => void;
   /** a picture to show, from the viewer closing on it */
@@ -245,6 +265,8 @@ function Slideshow({
           <Slide
             key={`${img.url ?? 'gone'}-${i}`}
             img={img}
+            stickers={stickers.get(i) ?? NONE}
+            fit="contain"
             label={label(img, i)}
             // the ones up to a little past the furthest seen are loaded; the next is asked for at once
             load={i <= Math.max(reached, index) + LOAD_AROUND}
@@ -292,7 +314,7 @@ export function Dots({ total, index }: { total: number; index: number }): React.
  * loaded ahead. Escape, × or a click outside closes it, on the picture last shown, and focus returns to the picture
  * opened.
  */
-function Lightbox({ images, start, onClose }: { images: SlideImage[]; start: number; onClose: (at: number) => void }): React.JSX.Element {
+function Lightbox({ images, stickers, start, onClose }: { images: SlideImage[]; stickers: StickersOn; start: number; onClose: (at: number) => void }): React.JSX.Element {
   const t = useT();
   const { locale } = useI18n();
   const rtl = localeDir(locale) === 'rtl';
@@ -397,14 +419,7 @@ function Lightbox({ images, start, onClose }: { images: SlideImage[]; start: num
         onPointerCancel={onPointerEnd}
       >
         {img.url && img.state !== 'removed' ? (
-          <img
-            key={index}
-            src={img.url}
-            alt={img.alt ?? t('pictures.undescribed', { n: index + 1 })}
-            draggable={false}
-            className={drag ? 'is-dragged' : undefined}
-            style={drag ? { transform: `translateX(${drag}px)` } : undefined}
-          />
+          <Shot key={index} img={img} url={img.url} alt={img.alt ?? t('pictures.undescribed', { n: index + 1 })} stickers={stickers.get(index) ?? NONE} drag={drag} />
         ) : (
           <div className="pp-gone pp-gone-large" role="img" aria-label={t('pictureCheck.removed.slide')}>
             <BlockIcon size={36} />
@@ -435,5 +450,16 @@ function Lightbox({ images, start, onClose }: { images: SlideImage[]; start: num
         </>
       )}
     </div>
+  );
+}
+
+/** The picture in the viewer at its own shape, its stickers on it, following a finger that drags it aside. */
+function Shot({ img, url, alt, stickers, drag }: { img: SlideImage; url: string; alt: string; stickers: readonly PaperSticker[]; drag: number }): React.JSX.Element {
+  const [ratio, onLoad] = usePictureRatio(img.width, img.height);
+  return (
+    <span className={`pp-shot${drag ? ' is-dragged' : ''}`} style={drag ? { transform: `translateX(${drag}px)` } : undefined}>
+      <img src={url} alt={alt} draggable={false} onLoad={onLoad} />
+      <PictureStickers stickers={stickers} ratio={ratio} fit="contain" />
+    </span>
   );
 }

@@ -16,18 +16,20 @@ import {
   type LetterDecor,
   type LetterPaper,
   type PaperNote,
+  type PaperSticker,
   type PaperStroke,
   type PaperTone,
 } from '@kurda/shared';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { PAGE_FOOT } from './paper';
+import { PaperStickers } from './Stickers';
 import './paper.css';
 
 /**
  * A sheet of letter paper, read or written: the paper (shared letterPaperSvg) with the drawing over it, the body on its
- * ruled lines in the writer's face, and the notes. Every length is in units of a thousandth of the sheet's width (`--u`,
- * from a size container), so a letter looks the same at any size; only the type has a floor, for phones. The face's
- * baseline is measured (`useBaseline`) so the first line sits just above the first rule whatever the face.
+ * ruled lines in the writer's face, the stickers and the notes. Every length is in units of a thousandth of the sheet's
+ * width (`--u`, from a size container), so a letter looks the same at any size; only the type has a floor, for phones.
+ * The face's baseline is measured (`useBaseline`) so the first line sits just above the first rule whatever the face.
  */
 
 /** Half a page: the shortest sheet a letter is read on, and the step a longer one grows by, as paper folds. */
@@ -80,14 +82,15 @@ export function noteStyle(note: PaperNote, tone: LetterPaper['tone']): React.CSS
   } as React.CSSProperties;
 }
 
-/** How far down the page the drawing and the notes reach, in page units, with the page's foot margin under them. */
-export function reachOf(strokes: readonly PaperStroke[], notes: readonly PaperNote[]): number {
+/** How far down the page the drawing, the notes and the stickers reach, in page units, with the page's foot margin under them. */
+export function reachOf(strokes: readonly PaperStroke[], notes: readonly PaperNote[], stickers: readonly PaperSticker[] = []): number {
   let reach = 0;
   for (const s of strokes) {
     for (let i = 1; i < s.points.length; i += 2) reach = Math.max(reach, (s.points[i] as number) + s.width / 2);
   }
   // a note is measured as a line or two of its type below its centre
   for (const n of notes) reach = Math.max(reach, n.y + NOTE_TEXT[n.size]);
+  for (const k of stickers) if (k.on === undefined) reach = Math.max(reach, k.y + k.size / 2);
   return reach > 0 ? reach + PAPER_SIDE : 0;
 }
 
@@ -186,7 +189,7 @@ export function PaperArt({ paper, strokes, length, label }: { paper: LetterPaper
   );
 }
 
-/** A letter as read on its paper, with drawing and notes; at least half a page, growing by half pages with its content. */
+/** A letter as read on its paper, with drawing, stickers and notes; at least half a page, growing by half pages with its content. */
 export function LetterOnPaper({
   body,
   decor,
@@ -203,13 +206,14 @@ export function LetterOnPaper({
   const paper = decor?.paper ?? DEFAULT_PAPER;
   const strokes = decor?.strokes ?? NONE_DRAWN;
   const notes = decor?.notes ?? NONE_PLACED;
+  const stickers = decor?.stickers ?? NONE_STUCK;
   const scheme = useScheme();
   const sheet = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLParagraphElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   useBaseline(sheet, probe);
   const words = useUnitsTall(text, sheet);
-  const reach = Math.max(words, reachOf(strokes, notes));
+  const reach = Math.max(words, reachOf(strokes, notes, stickers));
   const length = Math.min(PAGE_FOOT, Math.max(HALF_PAGE, Math.ceil(reach / HALF_PAGE) * HALF_PAGE));
   return (
     <div className="paper-frame">
@@ -223,6 +227,7 @@ export function LetterOnPaper({
         <p className="paper-body" ref={text} dir="auto">
           {body}
         </p>
+        <PaperStickers stickers={stickers} />
         {notes.length > 0 && (
           <ul className="paper-notes" aria-label={notesLabel}>
             {notes.map((n, i) => (
@@ -239,6 +244,7 @@ export function LetterOnPaper({
 
 const NONE_DRAWN: PaperStroke[] = [];
 const NONE_PLACED: PaperNote[] = [];
+const NONE_STUCK: PaperSticker[] = [];
 
 /** How tall an element is in page units, measured against its sheet's width, followed as either changes; 0 where nothing is laid out. */
 export function useUnitsTall(el: React.RefObject<HTMLElement | null>, sheet: React.RefObject<HTMLElement | null>): number {

@@ -1,21 +1,32 @@
 import { useRef } from 'react';
-import { PAPER_H, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, isPlainDecor, paperColors, type LetterDecor } from '@kurda/shared';
+import { PAPER_H, PAPER_RULE, PAPER_SIDE, PAPER_TOP, PAPER_W, isPlainDecor, paperColors, paperStickers, type LetterDecor, type PaperSticker } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { BaselineProbe, PaperArt, noteStyle, reachOf, sheetStyle, useBaseline, useScheme, useUnitsTall } from '../letters/PaperSheet';
 import { PAGE_FOOT } from '../letters/paper';
+import { PaperStickers } from '../letters/Stickers';
 import './postPaper.css';
 
 /**
  * A post written on paper (shared checkPostDecor), read as a letter is (letters/PaperSheet.tsx): its words on the sheet
- * in their face, with the drawing and the notes. On a card the sheet is at most as tall as it is wide and fades where
- * the post goes on; on the post's own page it is whole. Over pictures a post carries only its face and paper colour, so
- * its words sit on a strip of that colour instead.
+ * in their face, with the drawing, the stickers and the notes. On a card the sheet is at most as tall as it is wide and
+ * fades where the post goes on; on the post's own page it is whole. Over pictures a post carries only its face and paper
+ * colour, so its words sit on a strip of that colour instead, and its stickers are on the pictures themselves.
  */
 
-/** Whether a post's decor shows at all: a plain one, or none from an older API, leaves the post as it always was. */
+/**
+ * Whether a post's paper shows at all: a plain one, or none from an older API, leaves the post as it always was. Stickers
+ * on its pictures are shown with the pictures, so they alone do not put the words on paper.
+ */
 export function decorated(decor: LetterDecor | null | undefined): decor is LetterDecor {
-  return Boolean(decor?.paper) && !isPlainDecor(decor!);
+  return Boolean(decor?.paper) && !isPlainDecor({ ...decor!, stickers: paperStickers(decor) });
+}
+
+/** The stickers on each of a post's pictures, by the picture's place among those shown. */
+export function pictureStickers(decor: LetterDecor | null | undefined): Map<number, PaperSticker[]> {
+  const on = new Map<number, PaperSticker[]>();
+  for (const s of decor?.stickers ?? []) if (s.on !== undefined) on.set(s.on, [...(on.get(s.on) ?? []), s]);
+  return on;
 }
 
 /** Whether anything is drawn or stuck on the paper, which a post with pictures cannot carry. */
@@ -28,8 +39,8 @@ const CARD_MOST = PAPER_W;
 /** The shortest sheet on the post's own page, and the step a longer one grows by, as a letter's does. */
 const HALF_PAGE = PAPER_H / 2;
 
-/** A post on its paper: on a card (`card`), or whole on its own page. */
-export function PostOnPaper({ body, decor, card = false }: { body: string; decor: LetterDecor; card?: boolean }): React.JSX.Element {
+/** A post on its paper: on a card (`card`), or whole on its own page; `board` takes the stickers' place while they are placed. */
+export function PostOnPaper({ body, decor, card = false, board }: { body: string; decor: LetterDecor; card?: boolean; board?: React.ReactNode }): React.JSX.Element {
   const t = useT();
   const paper = decor.paper;
   const scheme = useScheme();
@@ -38,7 +49,8 @@ export function PostOnPaper({ body, decor, card = false }: { body: string; decor
   const probe = useRef<HTMLSpanElement>(null);
   useBaseline(sheet, probe);
   const words = useUnitsTall(text, sheet);
-  const reach = Math.max(words, reachOf(decor.strokes, decor.notes));
+  const stickers = paperStickers(decor);
+  const reach = Math.max(words, reachOf(decor.strokes, decor.notes, stickers));
   // Measured before the first paint, so the card takes its height at once; it grows by whole lines, never past a square.
   const length = card
     ? Math.min(CARD_MOST, Math.max(CARD_LEAST, Math.ceil(reach / PAPER_RULE) * PAPER_RULE))
@@ -56,6 +68,7 @@ export function PostOnPaper({ body, decor, card = false }: { body: string; decor
         <p className="paper-body" ref={text} dir="auto">
           {body}
         </p>
+        {board ?? <PaperStickers stickers={stickers} />}
         {decor.notes.length > 0 && (
           <ul className="paper-notes" aria-label={t('post.paper.notes')}>
             {decor.notes.map((n, i) => (

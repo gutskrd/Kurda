@@ -456,6 +456,17 @@ describe('a post written on paper', () => {
     expect(link.querySelector('.paper-sheet')).not.toBeNull();
   });
 
+  it('shows a post’s stickers where they were stuck: on its paper, or on its picture with no paper for them alone', () => {
+    const tea = { kind: 'tea' as const, x: 500, y: 200, size: 170, turn: 6 };
+    const { unmount } = renderApp(<FeedCard item={item({ decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [tea] } })} />);
+    expect(screen.getByRole('article').querySelectorAll('.paper-sheet .stk-layer img[alt=""]')).toHaveLength(1);
+    unmount();
+    renderApp(<FeedCard item={picture({ targetType: 'library', kind: 'gotin', decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...tea, on: 0 }] } })} />);
+    const post = screen.getByRole('article');
+    expect(post.querySelector('.paper-sheet')).toBeNull();
+    expect(post.querySelectorAll('.fcard-media .stk-over img[alt=""]')).toHaveLength(1);
+  });
+
   it('puts a picture post’s words on a strip of its paper, in its face, above the picture', () => {
     const decor: LetterDecor = { paper: { ...DEFAULT_PAPER, tone: 'rose', font: 'hand' }, strokes: [], notes: [] };
     renderApp(<FeedCard item={picture({ targetType: 'library', kind: 'gotin', excerpt: 'سڵاو لە چیاکان', decor })} />);

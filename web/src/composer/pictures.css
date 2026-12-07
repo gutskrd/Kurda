@@ -231,17 +231,24 @@
 .pp-figure {
   touch-action: pan-y pinch-zoom;
 }
+/* the picture at its own shape, with its stickers laid over exactly it */
+.pp-shot {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  transition: transform var(--dur-fast, 0.12s) var(--ease-out, ease-out);
+}
+.pp-shot.is-dragged {
+  transition: none;
+}
 .pp-figure img {
   display: block;
   max-width: 100%;
   max-height: calc(100dvh - 160px);
   object-fit: contain;
-  border-radius: var(--r-sm);
   user-select: none;
-  transition: transform var(--dur-fast, 0.12s) var(--ease-out, ease-out);
-}
-.pp-figure img.is-dragged {
-  transition: none;
 }
 .pp-caption {
   display: flex;
@@ -363,7 +370,7 @@
   }
   .pp-dot,
   .pp-step,
-  .pp-figure img {
+  .pp-shot {
     transition: none;
   }
 }

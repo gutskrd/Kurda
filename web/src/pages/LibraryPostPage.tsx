@@ -13,7 +13,7 @@ import { PostPictures, type SlideImage } from '../composer/PostPictures';
 import type { ComposedPost } from '../composer/types';
 import { CARD_LABEL_KEY } from '../feed/postKinds';
 import { PostActions, useEngagement } from '../feed/FeedCard';
-import { PostOnPaper, PostStrip, decorated } from '../feed/PostPaper';
+import { PostOnPaper, PostStrip, decorated, pictureStickers } from '../feed/PostPaper';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { useT } from '../i18n/I18nProvider';
 import type { FeedItem, PostEngagement } from '../lib/types';
@@ -33,6 +33,7 @@ const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, like
  * reader, since the post itself is public and cached for everyone. A post held while its picture is checked tells its
  * author that only they can see it, and the author's slideshow marks a picture still being checked or taken down. Arriving from a gift's notice (`?gift=<id>`), its author sees that gift open.
  * A post written on paper is read on its sheet, or over pictures on a strip of its colour, in its face (feed/PostPaper.tsx).
+ * Its stickers are counted along the pictures this reader is sent: every one for its author, those shown for anyone else.
  */
 export function LibraryPostPage(): React.JSX.Element {
   const t = useT();
@@ -171,7 +172,7 @@ export function LibraryPostPage(): React.JSX.Element {
           ))
         )}
 
-        <PostPictures className="post-pictures" images={mine ? ownSlides : pictures} />
+        <PostPictures className="post-pictures" images={mine ? ownSlides : pictures} stickers={pictureStickers(post.decor)} />
 
         {post.sourceCredit && (
           <p className="post-source">

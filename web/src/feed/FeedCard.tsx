@@ -21,7 +21,7 @@ import { CARD_LABEL_KEY, cardKind } from './postKinds';
 import { PostPictures } from '../composer/PostPictures';
 import { HeldPost } from '../pictures/PictureCheck';
 import { writingFaceStyle } from '../lib/writingFaces';
-import { PostOnPaper, PostStrip, decorated } from './PostPaper';
+import { PostOnPaper, PostStrip, decorated, pictureStickers } from './PostPaper';
 import type { FeedImage } from '@kurda/shared';
 
 type Kind = 'like' | 'bookmark' | 'repost';
@@ -33,7 +33,8 @@ type Kind = 'like' | 'bookmark' | 'repost';
  * goes to the comments below. While a picture on it waits for a person to check it, its author is told only they can
  * see it, and it cannot be passed on. A wall swaps in only the post a like or a gift changed and keeps its callbacks, so
  * only that card draws again. A post written on paper shows its words on the sheet, or over pictures on a strip of the
- * paper's colour, in its writer's face (PostPaper.tsx); any other is shown as it always was.
+ * paper's colour, in its writer's face (PostPaper.tsx); any other is shown as it always was. Stickers stay where they
+ * were stuck, on the paper or on a picture.
  */
 export const FeedCard = memo(function FeedCard({
   item,
@@ -72,6 +73,7 @@ export const FeedCard = memo(function FeedCard({
   const badge = cardKind(item);
   const pictures = cardImages(item);
   const decor = decorated(item.decor) ? item.decor : null;
+  const stuck = pictureStickers(item.decor);
   // Words on paper need a sheet only without pictures; a drawing alone is a post with nothing else to show.
   const onSheet = decor !== null && pictures.length === 0;
   const words = Boolean(item.title || item.excerpt) || onSheet;
@@ -166,7 +168,7 @@ export const FeedCard = memo(function FeedCard({
       {pictures.length > 0 && (
         <div className="fcard-media">
           {/* A slideshow when there are several; each opens full size, so they sit outside any link (composer/PostPictures). */}
-          <PostPictures className="fcard-pics" images={pictures} onDoubleActivate={signedIn ? likeFromPicture : undefined} />
+          <PostPictures className="fcard-pics" images={pictures} stickers={stuck} onDoubleActivate={signedIn ? likeFromPicture : undefined} />
           {pop > 0 && (
             <span key={pop} className="fcard-heart-pop" aria-hidden="true">
               <HeartIcon size={92} weight="fill" />
