@@ -241,7 +241,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Hevalo uploads the photos you choose as your profile picture, a group’s picture, a meme or a post.",
-          "cameraPermission": "Hevalo reads the friend code you point the camera at, to open that person’s profile, and keeps no picture.",
+          "cameraPermission": "Hevalo uses the camera to take the photos you choose to post and to read the friend codes you point it at, and keeps only the photos you post.",
           "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note or to play your speaking exercise back to you."
         }
       ],
@@ -255,7 +255,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Hevalo reads the friend code you point the camera at, to open that person’s profile, and keeps no picture.",
+          "cameraPermission": "Hevalo uses the camera to take the photos you choose to post and to read the friend codes you point it at, and keeps only the photos you post.",
           "microphonePermission": "Hevalo records your voice when you tap record, to post a voice note or to play your speaking exercise back to you.",
           "recordAudioAndroid": false
         }

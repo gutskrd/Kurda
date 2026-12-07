@@ -3880,7 +3880,7 @@ export const es: Catalogue = {
   'privacy.processors.title':
     'Quién los trata en nuestro nombre',
   'privacy.permissions.title': 'Permisos',
-  'privacy.permissions.body': 'En el teléfono, Hevalo solo pide el micrófono cuando grabas algo, y tus fotos solo cuando eliges una. Pregunta si puede enviarte notificaciones después de una lección o desde Ajustes, y todo lo demás funciona igual si dices que no. Nunca pide tu ubicación, tus contactos ni tu cámara.',
+  'privacy.permissions.body': 'En el teléfono, Hevalo solo pide el micrófono cuando grabas algo, tus fotos solo cuando eliges una y la cámara solo cuando la abres para hacer una foto o escanear un código de amistad. Pregunta si puede enviarte notificaciones después de una lección o desde Ajustes, y todo lo demás funciona igual si dices que no. Nunca pide tu ubicación ni tus contactos.',
   'privacy.payments.title': 'Pagos',
   'privacy.payments.body':
     'Todavía no se puede comprar nada en Hevalo. Cuando se abran las compras, el Zêr y Hevalo+ solo se venderán en la app de Hevalo de tu móvil, a personas de 18 años o más, y pagarás a través de la tienda de aplicaciones de tu móvil, según sus propias condiciones y normas de privacidad. Hevalo nunca ve ni guarda los datos de tu tarjeta. La tienda solo nos comunica lo necesario para darte lo que has comprado: qué fue, cuándo y si se reembolsó.',

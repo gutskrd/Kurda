@@ -3874,7 +3874,7 @@ export const nl: Catalogue = {
   'privacy.processors.title':
     'Wie het voor ons verwerkt',
   'privacy.permissions.title': 'Toestemmingen',
-  'privacy.permissions.body': 'Op een telefoon vraagt Hevalo alleen om je microfoon als je iets opneemt, en alleen om je foto’s als je er een kiest. Of het je meldingen mag sturen, vraagt het na een les of vanuit Instellingen, en al het andere werkt hetzelfde als je nee zegt. Het vraagt nooit om je locatie, je contacten of je camera.',
+  'privacy.permissions.body': 'Op een telefoon vraagt Hevalo alleen om je microfoon als je iets opneemt, alleen om je foto’s als je er een kiest, en alleen om je camera als je die opent om een foto te maken of een vriendencode te scannen. Of het je meldingen mag sturen, vraagt het na een les of vanuit Instellingen, en al het andere werkt hetzelfde als je nee zegt. Het vraagt nooit om je locatie of je contacten.',
   'privacy.payments.title': 'Betalingen',
   'privacy.payments.body':
     'In Hevalo kun je nog niets kopen. Zodra aankopen mogelijk worden, zijn Zêr en Hevalo+ alleen te koop in de Hevalo-app op je telefoon, voor mensen van 18 jaar of ouder, en betaal je via de appwinkel van je telefoon, volgens diens eigen voorwaarden en privacyregels. Hevalo ziet en bewaart je kaartgegevens nooit. De appwinkel laat ons alleen weten wat we nodig hebben om je te geven wat je kocht: wat het was, wanneer, en of het is terugbetaald.',

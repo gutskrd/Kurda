@@ -81,7 +81,7 @@ describe('the permission prompts in every language', () => {
     expect(pluginConfig('expo-camera')?.microphonePermission).toBe(pluginConfig('expo-audio')?.microphonePermission);
   });
 
-  /* The camera prompt is written by the scanner's camera and by the image picker, so both carry the scanner's sentence. */
+  /* The camera prompt is written by the camera's plugin and by the image picker, so both carry the same sentence. */
   it('gives both plugins that write the camera prompt the same text', () => {
     expect(pluginConfig('expo-image-picker')?.cameraPermission).toBe(pluginConfig('expo-camera')?.cameraPermission);
   });
@@ -90,7 +90,8 @@ describe('the permission prompts in every language', () => {
    * App review reads the system prompt's sentence closely: one brief, complete, active sentence ending in a full
    * stop that says what the app does with what it is given. Not a request ("Turn on microphone access.") nor an
    * unexplained need ("Microphone access is needed for a better experience."): each says what Hevalo does,
-   * uploading the chosen photos, reading a friend code or recording when record is tapped, and why.
+   * uploading the chosen photos, taking a photo to post or reading a friend code, or recording when record is tapped,
+   * and why.
    */
   it('says what Hevalo does, in one complete sentence, and asks for nothing', () => {
     for (const { code } of APP_LOCALES) {
@@ -103,7 +104,8 @@ describe('the permission prompts in every language', () => {
     }
     const english = localeFile('en').ios;
     expect(english.NSPhotoLibraryUsageDescription).toMatch(/^Hevalo uploads the photos you choose /);
-    expect(english.NSCameraUsageDescription).toMatch(/^Hevalo reads the friend code you point the camera at, .*keeps no picture\.$/);
+    expect(english.NSCameraUsageDescription).toMatch(/^Hevalo uses the camera to take the photos you choose to post and to read the friend codes /);
+    expect(english.NSCameraUsageDescription).toMatch(/keeps only the photos you post\.$/);
     expect(english.NSMicrophoneUsageDescription).toMatch(/^Hevalo records your voice when you tap record, /);
     expect(english.NSMotionUsageDescription).toMatch(/^Hevalo reads how you tilt and turn your phone /);
     for (const key of PROMPTS) expect(english[key], key).not.toMatch(/allow|access|need|turn on|better experience|would like|please/i);

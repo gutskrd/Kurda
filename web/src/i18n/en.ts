@@ -3980,7 +3980,7 @@ export const en = {
   'privacy.processors.title':
     'Who handles it for us',
   'privacy.permissions.title': 'Permissions',
-  'privacy.permissions.body': 'On a phone, Hevalo asks for your microphone only when you record something, and for your photos only when you choose one. It asks whether it may send you notifications after a lesson or from Settings, and everything else works the same if you say no. It never asks for your location, your contacts or your camera.',
+  'privacy.permissions.body': 'On a phone, Hevalo asks for your microphone only when you record something, for your photos only when you choose one, and for your camera only when you open it to take a photo or scan a friend code. It asks whether it may send you notifications after a lesson or from Settings, and everything else works the same if you say no. It never asks for your location or your contacts.',
   'privacy.payments.title': 'Payments',
   'privacy.payments.body':
     'Nothing can be bought in Hevalo yet. When purchases open, Zêr and Hevalo+ will be sold only in the Hevalo app on your phone, to people of 18 or over, and you will pay through your phone’s app store, under its own terms and privacy rules. Hevalo never sees or stores your card details. The app store tells us only what we need to give you what you bought: what it was, when, and whether it was refunded.',

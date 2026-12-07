@@ -3900,7 +3900,7 @@ export const ku: Catalogue = {
     'Kî ji bo me bi daneyan re dixebite',
   'privacy.permissions.title': 'Destûr',
   'privacy.permissions.body':
-    'Li ser telefonê, Hevalo tenê gava tu tiştekî tomar dikî mîkrofona te dixwaze, û tenê gava tu wêneyekî hildibijêrî wêneyên te. Piştî waneyekê an ji Mîhengan dipirse ka dikare agahdariyan ji te re bişîne, û heke tu bibêjî na, her tiştê din wekî xwe dixebite. Ew tu caran cihê te, lîsteya têkiliyên te an kameraya te naxwaze.',
+    'Li ser telefonê, Hevalo tenê gava tu tiştekî tomar dikî mîkrofona te dixwaze, tenê gava tu wêneyekî hildibijêrî wêneyên te, û tenê gava tu kamerayê vedikî da ku wêneyekî bikişînî an koda hevaltiyê skan bikî kameraya te. Piştî waneyekê an ji Mîhengan dipirse ka dikare agahdariyan ji te re bişîne, û heke tu bibêjî na, her tiştê din wekî xwe dixebite. Ew tu caran cihê te an lîsteya têkiliyên te naxwaze.',
   'privacy.payments.title': 'Dayîn',
   'privacy.payments.body':
     'Hê tu tişt di Hevalo de nayê kirîn. Dema kirîn vebin, Zêr û Hevalo+ dê tenê di sepana Hevalo ya li ser telefona te de, ji kesên 18 salî û mezintir re werin firotin, û tu ê bi firoşgeha sepanan a telefona xwe bidî, li gorî merc û rêzikên wê yên nihêniyê. Hevalo agahiyên karta te qet nabîne û tomar nake. Firoşgeha sepanan tenê tiştê ku ji bo dayîna tiştê te kirî lazim e ji me re dibêje: ew çi bû, kengê bû û gelo pereyê wê hat vegerandin an na.',

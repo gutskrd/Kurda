@@ -240,6 +240,9 @@ the provisioning profile and the push notification key itself.
       right-to-left language.
 - [ ] Scan a friend code from Friends (camera prompt), and once more with the
       camera refused, to see the scanner offer the phone's settings.
+- [ ] Take a photo for a post from the "+" on Home, and once more with the
+      camera refused, to see it offer the phone's settings and the photos
+      already on the phone.
 - [ ] No in-app purchase products attached to the 1.0.0 submission.
 
 ## 7. The day it is approved

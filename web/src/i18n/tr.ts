@@ -3875,7 +3875,7 @@ export const tr: Catalogue = {
   'privacy.processors.title':
     'Verileri bizim adımıza kimler işler',
   'privacy.permissions.title': 'İzinler',
-  'privacy.permissions.body': 'Telefonda Hevalo mikrofonunu yalnızca bir şey kaydederken, fotoğraflarını da yalnızca birini seçerken ister. Sana bildirim gönderip gönderemeyeceğini bir dersten sonra ya da Ayarlar’dan sorar; hayır dersen geri kalan her şey aynı şekilde çalışır. Konumunu, rehberini ya da kameranı asla istemez.',
+  'privacy.permissions.body': 'Telefonda Hevalo mikrofonunu yalnızca bir şey kaydederken, fotoğraflarını yalnızca birini seçerken, kameranı da yalnızca fotoğraf çekmek ya da bir arkadaş kodu taramak için açtığında ister. Sana bildirim gönderip gönderemeyeceğini bir dersten sonra ya da Ayarlar’dan sorar; hayır dersen geri kalan her şey aynı şekilde çalışır. Konumunu ya da rehberini asla istemez.',
   'privacy.payments.title': 'Ödemeler',
   'privacy.payments.body':
     'Hevalo’da henüz hiçbir şey satın alınamıyor. Satın almalar açıldığında Zêr ve Hevalo+ yalnızca telefonundaki Hevalo uygulamasında, 18 yaşında ya da daha büyük kişilere satılacak; ödemeyi de telefonunun uygulama mağazası üzerinden, onun kendi koşullarına ve gizlilik kurallarına göre yapacaksın. Hevalo kart bilgilerini asla görmez ve saklamaz. Uygulama mağazası bize yalnızca satın aldığını sana verebilmemiz için gerekeni bildirir: ne olduğunu, ne zaman alındığını ve iade edilip edilmediğini.',

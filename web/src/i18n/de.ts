@@ -3891,7 +3891,7 @@ export const de: Catalogue = {
   'privacy.processors.title':
     'Wer für uns damit arbeitet',
   'privacy.permissions.title': 'Berechtigungen',
-  'privacy.permissions.body': 'Auf dem Handy fragt Hevalo nur dann nach deinem Mikrofon, wenn du etwas aufnimmst, und nur dann nach deinen Fotos, wenn du eines auswählst. Ob es dir Mitteilungen schicken darf, fragt es nach einer Lektion oder in den Einstellungen, und alles andere funktioniert genauso, wenn du Nein sagst. Nach deinem Standort, deinen Kontakten oder deiner Kamera fragt es nie.',
+  'privacy.permissions.body': 'Auf dem Handy fragt Hevalo nur dann nach deinem Mikrofon, wenn du etwas aufnimmst, nur dann nach deinen Fotos, wenn du eines auswählst, und nur dann nach deiner Kamera, wenn du sie öffnest, um ein Foto aufzunehmen oder einen Freundescode zu scannen. Ob es dir Mitteilungen schicken darf, fragt es nach einer Lektion oder in den Einstellungen, und alles andere funktioniert genauso, wenn du Nein sagst. Nach deinem Standort oder deinen Kontakten fragt es nie.',
   'privacy.payments.title': 'Zahlungen',
   'privacy.payments.body':
     'In Hevalo lässt sich noch nichts kaufen. Sobald Käufe möglich sind, gibt es Zêr und Hevalo+ nur in der Hevalo-App auf deinem Handy, für Menschen ab 18 Jahren, und du bezahlst über den App-Store deines Handys, nach dessen eigenen Bedingungen und Datenschutzregeln. Hevalo sieht und speichert deine Kartendaten nie. Der App-Store teilt uns nur mit, was wir brauchen, um dir das Gekaufte zu geben: was es war, wann, und ob es erstattet wurde.',
