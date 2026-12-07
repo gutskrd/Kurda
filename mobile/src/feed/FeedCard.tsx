@@ -35,6 +35,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { DEFAULT_WRITING_FONT, type LetterDecor } from '@kurda/shared';
 import { PostOnPaper, PostStrip, decorated, useStripType } from './PostPaper';
 import { fontOf } from '../writing/faces';
+import { withStickers } from '../letters/stickerKit';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
@@ -271,7 +272,8 @@ export const FeedCard = memo(function FeedCard({
   // Kept content of a suspended or banned account names nobody and opens nothing.
   const gone = item.author.unavailable === true;
   const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
-  const pictures = feedImages(item);
+  // Each picture with the stickers stuck on it.
+  const pictures = withStickers(feedImages(item), item.decor);
   const when = noticeTime(item.at, t, locale);
   // A picture's words are its caption, under it; a written post's words are the post.
   const decor = decorated(item.decor) ? item.decor : null;

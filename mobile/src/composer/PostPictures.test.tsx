@@ -8,7 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import type { FeedImage } from '@kurda/shared';
+import { DEFAULT_PAPER, type FeedImage, type PaperSticker } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { testAuth } from '../reports/testing/auth';
@@ -28,6 +28,7 @@ const named = () =>
   [...screen.queryAllByRole('img'), ...screen.queryAllByRole('button')].map((e) => e.getAttribute('aria-label')).filter((l): l is string => !!l && /Picture|Çiya/.test(l));
 
 const img = (n: number, alt: string | null = null): FeedImage => ({ url: `https://cdn.test/${n}.webp`, alt, width: 800, height: 600 });
+const heart: PaperSticker = { kind: 'heart', x: 500, y: 375, size: 200, turn: 8 };
 const many = (count: number) => Array.from({ length: count }, (_, i) => img(i + 1));
 
 /** A phone 390pt wide: the pictures sit inside its 16pt margins, 358pt across. */
@@ -112,6 +113,35 @@ describe('PostPictures', () => {
     expect(screen.getByLabelText('Picture 2 of 3: Removed for breaking Hevalo’s rules. Only you can see it was here.')).toBeTruthy();
   });
 
+  it('draws each picture’s stickers over it, in a slideshow, alone and full screen, fitted as the picture is', async () => {
+    const done = onAPhone();
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 800 });
+    window.dispatchEvent(new Event('resize'));
+    try {
+      const drawnIn = (el: Element | Document) => el.querySelectorAll('svg[data-xml="drawn"]');
+      // One picture fills its frame, 358 points across its 1000 units: a sticker 200 units wide is 71.6 points.
+      renderWithProviders(<PostPictures images={[{ ...img(1), stickers: [heart] }]} />);
+      const alone = drawnIn(screen.getByTestId('post-picture-0-stickers'));
+      expect(alone).toHaveLength(1);
+      expect(parseFloat((alone[0]!.parentElement as HTMLElement).style.width)).toBeCloseTo(71.6);
+      expect((alone[0]!.parentElement as HTMLElement).style.transform).toContain('rotate(8deg)');
+      cleanup();
+
+      renderWithProviders(<PostPictures images={[img(1), { ...img(2), stickers: [heart, { ...heart, kind: 'star' }] }, img(3)]} />);
+      expect(screen.queryByTestId('post-picture-0-stickers')).toBeNull();
+      expect(drawnIn(screen.getByTestId('post-picture-1-stickers'))).toHaveLength(2);
+      const before = drawnIn(document).length;
+      fireEvent.click(screen.getByRole('button', { name: 'Picture 2 of 3' }));
+      await screen.findByTestId('picture-viewer-close');
+      expect(drawnIn(document).length).toBe(before + 2);
+      // Still only pictures to a screen reader.
+      expect(named().every((l) => /^Picture \d of 3$/.test(l))).toBe(true);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'clientHeight');
+      done();
+    }
+  });
+
   it('draws nothing for a post without pictures', () => {
     const { container } = renderWithProviders(<PostPictures images={[]} />);
     expect(container.querySelector('img')).toBeNull();
@@ -169,6 +199,27 @@ describe('pictures on the wall and on a post', () => {
         ],
       }).map((i) => i.state),
     ).toEqual([undefined, 'held', 'removed']);
+  });
+
+  it('gives each of a post’s pictures the stickers on it, by its place among those the post was sent with', () => {
+    const images = postImages({
+      media: [
+        { mediaKey: 'a', url: 'https://cdn.test/a.webp', altText: null, width: 800, height: 600 },
+        { mediaKey: 'b', url: null, altText: null, width: null, height: null },
+        { mediaKey: 'c', url: 'https://cdn.test/c.webp', altText: null, width: 800, height: 600 },
+      ],
+      decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...heart, on: 2 }, { ...heart, kind: 'moon', on: 1 }, { ...heart, kind: 'star' }] },
+    });
+    expect(images.map((i) => i.stickers)).toEqual([undefined, [heart]]);
+  });
+
+  it('puts a picture’s stickers on it on the card, and no paper under the words for them', () => {
+    renderWithProviders(
+      <FeedCard item={item({ images: [img(1), img(2)], decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...heart, on: 1 }] } })} />,
+    );
+    expect(screen.getByTestId('post-picture-1-stickers').querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+    expect(screen.queryByTestId('post-picture-0-stickers')).toBeNull();
+    expect(screen.queryByTestId('post-paper')).toBeNull();
   });
 
   it('credits the source under a post', () => {

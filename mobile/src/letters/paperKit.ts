@@ -18,6 +18,7 @@ import {
   type LetterDecor,
   type Paint,
   type PaperNote,
+  type PaperSticker,
   type PaperStroke,
   type PaperStyle,
 } from '@kurda/shared';
@@ -326,14 +327,15 @@ export function writingInsets(style: PaperStyle): { left: number; right: number 
 }
 
 /**
- * The sheet's page count: two once the writing (`writing`, its depth in page units), a drawing or a note reaches
+ * The sheet's page count: two once the writing (`writing`, its depth in page units), a drawing, a note or a sticker reaches
  * past the first. Longer writing adds pages one at a time, though only the first two may be drawn on.
  */
-export function pagesFor(writing: number, strokes: readonly PaperStroke[], notes: readonly PaperNote[]): number {
+export function pagesFor(writing: number, strokes: readonly PaperStroke[], notes: readonly PaperNote[], stickers: readonly PaperSticker[] = []): number {
   const byWriting = Math.ceil((writing + WRITING_FOOT) / PAPER_H);
   let deepest = 0;
   for (const s of strokes) for (let i = 1; i < s.points.length; i += 2) deepest = Math.max(deepest, s.points[i]!);
   for (const n of notes) deepest = Math.max(deepest, n.y);
+  for (const k of stickers) if (k.on === undefined) deepest = Math.max(deepest, k.y);
   return Math.max(1, byWriting, Math.min(PAPER_PAGES, Math.ceil(deepest / PAPER_H)));
 }
 

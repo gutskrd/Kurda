@@ -3,8 +3,9 @@ import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import type { PostMediaView } from '@kurda/shared';
+import type { LetterDecor, PostMediaView } from '@kurda/shared';
 import type { SlideImage } from './PostPictures';
+import { withStickers } from '../letters/stickerKit';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
 import { deletePost } from '../feed/api';
@@ -31,11 +32,19 @@ import { useDirection } from '../reports/direction';
 /**
  * A post's pictures, as its slideshow shows them: a picture the server could not address is left out, except where the
  * author is told one was taken down, which is shown to them as a gap. Where each stands comes only on the author's copy.
+ * Each takes the stickers on it, by its place among the pictures the post was sent with.
  */
-export function postImages(post: { media?: PostMediaView[] }): SlideImage[] {
-  return (post.media ?? [])
+export function postImages(post: { media?: PostMediaView[]; decor?: LetterDecor | null }): SlideImage[] {
+  return withStickers(post.media ?? [], post.decor)
     .filter((m) => !!m.url || m.state === 'removed')
-    .map((m) => ({ url: m.url, alt: m.altText, width: m.width, height: m.height, ...(m.state && m.state !== 'clear' ? { state: m.state } : {}) }));
+    .map((m) => ({
+      url: m.url,
+      alt: m.altText,
+      width: m.width,
+      height: m.height,
+      ...(m.state && m.state !== 'clear' ? { state: m.state } : {}),
+      ...(m.stickers ? { stickers: m.stickers } : {}),
+    }));
 }
 
 /** "Source: …", under the post — where a quote or a picture came from. */

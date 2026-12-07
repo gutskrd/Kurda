@@ -10,6 +10,8 @@ import { onPostDeleted, samePost, useDeleting } from '../composer/postDeleted';
 import { CARD_LABEL_KEY, feedImages, type FeedItem } from '../feed/types';
 import { decorated } from '../feed/PostPaper';
 import { faceFamily, fontOf } from '../writing/faces';
+import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
+import { stickersOn } from '../letters/stickerKit';
 import { GameArt } from '../games/GameArt';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact } from '../i18n/format';
@@ -357,7 +359,10 @@ function PostTile({ item, size }: { item: FeedItem; size: { width: number; heigh
       style={[styles.tile, size, { backgroundColor: sheet?.sheet ?? colors.controlTrack }]}
     >
       {picture ? (
-        <Image source={{ uri: picture }} style={[styles.fill, item.review === 'held' ? styles.held : null]} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <>
+          <Image source={{ uri: picture }} style={[styles.fill, item.review === 'held' ? styles.held : null]} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <PictureStickerLayer stickers={stickersOn(item.decor?.stickers, 0)} uri={picture} aspect={aspectOf(pictures[0]!)} fit="cover" box={size} />
+        </>
       ) : (
         // Clipped to its own box, clear of the mark above and the count below.
         <View style={styles.words}>

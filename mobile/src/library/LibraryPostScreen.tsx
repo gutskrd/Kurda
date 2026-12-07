@@ -48,6 +48,7 @@ import { PostActions, usePostEngagement } from '../feed/FeedCard';
 import type { FeedItem, PostEngagement } from '../feed/types';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { HeldNote } from '../pictures/PictureReview';
+import { decorWithStickers, renumberStickers } from '../letters/stickerKit';
 
 const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, liked: false, bookmarked: false, reposted: false };
 
@@ -317,8 +318,13 @@ function PostRow({ item, onChanged, onComment }: { item: FeedItem; onChanged: (n
 
 /** A written post in the wall's own shape. */
 function asFeedItem(post: LibraryPost, engagement: PostEngagement): FeedItem {
-  // what a share or a gift shows of it: the pictures others can see
-  const images = postImages(post).flatMap((i) => (i.url && i.state !== 'removed' ? [{ url: i.url, alt: i.alt, width: i.width, height: i.height }] : []));
+  // what a share or a gift shows of it: the pictures others can see, each keeping its stickers
+  const seen = (post.media ?? []).flatMap((m, i) => (m.url && m.state !== 'removed' ? [i] : []));
+  const images = seen.map((i) => {
+    const m = post.media![i]!;
+    return { url: m.url!, alt: m.altText, width: m.width, height: m.height };
+  });
+  const decor = post.decor ? decorWithStickers(post.decor, renumberStickers(post.decor.stickers, seen)) : null;
   return {
     key: `library:${post.id}`,
     targetType: 'library',
@@ -342,7 +348,7 @@ function asFeedItem(post: LibraryPost, engagement: PostEngagement): FeedItem {
     engagement,
     at: post.publishedAt ?? post.createdAt,
     ...(post.review === 'held' ? { review: 'held' as const } : {}),
-    ...(post.decor ? { decor: post.decor } : {}),
+    ...(decor ? { decor } : {}),
   };
 }
 

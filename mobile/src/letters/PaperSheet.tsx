@@ -36,11 +36,13 @@ import { DRAWING_DEEPEST, NOTE_WIDTH, WRITING_TOP, pagesFor, writingInsets } fro
 import { usePageWidth } from '../theme/pageWidth';
 import { FONT_NAME, faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 import { SheetShade } from '../writing/SheetShade';
+import { StickerLayer } from './StickerArt';
+import { paperStickers } from './stickerKit';
 
 /**
  * A sheet of letter paper, as read and as written on (LetterComposer.tsx): the paper from the shared picture
  * (art/letter-paper.ts) with a real sheet's bend and grain over it, the drawing, the writing on its rules in the face
- * its writer chose, and the notes. The website draws the same page.
+ * its writer chose, the notes and the stickers. The website draws the same page.
  *
  * The page is laid out in its own units (shared PAPER_W wide) and scaled to the screen, so writing wraps exactly
  * where it did for its writer on any phone. Paper keeps its colours in dark mode. The writing and notes are real
@@ -300,8 +302,8 @@ export function NoteMark({
 }
 
 /**
- * A letter as it is read on its own paper: sender and time at the top, then the writing, drawing and notes. A letter
- * without decor is on the default paper.
+ * A letter as it is read on its own paper: sender and time at the top, then the writing, drawing, notes and stickers. A
+ * letter without decor is on the default paper.
  */
 export function LetterOnPaper({
   body,
@@ -324,11 +326,12 @@ export function LetterOnPaper({
   const paper = decor?.paper ?? DEFAULT_PAPER;
   const strokes = decor?.strokes ?? NONE;
   const notes = decor?.notes ?? NONE_NOTES;
+  const stickers = useMemo(() => paperStickers(decor?.stickers), [decor?.stickers]);
   const colors = useSheetColors(paper);
   const [width, setWidth] = useSheetWidth();
   const [written, setWritten] = useState(0);
   const scale = width / PAPER_W;
-  const length = pagesFor(scale > 0 ? WRITING_TOP + written / scale : 0, strokes, notes) * PAPER_H;
+  const length = pagesFor(scale > 0 ? WRITING_TOP + written / scale : 0, strokes, notes, stickers) * PAPER_H;
   const inset = writingInsets(paper.style);
   const head = `${t('letters.fromWhom', { name: from })}, ${when}. ${describePaper(t, { paper, strokes, notes })}${pinned ? ` ${t('letters.pin.mark')}.` : ''}`;
   return (
@@ -368,6 +371,7 @@ export function LetterOnPaper({
       {notes.map((note, i) => (
         <NoteMark key={i} note={note} tone={paper.tone} scale={scale} label={t('letters.paper.noteSaid', { text: note.text })} testID={`letter-note-${i}`} />
       ))}
+      <StickerLayer stickers={stickers} frame={{ scale, left: 0, top: 0 }} testID={testID ? `${testID}-stickers` : undefined} />
     </View>
   );
 }

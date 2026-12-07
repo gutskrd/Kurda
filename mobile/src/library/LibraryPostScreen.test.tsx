@@ -525,6 +525,35 @@ describe('a post written on paper', () => {
     expect(screen.getByText('Bi hezkirin')).toBeTruthy();
   });
 
+  it('carries the stickers stuck on its pictures, its author seeing them past a picture taken down', async () => {
+    const heart = { kind: 'heart' as const, x: 500, y: 375, size: 200, turn: 8 };
+    const media = [
+      { mediaKey: 'images/a.webp', url: null, altText: null, width: null, height: null, state: 'removed' as const },
+      { mediaKey: 'images/b.webp', url: 'https://cdn.test/b.webp', altText: null, width: 800, height: 600, state: 'clear' as const },
+    ];
+    // On a phone 390 points wide, so the slideshow knows its size.
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 390 });
+    window.dispatchEvent(new Event('resize'));
+    try {
+      open({ 'GET /library/posts/p1': ok({ ...POST, media, decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ ...heart, on: 1 }, { ...heart, on: 0 }] } }) });
+      const layer = await screen.findByTestId('post-picture-1-stickers');
+      expect(layer.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+      // The gap where a picture was taken down carries nothing.
+      expect(screen.queryByTestId('post-picture-0-stickers')).toBeNull();
+      // Stickers on its pictures put no sheet of paper under its words.
+      expect(screen.queryByTestId('post-paper')).toBeNull();
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    }
+  });
+
+  it('reads with the stickers on its sheet', async () => {
+    const tea = { kind: 'tea' as const, x: 300, y: 400, size: 170, turn: -6 };
+    open({ 'GET /library/posts/p1': ok({ ...POST, decor: { paper, strokes: [], notes: [], stickers: [tea] } }) });
+    const layer = await screen.findByTestId('post-paper-stickers');
+    expect(layer.querySelectorAll('svg[data-xml="drawn"]')).toHaveLength(1);
+  });
+
   it('puts the words of a post with pictures on a strip of its paper colour, in its face', async () => {
     const media = [{ mediaKey: 'images/p.webp', url: 'https://cdn.test/p.webp', altText: null, width: 800, height: 600 }];
     open({ 'GET /library/posts/p1': ok({ ...POST, media, decor: { paper, strokes: [], notes: [] } }) });

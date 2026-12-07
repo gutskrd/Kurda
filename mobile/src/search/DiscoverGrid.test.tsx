@@ -65,6 +65,15 @@ describe('the pictures under Search', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('LibraryPost', { postId: 'i2' });
   });
 
+  it('shows the stickers stuck on each first picture, cut by its square', async () => {
+    const heart = { kind: 'heart', x: 500, y: 500, size: 200, turn: 0 };
+    const decor = { paper: { style: 'lined', tone: 'cream', ink: 'navy' }, strokes: [], notes: [], stickers: [{ ...heart, on: 0 }, { ...heart, on: 1 }] };
+    const onCount = open([picture(1, { decor }), picture(2), picture(3)]);
+    await waitFor(() => expect(onCount).toHaveBeenCalledWith(3));
+    const tiles = [1, 2, 3].map((n) => screen.getByRole('button', { name: `Picture ${n}` }));
+    expect(tiles.map((tile) => tile.querySelectorAll('svg[data-xml="drawn"]').length)).toEqual([1, 0, 0]);
+  });
+
   it('shows nothing at all when nobody has posted a picture', async () => {
     const onCount = open([]);
     await waitFor(() => expect(onCount).toHaveBeenCalledWith(0));

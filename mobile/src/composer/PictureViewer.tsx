@@ -22,11 +22,13 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { PictureStickerLayer, aspectOf } from '../letters/StickerArt';
 import type { SlideImage } from './PostPictures';
 
 /**
  * A post's pictures full screen on black: swiped page by page in the reading direction, pinched or double-tapped to
- * zoom (and dragged about while zoomed, when the pages hold still), with the position and the picture's description.
+ * zoom (and dragged about while zoomed, when the pages hold still) with its stickers, with the position and the
+ * picture's description.
  * Each new picture shown gives a light tick. Close, or the phone's back, returns to the post on the picture
  * last shown. A picture taken down, which only its author is sent, is a gap here as in the post.
  */
@@ -96,6 +98,8 @@ export function PictureViewer({
                 {item.url && item.state !== 'removed' ? (
                   <Zoomable
                     uri={item.url}
+                    stickers={item.stickers}
+                    aspect={aspectOf(item)}
                     width={width}
                     height={height}
                     reduced={reduced}
@@ -158,12 +162,14 @@ const distance = (e: GestureResponderEvent): number => {
 };
 
 /**
- * One picture that two fingers enlarge and one finger then moves about. Unzoomed, a single finger is left to the pages
+ * One picture, its stickers on it, that two fingers enlarge and one finger then moves about. Unzoomed, a single finger is left to the pages
  * behind it, so swiping still turns them; zoomed, it pans the picture, never past its edges. A double tap zooms in or
  * back out. Under Reduce Motion it jumps rather than springs.
  */
 function Zoomable({
   uri,
+  stickers,
+  aspect,
   width,
   height,
   label,
@@ -171,6 +177,8 @@ function Zoomable({
   onZoom,
 }: {
   uri: string;
+  stickers?: SlideImage['stickers'];
+  aspect: number | null;
   width: number;
   height: number;
   label: string;
@@ -252,12 +260,10 @@ function Zoomable({
   return (
     <View style={styles.fill} {...responder.panHandlers}>
       <Pressable onPress={tap} style={styles.fill} accessibilityRole="image" accessibilityLabel={label}>
-        <Animated.Image
-          source={{ uri }}
-          style={[styles.fill, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale }] }]}
-          resizeMode="contain"
-          accessibilityIgnoresInvertColors
-        />
+        <Animated.View style={[styles.fill, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale }] }]}>
+          <Image source={{ uri }} style={styles.fill} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <PictureStickerLayer stickers={stickers} uri={uri} aspect={aspect} fit="contain" box={{ width, height }} />
+        </Animated.View>
       </Pressable>
     </View>
   );

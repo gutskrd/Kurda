@@ -7,18 +7,23 @@ import { useI18n } from '../i18n/I18nContext';
 import { radii, spacing, typography } from '../theme/tokens';
 import { NoteMark, PaperPicture, describePaper, useSheetColors, useSheetWidth, writingDirection, writingFrame, writingType } from '../letters/PaperSheet';
 import { WRITING_FOOT, WRITING_TOP } from '../letters/paperKit';
+import { StickerLayer } from '../letters/StickerArt';
+import { paperStickers } from '../letters/stickerKit';
 import { faceStyle, fontOf, useWritingFaces } from '../writing/faces';
 
 /**
  * A post written on paper (shared checkPostDecor), read as a letter is (letters/PaperSheet.tsx): its words on the sheet
- * in their face, with the drawing and the notes. On a card the sheet is at most as tall as it is wide and fades where
+ * in their face, with the drawing, the notes and the stickers. On a card the sheet is at most as tall as it is wide and fades where
  * the post goes on; on the post's own page it is whole. Over pictures a post carries only its face and paper colour,
  * so its words sit on a strip of that colour instead. The website reads a post the same way.
  */
 
-/** Whether a post's decor shows at all: a plain one, or none from an older API, leaves the post as it always was. */
+/**
+ * Whether a post's decor shows at all: a plain one, or none from an older API, leaves the post as it always was.
+ * Stickers on its pictures are on the pictures, so they alone put no paper under its words.
+ */
 export function decorated(decor: LetterDecor | null | undefined): decor is LetterDecor {
-  return Boolean(decor?.paper) && !isPlainDecor(decor!);
+  return Boolean(decor?.paper) && !isPlainDecor({ ...decor!, stickers: paperStickers(decor!.stickers) });
 }
 
 /** The shortest sheet on a card: the top margin, three lines and the foot. */
@@ -30,11 +35,12 @@ const HALF_PAGE = PAPER_H / 2;
 /** How far the fade at a cut card's foot reaches, in page units. */
 const FADE = PAPER_RULE * 2.5;
 
-/** How far down the drawing and notes reach, in page units. */
+/** How far down the drawing, notes and stickers reach, in page units. */
 function deepestOf(decor: LetterDecor): number {
   let deepest = 0;
   for (const s of decor.strokes) for (let i = 1; i < s.points.length; i += 2) deepest = Math.max(deepest, s.points[i]!);
   for (const n of decor.notes) deepest = Math.max(deepest, n.y + PAPER_RULE);
+  for (const k of paperStickers(decor.stickers)) deepest = Math.max(deepest, k.y + k.size / 2);
   return deepest;
 }
 
@@ -58,6 +64,7 @@ export const PostOnPaper = memo(function PostOnPaper({
   const [written, setWritten] = useState(0);
   const scale = width / PAPER_W;
   const deepest = useMemo(() => deepestOf(decor), [decor]);
+  const stickers = useMemo(() => paperStickers(decor.stickers), [decor.stickers]);
   const words = scale > 0 && written > 0 ? WRITING_TOP + written / scale + WRITING_FOOT : 0;
   const reach = Math.max(words, deepest);
   // It grows by whole lines on a card, never past a square, and by half pages on the post's own page.
@@ -89,6 +96,7 @@ export const PostOnPaper = memo(function PostOnPaper({
       {decor.notes.map((note, i) => (
         <NoteMark key={i} note={note} tone={paper.tone} scale={scale} label={t('letters.paper.noteSaid', { text: note.text })} />
       ))}
+      <StickerLayer stickers={stickers} frame={{ scale, left: 0, top: 0 }} testID={testID ? `${testID}-stickers` : undefined} />
       {cut ? (
         <LinearGradient
           pointerEvents="none"
