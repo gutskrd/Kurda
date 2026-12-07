@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { timing } from '../theme/animate';
 import { duration } from '../theme/motion';
@@ -11,9 +12,9 @@ import { useIsOnline } from './useNetworkStatus';
 import { useI18n } from '../i18n/I18nContext';
 
 /**
- * A slim banner that drops in at the top while the device is offline. Mounted once over the whole app and
- * informational only; screens handle their own retries. It moves in `duration.base` on the shared out-curve, and
- * fades in place under Reduce Motion.
+ * A slim banner that drops in at the top while the device is offline, just under the row where every screen has its
+ * title, so it never covers one. Mounted once over the whole app and informational only; screens handle their own
+ * retries. It moves in `duration.base` on the shared out-curve, and fades in place under Reduce Motion.
  */
 export function OfflineBanner(): React.JSX.Element {
   const online = useIsOnline();
@@ -35,7 +36,7 @@ export function OfflineBanner(): React.JSX.Element {
     <Animated.View
       pointerEvents="none"
       accessibilityLiveRegion="polite"
-      style={[styles.wrap, { top: insets.top + spacing.sm, opacity: anim, transform: [{ translateY }] }]}
+      style={[styles.wrap, { top: insets.top + HEADER_ROW, opacity: anim, transform: [{ translateY }] }]}
     >
       <View style={[styles.banner, { backgroundColor: colors.danger }]}>
         <Text style={[styles.text, { color: colors.textOnPrimary }]}>{t('net.offline.banner')}</Text>
@@ -46,6 +47,9 @@ export function OfflineBanner(): React.JSX.Element {
 
 /** How far above its place the banner starts, in points. */
 const RISE = 24;
+
+/** The header row under the status bar (navigation/ScreenHeader, TopBar): its padding, a fingertip tall, then its gap. */
+const HEADER_ROW = spacing.xs + MIN_TOUCH_TARGET + spacing.sm;
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 100 },

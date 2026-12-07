@@ -12,7 +12,7 @@ import {
   type AccessibilityActionEvent,
 } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { PressableScale, heldDim } from '../theme/MotionParts';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
@@ -493,6 +493,28 @@ export function ComposeScreen({
 
   // Posting and leaving.
 
+  /*
+   * Anything else closing the composer while something is written (a link, a tapped notification) asks as Cancel does,
+   * then goes on where it was headed. The composer's own ways out are let through.
+   */
+  const [headedTo, setHeadedTo] = useState<NavigationAction | null>(null);
+  const leaving = useRef(false);
+  usePreventRemove(changed && ready, ({ data }) => {
+    if (leaving.current) return navigation.dispatch(data.action);
+    setHeadedTo(data.action);
+    setClosing(true);
+  });
+  const leave = useCallback(() => {
+    leaving.current = true;
+    setClosing(false);
+    if (headedTo) navigation.dispatch(headedTo);
+    else onExit();
+  }, [headedTo, navigation, onExit]);
+  const stay = () => {
+    setClosing(false);
+    setHeadedTo(null);
+  };
+
   const submit = async () => {
     if (!postable) return;
     setPosting(true);
@@ -527,15 +549,15 @@ export function ComposeScreen({
       for (const p of state.pictures) void dropPicture(p.localUri);
     }
     if (mode === 'edit') postSaved(res.data);
-    onExit();
+    leave();
   };
 
   const requestClose = useCallback(() => {
     if (posting) return true;
     if (changed && ready) setClosing(true);
-    else onExit();
+    else leave();
     return true;
-  }, [changed, ready, posting, onExit]);
+  }, [changed, ready, posting, leave]);
 
   // Android's back asks too rather than dropping an edit, only while the composer is in front.
   useHardwareBack(requestClose);
@@ -544,7 +566,7 @@ export function ComposeScreen({
     setClosing(false);
     await forgetDraft();
     for (const p of state.pictures) void dropPicture(p.localUri);
-    onExit();
+    leave();
   };
 
   // Drawing.
@@ -798,7 +820,7 @@ export function ComposeScreen({
       </KeyboardAvoidingView>
 
       {/* Leaving with something written: keep it, throw it away, or stay. */}
-      <Modal visible={closing} transparent animationType="fade" onRequestClose={() => setClosing(false)}>
+      <Modal visible={closing} transparent animationType="fade" onRequestClose={stay}>
         <ReachReset>
           <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
             <View style={[styles.sheet, { backgroundColor: colors.background }]} accessibilityViewIsModal>
@@ -808,13 +830,13 @@ export function ComposeScreen({
               {mode === 'new' ? (
                 <>
                   <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('composer.close.body')}</Text>
-                  <ClayButton label={t('composer.close.keep')} tone="primary" onPress={() => { setClosing(false); onExit(); }} />
+                  <ClayButton label={t('composer.close.keep')} tone="primary" onPress={leave} />
                   <ClayButton label={t('composer.close.delete')} tone="danger" variant="outline" onPress={() => void deleteDraft()} />
                 </>
               ) : (
-                <ClayButton label={t('composer.close.discard')} tone="danger" variant="outline" onPress={() => { setClosing(false); onExit(); }} />
+                <ClayButton label={t('composer.close.discard')} tone="danger" variant="outline" onPress={leave} />
               )}
-              <ClayButton label={t('composer.close.stay')} onPress={() => setClosing(false)} />
+              <ClayButton label={t('composer.close.stay')} onPress={stay} />
             </View>
           </View>
         </ReachReset>

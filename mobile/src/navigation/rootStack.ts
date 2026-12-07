@@ -145,7 +145,7 @@ export type RootStackParamList = {
   Riddles: { dialect?: GameDialect } | undefined;
   /** One riddle, by its slug (which starts with its variety); a link to it never carries the answer. */
   Riddle: { slug: string };
-  /** A riddle's answer, once it is solved or asked for (lore/RiddleAnswerScreen): no address of its own, so no link opens it. */
+  /** A riddle's answer, once it is solved or asked for (lore/RiddleAnswerScreen): a link to the answer opens the riddle instead. */
   RiddleAnswer: { slug: string };
   /** The proverbs (lore/ProverbsScreen); `theme` to open on one of the shared themes. */
   Proverbs: { dialect?: GameDialect; theme?: string } | undefined;
@@ -213,6 +213,16 @@ export const groupThreadRouteId = ({ params }: { params: RootStackParamList['Gro
  * front.
  */
 export const userProfileRouteId = ({ params }: { params: RootStackParamList['UserProfile'] }): string => params.userId;
+
+/**
+ * One page per post, as per person: a post opened from another post is pushed over it, rather than loading into its page
+ * and taking that page's comment draft with it.
+ */
+export const postRouteId = ({ params }: { params: { postId: string } }): string => params.postId;
+
+/** As `postRouteId`, with a gift given onto the post on a page of its own, so the gift unwraps as that page opens. */
+export const libraryPostRouteId = ({ params }: { params: RootStackParamList['LibraryPost'] }): string =>
+  params.openGift ? `${params.postId}:${params.openGift}` : params.postId;
 
 /**
  * One route per Settings page (and per teen): a page opened from another Settings page is pushed over it rather than
