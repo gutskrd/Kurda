@@ -82,6 +82,7 @@ import { FirstLine, useTypeOut } from '../writing/FirstLine';
 import { FontChips } from '../writing/FontChips';
 import { LampSwitch } from '../writing/LampSwitch';
 import { useLightsOut } from '../writing/lightsOut';
+import { SheetTop } from '../writing/SheetTop';
 import { fontOf, hasArabic, useWritingFaces, withFont } from '../writing/faces';
 import { useTypewriterFeel } from '../writing/typewriterFeel';
 import type { PaperHost } from './usePaperScroll';
@@ -224,6 +225,8 @@ export interface PaperDeskProps {
   words?: DeskWords;
   /** Handed the writing field too, for a host that moves the cursor to it. */
   inputRef?: React.MutableRefObject<TextInput | null>;
+  /** Handed the sheet itself, for a host that sends it off folded (composer/PaperPlane.tsx). */
+  sheetRef?: React.RefObject<View | null>;
   testID?: string;
 }
 
@@ -247,6 +250,7 @@ export function PaperDesk({
   host,
   words = LETTER_WORDS,
   inputRef,
+  sheetRef,
   testID,
 }: PaperDeskProps): React.JSX.Element {
   const { t, rtl } = useI18n();
@@ -265,6 +269,7 @@ export function PaperDesk({
   // How far down the sheet the writing reaches, plus the room under it, in points (measured by the writing's twin).
   const [written, setWritten] = useState(0);
   const [width, setWidth] = useSheetWidth();
+  const [sheetY, setSheetY] = useState(0);
   const sheet = useSheetColors(paper);
   const font = fontOf(paper);
   // Where the caret is in the words, null at their end, where it almost always is.
@@ -803,7 +808,12 @@ export function PaperDesk({
       {panel}
 
       <View
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        ref={sheetRef}
+        collapsable={false}
+        onLayout={(e) => {
+          setWidth(e.nativeEvent.layout.width);
+          setSheetY(e.nativeEvent.layout.y);
+        }}
         style={[styles.sheet, { height: length * scale, backgroundColor: sheet.sheet, borderColor: sheet.edge }]}
         testID={id('sheet')}
       >
@@ -928,6 +938,8 @@ export function PaperDesk({
           <View {...responder.panHandlers} accessible accessibilityRole="image" accessibilityLabel={sheetLabel} style={StyleSheet.absoluteFill} testID={id('canvas')} />
         ) : null}
       </View>
+      {/* Beside the sheet rather than in it, so its curve can cover the sheet's own edge at the corners. */}
+      <SheetTop width={width} top={sheetY} edge={sheet.edge} />
     </View>
   );
 }

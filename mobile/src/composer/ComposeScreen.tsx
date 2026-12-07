@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
 import { Pressable, ReachReset } from '../theme/Pressable';
@@ -84,9 +84,16 @@ import { CaptionStrip, PrintPager, PrintRow } from './PostPrints';
 import { EMPTY_DRAWING, type Drawing } from '../letters/paperKit';
 import { PaperDesk, decorOf, drawingFrom, placedFrom, type DeskWords, type Placed } from '../letters/PaperDesk';
 import { usePaperScroll } from '../letters/usePaperScroll';
+import { useSheetColors } from '../letters/PaperSheet';
+import { useReducedMotion } from '../a11y/useReducedMotion';
+import { timing } from '../theme/animate';
+import { PaperPlane, type PlaneStage } from './PaperPlane';
 
 /** Pictures uploading at once; the rest of a slideshow waits its turn. */
 const UPLOADS_AT_ONCE = 3;
+/** How long a sheet may take to say where it is before it goes without the plane, and the longest a flight or an unfold may take. */
+const MEASURE_WAIT_MS = 250;
+const PLANE_WAIT_MS = 3500;
 
 /** A picture somebody picked, before it is kept and uploaded. */
 export interface PickedPicture {
@@ -206,6 +213,15 @@ export function ComposeScreen({
   // only its colour and face, for the caption. Kept apart from the draft while writing, and joined to it (`full`) to
   // save and to send.
   const [paper, setPaper] = useState<LetterPaper>(DEFAULT_PAPER);
+  // A written post leaves as a paper plane (PaperPlane.tsx): the sheet it is folded from, where it was on screen and
+  // how far it has got, the desk faded while it is away, and what to do once it has flown.
+  const sheetRef = useRef<View>(null);
+  const sheetColors = useSheetColors(paper);
+  const reduce = useReducedMotion();
+  const window = useWindowDimensions();
+  const [plane, setPlane] = useState<{ from: { x: number; y: number; width: number; height: number }; stage: PlaneStage } | null>(null);
+  const deskFade = useRef(new Animated.Value(1)).current;
+  const afterFlight = useRef<(() => void) | null>(null);
   const [drawing, setDrawing] = useState<Drawing>(EMPTY_DRAWING);
   const [placed, setPlaced] = useState<Placed[]>([]);
   const decor = useMemo(() => decorOf(paper, drawing, placed), [paper, drawing, placed]);
@@ -493,7 +509,7 @@ export function ComposeScreen({
   // A drawing goes up only on a post without pictures; its checks are the day's picture checks.
   const drawn = !prints && drawing.strokes.length > 0;
   const postable =
-    !held && check.ok && !uploading && !failedPicture && !posting && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
+    !held && check.ok && !uploading && !failedPicture && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
 
   const setDraftField = (field: 'title' | 'body' | 'sourceCredit', value: string) =>
     setState((s) => ({ ...s, draft: { ...s.draft, [field]: value } }));
@@ -558,11 +574,34 @@ export function ComposeScreen({
     setError(null);
     setRefusal(null);
     setDrawingRefused(null);
+    // A sheet going out, not an edit being saved, folds into a plane while it goes; the part of it on screen is what
+    // the plane is folded from.
+    let flying = false;
+    if (mode !== 'edit' && !prints && !reduce && sheetRef.current) {
+      const from = await new Promise<{ x: number; y: number; width: number; height: number } | null>((resolve) => {
+        if (!sheetRef.current) return resolve(null);
+        // A sheet that cannot be measured at once just goes without the plane.
+        const late = setTimeout(() => resolve(null), MEASURE_WAIT_MS);
+        sheetRef.current.measureInWindow((x, y, width, height) => {
+          clearTimeout(late);
+          const top = Math.max(y, 0);
+          const bottom = Math.min(y + height, window.height);
+          resolve(width > 0 && bottom - top > 40 ? { x, y: top, width, height: bottom - top } : null);
+        });
+      });
+      if (from && alive.current) {
+        flying = true;
+        Keyboard.dismiss();
+        setPlane({ from, stage: 'fold' });
+        timing(deskFade, 0, 200).start();
+      }
+    }
     let res;
     if (mode === 'new') {
       const request = toPostRequest(draft);
       if (!request) {
         setPosting(false);
+        if (flying) setPlane((p) => p && { ...p, stage: 'back' });
         return;
       }
       res = await createWrittenPost(client, request);
@@ -574,30 +613,56 @@ export function ComposeScreen({
     if (!alive.current) return;
     setPosting(false);
     if (!res.ok) {
-      // It did not go out and the post is still here to send: felt as an error.
+      // It did not go out and the post is still here to send: felt as an error, and the plane unfolds onto the desk.
       haptic('error');
+      if (flying) setPlane((p) => p && { ...p, stage: 'back' });
       if (accountLimitOf(res.error)) setRefusal(res.error);
       // A refused drawing is said under the sheet as a refused picture is, with the way to ask a person.
       else if (res.error.code === 'IMAGE_REJECTED' && res.error.rejection && drawn) setDrawingRefused(res.error.rejection);
       else setError(describePostError(res.error, t, maxPictures, drawn));
       return;
     }
-    // Posted or saved: a light knock as the composer closes, as a comment or a message gets.
-    haptic('tap');
+    // Posted or saved: a light knock as the composer closes, as a comment or a message gets; a plane is felt as it
+    // takes off instead, and the composer closes once it is out of sight.
+    if (!flying) haptic('tap');
     if (mode === 'new') {
       await forgetDraft();
       for (const p of state.pictures) void dropPicture(p.localUri);
     }
     if (mode === 'edit') postSaved(res.data);
-    leave();
+    if (flying && alive.current) {
+      afterFlight.current = leave;
+      setPlane((p) => p && { ...p, stage: 'fly' });
+    } else leave();
   };
 
+  const planeDone = useCallback(
+    (stage: PlaneStage) => {
+      if (stage === 'fly') {
+        const next = afterFlight.current;
+        afterFlight.current = null;
+        next?.();
+        return;
+      }
+      deskFade.setValue(1);
+      setPlane(null);
+    },
+    [deskFade],
+  );
+  // However the plane's animation goes, the composer closes once the post is in, and the desk comes back when it is not.
+  const planeStage = plane?.stage;
+  useEffect(() => {
+    if (planeStage !== 'fly' && planeStage !== 'back') return;
+    const stuck = setTimeout(() => planeDone(planeStage), PLANE_WAIT_MS);
+    return () => clearTimeout(stuck);
+  }, [planeStage, planeDone]);
+
   const requestClose = useCallback(() => {
-    if (posting) return true;
+    if (posting || plane) return true;
     if (changed && ready) setClosing(true);
     else leave();
     return true;
-  }, [changed, ready, posting, leave]);
+  }, [changed, ready, posting, plane, leave]);
 
   // The camera's ways out. Shut with nothing taken from the "+", it was the whole errand: back to where it began.
   const closeCamera = useCallback(() => {
@@ -782,6 +847,7 @@ export function ComposeScreen({
                 ) : null}
               </>
             ) : (
+              <Animated.View style={{ opacity: deskFade }}>
               <PaperDesk
                 label={t('composer.bodyLabel')}
                 fieldLabel={t('composer.bodyLabel')}
@@ -801,8 +867,10 @@ export function ComposeScreen({
                 host={page.host}
                 words={POST_WORDS}
                 inputRef={bodyRef}
+                sheetRef={sheetRef}
                 testID="composer-paper"
               />
+              </Animated.View>
             )}
             {drawingRefused ? <PictureRefusal rejection={drawingRefused} testID="composer-drawing-refused" /> : null}
             {state.pictures.length >= maxPictures && !member && isKnownAdult(user) && canBuyPlus ? (
@@ -907,6 +975,7 @@ export function ComposeScreen({
           </View>
         ) : null}
       </KeyboardAvoidingView>
+      {plane ? <PaperPlane from={plane.from} colors={sheetColors} stage={plane.stage} onDone={planeDone} /> : null}
 
       {cameraUp ? <PostCamera onPicture={tookPhoto} onDone={photoIn} onClose={closeCamera} onLibrary={cameraToLibrary} /> : null}
 
