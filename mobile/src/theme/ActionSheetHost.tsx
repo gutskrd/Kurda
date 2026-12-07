@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './Text';
+import { Icon } from './Icon';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useDirection } from '../reports/direction';
 import { hostActions, type ActionRequest, type SheetAction } from './actionSheet';
@@ -52,11 +53,14 @@ export function ActionSheetHost(): React.JSX.Element | null {
               chosen.current = action;
               setOpen(false);
             }}
-            accessibilityRole="button"
+            accessibilityRole={action.checked === undefined ? 'button' : 'radio'}
+            accessibilityState={action.checked === undefined ? undefined : { checked: action.checked }}
+            aria-checked={action.checked}
             accessibilityLabel={action.label}
-            style={({ pressed }) => [styles.row, pressed && heldRow(colors.controlTrack)]}
+            style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && heldRow(colors.controlTrack)]}
           >
             <Text style={[styles.label, dir.text, { color: action.destructive ? colors.danger : colors.textPrimary }]}>{action.label}</Text>
+            {action.checked ? <Icon name="check" size={18} color={colors.primary} /> : null}
           </Pressable>
         ))}
       </View>
@@ -70,6 +74,6 @@ const AFTER_CLOSE_MS = 220;
 const styles = StyleSheet.create({
   list: { borderRadius: radii.lg, paddingVertical: spacing.xs, overflow: 'hidden' },
   // A list row's height and text size.
-  row: { minHeight: Math.max(MIN_TOUCH_TARGET, 52), justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  label: { fontSize: typography.sizes.text, fontWeight: typography.weights.regular },
+  row: { minHeight: Math.max(MIN_TOUCH_TARGET, 52), alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  label: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.regular },
 });

@@ -8,6 +8,8 @@ export interface SheetAction {
   destructive?: boolean;
   /** Its picture in the system menu on iOS, by the system's own symbol name (`trash`, `hand.raised`). */
   symbol?: string;
+  /** Ticked: the one chosen now, where the menu picks one of a few (an order). */
+  checked?: boolean;
 }
 
 /** What a "⋯" asks for: its title, its actions, and the label for going back without one. */
@@ -71,6 +73,7 @@ export function menuActions(ordered: readonly SheetAction[], os: string): MenuAc
     id: String(i),
     title: a.label,
     ...(a.destructive ? { attributes: { destructive: true } } : {}),
+    ...(a.checked ? { state: 'on' as const } : {}),
     ...(a.symbol && os === 'ios' ? { image: a.symbol } : {}),
   }));
 }

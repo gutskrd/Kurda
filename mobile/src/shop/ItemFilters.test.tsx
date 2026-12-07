@@ -6,11 +6,12 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { forgetReach, reachOf } from '../testing/reach';
-import { KindChips } from './ItemFilters';
+import { watchDialogs } from '../testing/dialogs';
+import { KindChips, SortChip } from './ItemFilters';
 
 /*
  * The shop's row of kinds: fingertip-tall chips in a sideways scroller, which would cut off whatever reaches past it.
@@ -43,5 +44,18 @@ describe('a row of kinds', () => {
     const outer = row.closest('[data-testid="fade-edges"]')!;
     expect(getComputedStyle(outer).marginTop).toBe('-2px');
     expect(getComputedStyle(outer).marginBottom).toBe('-2px');
+  });
+});
+
+describe('the order', () => {
+  it('says the order now on its chip and offers all four from a menu, changing it once picked', () => {
+    const dialogs = watchDialogs();
+    const onChange = vi.fn();
+    renderWithProviders(<SortChip value="featured" onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sort: Featured' }));
+    expect(dialogs.title(0)).toBe('Sort by');
+    expect(dialogs.choices(0)).toEqual(['Featured', 'Price: low to high', 'Price: high to low', 'Name A–Z', 'Cancel']);
+    dialogs.press(0, 'Name A–Z');
+    expect(onChange).toHaveBeenCalledWith('name');
   });
 });
