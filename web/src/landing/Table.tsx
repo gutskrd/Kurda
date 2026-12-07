@@ -51,6 +51,7 @@ export function Table(): React.JSX.Element {
     <section id="family" className="fp-section fp-table" aria-labelledby="fp-table-title">
       <div className="fp-wrap">
         <header className="fp-head fp-reveal">
+          <p className="fp-eyebrow">{t('landing.eyebrow.table')}</p>
           <h2 id="fp-table-title" className="fp-h2">{t(head.title)}</h2>
           <p className="fp-lead">{t(head.lead)}</p>
         </header>

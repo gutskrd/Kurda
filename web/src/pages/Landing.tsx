@@ -115,6 +115,7 @@ export function Landing(): React.JSX.Element {
       <section id="first-words" className="fp-section fp-words" aria-labelledby="fp-words-title">
         <div className="fp-wrap">
           <header className="fp-head fp-head--center fp-reveal">
+            <p className="fp-eyebrow">{t('landing.eyebrow.words')}</p>
             <h2 id="fp-words-title" className="fp-h2">
               {t('landing.words.title')}
             </h2>
@@ -127,6 +128,7 @@ export function Landing(): React.JSX.Element {
       <section id="learn" className="fp-section fp-stories" aria-labelledby="fp-stories-title">
         <div className="fp-wrap fp-stories-grid">
           <header className="fp-head fp-reveal">
+            <p className="fp-eyebrow">{t('landing.eyebrow.stories')}</p>
             <h2 id="fp-stories-title" className="fp-h2">{t('landing.stories.title')}</h2>
             <p className="fp-lead">{t('landing.stories.lead')}</p>
           </header>
@@ -144,7 +146,8 @@ export function Landing(): React.JSX.Element {
       <section id="tree" className="fp-tree" aria-labelledby="fp-tree-title">
         <div className="fp-tree-hold">
           <div className="fp-wrap fp-tree-grid">
-            <header className="fp-head">
+            <header className="fp-head fp-head--center">
+              <p className="fp-eyebrow">{t('landing.eyebrow.tree')}</p>
               <h2 id="fp-tree-title" className="fp-h2">
                 {t('landing.tree.title')}
               </h2>
@@ -167,6 +170,7 @@ export function Landing(): React.JSX.Element {
       <section id="phone" className="fp-section fp-phone" aria-labelledby="fp-phone-title">
         <div className="fp-wrap fp-phone-grid">
           <header className="fp-head fp-phone-head fp-reveal">
+            <p className="fp-eyebrow">{t('landing.eyebrow.phone')}</p>
             <h2 id="fp-phone-title" className="fp-h2">
               {t('landing.phone.title')}
             </h2>
@@ -191,6 +195,7 @@ export function Landing(): React.JSX.Element {
       <section id="faq" className="fp-section fp-faq" aria-labelledby="fp-faq-title">
         <div className="fp-wrap fp-faq-wrap">
           <header className="fp-head fp-head--center fp-reveal">
+            <p className="fp-eyebrow">{t('landing.eyebrow.faq')}</p>
             <h2 id="fp-faq-title" className="fp-h2">
               {t('faq.title')}
             </h2>

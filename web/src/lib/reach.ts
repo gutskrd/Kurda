@@ -90,6 +90,8 @@ export const STANDALONE_LINKS = ['.auth-alt a', '.link', '.by-zagrosian', '.reac
 
 /** Areas already cut by hand to their seams; they keep their own rules. */
 export const HAND_TUNED = [
+  // A shelf's books, each spine a book tall and standing a few pixels from the next, the turned one a whole cover (landing/landing.css).
+  '.fp-book-box',
   // A filter chip and its clear button meet in the middle (styles/filter.css).
   '.ffilter-chip-main',
   '.ffilter-chip-clear',

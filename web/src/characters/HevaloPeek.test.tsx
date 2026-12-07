@@ -75,6 +75,26 @@ describe('HevaloPeek', () => {
     expect(show(<HevaloPeek size={150} />)).not.toHaveClass('is-popping');
   });
 
+  it('bursts through bigger when asked, out of sight until his moment, with scraps of the page flying from the tear behind him', () => {
+    const waiting = show(<HevaloPeek size={150} pop={false} burst still />);
+    expect(waiting).toHaveClass('is-waiting');
+    expect(waiting).not.toHaveClass('is-popping');
+    const peek = show(<HevaloPeek size={150} burst still />);
+    expect(peek).toHaveClass('is-popping');
+    expect(peek).toHaveClass('is-bursting');
+    expect(peek).not.toHaveClass('is-waiting');
+    const scraps = peek.querySelector('.hevalo-peek-scraps')!;
+    expect(scraps.querySelectorAll('i').length).toBeGreaterThan(4);
+    // Drawn before his cut-out, so a scrap crossing his face passes behind it.
+    expect(scraps.compareDocumentPosition(peek.querySelector('.hevalo-peek-cut')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Without the burst, a still Hevalo is simply there.
+    expect(show(<HevaloPeek size={150} still />)).not.toHaveClass('is-popping');
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const calm = show(<HevaloPeek size={150} pop={false} burst still />);
+    expect(calm).not.toHaveClass('is-waiting');
+    expect(calm).not.toHaveClass('is-popping');
+  });
+
   it('dozes when resting: eyes shut, the "z"s by his head, and no cheer even when he rises', async () => {
     const peek = show(<HevaloPeek size={150} resting />);
     const deer = peek.querySelector<HTMLElement>('.speaking-character')!;

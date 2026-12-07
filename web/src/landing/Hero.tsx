@@ -89,7 +89,7 @@ export function Hero(): React.JSX.Element {
                 aria-label={t('landing.hero.tapHevalo')}
                 onClick={() => setTaps((n) => n + 1)}
               >
-                <HevaloPeek size={216} reaction={taps > 0 ? TAPS[(taps - 1) % TAPS.length]! : null} flip={rtl} />
+                <HevaloPeek size={216} reaction={taps > 0 ? TAPS[(taps - 1) % TAPS.length]! : null} flip={rtl} burst still />
               </button>
               {/* What he says when tapped, with what it means; read out as it changes. */}
               <p className="fp-say" aria-live="polite">
