@@ -162,7 +162,7 @@ label.yours-bird:hover {
   color: var(--ink-2);
   font-size: var(--text);
 }
-/* Its crown, in the members' gold wherever it is offered. */
+/* Its crown, in gold wherever it is offered, as on the phone. */
 .yours-bird-crown {
   position: absolute;
   top: -1px;
@@ -173,8 +173,8 @@ label.yours-bird:hover {
   height: 20px;
   border: 2px solid var(--surface-2);
   border-radius: 50%;
-  background: var(--plus-fill);
-  color: var(--plus-ink);
+  background: var(--gold);
+  color: var(--on-gold);
 }
 /* A bird just got takes the bow a bought tile takes (pages.css `shop-pop`). */
 .yours-bird.is-won,

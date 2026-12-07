@@ -508,7 +508,7 @@
 .letters-bird--members {
   margin: 0 calc(50% - 29px);
 }
-/* its crown, in the members' gold wherever it is offered */
+/* its crown, in gold wherever it is offered, as on the phone */
 .letters-bird-crown {
   position: absolute;
   top: -2px;
@@ -519,8 +519,8 @@
   height: 20px;
   border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--plus-fill);
-  color: var(--plus-ink);
+  background: var(--gold);
+  color: var(--on-gold);
 }
 .letters-bird-locked {
   display: inline-flex;

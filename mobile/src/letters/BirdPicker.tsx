@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   bird: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', padding: 3, borderWidth: 2, borderRadius: radii.pill },
   // The members' golden bird leads on a row of its own, above two even rows of four.
   group: { alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xs },
-  // Its crown, in the members' gold wherever it is offered.
+  // Its crown, in gold wherever it is offered.
   crown: { position: 'absolute', top: -2, right: -2, width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: radii.pill },
   note: { alignItems: 'center', gap: spacing.xs },
   // A small dot marks your current bird while choosing another.
