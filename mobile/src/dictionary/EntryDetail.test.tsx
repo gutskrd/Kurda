@@ -92,6 +92,10 @@ describe('a dictionary entry’s pronunciations', () => {
     expect(await screen.findByRole('img', { name: 'Said by Xezo' })).toBeTruthy();
     expect(screen.getAllByRole('img', { name: /^Said by/ })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Play pronunciation' })).toHaveLength(2);
+    // Each dialect by its name, never as the dictionary stores it.
+    expect(screen.getAllByText('Kurmancî')).toHaveLength(2);
+    expect(screen.getByText('Soranî')).toBeTruthy();
+    expect(screen.queryByText(/kurmanji|sorani/i)).toBeNull();
   });
 
   it('keeps the one play button by the word, and no character, when nobody says any of them', async () => {

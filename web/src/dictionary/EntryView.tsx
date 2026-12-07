@@ -11,6 +11,7 @@ import { ErrorState } from '../components/states';
 import { BookmarkIcon, WaveformIcon } from '../components/icons';
 import type { Entry } from './types';
 import { EntrySkeleton } from '../components/skeletons';
+import { dialectName } from '../learn/map';
 
 /**
  * One dictionary entry: its senses and examples, pronunciations and cross-references. A pronunciation an editor gave a
@@ -71,7 +72,7 @@ export function EntryView({
       <header className="dict-entry-head">
         <div>
           <h2 className="dict-headword">{entry.headword}</h2>
-          <span className="badge">{entry.dialect}</span>
+          <span className="badge">{dialectName(entry.dialect)}</span>
         </div>
         <div className="dict-entry-actions">
           {entry.audio.map((a) => {

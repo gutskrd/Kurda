@@ -20,7 +20,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { SenseSection } from './SenseSection';
 import { SourceLine } from './SourceLine';
 import type { Entry } from './types';
-import { kurdishWord } from './kurdishWord';
+import { dialectKey, kurdishWord } from './kurdishWord';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -149,7 +149,7 @@ function EntryPage({ entryId, onBack, backLabel, onOpen }: { entryId: string; on
                 </PressableScale>
               </ReachGroup>
             </View>
-            <Text style={[styles.dialect, dir.text, { color: colors.textSecondary }]}>{entry.dialect}</Text>
+            <Text style={[styles.dialect, dir.text, { color: colors.textSecondary }]}>{namedDialect(entry.dialect, t)}</Text>
 
             {voiced ? (
               <View style={styles.pronunciations}>
@@ -223,7 +223,7 @@ function Pronunciation({ recording, word }: { recording: DictionaryAudio; word: 
       ) : null}
       <View style={styles.flex}>
         {voice ? <Text style={[styles.speakerName, dir.text, { color: colors.textPrimary }]}>{characterName(voice.speaker, locale)}</Text> : null}
-        <Text style={[styles.dialect, dir.text, { color: colors.textSecondary }]}>{recording.dialect}</Text>
+        <Text style={[styles.dialect, dir.text, { color: colors.textSecondary }]}>{namedDialect(recording.dialect, t)}</Text>
       </View>
       <PressableScale
         onPress={() => audio.play(1)}
@@ -268,6 +268,12 @@ function EntrySkeleton(): React.JSX.Element {
 const HEADWORD_LINE = Math.round(typography.sizes.title * typography.displayLineHeight);
 /** The part of speech's column in a sense (SenseSection.tsx). */
 const POS_COLUMN = 64;
+
+/** A dialect named in the reader's language (Kurmancî, کورمانجی) rather than as the dictionary stores it. */
+function namedDialect(dialect: string, t: (key: 'dialect.kurmanci' | 'dialect.sorani') => string): string {
+  const key = dialectKey(dialect);
+  return key ? t(key) : dialect;
+}
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
