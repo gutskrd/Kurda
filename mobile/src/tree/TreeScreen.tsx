@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -34,6 +34,7 @@ import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
+import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { Celebration } from '../ranks/Celebration';
@@ -42,6 +43,7 @@ import { Sheet } from '../stories/ui';
 import { BURST } from '../theme/celebration';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { PressableScale } from '../theme/MotionParts';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -73,6 +75,8 @@ interface Moment {
   kind: 'grew' | 'harvest';
   tree: TreeView;
   zer: number;
+  /** Already felt and heard as it grew, so the celebration adds no buzz or chime of its own. */
+  quiet?: boolean;
 }
 
 /**
@@ -84,6 +88,7 @@ interface Moment {
  */
 export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
+  const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -142,6 +147,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
       const res = await plantTree(client, species);
       setBusy(false);
       if (!res.ok) {
+        haptic('error');
         setFailed(describeError(res.error, t));
         return false;
       }
@@ -161,6 +167,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
       const res = await buyTreeKind(client, species);
       setBusy(false);
       if (!res.ok) {
+        haptic('error');
         setFailed(describeError(res.error, t));
         return false;
       }
@@ -176,19 +183,19 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     (before: MyTree, watered: Watered, still: boolean) => {
       setData({ ...before, tree: watered.tree, zer: before.zer + watered.zer });
       if (watered.grew !== null) {
-        const say = (): void => {
+        const say = (quiet: boolean): void => {
           setPhase('idle');
           setWas(null);
-          setMoment({ kind: 'grew', tree: watered.tree, zer: watered.zer });
+          setMoment({ kind: 'grew', tree: watered.tree, zer: watered.zer, quiet });
         };
-        if (still) return say();
+        if (still) return say(false);
         // It grows in place out of the old tree and is shown before anything is said.
         if (before.tree) setWas({ tree: before.tree, kind: 'grow' });
         setGrown((n) => n + 1);
         setPhase('grow');
         haptic('celebrate');
         playSound('complete');
-        after.current = setTimeout(say, GROW_MS);
+        after.current = setTimeout(() => say(true), GROW_MS);
         return;
       }
       setPhase('idle');
@@ -214,6 +221,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
       const res = await waterTree(client, count);
       setBusy(false);
       if (!res.ok) {
+        haptic('error');
         setFailed(describeError(res.error, t));
         return;
       }
@@ -298,7 +306,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
                 ) : (
                   <>
                     <Text style={[styles.sub, { color: colors.textSecondary }]}>{t('tree.water.none')}</Text>
-                    <ClayButton label={t('tree.water.learn')} tone="primary" size="large" onPress={onExit} />
+                    <ClayButton label={t('tree.water.learn')} tone="primary" size="large" onPress={() => navigation.navigate('NextLesson')} />
                   </>
                 )}
               </View>
@@ -326,6 +334,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
 
       {moment ? (
         <Celebration
+          felt={!moment.quiet}
           art={<TreeArt species={moment.tree.species} stage={moment.tree.stage} size={200} />}
           glow={colors.gold}
           flecks={BURST.badge}
@@ -745,7 +754,7 @@ function Chooser({ data, season, side, busy, failed, onPlant }: { data: MyTree; 
             const named = treeNamed(t, k.species);
             const on = k.species === picked;
             return (
-              <Pressable
+              <PressableScale
                 key={k.species}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
@@ -773,7 +782,7 @@ function Chooser({ data, season, side, busy, failed, onPlant }: { data: MyTree; 
                     {named.meaning}
                   </Text>
                 ) : null}
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>

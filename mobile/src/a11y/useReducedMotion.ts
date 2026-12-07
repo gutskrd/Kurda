@@ -4,6 +4,16 @@ import { AccessibilityInfo } from 'react-native';
 /** The setting as last read, so a component mounted later starts from it rather than from "no" for a frame. */
 let lastKnown = false;
 
+/** Reads the setting as the app starts (index.ts), so the first screens already know it rather than animating in full. */
+export function readReducedMotion(): void {
+  AccessibilityInfo.isReduceMotionEnabled().then(
+    (value) => {
+      lastKnown = value;
+    },
+    () => undefined,
+  );
+}
+
 /** The live Reduce Motion setting, updated if it changes while the app is open. */
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(lastKnown);

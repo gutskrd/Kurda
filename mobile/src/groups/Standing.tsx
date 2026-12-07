@@ -65,7 +65,7 @@ export function StandingCard({
   const before = useRef<Banned | null>(null);
   const withdrawing = useIntents<string, boolean>((id) => withdrawRejoin(client, id), {
     failed: (failure) => {
-      haptic('wrong');
+      haptic('error');
       setError(groupError(failure, t));
       if (before.current) onStanding(before.current);
     },
@@ -74,7 +74,7 @@ export function StandingCard({
     if (!banned) return;
     setError(null);
     before.current = banned;
-    haptic('correct');
+    haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(t('groups.standing.withdrawn'));
     onStanding({ ...banned, request: { kind: 'can_ask' } });
     withdrawing.want(group.id, true, false);
@@ -189,13 +189,13 @@ function AskSheet({
     const res = await askToRejoin(client, groupId, note.trim() || null);
     setBusy(false);
     if (res.ok) {
-      haptic('correct');
+      haptic('tap');
       AccessibilityInfo.announceForAccessibility?.(t('groups.standing.sent'));
       setNote('');
       onAnswer(res.data.request);
       return;
     }
-    haptic('wrong');
+    haptic('error');
     const until = (res.error.details as { until?: unknown } | undefined)?.until;
     if (res.error.code === 'REQUEST_WAIT' && typeof until === 'string') onAnswer({ kind: 'wait', until });
     else if (res.error.code === 'REQUESTS_CLOSED') onAnswer({ kind: 'closed' });

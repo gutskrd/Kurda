@@ -724,10 +724,7 @@ function AnswerKey({
   const face = quiet ? [styles.unsureFace, { flexDirection: dialectRow(dialect) }] : styles.answerFace;
   return (
     <Pressable
-      onPress={() => {
-        haptic('select');
-        onAnswer(answer);
-      }}
+      onPress={() => onAnswer(answer)}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={own ? `${word}, ${own}` : word}
@@ -749,7 +746,7 @@ function AnswerKey({
 /**
  * A friend's answer to a question about somebody else's card: yes, could be and no in a row in the dialect's reading
  * order (in Soranî yes is on the right), and not sure as a quieter key under them. A two-answer table (`answers` 2)
- * offers only yes and no.
+ * offers only yes and no. The caller buzzes for the answer, by what it means there.
  */
 export function AnswerButtons({
   dialect,
@@ -784,7 +781,7 @@ const JUDGED_AS: Record<Judged, WhoAmIAnswer> = { right: 'yes', close: 'sometime
 
 /**
  * The room's three keys for a guess said aloud, in the reader's words since a guess is not a game question. In the
- * colours, marks and order of yes, could be and no, stacked so each phrase fits a phone.
+ * colours, marks and order of yes, could be and no, stacked so each phrase fits a phone. The caller buzzes for the judgement.
  */
 export function JudgeButtons({ labels, onJudge }: { labels: Readonly<Record<Judged, string>>; onJudge: (judged: Judged) => void }): React.JSX.Element {
   const dir = useDirection();
@@ -796,10 +793,7 @@ export function JudgeButtons({ labels, onJudge }: { labels: Readonly<Record<Judg
         return (
           <Pressable
             key={judged}
-            onPress={() => {
-              haptic('select');
-              onJudge(judged);
-            }}
+            onPress={() => onJudge(judged)}
             accessibilityRole="button"
             accessibilityLabel={labels[judged]}
             style={[styles.judgeEdge, { backgroundColor: paint.edge }]}

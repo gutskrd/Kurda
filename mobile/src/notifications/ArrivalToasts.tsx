@@ -14,6 +14,7 @@ import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
 import { Icon } from '../theme/Icon';
 import { duration } from '../theme/motion';
+import { heldDim } from '../theme/MotionParts';
 import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -123,7 +124,7 @@ export function ArrivalCard({ arrival, onClose }: { arrival: Arrival; onClose: (
           onPress={open}
           accessibilityRole="button"
           accessibilityLabel={[text.title, text.body].filter(Boolean).join(', ')}
-          style={[styles.main, { flexDirection: dir.row }]}
+          style={({ pressed }) => [styles.main, { flexDirection: dir.row }, pressed && heldDim]}
           testID="arrival-open"
         >
           <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -149,7 +150,13 @@ export function ArrivalCard({ arrival, onClose }: { arrival: Arrival; onClose: (
             ) : null}
           </View>
         </Pressable>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} style={styles.close} testID="arrival-close">
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          style={({ pressed }) => [styles.close, pressed && heldDim]}
+          testID="arrival-close"
+        >
           <Icon name="close" size={16} tone="secondary" />
         </Pressable>
       </View>

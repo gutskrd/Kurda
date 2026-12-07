@@ -4,7 +4,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import { TODAY_SCENE_LIFE, homeGreetingAt, homeStep, todaySceneSvg, treeSkyAt, type HomeGreeting, type HomeStep, type TreeSky } from '@kurda/shared';
-import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useAuth } from '../auth/AuthContext';
 import { DailySheet } from '../daily/DailySheet';
 import { StreakStat } from '../daily/StreakStat';
@@ -247,15 +247,16 @@ function TodayScene({ width, height, hour }: { width: number; height: number; ho
 
 /**
  * The scene's slow life where the shared drawing puts it (`TODAY_SCENE_LIFE`): three stars that brighten and dim at night,
- * three motes of light that drift up off the land by day, each on its own slow clock. Under Reduce Motion they are still.
+ * three motes of light that drift up off the land by day, each on its own slow clock. Under Reduce Motion, or while Home
+ * is out of sight, they are still.
  */
 function SceneLife({ sky, width, top }: { sky: TreeSky; width: number; top: number }): React.JSX.Element {
   const { colors } = useTheme();
-  const reduce = useReducedMotion();
+  const alive = useMotionAlive();
   const night = sky === 'night';
   const clocks = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
   useEffect(() => {
-    if (reduce) return;
+    if (!alive) return;
     const runs = clocks.map((clock, i) => {
       const ms = (night ? TWINKLE_MS : DRIFT_MS) * (1 + i * 0.37);
       const run = Animated.loop(
@@ -268,7 +269,7 @@ function SceneLife({ sky, width, top }: { sky: TreeSky; width: number; top: numb
       return run;
     });
     return () => runs.forEach((run) => run.stop());
-  }, [reduce, night, clocks]);
+  }, [alive, night, clocks]);
   const unit = width / 120;
   const points = night ? TODAY_SCENE_LIFE.stars : TODAY_SCENE_LIFE.motes;
   return (

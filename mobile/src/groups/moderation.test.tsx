@@ -109,7 +109,7 @@ describe('removing or banning a member', () => {
       fireEvent.click(ban);
     });
     expect(client.calls.find((c) => c.path === '/groups/g1/bans')?.body).toEqual({ userId: 'u-member', duration: '7d', reason: 'Spam', deleteMessages: true });
-    expect(felt).toContain('correct');
+    expect(felt).toContain('tap');
     expect(announce).toHaveBeenCalledWith('berfin is banned');
     // The sheet goes, and the page asks for the group again.
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Ban berfin' })).toBeNull());
@@ -128,7 +128,7 @@ describe('removing or banning a member', () => {
     });
     expect(await screen.findByText('You can’t ban berfin from this group.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ban berfin' })).toBeTruthy();
-    expect(felt).toContain('wrong');
+    expect(felt).toContain('error');
   });
 });
 
@@ -180,7 +180,7 @@ describe('requests to come back', () => {
     expect(client.calls.some((c) => c.path === '/groups/g1/requests/u5/approve')).toBe(true);
     await waitFor(() => expect(screen.queryByText('kawa')).toBeNull());
     expect(announce).toHaveBeenCalledWith('kawa is unbanned, but couldn’t be added back just now.');
-    expect(felt).toContain('correct');
+    expect(felt).toContain('tap');
   });
 
   it('declines after asking once more, saying how long they wait, and can stop their requests', async () => {
@@ -239,7 +239,7 @@ describe('who is banned', () => {
     await press(shown[0]!.buttons, 'Unban');
     expect(client.calls.some((c) => c.method === 'DELETE' && c.path === '/groups/g1/bans/u5')).toBe(true);
     await waitFor(() => expect(screen.queryByText('kawa')).toBeNull());
-    expect(felt).toContain('correct');
+    expect(felt).toContain('tap');
   });
 
   it('says plainly when nobody is banned', async () => {

@@ -43,13 +43,14 @@ export interface MicRecorder {
 }
 
 /** While a take runs: the microphone on, and sound still heard with the ring switch on silent. */
-const RECORDING_MODE = { allowsRecording: true, playsInSilentMode: true } as const;
+const RECORDING_MODE = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' } as const;
 
 /**
  * The playback mode restored after a take. It is set in full rather than as `allowsRecording: false`, because on
  * iOS an omitted field reverts to its default and `playsInSilentMode` defaults to off, which would mute lessons.
+ * Mixing with others keeps a chime from pausing music already playing, as Android otherwise would.
  */
-export const PLAYBACK_MODE = { allowsRecording: false, playsInSilentMode: true } as const;
+export const PLAYBACK_MODE = { allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' } as const;
 
 /**
  * Set the playback mode at startup so lessons play with the silent switch on. A failure is ignored; the default

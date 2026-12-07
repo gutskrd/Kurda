@@ -18,8 +18,8 @@ import { DENIED, GRANTED, mic } from '../recording/testing/fakeMic';
 import { forgetReach, reachOf } from '../testing/reach';
 import { VoiceRecorder } from './VoiceRecorder';
 
-const RECORDING = { allowsRecording: true, playsInSilentMode: true };
-const PLAYBACK = { allowsRecording: false, playsInSilentMode: true };
+const RECORDING = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
+const PLAYBACK = { allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
 
 beforeEach(() => {
   patchReactNativeWeb({ reduceMotion: true });

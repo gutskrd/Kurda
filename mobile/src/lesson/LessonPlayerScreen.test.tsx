@@ -339,7 +339,7 @@ describe('one speaking exercise after another', () => {
     expect(screen.getByRole('button', { name: 'Start recording' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Stop recording' })).toBeNull();
     await waitFor(() => expect(mic.deleted).toEqual(['file:///cache/Audio/take-1.m4a']));
-    expect(mic.modes.at(-1)).toEqual({ allowsRecording: false, playsInSilentMode: true });
+    expect(mic.modes.at(-1)).toEqual({ allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' });
   });
 
   it('is not held up by a refused microphone: it says where things stand, and the lesson goes on to its end without speaking', async () => {

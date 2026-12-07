@@ -61,11 +61,42 @@ function creator(): CreatePlayer | null {
   return create;
 }
 
-/** One player per sound, created on first use and kept, so a chime never waits to load. */
+/** One player per sound, created ahead (`warmSounds`) or on first use and kept, so a chime never waits to load. */
 const players = new Map<SoundFile, Player>();
 let last = 0;
 let started = false;
 const listeners = new Set<(file: SoundFile) => void>();
+
+function playerFor(file: SoundFile, make: CreatePlayer): Player {
+  let player = players.get(file);
+  if (!player) {
+    player = make(FILES[file]);
+    players.set(file, player);
+  }
+  return player;
+}
+
+/**
+ * Creates every chime's player before its first use, so the first chime keeps time with its buzz. Called once as the
+ * app starts (index.ts); it waits for the app to be in front, so a widget update that runs with no screen loads none.
+ */
+export function warmSounds(): void {
+  const make = creator();
+  if (!make) return;
+  const warm = (): void => {
+    try {
+      for (const file of Object.keys(FILES) as SoundFile[]) playerFor(file, make);
+    } catch {
+      // The chimes load on first use instead.
+    }
+  };
+  if (AppState.currentState === 'active') return warm();
+  const sub = AppState.addEventListener('change', (state) => {
+    if (state !== 'active') return;
+    sub.remove();
+    warm();
+  });
+}
 
 export function playSound(event: SoundEvent, step = 0): void {
   if (!started) {
@@ -81,11 +112,7 @@ export function playSound(event: SoundEvent, step = 0): void {
   const make = creator();
   if (!make) return;
   try {
-    let player = players.get(file);
-    if (!player) {
-      player = make(FILES[file]);
-      players.set(file, player);
-    }
+    const player = playerFor(file, make);
     void player.seekTo(0).catch(() => undefined);
     player.play();
   } catch {

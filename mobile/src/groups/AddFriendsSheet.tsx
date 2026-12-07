@@ -71,11 +71,11 @@ export function AddFriendsSheet({
     const res = await addToGroup(client, groupId, friend.userId);
     setAdding(null);
     if (!res.ok) {
-      haptic('wrong');
+      haptic('error');
       setError(res.error.code === 'MEMBER_BANNED' ? t('groups.addFriends.banned', { name: friend.username }) : groupError(res.error, t));
       return;
     }
-    haptic('correct');
+    haptic('tap');
     AccessibilityInfo.announceForAccessibility?.(t('groups.addFriends.addedName', { name: friend.username }));
     setAdded((prev) => new Set(prev).add(friend.userId));
   };
