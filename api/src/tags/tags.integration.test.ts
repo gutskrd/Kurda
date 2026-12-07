@@ -6,6 +6,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { pass2fa } from '../test/admin-2fa.js';
 import { activate } from '../test/activate.js';
+import { bornYearsAgo } from '../test/age.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -17,10 +18,10 @@ describe.skipIf(!DATABASE_URL)('tags (integration)', () => {
   const userIds: string[] = [];
   let userTok: string, userId: string, adminTok: string, adminId: string, founderTok: string, founderId: string;
 
-  async function register(tag: string, ip: string): Promise<{ token: string; id: string }> {
+  async function register(tag: string, ip: string, birth = { birthYear: 1990, birthMonth: 6 }): Promise<{ token: string; id: string }> {
     const res = await app.inject({
       method: 'POST', url: '/auth/register',
-      payload: { email: `tag_${tag}_${suffix}@it.kurda.app`, username: `tag_${tag}_${suffix}`.slice(0, 30), password: 'a-strong-password1', acceptTerms: true, birthYear: 1990, birthMonth: 6 },
+      payload: { email: `tag_${tag}_${suffix}@it.kurda.app`, username: `tag_${tag}_${suffix}`.slice(0, 30), password: 'a-strong-password1', acceptTerms: true, ...birth },
       remoteAddress: ip,
     });
     await activate(app, pool, res);
@@ -100,6 +101,61 @@ describe.skipIf(!DATABASE_URL)('tags (integration)', () => {
     expect((await call('DELETE', '/me/tags/age', userTok)).statusCode).toBe(200);
     const rows = await pool.query(`SELECT 1 FROM user_tags ut JOIN tags t ON t.id = ut.tag_id WHERE ut.user_id = $1 AND t.key = 'age'`, [userId]);
     expect(rows.rowCount).toBe(0);
+  });
+
+  /* Special-category data needs explicit consent, which under Dutch law a person gives alone only from 16. */
+  it('refuses a sensitive tag to anyone not known to be 16 or over, consent or not', async () => {
+    const fifteen = await register('fifteen', '10.70.0.4', bornYearsAgo(15));
+    const sixteen = await register('sixteen', '10.70.0.5', bornYearsAgo(16));
+    const unknown = await register('unknownage', '10.70.0.6');
+    await pool.query(`UPDATE users SET birth_year = NULL, birth_month = NULL WHERE id = $1`, [unknown.id]);
+
+    for (const who of [fifteen, unknown]) {
+      const res = await call('POST', '/me/tags/claim', who.token, { key: 'ethnicity', value: 'Kurd', consent: true });
+      expect(res.statusCode).toBe(403);
+      expect(res.json().code).toBe('AGE_16_REQUIRED');
+    }
+    expect((await pool.query(`SELECT 1 FROM user_tags WHERE user_id = ANY($1)`, [[fifteen.id, unknown.id]])).rowCount).toBe(0);
+    // a tag that is not sensitive is anyone’s to claim
+    const poet = `nonsens_${suffix}`;
+    await pool.query(`INSERT INTO tags (key, label, kind, category, acquisition) VALUES ($1, 'Poet', 'claimable', 'custom', 'self_claim')`, [poet]);
+    try {
+      expect((await call('POST', '/me/tags/claim', fifteen.token, { key: poet })).statusCode).toBe(200);
+    } finally {
+      await pool.query(`DELETE FROM tags WHERE key = $1`, [poet]);
+    }
+
+    // from 16 a person consents alone
+    expect((await call('POST', '/me/tags/claim', sixteen.token, { key: 'ethnicity', value: 'Kurd' })).statusCode).toBe(422);
+    expect((await call('POST', '/me/tags/claim', sixteen.token, { key: 'ethnicity', value: 'Kurd', consent: true })).statusCode).toBe(200);
+  });
+
+  it('shows no sensitive tag of an account not known to be 16 or over, and deletes them once a birth month says under 16', async () => {
+    const later = await register('laterteen', '10.70.0.7');
+    await pool.query(`UPDATE users SET birth_year = NULL, birth_month = NULL WHERE id = $1`, [later.id]);
+    // claimed before an age was asked, as accounts from before it was could have
+    await pool.query(
+      `INSERT INTO user_tags (user_id, tag_id, source, value) SELECT $1, id, 'self_claim', 'x' FROM tags WHERE key IN ('gender', 'age')`,
+      [later.id],
+    );
+    const shown = async () => ((await call('GET', '/me/tags', later.token)).json().claimable as Array<{ key: string }>).map((t) => t.key);
+    expect(await shown()).not.toContain('gender');
+    expect(await shown()).not.toContain('age');
+    // the owner can still see and remove them
+    expect(((await call('GET', '/me/tags/claimed', later.token)).json().tags as Array<{ key: string }>).map((t) => t.key)).toEqual(
+      expect.arrayContaining(['gender', 'age']),
+    );
+
+    expect((await call('POST', '/me/birth-date', later.token, bornYearsAgo(14))).statusCode).toBe(200);
+    expect((await pool.query(`SELECT 1 FROM user_tags WHERE user_id = $1`, [later.id])).rowCount).toBe(0);
+  });
+
+  it('keeps a sensitive tag when the birth month says 16 or over, and shows it', async () => {
+    const adult = await register('lateadult', '10.70.0.8');
+    await pool.query(`UPDATE users SET birth_year = NULL, birth_month = NULL WHERE id = $1`, [adult.id]);
+    await pool.query(`INSERT INTO user_tags (user_id, tag_id, source, value) SELECT $1, id, 'self_claim', 'x' FROM tags WHERE key = 'gender'`, [adult.id]);
+    expect((await call('POST', '/me/birth-date', adult.token, bornYearsAgo(30))).statusCode).toBe(200);
+    expect(((await call('GET', '/me/tags', adult.token)).json().claimable as Array<{ key: string }>).map((t) => t.key)).toContain('gender');
   });
 
   it('lets admins/founder create a tag but blocks normal users', async () => {

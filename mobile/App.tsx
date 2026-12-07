@@ -104,6 +104,7 @@ import { GroupEditScreen } from './src/groups/GroupEditScreen';
 import { GroupRequestsScreen } from './src/groups/GroupRequestsScreen';
 import { GroupBansScreen } from './src/groups/GroupBansScreen';
 import { PushRegistration } from './src/push/PushRegistration';
+import { ReconsentPrompt } from './src/legal/ReconsentPrompt';
 import { PushHost } from './src/push/PushHost';
 import { EventQuestsScreen } from './src/events/EventQuestsScreen';
 import { EventThemeProvider, useEventTheme } from './src/theme/EventThemeContext';
@@ -1030,6 +1031,8 @@ function Root() {
       <GameFeedbackHost />
       {/* Shown once: owned shop items have new art and can be returned. */}
       <RefreshedNotice />
+      {/* The Terms or the Privacy Policy changed: agree again, or delete the account. */}
+      <ReconsentPrompt />
     </Entrance>
   );
 }

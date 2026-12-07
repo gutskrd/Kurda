@@ -735,6 +735,8 @@ export * from './copyright.js';
 export * from './ranks.js';
 /** Who provides Hevalo and how to reach them. */
 export { PROVIDER, isProviderPlaceholder, type ProviderIdentity } from './provider.js';
+// The date both legal pages show and every account agrees to.
+export { POLICY_VERSION } from './legal.js';
 
 /** Learning Leagues (the weekly table that rewards effort) and badges. */
 export * from './leagues.js';
@@ -1192,6 +1194,8 @@ export {
   deerMarkTracedPath,
   type DeerLoopPose,
 } from './art/deer-mark.js';
+/** The deer-and-handle mark on a poster's own picture, laid out once for the server and the photo editor. */
+export * from './signature-mark.js';
 /** A drawing bent through a map of the plane, as his head turned in the round is drawn. */
 export { mapMarkup, mapPath, type PlaneMap } from './art/warp.js';
 /** The wrapped gift box, and how it waits, opens and gives way, drawn and played the same by both apps. */

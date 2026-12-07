@@ -62,6 +62,14 @@ describe('the request log line', () => {
     expect(logged('/shop?Token=a1b2c3&secret=s3&page=2')).toContain('/shop?Token=[redacted]&secret=[redacted]&page=2');
     expect(logged('/health')).toContain('"url":"/health"');
   });
+
+  it('keeps the client’s network address and port out of the log', () => {
+    const line = logged('/me');
+    expect(line).not.toContain('10.0.0.1');
+    expect(line).not.toContain('4000');
+    expect(line).not.toMatch(/remoteAddress|remotePort/);
+    expect(line).toContain('"method":"POST"');
+  });
 });
 
 describe('the send-email job’s log lines', () => {

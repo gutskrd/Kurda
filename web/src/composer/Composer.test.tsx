@@ -244,6 +244,21 @@ describe('the composer', () => {
     await waitFor(() => expect(postButton()).toBeEnabled());
   });
 
+  it('leaves a GIF out when it is added, says why, and adds the rest', async () => {
+    const gifBytes = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0]);
+    await open();
+    // known by its bytes, whatever it is called, and it spends none of the day's checks
+    await addPictures(new File([gifBytes], 'renamed.png', { type: 'image/png' }));
+    expect(await screen.findByText('GIFs can’t be added to a post.')).toBeInTheDocument();
+    expect(sent('POST', '/images/checks')).toHaveLength(0);
+    expect(uploads).toHaveLength(0);
+
+    await addPictures(new File([gifBytes], 'dancing.gif', { type: 'image/gif' }), aPicture('cira.png'));
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect(sent('POST', '/images/checks').map((c) => c.body)).toEqual([{ count: 1 }]);
+    expect(screen.getByText('GIFs can’t be added to a post.')).toBeInTheDocument();
+  });
+
   it('adds none of a slideshow when fewer checks are left today than it needs, and says how many are', async () => {
     answers['POST /images/checks'] = () => jsonResponse(429, { code: 'RATE_LIMITED', message: 'x', details: { left: 3, limit: 100 } });
     await open();

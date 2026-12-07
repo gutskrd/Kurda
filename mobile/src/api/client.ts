@@ -413,7 +413,9 @@ export class ApiClient {
         ...(envelope.details !== undefined ? { details: envelope.details } : {}),
         // A refused picture's reason and review sit beside the code rather than in details.
         ...(res.status === 422 && isPictureRejection(envelope)
-          ? { rejection: { code: envelope.code, message: envelope.message, reason: envelope.reason, reviewId: envelope.reviewId } }
+          ? {
+              rejection: { code: envelope.code, message: envelope.message, reason: envelope.reason, reviewId: envelope.reviewId, decidedBy: envelope.decidedBy },
+            }
           : {}),
       },
     };

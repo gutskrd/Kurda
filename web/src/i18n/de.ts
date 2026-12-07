@@ -187,6 +187,7 @@ export const de: Catalogue = {
   'composer.detailsDone': 'Fertig',
   'composer.charsLeft': 'Noch {n} Zeichen',
   'composer.picturesFull': 'Ein Beitrag kann bis zu {max} Bilder haben.',
+  'composer.noGif': 'GIFs können nicht zu einem Beitrag hinzugefügt werden.',
   'composer.pictureCount': '{n} / {max}',
   'composer.pictureCountLabel': 'Bilder: {n} von {max}',
   'composer.plusMore': 'Mitglieder von Hevalo+ können bis zu {max} Bilder in einen Beitrag stellen.',
@@ -240,6 +241,7 @@ export const de: Catalogue = {
     'Dieses Bild scheint Selbstverletzung zu zeigen, deshalb können wir es nicht teilen. Wenn du gerade etwas Schweres durchmachst: Du bist nicht allein.',
   'pictureCheck.refused.hate': 'Dieses Bild scheint hasserfüllte Symbole oder Worte zu zeigen. Das ist auf Hevalo nicht erlaubt.',
   'pictureCheck.refused.other': 'Dieses Bild kann auf Hevalo nicht geteilt werden.',
+  'pictureCheck.automatic': 'Das hat unsere automatische Prüfung entschieden.',
   'pictureCheck.ask': 'Von einem Menschen prüfen lassen',
   'pictureCheck.ask.note': 'Möchtest du uns noch etwas sagen? (optional)',
   'pictureCheck.ask.send': 'Senden',
@@ -401,29 +403,31 @@ export const de: Catalogue = {
   'provider.forCopyright': 'Für Urheberrecht',
   'provider.languages': 'Du kannst uns auf {languages} schreiben.',
   'terms.summary.title': 'Kurz gesagt',
-  'terms.summary.kind': 'Sei freundlich. Kein Mobbing, kein Hass, keine Drohungen, keine Inhalte für Erwachsene.',
+  'terms.summary.kind': 'Sei freundlich. Kein Mobbing, kein Hass, keine Drohungen, keine sexuellen Inhalte und nichts, was zu Selbstverletzung ermutigt.',
   'terms.summary.own':
     'Poste, was du selbst gemacht hast. Worte oder Bilder von anderen? Nur wenn du darfst – und sag, von wem sie sind.',
-  'terms.summary.yours':
-    'Was du postest, bleibt deins. Wir zeigen es nur den Menschen, die es laut deinen Einstellungen sehen dürfen.',
+  'terms.summary.yours': 'Was du postest, bleibt deins. Community-Beiträge von Erwachsenen sind öffentlich; was Jugendliche schreiben, sehen nur ihre Freunde.',
   'terms.summary.rules':
-    'Wenn du gegen die Regeln verstößt, können wir Beiträge entfernen oder dein Konto einschränken. Wir sagen dir immer, warum, und du kannst uns bitten, noch einmal hinzuschauen.',
+    'Wenn du gegen die Regeln verstößt, können wir Beiträge entfernen oder dein Konto einschränken. Wir sagen dir, warum, und auf Wunsch schaut ein Mensch noch einmal hin.',
+  'terms.who.title': 'Wer Hevalo nutzen kann',
+  'terms.who.body':
+    'Du kannst ein Konto anlegen, wenn du mindestens 13 bist. Für ein Kind von 6 bis 12 kann ein Elternteil in der Hevalo-App ein Kinderprofil anlegen. Ein Konto ist für eine einzige Person, und Monat und Jahr der Geburt, die du angibst, müssen stimmen: Sie bestimmen, was Hevalo dir zeigt und wer dich erreichen kann. Du darfst Hevalo nicht nutzen, wenn Sanktionsrecht uns verbietet, es dir bereitzustellen.',
   'terms.summary.zer': 'Zêr ist nur zum Verwenden in Hevalo: Es lässt sich nicht auszahlen und nicht aus Hevalo herausbringen.',
   'terms.summary.leave': 'Du kannst dein Konto jederzeit in den Einstellungen löschen.',
   'terms.provider.title': 'Wer Hevalo anbietet',
   'terms.provider.lead': 'Hevalo wird angeboten von:',
   'terms.warranty.title': 'Poste nur, was du darfst',
   'terms.warranty.body':
-    'Wenn du etwas postest, versprichst du, dass du es gemacht hast oder es posten darfst: Es ist frei nutzbar, du hast die Erlaubnis, oder das Gesetz erlaubt es – etwa ein kurzes Zitat mit Quelle. Poste keine Fotos, Kunst, Liedtexte oder Übersetzungen anderer ohne ihre Erlaubnis.',
+    'Wenn du etwas postest, versprichst du, dass du es gemacht hast oder es posten darfst: Es ist frei nutzbar, du hast die Erlaubnis, oder das Gesetz erlaubt es – etwa ein kurzes Zitat mit Quelle. Poste keine Fotos, Kunst, Liedtexte oder Übersetzungen anderer ohne ihre Erlaubnis, und poste ein Bild von jemandem nur, wenn die Person damit einverstanden ist.',
   'terms.licence.title': 'Was du uns damit erlaubst',
   'terms.licence.body':
-    'Damit Hevalo funktioniert, müssen wir speichern, was du postest, Kopien davon machen (kleinere Größen, Sicherungen, Kopien auf den Servern, die es ausliefern) und es den Menschen zeigen, die es laut deinen Einstellungen sehen dürfen. Mehr erlaubst du uns nicht: Wir verkaufen es nicht und nutzen es nicht für Werbung. Das endet, wenn du es löschst – bis auf Sicherungen und Kopien, die wir laut Gesetz kurz aufbewahren müssen.',
-  'terms.notices.title': 'Urheberrechtsmeldungen',
+    'Damit Hevalo funktioniert, müssen wir speichern, was du postest, Kopien davon machen (kleinere Größen, Sicherungen, Kopien auf den Servern, die es ausliefern) und es dort zeigen, wo du es gepostet hast. Mehr erlaubst du uns nicht: Wir verkaufen es nicht und nutzen es nicht für Werbung. Das endet, wenn du es löschst – bis auf Sicherungen, die innerhalb von 7 Tagen überschrieben werden, und Kopien, die wir laut Gesetz aufbewahren müssen.',
+  'terms.notices.title': 'Illegale Inhalte melden',
   'terms.notices.body':
-    'Wer meint, dass etwas hier sein Werk kopiert, kann es uns auf der Seite Urheberrecht melden, auch ohne Konto. Entfernen wir deinen Beitrag wegen einer Meldung, sagen wir dir den Grund, und du kannst eine Gegendarstellung schicken oder eine Überprüfung beantragen.',
+    'Jeder kann uns auf etwas bei Hevalo hinweisen, das er für illegal hält, auch ohne Konto. Mitglieder können es in der App melden. Alle anderen können an die Adresse für Mitglieder unter „So erreichst du uns“ schreiben und dabei angeben, wo es zu finden ist und warum es illegal ist, ihren Namen und ihre E-Mail-Adresse sowie, dass sie in gutem Glauben davon ausgehen, dass ihre Angaben richtig und vollständig sind; wer Darstellungen sexuellen Kindesmissbrauchs meldet, muss weder Namen noch E-Mail-Adresse angeben. Für Urheberrechtsverletzungen nutze die Seite Urheberrecht. Wir bestätigen den Eingang einer Meldung, entscheiden sorgfältig und ohne Verzögerung, teilen der meldenden Person mit, wie wir entschieden haben und ob das automatisch geschah, und sagen der Person, die es gepostet hat, warum. Erfahren wir von einer Gefahr für das Leben oder die Sicherheit eines Menschen, informieren wir die Polizei.',
   'terms.notices.link': 'Zur Seite Urheberrecht',
   'terms.moderationHow':
-    'Wenn wir etwas entfernen oder dein Konto einschränken, sagen wir dir, warum und gegen welche Regel verstoßen wurde. Über Meldungen und Urheberrechtsmeldungen entscheidet ein Mensch; manche Prüfungen, etwa Grenzen für zu schnelles Posten, laufen automatisch. Innerhalb von sechs Monaten kannst du unter Kontostatus eine Überprüfung beantragen.',
+    'Wir sagen dir, was wir getan haben, um welche Regel es ging, warum, und ob automatisch entschieden wurde. Innerhalb von sechs Monaten kannst du unter Kontostatus eine Überprüfung beantragen: Ein Mensch, der die erste Entscheidung nicht getroffen hat, schaut noch einmal hin, und wir teilen dir das Ergebnis mit. Auf demselben Weg oder indem du uns schreibst, kannst du dich beschweren – über eine Entscheidung, darüber, wie wir mit deiner Meldung umgegangen sind, oder über unsere automatischen Prüfungen; ein Mensch liest jede Beschwerde und antwortet. Du kannst eine Entscheidung auch vor Gericht bringen.',
   'terms.repeat.title': 'Wiederholtes Kopieren',
   'terms.repeat.body':
     'Werden innerhalb von zwölf Monaten drei Urheberrechtsmeldungen gegen deine Beiträge bestätigt, können wir dein Konto schließen. Eine Entfernung, die nach einer Überprüfung oder Gegendarstellung aufgehoben wurde, zählt nicht.',
@@ -432,12 +436,15 @@ export const de: Catalogue = {
     'Hintergründe und Symbole aus dem Shop sind Bilder für dein Profil, von Hevalo gemacht. Wir können einen Artikel neu zeichnen oder aus dem Shop nehmen. Was du besitzt, bleibt deins, mit dem neuen Bild, und wenn wir gekaufte Artikel ändern, sagen wir es dir.',
   'terms.contact.title': 'So erreichst du uns',
   'terms.contact.lead': 'Schreib uns in einer der genannten Sprachen. Dir antwortet ein echter Mensch.',
-  'terms.law.title': 'Welches Recht gilt',
+  'terms.law.title': 'Welches Recht gilt und wohin du dich wenden kannst',
   'terms.law.body':
-    'Für diese Bedingungen gilt niederländisches Recht. Wenn du in einem anderen Land der Europäischen Union lebst, behältst du auch den Schutz, den dir das Verbraucherrecht deines Landes gibt.',
+    'Für diese Bedingungen gilt niederländisches Recht. Wenn du in einem anderen Land lebst, behältst du außerdem den Schutz, den dir das Recht deines Landes gibt und der dir nicht genommen werden kann. Wenn wir uns nicht einig sind, schreib uns zuerst, dann versuchen wir, es gemeinsam zu lösen. Du kannst dich auch an das Gericht an deinem Wohnort oder an ein niederländisches Gericht wenden.',
+  'terms.stores.title': 'Apps von Apple und Google',
+  'terms.stores.body':
+    'Wenn du die Hevalo-App aus dem App Store oder von Google Play nutzt, gelten für den Download auch die eigenen Bedingungen des Stores. Auf einem iPhone oder iPad gilt neben diesen Bedingungen Apples Standardlizenz für Apps. Apple und Google sind nicht für Hevalo oder dessen Support verantwortlich.',
   'terms.responsibility.title': 'Wofür wir verantwortlich sind',
   'terms.responsibility.body':
-    'Hevalo zeigt, was Mitglieder posten, aber wir prüfen nicht alles, bevor es erscheint, und jedes Mitglied ist für seine Beiträge selbst verantwortlich. Erfahren wir, dass etwas gegen das Gesetz oder diese Bedingungen verstößt, handeln wir schnell. Wir sorgen dafür, dass Hevalo gut läuft, können aber nicht versprechen, dass es immer verfügbar oder fehlerfrei ist. Wir haften für Schäden, die wir vorsätzlich oder grob fahrlässig verursachen, und für alles, wofür uns das Gesetz sonst haften lässt. Nichts hier nimmt dir Rechte, die dir das Gesetz gibt.',
+    'Hevalo zeigt, was Mitglieder posten, aber wir prüfen nicht alles, bevor es erscheint, und jedes Mitglied ist für seine Beiträge selbst verantwortlich. Erfahren wir, dass etwas gegen das Gesetz oder diese Bedingungen verstößt, handeln wir schnell. Wir arbeiten daran, dass Hevalo gut läuft, können aber nicht versprechen, dass es immer verfügbar oder fehlerfrei ist. Wir haften für Hevalo so, wie es das Recht deines Wohnorts vorsieht, und nichts in diesen Bedingungen nimmt dir Rechte, die dir das Gesetz gibt.',
   'about.providerTitle': 'Wer Hevalo anbietet',
   'about.copyrightNote': 'Kopiert hier etwas dein Werk?',
   'civak.title': 'Community',
@@ -1137,6 +1144,8 @@ export const de: Catalogue = {
   'standing.appeal.error.textRequired': 'Sag uns in ein paar Worten, was wir uns noch einmal ansehen sollen.',
   'standing.appeal.error.signIn': 'Diese Seite war lange offen. Melde dich erneut an, um eine Überprüfung zu beantragen.',
   'standing.reportAppeals': 'Erneute Prüfungen, um die du gebeten hast',
+  'standing.redress':
+    'Neben einer Überprüfung durch uns kannst du jede Entscheidung auch vor Gericht oder vor eine zertifizierte außergerichtliche Streitbeilegungsstelle bringen.',
   'warning.title': 'Eine Verwarnung zu deinem Konto',
   'warning.intro': 'Wir zeigen dir das nur einmal. Noch ist nichts pausiert – aber wenn es wieder passiert, kann sich das ändern.',
   'warning.ok': 'Verstanden',
@@ -3546,9 +3555,19 @@ export const de: Catalogue = {
   'meta.about.title': 'Über Hevalo',
   'meta.about.description': 'Warum es Hevalo gibt, was es heute kann und was als Nächstes kommt: Kurdisch lernen, zuerst Kurmandschi, mit Spielen, Freunden und einer Community.',
   'meta.privacy.title': 'Datenschutz · Hevalo',
-  'meta.privacy.description': 'Was Hevalo speichert, warum, und was du selbst bestimmst. Keine Werbung, kein Tracking über andere Apps und Websites, und deine Daten werden nie verkauft.',
+  'meta.privacy.description':
+    'Was Hevalo speichert, warum, wie lange und was du selbst bestimmst. Keine Werbung, keine Cookies, kein Tracking über andere Apps und Websites, und deine Daten werden nie verkauft.',
   'meta.terms.title': 'Nutzungsbedingungen · Hevalo',
-  'meta.terms.description': 'Die Regeln für Hevalo in einfachen Worten: dein Konto, der Umgang mit anderen, was du postest, und wie Zêr funktioniert.',
+  'meta.terms.description':
+    'Die Bedingungen für Hevalo in einfachen Worten: wer mitmachen kann, wie du mit anderen umgehst, was du postest, wie Moderation funktioniert, Zêr und deine Rechte.',
+  'legal.updated': 'Zuletzt aktualisiert am {date}',
+  'legal.contents': 'Auf dieser Seite',
+  'reconsent.title': 'Wir haben unsere Nutzungsbedingungen und unsere Datenschutzerklärung aktualisiert',
+  'reconsent.body':
+    'Sie sagen jetzt klarer, was wir speichern und warum, wie unsere automatischen Prüfungen arbeiten, was du dagegen tun kannst und was passiert, wenn sich Hevalo ändert oder eingestellt wird. Bitte lies sie und stimme zu, um Hevalo weiter zu nutzen.',
+  'reconsent.agree': 'Zustimmen und weiter',
+  'reconsent.leave': 'Ich stimme nicht zu: Konto löschen',
+  'reconsent.failed': 'Das hat nicht geklappt. Bitte versuche es erneut.',
   'nav.community': 'Community',
   'nav.about': 'Über uns',
   'footer.explore': 'Entdecken',
@@ -3777,21 +3796,59 @@ export const de: Catalogue = {
   'teach.sources.lead': 'Alle Studien, die diese Seite zitiert, vollständig. Die Titel stehen so da, wie sie veröffentlicht wurden, auf Englisch.',
   'privacy.kicker': 'Datenschutz',
   'privacy.title': 'Deine Daten, in einfachen Worten.',
-  'privacy.lead': 'Hevalo soll dir helfen, Kurdisch zu lernen – nicht dich beobachten. Wir zeigen keine Werbung, verkaufen deine Daten nicht und verfolgen dich nicht über andere Apps oder Websites.',
+  'privacy.lead':
+    'Hevalo soll dir helfen, Kurdisch zu lernen – nicht dich beobachten. Wir zeigen keine Werbung, verkaufen deine Daten nicht und verfolgen dich nicht über andere Apps oder Websites. Hier steht, was wir speichern, warum, wie lange und was du selbst tun kannst.',
   'privacy.collect.title': 'Was wir speichern',
-  'privacy.collect.body':
-    'Dein Konto (E-Mail-Adresse, Benutzername, Anzeigename, Monat und Jahr deiner Geburt und deine Zeitzone), was du deinem Profil hinzufügen möchtest (einen Text über dich, ein Land, ein Bild, Tags), was du postest (Beiträge, Kommentare, Nachrichten, Bilder und Aufnahmen), deinen Fortschritt (XP, Serien und Spielergebnisse) und alles, was du in der App kaufst. Damit Konten sicher bleiben, speichern wir außerdem für jedes Gerät, auf dem du dich anmeldest, eine zufällige Kennung (und, wenn du Mitteilungen erlaubst, sein Mitteilungs-Token) sowie Adresse und Land, von denen jede Anmeldung kam. Eine Telefonnummer nur, wenn du eine bestätigen lässt – und dann nur als Hash gespeichert. Wenn du ein Elternteil bist, außerdem die Familie, die du einrichtest, und die Profile, die du für deine Kinder anlegst, wie unter „Kinder“ beschrieben.',
+  'privacy.collect.account':
+    'Dein Konto: E-Mail-Adresse, Benutzername, Anzeigename, Monat und Jahr deiner Geburt, deine Sprache und Zeitzone sowie dein Passwort, das nur als unkenntlich gemachter Hash gespeichert wird. Wenn du dich mit Apple oder Google anmeldest, geben sie uns deine E-Mail-Adresse und deinen Namen, und wir speichern, welches ihrer Konten du verknüpft hast; bei Apple speichern wir außerdem einen verschlüsselten Schlüssel, mit dem wir die Verknüpfung aufheben können, wenn du dein Konto löschst.',
+  'privacy.collect.profile':
+    'Was du selbst hinzufügst: einen Text über dich, ein Land, ein Profilbild und Tags. Manche Tags, etwa zu ethnischer Herkunft, Geschlecht oder Altersgruppe, verraten etwas Sensibles über dich: Du kannst sie nur hinzufügen, wenn du mindestens 16 bist und beim Hinzufügen einwilligst, und du kannst sie jederzeit wieder entfernen.',
+  'privacy.collect.content': 'Was du postest und schickst: Beiträge, Kommentare, Nachrichten, Briefe, Bilder und Sprachaufnahmen.',
+  'privacy.collect.learning':
+    'Dein Lernen: Lektionen, Antworten, XP, Serien, Abzeichen, Spielergebnisse und dein Baum, und wann du zuletzt aktiv warst – das sehen deine Freunde als „online“.',
+  'privacy.collect.security':
+    'Damit Konten sicher bleiben: eine zufällige Kennung für jeden Browser und jedes Handy, auf dem du dich anmeldest, einen Namen dafür, den wir vom Browser oder Handy übernehmen (etwa „Chrome unter Windows“), sein Mitteilungs-Token, wenn du Mitteilungen erlaubst, sowie Zeitpunkt, Internetadresse und Land jeder Anmeldung. Solange du angemeldet bist, notieren wir außerdem einmal am Tag eine unkenntlich gemachte Form (einen Hash) des Netzwerks, das du nutzt, um Konten zu erkennen, die übernommen oder zum Schummeln geteilt werden.',
+  'privacy.collect.other':
+    'Wenn du uns schreibst: deine E-Mail-Adresse und was du geschrieben hast. Wenn du eine Urheberrechtsmeldung schickst oder darauf antwortest: den Inhalt der Meldung, darunter deinen Namen, deine Anschrift, Telefonnummer und E-Mail-Adresse, und eine unkenntlich gemachte Form der Internetadresse, von der sie kam. Wenn die App abstürzt: die Version von App und System und was schiefgelaufen ist – ohne Angaben dazu, wer du bist.',
+  'privacy.collect.guest':
+    'Auf dem Handy kannst du Hevalo ohne Konto ausprobieren. Von einem Gastzugang speichern wir nur den Lernfortschritt und eine unkenntlich gemachte Form der Kennung des Handys, damit dasselbe Handy seinen Gastzugang zurückbekommt; ein Gastzugang, der 60 Tage nicht genutzt wird, wird geschlossen.',
+  'privacy.collect.sources':
+    'Manches bekommen wir von anderen: von Apple oder Google, wenn du dich mit ihnen anmeldest, von einem Elternteil, das ein Profil für sein Kind anlegt, von Mitgliedern, die etwas melden, das du gepostet hast, und von den App-Stores, die uns über Käufe informieren.',
+  'privacy.collect.required':
+    'Für ein Konto brauchen wir eine E-Mail-Adresse sowie Monat und Jahr deiner Geburt; ohne sie können wir kein Konto anlegen. Alles, was du deinem Profil hinzufügst, ist freiwillig.',
   'privacy.why.title':
     'Wozu wir Daten speichern und auf welcher Grundlage',
-  'privacy.why.body':
-    'Um Hevalo zu betreiben: damit du angemeldet bleibst, dein Fortschritt gespeichert wird, deine Beiträge die Menschen erreichen, die du auswählst, und die Community sicher bleibt. Dein Alter bestimmt, wer dich finden und dir schreiben kann und an wen deine Briefe gehen. Unter 13 kann niemand ein Konto anlegen; stattdessen kann ein Elternteil ein Profil für ein Kind anlegen (siehe „Kinder“). Außerdem zählen wir innerhalb von Hevalo, wie Funktionen genutzt werden, um es besser zu machen – nie für Werbung.',
-  'privacy.why.basis':
-    'Nach der DSGVO stützen wir uns auf unseren Vertrag mit dir, um dein Konto zu führen und alles zu tun, worum du Hevalo bittest; auf unser berechtigtes Interesse, Hevalo sicher und funktionsfähig zu halten, für Moderation, Sicherheitsprotokolle, das Fernhalten gesperrter Personen und das Zählen, wie Funktionen genutzt werden; auf deine Einwilligung für Mitteilungen und alles Freiwillige, das du hinzufügst – eine Einwilligung, die du jederzeit widerrufen kannst; auf die Einwilligung eines Elternteils für das Profil eines Kindes; und auf das Gesetz, wo es uns verpflichtet, etwas aufzubewahren oder herauszugeben.',
+  'privacy.why.contract':
+    'Um Hevalo für dich zu betreiben, auf Grundlage unseres Vertrags mit dir: dein Konto, deine Lektionen und dein Fortschritt, was du postest und schickst, deine Freunde und Briefe, die Erinnerungen, die du dir wünschst, und alles, was du kaufst.',
+  'privacy.why.interest':
+    'Aufgrund unseres berechtigten Interesses an einem Hevalo, das sicher ist und funktioniert: Moderation, Sicherheitsprotokolle, das Fernhalten gesperrter Personen, das Erkennen von Schummeln und automatisierten Konten, das Beantworten von E-Mails und Urheberrechtsmeldungen und das Zählen – nur als Gesamtzahlen –, wie Funktionen genutzt werden, damit wir sie verbessern können. Wir wägen das gegen deine Interessen ab, und du kannst widersprechen (siehe unten).',
+  'privacy.why.consent':
+    'Nur mit deiner Einwilligung, die du jederzeit widerrufen kannst: sensible Tags und, falls wir je darum bitten, genaue Aufzeichnungen darüber, wie du Hevalo nutzt. Unter 16 ist beides nicht möglich. Ein Kinderprofil beruht auf der Einwilligung des Elternteils.',
+  'privacy.why.law':
+    'Weil das Gesetz es verlangt: Kaufbelege für die Steuer aufbewahren, auf gültige Anordnungen niederländischer oder EU-Behörden antworten und Inhalte melden, die den Missbrauch eines Kindes zeigen, sowie Bedrohungen für das Leben eines Menschen.',
+  'privacy.why.age':
+    'Dein Alter bestimmt, wer dich finden und dir schreiben kann, an wen deine Briefe gehen und wer deine Beiträge lesen kann. Unter 13 kann niemand ein Konto anlegen; stattdessen kann ein Elternteil ein Profil für ein Kind anlegen (siehe „Kinder“).',
+  'privacy.why.never': 'Wir nutzen deine Daten nie für Werbung, verkaufen sie nie und erstellen nie ein Profil von dir für andere.',
+  'privacy.object.title': 'Dein Widerspruchsrecht',
+  'privacy.object.body':
+    'Wo wir uns auf unser berechtigtes Interesse stützen, kannst du jederzeit aus Gründen, die sich aus deiner Situation ergeben, widersprechen, indem du uns schreibst. Dann hören wir damit auf, es sei denn, wir haben zwingende Gründe, die deine überwiegen – etwa um zu verhindern, dass eine gesperrte Person zurückkommt –, oder wir brauchen die Daten für einen Rechtsanspruch.',
+  'privacy.auto.title': 'Automatisch getroffene Entscheidungen',
+  'privacy.auto.pictures':
+    'Jedes Bild wird von einem KI-Dienst geprüft, bevor andere es sehen; der Dienst bekommt nur das Bild, nie, wer du bist. Ein Bild, das er wahrscheinlich oder sicher für regelwidrig hält, wird abgelehnt, ohne dass ein Mensch es ansieht; ist er unsicher, entscheidet ein Mensch. Wir sagen dir, wenn eine Ablehnung automatisch erfolgt ist, und du kannst verlangen, dass ein Mensch sie noch einmal prüft.',
+  'privacy.auto.limits':
+    'Manche Grenzen greifen von selbst: Wer zu schnell postet, wird für eine Stunde stummgeschaltet, und wiederholter Spam führt zu einer Sperre für einen Tag. Ein Bild, das innerhalb eines Tages von drei Mitgliedern gemeldet wird, wird ausgeblendet, bis ein Mensch es geprüft hat.',
+  'privacy.auto.accounts':
+    'Um automatisierte Konten und Konten, die schummeln, zu finden, achten wir auf Anzeichen wie Antworten, die schneller kommen, als ein Mensch antworten könnte, die Uhrzeiten, zu denen ein Konto aktiv ist, und wie viele Konten sich ein Gerät teilen. Diese Anzeichen markieren ein Konto nur, damit ein Mensch es prüft. Ein neues Konto oder eine Anmeldung, die eindeutig zu einer gesperrten Person passt, wird automatisch abgelehnt; ist der Treffer nicht eindeutig, entscheidet ein Mensch.',
+  'privacy.auto.review': 'Du kannst immer verlangen, dass ein Mensch eine automatische Entscheidung überprüft, wie in den Nutzungsbedingungen beschrieben.',
   'privacy.visibility.title': 'Wer was sieht',
-  'privacy.visibility.body': 'Du entscheidest, wer dein Profil sehen kann – alle, nur Freunde oder niemand – und du kannst jede Person blockieren. Wen du blockierst, der kann dich nicht mehr finden oder kontaktieren.',
+  'privacy.visibility.profile':
+    'Du entscheidest, wer dein Profil sieht: alle im Netz, Hevalo-Mitglieder, nur Freunde oder niemand. Voreingestellt ist „Hevalo-Mitglieder“. Deine Freunde sehen, wann du online bist.',
+  'privacy.visibility.posts':
+    'Community-Beiträge von Mitgliedern ab 18 kann jeder lesen, auch ohne Konto, und sie können in Suchmaschinen erscheinen. Was Mitglieder unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst.',
+  'privacy.visibility.block': 'Du kannst jede Person blockieren. Wen du blockierst, der kann dich nicht mehr finden oder kontaktieren.',
   'privacy.safety.title': 'Sicherheit',
   'privacy.safety.body':
-    'Beiträge und Bilder können automatisch und von Moderatorinnen und Moderatoren geprüft werden, um Missbrauch und illegale Inhalte fernzuhalten. Jedes Bild wird geprüft, bevor andere es sehen: automatisch, von einem KI-Dienst, der für uns arbeitet und nur das Bild bekommt, nie, wer du bist; und von einem Menschen, wenn die Prüfung unsicher ist. Ein abgelehntes Bild bewahren wir bis zu sechs Monate vertraulich auf, damit du es noch einmal prüfen lassen kannst, danach wird es gelöscht. Alles, was einem Kind schaden könnte, bewahren wir als Beweis so lange auf, wie es das Gesetz verlangt.',
+    'Moderatorinnen und Moderatoren prüfen, was Mitglieder melden. Ein abgelehntes Bild bewahren wir bis zu sechs Monate vertraulich auf, damit du es noch einmal prüfen lassen kannst, danach wird es gelöscht. Alles, was zeigen könnte, dass einem Kind Schaden zugefügt wird, bewahren wir als Beweis auf und melden es den Behörden, wie es das Gesetz verlangt.',
   'privacy.safety.messages':
     'Unser Sicherheitsteam darf einen Brief oder eine private Nachricht nur lesen, wenn jemand aus dem Gespräch sie meldet, wenn eine automatische Sicherheitsprüfung sie markiert oder wenn es einen bestimmten Grund der Sicherheit oder des Rechts gibt, etwa ein gefährdetes Kind oder eine Anfrage von Behörden. Jedes Öffnen durch unser Team wird festgehalten. Für nichts anderes werden Briefe und Nachrichten gelesen, schon gar nicht für Werbung.',
   'privacy.safety.returns':
@@ -3799,57 +3856,113 @@ export const de: Catalogue = {
   'privacy.children.title':
     'Kinder',
   'privacy.children.teens':
-    'Jugendliche von 13 bis 17 haben eigene Konten, mit strengeren Einstellungen dafür, wer sie finden und ihnen schreiben kann und an wen ihre Briefe gehen. Dabei kann ein Elternteil verbunden werden, der dann ihre Lernzeit, Lektionen, XP und Serie sieht und ein Tageslimit und eine Schlafenszeit festlegen kann – ihre Nachrichten, Briefe, Beiträge, Freunde oder mit wem sie schreiben aber nie. Jugendliche sehen immer, welche Eltern verbunden sind.',
+    'Jugendliche von 13 bis 17 haben eigene Konten, mit strengeren Einstellungen dafür, wer sie finden und ihnen schreiben kann, an wen ihre Briefe gehen und wer lesen kann, was sie schreiben. Unter 16 können Jugendliche keine sensiblen Tags hinzufügen. Sie können ein Elternteil verbinden, das dann ihre Lernzeit, Lektionen, XP und Serie sieht und ein Tageslimit und eine Schlafenszeit festlegen kann – ihre Nachrichten, Briefe, Beiträge, Freunde oder mit wem sie schreiben aber nie. Jugendliche sehen immer, welche Eltern verbunden sind.',
   'privacy.children.profiles':
-    'Kinder unter 13 können kein Konto anlegen. Ein Elternteil kann in der Hevalo-App ein Kinderprofil für ein Kind von 6 bis 12 anlegen, und seine Einwilligung wird dabei festgehalten; danach schicken wir dem Elternteil eine E-Mail zur Bestätigung, mit einem Link zum Löschen des Profils. Ein Kinderprofil enthält nur: einen Vornamen oder Spitznamen, Monat und Jahr der Geburt, ein Bild aus Hevalos eigenen Avataren, den Lernfortschritt des Kindes (Lektionen, Antworten, XP, Serien, Abzeichen und seinen Baum), wie lange es die App jeden Tag nutzt, für die Limits der Eltern, die Handys, auf denen das Kind angemeldet ist, und, wenn das Elternteil Erinnerungen erlaubt, ein Mitteilungs-Token. Hevalo fragt ein Kind nie nach E-Mail-Adresse, Telefonnummer, Foto, Sprachaufnahme oder Standort und speichert keine Internetadresse aus den Anmeldungen eines Kindes.',
+    'Kinder unter 13 können kein Konto anlegen. Ein Elternteil kann in der Hevalo-App ein Kinderprofil für ein Kind von 6 bis 12 anlegen, und seine Einwilligung wird dabei festgehalten; danach schicken wir dem Elternteil eine E-Mail zur Bestätigung, mit einem Link zum Löschen des Profils. Ein Kinderprofil enthält nur: einen Vornamen oder Spitznamen, Monat und Jahr der Geburt, ein Bild aus Hevalos eigenen Avataren, den Lernfortschritt des Kindes (Lektionen, Antworten, XP, Serien, Abzeichen und seinen Baum), wie lange es die App jeden Tag nutzt, für die Limits der Eltern, die Handys, auf denen das Kind angemeldet ist, und, wenn das Elternteil Erinnerungen erlaubt, ein Mitteilungs-Token. Hevalo fragt ein Kind nie nach E-Mail-Adresse, Telefonnummer, Foto, Sprachaufnahme oder Standort und hält nicht fest, welche Internetadresse ein Kind nutzt.',
   'privacy.children.use':
     'Wir nutzen das nur, um das Lernen des Kindes und die Elternkontrolle zu betreiben. Ein Kind kann nicht chatten, posten, Freunde hinzufügen, Briefe schreiben, mit jemandem außerhalb seiner Familie online spielen oder in Ranglisten erscheinen, und nichts über ein Kind wird außerhalb seiner Familie gezeigt. Auf einem Kinderprofil lässt sich nichts kaufen: Ein Kind kann nur fragen, und ein Elternteil entscheidet. Daten von Kindern werden nie für Werbung genutzt, nie verkauft und nie weitergegeben, außer an die Unternehmen, die Hevalo hosten, seine E-Mails an das Elternteil verschicken und seine Mitteilungen zustellen – und die dürfen sie nur nutzen, um genau das für uns zu tun.',
   'privacy.children.parents':
-    'Ein Elternteil kann in der App jederzeit den Lernfortschritt seines Kindes sehen, alle Daten des Kindes herunterladen und das Profil löschen; das Löschen entfernt alles über das Kind auf einmal. Ein Kinderprofil, das 12 Monate nicht genutzt wurde, wird gelöscht, nachdem wir dem Elternteil einen Monat vorher eine E-Mail geschickt haben, und wer als Elternteil das eigene Konto löscht, löscht damit auch die Profile seiner Kinder. Nach dem Löschen eines Kinderprofils bleibt nichts von dem erhalten, was das Kind getan hat, außer einem Nachweis, dass das Elternteil eingewilligt oder die Einwilligung widerrufen hat, ohne Namen oder Geburtsdatum des Kindes, für drei Jahre. Fragen oder Anliegen zu den Daten eines Kindes können an die E-Mail-Adresse oben auf dieser Seite geschickt werden.',
+    'Ein Elternteil kann in der App jederzeit den Lernfortschritt seines Kindes sehen, alle Daten des Kindes herunterladen und das Profil löschen; das Löschen entfernt alles über das Kind auf einmal, und danach wird nichts mehr erhoben. Ein Kinderprofil, das 12 Monate nicht genutzt wurde, wird gelöscht, nachdem wir dem Elternteil einen Monat vorher eine E-Mail geschickt haben, und wer als Elternteil das eigene Konto löscht, löscht damit auch die Profile seiner Kinder. Nach dem Löschen eines Kinderprofils bleibt nichts von dem erhalten, was das Kind getan hat, außer einem Nachweis, dass das Elternteil eingewilligt oder die Einwilligung widerrufen hat, ohne Namen oder Geburtsdatum des Kindes, für drei Jahre. Fragen oder Anliegen zu den Daten eines Kindes kannst du an die E-Mail-Adresse oder Telefonnummer oben auf dieser Seite richten.',
+  'privacy.processors.lead': 'Einige wenige Unternehmen arbeiten für Hevalo und dürfen personenbezogene Daten nur nach unseren Weisungen verwenden:',
+  'privacy.processors.hosting': 'unser Hosting-Anbieter, der unsere Server und unsere Datenbank betreibt, in den Vereinigten Staaten;',
+  'privacy.processors.network': 'ein Netzwerkunternehmen, das die Website ausliefert und Bilder und Aufnahmen speichert, auf Servern in aller Welt;',
+  'privacy.processors.email': 'ein E-Mail-Unternehmen, das unsere E-Mails verschickt und die an uns gesendeten E-Mails empfängt, in den Vereinigten Staaten;',
+  'privacy.processors.push': 'die Dienste, die Mitteilungen auf Handys zustellen, in den Vereinigten Staaten;',
+  'privacy.processors.ai': 'das KI-Unternehmen in den Vereinigten Staaten, dessen Dienst Bilder prüft und das nur das Bild bekommt.',
+  'privacy.processors.transfers':
+    'Diese Unternehmen sehen Internetadressen, um Seiten und Nachrichten auszuliefern, und können sie kurze Zeit in ihren eigenen Protokollen speichern. Wo Daten den Europäischen Wirtschaftsraum verlassen, sind sie durch die Standardvertragsklauseln der Europäischen Kommission geschützt oder durch den EU-US-Datenschutzrahmen, wenn das Unternehmen danach zertifiziert ist. Frag uns, dann nennen wir dir diese Unternehmen und schicken dir eine Kopie der Garantien.',
+  'privacy.processors.own':
+    'Apple und Google entscheiden selbst, was sie mit Daten tun, wenn du dich mit ihnen anmeldest, in ihren App-Stores kaufst oder auf ihren Handys Mitteilungen bekommst; dafür gelten ihre eigenen Datenschutzerklärungen.',
+  'privacy.processors.authorities':
+    'Wir geben personenbezogene Daten nur dann an Behörden heraus, wenn niederländisches Recht oder EU-Recht es verlangt. Eine Anfrage von anderswo prüfen wir zuerst an diesem Recht, und wir lehnen sie ab, wenn sie ihm nicht genügt. Wir verkaufen nie personenbezogene Daten und geben sie nie an Werbetreibende oder Datenhändler weiter.',
+  'privacy.storage.title': 'Was Hevalo auf deinem Gerät speichert',
+  'privacy.storage.body':
+    'Hevalo setzt keine Cookies und nutzt keine Werbe- oder Tracking-Tools. Dein Browser oder Handy speichert nur, was Hevalo braucht, um für dich zu funktionieren: deine Anmeldung; sobald du dich anmeldest, eine zufällige Gerätekennung, um dein Gerät wiederzuerkennen und dich vor Anmeldungen auf neuen Geräten zu warnen; deine Einstellungen wie Sprache, Darstellung und Töne; Entwürfe, die du noch nicht abgeschickt hast; deine letzten Suchen; und Vermerke, etwa welche Tipps du schon gesehen hast. Auf dem Handy liegen deine Anmeldung und deine Gerätekennung im sicheren Speicher des Handys, und Lektionen, die du herunterlädst, bleiben auf dem Handy, damit sie offline funktionieren. Nichts davon wird weitergegeben, und du kannst es in den Einstellungen deines Browsers oder Handys löschen.',
   'privacy.processors.title':
     'Wer für uns damit arbeitet',
-  'privacy.processors.body':
-    'Einige wenige Unternehmen arbeiten für Hevalo und dürfen personenbezogene Daten nur nach unseren Weisungen verwenden: das Unternehmen, das unsere Server und unsere Datenbank betreibt, die in den Vereinigten Staaten stehen; das Unternehmen, das die Website ausliefert und Bilder und Aufnahmen speichert; das Unternehmen, das unsere E-Mails verschickt; die Dienste, die Mitteilungen auf Handys zustellen; und der KI-Dienst, der Bilder prüft, bevor andere sie sehen. Wo Daten den Europäischen Wirtschaftsraum verlassen, sind sie durch die Standardvertragsklauseln der Europäischen Kommission oder durch den EU-US-Datenschutzrahmen geschützt. Wir verkaufen nie personenbezogene Daten und geben sie nie an Werbetreibende oder Datenhändler weiter.',
   'privacy.permissions.title': 'Berechtigungen',
   'privacy.permissions.body': 'Auf dem Handy fragt Hevalo nur dann nach deinem Mikrofon, wenn du etwas aufnimmst, und nur dann nach deinen Fotos, wenn du eines auswählst. Ob es dir Mitteilungen schicken darf, fragt es nach einer Lektion oder in den Einstellungen, und alles andere funktioniert genauso, wenn du Nein sagst. Nach deinem Standort, deinen Kontakten oder deiner Kamera fragt es nie.',
   'privacy.payments.title': 'Zahlungen',
   'privacy.payments.body':
-    'Zêr und Hevalo+ kannst du ab 18 Jahren in der Hevalo-App auf deinem Handy kaufen. Du bezahlst über den App-Store deines Handys, nach dessen eigenen Bedingungen und Datenschutzregeln, und Hevalo sieht und speichert deine Kartendaten nie. Der App-Store teilt uns nur mit, was wir brauchen, um dir das Gekaufte zu geben: was es war, wann, und ob es erstattet wurde. Diese Aufzeichnung deiner Käufe bewahren wir so lange auf, wie es die gesetzlichen Aufbewahrungspflichten für die Buchhaltung verlangen.',
+    'In Hevalo lässt sich noch nichts kaufen. Sobald Käufe möglich sind, gibt es Zêr und Hevalo+ nur in der Hevalo-App auf deinem Handy, für Menschen ab 18 Jahren, und du bezahlst über den App-Store deines Handys, nach dessen eigenen Bedingungen und Datenschutzregeln. Hevalo sieht und speichert deine Kartendaten nie. Der App-Store teilt uns nur mit, was wir brauchen, um dir das Gekaufte zu geben: was es war, wann, und ob es erstattet wurde.',
   'privacy.retention.title':
     'Wie lange wir Daten speichern',
-  'privacy.retention.body':
-    'Dein Konto und was du darin hinzufügst, bleiben gespeichert, bis du diese Inhalte oder dein Konto löschst. Das Löschen deines Kontos beginnt mit einer Frist von 14 Tagen; meldest du dich in dieser Zeit wieder an, wird es abgebrochen. Danach werden deine persönlichen Angaben und alles, was du gepostet hast, entfernt; es bleiben nur ein anonymer Lernverlauf und Aufzeichnungen zur Moderation. Anmeldeprotokolle werden 90 Tage aufbewahrt, bei allem Verdächtigen ein Jahr, die Internetadresse darin 30 Tage; ein Gerät, mit dem du dich anmeldest, bleibt bis 180 Tage nach seiner letzten Anmeldung bekannt. Ein abgelehntes Bild bewahren wir bis zu sechs Monate vertraulich auf. Einen Brief oder eine Nachricht, die eine automatische Sicherheitsprüfung markiert, bewahren wir mit dem Fall bis ein Jahr nach der Entscheidung auf, oder bis dein Konto gelöscht wird, wenn das früher ist. Für Kinderprofile gelten die Regeln unter „Kinder“. Kopien in den Backups unseres Hosting-Anbieters werden innerhalb von 7 Tagen überschrieben.',
+  'privacy.retention.account': 'Dein Konto, dein Profil und was du postest: bis du sie oder dein Konto löschst.',
+  'privacy.retention.deletion':
+    'Das Löschen deines Kontos beginnt mit einer Frist von 14 Tagen; meldest du dich in dieser Zeit wieder an, wird das Löschen abgebrochen. Danach werden deine persönlichen Angaben, was du gepostet hast, und deine Unterhaltungen gelöscht, auch für die Menschen, mit denen du geschrieben hast. Dein Lernverlauf bleibt erhalten, ohne deinen Namen, deine E-Mail-Adresse und alles, was du geschrieben hast, und Aufzeichnungen zur Moderation bleiben so lange, wie es die Sicherheit erfordert.',
+  'privacy.retention.security':
+    'Anmeldeprotokolle: 90 Tage, bei allem Verdächtigen ein Jahr, die Internetadresse darin 30 Tage. Ein Gerät: 180 Tage nach seiner letzten Anmeldung. Die täglichen Netzwerkvermerke: 90 Tage. Diese Sicherheitsaufzeichnungen behalten ihre Fristen auch nach dem Löschen eines Kontos, um andere Mitglieder zu schützen.',
+  'privacy.retention.safety':
+    'Ein abgelehntes Bild: bis zu sechs Monate. Ein Brief oder eine Nachricht, die eine automatische Sicherheitsprüfung markiert hat: bis ein Jahr nach der Entscheidung über den Fall oder bis zur Löschung deines Kontos, wenn das früher ist. Angaben, die eine gesperrte Person fernhalten: solange die Sperre dauert.',
+  'privacy.retention.mail':
+    'E-Mails, die du uns schickst: zwei Jahre. Urheberrechtsmeldungen und Gegendarstellungen: drei Jahre nach ihrer Erledigung. Eine E-Mail-Adresse, an die eine E-Mail nicht zugestellt werden konnte oder die keine E-Mails mehr bekommen möchte: bleibt gespeichert, damit wir nie wieder an sie schreiben.',
+  'privacy.retention.records':
+    'Die Kopie deiner Daten zum Herunterladen: 7 Tage nach ihrer Erstellung. Kaufbelege: sieben Jahre, wie es das niederländische Steuerrecht verlangt. Technische Protokolle unserer Server, ohne deine Internetadresse: bis zu 30 Tage. Kopien in den Backups unseres Hosting-Anbieters: innerhalb von 7 Tagen überschrieben. Gastzugänge: 60 Tage ohne Nutzung. Kinderprofile: wie unter „Kinder“ beschrieben.',
   'privacy.control.title': 'Deine Rechte und Möglichkeiten',
   'privacy.control.body':
-    'In den Einstellungen kannst du eine Kopie deiner Daten herunterladen, deine Angaben berichtigen und dein Konto löschen. Außerdem hast du das Recht, Auskunft darüber zu verlangen, was wir über dich gespeichert haben, es berichtigen oder löschen zu lassen, die Verarbeitung einschränken zu lassen oder ihr zu widersprechen, deine Daten mitzunehmen und jede Einwilligung zu widerrufen, die du gegeben hast. Schreib an die E-Mail-Adresse oben auf dieser Seite, und wir antworten innerhalb eines Monats. Wenn du meinst, dass wir mit deinen Daten falsch umgehen, kannst du dich bei der niederländischen Datenschutzbehörde (Autoriteit Persoonsgegevens) oder bei der Behörde an deinem Wohnort beschweren.',
+    'In den Einstellungen kannst du eine Kopie deiner Daten herunterladen, dein Profil und deine Einstellungen ändern und dein Konto löschen; um deine E-Mail-Adresse oder deinen Geburtsmonat zu ändern, schreib uns. Außerdem hast du das Recht, Auskunft darüber zu verlangen, was wir über dich gespeichert haben und an wen wir es weitergeben, es berichtigen oder löschen zu lassen, die Verarbeitung einschränken zu lassen, zu widersprechen, deine Daten mitzunehmen und jede Einwilligung zu widerrufen, die du gegeben hast. Schreib an die E-Mail-Adresse oben auf dieser Seite: Wir antworten innerhalb eines Monats.',
+  'privacy.control.complain':
+    'Wenn du meinst, dass wir mit deinen Daten falsch umgehen, sag es uns zuerst, dann gehen wir der Sache nach; innerhalb weniger Tage bestätigen wir, dass deine Beschwerde angekommen ist. Du kannst dich auch bei der niederländischen Datenschutzbehörde (Autoriteit Persoonsgegevens) beschweren oder bei der Behörde dort, wo du lebst, etwa beim Information Commissioner’s Office im Vereinigten Königreich.',
+  'privacy.protect.title': 'Wie wir deine Daten schützen',
+  'privacy.protect.body':
+    'Verbindungen zu Hevalo sind verschlüsselt, Passwörter werden nur als starke Hashes gespeichert, und nur die wenigen Menschen, die Hevalo betreiben, haben Zugriff auf personenbezogene Daten, jeweils für ihre eigene Aufgabe; das Öffnen einer privaten Nachricht wird immer festgehalten. Gefährdet eine Datenpanne deine Daten, informieren wir dich und die Behörde, wie es das Gesetz verlangt.',
   'privacy.changes.title': 'Änderungen',
-  'privacy.changes.body': 'Wenn sich diese Erklärung in einem wichtigen Punkt ändert, bitten wir dich erneut um deine Zustimmung.',
+  'privacy.changes.body':
+    'Wenn sich diese Erklärung in einem wichtigen Punkt ändert, sagen wir es dir in Hevalo, bevor die Änderung gilt, und bitten dich erneut um deine Zustimmung. Das Datum oben zeigt, wann sie zuletzt geändert wurde.',
   'privacy.controller.title': 'Wer verantwortlich ist',
-  'privacy.controller.body': 'Zagrosian ist für die personenbezogenen Daten verantwortlich, die Hevalo verarbeitet – der „Verantwortliche“ im Sinne der DSGVO. Hevalo ist ein Handelsname von Zagrosian. Für Fragen zu deinen Daten oder um deine Rechte wahrzunehmen, schreib an die E-Mail-Adresse unten.',
+  'privacy.controller.body':
+    'Zagrosian, ein in den Niederlanden eingetragenes Unternehmen, ist für die personenbezogenen Daten verantwortlich, die Hevalo verarbeitet – der „Verantwortliche“ im Sinne der DSGVO. Hevalo ist einer der Handelsnamen von Zagrosian. Für Fragen zu deinen Daten oder um deine Rechte wahrzunehmen, schreib an die E-Mail-Adresse unten.',
   'terms.kicker': 'Nutzungsbedingungen',
   'terms.title': 'Die Regeln, in einfachen Worten.',
-  'terms.lead': 'Das sind die Regeln für die Nutzung von Hevalo. Mit dem Erstellen eines Kontos stimmst du ihnen zu.',
+  'terms.lead':
+    'Das sind die Bedingungen für die Nutzung von Hevalo: die Vereinbarung zwischen dir und Zagrosian. Mit dem Erstellen eines Kontos stimmst du ihnen zu. Wenn du unter 18 bist, lies sie zusammen mit einem Elternteil.',
   'terms.account.title': 'Dein Konto',
-  'terms.account.body': 'Behalte deine Anmeldedaten für dich. Du bist für das verantwortlich, was mit deinem Konto geschieht.',
+  'terms.account.body':
+    'Behalte deine Anmeldedaten für dich und sag uns Bescheid, wenn du glaubst, dass jemand anderes dein Konto nutzt; du bist für das verantwortlich, was mit deinem Konto geschieht. Auf dem Handy kannst du Hevalo auch als Gast ausprobieren: Als Gast kannst du lernen, aber nicht posten, keine Nachrichten senden und nichts kaufen, und ein Gastzugang wird nach 60 Tagen ohne Nutzung geschlossen.',
+  'terms.people.lead': 'Hevalo ist eine Community zum Lernen. Hier darfst du nicht:',
+  'terms.people.harass': 'andere belästigen, mobben oder bedrohen, dich als jemand anderes ausgeben oder private Angaben über andere verbreiten;',
+  'terms.people.hate': 'Menschen dafür angreifen, wer sie sind, etwa wegen ihrer ethnischen Herkunft, ihrer Religion, ihres Geschlechts oder ihrer Sexualität;',
+  'terms.people.sexual': 'sexuelle Inhalte oder Nacktheit posten oder irgendetwas, das ein Kind sexualisiert;',
+  'terms.people.children': 'Kontakt zu einem Kind suchen, um ihm zu schaden, es gezielt zu manipulieren (Grooming) oder auszubeuten;',
+  'terms.people.selfHarm': 'etwas posten, das Suizid, Selbstverletzung oder Essstörungen fördert oder zeigt;',
+  'terms.people.terror':
+    'Terrorismus oder gewalttätigen Extremismus verherrlichen oder unterstützen (friedliche Gespräche über kurdische Geschichte, Kultur und Politik sind willkommen);',
+  'terms.people.illegal': 'Gewalt, Betrug oder Spam posten oder irgendetwas, das illegal ist oder das du nicht teilen darfst;',
+  'terms.people.cheat': 'schummeln, Bots nutzen oder versuchen, eine Sperre oder die Sicherheit von Hevalo zu umgehen.',
+  'terms.people.abuse': 'Alles, was den sexuellen Missbrauch eines Kindes zeigt, wird sofort entfernt und den Behörden gemeldet.',
   'terms.people.title': 'Sei ein guter Heval',
-  'terms.people.body': 'Hevalo ist eine Community. Belästige oder bedrohe niemanden, gib dich nicht als jemand anderes aus, und poste keine hasserfüllten, sexuellen oder gewalttätigen Inhalte, keinen Spam und nichts Illegales.',
   'terms.content.title': 'Was du postest',
-  'terms.content.body': 'Was du schreibst, aufnimmst und hochlädst, bleibt deins. Indem du es postest, erlaubst du Hevalo, es den Menschen zu zeigen, die deine Einstellungen zulassen – solange es online ist.',
-  'terms.moderation.title': 'Wenn jemand gegen die Regeln verstößt',
-  'terms.moderation.body': 'Wir können alles entfernen, was gegen diese Regeln verstößt, und Konten, die es tun, verwarnen, stummschalten oder sperren.',
+  'terms.content.body':
+    'Was du schreibst, aufnimmst und hochlädst, bleibt deins. Community-Beiträge von Mitgliedern ab 18 kann jeder sehen, auch ohne Konto; was Mitglieder unter 18 schreiben, sehen nur sie selbst und ihre Freunde. Nachrichten und Briefe gehen nur an die Menschen, denen du sie schickst.',
+  'terms.moderation.title': 'Wie wir Hevalo sicher halten',
+  'terms.moderation.body':
+    'Mitglieder können in der App Beiträge, Kommentare, Nachrichten, Briefe und Profile melden, und Moderatorinnen und Moderatoren prüfen, was gemeldet wird. Unser Sicherheitsteam darf eine gemeldete Nachricht oder einen gemeldeten Brief lesen; das wird jedes Mal festgehalten.',
+  'terms.moderation.automatic':
+    'Manche Prüfungen laufen automatisch. Jedes Bild wird von einem KI-Dienst geprüft, bevor andere es sehen: Ein Bild, das er wahrscheinlich oder sicher für einen Verstoß gegen diese Bedingungen hält, wird abgelehnt, ohne dass ein Mensch es ansieht, und ist er unsicher, entscheidet ein Mensch. Wer zu schnell postet, wird für eine Stunde stummgeschaltet, und wiederholter Spam führt zu einer Sperre für einen Tag. Ein Bild, das innerhalb eines Tages von drei Mitgliedern gemeldet wird, wird ausgeblendet, bis ein Mensch es geprüft hat. Ein neues Konto, das eindeutig zu einer gesperrten Person passt, wird abgelehnt. Anzeichen für Schummeln oder automatisierte Konten markieren ein Konto nur, damit ein Mensch es prüft.',
+  'terms.moderation.actions':
+    'Wenn etwas gegen diese Bedingungen verstößt, können wir es entfernen oder ausblenden und das Konto verwarnen, stummschalten, vorübergehend sperren oder schließen – je nachdem, wie schwer der Verstoß ist und ob es schon früher vorkam.',
+  'terms.reasons.title': 'Wenn wir bei deinem Beitrag oder Konto eingreifen',
   'terms.currency.title': 'Zêr',
   'terms.currency.body':
-    'Zêr ist die Hevalo-eigene Währung. Mitglieder von Hevalo+ verdienen es beim Lernen, und alle ab 18 Jahren können es in der Hevalo-App auf ihrem Handy kaufen. Es lässt sich nur innerhalb von Hevalo verwenden: nicht auszahlen, nicht in Geld umtauschen und nicht aus Hevalo herausbringen.',
+    'Zêr ist die Hevalo-eigene Währung. Mitglieder von Hevalo+ verdienen es beim Lernen, und erwachsene Mitglieder von Hevalo+ können Geschenke, die sie bekommen haben, für Zêr an Hevalo zurückverkaufen. Sobald Käufe möglich sind, können Menschen ab 18 es außerdem in der Hevalo-App kaufen. Zêr lässt sich nur innerhalb von Hevalo verwenden: Es kann nicht ausgezahlt, nicht in Geld umgetauscht und nicht aus Hevalo herausgebracht werden.',
   'terms.purchases.title': 'Zêr und Hevalo+ kaufen',
   'terms.purchases.body':
-    'Zêr und Hevalo+ gibt es nur in der Hevalo-App auf deinem Handy, und nur für Menschen ab 18 Jahren. Du bezahlst über den App-Store deines Handys, der die Zahlung abwickelt; Hevalo sieht und speichert deine Kartendaten nie. Hevalo+ verlängert sich automatisch, bis du es in deinem App-Store kündigst, und bleibt dir bis zum Ende des bezahlten Zeitraums. Für Käufe und Erstattungen gelten die Regeln deines App-Stores und das Recht deines Wohnorts. Wird ein Kauf erstattet, wird zurückgenommen, was er dir gebracht hat, soweit es noch nicht ausgegeben ist.',
-  'terms.final.title': 'Käufe sind endgültig',
+    'Noch lässt sich nichts kaufen. Sobald Käufe möglich sind, gibt es Zêr und Hevalo+ nur in der Hevalo-App auf deinem Handy und nur für Menschen ab 18 Jahren, und du bezahlst über den App-Store deines Handys; Hevalo sieht deine Kartendaten nie. Hevalo+ verlängert sich automatisch, bis du es in deinem App-Store kündigst, und bleibt dir bis zum Ende des bezahlten Zeitraums. Wenn du in den Niederlanden lebst, kannst du ein Jahresabo, das sich verlängert hat, jederzeit mit einer Frist von einem Monat kündigen, und wir erstatten die Monate danach. Erstattungen von Käufen im App-Store laufen über deinen App-Store, und deine gesetzlichen Rechte, einschließlich des Widerrufsrechts, wo es gilt, bleiben unberührt. Wird ein Kauf erstattet, wird zurückgenommen, was er dir gebracht hat, soweit es noch nicht ausgegeben ist.',
+  'terms.final.title': 'Artikel aus dem Shop',
   'terms.final.body':
-    'Was du im Shop mit Zêr bekommst – für dich oder als Geschenk –, ist endgültig: Es kann nicht zurückgegeben oder wieder in Zêr umgetauscht werden.',
-  'terms.changes.title': 'Änderungen',
-  'terms.changes.body': 'Hevalo wächst noch, und Funktionen kommen und gehen. Wenn sich diese Bedingungen in einem wichtigen Punkt ändern, bitten wir dich erneut um deine Zustimmung.',
+    'Was du im Shop mit Zêr bekommst – für dich oder als Geschenk –, kann nicht zurückgegeben oder wieder in Zêr umgetauscht werden, außer über die oben beschriebene Schatzkammer für Geschenke. Deine gesetzlichen Rechte bleiben davon unberührt.',
+  'terms.availability.title': 'Änderungen an Hevalo',
+  'terms.availability.body':
+    'Hevalo wächst noch, deshalb verbessern wir es, fügen Neues hinzu und nehmen manchmal etwas weg. Funktionen ändern wir nur aus gutem Grund, etwa wegen der Sicherheit, des Gesetzes, einer neuen Version der App oder damit der Betrieb von Hevalo bezahlbar bleibt, und nie mit Mehrkosten für dich. Wenn Hevalo durch eine Änderung für dich deutlich schlechter wird, sagen wir es dir mindestens 30 Tage vorher; du kannst den Vertrag dann innerhalb von 30 Tagen kostenlos beenden, und wir erstatten, was du bezahlt und noch nicht genutzt hast.',
+  'terms.closure.title': 'Wenn Hevalo eingestellt wird',
+  'terms.closure.body':
+    'Sollten wir Hevalo jemals einstellen, sagen wir es dir mindestens 60 Tage vorher, damit du deine Daten herunterladen kannst, und wir erstatten Zêr, das du gekauft und noch nicht ausgegeben hast, und Hevalo+-Zeit, die du bezahlt und noch nicht genutzt hast.',
+  'terms.changes.title': 'Änderungen dieser Bedingungen',
+  'terms.changes.body':
+    'Wenn sich diese Bedingungen in einem wichtigen Punkt ändern, sagen wir es dir in Hevalo mindestens 30 Tage, bevor die Änderung gilt – es sei denn, das Gesetz oder die Sicherheit verlangt es früher –, und bitten dich um deine Zustimmung. Wenn du nicht zustimmst, kannst du dein Konto vorher löschen. Kleine Korrekturen, etwa klarere Formulierungen, gelten sofort. Das Datum oben zeigt, wann diese Bedingungen zuletzt geändert wurden.',
   'terms.leaving.title': 'Wenn du gehst',
-  'terms.leaving.body': 'Du kannst dein Konto jederzeit in den Einstellungen löschen.',
+  'terms.leaving.body':
+    'Du kannst dein Konto jederzeit in den Einstellungen löschen. Ein Konto, das schwer oder wiederholt gegen diese Bedingungen verstößt, können wir schließen, nachdem wir dir gesagt haben, warum; du kannst eine Überprüfung beantragen, wie oben beschrieben.',
 
   // ---- the front page, About, Privacy and Terms --------------------------
   'meta.faq.title': 'Fragen zu Hevalo · FAQ',
@@ -4073,6 +4186,7 @@ export const de: Catalogue = {
   'error.code.learnFirst': 'Schließ zuerst eine Lektion oder eine Übung ab, dann hol dir die Belohnung von heute.',
   'error.code.passwordBreached': 'Dieses Passwort ist in einem Datenleck aufgetaucht und daher nicht sicher. Wähle ein anderes.',
   'error.code.captchaRequired': 'Es gab mehrere fehlgeschlagene Anmeldeversuche. Warte zur Sicherheit ein paar Minuten und versuche es dann erneut, oder setze dein Passwort zurück.',
+  'error.code.age16Required': 'Nur Personen ab 16 Jahren können diesen Tag hinzufügen.',
   'error.code.lockedFor': 'Es gab mehrere fehlgeschlagene Anmeldeversuche. Warte zur Sicherheit etwa {duration} und versuche es dann erneut, oder setze dein Passwort zurück.',
   'error.code.wrongPassword': 'Dein aktuelles Passwort stimmt nicht.',
   'error.code.noPassword': 'Dein Konto hat noch kein Passwort.',

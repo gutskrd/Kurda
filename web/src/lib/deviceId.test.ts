@@ -39,21 +39,23 @@ describe('deviceId', () => {
     expect((await fresh()).deviceId()).toMatch(V4);
   });
 
-  /** Safari drops script-written storage it thinks idle; the cookie copy keeps the device recognised. */
-  it('keeps a cookie copy, and falls back to it when localStorage is purged', async () => {
-    const first = (await fresh()).deviceId();
-    expect(document.cookie).toContain(`hevalo_device_id=${first}`);
-    localStorage.clear(); // The browser purged it; the cookie survived.
-    expect((await fresh()).deviceId()).toBe(first);
-    // And the id is put back for next time.
-    expect(localStorage.getItem('hevalo_device_id')).toBe(first);
+  it('sets no cookie', async () => {
+    (await fresh()).deviceId();
+    expect(document.cookie).not.toContain('hevalo_device_id');
   });
 
-  it('prefers the localStorage id and repairs the cookie copy from it', async () => {
+  it('takes the id from an earlier cookie copy once, keeps it in localStorage and removes the cookie', async () => {
+    document.cookie = 'hevalo_device_id=an-older-id; Path=/';
+    expect((await fresh()).deviceId()).toBe('an-older-id');
+    expect(localStorage.getItem('hevalo_device_id')).toBe('an-older-id');
+    expect(document.cookie).not.toContain('hevalo_device_id');
+  });
+
+  it('prefers the localStorage id over an old cookie, and still removes the cookie', async () => {
     localStorage.setItem('hevalo_device_id', 'an-earlier-id');
     document.cookie = 'hevalo_device_id=a-stale-cookie; Path=/';
     expect((await fresh()).deviceId()).toBe('an-earlier-id');
-    expect(document.cookie).toContain('hevalo_device_id=an-earlier-id');
+    expect(document.cookie).not.toContain('hevalo_device_id');
   });
 
   /** A private window, or a browser that refuses storage: an id for this tab only. */

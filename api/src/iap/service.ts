@@ -8,7 +8,7 @@ import type { PublicUrl } from '../cosmetics/access.js';
 import { parentalAllows } from '../parental/supervision.js';
 import { isKnownAdultAccount } from '../users/age.js';
 import { redeemPlusGift, refundPlusGiftWithin } from '../plus/plus-gifts.js';
-import { lockStoreTransaction } from './locks.js';
+import { lockStoreTransaction, storeTransactionClosed } from './locks.js';
 import { SubscriptionService } from './subscriptions.js';
 import { purchasesOff, type IapPlatform, type ReceiptVerifier, type StoreEvent, type VerifiedReceipt } from './verifier.js';
 
@@ -161,12 +161,8 @@ export class IapService {
     try {
       await client.query('BEGIN');
       await lockStoreTransaction(client, platform, verified.transactionId);
-      // refunded by the store before it was ever redeemed: it pays nothing
-      const refunded = await client.query(`SELECT 1 FROM iap_unredeemed_refunds WHERE platform = $1 AND transaction_id = $2`, [
-        platform,
-        verified.transactionId,
-      ]);
-      if ((refunded.rowCount ?? 0) > 0) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
+      // refunded by the store before it was ever redeemed, or redeemed before its receipt's years ran out: it pays nothing
+      if (await storeTransactionClosed(client, platform, verified.transactionId)) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
       // one grant per store transaction, ever
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO iap_receipts (user_id, platform, transaction_id, product_id, environment, zer)

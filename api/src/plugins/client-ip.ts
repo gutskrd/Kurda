@@ -15,8 +15,8 @@ export function cameThroughCloudflare(req: object): boolean {
  * Resolves the client's address once and makes `req.ip` say it, so the rate limiter, login lockout, captcha check,
  * risk scoring, copyright form limit and network sightings all agree. Must be the first `onRequest` hook, ahead of the
  * rate limiter. The trusted hops are exactly fastify's `TRUST_PROXY` walk (`req.ips`); this only adds reading past a
- * Cloudflare edge (net/client-ip.ts) unless `CLOUDFLARE_CLIENT_IP=off`. `req.ip` and `req.ips` are set together;
- * headers stay as received, and the "incoming request" log line, written before any hook, still shows the edge.
+ * Cloudflare edge (net/client-ip.ts) unless `CLOUDFLARE_CLIENT_IP=off`. `req.ip` and `req.ips` are set together, and
+ * headers stay as received. No request log line carries the address (observability/redact.ts).
  */
 export function setupClientIp(app: FastifyInstance, config: AppConfig): void {
   const cloudflare = config.CLOUDFLARE_CLIENT_IP !== 'off';

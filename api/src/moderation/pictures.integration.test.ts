@@ -196,7 +196,8 @@ describe.skipIf(!DATABASE_URL)('pictures are checked before anyone else sees the
     expect(res.statusCode).toBe(422);
     const body = res.json();
     expect(isPictureRejection(body)).toBe(true);
-    expect(body).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'sexual' });
+    // the owner is told the automatic check decided (DSA Art. 17(3)(c))
+    expect(body).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'sexual', decidedBy: 'automatic' });
     expect(body.reviewId).toMatch(/^[0-9a-f-]{36}$/);
     // kept privately for the window to ask and appeal, never public
     expect(storage.objects.size).toBe(publicBefore);
@@ -204,9 +205,9 @@ describe.skipIf(!DATABASE_URL)('pictures are checked before anyone else sees the
     // the same bytes, as a post picture or a profile photo, are refused without asking the checker, with nothing to ask
     const calls = stub.calls;
     const twice = await upload(me.token, bytes);
-    expect(twice.json()).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'sexual', reviewId: null });
+    expect(twice.json()).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'sexual', reviewId: null, decidedBy: 'automatic' });
     const asPhoto = await raw('/me/profile-picture', me.token, bytes);
-    expect([asPhoto.statusCode, asPhoto.json().code, asPhoto.json().reviewId]).toEqual([422, 'PHOTO_REJECTED', null]);
+    expect([asPhoto.statusCode, asPhoto.json().code, asPhoto.json().reviewId, asPhoto.json().decidedBy]).toEqual([422, 'PHOTO_REJECTED', null, 'automatic']);
     expect(stub.calls).toBe(calls);
 
     expect((await kit.call('POST', `/me/picture-reviews/${body.reviewId}`, other.token, {})).statusCode).toBe(404);
@@ -230,7 +231,7 @@ describe.skipIf(!DATABASE_URL)('pictures are checked before anyone else sees the
     stub.queue({ minor_safety: 'possible' });
     const res = await upload(me.token, await photo());
     expect(res.statusCode).toBe(422);
-    expect(res.json()).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'other', reviewId: null });
+    expect(res.json()).toMatchObject({ code: 'IMAGE_REJECTED', reason: 'other', reviewId: null, decidedBy: 'automatic' });
     const row = (await pool.query<{ key: string }>(`SELECT key FROM media_uploads WHERE uploader_id = $1`, [me.id])).rows[0]!;
     expect(await media(row.key)).toMatchObject({ scan_status: 'refused', preserve_evidence: true });
     expect(storage.objects.has(row.key)).toBe(false);

@@ -34,7 +34,7 @@ import { leaveDueSql } from '../parental/supervision.js';
 import { bagEntries, lockZerRow, takeFromBagWithin } from '../gifts/bag.js';
 import { giftSenderShownSql, SENDER_COLUMNS, toSender, type SenderRow } from '../gifts/cards.js';
 import type { IapPlatform, VerifiedReceipt } from '../iap/verifier.js';
-import { lockStoreTransaction } from '../iap/locks.js';
+import { lockStoreTransaction, storeTransactionClosed } from '../iap/locks.js';
 import type { FraudService } from '../fraud/service.js';
 import { DAY_MS, giftedTimeAhead, lockPlusGiftTime, settlePlusGiftTime } from './gift-time.js';
 
@@ -72,12 +72,8 @@ export async function redeemPlusGift(
   try {
     await client.query('BEGIN');
     await lockStoreTransaction(client, platform, verified.transactionId);
-    // refunded by the store before it was ever redeemed: it gives nothing
-    const refunded = await client.query(`SELECT 1 FROM iap_unredeemed_refunds WHERE platform = $1 AND transaction_id = $2`, [
-      platform,
-      verified.transactionId,
-    ]);
-    if ((refunded.rowCount ?? 0) > 0) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
+    // refunded by the store before it was ever redeemed, or redeemed before its receipt's years ran out: it gives nothing
+    if (await storeTransactionClosed(client, platform, verified.transactionId)) throw new AppError('INVALID_RECEIPT', 400, 'receipt failed validation');
     const receipt = await client.query<{ id: string }>(
       `INSERT INTO iap_receipts (user_id, platform, transaction_id, product_id, environment, zer)
        VALUES ($1, $2, $3, $4, $5, 0)

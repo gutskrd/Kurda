@@ -1,9 +1,11 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
 import { PAGE } from '@kurda/shared';
-import { applyTheme, readThemePreference, resolveScheme, setThemePreference, DEFAULT_THEME } from './theme';
+import { applyTheme, isFirstLook, readThemePreference, resolveScheme, setThemePreference, startTheme, usePublicPageTheme, DEFAULT_THEME } from './theme';
 
 afterEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.theme;
   document.head.querySelector('meta[name="theme-color"]')?.remove();
@@ -61,5 +63,55 @@ describe('the colour scheme', () => {
   it('ignores a stored value it does not know', () => {
     localStorage.setItem('hevalo_theme', 'sepia');
     expect(readThemePreference()).toBe('dark');
+  });
+});
+
+describe('a first look at the public pages', () => {
+  it('opens them light for a browser with no choice and no session, and gives the app back its own scheme on leaving', () => {
+    deviceLight(false);
+    const page = renderHook(() => usePublicPageTheme(false));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    page.unmount();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+
+  it('is not a first look once a scheme was chosen or a session is kept, in either store', () => {
+    expect(isFirstLook()).toBe(true);
+    localStorage.setItem('hevalo_theme', 'dark');
+    expect(isFirstLook()).toBe(false);
+    localStorage.clear();
+    sessionStorage.setItem('hevalo_tokens', '{}');
+    expect(isFirstLook()).toBe(false);
+    sessionStorage.clear();
+    localStorage.setItem('mykurda_tokens', '{}');
+    expect(isFirstLook()).toBe(false);
+  });
+
+  it('keeps the reader’s own scheme when signed in or after choosing one', () => {
+    deviceLight(true);
+    renderHook(() => usePublicPageTheme(true));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    localStorage.setItem('hevalo_theme', 'dark');
+    renderHook(() => usePublicPageTheme(false));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it('goes back to the reader’s scheme when they sign in on the page', () => {
+    deviceLight(false);
+    const page = renderHook(({ signedIn }) => usePublicPageTheme(signedIn), { initialProps: { signedIn: false } });
+    expect(document.documentElement.dataset.theme).toBe('light');
+    localStorage.setItem('hevalo_tokens', '{}');
+    page.rerender({ signedIn: true });
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+
+  it('starts on the scheme the page was first painted in, so a first look never flickers', () => {
+    deviceLight(false);
+    document.documentElement.dataset.theme = 'light';
+    startTheme();
+    expect(document.documentElement.dataset.theme).toBe('light');
+    localStorage.setItem('hevalo_theme', 'dark');
+    startTheme();
+    expect(document.documentElement.dataset.theme).toBe('dark');
   });
 });

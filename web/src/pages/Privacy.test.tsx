@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { APP_LOCALES } from '@kurda/shared';
+import { APP_LOCALES, POLICY_VERSION } from '@kurda/shared';
 import { preloadCatalogue } from '../i18n/catalogues';
 import type { Catalogue } from '../i18n/en';
 import { en } from '../i18n/en';
@@ -40,7 +40,7 @@ describe('the privacy policy on keeping banned people out', () => {
     expect(text).toMatch(/only while the ban or suspension lasts/);
     expect(text).toMatch(/download a copy of your data or delete your account/);
     // The times it points to are the ones the policy already states.
-    expect(en['privacy.retention.body']).toMatch(/90 days.*a year for anything suspicious.*30 days.*180 days/);
+    expect(en['privacy.retention.security']).toMatch(/90 days.*a year for anything suspicious.*30 days.*180 days/);
   });
 
   it('sits under Keeping it safe, after how content is checked and when messages are read', () => {
@@ -75,9 +75,9 @@ describe('the privacy policy on reading letters and messages', () => {
   });
 
   it('says how long a flagged letter or message is kept, in every language', () => {
-    expect(en['privacy.retention.body']).toMatch(/A letter or message an automatic safety check flags is kept with its case until a year after the case is decided, or until your account is deleted if that is sooner/);
+    expect(en['privacy.retention.safety']).toMatch(/A letter or message flagged by an automatic safety check: until a year after its case is decided, or until your account is deleted, if that is sooner/);
     for (const [code, catalogue] of Object.entries(CATALOGUES)) {
-      if (code !== 'en') expect(catalogue['privacy.retention.body'], code).not.toBe(en['privacy.retention.body']);
+      if (code !== 'en') expect(catalogue['privacy.retention.safety'], code).not.toBe(en['privacy.retention.safety']);
     }
   });
 
@@ -112,9 +112,42 @@ describe('the privacy policy on children', () => {
   });
 
   it('names where the data is kept, how long, and the right to complain', () => {
-    expect(en['privacy.processors.body']).toMatch(/United States/);
-    expect(en['privacy.processors.body']).toMatch(/standard contractual clauses/);
-    expect(en['privacy.control.body']).toMatch(/Autoriteit Persoonsgegevens/);
-    expect(en['privacy.retention.body']).toMatch(/14-day grace period/);
+    expect(en['privacy.processors.hosting']).toMatch(/United States/);
+    expect(en['privacy.processors.transfers']).toMatch(/standard contractual clauses/);
+    expect(en['privacy.control.complain']).toMatch(/Autoriteit Persoonsgegevens/);
+    expect(en['privacy.retention.deletion']).toMatch(/14-day grace period/);
+  });
+});
+
+describe('the privacy policy on what the law asks to be stated', () => {
+  it('sets the right to object apart, in its own box', () => {
+    const { container } = renderApp(<Privacy />);
+    const box = container.querySelector('#object')!;
+    expect(box).toHaveClass('doc-section--callout');
+    expect(within(box as HTMLElement).getByText(en['privacy.object.body'])).toBeInTheDocument();
+  });
+
+  it('says which decisions are automatic and that a person can always look again', () => {
+    expect(en['privacy.auto.pictures']).toMatch(/refused without a person looking; when it is unsure, a person decides/);
+    expect(en['privacy.auto.accounts']).toMatch(/only flag an account for a person to check/);
+    expect(en['privacy.auto.review']).toMatch(/ask for a person to review/);
+  });
+
+  it('says what the browser keeps: no cookies, and a device id only once signed in', () => {
+    expect(en['privacy.storage.body']).toMatch(/sets no cookies/);
+    expect(en['privacy.storage.body']).toMatch(/once you sign in, a random device id/);
+  });
+
+  it('says what is needed to make an account, where data comes from, and the age for sensitive tags', () => {
+    expect(en['privacy.collect.required']).toMatch(/needed to make an account/);
+    expect(en['privacy.collect.sources']).toMatch(/Apple or Google.*parent.*members who report.*app stores/);
+    expect(en['privacy.collect.profile']).toMatch(/only if you are 16 or over/);
+  });
+
+  it('shows the date it last changed, and lists its sections to jump to', () => {
+    renderApp(<Privacy />);
+    expect(screen.getByText(/^Last updated /).closest('time')).toHaveAttribute('dateTime', POLICY_VERSION);
+    const contents = screen.getByRole('navigation', { name: 'On this page' });
+    for (const link of within(contents).getAllByRole('link')) expect(document.querySelector(link.getAttribute('href')!)).not.toBeNull();
   });
 });

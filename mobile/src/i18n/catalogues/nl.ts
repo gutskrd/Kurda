@@ -703,6 +703,12 @@ export const nl: Catalog = {
   'auth.legal.agree': 'Door verder te gaan ga je akkoord met de {terms} en het {privacy} van Hevalo.',
   'auth.legal.terms': 'Gebruiksvoorwaarden',
   'auth.legal.privacy': 'Privacybeleid',
+  'reconsent.title': 'We hebben onze voorwaarden en ons privacybeleid bijgewerkt',
+  'reconsent.body':
+    'Ze zeggen nu duidelijker wat we bewaren en waarom, hoe onze automatische controles werken, wat je ertegen kunt doen en wat er gebeurt als Hevalo verandert of stopt. Lees ze en ga akkoord om Hevalo te blijven gebruiken.',
+  'reconsent.agree': 'Akkoord en doorgaan',
+  'reconsent.leave': 'Ik ga niet akkoord: verwijder mijn account',
+  'reconsent.failed': 'Dat is niet gelukt. Probeer het opnieuw.',
   'auth.reset.title': 'Wachtwoord opnieuw instellen',
   'auth.reset.sendLink': 'Herstellink versturen',
   'auth.verify.title': 'Bevestig je e-mailadres',
@@ -1509,6 +1515,7 @@ export const nl: Catalog = {
   'picture.refused.selfHarm': 'Deze afbeelding lijkt zelfbeschadiging te tonen, dus we kunnen hem niet delen. Als je het moeilijk hebt: je staat er niet alleen voor.',
   'picture.refused.hate': 'Deze afbeelding lijkt hatelijke symbolen of woorden te tonen. Die zijn niet toegestaan op Hevalo.',
   'picture.refused.other': 'Deze afbeelding kan niet op Hevalo worden gedeeld.',
+  'picture.automatic': 'Onze automatische controle heeft dit besloten.',
   'picture.ask.button': 'Laat een mens het bekijken',
   'picture.ask.note': 'Moeten we nog iets weten? (optioneel)',
   'picture.ask.thanks': 'Bedankt. Een mens bekijkt het en laat het je weten.',
@@ -2017,6 +2024,8 @@ export const nl: Catalog = {
   'standing.lifted': 'Opgeheven op {when}',
   'standing.reviewBy': 'Je kunt tot {when} om herbeoordeling vragen.',
   'standing.reportAppeals': 'Je verzoeken over meldingen',
+  'standing.redress':
+    'Naast een herbeoordeling bij ons aanvragen kun je elk besluit ook voorleggen aan de rechter of aan een gecertificeerde instantie voor buitengerechtelijke geschillenbeslechting.',
   'warning.title': 'Een waarschuwing over je account',
   'warning.body': 'Dit is een waarschuwing over een van onze regels: {rule}. Een waarschuwing beperkt niets aan je account.',
   'warning.ok': 'Begrepen',
@@ -2992,6 +3001,7 @@ export const nl: Catalog = {
   'composer.error.titleRequired': 'Een verhaal of gedicht heeft een titel nodig.',
   'composer.error.tooLong': 'Een deel van dit bericht is te lang. Maak het korter en probeer het opnieuw.',
   'composer.error.tooManyPictures': 'Een bericht kan maximaal {max} afbeeldingen hebben.',
+  'composer.noGif': 'GIF’s kunnen niet aan een bericht worden toegevoegd.',
   'composer.error.memeNeedsPicture': 'Alleen een bericht met een afbeelding kan een meme zijn.',
   'composer.error.pictureUnusable': 'Een van de afbeeldingen is onbruikbaar. Verwijder hem en voeg hem opnieuw toe.',
   'composer.error.pictureInUse': 'Een van de afbeeldingen staat al in een bericht. Verwijder hem en voeg hem opnieuw toe.',
@@ -3365,6 +3375,7 @@ export const nl: Catalog = {
   'error.code.passwordBreached': 'Dit wachtwoord is opgedoken in een datalek en is daarom niet veilig. Kies een ander.',
   'error.code.captchaRequired':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid een paar minuten en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
+  'error.code.age16Required': 'Alleen mensen van 16 jaar of ouder kunnen deze tag toevoegen.',
   'error.code.lockedMinute':
     'Er zijn meerdere mislukte inlogpogingen geweest. Wacht voor je veiligheid ongeveer een minuut en probeer het opnieuw, of stel je wachtwoord opnieuw in.',
   'error.code.lockedMinutes':

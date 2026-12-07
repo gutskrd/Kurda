@@ -1,0 +1,90 @@
+import type pg from 'pg';
+import { notBlockedSql } from '../friends/blocked.js';
+import { CLEARED_BEFORE } from '../groups/chat-service.js';
+
+/**
+ * Chat messages for someone's data export: their direct messages both ways, everything they wrote in groups (ones
+ * they left included), and what others wrote in the groups they are in, as far as their chat shows it. Each message
+ * names its sender by handle and display name. The newest EXPORT_MESSAGES_MAX of each kind are kept, and `complete`
+ * says whether that was all of them.
+ */
+
+export const EXPORT_MESSAGES_MAX = 20_000;
+
+type Executor = Pick<pg.Pool, 'query'>;
+
+export interface ExportedMessages<T> {
+  complete: boolean;
+  messages: T[];
+}
+
+export interface ExportedDirectMessage {
+  at: Date;
+  /** the other person in the conversation */
+  withHandle: string;
+  withName: string | null;
+  fromHandle: string;
+  fromName: string | null;
+  sent: boolean;
+  kind: string;
+  body: string | null;
+  game: string | null;
+  readAt: Date | null;
+  removedByModeration: boolean;
+}
+
+export interface ExportedGroupMessage {
+  at: Date;
+  group: string;
+  fromHandle: string;
+  fromName: string | null;
+  sent: boolean;
+  kind: string;
+  body: string | null;
+  game: string | null;
+  /** when they deleted one of their own */
+  deletedAt: Date | null;
+  removedByModeration: boolean;
+}
+
+/** The newest `max` rows, and whether there were no more. */
+function bounded<T>(rows: T[], max: number): ExportedMessages<T> {
+  return { complete: rows.length <= max, messages: rows.slice(0, max) };
+}
+
+export async function exportMessages(
+  db: Executor,
+  userId: string,
+  max: number = EXPORT_MESSAGES_MAX,
+): Promise<{ direct: ExportedMessages<ExportedDirectMessage>; groups: ExportedMessages<ExportedGroupMessage> }> {
+  // One branch per side of the pair, so each reads its own index.
+  const direct = await db.query<ExportedDirectMessage>(
+    `SELECT m.created_at AS "at", o.username AS "withHandle", o.display_name AS "withName",
+            s.username AS "fromHandle", s.display_name AS "fromName", m.sender_id = $1 AS "sent",
+            m.kind, m.body, m.game, m.read_at AS "readAt", m.moderated_at IS NOT NULL AS "removedByModeration"
+       FROM (SELECT * FROM dm_messages WHERE user_lo = $1 UNION ALL SELECT * FROM dm_messages WHERE user_hi = $1) m
+       JOIN users s ON s.id = m.sender_id
+       JOIN users o ON o.id = CASE WHEN m.user_lo = $1 THEN m.user_hi ELSE m.user_lo END
+      ORDER BY m.created_at DESC LIMIT $2`,
+    [userId, max + 1],
+  );
+  // Others' messages only as the member's chat shows them: not deleted, after the clears, and none across a block.
+  const groups = await db.query<ExportedGroupMessage>(
+    `SELECT * FROM (
+       SELECT m.created_at AS "at", g.name AS "group", s.username AS "fromHandle", s.display_name AS "fromName", true AS "sent",
+              m.kind, m.body, m.game, m.deleted_at AS "deletedAt", m.moderated_at IS NOT NULL AS "removedByModeration"
+         FROM group_messages m JOIN groups g ON g.id = m.group_id JOIN users s ON s.id = m.sender_id
+        WHERE m.sender_id = $1
+       UNION ALL
+       SELECT m.created_at, g.name, s.username, s.display_name, false,
+              m.kind, m.body, m.game, NULL, m.moderated_at IS NOT NULL
+         FROM group_members me JOIN groups g ON g.id = me.group_id
+         JOIN group_messages m ON m.group_id = me.group_id JOIN users s ON s.id = m.sender_id
+        WHERE me.user_id = $1 AND m.sender_id <> $1 AND m.deleted_at IS NULL AND m.created_at > ${CLEARED_BEFORE}
+          AND ${notBlockedSql('m.sender_id', '$1::uuid')}
+     ) both_ways
+     ORDER BY "at" DESC LIMIT $2`,
+    [userId, max + 1],
+  );
+  return { direct: bounded(direct.rows, max), groups: bounded(groups.rows, max) };
+}

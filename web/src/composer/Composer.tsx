@@ -26,6 +26,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { LinkIcon, PhotoIcon, TextIcon } from '../components/icons';
 import { PictureEditor } from '../images/PostPicture';
+import { sniffPictureFormat } from '../images/decode';
 import { useT } from '../i18n/I18nProvider';
 import { ComposerDialog } from './ComposerDialog';
 import { OldDrafts } from './OldDrafts';
@@ -170,16 +171,25 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     [client, patchPicture, queue, t],
   );
 
-  async function addFiles(files: File[]): Promise<void> {
+  async function addFiles(chosen: File[]): Promise<void> {
     const room = maxPictures - pictures.length;
-    if (files.length === 0 || reserving) return;
+    if (chosen.length === 0 || reserving) return;
     if (room <= 0) {
       setNote(t('composer.picturesFull', { max: maxPictures }));
       return;
     }
+    setReserving(true);
+    // The server takes no GIFs, so they are left out here, before they spend a daily check or fail an upload.
+    const formats = await Promise.all(chosen.map((f) => (f.type === 'image/gif' ? 'gif' : sniffPictureFormat(f))));
+    const files = chosen.filter((_, i) => formats[i] !== 'gif');
+    const gifNote = files.length < chosen.length ? t('composer.noGif') : null;
+    if (files.length === 0) {
+      setReserving(false);
+      setNote(gifNote);
+      return;
+    }
     const taking = files.slice(0, room);
     // The day's checks for all of them, or none are added: a slideshow is never left half uploaded by the limit.
-    setReserving(true);
     const checks = await client.post<PictureCheckAllowance>(PICTURE_CHECKS_PATH, { count: taking.length });
     setReserving(false);
     const left = checks.ok ? null : checksLeftOf(checks.error.details);
@@ -188,7 +198,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
       return;
     }
     // Any other answer leaves each upload to be counted on its own, as the server does anyway.
-    setNote(files.length > room ? t('composer.picturesFull', { max: maxPictures }) : null);
+    setNote(files.length > room ? t('composer.picturesFull', { max: maxPictures }) : gifNote);
     const added: ComposerPicture[] = taking.map((file) => ({
       id: localId(),
       file,

@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { preloadCatalogue } from './i18n/catalogues';
-import { applyTheme, watchSystemTheme } from './theme/theme';
+import { startTheme, watchSystemTheme } from './theme/theme';
 import { startArtOverrides } from './art/overrides';
 import { installPressFeedback } from './lib/press';
 import { watchOpeners } from './lib/opener';
@@ -60,7 +60,7 @@ if (root.hasAttribute('data-prerendered')) {
 }
 
 /* The colour scheme is set before anything is drawn, so someone who chose light never sees a dark first frame. */
-applyTheme();
+startTheme();
 watchSystemTheme();
 
 /*

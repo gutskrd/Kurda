@@ -15,6 +15,7 @@ import { makePurgeGuestsJob } from './guest-jobs.js';
 import { makeWalletReconcileJob } from './wallet-jobs.js';
 import { makePlusGiftSettleJob } from './plus-gift-jobs.js';
 import { makeRoyalTakeOffJob } from './royal-jobs.js';
+import { makeRecordsRetentionJob } from './retention-jobs.js';
 import { WalletReconciler } from '../wallet/reconcile.js';
 import { makePushSendJob, pushRecorded } from './push-jobs.js';
 import { letterPushStillNews } from '../letters/notice.js';
@@ -59,7 +60,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     // and the multiplayer learning games, the same way
     const multiplayer = standaloneMultiplayer(pool, { redis: config.REDIS_URL ? createRedis(config) : null, log });
     // the grace period's end revokes what Sign in with Apple issued, as Apple requires
-    const gdpr = new GdprService(pool, { storage, storyGames, multiplayer, log, apple: appleTokens(config, pool, { log }) });
+    // and it reads back the addresses the security log still keeps, for an export
+    const gdpr = new GdprService(pool, { storage, storyGames, multiplayer, log, apple: appleTokens(config, pool, { log }), addressSecret: config.JWT_SECRET });
     registry.register(makeAnonymizeJob(gdpr));
     // the same close for the guests nobody has touched in two months
     registry.register(makePurgeGuestsJob(gdpr));
@@ -69,6 +71,8 @@ export function buildRegistry(config?: AppConfig, log?: pino.Logger): JobRegistr
     registry.register(makePlusGiftSettleJob(pool));
     // and the royal set taken off whoever is no longer a member, each hour
     registry.register(makeRoyalTakeOffJob(pool));
+    // and, once a day, the records whose time to keep has passed
+    registry.register(makeRecordsRetentionJob(gdpr, pool));
     if (storage) {
       registry.register(makeExportJob(gdpr));
     }

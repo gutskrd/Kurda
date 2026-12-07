@@ -52,6 +52,9 @@ export function PictureRefusal({
         <View style={styles.flex}>
           {label ? <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{label}</Text> : null}
           <Text style={[styles.text, dir.text, { color: colors.textPrimary }]}>{t(REFUSAL_KEY[rejection.reason])}</Text>
+          {rejection.decidedBy === 'automatic' ? (
+            <Text style={[styles.text, dir.text, { color: colors.textSecondary }]}>{t('picture.automatic')}</Text>
+          ) : null}
         </View>
       </View>
       {helpline || answered || rejection.reviewId ? (

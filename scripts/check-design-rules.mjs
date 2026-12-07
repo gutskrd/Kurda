@@ -4,7 +4,8 @@
  * - One face: a font family is the one token (`var(--font-sans)` on the website, `typography.fontFamily` on the phone).
  * - Two sizes: a text size is `var(--text)` or `var(--text-title)` on the website, `typography.sizes.text` or
  *   `typography.sizes.title` on the phone. A size handed down as a name (a component's `size`) is allowed; a number or
- *   sum written at the call is not. Either size may shrink, never grow, to fit a box that cannot grow with it.
+ *   sum written at the call is not. Either size may shrink, never grow, to fit a box that cannot grow with it. The
+ *   front page's headline alone is larger (`var(--text-display)`, only in landing/landing.css).
  * - The base, one accent, gold for rewards and Hevalo+: the page and its surfaces and ink, one accent (`--accent*`,
  *   `colors.accent*`) and no second colour beside it (no `--secondary*`, `colors.secondary*`, nor a colour theme to
  *   switch); the chrome (the website's shell stylesheets, the phone's theme and navigation) takes every colour from
@@ -70,6 +71,7 @@ if (app === 'web') {
     for (const m of src.matchAll(/(?<![-\w])font-size:\s*([^;}]+)/g)) {
       const v = m[1].replace('!important', '').trim();
       if (['var(--text)', 'var(--text-title)', 'inherit'].includes(v)) continue;
+      if (v === 'var(--text-display)' && name === 'landing/landing.css') continue;
       // One of the two sizes shrunk to fit a box that cannot grow; the script that sets the fit keeps it at or under 1.
       if (/^calc\(var\(--text(-title)?\) \* var\(--[a-z-]+-fit, 1\)\)$/.test(v)) continue;
       if (SIZE_EXEMPT.has(name)) continue;

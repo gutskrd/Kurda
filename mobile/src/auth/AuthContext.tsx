@@ -77,6 +77,8 @@ export interface SessionUser {
   child?: { parentName: string; returnable: boolean; remindersAllowed: boolean } | null;
   /** The road the learner built and sealed (road/), null before they have one (/me only); absent until /me is read. */
   road?: RoadView | null;
+  /** The Terms or the Privacy Policy changed since the member last agreed (/me only; legal/ReconsentPrompt). */
+  needsReconsent?: boolean;
 }
 
 /** A failed request, with the server's code when it sent one. */

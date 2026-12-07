@@ -44,6 +44,14 @@ describe('a refused picture, said in place', () => {
     expect(screen.queryByRole('link', { name: 'Find a helpline' })).toBeNull();
   });
 
+  it('says when the automatic check decided, and nothing of the kind from an older server', () => {
+    renderWithProviders(<PictureRefusal rejection={refused({ decidedBy: 'automatic' })} />);
+    expect(screen.getByText('Our automatic check decided this.')).toBeTruthy();
+    cleanup();
+    renderWithProviders(<PictureRefusal rejection={refused()} />);
+    expect(screen.queryByText('Our automatic check decided this.')).toBeNull();
+  });
+
   it('adds the helpline to a self-harm refusal', () => {
     renderWithProviders(<PictureRefusal rejection={refused({ reason: 'self_harm' })} />);
     expect(screen.getByText(/you’re not alone\.$/)).toBeTruthy();

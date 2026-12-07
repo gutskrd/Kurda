@@ -353,6 +353,26 @@ describe('a slideshow', () => {
     expect(p.upload).not.toHaveBeenCalled();
   });
 
+  it('leaves a GIF out when it is picked, says why, and adds the rest', async () => {
+    testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });
+    const p = pictures();
+    p.pick.mockResolvedValueOnce([
+      { uri: 'file:///dancing.gif', contentType: 'image/gif' },
+      { uri: 'file:///cira.jpg', contentType: 'image/jpeg' },
+    ]);
+    // a picker that names no type is read from the file name
+    p.pick.mockResolvedValueOnce([{ uri: 'file:///loop.GIF', contentType: 'application/octet-stream' }]);
+    renderWithProviders(<ComposeScreen onExit={() => undefined} store={memoryStore()} pick={p.pick} upload={p.upload} />);
+    await screen.findByLabelText('Your post');
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(await screen.findByText('GIFs can’t be added to a post.')).toBeTruthy();
+    await waitFor(() => expect(p.upload).toHaveBeenCalledTimes(1));
+    expect(p.upload.mock.calls[0]![1]).toMatchObject({ uri: expect.stringContaining('cira.jpg') });
+    fireEvent.click(screen.getByRole('button', { name: 'Add pictures' }));
+    expect(await screen.findByText('GIFs can’t be added to a post.')).toBeTruthy();
+    expect(p.upload).toHaveBeenCalledTimes(1);
+  });
+
   it('tells a known adult the checkout lets buy, at ten, that Hevalo+ members can add thirty', async () => {
     testAuth.user = { ...testAuth.user, knownAdult: true, premiumUntil: null };
     testAuth.client = fakeClient({ [DRAFTS]: ok({ posts: [] }) });

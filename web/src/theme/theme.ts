@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { PAGE } from '@kurda/shared';
 
 /**
@@ -12,6 +12,8 @@ export const THEME_PREFERENCES: readonly ThemePreference[] = ['dark', 'light', '
 export const DEFAULT_THEME: ThemePreference = 'dark';
 
 const KEY = 'hevalo_theme';
+/** Where a session is kept (lib/tokenStorage.ts), under its current and earlier name. */
+const SESSION_KEYS = ['hevalo_tokens', 'mykurda_tokens'];
 const SYSTEM_LIGHT = '(prefers-color-scheme: light)';
 
 /** What this browser chose, or the default when it chose nothing (or cannot say). */
@@ -70,6 +72,37 @@ export function watchSystemTheme(): () => void {
   };
   mq.addEventListener('change', onChange);
   return () => mq.removeEventListener('change', onChange);
+}
+
+/**
+ * A first look: this browser chose no scheme and holds no session. The public pages then open light, as a first page
+ * should read; public/theme.js decides the same before the first paint.
+ */
+export function isFirstLook(): boolean {
+  try {
+    if (localStorage.getItem(KEY) !== null) return false;
+    return !SESSION_KEYS.some((k) => localStorage.getItem(k) !== null || sessionStorage.getItem(k) !== null);
+  } catch {
+    return false;
+  }
+}
+
+/** At start-up: a first look keeps the scheme public/theme.js chose for the page it opened on, so it never flickers. */
+export function startTheme(): void {
+  const chosen = document.documentElement.dataset.theme;
+  if (isFirstLook() && (chosen === 'light' || chosen === 'dark')) applyTheme(chosen);
+  else applyTheme();
+}
+
+/** Light on a public page for a first look; leaving the page, or signing in on it, gives back the reader's own scheme. */
+export function usePublicPageTheme(signedIn: boolean): void {
+  useLayoutEffect(() => {
+    if (signedIn || !isFirstLook()) return;
+    applyTheme('light');
+    return () => {
+      applyTheme();
+    };
+  }, [signedIn]);
 }
 
 /** The current choice, and a way to change it, for the Settings card. */

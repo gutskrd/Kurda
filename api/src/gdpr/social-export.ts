@@ -1,0 +1,53 @@
+import type pg from 'pg';
+
+/**
+ * Someone's place among others, for their data export: the comments they wrote (voice notes as links), the tags on
+ * their profile with the sensitive ones, their friends and friend requests, and whom they blocked. Others appear by
+ * handle and display name only. Who blocked them is left out, since a block is there to keep that person away.
+ */
+
+/** Comments an export holds of each kind, newest first; `complete` says whether that was all of them. */
+export const EXPORT_COMMENTS_MAX = 10_000;
+
+type Executor = Pick<pg.Pool, 'query'>;
+
+export async function exportSocial(
+  db: Executor,
+  userId: string,
+  publicUrl: (key: string) => string | null,
+  max: number = EXPORT_COMMENTS_MAX,
+): Promise<Record<string, unknown>> {
+  const q = async (sql: string, params: unknown[] = [userId]) => (await db.query(sql, params)).rows;
+  const library = await db.query<{ audio_media_id: string | null } & Record<string, unknown>>(
+    `SELECT c.post_id, p.title AS post_title, c.parent_comment_id, c.body, c.audio_media_id, c.status, c.created_at, c.updated_at
+       FROM library_comments c LEFT JOIN library_posts p ON p.id = c.post_id
+      WHERE c.author_id = $1 ORDER BY c.created_at DESC LIMIT $2`,
+    [userId, max + 1],
+  );
+  const pictures = await q(
+    `SELECT post_id, parent_comment_id, body, status, created_at, updated_at
+       FROM image_comments WHERE author_id = $1 ORDER BY created_at DESC LIMIT $2`,
+    [userId, max + 1],
+  );
+  return {
+    comments: {
+      complete: library.rows.length <= max && pictures.length <= max,
+      onPosts: library.rows.slice(0, max).map(({ audio_media_id, ...c }) => ({ ...c, voiceNoteUrl: audio_media_id ? publicUrl(audio_media_id) : null })),
+      onPictures: pictures.slice(0, max),
+    },
+    // Every tag, sensitive ones included, with whether it shows on the profile.
+    tags: await q(
+      `SELECT t.key, t.label, t.category, t.sensitive, ut.value, ut.displayed, ut.source, ut.granted_at
+         FROM user_tags ut JOIN tags t ON t.id = ut.tag_id WHERE ut.user_id = $1 ORDER BY ut.granted_at`,
+    ),
+    friends: await q(
+      `SELECT o.username AS handle, o.display_name, f.status, f.requested_by = $1 AS requested_by_me, f.created_at, f.responded_at
+         FROM friendships f JOIN users o ON o.id = CASE WHEN f.user_lo = $1 THEN f.user_hi ELSE f.user_lo END
+        WHERE f.user_lo = $1 OR f.user_hi = $1 ORDER BY f.created_at`,
+    ),
+    blocked: await q(
+      `SELECT o.username AS handle, o.display_name, b.created_at
+         FROM blocks b JOIN users o ON o.id = b.blocked_id WHERE b.blocker_id = $1 ORDER BY b.created_at`,
+    ),
+  };
+}

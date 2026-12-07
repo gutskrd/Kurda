@@ -63,6 +63,14 @@ describe('a refused picture', () => {
     expect(screen.queryByText(/rejected by moderation/)).not.toBeInTheDocument();
   });
 
+  it('says when the automatic check decided, and nothing of the kind from an older server', () => {
+    const { unmount } = renderApp(<PictureRefusal rejection={{ ...refused('violence'), decidedBy: 'automatic' }} />);
+    expect(screen.getByText('Our automatic check decided this.')).toBeInTheDocument();
+    unmount();
+    renderApp(<PictureRefusal rejection={refused('violence')} />);
+    expect(screen.queryByText('Our automatic check decided this.')).not.toBeInTheDocument();
+  });
+
   it('offers a helpline after self-harm, and only then', () => {
     const { unmount } = renderApp(<PictureRefusal rejection={refused('self_harm')} />);
     expect(screen.getByRole('link', { name: 'Find a helpline (findahelpline.com)' })).toHaveAttribute('href', HELPLINE_URL);
@@ -133,13 +141,13 @@ describe('reading a refusal off the wire', () => {
   it('keeps the reason and the review a 422 carries beside its code', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => jsonResponse(422, { code: 'PHOTO_REJECTED', message: 'photo rejected', reason: 'hate', reviewId: 'rv-9' })),
+      vi.fn(async () => jsonResponse(422, { code: 'PHOTO_REJECTED', message: 'photo rejected', reason: 'hate', reviewId: 'rv-9', decidedBy: 'automatic' })),
     );
     const client = new ApiClient('https://api.test', { get: () => null, set: () => undefined, clear: () => undefined }, () => undefined);
     const res = await client.post('/groups/g1/photo', {});
     expect(res.ok).toBe(false);
     if (res.ok) return;
-    expect(res.error.rejection).toEqual({ code: 'PHOTO_REJECTED', message: 'photo rejected', reason: 'hate', reviewId: 'rv-9' });
+    expect(res.error.rejection).toEqual({ code: 'PHOTO_REJECTED', message: 'photo rejected', reason: 'hate', reviewId: 'rv-9', decidedBy: 'automatic' });
     expect(describeError(res.error, t)).toBe(WHY.hate);
   });
 

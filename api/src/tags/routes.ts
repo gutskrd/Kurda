@@ -51,13 +51,17 @@ export function registerTagRoutes(app: FastifyInstance, tags = new TagService(ap
   /** The claimable catalog. */
   app.get('/tags', { config: { skipValidation: true }, preHandler: requireAccount }, async () => ({ tags: await tags.catalog() }));
 
-  /** Self-claim a claimable tag (sensitive ones need `consent: true`). */
+  /**
+   * Self-claim a claimable tag. A sensitive one needs `consent: true`, and is refused with 403 AGE_16_REQUIRED to anyone
+   * not known to be 16 or over (under 16, or no birth month on record).
+   */
   app.post('/me/tags/claim', { schema: { body: claimBody }, preHandler: requireAccount }, async (req, reply) => {
     const { key, value, consent } = req.body as z.infer<typeof claimBody>;
     const res = await tags.claim(req.user!.id, key, value, consent);
     if (res.ok) return { claimed: true };
-    const code = res.reason === 'consent-required' ? 422 : res.reason === 'not-claimable' ? 409 : 404;
-    return reply.code(code).send({ code: res.reason.toUpperCase().replace(/-/g, '_'), message: 'could not claim tag' });
+    const code = { 'consent-required': 422, 'age-16-required': 403, 'not-claimable': 409, 'unknown-tag': 404 }[res.reason];
+    const message = res.reason === 'age-16-required' ? 'sensitive tags are for people aged 16 and over' : 'could not claim tag';
+    return reply.code(code).send({ code: res.reason.toUpperCase().replace(/-/g, '_'), message });
   });
 
   /** Show/hide a claimed tag. */

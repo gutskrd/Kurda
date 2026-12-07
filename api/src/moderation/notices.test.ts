@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { HELPLINE_URL } from '@kurda/shared';
-import { appealDecidedNotice, caringMessage, formatUtc, pictureReviewNotice, reportOutcomeNotice, sanctionLiftedNotice, sanctionNotice } from './notices.js';
+import {
+  OUTSIDE_REDRESS,
+  appealDecidedNotice,
+  caringMessage,
+  formatUtc,
+  pictureReviewNotice,
+  reportOutcomeNotice,
+  sanctionLiftedNotice,
+  sanctionNotice,
+} from './notices.js';
 
 describe('sanction notices (the statement of reasons)', () => {
   const base = {
@@ -41,6 +50,17 @@ describe('sanction notices (the statement of reasons)', () => {
     const n = sanctionNotice({ ...base, policy: 'copyright', kind: 'warning', endsAt: null });
     expect(n.body).not.toContain('counter-notice');
     expect(n.body).toContain('ask for a review from Account standing');
+  });
+
+  it('names a court and a certified out-of-court body besides the review, last, for every kind', () => {
+    expect(OUTSIDE_REDRESS).toMatch(/court/);
+    expect(OUTSIDE_REDRESS).toMatch(/certified out-of-court dispute settlement body/);
+    for (const kind of ['warning', 'content_removal', 'chat_mute', 'post_mute', 'feature_limit', 'suspension', 'permanent_ban'] as const) {
+      for (const policy of ['harassment', 'copyright'] as const) {
+        const n = sanctionNotice({ ...base, policy, kind, endsAt: null });
+        expect(n.body.endsWith(OUTSIDE_REDRESS), `${kind} ${policy}`).toBe(true);
+      }
+    }
   });
 
   it('has a title and plain words for every kind', () => {
@@ -89,6 +109,12 @@ describe('other notices', () => {
     expect(appealDecidedNotice('a1', 'upheld', 'x').body).toContain('Our decision stands');
   });
 
+  it('names the redress outside Hevalo again when a decision still stands after a review, and not once it is reversed', () => {
+    expect(appealDecidedNotice('a1', 'upheld', 'x').body.endsWith(OUTSIDE_REDRESS)).toBe(true);
+    expect(appealDecidedNotice('a1', 'modified', 'x').body.endsWith(OUTSIDE_REDRESS)).toBe(true);
+    expect(appealDecidedNotice('a1', 'overturned', 'x').body).not.toContain(OUTSIDE_REDRESS);
+  });
+
   it('formats a time without depending on the server’s zone', () => {
     expect(formatUtc(new Date('2026-01-05T07:03:00Z'))).toBe('5 Jan 2026, 07:03 UTC');
   });
@@ -110,6 +136,7 @@ describe('picture review notices', () => {
     expect(asked.data).toMatchObject({ asked: true, target: null });
     // a post picture that never made it onto a post can be shared too
     expect(pictureReviewNotice('approved', 'post', null).body).toContain('You can share it now.');
-    expect(pictureReviewNotice('upheld', 'post', null, true).body).toBe('A person checked your picture. It can’t be shared on Hevalo.');
+    expect(pictureReviewNotice('upheld', 'post', null, true).body).toBe(`A person checked your picture. It can’t be shared on Hevalo.\n\n${OUTSIDE_REDRESS}`);
+    expect(pictureReviewNotice('approved', 'post', null, true).body).not.toContain(OUTSIDE_REDRESS);
   });
 });

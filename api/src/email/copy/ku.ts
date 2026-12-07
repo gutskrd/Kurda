@@ -74,12 +74,12 @@ export const ku: EmailLanguage = {
     },
     'account-suspended': {
       subject: 'Hesabê te yê Hevalo hatiye rawestandin',
-      text: 'Silav {username},\n\nHesabê te yê Hevalo heta {until} hatiye rawestandin. {statement}\n\nRêzik: {rule}.\n\n{content}\n\n{review}\n\nTu difikirî ku me şaşî kiriye? Di nav şeş mehan de tu dikarî bixwazî ku kesek dîsa lê binêre. Têkeve da ku sedemê bixwînî û daxwaza nirxandinê bikî: {link}\n\nJi wir tu dikarî kopiyeke daneyên xwe an jêbirina hesabê xwe jî bixwazî.\n\nTîma Hevalo',
+      text: 'Silav {username},\n\nHesabê te yê Hevalo heta {until} hatiye rawestandin. {statement}\n\nRêzik: {rule}.\n\n{content}\n\n{review}\n\nTu difikirî ku me şaşî kiriye? Di nav şeş mehan de tu dikarî bixwazî ku kesek dîsa lê binêre. Têkeve da ku sedemê bixwînî û daxwaza nirxandinê bikî: {link}\n\nTu dikarî vê biryarê bibî ber dadgehê jî, an jî ber saziyeke pejirandî ya ku nakokiyan li derveyî dadgehê çareser dike.\n\nJi wir tu dikarî kopiyeke daneyên xwe an jêbirina hesabê xwe jî bixwazî.\n\nTîma Hevalo',
       button: 'Têkeve Hevalo',
     },
     'account-closed': {
       subject: 'Hesabê te yê Hevalo hatiye girtin',
-      text: 'Silav {username},\n\nHesabê te yê Hevalo hatiye girtin, û tu êdî nikarî wî bi kar bînî. {statement}\n\nRêzik: {rule}.\n\n{content}\n\n{review}\n\nTu difikirî ku me şaşî kiriye? Di nav şeş mehan de tu dikarî bixwazî ku kesek dîsa lê binêre. Têkeve da ku sedemê bixwînî û daxwaza nirxandinê bikî: {link}\n\nJi wir tu dikarî kopiyeke daneyên xwe an jêbirina hesabê xwe jî bixwazî.\n\nTîma Hevalo',
+      text: 'Silav {username},\n\nHesabê te yê Hevalo hatiye girtin, û tu êdî nikarî wî bi kar bînî. {statement}\n\nRêzik: {rule}.\n\n{content}\n\n{review}\n\nTu difikirî ku me şaşî kiriye? Di nav şeş mehan de tu dikarî bixwazî ku kesek dîsa lê binêre. Têkeve da ku sedemê bixwînî û daxwaza nirxandinê bikî: {link}\n\nTu dikarî vê biryarê bibî ber dadgehê jî, an jî ber saziyeke pejirandî ya ku nakokiyan li derveyî dadgehê çareser dike.\n\nJi wir tu dikarî kopiyeke daneyên xwe an jêbirina hesabê xwe jî bixwazî.\n\nTîma Hevalo',
       button: 'Têkeve Hevalo',
     },
     'parental-ended': {

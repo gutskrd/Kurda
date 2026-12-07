@@ -74,12 +74,12 @@ export const es: EmailLanguage = {
     },
     'account-suspended': {
       subject: 'Tu cuenta de Hevalo está suspendida',
-      text: 'Hola, {username}:\n\nTu cuenta de Hevalo está suspendida hasta el {until}. {statement}\n\nLa norma: {rule}.\n\n{content}\n\n{review}\n\n¿Crees que nos hemos equivocado? Durante los próximos seis meses puedes pedir que una persona lo revise. Inicia sesión para leer el motivo y pedir una revisión: {link}\n\nDesde ahí también puedes pedir una copia de tus datos o la eliminación de tu cuenta.\n\nEl equipo de Hevalo',
+      text: 'Hola, {username}:\n\nTu cuenta de Hevalo está suspendida hasta el {until}. {statement}\n\nLa norma: {rule}.\n\n{content}\n\n{review}\n\n¿Crees que nos hemos equivocado? Durante los próximos seis meses puedes pedir que una persona lo revise. Inicia sesión para leer el motivo y pedir una revisión: {link}\n\nTambién puedes llevar esta decisión ante un tribunal o a un órgano certificado de resolución extrajudicial de litigios.\n\nDesde ahí también puedes pedir una copia de tus datos o la eliminación de tu cuenta.\n\nEl equipo de Hevalo',
       button: 'Iniciar sesión en Hevalo',
     },
     'account-closed': {
       subject: 'Tu cuenta de Hevalo se ha cerrado',
-      text: 'Hola, {username}:\n\nTu cuenta de Hevalo se ha cerrado y ya no puedes usarla. {statement}\n\nLa norma: {rule}.\n\n{content}\n\n{review}\n\n¿Crees que nos hemos equivocado? Durante los próximos seis meses puedes pedir que una persona lo revise. Inicia sesión para leer el motivo y pedir una revisión: {link}\n\nDesde ahí también puedes pedir una copia de tus datos o la eliminación de tu cuenta.\n\nEl equipo de Hevalo',
+      text: 'Hola, {username}:\n\nTu cuenta de Hevalo se ha cerrado y ya no puedes usarla. {statement}\n\nLa norma: {rule}.\n\n{content}\n\n{review}\n\n¿Crees que nos hemos equivocado? Durante los próximos seis meses puedes pedir que una persona lo revise. Inicia sesión para leer el motivo y pedir una revisión: {link}\n\nTambién puedes llevar esta decisión ante un tribunal o a un órgano certificado de resolución extrajudicial de litigios.\n\nDesde ahí también puedes pedir una copia de tus datos o la eliminación de tu cuenta.\n\nEl equipo de Hevalo',
       button: 'Iniciar sesión en Hevalo',
     },
     'parental-ended': {

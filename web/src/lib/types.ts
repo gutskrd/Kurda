@@ -64,6 +64,8 @@ export interface SessionUser {
   premiumUntil?: string | null;
   /** The road this learner built and named on /start, null until they do (/me only; absent right after signing in). */
   road?: RoadView | null;
+  /** The Terms or Privacy Policy changed since this account last agreed (/me only; absent right after signing in). */
+  needsReconsent?: boolean;
 }
 
 export interface AuthPayload {

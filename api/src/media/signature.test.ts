@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import sharp, { type Region } from 'sharp';
-import { renderSignature, signPicture, signaturePlacement } from './signature.js';
+import { existsSync } from 'node:fs';
+import { handleEms, signatureLayout } from '@kurda/shared';
+import { renderSignature, signPicture } from './signature.js';
 
 const picture = (width: number, height: number, rgb = { r: 40, g: 90, b: 60 }): Promise<Buffer> =>
   sharp({ create: { width, height, channels: 3, background: rgb } }).webp().toBuffer();
@@ -16,30 +18,25 @@ async function changed(a: Buffer, b: Buffer, box: Region): Promise<number> {
   return n;
 }
 
-describe('signaturePlacement', () => {
-  it('sits inside the bottom-right corner, not against it', () => {
-    const at = signaturePlacement({ width: 1000, height: 800 }, { width: 200, height: 40 });
-    expect(at.left).toBeLessThan(1000 - 200);
-    expect(at.top).toBeLessThan(800 - 40);
-    // an inset proportional to the picture, so it reads the same at any size
-    expect(1000 - 200 - at.left).toBeGreaterThan(10);
-  });
-
-  it('never places it off the picture, however odd the shape', () => {
-    const at = signaturePlacement({ width: 100, height: 90 }, { width: 400, height: 60 });
-    expect(at.left).toBeGreaterThanOrEqual(0);
-    expect(at.top).toBeGreaterThanOrEqual(0);
-  });
-});
-
 describe('renderSignature', () => {
-  it('scales with the picture, within readable bounds', async () => {
-    const small = await sharp(await renderSignature({ username: 'ada', width: 300, height: 300 })).metadata();
-    const large = await sharp(await renderSignature({ username: 'ada', width: 3000, height: 3000 })).metadata();
-    expect(large.height!).toBeGreaterThan(small.height!);
-    // a mark too small to read is decoration; one too large is graffiti
-    expect(small.height!).toBeGreaterThanOrEqual(22);
-    expect(large.height!).toBeLessThanOrEqual(56);
+  it('is the size the shared layout gives it', async () => {
+    const meta = await sharp(await renderSignature({ username: 'rojhat', width: 1200, height: 900 })).metadata();
+    const layout = signatureLayout(1200, 900, 'rojhat');
+    expect(meta.width).toBe(layout.w);
+    expect(meta.height).toBe(layout.h);
+  });
+
+  // The pill is sized from a table of the face's widths; this holds the table to the face the server draws with.
+  it.skipIf(!existsSync('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'))('fits the handle as the font draws it', async () => {
+    const handle = '@mmwwşêîçû_.019';
+    const font = 40;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${font * 30}" height="${font * 2}"><text x="${font}" y="${font * 1.4}"
+      font-family="DejaVu Sans" font-weight="700" font-size="${font}" fill="#fff">${handle}</text></svg>`;
+    const { info } = await sharp(Buffer.from(svg)).trim().toBuffer({ resolveWithObject: true });
+    const table = handleEms(handle) * font;
+    expect(info.width).toBeLessThanOrEqual(table);
+    // close enough that the right edge of the pill does not look padded
+    expect(info.width).toBeGreaterThan(table * 0.94);
   });
 
   it('grows wider for a longer handle so the name is not clipped', async () => {

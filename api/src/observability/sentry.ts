@@ -2,7 +2,8 @@ import * as Sentry from '@sentry/node';
 import type { AppConfig } from '../config/env.js';
 import { redactUrl } from './redact.js';
 
-const SCRUB_KEYS = /password|token|secret|authorization|cookie|email/i;
+/** Credentials and personal data; the network address goes too, as it does from the request log (redact.ts). */
+const SCRUB_KEYS = /password|token|secret|authorization|cookie|email|^ip_address$|^x-forwarded-for$|^x-real-ip$|^cf-connecting-ip$|^forwarded$/i;
 /** Keys whose text is an address or its query, which can carry a secret in a parameter (redact.ts `redactUrl`). */
 const URL_KEYS = /^(url|query_string)$/;
 

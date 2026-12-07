@@ -20,7 +20,7 @@ import { AppError } from '../plugins/errors.js';
 import { handOverOwnedGroups } from '../groups/service.js';
 import type { MediaStorage } from '../media/storage.js';
 import { collectSignals, registerBan, unregisterBans } from './ban-registry.js';
-import { SAFETY_CATEGORY, sanctionLiftedNotice, sanctionNotice, type Notice } from './notices.js';
+import { OUTSIDE_REDRESS, SAFETY_CATEGORY, sanctionLiftedNotice, sanctionNotice, type Notice } from './notices.js';
 import { runHoldMoves } from './picture-release.js';
 import { userHash } from './pseudonym.js';
 import { closeReturnsOf } from './returns.js';
@@ -532,7 +532,7 @@ export class SanctionsService {
     // its own words, naming no rule: nobody has found one broken
     await deliverNotice(db, userId, {
       title: 'Your account is being checked',
-      body: `${HOLD_STATEMENT}\n\nThink this is a mistake? You can ask for a review from Account standing within six months.`,
+      body: `${HOLD_STATEMENT}\n\nThink this is a mistake? You can ask for a review from Account standing within six months.\n\n${OUTSIDE_REDRESS}`,
       data: { kind: 'sanction', sanctionId: out.sanction.id, sanction: 'post_mute', policy: 'other', until: null, hold: true },
     });
     return out.sanction.id;

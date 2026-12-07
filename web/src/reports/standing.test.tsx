@@ -197,6 +197,18 @@ describe('Account standing', () => {
     expect(screen.queryByText('The picture this is about')).not.toBeInTheDocument();
   });
 
+  it('names the court and an out-of-court body beside a decision, and not when there is none', async () => {
+    stub({ '/me/standing': standing() });
+    const { unmount } = renderApp(<AccountStanding />);
+    await screen.findByRole('heading', { name: 'Messages paused' });
+    expect(screen.getByText('Besides asking us for a review, you can take any decision to court, or to a certified out-of-court dispute settlement body.')).toBeInTheDocument();
+    unmount();
+    stub({ '/me/standing': standing({ status: 'good', active: [], restrictions: {} }) });
+    renderApp(<AccountStanding />);
+    await screen.findByRole('heading', { name: 'Your account is in good standing' });
+    expect(screen.queryByText('Besides asking us for a review, you can take any decision to court, or to a certified out-of-court dispute settlement body.')).not.toBeInTheDocument();
+  });
+
   it('says so plainly when the account is in good standing', async () => {
     stub({ '/me/standing': standing({ status: 'good', active: [], restrictions: {} }) });
     renderApp(<AccountStanding />);
