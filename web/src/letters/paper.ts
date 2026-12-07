@@ -3,11 +3,13 @@ import {
   DECOR_POINTS_MAX,
   DECOR_STROKES_MAX,
   DEFAULT_PAPER,
+  NOTE_MAX,
   NOTE_TURN_MAX,
   NOTES_MAX,
   PAPER_H,
   PAPER_PAGES,
   PAPER_W,
+  STICKERS_MAX,
   STROKE_WIDTHS,
   decorBytes,
   type DecorProblem,
@@ -15,6 +17,7 @@ import {
   type LetterDecor,
   type LetterPaper,
   type PaperNote,
+  type PaperSticker,
   type PaperStroke,
 } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
@@ -26,13 +29,17 @@ import { lastAnswer, remember } from '../lib/apiMemory';
  * drawing lines up with the words at any size.
  */
 
-/** What the composer can undo: the lines drawn and the notes placed. The paper is a choice made again, not a step to take back. */
+/**
+ * What the composer can undo: the lines drawn, the notes placed and the stickers stuck on. The paper is a choice made
+ * again, not a step to take back.
+ */
 export interface Drawing {
   strokes: PaperStroke[];
   notes: PaperNote[];
+  stickers: PaperSticker[];
 }
 
-export const NO_DRAWING: Drawing = { strokes: [], notes: [] };
+export const NO_DRAWING: Drawing = { strokes: [], notes: [], stickers: [] };
 
 /** The page's foot when a letter runs on to its last sheet: nothing is drawn or placed below it. */
 export const PAGE_FOOT = PAPER_H * PAPER_PAGES;
@@ -125,7 +132,7 @@ export function pagePoint(rect: { left: number; top: number; width: number }, cl
 /** Whether there is room for another note. */
 export const roomForNote = (notes: readonly PaperNote[]): boolean => notes.length < NOTES_MAX;
 
-/** What to tell the writer about paper, a drawing or notes that cannot go as they are. */
+/** What to tell the writer about paper, a drawing, notes or stickers that cannot go as they are. */
 export const DECOR_PROBLEM: Readonly<Record<DecorProblem, MessageKey>> = {
   shape: 'letters.paper.problem.drawing',
   'too-big': 'letters.paper.drawFull',
@@ -134,12 +141,16 @@ export const DECOR_PROBLEM: Readonly<Record<DecorProblem, MessageKey>> = {
   'stroke-width': 'letters.paper.problem.drawing',
   'off-page': 'letters.paper.problem.drawing',
   'too-many-notes': 'letters.paper.note.full',
+  'too-many-stickers': 'letters.stickers.full',
   'note-empty': 'letters.paper.problem.noteEmpty',
   'note-long': 'letters.paper.problem.noteLong',
   'note-contact': 'letters.paper.problem.noteContact',
   'note-link': 'letters.paper.problem.noteLink',
   'drawing-not-here': 'letters.paper.drawNotHere',
 };
+
+/** The number a decor problem's words name: how many notes or stickers a sheet holds, or how long a note may be. */
+export const decorMax = (problem: DecorProblem): number => (problem === 'too-many-notes' ? NOTES_MAX : problem === 'too-many-stickers' ? STICKERS_MAX : NOTE_MAX);
 
 /**
  * The default paper when the page does not specify one: the last written on, learned from the server and set by each

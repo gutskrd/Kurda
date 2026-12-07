@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_PAPER, type PaperStroke } from '@kurda/shared';
+import { DEFAULT_PAPER, STICKERS_MAX, type PaperSticker, type PaperStroke } from '@kurda/shared';
 import { NEW_LETTER, draftOf, forgetDrafts, keepDraft, moveDraft, strayAnswers, threadDraft, visitorDraft } from './drafts';
 
 afterEach(() => localStorage.clear());
 
 const stroke: PaperStroke = { tool: 'pen', color: 'navy', width: 6, points: [100, 200, 140, 230] };
-const draft = (body: string, over = {}) => ({ body, paper: DEFAULT_PAPER, strokes: [], notes: [], ...over });
+const sticker: PaperSticker = { kind: 'tea', x: 500, y: 300, size: 170, turn: -10 };
+const draft = (body: string, over = {}) => ({ body, paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [], ...over });
 
 describe('letter drafts', () => {
   it('keeps what is on the paper for each place a letter is written from, for its writer alone', () => {
@@ -56,9 +57,30 @@ describe('letter drafts', () => {
       'hevalo_letter_drafts',
       JSON.stringify({ who: 'ada', drafts: { new: { body: 'Silav', paper: { style: 'zigzag' }, strokes: [{ tool: 'laser' }], notes: [{ text: 5 }], at: Date.now() } } }),
     );
-    expect(draftOf('ada', NEW_LETTER)).toEqual({ body: 'Silav', paper: DEFAULT_PAPER, strokes: [], notes: [] });
+    expect(draftOf('ada', NEW_LETTER)).toEqual({ body: 'Silav', paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [] });
     forgetDrafts();
     expect(draftOf('ada', NEW_LETTER)).toBeNull();
+  });
+
+  it('keeps the stickers on a draft, which alone are worth keeping, and drops the ones it cannot read', () => {
+    keepDraft('ada', NEW_LETTER, draft('', { stickers: [sticker] }));
+    expect(draftOf('ada', NEW_LETTER)?.stickers).toEqual([sticker]);
+    localStorage.setItem(
+      'hevalo_letter_drafts',
+      JSON.stringify({
+        who: 'ada',
+        drafts: {
+          new: {
+            ...draft('Silav'),
+            stickers: [sticker, { kind: 'unicorn', x: 1, y: 1, size: 170, turn: 0 }, { ...sticker, size: 9000 }, { ...sticker, on: 0 }, ...Array(20).fill(sticker)],
+            at: Date.now(),
+          },
+        },
+      }),
+    );
+    const kept = draftOf('ada', NEW_LETTER)?.stickers ?? [];
+    expect(kept).toHaveLength(STICKERS_MAX);
+    expect(kept.every((k) => k.kind === 'tea' && k.size === 170 && k.on === undefined)).toBe(true);
   });
 
   it('lets a draft untouched for a month go', () => {

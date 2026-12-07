@@ -3,7 +3,6 @@ import {
   DEFAULT_WRITING_FONT,
   LETTER_MAX,
   NOTE_MAX,
-  NOTES_MAX,
   PAPER_H,
   PAPER_RULE,
   PAPER_TOP,
@@ -20,7 +19,9 @@ import {
   type LetterProblem,
   type Paint,
   type PaperNote,
+  type PaperSticker,
   type PaperStroke,
+  type StickerKind,
   type WritingFont,
 } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
@@ -32,12 +33,14 @@ import { writingFaceStyle } from '../lib/writingFaces';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import { BaselineProbe, PaperArt, noteStyle, sheetStyle, useBaseline, useScheme, useUnitsTall } from './PaperSheet';
-import { DrawPanel, PaperPanel, TextPanel, ToolSwitch, WritePanel, type Pen, type Tool } from './PaperTools';
+import { DrawPanel, PaperPanel, StickersPanel, TextPanel, ToolSwitch, WritePanel, type Pen, type Tool } from './PaperTools';
+import { PaperStickers, StickerBoard, newSticker } from './Stickers';
 import {
   DECOR_PROBLEM,
   NO_DRAWING,
   PAGE_FOOT,
   START_WIDTH,
+  decorMax,
   eraseAlong,
   onPage,
   pagePoint,
@@ -52,12 +55,12 @@ import {
 import { draftOf, keepDraft } from './drafts';
 
 /**
- * Writing a letter on its own paper: the body typed on the ruled lines in the face chosen under Write, with Draw, Text
- * and Paper tools beside it and the send. The sheet is one page, two when the writing runs on. Drawing uses pointer
- * events in page units, smoothed on lift (shared simplifyStroke) and laid down as each tool paints (strokeLayers), and
- * the sheet captures the gesture so the page never scrolls; the eraser takes off every line it is dragged across. Notes
- * are dragged or moved with the arrow keys. Edits can be undone and redone, with a drag, a slider turn or one sweep of
- * the eraser as one step.
+ * Writing a letter on its own paper: the body typed on the ruled lines in the face chosen under Write, with Draw, Text,
+ * Stickers and Paper tools beside it and the send. The sheet is one page, two when the writing runs on. Drawing uses
+ * pointer events in page units, smoothed on lift (shared simplifyStroke) and laid down as each tool paints
+ * (strokeLayers), and the sheet captures the gesture so the page never scrolls; the eraser takes off every line it is
+ * dragged across. Notes and stickers are dragged or moved with the keys (Stickers.tsx). Edits can be undone and redone,
+ * with a drag, a slider turn or one sweep of the eraser as one step.
  *
  * Drawings are only for pen pals: a first letter to a stranger (`canDraw` false) shows Draw closed with the reason.
  * Problems the server would refuse are shown while writing, so nothing is refused after sending.
@@ -172,6 +175,7 @@ function LetterPaperComposer({
   const passes = useRef<Array<SVGPathElement | null>>([]);
   const newNote = useRef<HTMLInputElement>(null);
   const noteButtons = useRef<Array<HTMLButtonElement | null>>([]);
+  const trayFirst = useRef<HTMLButtonElement>(null);
 
   // a letter left unsent here before opens as it was left: its words, its paper, and what was drawn and placed on it
   const [kept] = useState(() => (place ? draftOf(who, place) : null));
@@ -179,7 +183,7 @@ function LetterPaperComposer({
   const [tried, setTried] = useState(false);
   const [tool, setTool] = useState<Tool>('write');
   const [paper, setPaper] = useState<LetterPaper>(() => kept?.paper ?? startPaper ?? rememberedPaper(who));
-  const history = useHistory<Drawing>(kept ? { strokes: canDraw ? kept.strokes : [], notes: kept.notes } : NO_DRAWING);
+  const history = useHistory<Drawing>(kept ? { strokes: canDraw ? kept.strokes : [], notes: kept.notes, stickers: kept.stickers } : NO_DRAWING);
   const drawing = history.present;
   const [pen, setPen] = useState<Pen>('pen');
   // the colour drawn in follows the ink until another is chosen
@@ -192,14 +196,18 @@ function LetterPaperComposer({
   const [decorProblem, setDecorProblem] = useState<DecorProblem | null>(null);
   // a note just put on the paper, or one just taken off, moves the focus to where the work goes on
   const [focusNote, setFocusNote] = useState<{ index: number | null } | null>(null);
+  const [stuckChosen, setStuckChosen] = useState<number | null>(null);
+  // the sticker just stuck on, which pops into place
+  const [fresh, setFresh] = useState<number | null>(null);
 
   useBaseline(sheet, probe);
   const unit = useUnit(sheet);
   const need = useUnitsTall(mirror, sheet);
-  // the drawing and the notes keep a second sheet once they are on it, as the words do
+  // the drawing, the notes and the stickers keep a second sheet once they are on it, as the words do
   let deepest = 0;
   for (const s of drawing.strokes) for (let i = 1; i < s.points.length; i += 2) deepest = Math.max(deepest, s.points[i] as number);
   for (const n of drawing.notes) deepest = Math.max(deepest, n.y);
+  for (const k of drawing.stickers) deepest = Math.max(deepest, k.y);
   const pages = need > PAPER_H || deepest > PAPER_H ? 2 : 1;
   const length = Math.max(pages * PAPER_H, need);
   const foot = Math.min(length, PAGE_FOOT);
@@ -218,8 +226,8 @@ function LetterPaperComposer({
 
   // what is on the paper is kept as it is written, so nothing that changes on the page around it can lose it
   useEffect(() => {
-    if (place) keepDraft(who, place, { body, paper, strokes: canDraw ? drawing.strokes : [], notes: drawing.notes });
-  }, [who, place, body, paper, drawing.strokes, drawing.notes, canDraw]);
+    if (place) keepDraft(who, place, { body, paper, strokes: canDraw ? drawing.strokes : [], notes: drawing.notes, stickers: drawing.stickers });
+  }, [who, place, body, paper, drawing.strokes, drawing.notes, drawing.stickers, canDraw]);
 
   // ───────────────────────────────────────────────────────── drawing
 
@@ -383,10 +391,13 @@ function LetterPaperComposer({
     setSelected(null);
   }
 
-  /** Where a new note goes: across the middle, in the part of the sheet in view, a line lower for each note already there so none hides another. */
-  function freeSpot(): { x: number; y: number } {
+  /**
+   * Where a new note or sticker goes: across the middle, in the part of the sheet in view, a line lower for each of its
+   * kind already there (`count`) so none hides another.
+   */
+  function freeSpot(count: number): { x: number; y: number } {
     const r = sheet.current?.getBoundingClientRect();
-    const step = (notes.length % 4) * PAPER_RULE;
+    const step = (count % 4) * PAPER_RULE;
     if (!r || r.width === 0) return onPage(PAPER_W / 2, PAPER_TOP + PAPER_RULE * 3 + step, foot);
     const tools = dock.current?.getBoundingClientRect();
     const top = Math.max(r.top, 0);
@@ -398,7 +409,7 @@ function LetterPaperComposer({
   function addNote(): void {
     const text = draft.trim();
     if (!text || !roomForNote(notes) || noteProblem(text)) return;
-    const spot = freeSpot();
+    const spot = freeSpot(notes.length);
     setNotes([...notes, { text, x: spot.x, y: spot.y, size: 'm', color: paper.ink, turn: 0 }]);
     setSelected(notes.length);
     setDraft('');
@@ -448,8 +459,29 @@ function LetterPaperComposer({
     }
   }
 
+  // ───────────────────────────────────────────────────────── stickers
+
+  const stickers = drawing.stickers;
+  const stuck = stuckChosen !== null && stuckChosen < stickers.length ? stuckChosen : null;
+
+  function setStickers(next: PaperSticker[], gesture = false): void {
+    const value = { ...drawing, stickers: next };
+    if (gesture) history.preview(value);
+    else history.set(value);
+    setDecorProblem(null);
+  }
+
+  /** A sticker from the tray, stuck on in the middle of the part of the sheet in view, chosen to move straight away. */
+  function stickOn(kind: StickerKind): void {
+    const spot = freeSpot(stickers.length);
+    setStickers([...stickers, newSticker(kind, spot, { w: PAPER_W, h: foot })]);
+    setStuckChosen(stickers.length);
+    setFresh(stickers.length);
+  }
+
   function chooseTool(next: Tool): void {
     if (tool === 'text' && next !== 'text') doneWithNote();
+    if (next !== 'stickers') setStuckChosen(null);
     setTool(next);
   }
 
@@ -477,7 +509,7 @@ function LetterPaperComposer({
   const draftProblem = noteProblem(draft);
   const chosenNote = chosen !== null ? notes[chosen] : undefined;
   const chosenProblem = chosenNote ? (chosenNote.text.trim() ? noteProblem(chosenNote.text) : 'note-empty') : null;
-  const decorText = decorProblem ? t(DECOR_PROBLEM[decorProblem], { max: decorProblem === 'too-many-notes' ? NOTES_MAX : NOTE_MAX }) : null;
+  const decorText = decorProblem ? t(DECOR_PROBLEM[decorProblem], { max: decorMax(decorProblem) }) : null;
 
   function submit(e: React.FormEvent<HTMLFormElement>): void {
     e.preventDefault();
@@ -485,10 +517,11 @@ function LetterPaperComposer({
     if (problem || busy) return;
     history.settle();
     const kept = notes.filter((n) => n.text.trim());
-    const check = checkLetterDecor({ paper, strokes: canDraw ? drawing.strokes : [], notes: kept }, { strokes: canDraw });
+    const check = checkLetterDecor({ paper, strokes: canDraw ? drawing.strokes : [], notes: kept, stickers }, { strokes: canDraw });
     if (!check.ok) {
       setDecorProblem(check.problem);
       if (check.problem.startsWith('note')) setTool('text');
+      if (check.problem === 'too-many-stickers') setTool('stickers');
       return;
     }
     rememberPaper(who, paper);
@@ -531,6 +564,7 @@ function LetterPaperComposer({
             tabIndex={tool === 'write' ? 0 : -1}
             dir="auto"
           />
+          {tool !== 'stickers' && <PaperStickers stickers={stickers} />}
           <svg className="paper-live" viewBox={`0 0 ${PAPER_W} ${length}`} aria-hidden="true">
             <g fill="none" stroke={color} strokeLinejoin="round">
               {Array.from({ length: LIVE_PASSES }, (_, i) => (
@@ -579,6 +613,21 @@ function LetterPaperComposer({
                 ),
               )}
             </div>
+          )}
+          {tool === 'stickers' && (
+            <StickerBoard
+              stickers={stickers}
+              room={{ w: PAPER_W, h: foot }}
+              chosen={stuck}
+              onChoose={setStuckChosen}
+              onChange={setStickers}
+              onSettle={history.settle}
+              fresh={fresh}
+              onPopped={() => setFresh(null)}
+              hintId={`${id}-sticker-hint`}
+              label={t('letters.stickers.board')}
+              onEmptied={() => trayFirst.current?.focus()}
+            />
           )}
           {tool === 'draw' && canDraw && (
             <div
@@ -647,6 +696,18 @@ function LetterPaperComposer({
             onUndo={undo}
             onRedo={redo}
             hintId={`${id}-note-hint`}
+          />
+        )}
+        {tool === 'stickers' && (
+          <StickersPanel
+            count={stickers.length}
+            onPick={stickOn}
+            trayRef={trayFirst}
+            hintId={`${id}-sticker-hint`}
+            canUndo={history.canUndo}
+            canRedo={history.canRedo}
+            onUndo={undo}
+            onRedo={redo}
           />
         )}
         {tool === 'write' && <WritePanel paper={paper} font={font} onChange={(next) => setPaper(withFont(paper, next))} />}

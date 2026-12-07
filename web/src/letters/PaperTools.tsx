@@ -23,6 +23,7 @@ import {
   type PaperNote,
   type PaperStyle,
   type PaperTone,
+  type StickerKind,
   type WritingFont,
 } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';
@@ -40,17 +41,19 @@ import {
   PencilIcon,
   PenIcon,
   RedoIcon,
+  StickerIcon,
   TextIcon,
   TrashIcon,
   UndoIcon,
 } from '../components/icons';
+import { StickerTray } from './Stickers';
 
 /**
- * The tools under a letter being written (LetterComposer): the Write, Draw, Text and Paper switch and each tool's
- * options. Every choice is a real radio drawn as a swatch or segment, and swatches render on the letter's own paper.
+ * The tools under a letter being written (LetterComposer): the Write, Draw, Text, Stickers and Paper switch and each
+ * tool's options. Every choice is a real radio drawn as a swatch or segment, and swatches render on the letter's own paper.
  */
 
-export type Tool = 'write' | 'draw' | 'text' | 'paper';
+export type Tool = 'write' | 'draw' | 'text' | 'stickers' | 'paper';
 
 /** What the Draw tool holds: one of the drawing tools, or the eraser that takes whole lines off again. */
 export type Pen = DrawTool | 'eraser';
@@ -60,6 +63,7 @@ const TOOLS: ReadonlyArray<{ key: Tool; label: MessageKey; icon: React.ReactNode
   { key: 'write', label: 'letters.paper.tool.write', icon: <FeatherIcon size={18} /> },
   { key: 'draw', label: 'letters.paper.tool.draw', icon: <PaintIcon size={18} /> },
   { key: 'text', label: 'letters.paper.tool.text', icon: <TextIcon size={18} /> },
+  { key: 'stickers', label: 'letters.paper.tool.stickers', icon: <StickerIcon size={18} /> },
   { key: 'paper', label: 'letters.paper.tool.paper', icon: <PaperIcon size={18} /> },
 ];
 
@@ -126,7 +130,7 @@ const TONE_NAMES: Readonly<Record<PaperTone, MessageKey>> = {
 
 const NOTE_SIZE_NAMES: Readonly<Record<NoteSize, MessageKey>> = { s: 'letters.paper.note.small', m: 'letters.paper.note.medium', l: 'letters.paper.note.large' };
 
-/** Write, Draw, Text and Paper as one segmented control; Draw shows a lock on a first letter, and choosing it says why. */
+/** The tools as one segmented control; Draw shows a lock on a first letter, and choosing it says why. */
 export function ToolSwitch({ tool, onChange, canDraw, reasonId }: { tool: Tool; onChange: (next: Tool) => void; canDraw: boolean; reasonId: string }): React.JSX.Element {
   const t = useT();
   const name = `paper-tool${useId()}`;
@@ -597,6 +601,42 @@ export function TextPanel({
           {t('common.done')}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** The Stickers tool: the tray to stick them on from, undo and redo, and how to move them once on the paper. */
+export function StickersPanel({
+  count,
+  onPick,
+  trayRef,
+  hintId,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+}: {
+  count: number;
+  onPick: (kind: StickerKind) => void;
+  /** the tray's first sticker, for the focus to come back to once the last one is taken off */
+  trayRef?: React.Ref<HTMLButtonElement>;
+  hintId: string;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+}): React.JSX.Element {
+  const t = useT();
+  return (
+    <div className="paper-panel">
+      <div className="paper-panel-row">
+        <span className="paper-legend">{t('letters.paper.tool.stickers')}</span>
+        <UndoRedo canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} />
+      </div>
+      <StickerTray count={count} onPick={onPick} firstRef={trayRef} />
+      <p id={hintId} className="paper-hint">
+        {t('letters.stickers.hint')}
+      </p>
     </div>
   );
 }
