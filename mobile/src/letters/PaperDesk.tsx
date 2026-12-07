@@ -247,7 +247,7 @@ export function PaperDesk({
   testID,
 }: PaperDeskProps): React.JSX.Element {
   const { t, rtl } = useI18n();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const dir = useDirection();
   const reduce = useReducedMotion();
   const dialect = useCourseDialect();
@@ -866,7 +866,7 @@ export function PaperDesk({
           </Text>
         </ArabicScript.Provider>
         {showCarriage ? (
-          <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={scheme === 'dark'} />
+          <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={paper.tone === 'night'} />
         ) : null}
         {offerFirst ? (
           <FirstLine

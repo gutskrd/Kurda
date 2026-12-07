@@ -13,7 +13,7 @@ import { carriageMove, type CaretPlace, type CarriageMove } from './caret';
  * typed, and a head riding it to the caret. A key moves the head along with a quick spring; a new line sends it
  * back with a carriage-return slide and one light tap, while the line feeds up a step at once, as a platen turns.
  * The head is drawn for the face: a type head for the typewriter, a pencil's tip for a hand, a fountain pen's nib
- * for a book, and a slim caret for the app's own face. On a dark screen it carries a small lamp whose warm cone
+ * for a book, and a slim caret for the app's own face. Over night paper it carries a small lamp whose warm cone
  * lights the lines being written. All of it is decoration, hidden from screen readers; under Reduce Motion the head
  * goes straight to its place.
  */
@@ -36,7 +36,7 @@ export interface CarriageProps {
   width: number;
   /** The sheet's colours, so the caret head takes the ink and the rod reads on pale and night paper alike. */
   colors: Pick<PaperColors, 'sheet' | 'ink'>;
-  /** Carries the lamp: the dark theme. */
+  /** Carries the lamp: night paper, where it has something to light; on a pale sheet it would only smudge it. */
   lamp: boolean;
 }
 

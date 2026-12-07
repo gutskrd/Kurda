@@ -482,13 +482,18 @@ describe('the composer', () => {
     );
     expect(screen.getByTestId('c-count').textContent).toBe('0 / 1\u202f500');
     expect(screen.getByTestId('writing-carriage')).toBeTruthy();
-    // On a dark screen the carriage carries a lamp.
-    expect(screen.getByTestId('writing-lamp')).toBeTruthy();
+    // A pale sheet needs no lamp, even on a dark screen.
+    expect(screen.queryByTestId('writing-lamp')).toBeNull();
     fireEvent.change(screen.getByTestId('c-input'), { target: { value: ' Silav! ' } });
     expect(screen.getByTestId('c-count').textContent).toBe('6 / 1\u202f500');
     // The carriage stays with the writing tool.
     fireEvent.click(screen.getByRole('tab', { name: 'Draw' }));
     expect(screen.queryByTestId('writing-carriage')).toBeNull();
+  });
+
+  it('lights night paper with the carriage’s lamp, on a light screen too', () => {
+    compose({ paper: { ...DEFAULT_PAPER, tone: 'night' } });
+    expect(screen.getByTestId('writing-lamp')).toBeTruthy();
   });
 
   it('offers a first line in the Kurdish being learnt on an empty page, and types the one chosen onto it', async () => {
