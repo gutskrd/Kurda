@@ -185,6 +185,7 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
   const [teens, setTeens] = useState(false);
   const [pin, setPin] = useState(false);
   const [member, setMember] = useState<FamilyMember | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [leaving, setLeaving] = useState<'ask' | 'busy' | null>(null);
   const [asks, setAsks] = useState<PurchaseRequest[] | null>(null);
 
@@ -330,7 +331,13 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
         ))}
       </BottomSheet>
 
-      <BottomSheet visible={member !== null} onClose={() => setMember(null)} title={member ? t('family.remove.title', { name: member.name }) : ''} testID="family-remove-sheet">
+      <BottomSheet
+        visible={member !== null}
+        onClose={() => setMember(null)}
+        dismissible={!removing}
+        title={member ? t('family.remove.title', { name: member.name }) : ''}
+        testID="family-remove-sheet"
+      >
         <Text style={[styles.lead, dir.text, { color: colors.textSecondary }]}>
           {member?.role === 'adult' ? t('family.remove.adult', { name: member.name }) : t('family.remove.body', { name: member?.name ?? '' })}
         </Text>
@@ -339,9 +346,12 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
             label={t('family.remove.confirm')}
             tone="danger"
             size="large"
+            busy={removing}
             onPress={() => {
               const who = member!;
+              setRemoving(true);
               void removeMember(client, who.userId).then((res) => {
+                setRemoving(false);
                 setMember(null);
                 if (!res.ok) sayNotSaved(res.error, t);
                 onChanged();
@@ -349,7 +359,7 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
             }}
             testID="family-remove-confirm"
           />
-          <ClayButton label={t('common.cancel')} variant="outline" onPress={() => setMember(null)} />
+          <ClayButton label={t('common.cancel')} variant="outline" disabled={removing} onPress={() => setMember(null)} />
         </View>
       </BottomSheet>
 

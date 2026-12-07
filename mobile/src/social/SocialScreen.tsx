@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -19,6 +19,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
 import type { ApiError } from '../api/types';
+import { describeError } from '../api/errors';
 import { PlayWithButton } from '../play/PlayWithButton';
 import type { TranslationKey } from '../i18n/translations';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
@@ -45,6 +46,9 @@ interface UserRow {
 
 /** How long a suggestion says "Requested", its ticket handed over, before it moves to the requests you sent. */
 const ASKED_HOLD_MS = 900;
+
+/** The pause in typing a people search waits for, since the search is rate-limited, as Search's is. */
+const SEARCH_PAUSE_MS = 250;
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -74,6 +78,11 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
   const [sent, setSent] = useState<UserRow[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [searching, setSearching] = useState(false);
+  // A search the server could not answer, which is not the same as one that found nobody.
+  const [searchError, setSearchError] = useState<ApiError | null>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Counts searches, so an answer arriving after a later search, or after the field was cleared, is ignored.
+  const searchSeq = useRef(0);
   const [failed, setFailed] = useState(false);
   // The list's place is held until the first answer, rather than "search to start" showing to somebody with friends.
   const [settled, setSettled] = useState(false);
@@ -128,19 +137,41 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
       .then((r) => r.ok && setSuggestions(r.data.suggestions));
   }, [client]);
 
+  const runSearch = useCallback(
+    async (term: string) => {
+      const mine = ++searchSeq.current;
+      setSearching(true);
+      setSearchError(null);
+      const res = await client.get<{ results: UserRow[] }>(`/users/search?q=${encodeURIComponent(term)}`);
+      if (mine !== searchSeq.current) return;
+      setSearching(false);
+      setResults(res.ok ? res.data.results : []);
+      if (!res.ok) setSearchError(res.error);
+    },
+    [client],
+  );
+
   const search = useCallback(
-    async (q: string) => {
+    (q: string) => {
       setQuery(q);
-      if (q.trim().length < 2) {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+      const term = q.trim();
+      if (term.length < 2) {
+        searchSeq.current++;
+        setSearching(false);
+        setSearchError(null);
         setResults(null);
         return;
       }
-      setSearching(true);
-      const res = await client.get<{ results: UserRow[] }>(`/users/search?q=${encodeURIComponent(q.trim())}`);
-      setSearching(false);
-      if (res.ok) setResults(res.data.results);
+      searchTimer.current = setTimeout(() => void runSearch(term), SEARCH_PAUSE_MS);
     },
-    [client],
+    [runSearch],
+  );
+  useEffect(
+    () => () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    },
+    [],
   );
 
   /*
@@ -297,6 +328,8 @@ export function SocialScreen({ onExit }: { onExit: () => void }) {
             ListEmptyComponent={
               searching ? (
                 <PeopleSkeleton />
+              ) : searchError ? (
+                <ErrorRetry message={describeError(searchError, t)} onRetry={() => void runSearch(query.trim())} />
               ) : (
                 <EmptyState title={t('friends.noResults')} />
               )

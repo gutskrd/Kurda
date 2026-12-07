@@ -146,6 +146,23 @@ describe('Search while it is looking', () => {
   });
 });
 
+describe('Search on one letter', () => {
+  /* People and words are asked of the server only from two letters, so one letter has not looked for them yet. */
+  it('asks for more letters rather than saying nothing was found, and says nothing was found where one letter is enough', async () => {
+    const client = fakeClient({ 'GET /friends/suggestions': ok({ suggestions: [] }) });
+    testAuth.client = client;
+    renderWithProviders(<SearchScreen onExit={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'q' } });
+    expect(await screen.findByText('Type two letters or more to search people and words.')).toBeTruthy();
+    expect(screen.queryByText('Nothing found for “q”.')).toBeNull();
+    expect(client.calls.some((c) => c.path.startsWith('/users/search') || c.path.startsWith('/dictionary/search'))).toBe(false);
+    // Lessons are matched here from the first letter.
+    fireEvent.click(screen.getByRole('button', { name: 'Lessons' }));
+    expect(await screen.findByText('Nothing found for “q”.')).toBeTruthy();
+    expect(screen.queryByText('Type two letters or more to search people and words.')).toBeNull();
+  });
+});
+
 describe('Search for a person or a game', () => {
   it('looks for a handle without the "@" the app writes before it', async () => {
     const client = fakeClient({

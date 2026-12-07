@@ -6,6 +6,9 @@ import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
+import { EmptyState } from '../theme/EmptyState';
+import { describeError } from '../api/errors';
+import type { ApiError } from '../api/types';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -34,7 +37,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
 
   const [post, setPost] = useState<ImagePost | null>(null);
   const [engagement, setEngagement] = useState<PostEngagement | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<ApiError | null>(null);
   const [draft, setDraft] = useState('');
 
   const countBy = useCallback(
@@ -45,10 +48,10 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
   const loadComments = thread.load;
 
   const loadAll = useCallback(async () => {
-    setFailed(false);
+    setFailed(null);
     const [p, e] = await Promise.all([getPost(client, postId), getEngagement(client, { targetType: 'image', id: postId }), loadComments()]);
     if (!p.ok) {
-      setFailed(true);
+      setFailed(p.error);
       return;
     }
     setPost(p.data);
@@ -80,7 +83,14 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
       <GradientBackground>
         <Header onExit={onExit} />
         <View style={styles.screen}>
-          <ErrorRetry onRetry={() => void loadAll()} />
+          {/* A deleted picture stays deleted, so its link offers the way back rather than a retry. */}
+          {failed.status === 404 ? (
+            <View style={styles.missing}>
+              <EmptyState title={t('memes.notFound')} action={{ label: t('common.back'), onPress: onExit }} />
+            </View>
+          ) : (
+            <ErrorRetry message={describeError(failed, t)} onRetry={() => void loadAll()} />
+          )}
         </View>
       </GradientBackground>
     );
@@ -198,6 +208,7 @@ function Header({ onExit, right }: { onExit: () => void; right?: React.ReactNode
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1 },
+  missing: { flex: 1, justifyContent: 'center' },
   body: { paddingBottom: spacing.xl },
   // The picture runs to the edges, as on the wall; the conversation keeps the gutter.
   image: { width: '100%', aspectRatio: 1 },

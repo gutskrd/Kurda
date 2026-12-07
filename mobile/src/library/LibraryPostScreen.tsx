@@ -12,6 +12,9 @@ import { useAuth } from '../auth/AuthContext';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { display } from '../theme/fonts';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
+import { EmptyState } from '../theme/EmptyState';
+import { describeError } from '../api/errors';
+import type { ApiError } from '../api/types';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
@@ -65,7 +68,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   const [post, setPost] = useState<LibraryPost | null>(null);
   const [giftOpen, setGiftOpen] = useState(true);
   const [engagement, setEngagement] = useState<PostEngagement | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<ApiError | null>(null);
   const { require } = useAccountGate();
   const [draft, setDraft] = useState('');
   const [voiceUri, setVoiceUri] = useState<string | null>(null);
@@ -83,10 +86,10 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
   const loadComments = thread.load;
 
   const loadAll = useCallback(async () => {
-    setFailed(false);
+    setFailed(null);
     const [p, e] = await Promise.all([getPost(client, postId), getEngagement(client, { targetType: 'library', id: postId }), loadComments()]);
     if (!p.ok) {
-      setFailed(true);
+      setFailed(p.error);
       return;
     }
     setPost(p.data);
@@ -147,7 +150,14 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
       <GradientBackground>
         {header}
         <View style={styles.screen}>
-          <ErrorRetry onRetry={() => void loadAll()} />
+          {/* A deleted post stays deleted, so its link offers the way back rather than a retry. */}
+          {failed.status === 404 ? (
+            <View style={styles.missing}>
+              <EmptyState title={t('library.notFound')} action={{ label: t('common.back'), onPress: onExit }} />
+            </View>
+          ) : (
+            <ErrorRetry message={describeError(failed, t)} onRetry={() => void loadAll()} />
+          )}
         </View>
       </GradientBackground>
     );
@@ -367,6 +377,7 @@ const styles = StyleSheet.create({
   // The row runs to the page's edges as on the wall, whose pills keep their own gutter.
   actions: { marginHorizontal: -layout.gutter },
   screen: { flex: 1, paddingHorizontal: layout.gutter },
+  missing: { flex: 1, justifyContent: 'center' },
   body: { paddingBottom: spacing.xl, gap: spacing.md },
   title: { ...display(typography.sizes.title) },
   postBody: { fontSize: typography.sizes.text, lineHeight: BODY_LINE },

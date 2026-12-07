@@ -8,6 +8,8 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+const felt = vi.hoisted(() => [] as string[]);
+vi.mock('../feedback/haptics', async (actual) => ({ ...(await actual<object>()), haptic: (event: string) => felt.push(event) }));
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -73,10 +75,15 @@ describe('the activity tabs', () => {
     open({ own: true });
     await act(async () => undefined);
     expect(screen.getByRole('tab', { name: 'Posts' }).getAttribute('aria-selected')).toBe('true');
+    felt.length = 0;
     fireEvent.click(screen.getByRole('tab', { name: 'Likes' }));
     await act(async () => undefined);
     expect(screen.getByRole('tab', { name: 'Likes' }).getAttribute('aria-selected')).toBe('true');
     expect(testAuth.client.get).toHaveBeenCalledWith('/users/u1/activity?kind=likes&limit=12');
+    // Felt as the choice changes, as chips and segments are; the tab already open is not felt again.
+    expect(felt).toEqual(['select']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Likes' }));
+    expect(felt).toEqual(['select']);
   });
 
   it('shows five icons, each named for a screen reader, with no words on screen', async () => {
@@ -147,5 +154,19 @@ describe('the grid', () => {
   it('says so plainly when a section is empty', async () => {
     open({ own: true });
     expect(await screen.findByText('Nothing here yet.')).toBeTruthy();
+  });
+
+  /* Offline, somebody would otherwise look as though they had never posted. */
+  it('says a section did not load, rather than that it is empty, and asks again', async () => {
+    let calls = 0;
+    open(
+      { own: true },
+      { 'GET /users/u1/activity?kind=posts&limit=12': () => (++calls === 1 ? { ok: false, error: { kind: 'network', message: 'offline' } } : ok({ items: [post('p1')] })) },
+    );
+    expect(await screen.findByText('Couldn’t load')).toBeTruthy();
+    expect(screen.queryByText('Nothing here yet.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /^Story: Çîroka min/ })).toBeTruthy();
+    expect(screen.queryByTestId('profile-section-failed')).toBeNull();
   });
 });

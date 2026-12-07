@@ -18,6 +18,7 @@ import { formatDay, restrictionOf } from '../reports/sendErrors';
 import { SendErrorNotice } from '../reports/SendError';
 import { Field } from '../screens/auth/AuthForm';
 import { Loading } from '../theme/Loading';
+import { useDirection } from '../reports/direction';
 
 /** GET /me/username's answer (the server's `UsernameStatus`). */
 interface UsernameStatus {
@@ -58,6 +59,8 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
   const { t, locale } = useI18n();
   const topInset = useScreenTopInset();
   const bottom = useScreenBottomInset(spacing.lg);
+  // In Soranî and Arabic the labels and lines start on the right, and the field's @ with them.
+  const dir = useDirection();
 
   const [status, setStatus] = useState<UsernameStatus | null>(null);
   // The account's name did not load and nothing can be compared without it, so say so and offer a retry.
@@ -183,25 +186,25 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
           <ScrollView contentContainerStyle={[styles.screen, { paddingBottom: bottom }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <GlassCard>
               <View style={styles.card}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>{t('username.current')}</Text>
-                <Text style={[styles.current, { color: colors.textPrimary }]}>{status.username}</Text>
+                <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('username.current')}</Text>
+                <Text style={[styles.current, dir.free, { color: colors.textPrimary }]}>{status.username}</Text>
 
                 {!status.canChange && status.availableAt ? (
-                  <Text style={[styles.wait, { color: colors.textPrimary }]} accessibilityRole="text">
+                  <Text style={[styles.wait, dir.text, { color: colors.textPrimary }]} accessibilityRole="text">
                     {t('username.cooldown', { date: formatDay(status.availableAt, locale) })}
                   </Text>
                 ) : (
                   <>
-                    <Text style={[styles.label, { color: colors.textSecondary, marginTop: spacing.md }]}>{t('username.new')}</Text>
+                    <Text style={[styles.label, dir.text, { color: colors.textSecondary, marginTop: spacing.md }]}>{t('username.new')}</Text>
                     <View
                       style={[
                         styles.inputWrap,
-                        { backgroundColor: colors.controlTrack, borderColor: hint?.tone === 'error' ? colors.danger : colors.glassBorder },
+                        { flexDirection: dir.row, backgroundColor: colors.controlTrack, borderColor: hint?.tone === 'error' ? colors.danger : colors.glassBorder },
                       ]}
                     >
                       <Text style={[styles.at, { color: colors.textSecondary }]}>@</Text>
                       <TextInput
-                        style={[styles.input, { color: colors.textPrimary }]}
+                        style={[styles.input, dir.free, { color: colors.textPrimary }]}
                         value={input}
                         onChangeText={typing.onChangeText}
                         selection={typing.selection}
@@ -221,11 +224,11 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
                     <UsernameKeys onKey={typing.typeKey} disabled={saving || done} />
 
                     {hint ? (
-                      <Text style={[styles.hint, { color: hint.tone === 'error' ? colors.danger : colors.success }]} accessibilityLiveRegion="polite">
+                      <Text style={[styles.hint, dir.text, { color: hint.tone === 'error' ? colors.danger : colors.success }]} accessibilityLiveRegion="polite">
                         {hint.text}
                       </Text>
                     ) : (
-                      <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('username.rules', { max: USERNAME_MAX })}</Text>
+                      <Text style={[styles.hint, dir.text, { color: colors.textSecondary }]}>{t('username.rules', { max: USERNAME_MAX })}</Text>
                     )}
 
                     {status.needsPassword ? (
@@ -251,9 +254,9 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
               </View>
             </GlassCard>
 
-            <Text style={[styles.note, { color: colors.textSecondary }]}>{t('username.change.hold', { hold: status.holdDays })}</Text>
+            <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{t('username.change.hold', { hold: status.holdDays })}</Text>
             {status.held.map((h) => (
-              <Text key={h.username} style={[styles.note, { color: colors.textSecondary }]}>
+              <Text key={h.username} style={[styles.note, dir.text, { color: colors.textSecondary }]}>
                 {t('username.change.held', { name: h.username, date: formatDay(h.heldUntil, locale) })}
               </Text>
             ))}

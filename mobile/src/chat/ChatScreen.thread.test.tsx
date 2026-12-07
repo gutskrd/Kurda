@@ -195,3 +195,46 @@ describe('a conversation that could not be read', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });
+
+describe('a long conversation', () => {
+  let height = 2000;
+  /**
+   * Scrolls the thread to its far end, where the inverted list keeps the oldest messages, a few times over while the
+   * list draws its later rows in batches.
+   */
+  const scrollBack = async () => {
+    for (let i = 0; i < 4; i++) {
+      const thread = screen.getByTestId('chat-thread');
+      // A new height each time, as the list reaches its end only once for each length of content.
+      height += 100;
+      Object.defineProperty(thread, 'scrollHeight', { configurable: true, value: height });
+      Object.defineProperty(thread, 'offsetHeight', { configurable: true, value: 600 });
+      thread.scrollTop = height - 600;
+      fireEvent.scroll(thread);
+      await act(() => new Promise((done) => setTimeout(done, 100)));
+    }
+  };
+  const olderReads = (calls: { path: string }[]) => calls.filter((c) => c.path.startsWith('/chat/u2/messages?before='));
+
+  it('reads the page before its oldest message as it is scrolled back, and stops at the conversation’s start', async () => {
+    const page = Array.from({ length: 30 }, (_, i) => from(`m${i}`, 'u2', `new ${i}`, 30 - i));
+    const client = open({
+      'GET /chat/u2/messages': ok({ messages: page }),
+      [`GET /chat/u2/messages?before=${encodeURIComponent(page[0]!.createdAt)}`]: ok({ messages: [from('o1', 'u2', 'Silav', 120)] }),
+    });
+    await screen.findByText('new 29');
+    await scrollBack();
+    expect(olderReads(client.calls)).toHaveLength(1);
+    expect(await screen.findByText('Silav')).toBeTruthy();
+    // That page was short, so it held the first message: scrolling back again asks for nothing.
+    await scrollBack();
+    expect(olderReads(client.calls)).toHaveLength(1);
+  });
+
+  it('asks for nothing older when the first page already holds the whole conversation', async () => {
+    const client = open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 2), from('m2', 'me', 'Baş im', 1)] }) });
+    await screen.findByText('Silav');
+    await scrollBack();
+    expect(olderReads(client.calls)).toHaveLength(0);
+  });
+});

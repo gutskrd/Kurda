@@ -16,7 +16,8 @@ import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
 import { Icon, type IconName } from '../theme/Icon';
 import { duration } from '../theme/motion';
-import { PressableScale } from '../theme/MotionParts';
+import { PressableScale, heldDim } from '../theme/MotionParts';
+import { haptic } from '../feedback/haptics';
 import { Pressable } from '../theme/Pressable';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
@@ -73,6 +74,10 @@ export interface ProfileActivityState {
   entries: ActivityEntry[];
   items: FeedItem[];
   loading: boolean;
+  /** The last page asked for did not come: what came before stays, and the grid says so where it stops. */
+  failed: boolean;
+  /** Asks again for the page that did not come. */
+  retry: () => void;
   /** Asks for the next page, when there is one and none is on its way. */
   more: () => void;
 }
@@ -110,6 +115,7 @@ export function useProfileActivity({
   const [items, setItems] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
+  const [failed, setFailed] = useState(false);
   // The request that is still wanted; an answer for a tab left meanwhile is dropped.
   const asked = useRef(0);
   const fetching = useRef(false);
@@ -123,7 +129,8 @@ export function useProfileActivity({
       void client.get<ActivityPage>(`/users/${userId}/activity?kind=${kind}&limit=${PAGE}${offset ? `&offset=${offset}` : ''}`).then((res) => {
         if (ticket !== asked.current) return;
         fetching.current = false;
-        // A section that will not load shows as empty rather than as an error: the profile above it is still worth reading.
+        // A section that did not load says so in the grid, not as an empty section, and the profile above stays.
+        setFailed(!res.ok);
         const rows = res.ok ? (res.data.entries ?? []) : [];
         const posts = res.ok ? (res.data.items ?? []) : [];
         setEntries((prev) => (offset === 0 ? rows : [...prev, ...rows]));
@@ -149,6 +156,9 @@ export function useProfileActivity({
     if (!active || !hasMore || fetching.current || loading) return;
     load(active, count);
   }, [active, hasMore, loading, load, count]);
+  const retry = useCallback(() => {
+    if (active && !fetching.current) load(active, count);
+  }, [active, load, count]);
 
   return {
     shown,
@@ -159,6 +169,8 @@ export function useProfileActivity({
     // A post being deleted is gone at once; the last one gone leaves the empty state.
     items: items.filter((item) => !deleting(item)),
     loading,
+    failed,
+    retry,
     more,
   };
 }
@@ -193,11 +205,15 @@ export function ActivityTabs({ activity, width }: { activity: ProfileActivitySta
         return (
           <Pressable
             key={s}
-            onPress={() => activity.choose(s)}
+            onPress={() => {
+              // Felt as the choice changes, as the app's other tabs and chips are.
+              if (!on) haptic('select');
+              activity.choose(s);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={hidden ? `${t(LABEL[s])}, ${t('profile.hidden')}` : t(LABEL[s])}
-            style={styles.tab}
+            style={({ pressed }) => [styles.tab, pressed && heldDim]}
           >
             <Icon name={GLYPH[s]} size={24} color={on ? colors.textPrimary : colors.textSecondary} />
             {hidden ? (
@@ -225,6 +241,7 @@ export function ActivityGrid({ activity, width }: { activity: ProfileActivitySta
   const games = activity.active === 'games';
   if (activity.loading) return <TileSkeletons size={size} width={width} games={games} />;
   const count = games ? activity.entries.length : activity.items.length;
+  if (count === 0 && activity.failed) return <SectionFailed onRetry={activity.retry} />;
   if (count === 0) {
     return (
       <View style={styles.empty}>
@@ -236,11 +253,32 @@ export function ActivityGrid({ activity, width }: { activity: ProfileActivitySta
     );
   }
   return (
-    <View style={[styles.grid, { width, flexDirection: dir.row }]} testID="profile-grid">
-      {games ? activity.entries.map((e) => <GameTile key={e.id} entry={e} size={size} />) : activity.items.map((item) => <PostTile key={item.key} item={item} size={size} />)}
+    <>
+      <View style={[styles.grid, { width, flexDirection: dir.row }]} testID="profile-grid">
+        {games ? activity.entries.map((e) => <GameTile key={e.id} entry={e} size={size} />) : activity.items.map((item) => <PostTile key={item.key} item={item} size={size} />)}
+      </View>
+      {activity.failed ? <SectionFailed onRetry={activity.retry} /> : null}
+    </>
+  );
+}
+
+/** A section, or its next page, that did not load: one quiet line and the way to ask again. */
+function SectionFailed({ onRetry }: { onRetry: () => void }): React.JSX.Element {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  return (
+    <View style={[styles.failed, { flexDirection: dir.row }]} testID="profile-section-failed">
+      <Text style={[styles.failedText, dir.text, { color: colors.textSecondary }]}>{t('net.loadFailed')}</Text>
+      <Pressable onPress={onRetry} accessibilityRole="button" reachSize={{ height: FAILED_LINE }} style={({ pressed }) => pressed && heldDim}>
+        <Text style={[styles.failedRetry, { color: colors.textPrimary }]}>{t('common.retry')}</Text>
+      </Pressable>
     </View>
   );
 }
+
+/** The failed line's height, which its Try again reaches to a fingertip from. */
+const FAILED_LINE = 22;
 
 /** The tabs and two rows of tiles, for a profile still loading: the tabs' icons in their cells, the first one marked. */
 export function ProfileActivitySkeleton({ width }: { width: number }): React.JSX.Element {
@@ -417,4 +455,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: spacing.md - 4, paddingTop: spacing.xl + 8, paddingBottom: spacing.lg, paddingHorizontal: spacing.md },
   emptyMark: { width: 72, height: 72, borderWidth: 2, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
+  failed: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
+  failedText: { fontSize: typography.sizes.text, lineHeight: FAILED_LINE },
+  failedRetry: { fontSize: typography.sizes.text, lineHeight: FAILED_LINE, fontWeight: typography.weights.semibold },
 });

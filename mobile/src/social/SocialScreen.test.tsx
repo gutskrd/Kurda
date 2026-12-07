@@ -138,3 +138,41 @@ describe('Friends', () => {
     await waitFor(() => expect(['/friends', '/friends/requests', '/friends/requests/outgoing'].map(count)).toEqual(before.map((n) => n + 1)));
   });
 });
+
+describe('Finding people', () => {
+  const field = () => screen.getByLabelText('Search by name or username…');
+  const searches = (client: ReturnType<typeof open>) => client.calls.filter((c) => c.path.startsWith('/users/search')).map((c) => c.path);
+  const azad = { userId: 'u2', username: 'azad', displayName: null };
+
+  it('waits for a pause in typing, and asks once for what was typed by then', async () => {
+    const client = open({ 'GET /users/search?q=azad': ok({ results: [azad] }) });
+    await screen.findByText('zana');
+    for (const value of ['az', 'aza', 'azad']) fireEvent.change(field(), { target: { value } });
+    expect(await screen.findByRole('button', { name: 'azad, open profile' })).toBeTruthy();
+    expect(searches(client)).toEqual(['/users/search?q=azad']);
+  });
+
+  it('lets go of an answer that comes back after the field was cleared', async () => {
+    let answer: ((v: unknown) => void) | null = null;
+    open({ 'GET /users/search?q=az': () => new Promise((go) => (answer = go)) });
+    await screen.findByText('zana');
+    fireEvent.change(field(), { target: { value: 'az' } });
+    await waitFor(() => expect(answer).not.toBeNull());
+    fireEvent.change(field(), { target: { value: '' } });
+    await act(async () => answer!(ok({ results: [azad] })));
+    expect(screen.queryByText('azad')).toBeNull();
+    expect(screen.getByText('zana')).toBeTruthy();
+  });
+
+  it('says when it could not search, rather than that nobody was found, and tries again', async () => {
+    let calls = 0;
+    open({
+      'GET /users/search?q=azad': () => (++calls === 1 ? { ok: false, error: { kind: 'server', message: 'unavailable', status: 503 } } : ok({ results: [azad] })),
+    });
+    await screen.findByText('zana');
+    fireEvent.change(field(), { target: { value: 'azad' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(screen.queryByText('No one found.')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'azad, open profile' })).toBeTruthy();
+  });
+});
