@@ -1,4 +1,4 @@
-import { PICTURE_W, STICKER_SIZE, STICKER_SIZES, STICKER_TURN_MAX, type LetterDecor, type PaperSticker, type StickerKind } from '@kurda/shared';
+import { PICTURE_W, STICKER_SIZE, STICKER_SIZES, STICKER_TURN_MAX, stickerSpot, type LetterDecor, type PaperSticker, type StickerKind } from '@kurda/shared';
 
 /**
  * The phone's arithmetic for stickers (shared letter-paper.ts defines them and their limits): where a new one lands,
@@ -35,15 +35,6 @@ export interface StickerFrame {
   top: number;
 }
 
-/**
- * Each new sticker lands further out on a spiral, about two thirds of a sticker from the last, so a row of taps makes a
- * cluster with every sticker in sight rather than one pile.
- */
-const SPREAD = 110;
-const GOLDEN_ANGLE = 2.39996;
-/** And leans its own way, as stickers slapped on by hand do. */
-const LEANS = [-6, 5, -3, 8, -8, 3, 7, -5, 2, -7, 6, -2] as const;
-
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const roundTurn = (turn: number): number => Math.round(turn * 10) / 10 || 0;
 
@@ -58,23 +49,10 @@ export function fitSticker(s: PaperSticker, area: StickerArea): PaperSticker {
   };
 }
 
-/** A new sticker near `centre`, the `count`th on this surface, kept whole inside the area where it fits. */
+/** A new sticker near `centre`, the `count`th on this surface, where the shared spiral puts it (letter-paper.ts `stickerSpot`). */
 export function placeSticker(kind: StickerKind, centre: { x: number; y: number }, area: StickerArea, count: number): PaperSticker {
-  const size = STICKER_SIZE;
-  const angle = count * GOLDEN_ANGLE;
-  const reach = SPREAD * Math.sqrt(count);
-  const half = size / 2;
-  const within = (v: number, length: number): number => (length > size ? clamp(v, half, length - half) : length / 2);
-  return fitSticker(
-    {
-      kind,
-      x: within(centre.x + Math.cos(angle) * reach, area.width),
-      y: within(centre.y + Math.sin(angle) * reach, area.height),
-      size,
-      turn: LEANS[count % LEANS.length]!,
-    },
-    area,
-  );
+  const { x, y, turn } = stickerSpot(centre, area, count);
+  return fitSticker({ kind, x, y, size: STICKER_SIZE, turn }, area);
 }
 
 /** A screen reader's steps, each one action. */

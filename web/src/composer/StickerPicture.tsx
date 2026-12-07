@@ -33,10 +33,9 @@ export function StickerPicture({
   const trayFirst = useRef<HTMLButtonElement>(null);
   const room = pictureRoom(ratio ?? 1);
 
-  /** A sticker from the tray, in the middle of the picture, a little aside for each already there so none hides another. */
+  /** A sticker from the tray, around the middle of the picture, each further round so none hides another. */
   function stickOn(kind: StickerKind): void {
-    const step = (stickers.length % 4) * 40;
-    onChange([...stickers, newSticker(kind, { x: PICTURE_W / 2 + step, y: room.h / 2 + step }, room)]);
+    onChange([...stickers, newSticker(kind, { x: PICTURE_W / 2, y: room.h / 2 }, room, stickers.length)]);
     setChosen(stickers.length);
     setFresh(stickers.length);
   }

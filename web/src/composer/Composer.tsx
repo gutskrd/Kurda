@@ -317,19 +317,18 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     setStickersTouched(true);
   }
 
-  /** Where a sticker goes on the paper: across the middle of the part of the sheet in view, a line lower for each one there. */
+  /** Where stickers go on the paper: around the middle of the part of the sheet in view. */
   function paperSpot(): { x: number; y: number } {
     const r = sheetRef.current?.querySelector('.paper-sheet')?.getBoundingClientRect();
-    const step = (stuck.paper.length % 4) * PAPER_RULE;
-    if (!r || r.width === 0) return { x: PAPER_W / 2, y: PAPER_TOP + PAPER_RULE * 3 + step };
+    if (!r || r.width === 0) return { x: PAPER_W / 2, y: PAPER_TOP + PAPER_RULE * 3 };
     const top = Math.max(r.top, 0);
     const bottom = Math.min(r.bottom, typeof innerHeight === 'number' ? innerHeight : r.bottom);
     const middle = bottom > top ? (top + bottom) / 2 : r.top + r.height / 4;
-    return { x: PAPER_W / 2, y: ((middle - r.top) * PAPER_W) / r.width + step };
+    return { x: PAPER_W / 2, y: ((middle - r.top) * PAPER_W) / r.width };
   }
 
   function stickOnPaper(kind: StickerKind): void {
-    setPaperStickers([...stuck.paper, newSticker(kind, paperSpot(), { w: PAPER_W, h: PAGE_FOOT })]);
+    setPaperStickers([...stuck.paper, newSticker(kind, paperSpot(), { w: PAPER_W, h: PAGE_FOOT }, stuck.paper.length)]);
     setStuckChosen(stuck.paper.length);
     setFresh(stuck.paper.length);
   }

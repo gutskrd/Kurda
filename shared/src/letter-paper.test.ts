@@ -19,7 +19,9 @@ import {
   PAPER_W,
   STICKERS,
   STICKERS_MAX,
+  STICKER_SIZE,
   STICKER_SIZES,
+  STICKER_TURN_MAX,
   STROKE_WIDTHS,
   WIDGET_EXCERPT_MAX,
   checkLetterDecor,
@@ -28,6 +30,7 @@ import {
   decorErrorCode,
   inkOn,
   isPlainDecor,
+  stickerSpot,
   isRtlText,
   paintColor,
   paperColors,
@@ -252,6 +255,25 @@ describe('checking a decor', () => {
     expect(isPlainDecor({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [] })).toBe(true);
     expect(paperOf(null)).toEqual(DEFAULT_PAPER);
     expect(paperOf(decor())).toEqual(paper);
+  });
+});
+
+describe('where a new sticker lands', () => {
+  const SHEET = { width: PAPER_W, height: PAPER_H };
+
+  it('lands the first where it is asked, and each next one further round, none hiding another, each leaning its own way', () => {
+    expect(stickerSpot({ x: 500, y: 700 }, SHEET, 0)).toEqual({ x: 500, y: 700, turn: -6 });
+    const spots = Array.from({ length: STICKERS_MAX }, (_, i) => stickerSpot({ x: 500, y: 700 }, SHEET, i));
+    for (const [i, a] of spots.entries()) for (const b of spots.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(STICKER_SIZE / 2);
+    for (const s of spots) expect(Math.hypot(s.x - 500, s.y - 700)).toBeLessThan(STICKER_SIZE * 2.5);
+    expect(new Set(spots.map((s) => s.turn)).size).toBeGreaterThan(6);
+    expect(spots.every((s) => Math.abs(s.turn) <= STICKER_TURN_MAX && Number.isInteger(s.x) && Number.isInteger(s.y))).toBe(true);
+  });
+
+  it('keeps a sticker whole on its surface, and in the middle of one smaller than itself', () => {
+    const half = STICKER_SIZE / 2;
+    expect(stickerSpot({ x: 0, y: 5000 }, SHEET, 0)).toMatchObject({ x: half, y: PAPER_H - half });
+    expect(stickerSpot({ x: 40, y: 40 }, { width: 120, height: 90 }, 3)).toMatchObject({ x: 60, y: 45 });
   });
 });
 

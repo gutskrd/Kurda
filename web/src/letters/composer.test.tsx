@@ -425,7 +425,7 @@ describe('the paper a letter is written on', () => {
     expect(screen.queryByRole('button', { name: 'Sticker: Glass of tea' })).toBeNull();
     expect(document.querySelectorAll('.paper-sheet .stk-layer img[alt=""]')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Send your bird' }));
-    expect(sent(calls, '/letters/threads/t1')?.decor.stickers).toEqual([{ kind: 'tea', x: 516, y: PAPER_TOP + PAPER_RULE * 3, size: STICKER_SIZE + 10, turn: 5 }]);
+    expect(sent(calls, '/letters/threads/t1')?.decor.stickers).toEqual([{ kind: 'tea', x: 516, y: PAPER_TOP + PAPER_RULE * 3, size: STICKER_SIZE + 10, turn: -1 }]);
   });
 
   it('takes a sticker on and off with undo and redo, and leaves none on the letter once it is taken off', async () => {

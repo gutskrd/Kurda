@@ -6,6 +6,7 @@ import {
   STICKER_SIZE,
   STICKER_SIZES,
   STICKER_TURN_MAX,
+  stickerSpot,
   stickerSvg,
   type PaperSticker,
   type StickerKind,
@@ -90,9 +91,11 @@ export function keptSticker(s: PaperSticker, room: StickerRoom): PaperSticker {
   };
 }
 
-/** A sticker as first stuck on at a spot. */
-export const newSticker = (kind: StickerKind, at: { x: number; y: number }, room: StickerRoom): PaperSticker =>
-  keptSticker({ kind, x: at.x, y: at.y, size: STICKER_SIZE, turn: 0 }, room);
+/** The `count`th sticker stuck on near a spot, where the shared spiral puts it so none hides another (letter-paper.ts `stickerSpot`). */
+export function newSticker(kind: StickerKind, at: { x: number; y: number }, room: StickerRoom, count = 0): PaperSticker {
+  const spot = stickerSpot(at, { width: room.w, height: room.h }, count);
+  return keptSticker({ kind, x: spot.x, y: spot.y, size: STICKER_SIZE, turn: spot.turn }, room);
+}
 
 function stickerStyle(s: PaperSticker): React.CSSProperties {
   return { '--x': s.x, '--y': s.y, '--size': s.size, '--turn': `${s.turn}deg` } as React.CSSProperties;

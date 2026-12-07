@@ -377,7 +377,7 @@ describe('the composer', () => {
     expect(sent('POST', '/library/posts')[0]!.body).toEqual({
       type: 'gotin',
       body: 'Silav',
-      decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'tea', x: 500, y: PAPER_TOP + PAPER_RULE * 3 + 8, size: STICKER_SIZE, turn: 0 }] },
+      decor: { paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'tea', x: 500, y: PAPER_TOP + PAPER_RULE * 3 + 8, size: STICKER_SIZE, turn: -6 }] },
     });
   });
 
@@ -430,7 +430,7 @@ describe('the composer', () => {
     await waitFor(() => expect(sent('POST', '/library/posts')).toHaveLength(1));
     const body = sent('POST', '/library/posts')[0]!.body as { media: Array<{ mediaKey: string }>; decor: LetterDecor };
     expect(body.media.map((m) => m.mediaKey)).toEqual(['image-post/2.webp', 'image-post/1.webp']);
-    expect(body.decor).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'tea', x: 500, y: 282, size: STICKER_SIZE, turn: 0, on: 1 }] });
+    expect(body.decor).toEqual({ paper: DEFAULT_PAPER, strokes: [], notes: [], stickers: [{ kind: 'tea', x: 500, y: 282, size: STICKER_SIZE, turn: -6, on: 1 }] });
   });
 
   it('keeps the stickers in the draft on this device, on the pictures the server has', async () => {
@@ -441,7 +441,7 @@ describe('the composer', () => {
     await userEvent.click(within(editor).getByRole('button', { name: 'Hevalo the deer' }));
     await waitFor(() => expect(localStorage.getItem(postDraftStorageKey(ME.id))).toContain('"kind":"hevalo"'));
     const kept = JSON.parse(localStorage.getItem(postDraftStorageKey(ME.id))!) as { decor: LetterDecor };
-    expect(kept.decor.stickers).toEqual([{ kind: 'hevalo', x: 500, y: 282, size: STICKER_SIZE, turn: 0, on: 0 }]);
+    expect(kept.decor.stickers).toEqual([{ kind: 'hevalo', x: 500, y: 282, size: STICKER_SIZE, turn: -6, on: 0 }]);
   });
 
   it('says how many stickers a post may carry when the server refuses more', async () => {

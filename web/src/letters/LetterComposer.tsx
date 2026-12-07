@@ -471,10 +471,9 @@ function LetterPaperComposer({
     setDecorProblem(null);
   }
 
-  /** A sticker from the tray, stuck on in the middle of the part of the sheet in view, chosen to move straight away. */
+  /** A sticker from the tray, stuck on around the middle of the part of the sheet in view, chosen to move straight away. */
   function stickOn(kind: StickerKind): void {
-    const spot = freeSpot(stickers.length);
-    setStickers([...stickers, newSticker(kind, spot, { w: PAPER_W, h: foot })]);
+    setStickers([...stickers, newSticker(kind, freeSpot(0), { w: PAPER_W, h: foot }, stickers.length)]);
     setStuckChosen(stickers.length);
     setFresh(stickers.length);
   }

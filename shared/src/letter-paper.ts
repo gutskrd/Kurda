@@ -156,6 +156,27 @@ export const STICKER_SIZE = 170;
 export const STICKER_SIZES: readonly [min: number, max: number] = [80, 320];
 /** How far a sticker may be turned either way, in degrees. */
 export const STICKER_TURN_MAX = 45;
+/** How far apart new stickers land on their spiral, about two thirds of a sticker, and how each leans as first stuck on. */
+const STICKER_SPREAD = 110;
+const GOLDEN_ANGLE = 2.39996;
+const STICKER_LEANS = [-6, 5, -3, 8, -8, 3, 7, -5, 2, -7, 6, -2] as const;
+
+/**
+ * Where the `count`th sticker stuck on a surface lands near `centre`, in the surface's own units: each one further out
+ * on a spiral, so a few taps leave every sticker in sight rather than one pile; each leaning its own way, as stickers
+ * slapped on by hand do; and kept whole inside the area where it fits. The website and the phone place them alike.
+ */
+export function stickerSpot(centre: { x: number; y: number }, area: { width: number; height: number }, count: number): { x: number; y: number; turn: number } {
+  const reach = STICKER_SPREAD * Math.sqrt(count);
+  const angle = count * GOLDEN_ANGLE;
+  const half = STICKER_SIZE / 2;
+  const within = (v: number, length: number): number => (length > STICKER_SIZE ? Math.max(half, Math.min(length - half, v)) : length / 2);
+  return {
+    x: Math.round(within(centre.x + Math.cos(angle) * reach, area.width)),
+    y: Math.round(within(centre.y + Math.sin(angle) * reach, area.height)),
+    turn: STICKER_LEANS[count % STICKER_LEANS.length] ?? 0,
+  };
+}
 /** A picture's width in its own units, for the stickers on it; the tallest picture a sticker reaches down is 1 : 4. */
 export const PICTURE_W = 1000;
 const PICTURE_DEEP = PICTURE_W * 4;
