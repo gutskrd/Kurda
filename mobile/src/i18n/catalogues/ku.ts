@@ -945,6 +945,7 @@ export const ku: Catalog = {
   'comments.post': 'Şîroveyê bişîne',
   'comments.showOneReply': '1 bersivê nîşan bide',
   'comments.showReplies': '{count} bersivan nîşan bide',
+  'comments.more': 'Şîroveyên din nîşan bide',
   'comments.posting': 'Tê weşandin…',
   'moderation.reportPost': 'Vê şandiyê ragihîne',
   'moderation.reportComment': 'Vê şîroveyê ragihîne',

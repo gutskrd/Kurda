@@ -66,6 +66,8 @@ function thread(state: ThreadState, failed: string | null = null): CommentThread
     state,
     failed,
     loadingReplies: [],
+    older: 'end',
+    loadOlder: vi.fn(async () => undefined),
     replyingTo: null,
     inputRef: { current: null },
     load: vi.fn(async () => undefined),

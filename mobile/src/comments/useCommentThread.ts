@@ -7,7 +7,8 @@ import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useSendErrorAlert } from '../reports/SendError';
-import { THREAD_CALLS } from './api';
+import { COMMENTS_PAGE, THREAD_CALLS } from './api';
+import type { PageState } from '../theme/PageFoot';
 import {
   addToThread,
   authorOf,
@@ -38,6 +39,10 @@ export interface CommentThread {
   failed: string | null;
   /** The branches whose replies are on their way. */
   loadingReplies: readonly string[];
+  /** Whether older comments are left to show, on their way, or did not come. */
+  older: PageState;
+  /** The next page of older comments, under those shown. */
+  loadOlder: () => Promise<void>;
   replyingTo: ReplyTarget | null;
   /** The composer's field, so "Reply" can put the cursor in it. */
   inputRef: React.RefObject<TextInput | null>;
@@ -84,6 +89,7 @@ export function useCommentThread(
   const [state, setState] = useState<ThreadState>({ top: null, replies: {} });
   const [failed, setFailed] = useState<string | null>(null);
   const [loadingReplies, setLoadingReplies] = useState<string[]>([]);
+  const [older, setOlder] = useState<PageState>('end');
   const [replyingTo, setReplyingTo] = useState<ReplyTarget | null>(null);
   const inputRef = useRef<TextInput | null>(null);
   // Read inside the writes, which must see the current thread rather than the one at creation.
@@ -112,7 +118,25 @@ export function useCommentThread(
       const fresh = res.data.comments.map((c) => (local.has(c.id) ? { ...c, localId: local.get(c.id) } : c));
       return { top: [...(prev.top ?? []).filter((c) => c.pending), ...fresh], replies: {} };
     });
+    setOlder(res.data.comments.length < COMMENTS_PAGE ? 'end' : 'more');
   }, [calls, client, postId, t]);
+
+  const loadOlder = useCallback(async () => {
+    const top = stateRef.current.top;
+    if (!top) return;
+    setOlder('loading');
+    // Counted from what the server holds: comments sent from here are in its newest pages too.
+    const res = await calls.list(client, postId, top.filter((c) => !c.pending && !c.failed).length);
+    if (!res.ok) {
+      setOlder('failed');
+      return;
+    }
+    setState((prev) => {
+      const shown = new Set((prev.top ?? []).map((c) => c.id));
+      return { ...prev, top: [...(prev.top ?? []), ...res.data.comments.filter((c) => !shown.has(c.id))] };
+    });
+    setOlder(res.data.comments.length < COMMENTS_PAGE ? 'end' : 'more');
+  }, [calls, client, postId]);
 
   const showReplies = useCallback(
     async (commentId: string) => {
@@ -244,7 +268,23 @@ export function useCommentThread(
     [remove, t],
   );
 
-  return { state, failed, loadingReplies, replyingTo, inputRef, load, showReplies, reply, cancelReply, confirmDelete, send, retry, discard };
+  return {
+    state,
+    failed,
+    loadingReplies,
+    older,
+    loadOlder,
+    replyingTo,
+    inputRef,
+    load,
+    showReplies,
+    reply,
+    cancelReply,
+    confirmDelete,
+    send,
+    retry,
+    discard,
+  };
 }
 
 function findComment(state: ThreadState, id: string): ThreadComment | null {

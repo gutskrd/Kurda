@@ -942,6 +942,7 @@ export const ar: Catalog = {
   'comments.post': 'نشر التعليق',
   'comments.showOneReply': 'عرض رد واحد',
   'comments.showReplies': 'عرض الردود ({count})',
+  'comments.more': 'عرض المزيد من التعليقات',
   'comments.posting': 'جارٍ النشر…',
   'moderation.reportPost': 'الإبلاغ عن هذا المنشور',
   'moderation.reportComment': 'الإبلاغ عن هذا التعليق',

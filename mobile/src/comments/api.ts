@@ -9,20 +9,24 @@ import type { CommentSurface, ThreadComment } from './thread';
  * replaces a second copy of the thread (the web app does the same). Posting is not here: a library comment can
  * carry a voice note, which its page uploads first.
  */
+/** The comments a page holds when none is asked for (api comment-service.ts); a shorter page is the thread's last. */
+export const COMMENTS_PAGE = 20;
+
 export interface ThreadCalls {
-  list: (client: ApiClient, postId: string) => Promise<ApiResult<{ comments: ThreadComment[] }>>;
+  /** Newest first, `offset` comments in for the pages after the first. */
+  list: (client: ApiClient, postId: string, offset?: number) => Promise<ApiResult<{ comments: ThreadComment[] }>>;
   replies: (client: ApiClient, commentId: string) => Promise<ApiResult<{ comments: ThreadComment[] }>>;
   remove: (client: ApiClient, commentId: string) => Promise<ApiResult<unknown>>;
 }
 
 export const THREAD_CALLS: Record<CommentSurface, ThreadCalls> = {
   library: {
-    list: (client, postId) => library.listComments(client, postId, { sort: 'newest' }),
+    list: (client, postId, offset) => library.listComments(client, postId, { sort: 'newest', ...(offset ? { offset } : {}) }),
     replies: library.listReplies,
     remove: library.deleteComment,
   },
   images: {
-    list: (client, postId) => images.listComments(client, postId, { sort: 'newest' }),
+    list: (client, postId, offset) => images.listComments(client, postId, { sort: 'newest', ...(offset ? { offset } : {}) }),
     replies: images.listReplies,
     remove: images.deleteComment,
   },

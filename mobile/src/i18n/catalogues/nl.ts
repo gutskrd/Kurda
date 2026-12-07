@@ -942,6 +942,7 @@ export const nl: Catalog = {
   'comments.post': 'Reactie plaatsen',
   'comments.showOneReply': '1 reactie tonen',
   'comments.showReplies': '{count} reacties tonen',
+  'comments.more': 'Meer reacties tonen',
   'comments.posting': 'Plaatsen…',
   'moderation.reportPost': 'Dit bericht melden',
   'moderation.reportComment': 'Deze reactie melden',

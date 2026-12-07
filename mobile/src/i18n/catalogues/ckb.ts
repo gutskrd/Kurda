@@ -942,6 +942,7 @@ export const ckb: Catalog = {
   'comments.post': 'لێدوان بنێرە',
   'comments.showOneReply': '1 وەڵام پیشان بدە',
   'comments.showReplies': '{count} وەڵام پیشان بدە',
+  'comments.more': 'لێدوانی زیاتر پیشان بدە',
   'comments.posting': 'بڵاو دەکرێتەوە…',
   'moderation.reportPost': 'ڕاپۆرتی ئەم پۆستە بکە',
   'moderation.reportComment': 'ڕاپۆرتی ئەم لێدوانە بکە',

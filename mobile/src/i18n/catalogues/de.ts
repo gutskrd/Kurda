@@ -943,6 +943,7 @@ export const de: Catalog = {
   'comments.post': 'Kommentar senden',
   'comments.showOneReply': '1 Antwort anzeigen',
   'comments.showReplies': '{count} Antworten anzeigen',
+  'comments.more': 'Weitere Kommentare anzeigen',
   'comments.posting': 'Wird gesendet…',
   'moderation.reportPost': 'Diesen Beitrag melden',
   'moderation.reportComment': 'Diesen Kommentar melden',

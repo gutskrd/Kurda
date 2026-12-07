@@ -99,6 +99,23 @@ describe('a picture’s comments', () => {
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
 
+  it('show twenty at a time, the older ones a page further on Show more, until the first', async () => {
+    const page = Array.from({ length: 20 }, (_, i) => comment(`c${i}`, { body: `comment ${i}` }));
+    const { client } = open({
+      'GET /images/i1/comments?sort=newest': ok({ comments: page }),
+      'GET /images/i1/comments?offset=20&sort=newest': ok({ comments: [comment('c20', { body: 'the first comment' })] }),
+    });
+    await screen.findByText('comment 19');
+    expect(screen.queryByText('the first comment')).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Show more comments' }));
+    });
+    expect(await screen.findByText('the first comment')).toBeTruthy();
+    // A short page was the thread’s start: nothing more to ask for.
+    expect(screen.queryByRole('button', { name: 'Show more comments' })).toBeNull();
+    expect(client.calls.filter((c) => c.path.startsWith('/images/i1/comments'))).toHaveLength(2);
+  });
+
   it('say who and when in words, and open their replies from the picture’s own thread', async () => {
     open({ 'GET /images/comments/c1/replies?limit=50': ok({ comments: [comment('r1', { parentCommentId: 'c1', depth: 1, body: 'a reply' })] }) });
     expect(await screen.findByRole('button', { name: 'rojda, open profile' })).toBeTruthy();

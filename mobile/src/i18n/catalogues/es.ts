@@ -944,6 +944,7 @@ export const es: Catalog = {
   'comments.post': 'Publicar el comentario',
   'comments.showOneReply': 'Ver 1 respuesta',
   'comments.showReplies': 'Ver {count} respuestas',
+  'comments.more': 'Ver más comentarios',
   'comments.posting': 'Publicando…',
   'moderation.reportPost': 'Denunciar esta publicación',
   'moderation.reportComment': 'Denunciar este comentario',

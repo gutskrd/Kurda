@@ -943,6 +943,7 @@ export const tr: Catalog = {
   'comments.post': 'Yorumu gönder',
   'comments.showOneReply': '1 yanıtı göster',
   'comments.showReplies': '{count} yanıtı göster',
+  'comments.more': 'Daha fazla yorum göster',
   'comments.posting': 'Gönderiliyor…',
   'moderation.reportPost': 'Bu gönderiyi bildir',
   'moderation.reportComment': 'Bu yorumu bildir',

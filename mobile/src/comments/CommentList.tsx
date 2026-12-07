@@ -14,8 +14,9 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
 import { EmptyState } from '../theme/EmptyState';
-import { ErrorRetry } from '../theme/glass';
+import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { PageFoot } from '../theme/PageFoot';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -66,6 +67,12 @@ export function CommentList({
           {replies[c.id] ? <View style={dir.row === 'row-reverse' ? styles.repliesRight : styles.replies}>{branch(c.id)}</View> : null}
         </View>
       ))}
+      {/* Older comments a page at a time, asked for rather than loaded under a reader who has stopped. */}
+      {thread.older === 'more' ? (
+        <ClayButton label={t('comments.more')} variant="outline" onPress={() => void thread.loadOlder()} style={styles.olderComments} testID="comments-more" />
+      ) : (
+        <PageFoot state={thread.older} onRetry={() => void thread.loadOlder()} />
+      )}
     </View>
   );
 }
@@ -380,6 +387,7 @@ const BYLINE_SLOP = { top: SEAM, bottom: 12, left: SEAM, right: SEAM };
 const MORE_SLOP = { top: 8, bottom: 8 };
 
 const styles = StyleSheet.create({
+  olderComments: { alignSelf: 'center', marginTop: spacing.md },
   comment: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.sm + 4 },
   pending: { opacity: 0.6 },
   main: { flex: 1, gap: 2 },

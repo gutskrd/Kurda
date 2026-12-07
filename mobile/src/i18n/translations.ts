@@ -1458,6 +1458,7 @@ export type TranslationKey =
   | 'comments.post'
   | 'comments.showOneReply'
   | 'comments.showReplies'
+  | 'comments.more'
   | 'comments.posting'
   | 'moderation.reportPost'
   | 'moderation.reportComment'
