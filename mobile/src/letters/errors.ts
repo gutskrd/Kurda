@@ -1,4 +1,4 @@
-import { NOTES_MAX, NOTE_MAX, decorErrorCode, type DecorProblem } from '@kurda/shared';
+import { NOTES_MAX, NOTE_MAX, STICKERS_MAX, decorErrorCode, type DecorProblem } from '@kurda/shared';
 import type { ApiError } from '../api/types';
 import type { Translate } from '../api/errors';
 import type { TranslationKey } from '../i18n/translations';
@@ -18,6 +18,7 @@ export const DECOR_PROBLEM: Record<DecorProblem, TranslationKey> = {
   'stroke-width': 'letters.paper.full',
   'off-page': 'letters.paper.full',
   'too-many-notes': 'letters.paper.notesFull',
+  'too-many-stickers': 'letters.paper.stickersFull',
   'note-empty': 'letters.paper.noteLong',
   'note-long': 'letters.paper.noteLong',
   'note-contact': 'letters.paper.noteContact',
@@ -47,5 +48,7 @@ const TEXT: Readonly<Record<string, TranslationKey>> = {
 
 export function letterErrorText(error: ApiError, t: Translate): string | null {
   const key = error.code ? TEXT[error.code] : undefined;
-  return key ? t(key, { max: NOTES_MAX, most: NOTE_MAX }) : null;
+  // The decor's sentences name its limits: the stickers' their own, the rest the notes'.
+  const max = error.code === decorErrorCode('too-many-stickers') ? STICKERS_MAX : NOTES_MAX;
+  return key ? t(key, { max, most: NOTE_MAX }) : null;
 }

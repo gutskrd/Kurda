@@ -1,4 +1,4 @@
-import { NOTES_MAX, NOTE_MAX, decorErrorCode, type DecorProblem } from '@kurda/shared';
+import { NOTES_MAX, NOTE_MAX, STICKERS_MAX, decorErrorCode, type DecorProblem } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import { restrictionOf, restrictionText, type Restriction } from '../reports/sendErrors';
 import type { ApiError } from '../api/types';
@@ -11,7 +11,7 @@ import { REFUSAL_KEY, rejectionInBody } from '../pictures/review';
  * else falls back to the app's general wording.
  */
 
-/** Why a post's paper, drawing or notes cannot go up as they are; the composer prevents most of these. */
+/** Why a post's paper, drawing, notes or stickers cannot go up as they are; the composer prevents most of these. */
 export const POST_DECOR_PROBLEM: Record<DecorProblem, TranslationKey> = {
   shape: 'letters.paper.full',
   'too-big': 'letters.paper.full',
@@ -20,6 +20,7 @@ export const POST_DECOR_PROBLEM: Record<DecorProblem, TranslationKey> = {
   'stroke-width': 'letters.paper.full',
   'off-page': 'letters.paper.full',
   'too-many-notes': 'composer.paper.notesFull',
+  'too-many-stickers': 'composer.paper.stickersFull',
   'note-empty': 'letters.paper.noteLong',
   'note-long': 'letters.paper.noteLong',
   'note-contact': 'composer.paper.noteContact',
@@ -53,7 +54,8 @@ export function describePostError(error: ApiError, t: Translate, maxPictures?: n
   if (error.code === 'IMAGE_REJECTED' && error.rejection) return t(REFUSAL_KEY[error.rejection.reason]);
   const key = error.code ? POST_COPY[error.code] : undefined;
   if (!key) return describeError(error, t);
-  // The paper's sentences name its limits.
+  // The paper's sentences name its limits: the stickers' their own, the rest the notes'.
+  if (error.code === decorErrorCode('too-many-stickers')) return t(key, { max: STICKERS_MAX });
   return error.code?.startsWith('DECOR_') ? t(key, { max: NOTES_MAX, most: NOTE_MAX }) : t(key);
 }
 
