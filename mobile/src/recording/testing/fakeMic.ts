@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { resetAudioSession } from '../audioSession';
 
 /**
  * Fakes for expo-audio's recorder and expo-file-system, for tests of speaking exercises and voice notes.
@@ -99,6 +100,8 @@ export const mic = {
     mic.answer = GRANTED;
     mic.later = null;
     mic.modes = [];
+    // The app's one audio session tells this fake, as it tells expo-audio on a phone.
+    resetAudioSession((mode) => setAudioModeAsync({ ...mode }));
     mic.calls = [];
     mic.prepared = [];
     mic.files = new Map();

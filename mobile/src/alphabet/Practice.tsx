@@ -14,7 +14,7 @@ import {
   type AlphabetScript,
   type AlphabetTopic,
 } from '@kurda/shared';
-import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useDirection } from '../reports/direction';
@@ -107,7 +107,7 @@ export function Practice({
       if (!q || !item || chosen !== null) return;
       setChosen(id);
       const right = id === q.answer;
-      haptic(right ? 'correct' : 'wrong');
+      feelVerdict(right);
       const answer = q.options.find((o) => o.id === q.answer)!.text;
       announce(right ? t('alphabet.practice.right') : t('alphabet.practice.wrong', { letter: answer }));
       if (!item.retry) {

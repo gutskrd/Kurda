@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import type { PlaybackClock } from '../characters/voice';
+import { useListening } from '../recording/audioSession';
 
 /**
  * Minimal audio playback for listening exercises, model recordings and dictionary pronunciations. Uses the DOM
@@ -138,6 +139,8 @@ async function phonePlayback(url: string, on: Events): Promise<Loaded> {
 }
 
 export function useAudio(url: string | undefined): AudioControls {
+  // A recording someone came to hear plays with the ring switch on silent.
+  useListening();
   const Ctor = audioCtor();
   const phone = !Ctor && Platform.OS !== 'web';
   const supported = (Ctor !== null || phone) && !!url;

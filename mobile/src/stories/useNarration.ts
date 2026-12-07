@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createAudioPlayer } from 'expo-audio';
+import { useListening } from '../recording/audioSession';
 import { IDLE, Narrator, type NarrationState, type PlayerLike, type PlayerStatus } from './narration';
 
 /** How often the seek line updates while playing: four times a second is smooth and cheap. */
@@ -39,6 +40,7 @@ function expoPlayer(): PlayerLike {
 
 /** One narrator per screen, released with it. Audio stops when the screen goes or the caller says so, and nothing loads until Listen. */
 export function useNarration(rate: number): { narrator: Narrator; state: NarrationState } {
+  useListening();
   const [state, setState] = useState<NarrationState>(IDLE);
   const narrator = useMemo(() => new Narrator(expoPlayer, setState), []);
   useEffect(() => {

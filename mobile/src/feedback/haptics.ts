@@ -14,11 +14,11 @@ export type { HapticEvent } from './hapticPacing';
  *              Android, a bird landing on the letters sill when its flight was shown, a message, post, like, reaction,
  *              friend request, game started, purchase, the day's Zêr claimed, a typewriter's carriage returning)
  *   correct    system "success": a right answer, an outcome
- *   wrong      system "warning": a wrong answer; never the harsh error pattern, since learners, often children, miss
- *              as part of learning
+ *   wrong      system "warning" (Android's "reject"): a wrong answer; never the harsh error pattern, since learners,
+ *              often children, miss as part of learning
  *   celebrate  system "success", once: a lesson finished, a goal met, a streak kept, a new level, rank, league or
  *              badge, a gift opened
- *   error      system "error": something the person asked for failed and is in their way (a purchase, an unsent
+ *   error      system "error" (Android's "reject"): something the person asked for failed and is in their way (a purchase, an unsent
  *              message or post); not for a field still being typed in
  *
  * Each accompanies a visible change. Nothing else buzzes: scrolling, typing, opening something, arrivals, timers,
@@ -95,11 +95,17 @@ const nativeDriver: Driver = (event) => {
         ? quietly(() => h.performAndroidHapticsAsync('confirm'), () => h.performAndroidHapticsAsync('virtual-key'))
         : quietly(() => h.notificationAsync('success'));
     case 'wrong':
-      return quietly(() => h.notificationAsync('warning'));
+      // Android's own "reject" (11 and later) is crisp where the motor's warning pattern buzzes; older phones keep that.
+      return android
+        ? quietly(() => h.performAndroidHapticsAsync('reject'), () => h.notificationAsync('warning'))
+        : quietly(() => h.notificationAsync('warning'));
     case 'celebrate':
+      // The one rich pattern, kept for the rare big moment on both platforms.
       return quietly(() => h.notificationAsync('success'));
     case 'error':
-      return quietly(() => h.notificationAsync('error'));
+      return android
+        ? quietly(() => h.performAndroidHapticsAsync('reject'), () => h.notificationAsync('error'))
+        : quietly(() => h.notificationAsync('error'));
   }
 };
 

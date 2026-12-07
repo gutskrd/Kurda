@@ -733,8 +733,9 @@ describe('the results', () => {
     expect(screen.getByLabelText('Right first time: 50%, Good practice, 1 of 2')).toBeTruthy();
     // This sitting, timed from the first exercise shown: three answers in seconds is quick.
     expect(screen.getByLabelText(/^Quick: 0 min \d+ s$/)).toBeTruthy();
-    expect(await screen.findByText('19 of 20 XP today')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Next lesson' })).toBeTruthy();
+    // The results arrive whole: today's goal and the next lesson are there from the first frame, nothing moving after.
+    expect(screen.getByText('19 of 20 XP today')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next lesson' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Practise these now' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back to the path' })).toBeTruthy();
 

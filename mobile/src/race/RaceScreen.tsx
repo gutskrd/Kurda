@@ -20,6 +20,7 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { describeError } from '../api/errors';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -63,6 +64,8 @@ const TICK_MS = 100;
 
 /** Tenths, as the clock and the results show speed and time, with the reader's own decimal mark. */
 const TENTHS: Intl.NumberFormatOptions = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+/** A share as a whole percentage, in the reader's own digits and sign. */
+const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 };
 
 /** The API takes up to this much typing; the field never holds more. */
 const API_MAX_TYPED = 4000;
@@ -212,6 +215,11 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
       if (res.ok) {
         setResult(res.data);
         inputRef.current?.blur();
+        // A personal best is earned: heard and felt as a reward, once, as it is shown.
+        if (res.data.personalBest && !res.data.implausible) {
+          haptic('celebrate');
+          playSound('reward');
+        }
         reportGameFinished({
           moment: res.data.personalBest && !res.data.implausible ? 'personal_best' : 'other',
           gaveUp: gaveUp || res.data.implausible,
@@ -513,7 +521,7 @@ function Result({
           ) : null}
           <View style={styles.figures}>
             <Figure value={formatNumber(result.wpm, locale, TENTHS)} label={t('games.race.wpm')} />
-            <Figure value={`${Math.round(result.accuracy * 100)}%`} label={t('games.race.accuracy')} />
+            <Figure value={formatNumber(result.accuracy, locale, PERCENT)} label={t('games.race.accuracy')} />
             <Figure value={t('games.party.seconds', { count: formatNumber(result.elapsedMs / 1000, locale, TENTHS) })} label={t('games.race.time')} />
           </View>
           {result.accented > 0 && result.accentMode !== 'hidden' ? (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
+import { useListening } from '../recording/audioSession';
 import {
   answerMarkedInPlace,
   feedbackKind,
@@ -125,6 +126,8 @@ interface LessonWaysOn {
  */
 export function LessonPlayerScreen(props: { lessonId: string; courseId?: string; onExit: () => void } & LessonWaysOn) {
   const { user } = useAuth();
+  // A lesson is listened to: its words, chimes and characters play with the ring switch on silent.
+  useListening();
   if (asksForLessonLang(user)) {
     return (
       <>
@@ -486,20 +489,28 @@ function SessionPlayerBody({
         setCompleteFailed(true);
         return;
       }
-      setResults(res.data);
       // Custom results compare no lesson moments.
-      if (renderResults) return;
+      if (renderResults) {
+        setResults(res.data);
+        return;
+      }
       const streakNow: StreakMark = { current: res.data.streak.current, lastActiveOn: res.data.streak.lastActiveOn };
       const outcome = { kind, accuracy: res.data.accuracy, skipped: state.skipped.length };
-      void readStanding(client, isGuest).then(({ standing }) => {
+      const standingRead = readStanding(client, isGuest).then(({ standing }) => {
         setMoments(lessonMoments(before.current, standing, streakNow, outcome));
         setGoalDone(standing?.goalCompleted === true);
       });
-      if (kind === 'lesson' && courseId && onNext) {
-        void client.get<CourseMap>(`/courses/${encodeURIComponent(courseId)}/map`).then((map) => {
-          if (map.ok) setNext(nextLaunch(map.data, view.lessonId));
-        });
-      }
+      const mapRead =
+        kind === 'lesson' && courseId && onNext
+          ? client.get<CourseMap>(`/courses/${encodeURIComponent(courseId)}/map`).then((map) => {
+              if (map.ok) setNext(nextLaunch(map.data, view.lessonId));
+            })
+          : null;
+      // The results arrive whole: what the lesson did and where it leads are read first, for a moment at most, so
+      // the title and the buttons never change under a thumb once shown.
+      void Promise.race([Promise.allSettled([standingRead, mapRead]), new Promise((done) => setTimeout(done, SETTLE_MS))]).then(() =>
+        setResults(res.data),
+      );
     });
     // Once as the session finishes, and again on a retry.
   }, [state.status, results, client, view.sessionId, send, completeAttempt]);
@@ -940,6 +951,9 @@ function stageSpeaker(ex: Exercise): SpeakerId | null {
   if (ex.type === 'translate') return 'hevalo';
   return knownVoice(ex.type === 'listening' ? ex.audioVoice : ex.modelAudioVoice)?.speaker ?? 'hevalo';
 }
+
+/** The longest the finished lesson waits for its standing and the next lesson before its results show anyway. */
+const SETTLE_MS = 1500;
 
 function feelAnswer(feedback: Pick<Feedback, 'exerciseType' | 'accepted'>, run: { current: number }): void {
   const feel = answerFeel(feedback.exerciseType, feedback.accepted);

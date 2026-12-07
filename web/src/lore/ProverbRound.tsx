@@ -21,6 +21,7 @@ import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
 import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 import { dialectName } from '../learn/map';
 import { PROVERBS, inVariety, proverbPath, useLoreDialect } from './api';
 // The round uses the solo games' shell: the same stones, verdicts and results.
@@ -116,7 +117,10 @@ function Round({ dialect }: { dialect: GameDialect }): React.JSX.Element {
     setResults(res.data);
     setOpen(null);
     setPhase('results');
-    if (res.data.learningCounted) haptic('celebrate');
+    if (res.data.learningCounted) {
+      haptic('celebrate');
+      playLessonSound('reward');
+    }
   };
 
   const start = async (): Promise<void> => {

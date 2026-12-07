@@ -13,6 +13,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
 import { useGameFinished } from '../feedback/gameFinished';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 import { GameHead, stageTone } from '../games/GameHead';
 import { ShareWin } from '../share/ShareWin';
 import { wordGameShare } from '../share/winText';
@@ -220,6 +221,7 @@ export function Wordle(): React.JSX.Element {
       // Finding the word is a right answer, running out a gentle miss; guesses along the way are neither.
       if (res.data.status !== 'playing') {
         haptic(res.data.status === 'won' ? 'correct' : 'wrong');
+        playLessonSound(res.data.status === 'won' ? 'correct' : 'wrong');
         hold(res.data.targetLength, res.data.status === 'won');
       }
     } else {

@@ -27,7 +27,7 @@ import { firstRunRouter, rootRouter } from './src/navigation/returnTo';
 import { cardOptions, stackOptions } from './src/navigation/stackOptions';
 import { TabShell } from './src/navigation/TabShell';
 import type { TabScreens } from './src/navigation/nativeTabs';
-import { prepareAudioSession } from './src/recording/useMicRecorder';
+import { prepareAudioSession } from './src/recording/audioSession';
 import { MenuProvider, SideMenu, type MenuGroup } from './src/navigation/SideMenu';
 import { SafeAreaFloor } from './src/navigation/SafeAreaFloor';
 import { useCloseOnBlur } from './src/navigation/edgePanel';
@@ -1138,7 +1138,7 @@ function ThemedNavigation() {
 const rootStyle = { flex: 1 } as const;
 
 export default function App() {
-  // Lesson audio plays with the ring switch on, from the first word, not only after a first recording.
+  // Sounds follow the ring switch from launch; a lesson or a word's recording plays through it (recording/audioSession).
   useEffect(() => {
     void prepareAudioSession();
   }, []);

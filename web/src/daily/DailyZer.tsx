@@ -7,6 +7,7 @@ import { CheckIcon, CoinIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
 import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 import { prefersReducedMotion } from '../lib/motion';
 import { sayReactionLater } from '../characters/reactions';
 import type { ClaimResult, DailyRewardStatus } from '../lib/types';
@@ -63,6 +64,7 @@ export function DailyZer({
     }
     setLanded(res.data);
     haptic('celebrate');
+    playLessonSound('reward');
     onClaimed({ ...daily, canClaim: false, alreadyClaimedToday: true, cycleDay: res.data.cycleDay });
   }
 

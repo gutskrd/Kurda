@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { SELECTOR_LENS, celebrationEndMs, celebrationPlan, lensAt, magnifier, planSwitch } from '@kurda/shared';
 import { dropLens, lensSupported, takeLens, type Lens } from '@kurda/shared/src/glass-lens';
 import { haptic } from './haptics';
+import { playLessonSound, type LessonSound } from './sounds';
 import { insideOf, playInside, type InsideFrame } from './selectorLens';
 
 /**
@@ -91,17 +92,19 @@ export function useCountUp(to: number, { from = 0, delayMs = 0 }: { from?: numbe
 }
 
 /**
- * A celebration (shared celebration.ts): felt once as the art lands, over when the last fleck falls or when skipped.
+ * A celebration (shared celebration.ts): felt once as the art lands, with `sound` where the moment plays no sound of
+ * its own, over when the last fleck falls or when skipped.
  * The stylesheet keys on `playing`, which starts `delayMs` after mount.
  */
-export function useCelebrationMoment(delayMs = 0): { playing: boolean; skip: () => void } {
+export function useCelebrationMoment(delayMs = 0, sound: LessonSound | null = null): { playing: boolean; skip: () => void } {
   const [playing, setPlaying] = useState(true);
   const felt = useRef(false);
   const feel = useCallback(() => {
     if (felt.current) return;
     felt.current = true;
     haptic('celebrate');
-  }, []);
+    if (sound) playLessonSound(sound);
+  }, [sound]);
   useEffect(() => {
     const plan = celebrationPlan(prefersReducedMotion());
     const landed = window.setTimeout(feel, delayMs + plan.hapticAtMs);

@@ -19,6 +19,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import { Cloth, GoldButton } from '../impostor/parts';
@@ -236,7 +237,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
       if (!res.ok) return fail(res.error.code, describeError(res.error, t));
       const r = res.data;
       setResult(r);
-      haptic(r.correct ? 'correct' : 'wrong');
+      feelVerdict(r.correct);
       setSession((s) =>
         s ? { ...s, states: s.states.map((st) => (st.index === index ? { index, attempts: r.attempt, correct: r.correct, firstTry: r.firstTry, done: r.done } : st)) } : s,
       );

@@ -206,7 +206,8 @@ export function LessonResults({
     });
   const grade = resultsGrade(results.accuracy);
   const gradeWord = t(`lesson.results.grade.${grade}` as TranslationKey);
-  const outcome = resultsOutcome({ perfect: moments.perfect === true, accuracy: results.accuracy });
+  // Known from the results alone, so the title never changes once the standing arrives.
+  const outcome = resultsOutcome({ perfect: perfect || moments.perfect === true, accuracy: results.accuracy });
   const title = t(outcome === 'perfect' ? 'lesson.results.perfect' : outcome === 'great' ? 'lesson.results.great' : 'lesson.complete');
   const stronger: TranslationKey = !dialect
     ? 'lesson.results.stronger'
