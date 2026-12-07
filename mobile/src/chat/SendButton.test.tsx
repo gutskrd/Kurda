@@ -14,9 +14,13 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import type { ApiResult } from '../api/types';
 import { ChatScreen } from './ChatScreen';
+import { resetChatDrafts } from './drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetChatDrafts();
+});
 
 const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true';
 

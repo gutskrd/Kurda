@@ -26,9 +26,11 @@ import { navigation } from '../play/testing/navigation';
 import { afterClear, clearedSince, clearedView } from './clearing';
 import { GroupThreadScreen } from './GroupThreadScreen';
 import { GroupMembersScreen } from './GroupMembersScreen';
+import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
+  resetChatDrafts();
   cleanup();
   felt.length = 0;
   vi.restoreAllMocks();

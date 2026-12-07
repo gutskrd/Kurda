@@ -52,6 +52,7 @@ import { ClearedLine, WelcomeCard } from './Welcome';
 import { StandingCard, type Banned } from './Standing';
 import { AddFriendsSheet } from './AddFriendsSheet';
 import { Loading } from '../theme/Loading';
+import { groupDraft, useChatDraft } from '../chat/drafts';
 import { PageFoot } from '../theme/PageFoot';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
@@ -158,7 +159,8 @@ export function GroupThreadScreen({
   const { away, onScroll } = useAwayFromLatest();
   const unseen = useUnseenBelow(messages, away, me);
   const toLatest = useCallback(() => list.current?.scrollToOffset({ offset: 0, animated: !reduce }), [reduce]);
-  const [draft, setDraft] = useState('');
+  // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
+  const [draft, setDraft] = useChatDraft(me || null, groupDraft(groupId));
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [exhausted, setExhausted] = useState(false);

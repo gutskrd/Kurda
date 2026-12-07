@@ -19,9 +19,13 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { chatRouteId, groupThreadRouteId } from '../navigation/rootStack';
 import type { ChatMessage } from '../gifts/api';
 import { ChatScreen } from './ChatScreen';
+import { resetChatDrafts } from './drafts';
 
 patchReactNativeWeb();
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetChatDrafts();
+});
 
 /** The root stack's router with the ids App.tsx gives the two thread routes. */
 function threadRouter() {

@@ -20,9 +20,11 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { resetCourseDialect } from '../learn/courseDialect';
 import { ChatScreen } from './ChatScreen';
+import { resetChatDrafts } from './drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
+  resetChatDrafts();
   cleanup();
   resetCourseDialect();
   localStorage.removeItem('kurda_locale_v1');
@@ -62,6 +64,17 @@ describe('a conversation as it is read', () => {
     expect(screen.getAllByTestId('run-face')).toHaveLength(1);
     // A tail on the last bubble of each run: theirs and yours.
     expect(screen.getAllByTestId('bubble-tail')).toHaveLength(2);
+  });
+
+  it('keeps words typed and not sent for when the conversation is opened again', async () => {
+    const routes = { 'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3)] }) };
+    open(routes);
+    await screen.findByText('Silav');
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Ez ê sibê werim' } });
+    cleanup();
+    open(routes);
+    await screen.findByText('Silav');
+    expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Ez ê sibê werim');
   });
 
   it('says "Read" beside the time of your own message once they have read it', async () => {

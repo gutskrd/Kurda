@@ -24,9 +24,13 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { GroupThreadScreen } from './GroupThreadScreen';
+import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb();
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetChatDrafts();
+});
 
 const item: GiftCatalogItem = {
   sku: 'gift-pisik',

@@ -34,6 +34,7 @@ import { NewGroupSheet } from '../groups/NewGroupSheet';
 import { HeldBanner, HeldNotice } from './HeldNotice';
 import { SendErrorNotice } from './SendError';
 import { restrictionOf, sendErrorOf } from './sendErrors';
+import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -53,6 +54,7 @@ const signIn = (held: boolean): void => {
 
 beforeEach(() => navigation.navigate.mockClear());
 afterEach(() => {
+  resetChatDrafts();
   cleanup();
   signIn(false);
 });

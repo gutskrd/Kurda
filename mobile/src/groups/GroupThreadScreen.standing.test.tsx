@@ -18,9 +18,11 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import type { ApiResult } from '../api/types';
 import { GroupThreadScreen } from './GroupThreadScreen';
+import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
+  resetChatDrafts();
   cleanup();
   felt.length = 0;
   vi.restoreAllMocks();

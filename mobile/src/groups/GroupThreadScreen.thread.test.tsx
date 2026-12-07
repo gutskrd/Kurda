@@ -19,9 +19,13 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { GroupThreadScreen } from './GroupThreadScreen';
+import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetChatDrafts();
+});
 
 /** A message so many minutes before now, so "Today" is today whenever the test runs. */
 const minutesAgo = (n: number): string => new Date(Date.now() - n * 60_000).toISOString();

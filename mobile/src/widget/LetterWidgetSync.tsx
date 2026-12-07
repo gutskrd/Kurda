@@ -8,12 +8,13 @@ import { pushSupported } from '../push/device';
 import { reloadLetterWidget } from './reload';
 import { ensureWidgetToken, forgetWidgetToken } from './tokens';
 import { forgetLetterDrafts } from '../letters/drafts';
+import { forgetChatDrafts } from '../chat/drafts';
 
 /**
  * Keeps the home-screen letter widget in step with the account. Renders nothing; mounted once under the account
  * (App.tsx) so every kind of sign-out is noticed. Signed in with pen pals, the widget gets a token (tokens.ts)
  * and reloads; signed out or a guest, the token is revoked and the widget says to open Hevalo, and unfinished
- * letter drafts are discarded (letters/drafts.ts). A letter notice while the app is open reloads the widget;
+ * letters and messages are discarded (letters/drafts.ts, chat/drafts.ts). A letter notice while the app is open reloads the widget;
  * returning to the foreground replaces a refused token and reloads at most every ten minutes.
  */
 
@@ -38,7 +39,9 @@ export function LetterWidgetSync(): null {
   }, [status, withLetters, client, baseUrl, locale]);
 
   useEffect(() => {
-    if (status === 'signedOut') void forgetLetterDrafts();
+    if (status !== 'signedOut') return;
+    void forgetLetterDrafts();
+    void forgetChatDrafts();
   }, [status]);
 
   useEffect(() => {

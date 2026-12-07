@@ -46,6 +46,7 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from './sending';
+import { dmDraft, useChatDraft } from './drafts';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { PageFoot } from '../theme/PageFoot';
@@ -94,7 +95,8 @@ export function ChatScreen({
   const held = useAccountHeld();
   const me = user?.id ?? '';
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState('');
+  // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
+  const [draft, setDraft] = useChatDraft(me || null, dmDraft(userId));
   const [loading, setLoading] = useState(true);
   // The conversation failed to load: say so with a retry rather than looking like one nobody has written in.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
