@@ -22,6 +22,7 @@ import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
+import { formatNumber } from '../i18n/format';
 import { Cloth, GoldButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -153,7 +154,9 @@ export function SoloGameShell<Item, H, C, B = unknown>({
 }: Props<Item, H, C, B> & { tone: string }): React.JSX.Element {
   const { client } = useAuth();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  // Counts in the reader's own digits (Soranî's and Arabic's), as everywhere else in the app.
+  const num = (n: number): string => formatNumber(n, locale);
   // An exercise of the lessons' practice rather than a game: its results speak of practice.
   const exercise = learnGame(game).place === 'lessons';
   // Whether a round earns XP at all: a game played alone does not, and nothing here may say it does.
@@ -279,7 +282,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
             <Text style={[styles.title, ...text]} accessibilityRole="header">
               {t('games.solo.results.title')}
             </Text>
-            <Text style={[styles.score, ...text]}>{t('games.solo.results.score', { correct: results.correct, total: results.total })}</Text>
+            <Text style={[styles.score, ...text]}>{t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) })}</Text>
             <Stones states={session.states} here={null} tone={tone} />
           </>
         ) : (
@@ -288,14 +291,14 @@ export function SoloGameShell<Item, H, C, B = unknown>({
             <Text style={styles.heroKicker} accessibilityRole="header">
               {t('games.solo.results.title')}
             </Text>
-            <Text style={styles.heroScore}>{t('games.solo.results.score', { correct: results.correct, total: results.total })}</Text>
+            <Text style={styles.heroScore}>{t('games.solo.results.score', { correct: num(results.correct), total: num(results.total) })}</Text>
             <Stones states={session.states} here={null} tone={TABLE.gold} night />
           </Cloth>
         )}
-        <Text style={muted}>{t('games.solo.results.firstTry', { n: results.firstTry })}</Text>
+        <Text style={muted}>{t('games.solo.results.firstTry', { n: num(results.firstTry) })}</Text>
         {results.learningCounted ? (
           <>
-            {pays ? <Text style={[dir.text, styles.xp, { color: colors.goldText }]}>{t('games.solo.results.xp', { xp: results.xp })}</Text> : null}
+            {pays ? <Text style={[dir.text, styles.xp, { color: colors.goldText }]}>{t('games.solo.results.xp', { xp: num(results.xp) })}</Text> : null}
             <Text style={muted}>{t('games.solo.results.streak')}</Text>
             {pays && results.items.some((i) => i.correct && i.repeat) ? <Text style={muted}>{t('games.solo.results.repeat')}</Text> : null}
           </>
@@ -350,12 +353,13 @@ export function SoloGameShell<Item, H, C, B = unknown>({
       </View>
     ) : null;
     const round = { sessionId: session.id, board: session.board ?? null, item, index, total: session.items.length, state, result, busy, submit, begin: beginItem };
+    const progress = t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) });
     body = (
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={[styles.bar, { flexDirection: dir.row }]}>
           <Stones states={session.states} here={index} tone={tone} />
-          <Text style={[styles.count, { color: colors.textSecondary }]} accessibilityLabel={t('games.solo.progress', { n: index + 1, total: session.items.length })}>
-            {t('games.solo.progress', { n: index + 1, total: session.items.length })}
+          <Text style={[styles.count, { color: colors.textSecondary }]} accessibilityLabel={progress}>
+            {progress}
           </Text>
         </View>
         {renderRound({ ...round, feedback: feedbackInRound ? feedback : null })}
@@ -414,7 +418,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
                 );
               })}
             </View>
-            {chosen && pays ? <Text style={muted}>{t('games.solo.upToXp', { xp: roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems) })}</Text> : null}
+            {chosen && pays ? <Text style={muted}>{t('games.solo.upToXp', { xp: num(roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems)) })}</Text> : null}
             {exercise ? (
               <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
             ) : (

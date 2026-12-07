@@ -89,8 +89,9 @@ export function Card({
 
 export function SectionLabel({ children }: { children: string }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   return (
-    <Text style={[sectionLabel, { color: colors.textSecondary }]} accessibilityRole="header">
+    <Text style={[sectionLabel, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
       {children}
     </Text>
   );
@@ -193,14 +194,15 @@ export function Note({
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  const dir = useDirection();
   const fg = tone === 'danger' ? colors.danger : colors.textSecondary;
   return (
     <View
-      style={[styles.note, { backgroundColor: tone === 'danger' ? colors.dangerFill : colors.controlTrack }, style]}
+      style={[styles.note, { flexDirection: dir.row, backgroundColor: tone === 'danger' ? colors.dangerFill : colors.controlTrack }, style]}
       {...(live ? { accessibilityRole: 'alert' as const, accessibilityLiveRegion: 'polite' as const } : null)}
     >
       {icon ? <Icon name={icon} size={16} color={fg} /> : null}
-      <Text style={[styles.noteText, { color: tone === 'danger' ? colors.danger : colors.textPrimary }]}>{children}</Text>
+      <Text style={[styles.noteText, dir.text, { color: tone === 'danger' ? colors.danger : colors.textPrimary }]}>{children}</Text>
     </View>
   );
 }

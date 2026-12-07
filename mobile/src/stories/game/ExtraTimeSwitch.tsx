@@ -9,6 +9,7 @@ import { Icon } from '../../theme/Icon';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
 import { useI18n } from '../../i18n/I18nContext';
+import { useDirection } from '../../reports/direction';
 import { setExtraTime } from '../api';
 import { useStoryPrefs } from '../prefs';
 
@@ -26,6 +27,7 @@ export function ExtraTimeSwitch({
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
+  const ui = useDirection();
   const { prefs, ready, update } = useStoryPrefs();
   const [busy, setBusy] = useState(false);
   const synced = useRef(false);
@@ -60,8 +62,8 @@ export function ExtraTimeSwitch({
     >
       <Icon name="timer" size={18} color={colors.primary} />
       <View style={styles.text}>
-        <Text style={[styles.label, { color: colors.textPrimary }]}>{t('stories.extraTime')}</Text>
-        <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('stories.extraTimeHint')}</Text>
+        <Text style={[styles.label, ui.text, { color: colors.textPrimary }]}>{t('stories.extraTime')}</Text>
+        <Text style={[styles.hint, ui.text, { color: colors.textSecondary }]}>{t('stories.extraTimeHint')}</Text>
       </View>
     </ToggleRow>
   );

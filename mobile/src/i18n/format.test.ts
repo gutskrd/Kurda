@@ -8,6 +8,7 @@ import {
   formatNumber,
   interpolate,
   isRTL,
+  plainDigits,
   remainingUntil,
 } from './format.js';
 
@@ -26,6 +27,14 @@ describe('interpolate', () => {
     expect(interpolate('Ends in {time}', { time: '2d 3h' })).toBe('Ends in 2d 3h');
     expect(interpolate('Hi {name}', {})).toBe('Hi {name}');
     expect(interpolate('no vars')).toBe('no vars');
+  });
+
+  it('writes a number in the reader’s own digits, ungrouped, and leaves words as they are', () => {
+    expect(interpolate('{n} لە {total}', { n: 3, total: 12 }, plainDigits('ckb'))).toBe('٣ لە ١٢');
+    expect(interpolate('{n} of {total}', { n: 3, total: 2026 }, plainDigits('en'))).toBe('3 of 2026');
+    expect(interpolate('{x} km', { x: 1.5 }, plainDigits('de'))).toBe('1,5 km');
+    // A code is text: its digits stay as they were typed.
+    expect(interpolate('{code}', { code: '1234' }, plainDigits('ckb'))).toBe('1234');
   });
 });
 

@@ -15,6 +15,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { useI18n } from '../../i18n/I18nContext';
+import { useDirection } from '../../reports/direction';
 import { advanceGame, answerQuestion } from '../api';
 import { sendAnswer } from '../answer';
 import { useStoryPrefs } from '../prefs';
@@ -32,8 +33,9 @@ export const OPTION_MIN_HEIGHT = 60;
 /** Progress under "Question 2 of 5": one short line per question, done and current ones in violet. Hidden from screen readers, which hear the words. */
 export function QuestionSteps({ index, total }: { index: number; total: number }): React.JSX.Element {
   const { colors } = useTheme();
+  const ui = useDirection();
   return (
-    <View style={styles.steps} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="question-steps">
+    <View style={[styles.steps, { flexDirection: ui.row }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="question-steps">
       {Array.from({ length: total }, (_, i) => (
         <View key={i} style={[styles.step, { backgroundColor: i <= index ? colors.primary : colors.controlTrack }]} />
       ))}
@@ -74,6 +76,7 @@ export function Question({
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const ui = useDirection();
   const { prefs, update } = useStoryPrefs();
   const q = view.question;
   const titleRef = useRef<Text>(null);
@@ -156,15 +159,15 @@ export function Question({
 
   return (
     <>
-      <View style={styles.head}>
-        <Text ref={titleRef} style={[styles.index, { color: colors.textSecondary }]} accessibilityRole="header">
+      <View style={[styles.head, { flexDirection: ui.row }]}>
+        <Text ref={titleRef} style={[styles.index, ui.text, { color: colors.textSecondary }]} accessibilityRole="header">
           {t('stories.questionOf', { index: q.index + 1, total: q.total })}
         </Text>
         {view.settings.textDuring === 'visible' && story ? (
           <PressableScale
             onPress={() => setStoryOpen(true)}
             accessibilityRole="button"
-            style={[styles.storyButton, { backgroundColor: colors.controlTrack }]}
+            style={[styles.storyButton, { flexDirection: ui.row, backgroundColor: colors.controlTrack }]}
           >
             <Icon name="story" size={16} color={colors.primary} />
             <Text style={[styles.storyButtonText, { color: colors.primary }]}>{t('stories.question.story')}</Text>
@@ -187,10 +190,10 @@ export function Question({
         <Pressable
           onPress={() => update({ englishUnder: !english })}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.toggle, pressed && heldDim]}
+          style={({ pressed }) => [styles.toggle, ui.rtl && styles.toggleEnd, pressed && heldDim]}
           hitSlop={8}
         >
-          <Text style={[styles.toggleText, { color: colors.primary }]}>{translationToggle(tr.lang, english, t)}</Text>
+          <Text style={[styles.toggleText, ui.text, { color: colors.primary }]}>{translationToggle(tr.lang, english, t)}</Text>
         </Pressable>
       ) : null}
 
@@ -232,7 +235,7 @@ export function Question({
       </View>
 
       {status ? (
-        <View style={styles.statusRow}>
+        <View style={[styles.statusRow, { flexDirection: ui.row }]}>
           {/* Sent but not judged: ink, so no tick says "right" before the reveal. */}
           {locked ? <Icon name="check" size={16} color={colors.primary} /> : null}
           <Text style={[styles.status, { color: colors.textPrimary }]}>{status}</Text>
@@ -288,11 +291,16 @@ export function Question({
 function TimerBar({ left, total, withText }: { left: number; total: number; withText?: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const ui = useDirection();
   const urgent = left <= 10;
   return (
     <View style={styles.timer}>
       {withText ? (
-        <Text style={[styles.timerText, { color: urgent ? colors.danger : colors.textSecondary }]} importantForAccessibility="no" accessibilityElementsHidden>
+        <Text
+          style={[styles.timerText, ui.text, { color: urgent ? colors.danger : colors.textSecondary }]}
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+        >
           {t('stories.question.timeLeft', { seconds: left })}
         </Text>
       ) : null}
@@ -306,6 +314,7 @@ function TimerBar({ left, total, withText }: { left: number; total: number; with
           style={[
             styles.fill,
             { width: `${total > 0 ? Math.min(100, (left / total) * 100) : 0}%`, backgroundColor: urgent ? colors.danger : colors.primary },
+            ui.rtl && styles.fillEnd,
           ]}
         />
       </View>
@@ -331,9 +340,11 @@ const styles = StyleSheet.create({
   storyButtonText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   track: { height: 8, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radii.pill },
+  fillEnd: { alignSelf: 'flex-end' },
   prompt: { ...display(typography.sizes.text), lineHeight: 32 },
   english: { fontSize: typography.sizes.text, lineHeight: 23 },
   toggle: { alignSelf: 'flex-start', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  toggleEnd: { alignSelf: 'flex-end' },
   toggleText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   options: { gap: spacing.sm },
   // A full-width tile's face: the number, then the words from where the text starts.

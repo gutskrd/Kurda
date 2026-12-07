@@ -34,16 +34,30 @@ export function useT(): I18n['t'] {
 
 /**
  * A lookup over one catalogue, falling back to English where it has been fetched and then to the key itself, so a
- * missing one is obvious. Exported for code outside React, such as tests reading real catalogue text.
+ * missing one is obvious. Exported for code outside React, such as tests reading real catalogue text. Given the
+ * catalogue's language, a number is written in its digits (Soranî's own, a German decimal comma), ungrouped so a year
+ * or a count reads as before.
  */
-export function translator(catalogue: Catalogue): I18n['t'] {
+export function translator(catalogue: Catalogue, locale?: AppLocale): I18n['t'] {
+  const digits = locale ? plainDigits(locale) : String;
   return (key, vars) => {
     const template = catalogue[key] ?? readyCatalogue('en')?.[key] ?? key;
     if (!vars) return template;
-    return template.replace(/\{(\w+)\}/g, (whole, name: string) =>
-      name in vars ? String(vars[name]) : whole,
-    );
+    return template.replace(/\{(\w+)\}/g, (whole, name: string) => {
+      if (!(name in vars)) return whole;
+      const value = vars[name];
+      return typeof value === 'number' ? digits(value) : String(value);
+    });
   };
+}
+
+function plainDigits(locale: AppLocale): (n: number) => string {
+  try {
+    const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    return (n) => format.format(n);
+  } catch {
+    return String;
+  }
 }
 
 /** What `useT` answers with outside a provider: English, or the reader's own language while English is not here. */
@@ -116,7 +130,7 @@ export function I18nProvider({ children }: { children: ReactNode }): React.JSX.E
   }, [locale, catalogue, page]);
 
   const value = useMemo<I18n>(
-    () => ({ locale, setLocale, t: translator(catalogue) }),
+    () => ({ locale, setLocale, t: translator(catalogue, locale) }),
     [locale, catalogue, setLocale],
   );
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoryGameResults, StoryGameView } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
@@ -180,6 +180,33 @@ describe('Results', () => {
     expect(names).toEqual(['You', 'Player 2', 'Azad']);
     expect(screen.getByText('4/5 · place 2')).toBeTruthy();
     expect(within(screen.getByText('Azad').parentElement!).queryByText(/place/)).toBeNull();
+  });
+
+  it('starts each standing and each reviewed question on the right in Soranî, and only there', async () => {
+    const rematch = ok({ kind: 'round', offeredByMe: false, offeredByOther: false, otherDeclined: false, nextLobbyId: null, canOpenRound: false, series: null });
+    const standings = [
+      standing({ seat: 3, name: 'Azad', correct: 5, place: 1 }),
+      standing({ seat: 1, isMe: true, correct: 4, place: 2 }),
+      standing({ seat: 2, correct: 2, place: 3 }),
+    ];
+    const three = () => finished({ standings }, { mode: 'group' });
+    testAuth.client = fakeClient({ 'GET /play/stories/g1/rematch': rematch });
+    localStorage.setItem('kurda_locale_v1', 'ckb');
+    renderResults(three());
+    await act(async () => undefined);
+    const name = screen.getByText('Azad');
+    expect(getComputedStyle(name.parentElement!).flexDirection).toBe('row-reverse');
+    expect(getComputedStyle(name).textAlign).toBe('right');
+    // A reviewed question’s tick and where it was in the game, above the question in its own Kurmancî.
+    const prompt = screen.getByText('Nan çawa bû?');
+    expect(getComputedStyle(prompt.previousElementSibling!).flexDirection).toBe('row-reverse');
+    expect(getComputedStyle(prompt).textAlign).toBe('left');
+    cleanup();
+    localStorage.setItem('kurda_locale_v1', 'en');
+    renderResults(three());
+    await act(async () => undefined);
+    expect(getComputedStyle(screen.getByText('Azad').parentElement!).flexDirection).toBe('row');
+    expect(getComputedStyle(screen.getByText('Nan çawa bû?').previousElementSibling!).flexDirection).toBe('row');
   });
 
   it('lists everyone else in the game by seat, without scores, and reports one by seat', async () => {
