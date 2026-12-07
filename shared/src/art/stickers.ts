@@ -221,25 +221,30 @@ const ART: Readonly<Record<StickerKind, () => Sticker>> = {
       glint(31, 30, 6, 2.4, -12),
     ],
   }),
-  pigeon: () => ({
-    rim: ['#eef3fc', '#d4e0f4'],
-    deep: '#7b8fb8',
-    forms: [
-      shape('M27 66L11 80L32 77Z', ['#8d9fc4', '#6a7ea8']),
-      shape(ellipse(44, 60, 27, 21), ['#c9d5ea', '#93a6ca']),
-      shape(circle(63, 37, 14), ['#cdd8ec', '#a3b4d4']),
-      mark('M51 45C54 54 61 58 70 57C65 62 56 62 51 57Z', ['#8fe3c2', '#9b82e3']),
-      mark('M24 60C30 50 44 48 55 53C63 57 66 65 63 71C54 75 40 75 31 71C26 68 22 64 24 60Z', ['#a7b7d8', '#7d91bb']),
-      shape(rounded(72, 35, 21, 14, 2.4), ['#ffffff', '#eef1f7']),
-      mark('M72.6 36L82.5 43.5L92.4 36', '#c6cfdf', { line: 1.8, inner: true }),
-      mark(heart(82.5, 40, 7), '#ef4d5c'),
-      shape('M74 37L80 39.5L74 42Z', '#f39b4a'),
-      mark(circle(66, 33, 2.8), '#2f3247'),
-      mark(circle(66.9, 32.2, 1), '#ffffff'),
-      stroke('M40 80V88', '#f0868d', 2.8, false),
-      stroke('M50 80V88', '#f0868d', 2.8, false),
-    ],
-  }),
+  pigeon: () => {
+    // The letter hangs from its corner, which is held between the two halves of the beak.
+    const held = 'rotate(22 75.5 39.4)';
+    return {
+      rim: ['#eef3fc', '#d4e0f4'],
+      deep: '#7b8fb8',
+      forms: [
+        shape('M24 66L8 80L29 77Z', ['#8d9fc4', '#6a7ea8']),
+        shape(ellipse(40, 60, 27, 21), ['#c9d5ea', '#93a6ca']),
+        shape(circle(58, 36.5, 13.6), ['#cdd8ec', '#a3b4d4']),
+        mark('M46 45C49 54 56 58 65 57C60 62 51 62 46 57Z', ['#8fe3c2', '#9b82e3']),
+        mark('M20 60C26 50 40 48 51 53C59 57 62 65 59 71C50 75 36 75 27 71C22 68 18 64 20 60Z', ['#a7b7d8', '#7d91bb']),
+        shape(rounded(75.5, 39.4, 19, 13.2, 2.2), ['#ffffff', '#eef1f7'], { transform: held }),
+        mark('M76.4 40.4L85 46.6L93.6 40.4', '#c6cfdf', { line: 1.5, transform: held }),
+        mark(heart(85, 43.8, 6.4), '#ef4d5c', { transform: held }),
+        shape('M69.8 40.2L77.6 41.4L70 43.8Z', ['#e98a3e', '#c96a26']),
+        shape('M69.4 35.2Q76.6 35.6 80.4 39.8Q74.8 40.9 69.8 41.2Z', ['#ffb862', '#f2903c']),
+        mark(circle(61.4, 32.6, 2.8), '#2f3247'),
+        mark(circle(62.3, 31.8, 1), '#ffffff'),
+        stroke('M36 80V88', '#f0868d', 2.8, false),
+        stroke('M46 80V88', '#f0868d', 2.8, false),
+      ],
+    };
+  },
   book: () => ({
     rim: ['#e5ecff', '#c8d5ff'],
     deep: '#3b52cf',
