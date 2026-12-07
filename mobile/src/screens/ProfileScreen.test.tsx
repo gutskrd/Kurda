@@ -30,8 +30,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmancî dibim.' as string | null, me = {} as Record<string, unknown> } = {}) {
+function open({ league = null as { tier: string } | null, bio = 'Fêrî Kurmancî dibim.' as string | null, me = {} as Record<string, unknown>, requests = 0 } = {}) {
   testAuth.client = fakeClient({
+    'GET /friends/requests': ok({ requests: Array.from({ length: requests }, (_, i) => ({ userId: `r${i}`, username: `r${i}` })) }),
     'GET /me': ok({
       user: {
         id: 'u1',
@@ -188,6 +189,13 @@ describe('your profile', () => {
     expect(await screen.findByRole('button', { name: '0 Friends' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId('profile-badge-row')).toBeNull());
     expect(screen.queryByText(/Badges/)).toBeNull();
+  });
+
+  // The menu holds Friends, so a waiting request marks it as the website's menu does.
+  it('puts a dot on the menu while a friend request waits', async () => {
+    open({ requests: 2 });
+    const menu = await screen.findByRole('button', { name: 'Menu, something new' });
+    expect(menu).toBeTruthy();
   });
 
   it('leaves the banner in the page’s own colour while you wear no background', async () => {

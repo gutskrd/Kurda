@@ -402,12 +402,12 @@ function AccountProfile() {
             face={face}
             framed={!!frameTierOf(progress?.frameSku) || !!(progress?.frameSku && progress.frameUrl)}
             stats={<ProfileFacts facts={facts} head testID="profile-facts" />}
-            // The menu holds the shop, settings, saved items and the rest; an unopened gift puts a dot on it, as on the tab.
+            // The menu holds the shop, friends, settings and the rest; an unopened gift or a friend request puts a dot on it, as the website's does.
             corner={
               <HeaderButton
                 icon="menu"
-                label={counts.gifts > 0 ? t('nav.menuWaiting') : t('nav.menu')}
-                dot={counts.gifts > 0}
+                label={counts.gifts > 0 ? t('nav.menuWaiting') : counts.requests > 0 ? t('nav.tabWaiting', { tab: t('nav.menu') }) : t('nav.menu')}
+                dot={counts.gifts > 0 || counts.requests > 0}
                 onPress={openMenu}
                 testID="profile-menu"
               />
