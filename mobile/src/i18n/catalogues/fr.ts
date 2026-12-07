@@ -1993,7 +1993,7 @@ export const fr: Catalog = {
   'letters.paper.hasNote': 'Il y a une note dessus.',
   'letters.paper.hasNotes': 'Il y a {count} notes dessus.',
   'letters.paper.noteSaid': 'Note : {text}',
-  'letters.paper.stickers': 'Autocollants',
+  'letters.paper.stickers': 'Stickers',
   'letters.paper.stickerTrays': 'Planches d’autocollants',
   'letters.paper.stickerTray.hevalo': 'Hevalo',
   'letters.paper.stickerTray.kurdish': 'Kurdes',

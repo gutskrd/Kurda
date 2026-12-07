@@ -69,13 +69,13 @@ const english = (key: TranslationKey, vars?: Record<string, string | number>): s
 const sticker = (over: Partial<PaperSticker> = {}): PaperSticker => ({ kind: 'hevalo', x: 500, y: 700, size: STICKER_SIZE, turn: 0, ...over });
 
 describe('the stickers’ arithmetic', () => {
-  it('slaps the first sticker where it is asked, the next ones a little further round, each leaning its own way', () => {
+  it('slaps the first sticker where it is asked, the next ones further round, each in sight and leaning its own way', () => {
     const first = placeSticker('tea', { x: 500, y: 700 }, SHEET, 0);
     expect(first).toEqual({ kind: 'tea', x: 500, y: 700, size: STICKER_SIZE, turn: -6 });
     const placed = Array.from({ length: STICKERS_MAX }, (_, i) => placeSticker('tea', { x: 500, y: 700 }, SHEET, i));
-    // No two land on the same spot, and none far from where they were asked for.
-    expect(new Set(placed.map((s) => `${s.x},${s.y}`)).size).toBe(STICKERS_MAX);
-    for (const s of placed) expect(Math.hypot(s.x - 500, s.y - 700)).toBeLessThan(130);
+    // No two land closer than half a sticker, so none hides another, and none far from where they were asked for.
+    for (const [i, a] of placed.entries()) for (const b of placed.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(STICKER_SIZE / 2);
+    for (const s of placed) expect(Math.hypot(s.x - 500, s.y - 700)).toBeLessThan(STICKER_SIZE * 2.5);
     expect(new Set(placed.map((s) => s.turn)).size).toBeGreaterThan(6);
   });
 

@@ -284,7 +284,6 @@ export function PaperDesk({
   // How far down the sheet the writing reaches, plus the room under it, in points (measured by the writing's twin).
   const [written, setWritten] = useState(0);
   const [width, setWidth] = useSheetWidth();
-  const [sheetY, setSheetY] = useState(0);
   const sheet = useSheetColors(paper);
   const font = fontOf(paper);
   // Where the caret is in the words, null at their end, where it almost always is.
@@ -845,150 +844,149 @@ export function PaperDesk({
       <ToolBar tool={tool} onTool={choose} canDraw={canDraw} label={t(words.tools)} drawLocked={drawLocked} />
       {panel}
 
-      <View
-        ref={sheetView}
-        collapsable={false}
-        onLayout={(e) => {
-          setWidth(e.nativeEvent.layout.width);
-          setSheetY(e.nativeEvent.layout.y);
-        }}
-        style={[styles.sheet, { height: length * scale, backgroundColor: sheet.sheet, borderColor: sheet.edge }]}
-        testID={id('sheet')}
-      >
-        <PaperPicture paper={paper} length={length} width={width} />
-        <StrokeLines strokes={drawing.strokes} live={liveLine} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
+      {/* The sheet and its curved top together, the curve beside the sheet rather than in it so it can cover the sheet's own edge at the corners. */}
+      <View style={styles.sheetHolder}>
+        <View
+          ref={sheetView}
+          collapsable={false}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          style={[styles.sheet, { height: length * scale, backgroundColor: sheet.sheet, borderColor: sheet.edge }]}
+          testID={id('sheet')}
+        >
+          <PaperPicture paper={paper} length={length} width={width} />
+          <StrokeLines strokes={drawing.strokes} live={liveLine} tone={paper.tone} length={length} width={width} rubbed={rubbed} fade={fade} />
 
-        {/* The writing, on the rules, in the paper's ink and the face chosen; set at the sheet's measure in every language. */}
-        <ArabicScript.Provider value={false}>
-          <View pointerEvents={tool === 'write' ? 'box-none' : 'none'} style={StyleSheet.absoluteFill}>
-            <TextInput
-              ref={(el) => {
-                input.current = el;
-                if (inputRef) inputRef.current = el;
-              }}
-              value={body}
-              onChangeText={write}
-              onSelectionChange={(e) => {
-                const end = e.nativeEvent.selection.end;
-                setCaretAt(end < bodyNow.current.length ? end : null);
-              }}
-              multiline
-              scrollEnabled={false}
+          {/* The writing, on the rules, in the paper's ink and the face chosen; set at the sheet's measure in every language. */}
+          <ArabicScript.Provider value={false}>
+            <View pointerEvents={tool === 'write' ? 'box-none' : 'none'} style={StyleSheet.absoluteFill}>
+              <TextInput
+                ref={(el) => {
+                  input.current = el;
+                  if (inputRef) inputRef.current = el;
+                }}
+                value={body}
+                onChangeText={write}
+                onSelectionChange={(e) => {
+                  const end = e.nativeEvent.selection.end;
+                  setCaretAt(end < bodyNow.current.length ? end : null);
+                }}
+                multiline
+                scrollEnabled={false}
+                allowFontScaling={false}
+                maxLength={maxLength}
+                placeholder={offering ? undefined : placeholder}
+                placeholderTextColor={sheet.muted}
+                accessibilityLabel={fieldLabel ?? sheetLabel}
+                accessibilityHint={fieldLabel ? `${described} ${hint}` : hint}
+                onFocus={() => {
+                  typing.current = true;
+                  setFocused(true);
+                  if (tool !== 'write') choose('write');
+                  keepCaretInSight();
+                }}
+                onBlur={() => {
+                  typing.current = false;
+                  setFocused(false);
+                  host?.reveal(null);
+                }}
+                onContentSizeChange={keepCaretInSight}
+                testID={id('input')}
+                style={[styles.writing, type, writingFrame(paper.style, scale), direction, { paddingBottom: WRITING_FOOT * scale, minHeight: PAPER_H * scale, color: sheet.ink }]}
+              />
+              <View ref={caret} collapsable={false} pointerEvents="none" onLayout={keepCaretInSight} style={[styles.caret, { top: caretTop, height: caretHeight }]} />
+            </View>
+            {tool === 'write' ? (
+              <CaretMirror
+                text={body}
+                caret={caretAt === null ? body.length : Math.min(caretAt, body.length)}
+                style={[type, direction]}
+                step={step}
+                inset={{ left: inset.left * scale, right: inset.right * scale }}
+                rtl={direction.writingDirection === 'rtl'}
+                onCaret={carriage.onCaret}
+              />
+            ) : null}
+            {/*
+              The writing's hidden twin in the same type and width, measured to know how far down the writing reaches. A
+              field's content size is not reliable across platforms, and the sheet length and new-note placement use this.
+            */}
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
               allowFontScaling={false}
-              maxLength={maxLength}
-              placeholder={offering ? undefined : placeholder}
-              placeholderTextColor={sheet.muted}
-              accessibilityLabel={fieldLabel ?? sheetLabel}
-              accessibilityHint={fieldLabel ? `${described} ${hint}` : hint}
-              onFocus={() => {
-                typing.current = true;
-                setFocused(true);
-                if (tool !== 'write') choose('write');
+              onLayout={(e) => {
+                setWritten(e.nativeEvent.layout.height + WRITING_FOOT * scale);
                 keepCaretInSight();
               }}
-              onBlur={() => {
-                typing.current = false;
-                setFocused(false);
-                host?.reveal(null);
-              }}
-              onContentSizeChange={keepCaretInSight}
-              testID={id('input')}
-              style={[styles.writing, type, writingFrame(paper.style, scale), direction, { paddingBottom: WRITING_FOOT * scale, minHeight: PAPER_H * scale, color: sheet.ink }]}
-            />
-            <View ref={caret} collapsable={false} pointerEvents="none" onLayout={keepCaretInSight} style={[styles.caret, { top: caretTop, height: caretHeight }]} />
-          </View>
-          {tool === 'write' ? (
-            <CaretMirror
-              text={body}
-              caret={caretAt === null ? body.length : Math.min(caretAt, body.length)}
-              style={[type, direction]}
-              step={step}
-              inset={{ left: inset.left * scale, right: inset.right * scale }}
-              rtl={direction.writingDirection === 'rtl'}
-              onCaret={carriage.onCaret}
+              style={[styles.twin, type, writingFrame(paper.style, scale), direction]}
+            >
+              {body.endsWith('\n') || body.length === 0 ? `${body} ` : body}
+            </Text>
+          </ArabicScript.Provider>
+          {offerFirst ? (
+            <FirstLine
+              open={offering}
+              onOpen={setOffering}
+              onPick={(line) => typeOut.type(line)}
+              font={font}
+              colors={sheet}
+              size={PAPER_TEXT * scale}
+              style={[styles.firstLine, { top: Math.max(2, lineFrame.top - FIRST_LINE_ABOVE), left: inset.left * scale, right: inset.right * scale }]}
+              testID={id('first-line')}
             />
           ) : null}
-          {/*
-            The writing's hidden twin in the same type and width, measured to know how far down the writing reaches. A
-            field's content size is not reliable across platforms, and the sheet length and new-note placement use this.
-          */}
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            pointerEvents="none"
-            allowFontScaling={false}
-            onLayout={(e) => {
-              setWritten(e.nativeEvent.layout.height + WRITING_FOOT * scale);
-              keepCaretInSight();
-            }}
-            style={[styles.twin, type, writingFrame(paper.style, scale), direction]}
-          >
-            {body.endsWith('\n') || body.length === 0 ? `${body} ` : body}
-          </Text>
-        </ArabicScript.Provider>
-        {offerFirst ? (
-          <FirstLine
-            open={offering}
-            onOpen={setOffering}
-            onPick={(line) => typeOut.type(line)}
-            font={font}
-            colors={sheet}
-            size={PAPER_TEXT * scale}
-            style={[styles.firstLine, { top: Math.max(2, lineFrame.top - FIRST_LINE_ABOVE), left: inset.left * scale, right: inset.right * scale }]}
-            testID={id('first-line')}
-          />
-        ) : null}
 
-        {/* The paper without a pen in hand: a tap adds a note (Text) or picks up the pen to write; with Stickers, the board takes it. */}
-        {tool === 'text' ? (
-          <Pressable
-            accessible={false}
-            importantForAccessibility="no"
-            onPress={(e) => tapPaper(e.nativeEvent.locationX, e.nativeEvent.locationY)}
-            style={StyleSheet.absoluteFill}
-            testID={id('paper-tap')}
-          />
-        ) : tool !== 'write' && tool !== 'stickers' && !drawingOn ? (
-          <Pressable accessible={false} importantForAccessibility="no" onPress={() => choose('write')} style={StyleSheet.absoluteFill} testID={id('paper-tap')} />
-        ) : null}
+          {/* The paper without a pen in hand: a tap adds a note (Text) or picks up the pen to write; with Stickers, the board takes it. */}
+          {tool === 'text' ? (
+            <Pressable
+              accessible={false}
+              importantForAccessibility="no"
+              onPress={(e) => tapPaper(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+              style={StyleSheet.absoluteFill}
+              testID={id('paper-tap')}
+            />
+          ) : tool !== 'write' && tool !== 'stickers' && !drawingOn ? (
+            <Pressable accessible={false} importantForAccessibility="no" onPress={() => choose('write')} style={StyleSheet.absoluteFill} testID={id('paper-tap')} />
+          ) : null}
 
-        {placed.map((p) => (
-          <NoteOnSheet
-            key={p.key}
-            note={p.note}
-            scale={scale}
-            tone={paper.tone}
-            active={tool === 'text'}
-            selected={tool === 'text' && chosen === p.key}
+          {placed.map((p) => (
+            <NoteOnSheet
+              key={p.key}
+              note={p.note}
+              scale={scale}
+              tone={paper.tone}
+              active={tool === 'text'}
+              selected={tool === 'text' && chosen === p.key}
+              host={host}
+              onPick={() => pickNote(p.key)}
+              onMove={(x, y) => changeNote(p.key, (n) => moveNote(n, x, y, length))}
+              testID={id(`note-${p.key}`)}
+            />
+          ))}
+
+          <StickerBoard
+            stuck={stuck}
+            onStuck={setStuck}
+            area={stickerArea}
+            frame={{ scale, left: 0, top: 0 }}
+            active={tool === 'stickers'}
             host={host}
-            onPick={() => pickNote(p.key)}
-            onMove={(x, y) => changeNote(p.key, (n) => moveNote(n, x, y, length))}
-            testID={id(`note-${p.key}`)}
+            ring={sheet.muted}
+            testID={id('sticker')}
           />
-        ))}
 
-        <StickerBoard
-          stuck={stuck}
-          onStuck={setStuck}
-          area={stickerArea}
-          frame={{ scale, left: 0, top: 0 }}
-          active={tool === 'stickers'}
-          host={host}
-          ring={sheet.muted}
-          testID={id('sticker')}
-        />
+          {/* Over everything on the sheet, so with the lights out the room's dark falls on the notes and stickers too. */}
+          {showCarriage ? (
+            <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={lightsOut} />
+          ) : null}
 
-        {/* Over everything on the sheet, so with the lights out the room's dark falls on the notes and stickers too. */}
-        {showCarriage ? (
-          <Carriage caret={carriage.caret} move={carriage.move} font={font} frame={lineFrame} width={width} colors={sheet} lamp={lightsOut} />
-        ) : null}
-
-        {drawingOn ? (
-          <View {...responder.panHandlers} accessible accessibilityRole="image" accessibilityLabel={sheetLabel} style={StyleSheet.absoluteFill} testID={id('canvas')} />
-        ) : null}
+          {drawingOn ? (
+            <View {...responder.panHandlers} accessible accessibilityRole="image" accessibilityLabel={sheetLabel} style={StyleSheet.absoluteFill} testID={id('canvas')} />
+          ) : null}
+        </View>
+        <SheetTop width={width} edge={sheet.edge} />
       </View>
-      {/* Beside the sheet rather than in it, so its curve can cover the sheet's own edge at the corners. */}
-      <SheetTop width={width} top={sheetY} edge={sheet.edge} />
     </View>
   );
 }
@@ -1096,6 +1094,7 @@ const styles = StyleSheet.create({
   tiltRight: { transform: [{ rotate: '15deg' }] },
   noteField: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.md - 4, fontSize: typography.sizes.text },
   // Barely rounded corners, and a hairline where the paper meets the screen.
+  sheetHolder: { alignSelf: 'stretch' },
   sheet: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },
   writing: { minHeight: MIN_TOUCH_TARGET, textAlignVertical: 'top', includeFontPadding: false },
   caret: { position: 'absolute', left: 0, right: 0 },

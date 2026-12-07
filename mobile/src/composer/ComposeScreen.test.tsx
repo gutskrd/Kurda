@@ -1044,7 +1044,7 @@ describe('stickers on a post', () => {
           notes: [],
           stickers: [
             { kind: 'hevalo', x: MIDDLE.x, y: MIDDLE.y, size: STICKER_SIZE, turn: -6, on: 1 },
-            { kind: 'gift', x: 475, y: 398, size: STICKER_SIZE, turn: 5, on: 1 },
+            { kind: 'gift', x: 419, y: 449, size: STICKER_SIZE, turn: 5, on: 1 },
           ],
         },
       }),

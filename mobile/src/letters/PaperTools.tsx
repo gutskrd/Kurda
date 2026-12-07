@@ -90,7 +90,14 @@ export function ToolBar({
             ) : (
               <Icon name={TOOL_ICON[each]} size={17} color={tint} />
             )}
-            <Text maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={1} style={[styles.barText, { color: tint }, active ? styles.barTextOn : null]}>
+            {/* A longer name, as some languages have for a tool, shrinks a little to fit rather than being cut short. */}
+            <Text
+              maxFontSizeMultiplier={fontScaleCap.fixedBox}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              style={[styles.barText, { color: tint }, active ? styles.barTextOn : null]}
+            >
               {name[each]}
             </Text>
           </PressableScale>

@@ -35,8 +35,11 @@ export interface StickerFrame {
   top: number;
 }
 
-/** Each new sticker lands a little further out on a spiral, so a row of taps makes a cluster rather than one pile. */
-const SPREAD = 34;
+/**
+ * Each new sticker lands further out on a spiral, about two thirds of a sticker from the last, so a row of taps makes a
+ * cluster with every sticker in sight rather than one pile.
+ */
+const SPREAD = 110;
 const GOLDEN_ANGLE = 2.39996;
 /** And leans its own way, as stickers slapped on by hand do. */
 const LEANS = [-6, 5, -3, 8, -8, 3, 7, -5, 2, -7, 6, -2] as const;

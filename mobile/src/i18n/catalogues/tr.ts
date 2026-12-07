@@ -1992,7 +1992,7 @@ export const tr: Catalog = {
   'letters.paper.hasNote': 'Üzerinde bir not var.',
   'letters.paper.hasNotes': 'Üzerinde {count} not var.',
   'letters.paper.noteSaid': 'Not: {text}',
-  'letters.paper.stickers': 'Çıkartmalar',
+  'letters.paper.stickers': 'Çıkartma',
   'letters.paper.stickerTrays': 'Çıkartma grupları',
   'letters.paper.stickerTray.hevalo': 'Hevalo',
   'letters.paper.stickerTray.kurdish': 'Kürt',
