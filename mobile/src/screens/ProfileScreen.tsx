@@ -41,7 +41,6 @@ import { OnlyYou, ProfileFacts, type ProfileFact } from '../profile/ProfileFacts
 import { FACE, FRAMED, ProfileHead } from '../profile/ProfileHead';
 import { BadgePill, BadgePillSkeleton } from '../profile/BadgeRow';
 import { CollectionSheet } from '../profile/CollectionSheet';
-import { Favourites } from '../profile/Favourites';
 import { Framed, frameTierOf } from '../ranks/art';
 import { TIER_NAME_KEY } from '../ranks/format';
 import { useFreshBadges } from '../badges/BadgeCelebrationHost';
@@ -518,7 +517,6 @@ function AccountProfile() {
                 <Text style={[styles.addBio, { color: colors.textPrimary }]}>{t('profile.addBio')}</Text>
               </Pressable>
             ) : null}
-            <Favourites poem={me?.favoritePoem} story={me?.favoriteStory} />
             {pending ? <PendingPhoto pending={pending.photo} body="picture.held.profile" testID="profile-photo-pending" /> : null}
             {refusal ? <PictureRefusal rejection={refusal} testID="profile-photo-refused" /> : null}
             {settled && !me ? <ErrorRetry onRetry={() => setReloadKey((k) => k + 1)} /> : null}

@@ -1,12 +1,12 @@
 import { Suspense, useLayoutEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { FavoriteRef, LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
+import type { LevelInfo, ProfileBackground, ProfileIcon } from '../lib/types';
 import { Flag } from '../components/Flag';
 import { badgesInOrder, compactCount, fireLevel, toLeagueTier, type ProfileBadge, type ProfileLeague, type ProfileWordTag, type ShowcaseBadge, type TreeGlimpse } from '@kurda/shared';
 import { ProfileHead } from './ProfileHead';
 import { BadgePill } from './BadgeRow';
 import { Fire } from '../components/Fire';
-import { BookIcon, CalendarIcon, ChevronIcon, FeatherIcon, LockIcon } from '../components/icons';
+import { CalendarIcon, ChevronIcon, LockIcon } from '../components/icons';
 import { Sheet } from '../components/Sheet';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { useWordFit } from '../lib/useWordFit';
@@ -32,8 +32,6 @@ export interface FullProfileView {
   /** how many friends they have, 0 for none, so every profile shows the same three figures */
   friends: number;
   bio?: string | null;
-  favPoem?: FavoriteRef | null;
-  favStory?: FavoriteRef | null;
   /** somebody else, here now; on your own profile it goes without saying */
   online?: boolean;
   country?: { code: string; name: string } | null;
@@ -260,10 +258,6 @@ export function FullProfile({
 
   const badges = badgesInOrder(showcase?.badges, showcase?.earned);
   const collectionTitle = own ? t('collection.title.own') : t('collection.title.other', { name: view.name });
-  const favourites = [
-    view.favPoem && { key: 'poem', ref: view.favPoem, to: '/poems', icon: <FeatherIcon size={16} />, kind: t('profile.favoritePoem') },
-    view.favStory && { key: 'story', ref: view.favStory, to: '/stories', icon: <BookIcon size={16} />, kind: t('profile.favoriteStory') },
-  ].filter((f) => !!f);
 
   return (
     <div className="mkp-page">
@@ -323,21 +317,6 @@ export function FullProfile({
                   {t('profile.addBio')}
                 </Link>
               ) : null}
-              {/* The favourite poem and story, where they are set, leading where the library keeps them. */}
-              {favourites.length > 0 && (
-                <ul className="mkp-favs">
-                  {favourites.map((f) => (
-                    <li key={f.key}>
-                      <Link to={f.to} className="chip mkp-fav" aria-label={`${f.kind}: ${f.ref.title}`}>
-                        {f.icon}
-                        <span className="mkp-fav-title" dir="auto">
-                          {f.ref.title}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </>
           }
         >

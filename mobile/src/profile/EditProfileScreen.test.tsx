@@ -134,7 +134,7 @@ describe('the country', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove, Germany' }));
     expect(screen.queryByText('Germany')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
-    // The same chip now says None. The favourites say None too, so the chip is found by place, not by its text.
+    // The same chip now says None.
     expect(value.textContent).toBe('None');
   });
 

@@ -35,12 +35,6 @@ export interface LevelInfo {
   progress: number;
 }
 
-/** A favourite poem or story, as exposed publicly: an id and a title. */
-export interface FavoriteRef {
-  id: string;
-  title: string;
-}
-
 /** The cosmetic and progression fields shared by `/me` and `/users/:id`. */
 export interface ProfileCosmetics {
   avatarUrl?: string | null;
@@ -50,8 +44,6 @@ export interface ProfileCosmetics {
   premium?: boolean;
   /** Presence, only sent for yourself or a friend. */
   online?: boolean;
-  favoritePoem?: FavoriteRef | null;
-  favoriteStory?: FavoriteRef | null;
   /** ISO-3166 alpha-2, or `KU`, which is ours rather than ISO's. */
   country?: string | null;
   /** The word tag worn by the name, while it is owned; absent on an older server. */

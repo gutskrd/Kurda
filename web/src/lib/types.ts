@@ -133,12 +133,6 @@ export interface LevelInfo {
   progress: number;
 }
 
-/** A favourite poem or story as shown publicly: id and title only. */
-export interface FavoriteRef {
-  id: string;
-  title: string;
-}
-
 /** Cosmetic and progression fields of /me and /users/:id, optional for older responses and hidden profiles. */
 export interface ProfileCosmetics {
   /** Uploaded photo, else the chosen default avatar, else null. */
@@ -149,8 +143,6 @@ export interface ProfileCosmetics {
   premium?: boolean;
   /** Presence; only sent for yourself or a friend. */
   online?: boolean;
-  favoritePoem?: FavoriteRef | null;
-  favoriteStory?: FavoriteRef | null;
   /** ISO 3166 alpha-2 code (e.g. "DE"), shown as a flag and name. */
   country?: string | null;
   /** The word tag worn by the name, while it is owned; absent on an older server. */

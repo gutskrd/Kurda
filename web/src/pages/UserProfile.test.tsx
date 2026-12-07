@@ -58,7 +58,8 @@ describe('UserProfile (other user, full page)', () => {
     await waitFor(() => expect((document.querySelector('.mkp-country img.flag') as HTMLImageElement | null)?.src).toMatch(/^data:image\/svg\+xml/));
     expect(document.querySelector('.ph-level-n')?.textContent).toBe('5');
     expect((document.querySelector('.ph-banner .pcard-bg-media') as HTMLImageElement | null)?.src).toContain('/cosmetics/backgrounds/a.webp');
-    expect(screen.getByText('River Song')).toBeInTheDocument();
+    // A favourite an older app pinned is no longer shown.
+    expect(screen.queryByText('River Song')).toBeNull();
     // No self-only Edit Profile button; a friend action instead.
     expect(screen.queryByRole('link', { name: /edit profile/i })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /add friend/i }));

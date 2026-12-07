@@ -31,8 +31,6 @@ import { SettingsRow, SettingsSection } from '../settings/list';
 import { VISIBILITY_LABEL } from '../social/format';
 import { Avatar } from './Avatar';
 import { CosmeticPicker } from './CosmeticPicker';
-import { FavoritesPicker } from './FavoritesPicker';
-import type { FavoriteRef } from './types';
 import { SectionToggles } from './SectionToggles';
 import { avatarAssetUrl } from './cosmetics';
 import { PendingPhoto } from '../pictures/PictureReview';
@@ -53,9 +51,6 @@ interface Me {
   equippedIconSku?: string | null;
   equippedTagSku?: string | null;
   premiumIconEnabled?: boolean;
-  /* `/me` sends these two. */
-  favoritePoem?: FavoriteRef | null;
-  favoriteStory?: FavoriteRef | null;
 }
 
 interface AvatarOption {
@@ -393,12 +388,6 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
               equippedTag={me?.equippedTagSku ?? null}
               iconVisible={me?.premiumIconEnabled ?? true}
               member={me?.premium ?? false}
-              onChanged={load}
-            />
-
-            <FavoritesPicker
-              favoritePoem={me?.favoritePoem ?? null}
-              favoriteStory={me?.favoriteStory ?? null}
               onChanged={load}
             />
           </ScrollView>

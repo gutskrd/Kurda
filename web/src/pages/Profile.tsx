@@ -99,8 +99,6 @@ export function Profile(): React.JSX.Element {
     streakDays: me.streak.current,
     friends: friendCount ?? 0,
     bio: me.bio,
-    favPoem: me.favoritePoem ?? null,
-    favStory: me.favoriteStory ?? null,
     country: me.country ? { code: me.country, name: countryName(me.country, locale) ?? me.country } : null,
     frameSku: shown?.frameSku ?? null,
     frameUrl: shown?.frameUrl ?? null,

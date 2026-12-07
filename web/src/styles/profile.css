@@ -331,41 +331,6 @@
   font-size: var(--text-title);
 }
 
-/* the favourite poem and story under the bio, as two small links */
-.mkp-favs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mkp-favs > li {
-  min-width: 0;
-  max-width: 100%;
-}
-.mkp-fav {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  color: var(--ink-2);
-  text-decoration: none;
-}
-.mkp-fav:hover {
-  text-decoration: none;
-}
-.mkp-fav svg {
-  flex: none;
-  color: var(--ink-3);
-}
-.mkp-fav-title {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 /* ---- the grid: icon tabs over tiles ------------------------------------ */
 .pg {
   margin-inline: -16px;
