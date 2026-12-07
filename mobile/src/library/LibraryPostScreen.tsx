@@ -29,6 +29,9 @@ import type { LibraryPost } from './types';
 import { useI18n } from '../i18n/I18nContext';
 import { PostMenuButton, SourceCredit, postImages } from '../composer/PostExtras';
 import { PostPictures } from '../composer/PostPictures';
+import { PostOnPaper, PostStrip, decorated, useStripType } from '../feed/PostPaper';
+import { faceFamily, fontOf } from '../writing/faces';
+import type { LetterDecor } from '@kurda/shared';
 import { onPostSaved } from '../composer/postSaved';
 import { CommentComposer, CommentList, CommentsSkeleton } from '../comments/CommentList';
 import { useCommentThread, type CommentDraft } from '../comments/useCommentThread';
@@ -99,6 +102,7 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
 
   // The post in the wall's shape, so its row of actions is the wall's own.
   const item = useMemo(() => (post ? asFeedItem(post, engagement ?? NO_ENGAGEMENT) : null), [post, engagement]);
+  const decor = post && decorated(post.decor) ? post.decor : null;
 
   useEffect(() => {
     void loadAll();
@@ -185,7 +189,9 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 </Text>
               </View>
               {/* A gotin has no title; its pictures come first on its own page, words under them. */}
-              {post.title ? <Text style={[styles.title, dir.free, { color: colors.textPrimary }]}>{post.title}</Text> : null}
+              {post.title ? (
+                <Text style={[styles.title, dir.free, decor ? faceFamily(fontOf(decor.paper), post.title) : null, { color: colors.textPrimary }]}>{post.title}</Text>
+              ) : null}
               {/* Who wrote it and when, as the wall says it: a tap opens their profile. */}
               {post.author?.unavailable ? (
                 // Kept words of a suspended or banned account: no face, no name, nothing to open.
@@ -219,7 +225,16 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
               {post.review === 'held' ? <HeldNote testID="post-held" /> : null}
               <PostPictures images={postImages(post)} />
               {post.audioUrl ? <AudioPlayer url={post.audioUrl} /> : null}
-              {post.body ? <Text style={[styles.postBody, dir.free, { color: colors.textPrimary }]}>{post.body}</Text> : null}
+              {/* Written on paper: whole on its sheet, or over pictures on a strip of its colour (feed/PostPaper.tsx). */}
+              {decor && postImages(post).length === 0 ? (
+                <PostOnPaper body={post.body} decor={decor} testID="post-paper" />
+              ) : decor && post.body ? (
+                <PostStrip decor={decor} testID="post-strip">
+                  <StripWords decor={decor} text={post.body} />
+                </PostStrip>
+              ) : post.body ? (
+                <Text style={[styles.postBody, dir.free, { color: colors.textPrimary }]}>{post.body}</Text>
+              ) : null}
               {post.sourceCredit ? <SourceCredit text={post.sourceCredit} /> : null}
               {item ? (
                 <View style={styles.actions}>
@@ -327,7 +342,19 @@ function asFeedItem(post: LibraryPost, engagement: PostEngagement): FeedItem {
     engagement,
     at: post.publishedAt ?? post.createdAt,
     ...(post.review === 'held' ? { review: 'held' as const } : {}),
+    ...(post.decor ? { decor: post.decor } : {}),
   };
+}
+
+/** A post's words on its strip, in its face and ink, a poem's line breaks kept. */
+function StripWords({ decor, text }: { decor: LetterDecor; text: string }): React.JSX.Element {
+  const dir = useDirection();
+  const type = useStripType(decor, text, typography.sizes.text, BODY_LINE);
+  return (
+    <Text selectable style={[styles.postBody, dir.free, type]} testID="post-strip-words">
+      {text}
+    </Text>
+  );
 }
 
 /**

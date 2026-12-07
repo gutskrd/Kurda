@@ -17,6 +17,7 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { UnreadProvider } from '../messages/unread';
 import { hideDeleting, onPostDeleted, postDeleted, unhideDeleting, type DeletedPost } from '../composer/postDeleted';
+import { DEFAULT_PAPER, paperColors, writingFace } from '@kurda/shared';
 import { DOUBLE_TAP_MS, FeedCard } from './FeedCard';
 import { CivakScreen } from './CivakScreen';
 import type { FeedItem } from './types';
@@ -404,3 +405,45 @@ describe('the wall', () => {
     expect(screen.getByRole('button', { name: 'Poem: Şev' })).toBeTruthy();
   });
 });
+
+describe('a post written on paper', () => {
+  const decor = {
+    paper: { style: 'grid' as const, tone: 'rose' as const, ink: 'plum' as const, font: 'typewriter' as const },
+    strokes: [{ tool: 'pen' as const, color: 'plum' as const, width: 6, points: [100, 300, 400, 320] }],
+    notes: [],
+  };
+
+  it('reads as it always did on plain paper, or with none from an older API', () => {
+    renderWithProviders(<FeedCard item={item({ decor: { paper: DEFAULT_PAPER, strokes: [], notes: [] } })} />);
+    expect(screen.getByText('Şev e…')).toBeTruthy();
+    expect(screen.queryByTestId('post-paper')).toBeNull();
+    expect(screen.queryByTestId('post-strip')).toBeNull();
+  });
+
+  it('reads on its sheet, in its face, with its drawing', () => {
+    renderWithProviders(<FeedCard item={item({ decor })} />);
+    const sheet = screen.getByTestId('post-paper');
+    expect(sheet.getAttribute('aria-label')).toBe('Paper: Rose, Squared. Font: Typewriter. There’s a drawing on it.');
+    expect(faceOf(screen.getByTestId('post-paper-words'))).toContain(writingFace('typewriter', 'Şev e…')!.family);
+    expect(screen.getByTestId('letter-paper-strokes').querySelectorAll('path').length).toBeGreaterThan(0);
+    // The title stays over the sheet, in the same face.
+    expect(faceOf(screen.getByText('Şev'))).toContain(writingFace('typewriter', 'Şev')!.family);
+  });
+
+  it('puts the words of a post with pictures on a strip of its paper, in its face', () => {
+    const pictured = item({ title: null, excerpt: 'Li gund', images: [{ url: 'https://cdn.test/a.webp', alt: null, width: 800, height: 600 }], decor: { ...decor, strokes: [] } });
+    renderWithProviders(<FeedCard item={pictured} />);
+    expect(screen.queryByTestId('post-paper')).toBeNull();
+    expect(getComputedStyle(screen.getByTestId('post-strip')).backgroundColor).toBe(rgb(paperColors(decor.paper).sheet));
+    expect(faceOf(screen.getByTestId('post-strip-words'))).toContain(writingFace('typewriter', 'Li gund')!.family);
+  });
+});
+
+/** The face a piece of writing is set in. */
+const faceOf = (el: HTMLElement): string => el.style.fontFamily;
+
+/** A colour as the browser reports it back. */
+function rgb(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}

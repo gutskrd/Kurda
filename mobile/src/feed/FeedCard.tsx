@@ -32,6 +32,9 @@ import { ReportSheet } from '../reports/ReportSheet';
 import { pressedDim } from '../theme/motion';
 import { HeldNote } from '../pictures/PictureReview';
 import { usePageWidth } from '../theme/pageWidth';
+import { DEFAULT_WRITING_FONT, type LetterDecor } from '@kurda/shared';
+import { PostOnPaper, PostStrip, decorated, useStripType } from './PostPaper';
+import { fontOf } from '../writing/faces';
 
 /** The author's avatar: big enough to recognise, small enough for one line. */
 const AUTHOR = 32;
@@ -271,7 +274,10 @@ export const FeedCard = memo(function FeedCard({
   const pictures = feedImages(item);
   const when = noticeTime(item.at, t, locale);
   // A picture's words are its caption, under it; a written post's words are the post.
-  const words = item.title || item.excerpt;
+  const decor = decorated(item.decor) ? item.decor : null;
+  // Words on paper need a sheet only without pictures; a drawing alone is a post with nothing else to show.
+  const onSheet = decor !== null && pictures.length === 0;
+  const words = item.title || item.excerpt || onSheet;
 
   return (
     <View style={[styles.post, !standalone && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator }]}>
@@ -344,16 +350,22 @@ export const FeedCard = memo(function FeedCard({
             // Feedback is immediate, as for a held row; the tap itself waits briefly to see whether a second follows.
             style={({ pressed }) => [styles.words, pressed && !standalone && { backgroundColor: colors.controlTrack }]}
           >
-            {item.title ? (
-              <Text style={[styles.title, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3}>
-                {item.title}
-              </Text>
-            ) : null}
-            {item.excerpt ? (
-              <Text style={[styles.excerpt, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 4}>
-                {item.excerpt}
-              </Text>
-            ) : null}
+            {decor ? (
+              <WrittenWords decor={decor} title={item.title} excerpt={item.excerpt} onSheet={onSheet} standalone={standalone} />
+            ) : (
+              <>
+                {item.title ? (
+                  <Text style={[styles.title, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3}>
+                    {item.title}
+                  </Text>
+                ) : null}
+                {item.excerpt ? (
+                  <Text style={[styles.excerpt, dir.free, { color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 4}>
+                    {item.excerpt}
+                  </Text>
+                ) : null}
+              </>
+            )}
           </Pressable>
         ) : null}
 
@@ -379,6 +391,57 @@ export const FeedCard = memo(function FeedCard({
     </View>
   );
 });
+
+/**
+ * A post written on paper (PostPaper.tsx): the title in its face over the sheet, or, over pictures, title and words on
+ * a strip of the paper's colour.
+ */
+function WrittenWords({
+  decor,
+  title,
+  excerpt,
+  onSheet,
+  standalone,
+}: {
+  decor: LetterDecor;
+  title: string | null;
+  excerpt: string | null;
+  onSheet: boolean;
+  standalone: boolean;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const titleType = useStripType(decor, title ?? '', TITLE_SIZE, TITLE_LINE);
+  const wordsType = useStripType(decor, excerpt ?? '', typography.sizes.text, 24);
+  // A writing face has no bold of its own, so its title is set at the face's weight.
+  const written = fontOf(decor.paper) !== DEFAULT_WRITING_FONT && styles.written;
+  if (onSheet) {
+    return (
+      <>
+        {title ? (
+          <Text style={[styles.title, written, dir.free, { ...titleType, color: colors.textPrimary }]} numberOfLines={standalone ? undefined : 3}>
+            {title}
+          </Text>
+        ) : null}
+        <PostOnPaper body={excerpt ?? ''} decor={decor} card testID="post-paper" />
+      </>
+    );
+  }
+  return (
+    <PostStrip decor={decor} testID="post-strip">
+      {title ? (
+        <Text style={[styles.title, written, dir.free, titleType]} numberOfLines={standalone ? undefined : 3}>
+          {title}
+        </Text>
+      ) : null}
+      {excerpt ? (
+        <Text style={[styles.excerpt, dir.free, wordsType]} numberOfLines={standalone ? undefined : 4} testID="post-strip-words">
+          {excerpt}
+        </Text>
+      ) : null}
+    </PostStrip>
+  );
+}
 
 /**
  * The heart that blooms on a double-tap like: it grows past its size, settles and fades in about two thirds of a
@@ -617,6 +680,7 @@ const styles = StyleSheet.create({
   words: { paddingHorizontal: layout.gutter, gap: 6, paddingBottom: spacing.xs + 2 },
   title: { fontSize: TITLE_SIZE, lineHeight: TITLE_LINE, fontWeight: typography.weights.bold },
   excerpt: { fontSize: typography.sizes.text, lineHeight: 24 },
+  written: { fontWeight: typography.weights.regular },
   pictures: { paddingHorizontal: layout.gutter, paddingBottom: spacing.xs + 2 },
   held: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   bloomLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
