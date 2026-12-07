@@ -114,7 +114,7 @@ const envSchema = z.object({
    * Automatic checks a day at most for the whole service, a cost ceiling, counted in Redis (in Postgres while Redis is
    * down). Past it pictures wait for a person until the next day (UTC), and moderators are told once that day.
    */
-  IMAGE_SCAN_DAILY_LIMIT: z.coerce.number().int().min(0).default(10_000),
+  IMAGE_SCAN_DAILY_LIMIT: z.coerce.number().int().min(0).default(30_000),
   /**
    * Automatic checks a day at most for one account. Past it that account's new pictures are refused with a 429 until the
    * next day (UTC), so one account can neither run up the cost nor fill the review queue.
