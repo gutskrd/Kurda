@@ -170,14 +170,56 @@
 /* ---- hero ------------------------------------------------------------------ */
 .fp-hero {
   position: relative;
-  padding: clamp(28px, 6vw, 64px) 16px clamp(56px, 8vw, 96px);
+  padding: clamp(28px, 6vw, 72px) 16px clamp(48px, 7vw, 104px);
   text-align: center;
+  isolation: isolate;
+}
+/* a faint dotted field behind the hero, fading out toward its edges */
+.fp-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, var(--border-strong) 1px, transparent 1.4px) 0 0 / 22px 22px;
+  mask: radial-gradient(ellipse 70% 62% at 50% 46%, #000 30%, transparent 78%);
+  pointer-events: none;
 }
 .fp-hero-in {
   display: grid;
   justify-items: center;
-  max-width: 460px;
+  gap: clamp(36px, 6vw, 56px);
+  max-width: 1160px;
   margin-inline: auto;
+}
+.fp-hero-copy {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 460px;
+}
+@media (min-width: 1000px) {
+  .fp-hero {
+    display: grid;
+    align-items: center;
+    min-height: min(820px, calc(100svh - var(--nav-bottom, 64px)));
+    text-align: start;
+  }
+  .fp-hero-in {
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    align-items: center;
+    justify-items: stretch;
+    gap: 48px;
+    width: 100%;
+  }
+  .fp-hero-copy {
+    justify-items: start;
+  }
+  .fp-hero-copy .fp-join-buttons {
+    margin-inline: 0;
+  }
+  .fp-hero-copy .fp-login {
+    text-align: start;
+  }
 }
 .fp-pill {
   display: inline-flex;
@@ -235,9 +277,11 @@
 }
 
 .fp-hevalo {
-  position: relative;
-  /* room above for his antlers as he leans out, so they never meet the pill */
-  margin-top: clamp(20px, 4vw, 36px);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  translate: -50% 0;
 }
 .fp-hevalo-hit {
   display: block;
@@ -313,10 +357,266 @@
   color: var(--ink-3);
 }
 .fp-hero .fp-title {
-  margin-top: clamp(18px, 3vw, 28px);
+  margin-top: clamp(20px, 3vw, 28px);
+  max-width: 11ch;
+  font-size: var(--text-display);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
 }
 .fp-hero-lead {
   margin: 12px auto 0;
+}
+@media (min-width: 1000px) {
+  .fp-hero-lead {
+    margin-inline: 0;
+  }
+}
+.fp-hero .fp-join-buttons {
+  max-width: 460px;
+}
+.fp-apps-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+/* quieter than the way in: an outline, with no lip to press, since the apps are not out yet */
+.fp-apps-row .fp-store {
+  height: 46px;
+  padding: 0 12px;
+  gap: 8px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--ink);
+  white-space: nowrap;
+  box-shadow: none;
+}
+.fp-apps-row .fp-store:hover {
+  background: var(--surface-2);
+}
+.fp-apps-row .fp-store:active {
+  transform: none;
+}
+
+/* ---- the hero's stage: Hevalo among pieces of the app ------------------------ */
+/* Drawn at one size and scaled to the room it has, so the pieces keep their places on any screen. */
+.fp-hero-art {
+  --stage-w: 560px;
+  --stage-h: 540px;
+  --stage-s: 1;
+  width: 100%;
+  height: calc(var(--stage-h) * var(--stage-s));
+}
+.fp-hero-scale {
+  position: relative;
+  width: var(--stage-w);
+  height: var(--stage-h);
+  margin-inline: auto;
+  scale: var(--stage-s);
+  transform-origin: 50% 0;
+}
+@media (max-width: 999px) {
+  /* centred on the column even when wider than it, then scaled about its middle */
+  .fp-hero-scale {
+    margin-inline-start: calc(50% - var(--stage-w) / 2);
+  }
+}
+@media (max-width: 599px) {
+  .fp-hero-art {
+    --stage-s: 0.8;
+  }
+}
+@media (max-width: 479px) {
+  .fp-hero-art {
+    --stage-s: 0.68;
+  }
+}
+@media (max-width: 399px) {
+  .fp-hero-art {
+    --stage-s: 0.62;
+  }
+}
+@media (max-width: 359px) {
+  .fp-hero-art {
+    --stage-s: 0.55;
+  }
+}
+.fp-hs {
+  position: absolute;
+  inset: 0;
+}
+.fp-hs-card {
+  position: absolute;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-lg);
+  text-align: start;
+}
+.fp-hs-face {
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+/* a member's post, the picture wearing the mark the server burns in */
+.fp-hs-post {
+  top: 196px;
+  left: 0;
+  z-index: 1;
+  width: 282px;
+  padding: 12px;
+  rotate: -4deg;
+}
+.fp-hs-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 10px;
+}
+.fp-hs-name {
+  font-weight: 700;
+}
+.fp-hs-handle {
+  color: var(--ink-4);
+}
+.fp-hs-picture {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+}
+.fp-hs-picture img:first-child {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.fp-hs-mark {
+  position: absolute;
+  height: auto;
+}
+.fp-hs-caption {
+  padding: 10px 4px 2px;
+  font-weight: 700;
+}
+/* a lesson's question, answered */
+.fp-hs-lesson {
+  top: 176px;
+  right: 0;
+  z-index: 3;
+  display: grid;
+  gap: 4px;
+  width: 228px;
+  padding: 18px;
+  rotate: 3.5deg;
+}
+.fp-hs-word {
+  font-size: var(--text-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.fp-hs-ask {
+  color: var(--ink-3);
+}
+.fp-hs-options {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fp-hs-options li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-weight: 700;
+}
+.fp-hs-options li.is-right {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+/* a letter from a pen pal */
+.fp-hs-letter {
+  bottom: 6px;
+  left: 236px;
+  z-index: 4;
+  display: grid;
+  gap: 6px;
+  width: 286px;
+  padding: 16px 18px;
+  rotate: -1.5deg;
+}
+.fp-hs-from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3);
+}
+.fp-hs-ku {
+  font-weight: 800;
+}
+.fp-hs-gloss {
+  color: var(--ink-3);
+}
+/* the streak's fire and the tree, as small chips */
+.fp-hs-chip {
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 10px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+}
+.fp-hs-streak {
+  top: 78px;
+  left: 20px;
+  rotate: -3deg;
+}
+.fp-hs-tree {
+  top: 94px;
+  right: 0;
+  rotate: 3deg;
+}
+.fp-hs-tree-art {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin-block: -4px;
+}
+.fp-hs-tree-art svg {
+  width: 100%;
+  height: 100%;
+}
+/* the members' names, as the tags beside what they made */
+.fp-hs-tag {
+  position: absolute;
+  z-index: 6;
+  padding: 6px 12px;
+  border-radius: 14px 14px 14px 4px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+}
+.fp-hs-tag--rojin {
+  top: 164px;
+  left: 28px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.fp-hs-tag--dilan {
+  bottom: 26px;
+  left: 166px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--ink);
+  color: var(--app-bg);
 }
 
 /* ---- who for --------------------------------------------------------------- */

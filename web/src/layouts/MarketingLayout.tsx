@@ -10,6 +10,7 @@ import { SocialRail } from '../social/SocialRail';
 import { useNavLinks } from './navLinks';
 import { PageTop } from './usePageTop';
 import { useT } from '../i18n/I18nProvider';
+import { usePublicPageTheme } from '../theme/theme';
 
 /**
  * The public pages' shell (front page, About, FAQ, Privacy, Terms, not found): the app's own bar (`useNavLinks`), the
@@ -19,6 +20,7 @@ export function MarketingLayout(): React.JSX.Element {
   const t = useT();
   const links = useNavLinks();
   const { status } = useAuth();
+  usePublicPageTheme(status === 'signedIn');
 
   return (
     <RailProvider>

@@ -19,14 +19,27 @@ export function Ku({ children, className }: { children: ReactNode; className?: s
  * The ways in: start on the web, or sign in. At the top of the page (`apps`) the phone apps' two buttons sit between
  * them; the only other pair is beside the phone further down, and the page's foot has just the two ways in.
  */
-export function JoinButtons({ apps = false }: { apps?: boolean }): React.JSX.Element {
+export function JoinButtons({ apps = false }: { apps?: boolean | 'row' }): React.JSX.Element {
   const t = useT();
   return (
     <div className="fp-join-buttons">
       <Link to="/start" className="btn btn-primary btn-lg btn-block fp-start">
         {t('landing.join.start')}
       </Link>
-      {apps && (
+      {apps === 'row' && (
+        // The phone apps beside each other and quieter than the way in, since they are not out yet.
+        <div className="fp-apps-row">
+          <AppSoonButton platform="ios" look="store">
+            <IosIcon size={18} />
+            {t('landing.hero.ios')}
+          </AppSoonButton>
+          <AppSoonButton platform="android" look="store">
+            <AndroidIcon size={18} />
+            {t('landing.hero.android')}
+          </AppSoonButton>
+        </div>
+      )}
+      {apps === true && (
         <>
           <p className="fp-or">
             <span>{t('landing.hero.or')}</span>
