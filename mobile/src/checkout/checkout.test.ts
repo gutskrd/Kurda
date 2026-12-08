@@ -58,7 +58,7 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('the phone checkout', () => {
   it('opens nothing on the web, where nothing is sold', async () => {
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store: null });
     await checkout.start();
     expect(checkout.get().availability).toBe('web');
@@ -66,7 +66,7 @@ describe('the phone checkout', () => {
 
   it('stays shut, without asking the store, when the server says the account may not buy', async () => {
     const { store } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: false, reason: 'age' }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: false, reason: 'age' }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     expect(checkout.get().availability).toBe('age');
@@ -75,9 +75,19 @@ describe('the phone checkout', () => {
     expect(store.buy).not.toHaveBeenCalled();
   });
 
+  it('names its store when it asks, and stays shut where that store does not sell yet', async () => {
+    const { store } = fakeStore();
+    const android = { ...store, platform: 'google' as const };
+    const client = fakeClient({ 'GET /iap/checkout?platform=google': ok({ open: false, reason: 'off' }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const checkout = new Checkout({ client, store: android });
+    await checkout.start();
+    expect(checkout.get().availability).toBe('off');
+    expect(android.connect).not.toHaveBeenCalled();
+  });
+
   it('lists every pack, plan and gift with the store’s own prices', async () => {
     const { store } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     expect(checkout.get().availability).toBe('open');
@@ -91,7 +101,7 @@ describe('the phone checkout', () => {
     const { store, deliver } = fakeStore();
     let answer: (v: unknown) => void = () => undefined;
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': () => new Promise((resolve) => (answer = resolve)) as never,
     });
@@ -116,7 +126,7 @@ describe('the phone checkout', () => {
   it('keeps a paid purchase with the store when the server cannot be reached, to land it next time', async () => {
     const { store, deliver } = fakeStore();
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': { ok: false, error: { kind: 'network', message: 'offline' } },
     });
@@ -132,7 +142,7 @@ describe('the phone checkout', () => {
   it('waits calmly on a payment the store has not taken yet, finishing nothing', async () => {
     const { store, deliver } = fakeStore();
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': fail({ code: 'PURCHASE_PENDING', status: 409 }),
     });
@@ -152,7 +162,7 @@ describe('the phone checkout', () => {
   it('says a purchase belongs to another account, and leaves it for that account', async () => {
     const { store, deliver } = fakeStore();
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': fail({ code: 'OTHER_ACCOUNT', status: 409 }),
     });
@@ -167,7 +177,7 @@ describe('the phone checkout', () => {
 
   it('says nothing when the sheet is closed, and how a failed sheet went, with the same pack tried again on request', async () => {
     const { store, refuse } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     await checkout.buy('app.hevalo.zer.100');
@@ -183,7 +193,7 @@ describe('the phone checkout', () => {
 
   it('starts one purchase however quickly the button is pressed twice', async () => {
     const { store } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     await Promise.all([checkout.buy('app.hevalo.zer.100'), checkout.buy('app.hevalo.zer.500'), checkout.restore()]);
@@ -193,7 +203,7 @@ describe('the phone checkout', () => {
 
   it('pays no heed to a store failure that belongs to no open sheet', async () => {
     const { store, refuse } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     refuse('failed', 'app.hevalo.zer.100');
@@ -206,7 +216,7 @@ describe('the phone checkout', () => {
   it('keeps a pack held for review apart from one that landed', async () => {
     const { store, deliver } = fakeStore();
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': ok({ kind: 'zer', granted: false, duplicate: false, held: true, zer: 500, balance: 20 }),
     });
@@ -222,7 +232,7 @@ describe('the phone checkout', () => {
   it('makes a plan’s buyer a member, acknowledging the subscription only after the server', async () => {
     const { store, deliver } = fakeStore();
     const onMembership = vi.fn();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
     const checkout = new Checkout({ client, store, onMembership });
     await checkout.start();
     await checkout.buy('app.hevalo.plus.yearly');
@@ -238,7 +248,7 @@ describe('the phone checkout', () => {
     let answer: (v: unknown) => void = () => undefined;
     const onMembership = vi.fn();
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': () => new Promise((resolve) => (answer = resolve)) as never,
     });
@@ -264,7 +274,7 @@ describe('the phone checkout', () => {
 
   it('lands a gift bought while the app was away as it starts, quietly, to be told of with the bag’s news', async () => {
     const { store } = fakeStore([purchase('app.hevalo.gift.plus.year')]);
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': giftAnswer('year') });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': giftAnswer('year') });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     expect(store.finish).toHaveBeenCalledWith(expect.objectContaining({ productId: 'app.hevalo.gift.plus.year' }), true);
@@ -275,7 +285,7 @@ describe('the phone checkout', () => {
     const { store, deliver } = fakeStore();
     let answer: 'offline' | 'new' | 'repeat' = 'offline';
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': () => (answer === 'offline' ? { ok: false, error: { kind: 'network', message: 'offline' } } : giftAnswer('month', answer === 'repeat')),
     });
@@ -301,7 +311,7 @@ describe('the phone checkout', () => {
     const { store, deliver } = fakeStore();
     let online = false;
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': () => Promise.resolve(online ? zerAnswer(500, 700) : { ok: false, error: { kind: 'network', message: 'offline' } }) as never,
     });
@@ -321,7 +331,7 @@ describe('the phone checkout', () => {
 
   it('lands a payment the store was waiting on once it goes through, back in the foreground', async () => {
     const { store, refuse } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     await checkout.buy('app.hevalo.plus.yearly');
@@ -337,7 +347,7 @@ describe('the phone checkout', () => {
     const { store } = fakeStore();
     let reachable = false;
     const client = fakeClient({
-      'GET /iap/checkout': () => Promise.resolve(reachable ? ok({ open: true, accountToken: TOKEN }) : { ok: false, error: { kind: 'network', message: 'offline' } }) as never,
+      'GET /iap/checkout?platform=apple': () => Promise.resolve(reachable ? ok({ open: true, accountToken: TOKEN }) : { ok: false, error: { kind: 'network', message: 'offline' } }) as never,
       'GET /me/plus': ok(NOT_MEMBER),
     });
     const checkout = new Checkout({ client, store });
@@ -352,7 +362,7 @@ describe('the phone checkout', () => {
   it('lands unfinished purchases even while the store lists no products, and leaves the ones it settled alone', async () => {
     const { store } = fakeStore([purchase('app.hevalo.zer.100'), purchase('app.hevalo.plus.yearly', 'old', false, true)]);
     store.products.mockResolvedValue([]);
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': zerAnswer(100, 100) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': zerAnswer(100, 100) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     expect(checkout.get().availability).toBe('store');
@@ -362,7 +372,7 @@ describe('the phone checkout', () => {
 
   it('opens the store’s sheet for an offer code, and lands what it gives like any purchase', async () => {
     const { store, deliver } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     expect(checkout.get().codes).toBe(true);
@@ -375,7 +385,7 @@ describe('the phone checkout', () => {
 
   it('lands a renewal the store hands over unasked without speaking over the screen', async () => {
     const { store, deliver } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': plusAnswer() });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     deliver(purchase('app.hevalo.plus.yearly', 'renewal'));
@@ -386,7 +396,7 @@ describe('the phone checkout', () => {
 
   it('lands a purchase left unfinished last time as it starts, without speaking over the screen', async () => {
     const { store } = fakeStore([purchase('app.hevalo.zer.500'), purchase('com.example.other')]);
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': zerAnswer(500, 500) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER), 'POST /iap/redeem': zerAnswer(500, 500) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     expect(client.calls.filter((c) => c.path === '/iap/redeem')).toHaveLength(1);
@@ -397,7 +407,7 @@ describe('the phone checkout', () => {
   it('restores what the store holds, and says how many came back', async () => {
     const { store } = fakeStore([purchase('app.hevalo.plus.yearly')]);
     store.unfinished.mockResolvedValue([]);
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(MEMBER), 'POST /iap/redeem': plusAnswer() });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(MEMBER), 'POST /iap/redeem': plusAnswer() });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     await checkout.restore();
@@ -409,7 +419,7 @@ describe('the phone checkout', () => {
     const { store } = fakeStore([purchase('app.hevalo.plus.monthly')]);
     store.unfinished.mockResolvedValue([]);
     const client = fakeClient({
-      'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }),
+      'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }),
       'GET /me/plus': ok(NOT_MEMBER),
       'POST /iap/redeem': ok({ kind: 'plus', plan: 'monthly', duplicate: false, membership: NOT_MEMBER }),
     });
@@ -421,7 +431,7 @@ describe('the phone checkout', () => {
 
   it('restores instead when the store says a plan is already this phone’s', async () => {
     const { store, refuse } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     await checkout.buy('app.hevalo.plus.monthly');
@@ -433,7 +443,7 @@ describe('the phone checkout', () => {
 
   it('opens the store’s subscription page for the subscription in use', async () => {
     const { store } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(MEMBER) });
     const checkout = new Checkout({ client, store });
     await checkout.start();
     await checkout.manage();
@@ -442,7 +452,7 @@ describe('the phone checkout', () => {
 
   it('goes no further once stopped, so a signed-out account never listens', async () => {
     const { store } = fakeStore();
-    const client = fakeClient({ 'GET /iap/checkout': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
+    const client = fakeClient({ 'GET /iap/checkout?platform=apple': ok({ open: true, accountToken: TOKEN }), 'GET /me/plus': ok(NOT_MEMBER) });
     const checkout = new Checkout({ client, store });
     const started = checkout.start();
     await checkout.stop();

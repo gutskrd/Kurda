@@ -636,6 +636,9 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       if (config.IAP_ALLOW_STUB === 'true') {
         app.log.warn('IAP_ALLOW_STUB is the old name for IAP_PURCHASES_OFF and is read as it: rename it in the dashboard.');
       }
+    } else if (config.NODE_ENV === 'production') {
+      // Which stores sell, for the deploy log: each opens once its own credentials are set.
+      app.log.info({ apple: receiptVerifier.sells?.('apple') !== false, google: receiptVerifier.sells?.('google') !== false }, 'IAP store purchases open');
     }
     const iap = new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService, (k) => (app.storage ? app.storage.publicUrl(k) : null));
     registerIapRoutes(app, iap, config, receiptVerifier);

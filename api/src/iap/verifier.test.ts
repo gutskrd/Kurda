@@ -64,7 +64,15 @@ describe('the store verifiers', () => {
   });
 
   it('stay off while purchases are switched off, credentials or not', () => {
-    expect(createReceiptVerifier(cfg({ ...PROD, ...APPLE_KEY, IAP_PURCHASES_OFF: 'true' }))).toBeInstanceOf(UnavailableReceiptVerifier);
+    const off = createReceiptVerifier(cfg({ ...PROD, ...APPLE_KEY, IAP_PURCHASES_OFF: 'true' }));
+    expect(off).toBeInstanceOf(UnavailableReceiptVerifier);
+    expect(off.sells?.('apple')).toBe(false);
+  });
+
+  it('say which stores they sell for, so the App Store can open before Google Play', () => {
+    const verifier = createReceiptVerifier(cfg({ ...PROD, ...APPLE_KEY }));
+    expect(verifier.sells?.('apple')).toBe(true);
+    expect(verifier.sells?.('google')).toBe(false);
   });
 
   it('are used outside production when their credentials are set, to buy against the stores’ test environments', () => {

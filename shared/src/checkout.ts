@@ -28,8 +28,9 @@ export function zerPackForProduct(productId: string): ZerPack | null {
 }
 
 /**
- * Why the server will not let an account start a purchase: the store purchases are off on this server, the account is
- * not known to be an adult (under 18, of unknown age, a guest or a child's profile), or a parent switched buying off.
+ * Why the server will not let an account start a purchase: the store purchases are off on this server or for the
+ * phone's store, the account is not known to be an adult (under 18, of unknown age, a guest or a child's profile), or a
+ * parent switched buying off.
  */
 export type CheckoutRefusal = 'off' | 'age' | 'parent';
 

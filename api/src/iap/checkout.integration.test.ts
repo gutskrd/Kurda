@@ -14,7 +14,8 @@ import { premiumUntilSql } from '../cosmetics/access.js';
 import { FraudService } from '../fraud/service.js';
 import { WalletService } from '../wallet/service.js';
 import { IapService } from './service.js';
-import { StubReceiptVerifier, type ReceiptVerifier, type VerifiedReceipt } from './verifier.js';
+import type { AppleStore } from './apple.js';
+import { StoreReceiptVerifier, StubReceiptVerifier, type ReceiptVerifier, type VerifiedReceipt } from './verifier.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const DAY = 86_400_000;
@@ -75,6 +76,22 @@ describe.skipIf(!DATABASE_URL)('the phone checkout (integration)', () => {
       expect(first.statusCode).toBe(200);
       expect(first.json()).toEqual({ open: true, accountToken: expect.stringMatching(/^[0-9a-f-]{36}$/) });
       expect((await call(adult, 'GET', '/iap/checkout')).json().accountToken).toBe(first.json().accountToken);
+    });
+
+    it('opens for the phone’s own store, and turns away a store it does not know', async () => {
+      const adult = await learner();
+      expect((await call(adult, 'GET', '/iap/checkout?platform=apple')).json()).toEqual({ open: true, accountToken: expect.any(String) });
+      expect((await call(adult, 'GET', '/iap/checkout?platform=elsewhere')).statusCode).toBe(400);
+    });
+
+    it('keeps a store shut while its credentials are not set, so the App Store can sell before Google Play', async () => {
+      const adult = await learner();
+      const appleOnly = new IapService(pool, wallet, new StoreReceiptVerifier({ apple: {} as AppleStore, google: null }), config, new FraudService(pool, wallet));
+      expect(await appleOnly.refusal(adult.id, 'apple')).toBeNull();
+      expect(await appleOnly.refusal(adult.id, 'google')).toBe('off');
+      // A build from before it named its store is answered for the server as a whole.
+      expect(await appleOnly.refusal(adult.id)).toBeNull();
+      await expect(appleOnly.redeem(adult.id, 'google', receipt('play-shut'), 'app.hevalo.zer.100')).rejects.toMatchObject({ code: 'IAP_UNAVAILABLE', statusCode: 503 });
     });
 
     it('keeps it shut for anyone under 18 or of unknown age, and never hands them a token', async () => {

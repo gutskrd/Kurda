@@ -58,6 +58,8 @@ export interface ReceiptVerifier {
   verify(platform: IapPlatform, token: string, productId: string): Promise<VerifiedReceipt>;
   /** A subscription as the store has it now, by its key; null when the store does not know it. */
   refreshSubscription?(platform: IapPlatform, key: string): Promise<VerifiedReceipt | null>;
+  /** Whether this store's receipts can be checked here; a verifier without it checks every store's. */
+  sells?(platform: IapPlatform): boolean;
 }
 
 /**
@@ -125,6 +127,10 @@ export class UnavailableReceiptVerifier implements ReceiptVerifier {
   async verify(): Promise<VerifiedReceipt> {
     throw unavailable();
   }
+
+  sells(): boolean {
+    return false;
+  }
 }
 
 function unavailable(): AppError {
@@ -144,6 +150,10 @@ export class StoreReceiptVerifier implements ReceiptVerifier {
   async refreshSubscription(platform: IapPlatform, key: string): Promise<VerifiedReceipt | null> {
     const store = this.stores[platform];
     return store ? store.refreshSubscription(key) : null;
+  }
+
+  sells(platform: IapPlatform): boolean {
+    return Boolean(this.stores[platform]);
   }
 }
 

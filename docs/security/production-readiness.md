@@ -389,7 +389,8 @@ shutdown (drain in-flight work, close pool/Redis, run `onClose`).
   checkout shut; the API logs a loud warning while it is on. Set it to `false`
   once `APPLE_IAP_*` and/or `GOOGLE_PLAY_SERVICE_ACCOUNT` are set: production
   then verifies with the stores it has credentials for and refuses the
-  other's receipts, and without either it refuses to boot. Store notifications
+  other's receipts, keeping that store's checkout shut in the phone app, and
+  without either it refuses to boot. Store notifications
   need `IAP_NOTIFICATION_TOKEN`; test purchases on the live server count only
   for the usernames in `IAP_SANDBOX_ACCOUNTS`.
   **`IAP_ALLOW_STUB`** (its old name) is read the same way, with a warning to

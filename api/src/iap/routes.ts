@@ -54,10 +54,12 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
 
   /**
    * Whether the caller may start a purchase now, and the token the store purchase carries to tie it to this account.
-   * The app opens no purchase sheet without it.
+   * The app opens no purchase sheet without it. The app names its store, which stays shut until its credentials are
+   * set; a build from before it names none and is answered for the server as a whole.
    */
-  app.get('/iap/checkout', { preHandler: requireAccount }, async (req) => {
-    const reason = await iap.refusal(req.user!.id);
+  app.get('/iap/checkout', { schema: { querystring: z.object({ platform: platform.optional() }) }, preHandler: requireAccount }, async (req) => {
+    const { platform: p } = req.query as { platform?: 'apple' | 'google' };
+    const reason = await iap.refusal(req.user!.id, p);
     return reason ? { open: false, reason } : { open: true, accountToken: await iap.accountToken(req.user!.id) };
   });
 
