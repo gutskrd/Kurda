@@ -28,6 +28,7 @@ import { canGiveGifts } from '../gifts/access';
 import { CARD_LABEL_KEY, feedImages, type EngagementKind, type FeedItem, type PostEngagement } from './types';
 import { PostPictures } from '../composer/PostPictures';
 import { usePostMenu } from '../composer/PostExtras';
+import { useHiddenByBlock } from '../social/blocks';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ReportSheet } from '../reports/ReportSheet';
 import { pressedDim } from '../theme/motion';
@@ -225,7 +226,7 @@ export const FeedCard = memo(function FeedCard({
   onDeleted?: () => void;
   /** On the post's own page, where its comments already are: the comments pill goes to them. */
   onComment?: () => void;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const navigation = useNavigation<RootNavigation>();
   // A guest reads the wall; liking, reposting and saving are the account's (auth/AccountGate).
   const { require } = useAccountGate();
@@ -244,8 +245,21 @@ export const FeedCard = memo(function FeedCard({
     if (item.targetType === 'library') navigation.navigate('LibraryPost', { postId: item.id });
     else navigation.navigate('MemeDetail', { postId: item.id });
   }, [navigation, item.targetType, item.id, standalone]);
-  // Your own post's Edit and Delete, on a long press, the "⋯" (and as an action for a screen reader).
-  const menu = usePostMenu({ targetType: item.targetType, id: item.id, authorId: item.author.id }, { onDeleted, onActivate: open });
+  // The post's menu, on a long press, the "⋯" (and as an action for a screen reader). Blocking the author on its own
+  // page closes the page, as deleting does; on a wall the card simply leaves.
+  const gone = item.author.unavailable === true;
+  const menu = usePostMenu(
+    {
+      targetType: item.targetType,
+      id: item.id,
+      authorId: item.author.id,
+      authorName: gone ? undefined : item.author.username,
+      // Nobody else can open a post whose picture is still being checked, so it has no link to give yet.
+      href: item.review === 'held' ? undefined : item.href,
+    },
+    { onDeleted, onActivate: open, onReport: () => setReporting(true), onBlocked: standalone ? onDeleted : undefined },
+  );
+  const blocked = useHiddenByBlock();
   const openAuthor = useCallback(() => navigation.navigate('UserProfile', { userId: item.author.id }), [navigation, item.author.id]);
 
   /*
@@ -278,7 +292,6 @@ export const FeedCard = memo(function FeedCard({
   const badgeKey = CARD_LABEL_KEY[item.kind];
   const badge = badgeKey ? t(badgeKey) : item.kind;
   // Kept content of a suspended or banned account names nobody and opens nothing.
-  const gone = item.author.unavailable === true;
   const who = gone ? t('account.unavailableByline') : item.author.displayName || item.author.username;
   // Each picture with the stickers stuck on it.
   const pictures = withStickers(feedImages(item), item.decor);
@@ -288,6 +301,8 @@ export const FeedCard = memo(function FeedCard({
   // Words on paper need a sheet only without pictures; a drawing alone is a post with nothing else to show.
   const onSheet = decor !== null && pictures.length === 0;
   const words = item.title || item.excerpt || onSheet;
+  // Somebody just blocked leaves the wall at once, before the server has the block (social/blocks.ts).
+  if (blocked.has(item.author.id)) return null;
 
   return (
     <View style={[styles.post, !standalone && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator }]}>
@@ -333,14 +348,12 @@ export const FeedCard = memo(function FeedCard({
               {`${badge} · ${when}`}
             </Text>
           </View>
-          {/* Your own post's menu hangs from the "⋯"; on anybody else's it reports the post. */}
+          {/* The menu hangs from the "⋯": the link, sharing, the author, Report and Block, or your own Edit and Delete. */}
           {menu.actions ? (
             <ActionMenu actions={menu.actions} cancel={t('common.cancel')} hitSlop={MORE_REACH}>
               {(openMenu) => <MoreButton label={t('post.menu')} onPress={openMenu} />}
             </ActionMenu>
-          ) : (
-            <MoreButton label={t('moderation.reportPost')} onPress={() => setReporting(true)} />
-          )}
+          ) : null}
         </ReachGroup>
       </View>
 

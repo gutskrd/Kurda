@@ -286,8 +286,11 @@ describe('the wall’s far end', () => {
       extra: { 'GET /feed?section=all&limit=20&offset=20': (() => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ items: [post('last')] }))) as never },
     });
     await screen.findByText('Post p0');
-    toBottom();
-    expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
+    // A finger keeps scrolling until the list has drawn its end.
+    await waitFor(() => {
+      toBottom();
+      expect(screen.getByText('Couldn’t load more.')).toBeTruthy();
+    });
     // Not asked for again by itself as the list settles.
     toBottom();
     expect(client.calls.filter((c) => c.path.endsWith('offset=20'))).toHaveLength(1);

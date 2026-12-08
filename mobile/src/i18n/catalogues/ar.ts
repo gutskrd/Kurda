@@ -3102,6 +3102,8 @@ export const ar: Catalog = {
   'post.menu': 'خيارات المنشور',
   'post.delete': 'حذف المنشور',
   'post.deleteTitle': 'هل تحذف هذا المنشور؟',
+  'post.linkCopied': 'نُسخ الرابط',
+  'post.blockAuthor': 'حظر {name}',
   'shop.refreshed.title': 'رسوم جديدة لعناصرك',
   'shop.refreshed.bodyKeep': 'جدّدنا بعض الخلفيات والأيقونات، وما تملكه منها صار برسوم جديدة. ما زالت لك.',
   'shop.refreshed.open': 'افتح المتجر',

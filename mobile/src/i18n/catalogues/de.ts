@@ -3113,6 +3113,8 @@ export const de: Catalog = {
   'post.menu': 'Beitragsoptionen',
   'post.delete': 'Beitrag löschen',
   'post.deleteTitle': 'Diesen Beitrag löschen?',
+  'post.linkCopied': 'Link kopiert',
+  'post.blockAuthor': '{name} blockieren',
   'shop.refreshed.title': 'Neue Bilder für deine Sachen',
   'shop.refreshed.bodyKeep': 'Wir haben einige Hintergründe und Symbole erneuert – deine haben neue Bilder bekommen. Sie gehören dir weiterhin.',
   'shop.refreshed.open': 'Shop öffnen',

@@ -60,7 +60,7 @@ const NO_ENGAGEMENT: PostEngagement = { likes: 0, bookmarks: 0, reposts: 0, like
  * that gift open over the post.
  */
 export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string; openGift?: string; onExit: () => void }): React.JSX.Element {
-  const { client, user } = useAuth();
+  const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const navigation = useNavigation<RootNavigation>();
@@ -147,7 +147,23 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
     <ScreenHeader
       title={t(post?.type === 'poem' ? 'library.kind.poem' : post?.type === 'gotin' ? 'civak.kind.saying' : 'library.kind.story')}
       onBack={onExit}
-      right={post ? <PostMenuButton post={{ targetType: 'library', id: post.id, authorId: post.authorId }} onDeleted={onExit} /> : undefined}
+      right={
+        post ? (
+          <PostMenuButton
+            post={{
+              targetType: 'library',
+              id: post.id,
+              authorId: post.authorId,
+              // The Hevalo team's own posts, and kept posts of an account that is gone, offer no profile and no block.
+              authorName: post.authorRole === 'user' && post.author && !post.author.unavailable ? post.author.username : undefined,
+              // Only a published post that nobody is still checking can be opened from its link.
+              href: post.status === 'published' && post.review !== 'held' ? `/app/library/${post.id}` : undefined,
+            }}
+            onDeleted={onExit}
+            onReport={() => setReporting({ target: { type: 'library_post', postId: post.id }, authorId: post.authorRole === 'user' ? post.authorId : null })}
+          />
+        ) : undefined
+      }
     />
   );
 
@@ -242,26 +258,6 @@ export function LibraryPostScreen({ postId, openGift, onExit }: { postId: string
                 <View style={styles.actions}>
                   <PostRow item={item} onChanged={(next) => setEngagement(next.engagement)} onComment={() => require('comment') && thread.inputRef.current?.focus()} />
                 </View>
-              ) : null}
-              {post.authorId !== user?.id ? (
-                <Pressable
-                  onPress={() =>
-                    setReporting({
-                      target: { type: 'library_post', postId: post.id },
-                      authorId: post.authorRole === 'user' ? post.authorId : null,
-                    })
-                  }
-                  // A single line of small text alone: it answers over 48 of height and a little past its ends.
-                  reach="open"
-                  reachSize={REPORT_LINE}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('moderation.reportPost')}
-                  // The flag beside its words, on one line, at the reading edge.
-                  style={({ pressed }) => [styles.reportRow, { flexDirection: dir.row, alignSelf: edge }, pressed && heldDim]}
-                >
-                  <Icon name="flag" size={14} color={colors.textSecondary} />
-                  <Text style={[styles.report, { color: colors.textSecondary }]}>{t('moderation.reportPost')}</Text>
-                </Pressable>
               ) : null}
 
               <Text
@@ -398,14 +394,12 @@ const BODY_LINE = 24;
 const BYLINE_FACE = 28;
 
 /** "Report this post" is drawn one line of the small words tall, about this. */
-const REPORT_LINE = { height: 20 };
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   byline: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   author: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   when: { fontSize: typography.sizes.text },
-  reportRow: { alignItems: 'center', gap: spacing.xs },
   reads: { alignItems: 'center', gap: spacing.xs },
   readsText: { fontSize: typography.sizes.text },
   // The row runs to the page's edges as on the wall, whose pills keep their own gutter.
@@ -417,5 +411,4 @@ const styles = StyleSheet.create({
   postBody: { fontSize: typography.sizes.text, lineHeight: BODY_LINE },
   commentsTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.sm },
   commentsTitleSkeleton: { marginTop: spacing.sm },
-  report: { fontSize: typography.sizes.text },
 });

@@ -3056,6 +3056,8 @@ export type TranslationKey =
   | 'post.menu'
   | 'post.delete'
   | 'post.deleteTitle'
+  | 'post.linkCopied'
+  | 'post.blockAuthor'
   | 'shop.refreshed.title'
   | 'shop.refreshed.bodyKeep'
   | 'shop.refreshed.open'

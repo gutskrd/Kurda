@@ -1,13 +1,14 @@
 import { useCallback, useMemo } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Alert, StyleSheet, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
+import { Alert, Share, StyleSheet, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { Text } from '../theme/Text';
 import type { LetterDecor, PostMediaView } from '@kurda/shared';
 import type { SlideImage } from './PostPictures';
 import { withStickers } from '../letters/stickerKit';
 import { useAuth } from '../auth/AuthContext';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
-import { deletePost } from '../feed/api';
+import { deletePost, postUrl } from '../feed/api';
 import type { FeedItem } from '../feed/types';
 import { haptic } from '../feedback/haptics';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -19,6 +20,9 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { hideDeleting, postDeleted, unhideDeleting } from './postDeleted';
 import { useDirection } from '../reports/direction';
+import { useAccountGate } from '../auth/AccountGate';
+import { useBlock } from '../social/blocks';
+import { showNotice } from '../theme/notice';
 
 /**
  * The pieces of a written post's own page: its pictures as the grid takes them, the "Source / credit" line, and the
@@ -56,11 +60,15 @@ export function SourceCredit({ text }: { text: string }): React.JSX.Element {
   );
 }
 
-/** A post as its menu needs it: which of the two tables it is in, and whose it is. */
-export type MenuPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string };
+/**
+ * A post as its menu needs it: which of the two tables it is in, whose it is, the author's handle for Block's question
+ * (absent where their account cannot be shown), and its path on the website for its link (absent while nobody else may
+ * open it).
+ */
+export type MenuPost = Pick<FeedItem, 'targetType' | 'id'> & { authorId: string; authorName?: string; href?: string };
 
 export interface PostMenu {
-  /** Undefined on anybody else's post, so there is nothing to offer. */
+  /** Undefined when there is nothing to offer. */
   actions: SheetAction[] | undefined;
   /** The same actions from the bottom, for a long press and a screen reader, since the system menu opens only from its button. */
   open: (() => void) | undefined;
@@ -69,17 +77,27 @@ export interface PostMenu {
 }
 
 /**
- * Your own post's menu: Edit for a written post (captions are not edited on the phone) and Delete, which the system asks
- * about first. A deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its page can close.
+ * A post's menu. On your own: Copy link, Edit for a written post (captions are not edited on the phone) and Delete, which
+ * the system asks about first; a deleted post leaves every list showing it (postDeleted.ts) and `onDeleted` runs, so its
+ * page can close. On anybody else's: Copy link, Share, the author's profile, Report (where the screen has a sheet for it,
+ * `onReport`) and Block, asked about first; the blocked author's posts leave every wall at once and `onBlocked` runs.
+ * A guest gets the link alone.
  *
  * `onActivate` is what the element carrying `a11y` does when tapped: custom actions take over a screen reader's double
  * tap, so the tap is handed back (as NotificationRow does).
  */
 export function usePostMenu(
   post: MenuPost,
-  { onDeleted, onActivate }: { onDeleted?: () => void; onActivate?: () => void } = {},
+  {
+    onDeleted,
+    onActivate,
+    onReport,
+    onBlocked,
+  }: { onDeleted?: () => void; onActivate?: () => void; onReport?: () => void; onBlocked?: () => void } = {},
 ): PostMenu {
   const { user, client } = useAuth();
+  const { isGuest } = useAccountGate();
+  const blockNow = useBlock();
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
   const say = useSayNotSaved();
@@ -105,13 +123,55 @@ export function usePostMenu(
   );
 
   const actions = useMemo<SheetAction[] | undefined>(() => {
-    if (!mine) return undefined;
+    const { href } = post;
+    const link: SheetAction[] = href
+      ? [
+          {
+            label: t('share.copy'),
+            symbol: 'link',
+            onPress: () => {
+              void Clipboard.setStringAsync(postUrl({ href }));
+              haptic('tap');
+              showNotice(t('post.linkCopied'));
+            },
+          },
+        ]
+      : [];
+    if (!user) return link.length > 0 ? link : undefined;
+    if (!mine) {
+      const shareOut: SheetAction[] = href
+        ? [{ label: t('share.shareOut'), symbol: 'square.and.arrow.up', onPress: () => void Share.share({ message: postUrl({ href }), url: postUrl({ href }) }).catch(() => undefined) }]
+        : [];
+      if (isGuest) return link.length + shareOut.length > 0 ? [...link, ...shareOut] : undefined;
+      const name = post.authorName;
+      const block = () =>
+        Alert.alert(t('moderation.blockWhoTitle', { name: name ?? '' }), t('moderation.blockNote'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('moderation.block'),
+            style: 'destructive',
+            onPress: () => {
+              blockNow(post.authorId);
+              onBlocked?.();
+            },
+          },
+        ]);
+      const offered: SheetAction[] = [
+        ...link,
+        ...shareOut,
+        ...(name ? [{ label: t('groups.viewProfile'), symbol: 'person.crop.circle', onPress: () => navigation.navigate('UserProfile', { userId: post.authorId }) }] : []),
+        ...(onReport ? [{ label: t('moderation.report'), symbol: 'exclamationmark.bubble', onPress: onReport }] : []),
+        ...(name ? [{ label: t('post.blockAuthor', { name }), symbol: 'hand.raised', destructive: true, onPress: block }] : []),
+      ];
+      return offered.length > 0 ? offered : undefined;
+    }
     const remove = () => {
       hideDeleting(post);
       deleting.want(post.id, true, false);
       onDeleted?.();
     };
     return [
+      ...link,
       ...(post.targetType === 'library'
         ? [{ label: t('composer.edit'), symbol: 'pencil', onPress: () => navigation.navigate('Compose', { postId: post.id }) }]
         : []),
@@ -126,7 +186,7 @@ export function usePostMenu(
           ]),
       },
     ];
-  }, [mine, post, deleting, onDeleted, navigation, t]);
+  }, [user, mine, isGuest, post, deleting, onDeleted, onReport, onBlocked, blockNow, navigation, t]);
 
   const open = useCallback(() => {
     if (actions) showActions({ actions, cancel: t('common.cancel') });
@@ -149,10 +209,18 @@ export function usePostMenu(
   };
 }
 
-/** "⋯" in the header of your own post's page, opening its menu. */
-export function PostMenuButton({ post, onDeleted }: { post: MenuPost; onDeleted?: () => void }): React.JSX.Element | null {
+/** "⋯" in the header of a post's page, opening its menu; a blocked author's page closes as a deleted one does. */
+export function PostMenuButton({
+  post,
+  onDeleted,
+  onReport,
+}: {
+  post: MenuPost;
+  onDeleted?: () => void;
+  onReport?: () => void;
+}): React.JSX.Element | null {
   const { t } = useI18n();
-  const menu = usePostMenu(post, { onDeleted });
+  const menu = usePostMenu(post, { onDeleted, onReport, onBlocked: onDeleted });
   if (!menu.actions) return null;
   return <HeaderMenu label={t('post.menu')} actions={menu.actions} cancel={t('common.cancel')} />;
 }

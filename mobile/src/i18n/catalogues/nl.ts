@@ -3104,6 +3104,8 @@ export const nl: Catalog = {
   'post.menu': 'Opties voor bericht',
   'post.delete': 'Bericht verwijderen',
   'post.deleteTitle': 'Dit bericht verwijderen?',
+  'post.linkCopied': 'Link gekopieerd',
+  'post.blockAuthor': '{name} blokkeren',
   'shop.refreshed.title': 'Een nieuw uiterlijk voor je items',
   'shop.refreshed.bodyKeep': 'We hebben een aantal achtergronden en iconen vernieuwd, ook die van jou. Ze blijven gewoon van jou.',
   'shop.refreshed.open': 'Winkel openen',

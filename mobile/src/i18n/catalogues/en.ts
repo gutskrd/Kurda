@@ -3104,6 +3104,8 @@ export const en: Catalog = {
   'post.menu': 'Post options',
   'post.delete': 'Delete post',
   'post.deleteTitle': 'Delete this post?',
+  'post.linkCopied': 'Link copied',
+  'post.blockAuthor': 'Block {name}',
   'shop.refreshed.title': 'New art for your items',
   'shop.refreshed.bodyKeep': 'We refreshed some backgrounds and icons, and yours have new art. They’re still yours.',
   'shop.refreshed.open': 'Open the Shop',

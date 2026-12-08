@@ -37,6 +37,14 @@ import { DEFAULT_PAPER, paperColors, writingFace } from '@kurda/shared';
 import { LibraryPostScreen } from './LibraryPostScreen';
 import { watchNotices } from '../testing/notices';
 import { watchDialogs } from '../testing/dialogs';
+import { unhideBlocked } from '../social/blocks';
+
+/** Hold something down for longer than a tap, as a finger would. */
+async function hold(target: HTMLElement) {
+  fireEvent.mouseDown(target, { button: 0, buttons: 1 });
+  await act(() => new Promise((r) => setTimeout(r, 600)));
+  fireEvent.mouseUp(target, { button: 0 });
+}
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -431,7 +439,10 @@ describe('deleting your own comment', () => {
     open({}, [comment('c1'), mine]);
     await screen.findByText('my words');
     expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: 'Report this comment' })).toHaveLength(1);
+    // Report is not a word on the line: holding somebody else's comment offers it.
+    const dialogs = watchDialogs();
+    await hold(screen.getByText('comment c1'));
+    expect(dialogs.choices(0)).toEqual(['Copy', 'Report this comment', 'Cancel']);
   });
 
   it('asks first, in the destructive style, then takes it away at once', async () => {
@@ -496,7 +507,7 @@ describe('deleting your own post', () => {
     const dialogs = watchDialogs();
     const { client, onExit } = open({ 'DELETE /library/posts/p1': ok({ ...POST, status: 'removed' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(dialogs.choices(0)).toEqual(['Edit post', 'Delete post', 'Cancel']);
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Edit post', 'Delete post', 'Cancel']);
     dialogs.press(0, 'Delete post');
     expect(dialogs.title(1)).toBe('Delete this post?');
     expect(dialogs.message(1)).toBe('This can’t be undone.');
@@ -528,11 +539,27 @@ describe('deleting your own post', () => {
     stop();
   });
 
-  it('offers no menu on somebody else’s post', async () => {
-    open({ 'GET /library/posts/p1': ok({ ...POST, authorId: 'u-azad' }) });
-    await screen.findByText('Rovî û Gur');
-    expect(screen.queryByRole('button', { name: 'Post options' })).toBeNull();
-    expect(within(document.body).getByRole('button', { name: 'Report this post' })).toBeTruthy();
+  it('offers the link, the author, Report and Block on somebody else’s post, and closes once they are blocked', async () => {
+    const dialogs = watchDialogs();
+    const { client, onExit } = open({ 'GET /library/posts/p1': ok({ ...POST, authorId: 'u-azad', author: azad }), 'POST /friends/u-azad/block': ok({ ok: true }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Share…', 'View profile', 'Report', 'Block azad', 'Cancel']);
+    dialogs.press(0, 'Report');
+    expect(screen.getByText('What’s wrong?')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Post options' }));
+    dialogs.press(1, 'Block azad');
+    dialogs.press(2, 'Block');
+    expect(onExit).toHaveBeenCalled();
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/friends/u-azad/block')).toBe(true));
+    unhideBlocked('u-azad');
+  });
+
+  it('offers no profile or Block on the Hevalo team’s own post', async () => {
+    const dialogs = watchDialogs();
+    open({ 'GET /library/posts/p1': ok({ ...POST, authorId: 'u-team', authorRole: 'admin' }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
+    expect(dialogs.choices(0)).toEqual(['Copy link', 'Share…', 'Report', 'Cancel']);
   });
 });
 

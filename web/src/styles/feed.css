@@ -100,6 +100,12 @@
   height: 44px;
   color: var(--ink);
 }
+/* Blocking the author asks once, in the menu's own place (PostMenu.tsx). */
+.fcard-menu-block {
+  width: min(320px, 82vw);
+  gap: 8px;
+  padding: 14px;
+}
 
 /* ---- the words: a bold title, then a few lines --------------------------- */
 .fcard-body {

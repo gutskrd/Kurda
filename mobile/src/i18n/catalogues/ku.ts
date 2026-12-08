@@ -3111,6 +3111,8 @@ export const ku: Catalog = {
   'post.menu': 'Vebijarkên şandiyê',
   'post.delete': 'Şandiyê jê bibe',
   'post.deleteTitle': 'Vê şandiyê jê bibî?',
+  'post.linkCopied': 'Girêdan hat kopîkirin',
+  'post.blockAuthor': '{name} asteng bike',
   'shop.refreshed.title': 'Wêneyên nû ji bo tiştên te',
   'shop.refreshed.bodyKeep': 'Me hin paşxane û îkon nû kirin, yên te jî wêneyên nû girtin. Ew hîn yên te ne.',
   'shop.refreshed.open': 'Firoşgehê veke',

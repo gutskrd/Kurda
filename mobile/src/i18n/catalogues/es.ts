@@ -3108,6 +3108,8 @@ export const es: Catalog = {
   'post.menu': 'Opciones de la publicación',
   'post.delete': 'Eliminar publicación',
   'post.deleteTitle': '¿Eliminar esta publicación?',
+  'post.linkCopied': 'Enlace copiado',
+  'post.blockAuthor': 'Bloquear a {name}',
   'shop.refreshed.title': 'Tus artículos tienen un diseño nuevo',
   'shop.refreshed.bodyKeep': 'Hemos renovado algunos fondos e iconos, y los tuyos tienen un diseño nuevo. Siguen siendo tuyos.',
   'shop.refreshed.open': 'Abrir la Tienda',

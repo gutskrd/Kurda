@@ -3108,6 +3108,8 @@ export const fr: Catalog = {
   'post.menu': 'Options de la publication',
   'post.delete': 'Supprimer la publication',
   'post.deleteTitle': 'Supprimer cette publication ?',
+  'post.linkCopied': 'Lien copié',
+  'post.blockAuthor': 'Bloquer {name}',
   'shop.refreshed.title': 'De nouveaux visuels pour tes objets',
   'shop.refreshed.bodyKeep': 'Nous avons redessiné certains arrière-plans et icônes, dont les tiens. Ils sont toujours à toi.',
   'shop.refreshed.open': 'Ouvrir la boutique',

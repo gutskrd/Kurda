@@ -115,6 +115,15 @@ describe('LibraryPostPage', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
+  it('gives somebody else’s post the wall’s ⋯: the link, the author, Report and Block', async () => {
+    serve(post(), { id: 'someone-else', username: 'rojda' });
+    show();
+    await screen.findByText('Dar bi berê xwe tê naskirin.');
+    await userEvent.click(screen.getByRole('button', { name: 'More about this post' }));
+    const items = within(screen.getByRole('menu')).getAllByRole('menuitem').map((b) => b.textContent?.trim());
+    expect(items).toEqual(['Copy link', 'View profile', 'Report', 'Block dilan']);
+  });
+
   it('tells the author a post whose picture is being checked is theirs alone for now, with nothing to share it by', async () => {
     const media = [{ mediaKey: 'image-post/h.webp', url: 'https://private.test/h.webp?sig=1', altText: null, width: 800, height: 600 }];
     serve(post({ media, review: 'held' }), { id: AUTHOR.id, username: AUTHOR.username });

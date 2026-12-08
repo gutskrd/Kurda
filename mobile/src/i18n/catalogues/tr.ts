@@ -3106,6 +3106,8 @@ export const tr: Catalog = {
   'post.menu': 'Gönderi seçenekleri',
   'post.delete': 'Gönderiyi sil',
   'post.deleteTitle': 'Bu gönderi silinsin mi?',
+  'post.linkCopied': 'Bağlantı kopyalandı',
+  'post.blockAuthor': '{name} kişisini engelle',
   'shop.refreshed.title': 'Eşyaların için yeni çizimler',
   'shop.refreshed.bodyKeep': 'Bazı arka planları ve simgeleri yeniledik, seninkiler de yeni görseller aldı. Hepsi hâlâ senin.',
   'shop.refreshed.open': 'Mağazayı aç',

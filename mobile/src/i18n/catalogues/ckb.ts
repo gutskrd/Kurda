@@ -3108,6 +3108,8 @@ export const ckb: Catalog = {
   'post.menu': 'هەڵبژاردەکانی پۆست',
   'post.delete': 'پۆستەکە بسڕەوە',
   'post.deleteTitle': 'ئەم پۆستە دەسڕیتەوە؟',
+  'post.linkCopied': 'بەستەرەکە لەبەرگیرایەوە',
+  'post.blockAuthor': '{name} بلۆک بکە',
   'shop.refreshed.title': 'وێنەی نوێ بۆ شتەکانت',
   'shop.refreshed.bodyKeep': 'هەندێک پاشبنەما و ئایکۆنمان نوێ کردەوە، ئەوانەی تۆش وێنەی نوێیان هەیە. هێشتا هی خۆتن.',
   'shop.refreshed.open': 'فرۆشگا بکەرەوە',
