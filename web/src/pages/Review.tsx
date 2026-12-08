@@ -128,7 +128,12 @@ function ReviewPage({ sessionId }: { sessionId: string | undefined }): React.JSX
   if (error) {
     return (
       <div className="container">
-        <ErrorState title={t('review.startFailed')} message={error} onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorState
+          title={t('review.startFailed')}
+          message={error}
+          onRetry={() => setAttempt((n) => n + 1)}
+          back={{ to: PRACTICE_PAGE, label: t('practice.back') }}
+        />
       </div>
     );
   }

@@ -27,6 +27,7 @@ import { playError } from '../play/playApi';
 import { useQuietInvites } from '../play/quietInvites';
 import { PlayerReport } from '../reports/PlayerReport';
 import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 type GameStatus = 'playing' | 'won' | 'lost';
@@ -206,7 +207,8 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
       // This guess finished your board: found, or out of tries.
       const after = res.data.me;
       if (after && (after.solved || after.status !== 'playing')) {
-        haptic(after.solved ? 'correct' : 'wrong');
+        haptic(after.solved ? 'celebrate' : 'wrong');
+        playLessonSound(after.solved ? 'reward' : 'wrong');
         hold(res.data.targetLength, after.solved);
       }
     } else {

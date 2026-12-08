@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+const sounds = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock('../lib/sounds', async (importOriginal) => ({ ...(await importOriginal<typeof import('../lib/sounds')>()), playLessonSound: sounds.play }));
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Race } from './Race';
@@ -84,6 +86,7 @@ async function begin(user: ReturnType<typeof userEvent.setup>): Promise<HTMLText
 
 beforeEach(() => {
   resetKeyboardPrefsForTests();
+  sounds.play.mockReset();
 });
 
 afterEach(() => {
@@ -374,6 +377,8 @@ describe('Pêşbaziya Nivîsandinê', () => {
     expect(await screen.findByText('Perfect run!')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('42.5')).toBeInTheDocument());
     expect(screen.getByText('Personal best!')).toBeInTheDocument();
+    // A personal best is heard as a win.
+    expect(sounds.play).toHaveBeenCalledWith('reward');
     expect(screen.getByText('Accents: 1 of 1 typed with their accent')).toBeInTheDocument();
     expect(screen.queryByText(/faster than anyone types/i)).not.toBeInTheDocument();
   });

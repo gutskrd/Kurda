@@ -375,7 +375,14 @@ export function Shop(): React.JSX.Element {
         <ShopSkeleton label="shop.loading" />
       </div>
     );
-  if (shop.error) return <ErrorState title={t('shop.loadFailed')} message={shop.error} onRetry={shop.reload} />;
+  // A failure keeps the page's frame and heading, so the reader still knows where they are.
+  if (shop.error)
+    return (
+      <div className="container">
+        {header}
+        <ErrorState title={t('shop.loadFailed')} message={shop.error} onRetry={shop.reload} />
+      </div>
+    );
 
   // ---- What is shown: the kinds on sale, and the items the view lets through ----
   const kinds = categoriesIn(tiles);

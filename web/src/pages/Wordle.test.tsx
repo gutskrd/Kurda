@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+const sounds = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock('../lib/sounds', async (importOriginal) => ({ ...(await importOriginal<typeof import('../lib/sounds')>()), playLessonSound: sounds.play }));
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Wordle } from './Wordle';
@@ -7,6 +9,7 @@ import { onGameFinished, type GameFinished } from '../feedback/gameFinished';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  sounds.play.mockReset();
   localStorage.clear();
 });
 
@@ -71,6 +74,8 @@ describe('Wordle', () => {
 
     expect(guessBody).toMatchObject({ word: 'kar' });
     await waitFor(() => expect(screen.getByText(/solved it/i)).toBeInTheDocument());
+    // Finding the word is a win, heard as one.
+    expect(sounds.play).toHaveBeenCalledWith('reward');
   });
 
   it('shows no XP on the result of a game played alone, and says once where XP is earned', async () => {

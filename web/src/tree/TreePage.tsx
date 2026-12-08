@@ -195,7 +195,13 @@ export function TreePage(): React.JSX.Element {
         <p className="tree-soon">{t('tree.soon')}</p>
       </div>
     );
-  if (error && !data) return <ErrorState message={error} onRetry={reload} />;
+  if (error && !data)
+    return (
+      <div className="container tree-page">
+        {header}
+        <ErrorState message={error} onRetry={reload} />
+      </div>
+    );
   if (!data)
     return (
       <div className="container tree-page" aria-busy={loading}>

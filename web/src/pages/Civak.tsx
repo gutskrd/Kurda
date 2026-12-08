@@ -50,7 +50,9 @@ export function firstPage(showing: Wall | null, key: string, page: FeedItem[]): 
  * /app/stories and /app/poems addresses redirect here; the plain wall's values are left out.
  */
 export function Civak(): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, status } = useAuth();
+  // A visitor has no + to post with, so an empty wall asks them in instead.
+  const guest = status !== 'signedIn';
   const t = useT();
   const [params, setParams] = useSearchParams();
   const section = asSection(params.get('section'));
@@ -212,18 +214,23 @@ export function Civak(): React.JSX.Element {
         <FeedFilterChips control={filter} value={value} />
       </div>
 
-      {error && <ErrorState message={error} onRetry={() => void load(0)} />}
-
-      {items === null ? (
+      {/* A wall that could not be read says so alone, not also that it is empty. */}
+      {error && !items?.length ? (
+        <ErrorState message={error} onRetry={() => void load(0)} />
+      ) : items === null ? (
         <FeedSkeleton label="civak.loading" />
       ) : items.length === 0 ? (
         // An empty wall still has a next step: people whose posts would fill it, or the whole wall when only a kind or
         // range is empty.
         <EmptyState
           title={t('civak.empty')}
-          message={isDefaultFilter(value) ? t('civak.emptyBody') : undefined}
+          message={isDefaultFilter(value) && !guest ? t('civak.emptyBody') : undefined}
           action={
-            isDefaultFilter(value) ? (
+            isDefaultFilter(value) && guest ? (
+              <LinkButton to="/register" size="sm" className="state-action">
+                {t('auth.login.createAccount')}
+              </LinkButton>
+            ) : isDefaultFilter(value) ? (
               <LinkButton to="/app/search" size="sm" className="state-action">
                 {t('rail.findPeople')}
               </LinkButton>

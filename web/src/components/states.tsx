@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Button } from './Button';
+import { Button, LinkButton } from './Button';
 import { DeerLoader } from './DeerLoader';
 import { useT } from '../i18n/I18nProvider';
 
@@ -31,10 +31,13 @@ export function ErrorState({
   title,
   message,
   onRetry,
+  back,
 }: {
   title?: string;
   message: string;
   onRetry?: () => void;
+  /** The way out, for a page that has no bar around it to leave by. */
+  back?: { to: string; label: string };
 }): React.JSX.Element {
   const t = useT();
   // Not a default argument, which is evaluated before any hook has run. A page that can be loaded again says that it
@@ -45,11 +48,18 @@ export function ErrorState({
       <StateArt puzzled />
       <h2 className="state-title">{heading}</h2>
       <p>{message}</p>
-      {onRetry && (
-        <div className="state-action">
-          <Button variant="secondary" size="sm" onClick={onRetry}>
-            {t('common.retry')}
-          </Button>
+      {(onRetry || back) && (
+        <div className="state-action state-actions">
+          {onRetry && (
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              {t('common.retry')}
+            </Button>
+          )}
+          {back && (
+            <LinkButton to={back.to} variant="ghost" size="sm">
+              {back.label}
+            </LinkButton>
+          )}
         </div>
       )}
     </div>

@@ -1,4 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+const stale = vi.hoisted(() => ({ reload: vi.fn(() => false) }));
+vi.mock('../lib/staleBuild', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/staleBuild')>()),
+  reloadForNewBuild: stale.reload,
+}));
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, Route, Routes } from 'react-router-dom';
@@ -6,7 +11,11 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { renderApp } from '../test/utils';
 
 /** React and componentDidCatch both log a caught render error; that is noise in these tests. */
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  stale.reload.mockReset();
+  stale.reload.mockReturnValue(false);
+});
 
 function Boom(): React.JSX.Element {
   throw new Error('boom from the page');
@@ -58,5 +67,27 @@ describe('ErrorBoundary', () => {
 
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
     expect(screen.getByText('A working page')).toBeInTheDocument();
+  });
+
+  function Stale(): React.JSX.Element {
+    throw new TypeError('Failed to fetch dynamically imported module: https://hevalo.test/assets/Shop-a1b2.js');
+  }
+
+  it('reloads a page whose code a new release replaced, before showing any error', () => {
+    renderWithBoundary(() => <Stale />);
+    expect(stale.reload).toHaveBeenCalled();
+  });
+
+  // Trying again would fetch the same missing file, so the way back is a reload.
+  it('offers a reload, not a retry, when the reload by itself did not happen', () => {
+    renderWithBoundary(() => <Stale />);
+    expect(screen.getByText('Hevalo has been updated')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
+  });
+
+  it('does not reload for an ordinary crash', () => {
+    renderWithBoundary(() => <Boom />);
+    expect(stale.reload).not.toHaveBeenCalled();
   });
 });

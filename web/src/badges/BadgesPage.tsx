@@ -72,7 +72,13 @@ export function BadgesPage(): React.JSX.Element {
     </div>
   );
 
-  if (error && !data) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (error && !data)
+    return (
+      <div className="container badges-page">
+        {header}
+        <ErrorState message={error} onRetry={() => void load()} />
+      </div>
+    );
   if (!data)
     return (
       <div className="container badges-page">

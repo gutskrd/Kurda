@@ -218,10 +218,10 @@ export function Wordle(): React.JSX.Element {
     if (res.ok) {
       setGame(res.data);
       setCurrent('');
-      // Finding the word is a right answer, running out a gentle miss; guesses along the way are neither.
+      // Finding the word is a win, celebrated as one; running out a gentle miss; guesses along the way are neither.
       if (res.data.status !== 'playing') {
-        haptic(res.data.status === 'won' ? 'correct' : 'wrong');
-        playLessonSound(res.data.status === 'won' ? 'correct' : 'wrong');
+        haptic(res.data.status === 'won' ? 'celebrate' : 'wrong');
+        playLessonSound(res.data.status === 'won' ? 'reward' : 'wrong');
         hold(res.data.targetLength, res.data.status === 'won');
       }
     } else {
