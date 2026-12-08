@@ -13,7 +13,7 @@
 import type { Viseme } from '../lipsync/visemes.js';
 import type { Pt } from '../art/svg.js';
 import { linearAt, linearBox, n, radialBox } from '../art/svg.js';
-import type { BrowState, CharacterArt, MouthShape } from './types.js';
+import type { BrowState, CharacterArt, FigurePart, MouthShape } from './types.js';
 import type { Knot } from './pen.js';
 import { alpha, clipDef, clipped, curve, ellipse, fill, line, mirror, oval, part, symmetric, taper } from './pen.js';
 
@@ -1001,6 +1001,18 @@ function deerMouths(p: string): Record<MouthShape, string> {
     tongue: tongueOut(),
   };
 }
+
+/** Hevalo far off: antlers, ears, head and muzzle, the body with its cream bib, and the hooves, each one flat tone. */
+export const HEVALO_FIGURE: readonly FigurePart[] = [
+  { shapes: [HIND_LEFT, HIND_RIGHT], colour: C.hind },
+  { shapes: [HIND_HOOF_LEFT, HIND_HOOF_RIGHT], colour: C.hindHoof },
+  { shapes: [FRONT], colour: C.body },
+  { shapes: [BIB], colour: C.bib },
+  { shapes: [HOOF_LEFT, HOOF_RIGHT], colour: C.hoof },
+  { shapes: [ANTLER, mirror(ANTLER, AXIS).map(([x, y, r]) => [...rightAntler(x, y), r] as Knot)], colour: C.antler },
+  { shapes: [EAR, mirror(EAR, AXIS), HEAD], colour: C.fur },
+  { shapes: [MUZZLE], colour: C.muzzle },
+];
 
 export function drawHevalo(p: string): CharacterArt {
   const outline = faceOutline(p);

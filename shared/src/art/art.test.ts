@@ -2411,7 +2411,7 @@ describe('the learner’s tree', () => {
   });
 });
 
-/** The scene behind Home's "Today" card: the road's valley under the sky of the learner's hour. */
+/** The scene behind Home's "Today" card: the wheat field, the home and the three on the path under the sky of the learner's hour. */
 describe('the scene behind the Today card', () => {
   it('is drawn the same every time for every sky, on a light and a dark screen, and passes as a drawing', () => {
     for (const sky of TREE_SKIES) {
@@ -2419,8 +2419,8 @@ describe('the scene behind the Today card', () => {
         const svg = todaySceneSvg({ sky, dark, size: 360, title: 'Today' });
         checkSvg(svg, 360);
         expect(todaySceneSvg({ sky, dark, size: 360, title: 'Today' })).toBe(svg);
-        // light enough to sit behind a card on every visit
-        expect(svg.length).toBeLessThan(8_000);
+        // light enough to sit behind a card on every visit, the three figures included
+        expect(svg.length).toBeLessThan(40_000);
       }
     }
   });

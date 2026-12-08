@@ -12,7 +12,7 @@
  */
 import type { Pt } from '../art/svg.js';
 import { linearAt, n, radialBox } from '../art/svg.js';
-import type { BrowState, CharacterArt, RigPart } from './types.js';
+import type { BrowState, CharacterArt, FigurePart, RigPart } from './types.js';
 import type { Knot } from './pen.js';
 import { alpha, beadsAlong, circle, clipDef, clipped, curve, ellipse, fill, line, mirror, oval, part, symmetric, taper } from './pen.js';
 import { humanMouths } from './mouth.js';
@@ -707,6 +707,18 @@ function eyesWink(p: string): string {
 }
 
 // ─────────────────────────────────────────────────────────────── together
+
+/** Xezo far off: her hair, the dress with its shaded sides, the gold belt, hands and face, each one flat tone. */
+export const XEZO_FIGURE: readonly FigurePart[] = [
+  { shapes: [BACK_HAIR], colour: C.hair },
+  { shapes: [FOOT_LEFT, FOOT_RIGHT], colour: C.shoe },
+  { shapes: [NECK], colour: C.chest },
+  { shapes: [DRESS], colour: C.dress },
+  { shapes: [SHADE_LEFT, SHADE_RIGHT, SHADE_SHOULDER_LEFT, SHADE_SHOULDER_RIGHT], colour: C.dressShade },
+  { shapes: [LOCK_LEFT, LOCK_RIGHT, HAIR_CAP], colour: C.hair },
+  { shapes: [BELT], colour: C.gold },
+  { shapes: [HAND_LEFT, HAND_RIGHT, FACE], colour: C.skin },
+];
 
 export function drawXezo(p: string): CharacterArt {
   return {

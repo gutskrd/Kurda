@@ -17,6 +17,7 @@ import {
   peekArt,
   type PeekArt,
   characterArt,
+  characterFigure,
   characterSvg,
   cropBody,
   cropBox,
@@ -581,6 +582,27 @@ describe('the characters', () => {
   it('gives the three their own ids, so all can share a page', () => {
     const all = CHARACTER_IDS.flatMap((id) => parts(characterArt(id)).flatMap(([, m]) => inspect(m).ids));
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('gives each a far-off figure in flat colours, within the whole drawing’s frame', () => {
+    for (const id of CHARACTER_IDS) {
+      const { viewBox } = characterArt(id);
+      const figure = characterFigure(id);
+      expect(figure.length).toBeGreaterThan(4);
+      for (const part of figure) {
+        expect(part.colour).toMatch(/^#[0-9a-f]{6}$/);
+        for (const shape of part.shapes) {
+          expect(shape.length).toBeGreaterThanOrEqual(3);
+          for (const [x, y] of shape) {
+            expect(x).toBeGreaterThanOrEqual(viewBox.x);
+            expect(x).toBeLessThanOrEqual(viewBox.x + viewBox.w);
+            expect(y).toBeGreaterThanOrEqual(viewBox.y);
+            expect(y).toBeLessThanOrEqual(viewBox.y + viewBox.h);
+          }
+        }
+      }
+    }
+    expect(() => characterFigure('ada' as never)).toThrow(RangeError);
   });
 });
 
