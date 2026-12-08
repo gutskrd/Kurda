@@ -86,6 +86,18 @@ describe('ErrorBoundary', () => {
     expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
   });
 
+  // Offline, the code is missing because nothing arrives, not because of a release, and it comes back with the connection.
+  it('says a page could not load while offline, and reloads it once the connection returns', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderWithBoundary(() => <Stale />);
+    expect(screen.getByText('Couldn’t load')).toBeInTheDocument();
+    expect(screen.queryByText('Hevalo has been updated')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+    stale.reload.mockClear();
+    window.dispatchEvent(new Event('online'));
+    expect(stale.reload).toHaveBeenCalledTimes(1);
+  });
+
   it('does not reload for an ordinary crash', () => {
     renderWithBoundary(() => <Boom />);
     expect(stale.reload).not.toHaveBeenCalled();
