@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import type { ChatUnread } from '@kurda/shared';
+import { MESSAGE_REACTIONS, type ChatUnread, type MessageReaction } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireUnrestricted } from '../moderation/restrictions.js';
@@ -15,6 +15,7 @@ import type { AiModerationService } from '../moderation/ai-service.js';
 import type { GroupChatService } from '../groups/chat-service.js';
 
 const userParam = z.object({ userId: lowerUuid() });
+const messageParams = z.object({ userId: lowerUuid(), messageId: lowerUuid() });
 
 /** Direct messages: sent over HTTP, received and acknowledged over the WebSocket. */
 export function registerChatRoutes(
@@ -108,6 +109,40 @@ export function registerChatRoutes(
       }
       if (trust) await trust.recordAction(req.user!.id, 'message');
       return msg;
+    },
+  );
+
+  /**
+   * Puts the caller's reaction on a message in this chat, swaps it, or takes it off with null (ChatService.react), and
+   * answers with the message's chips as the caller sees them. A new reaction counts toward a day's ceiling as a like
+   * does, kept apart from likes.
+   */
+  app.put(
+    '/chat/:userId/messages/:messageId/reaction',
+    {
+      schema: { params: messageParams, body: z.object({ emoji: z.enum(MESSAGE_REACTIONS).nullable() }) },
+      config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat')],
+    },
+    async (req) => {
+      const { userId, messageId } = req.params as { userId: string; messageId: string };
+      const { emoji } = req.body as { emoji: MessageReaction | null };
+      if (emoji) {
+        const redis = app.hasDecorator('redis') ? app.redis : undefined;
+        await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'message-reactions', log: app.log });
+      }
+      return chat.react(req.user!.id, userId, messageId, emoji);
+    },
+  );
+
+  /** Unsends one of the caller's own text messages (ChatService.unsend); allowed under any restriction, since it only takes words back. */
+  app.delete(
+    '/chat/:userId/messages/:messageId',
+    { schema: { params: messageParams }, config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
+    async (req) => {
+      const { userId, messageId } = req.params as { userId: string; messageId: string };
+      await chat.unsend(req.user!.id, userId, messageId);
+      return { ok: true };
     },
   );
 

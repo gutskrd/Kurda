@@ -53,8 +53,8 @@ import { BirdBadge } from '../letters/LetterParts';
 import { LETTERS_HOME_PATH } from '../letters/homePath';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 
-/** The live events that change a row: a new message, a read receipt, a group's new message. */
-const LIST_EVENTS = new Set(['dm', 'dm_read', 'group_msg']);
+/** The live events that change a row: a new message, a read receipt, a group's new message, and one unsent or removed. */
+const LIST_EVENTS = new Set(['dm', 'dm_read', 'dm_unsent', 'group_msg', 'group_msg_deleted']);
 /** How long the list waits after such an event, so a burst of them reads it once. */
 const LIVE_RELOAD_MS = 400;
 

@@ -1,7 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { CopyIcon, FlagIcon, MoreIcon } from '../components/icons';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { MESSAGE_REACTIONS, myReaction, toggledReaction, type MessageReaction, type MessageReactionCount } from '@kurda/shared';
+import { Button } from '../components/Button';
+import { CopyIcon, FlagIcon, MoreIcon, ReactIcon, UndoIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import { keepInView } from './keepInView';
+import { openAboveWhenCut } from './MessageMenuPlace';
 
 /**
  * The ⋯ with Report beside someone else's chat message: shown on hover or focus on a computer, always faint on a
@@ -92,10 +95,33 @@ export function MessageMenu({
 /** How long a touch hold on a message takes to open its options. */
 const LONG_PRESS_MS = 450;
 
+/** What the open options show: the menu, or the step that confirms unsending. */
+type Panel = 'menu' | 'unsend';
+
 /**
- * A chat message with its options (Copy for text, Report for someone else's), opened by a touch hold (the bubble sinks
- * slightly), a right click (unless text is selected, leaving the browser's menu), or a visually hidden button for the
- * keyboard and screen readers. With neither option the message is drawn as it is.
+ * Arrow keys through a menu's items, as a menu is expected to answer: up and down through all of them, left and right
+ * along the reaction row (mirrored on a page read from the right), Home and End to either end.
+ */
+function moveFocus(e: ReactKeyboardEvent<HTMLElement>): void {
+  const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role^="menuitem"]'));
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  if (items.length === 0) return;
+  const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+  const step: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 };
+  let next: number;
+  if (e.key in step) next = (at + step[e.key]! + items.length) % items.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = items.length - 1;
+  else return;
+  e.preventDefault();
+  items[next]!.focus();
+}
+
+/**
+ * A chat message with its options, opened by a touch hold (the bubble sinks slightly), a right click (unless text is
+ * selected, leaving the browser's menu), the smiley beside it under a mouse, or a visually hidden button for the
+ * keyboard and screen readers. The options: a row of reactions, Copy for text, Unsend for the reader's own words (after
+ * a confirming step), and Report for someone else's. With none of them the message is drawn as it is.
  */
 export function MessageLine({
   children,
@@ -103,6 +129,9 @@ export function MessageLine({
   onReport,
   copyText,
   mine = false,
+  reactions,
+  onReact,
+  onUnsend,
 }: {
   children: ReactNode;
   /** Names the message's options for screen readers, such as "More about Rojda's message". */
@@ -113,16 +142,23 @@ export function MessageLine({
   copyText?: string | null;
   /** The reader's own message, on the far side, so the options open from there. */
   mine?: boolean;
+  /** The message's reactions, so the row shows which is the reader's. */
+  reactions?: readonly MessageReactionCount[];
+  /** Puts the reader's reaction on, swaps it, or takes it off (null); absent where the reader cannot react. */
+  onReact?: (emoji: MessageReaction | null) => void;
+  /** Unsends the reader's own message, once they have confirmed. */
+  onUnsend?: () => void;
 }): React.JSX.Element {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const open = panel !== null;
   const [pressing, setPressing] = useState(false);
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const firstRef = useRef<HTMLButtonElement>(null);
+  const confirmId = useId();
   /** The current press is a finger, not a mouse. */
   const touching = useRef(false);
   /** A hold just opened the options, so the click that ends it is not a tap on the message. */
@@ -138,20 +174,24 @@ export function MessageLine({
   }, []);
 
   useLayoutEffect(() => {
-    if (open && listRef.current) keepInView(listRef.current);
-  }, [open]);
+    if (!panel || !listRef.current) return;
+    keepInView(listRef.current);
+    openAboveWhenCut(listRef.current);
+  }, [panel]);
 
   useEffect(() => {
-    if (!open) return;
-    firstRef.current?.focus();
+    if (!panel) return;
+    // the reader's own reaction when there is one, so the row opens where they left it; otherwise the first choice
+    const list = listRef.current;
+    (list?.querySelector<HTMLElement>('[aria-checked="true"]') ?? list?.querySelector<HTMLElement>('[role^="menuitem"], button'))?.focus();
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
+      if (e.key !== 'Escape') return;
+      // Escape steps back from the confirming step to the menu, and closes the menu itself
+      setPanel((p) => (p === 'unsend' ? 'menu' : null));
+      if (panel === 'menu') buttonRef.current?.focus();
     };
     const onDown = (e: PointerEvent): void => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!wrapRef.current?.contains(e.target as Node)) setPanel(null);
     };
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown);
@@ -159,7 +199,7 @@ export function MessageLine({
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onDown);
     };
-  }, [open]);
+  }, [panel]);
 
   // "Copied" shows briefly at the message, then goes.
   useEffect(() => {
@@ -169,20 +209,33 @@ export function MessageLine({
   }, [copied]);
 
   const words = copyText?.trim() ? copyText : null;
-  if (!words && !onReport) return <>{children}</>;
+  if (!words && !onReport && !onReact && !onUnsend) return <>{children}</>;
+  const current = myReaction(reactions);
 
+  /** Closes the options with focus on the hidden button, since the item pressed is about to go. */
+  const close = (): void => {
+    buttonRef.current?.focus();
+    setPanel(null);
+  };
   const copy = (): void => {
-    setOpen(false);
+    close();
     void navigator.clipboard?.writeText(words ?? '').then(
       () => setCopied(true),
       () => undefined,
     );
   };
+  const react = (emoji: MessageReaction): void => {
+    close();
+    onReact?.(toggledReaction(reactions, emoji));
+  };
   const report = (): void => {
-    // Focus the hidden button, so the report sheet returns focus there.
-    buttonRef.current?.focus();
-    setOpen(false);
+    // the report sheet returns focus to the hidden button
+    close();
     onReport?.();
+  };
+  const unsend = (): void => {
+    close();
+    onUnsend?.();
   };
   const hasSelection = (): boolean => {
     const selection = window.getSelection?.();
@@ -204,7 +257,7 @@ export function MessageLine({
           timer.current = null;
           setPressing(false);
           justHeld.current = true;
-          setOpen(true);
+          setPanel('menu');
         }, LONG_PRESS_MS);
       }}
       onPointerUp={cancel}
@@ -224,7 +277,7 @@ export function MessageLine({
         if (!touching.current && hasSelection()) return;
         e.preventDefault();
         cancel();
-        setOpen(true);
+        setPanel('menu');
       }}
     >
       {children}
@@ -235,22 +288,70 @@ export function MessageLine({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setPanel((p) => (p ? null : 'menu'))}
       >
         {t('chat.messageOptions')}
       </button>
-      {open && (
-        <div className="bubble-menu" role="menu" ref={listRef} aria-label={label}>
+      {/* under a mouse, a smiley beside the bubble opens the same options; the hidden button above serves the keyboard */}
+      <button
+        type="button"
+        className="bubble-hover-btn"
+        tabIndex={-1}
+        aria-hidden="true"
+        title={onReact ? t('chat.reactions.pick') : t('chat.messageOptions')}
+        onClick={() => setPanel((p) => (p ? null : 'menu'))}
+      >
+        {onReact ? <ReactIcon size={18} /> : <MoreIcon size={18} />}
+      </button>
+      {panel === 'menu' && (
+        <div className="bubble-menu" role="menu" ref={listRef} aria-label={label} onKeyDown={moveFocus}>
+          {onReact ? (
+            <div className="bubble-reactions" role="group" aria-label={t('chat.reactions.pick')}>
+              {MESSAGE_REACTIONS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={current === emoji}
+                  className={`bubble-reaction${current === emoji ? ' is-mine' : ''}`}
+                  onClick={() => react(emoji)}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {words ? (
-            <button ref={firstRef} type="button" role="menuitem" className="user-menu-item" onClick={copy}>
+            <button type="button" role="menuitem" className="user-menu-item bubble-menu-item" onClick={copy}>
               <CopyIcon size={16} /> {t('chat.copy')}
             </button>
           ) : null}
+          {onUnsend ? (
+            <button type="button" role="menuitem" className="user-menu-item bubble-menu-item is-danger" onClick={() => setPanel('unsend')}>
+              <UndoIcon size={16} /> {t('chat.unsend')}
+            </button>
+          ) : null}
           {onReport ? (
-            <button ref={words ? undefined : firstRef} type="button" role="menuitem" className="user-menu-item" onClick={report}>
+            <button type="button" role="menuitem" className="user-menu-item bubble-menu-item" onClick={report}>
               <FlagIcon size={16} /> {t('moderation.report')}
             </button>
           ) : null}
+        </div>
+      )}
+      {panel === 'unsend' && (
+        <div className="bubble-menu bubble-confirm" role="alertdialog" ref={listRef} aria-labelledby={`${confirmId}-title`} aria-describedby={`${confirmId}-body`}>
+          <strong id={`${confirmId}-title`}>{t('chat.unsendTitle')}</strong>
+          <p id={`${confirmId}-body`} className="user-menu-note">
+            {t('chat.unsendBody')}
+          </p>
+          <span className="user-menu-actions">
+            <Button variant="secondary" size="sm" onClick={() => setPanel('menu')}>
+              {t('common.cancel')}
+            </Button>
+            <button type="button" className="btn btn-sm user-menu-danger" onClick={unsend}>
+              {t('chat.unsend')}
+            </button>
+          </span>
         </div>
       )}
       <span className="bubble-copied" role="status" aria-live="polite">

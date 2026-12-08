@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { renderApp, jsonResponse } from '../test/utils';
+import { RealtimeProvider } from '../realtime/RealtimeProvider';
+import type { RealtimeClient } from '../realtime/RealtimeClient';
+import type { RealtimeEventEnvelope, RealtimeState } from '../realtime/events';
 import { DmThread } from './DmThread';
 
 afterEach(() => {
@@ -235,5 +238,117 @@ describe('DmThread, who it is with and a first hello', () => {
     expect(await screen.findByText('Silav! 👋')).toBeInTheDocument();
     expect(sent).toEqual(['Silav! 👋']);
     expect(screen.queryByText('This is the start of your conversation with Rojda.')).toBeNull();
+  });
+});
+
+/** A live connection whose events a test sends. */
+function fakeRealtime(): { client: RealtimeClient; emit: (env: RealtimeEventEnvelope) => void } {
+  const listeners = new Set<(env: RealtimeEventEnvelope) => void>();
+  const fake = {
+    state: 'idle' as RealtimeState,
+    on(type: string, handler: (arg: unknown) => void) {
+      if (type !== 'event') return () => undefined;
+      listeners.add(handler as (env: RealtimeEventEnvelope) => void);
+      return () => listeners.delete(handler as (env: RealtimeEventEnvelope) => void);
+    },
+    connect() {},
+    destroy() {},
+    join() {},
+    leave() {},
+    sendTyping: () => false,
+  };
+  return { client: fake as unknown as RealtimeClient, emit: (env) => act(() => listeners.forEach((h) => h(env))) };
+}
+
+describe('DmThread, reactions and unsending', () => {
+  type Call = { url: string; method: string; body: unknown };
+  const line = (id: string, senderId: string, body: string, more: Record<string, unknown> = {}) => ({
+    id,
+    senderId,
+    username: senderId === 'me' ? 'baran' : 'Rojda',
+    avatarUrl: null,
+    body,
+    kind: 'text',
+    createdAt: '2026-10-14T10:00:00Z',
+    deliveredAt: null,
+    readAt: null,
+    ...more,
+  });
+
+  function open(messages: unknown[], answer: (call: Call) => Response = () => jsonResponse(200, { ok: true })): { calls: Call[]; rt: ReturnType<typeof fakeRealtime> } {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    const calls: Call[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const call = { url, method: init?.method ?? 'GET', body: typeof init?.body === 'string' ? JSON.parse(init.body) : null };
+        calls.push(call);
+        if (url.endsWith('/me')) return jsonResponse(200, { user: { id: 'me', username: 'baran' } });
+        if (call.method === 'GET' && url.includes('/chat/u-rojda/messages')) return jsonResponse(200, { messages });
+        if (call.method === 'PUT' || call.method === 'DELETE') return answer(call);
+        return jsonResponse(200, {});
+      }),
+    );
+    const rt = fakeRealtime();
+    renderApp(
+      <RealtimeProvider client={rt.client}>
+        <DmThread otherId="u-rojda" otherName="Rojda" onSent={() => undefined} />
+      </RealtimeProvider>,
+    );
+    return { calls, rt };
+  }
+
+  /** Opens the menu of the message saying `words`, as a right click does. */
+  async function menuOf(words: string): Promise<void> {
+    const bubble = await screen.findByText(words);
+    act(() => {
+      bubble.closest('.bubble-line')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    });
+  }
+
+  it('reacts through the conversation’s own route, and shows the server’s count', async () => {
+    const { calls } = open([line('m1', 'u-rojda', 'Silav')], () => jsonResponse(200, { reactions: [{ emoji: '🙏', count: 1, mine: true }] }));
+    await menuOf('Silav');
+    await userEvent.click(screen.getByRole('menuitemradio', { name: '🙏' }));
+    expect(await screen.findByRole('button', { name: '🙏 1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ body: { emoji: '🙏' } });
+    expect(calls.find((c) => c.method === 'PUT')!.url).toMatch(/\/chat\/u-rojda\/messages\/m1\/reaction$/);
+  });
+
+  it('shows what the other side changes as it happens, and nothing from another chat', async () => {
+    const { rt } = open([line('m1', 'me', 'Ez hatim'), line('m2', 'u-rojda', 'Baş e')]);
+    await screen.findByText('Baş e');
+    rt.emit({ room: 'user:me', event: { type: 'dm_reaction', from: 'u-rojda', to: 'me', messageId: 'm1', emoji: '❤️', was: null } });
+    expect(screen.getByRole('button', { name: '❤️ 1' })).toHaveAttribute('aria-pressed', 'false');
+    rt.emit({ room: 'user:me', event: { type: 'dm_reaction', from: 'u-azad', to: 'me', messageId: 'm1', emoji: '😂', was: null } });
+    expect(screen.queryByRole('button', { name: /😂/ })).not.toBeInTheDocument();
+    rt.emit({ room: 'user:me', event: { type: 'dm_unsent', from: 'u-rojda', to: 'me', messageId: 'm2' } });
+    expect(screen.queryByText('Baş e')).not.toBeInTheDocument();
+    expect(screen.getByText('This message was unsent')).toBeInTheDocument();
+  });
+
+  it('unsends your own message after asking, and brings it back when the server refuses', async () => {
+    let refuse = false;
+    const { calls } = open([line('m1', 'me', 'Bibore')], () => (refuse ? jsonResponse(404, { code: 'MESSAGE_NOT_FOUND', message: 'gone' }) : jsonResponse(200, { ok: true })));
+    await menuOf('Bibore');
+    // Your own: nothing to report.
+    expect(screen.queryByRole('menuitem', { name: 'Report' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unsend' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Bibore')).toBeInTheDocument();
+
+    refuse = true;
+    await menuOf('Bibore');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unsend' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unsend' }));
+    expect(await screen.findByText('Bibore')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/chat/u-rojda/messages/m1'))).toBe(true);
+
+    refuse = false;
+    await menuOf('Bibore');
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unsend' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unsend' }));
+    expect(screen.getByText('You unsent a message')).toBeInTheDocument();
+    expect(screen.queryByText('Bibore')).not.toBeInTheDocument();
   });
 });

@@ -1,43 +1,93 @@
 import * as Clipboard from 'expo-clipboard';
-import type { AccessibilityActionEvent } from 'react-native';
+import { Alert, type AccessibilityActionEvent } from 'react-native';
+import { MESSAGE_REACTIONS, type MessageReaction } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
 import type { TranslationKey } from '../i18n/translations';
-import { showActions, type SheetAction } from '../theme/actionSheet';
+import type { IconName } from '../theme/Icon';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
+/** What a held message offers; each part is left out where it does not apply. */
+export interface MessageOptions {
+  /** Its words, to copy; none for a card or a message that is gone. */
+  words?: string | null;
+  /** The reader's own reaction on it and the way to change it; absent where they cannot react. */
+  react?: { mine: MessageReaction | null; onReact: (emoji: MessageReaction | null) => void };
+  /** Unsend one of the reader's own, once they confirm. */
+  onUnsend?: () => void;
+  /** Report someone else's. */
+  onReport?: () => void;
+}
+
+/** One action under a held message, as its menu lists it (chat/MessageMenu.tsx). */
+export interface MessageAction {
+  key: 'copy' | 'unsend' | 'report';
+  label: string;
+  icon: IconName;
+  /** In red: it cannot be taken back in a tap. */
+  destructive?: boolean;
+  onPress: () => void;
+}
+
 /**
- * What can be done with a message: Copy its words, and Report someone else's. Options come from a hold, as in
- * every messaging app, rising from the bottom where the thumb is. A light haptic confirms the hold; with nothing
- * to offer (your own card, a deleted message) the hold does nothing.
+ * What can be done with a message besides reacting: Copy its words, Unsend your own (asked first) and Report someone
+ * else's, in that order, the ones that cannot be taken back last.
  */
-export function messageActions(t: Translate, { words, onReport }: { words?: string | null; onReport?: () => void }): SheetAction[] {
-  const actions: SheetAction[] = [];
-  if (words?.trim()) actions.push({ label: t('chat.copy'), onPress: () => void Clipboard.setStringAsync(words) });
-  if (onReport) actions.push({ label: t('moderation.report'), onPress: onReport, destructive: true });
+export function messageActions(t: Translate, { words, onUnsend, onReport }: MessageOptions): MessageAction[] {
+  const actions: MessageAction[] = [];
+  if (words?.trim()) actions.push({ key: 'copy', label: t('chat.copy'), icon: 'copy', onPress: () => void Clipboard.setStringAsync(words) });
+  if (onUnsend) actions.push({ key: 'unsend', label: t('chat.unsend'), icon: 'trash', destructive: true, onPress: () => confirmUnsend(t, onUnsend) });
+  if (onReport) actions.push({ key: 'report', label: t('moderation.report'), icon: 'flag', destructive: true, onPress: onReport });
   return actions;
 }
 
-/** Opens the options for a held message (see `messageActions`). */
-export function openMessageOptions(t: Translate, what: { words?: string | null; onReport?: () => void }): void {
-  const actions = messageActions(t, what);
-  if (actions.length === 0) return;
-  haptic('tap');
-  showActions({ actions, cancel: t('common.cancel') });
+/** The system's own question before a message is unsent, since it goes for everyone in the chat. */
+export function confirmUnsend(t: Translate, onUnsend: () => void): void {
+  Alert.alert(t('chat.unsendTitle'), t('chat.unsendBody'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    { text: t('chat.unsend'), style: 'destructive', onPress: onUnsend },
+  ]);
 }
 
-/** The same options as the message's screen-reader actions, since a hold is not a VoiceOver gesture, and what each does. */
+/** What choosing `emoji` does, said as such: puts it on, or takes the reader's own off. */
+export function reactionLabel(t: Translate, emoji: MessageReaction, mine: MessageReaction | null): string {
+  return mine === emoji ? t('chat.reactions.remove', { emoji }) : t('chat.reactions.with', { emoji });
+}
+
+/** Does holding this message offer anything? With nothing (a removed message, your own card), the hold does nothing. */
+export function hasOptions(t: Translate, options: MessageOptions): boolean {
+  return options.react !== undefined || messageActions(t, options).length > 0;
+}
+
+/** A held message: a light knock as `open` draws its options, or nothing at all when it has none. */
+export function openMessageOptions(t: Translate, options: MessageOptions, open: () => void): void {
+  if (!hasOptions(t, options)) return;
+  haptic('tap');
+  open();
+}
+
+/**
+ * The same options as the message's screen-reader actions, since a hold is not a VoiceOver gesture: a reaction each,
+ * named for what it does, then the menu's actions.
+ */
 export function messageA11y(
   t: Translate,
-  what: { words?: string | null; onReport?: () => void },
+  options: MessageOptions,
 ): { accessibilityActions?: { name: string; label: string }[]; onAccessibilityAction?: (e: AccessibilityActionEvent) => void } {
-  const actions = messageActions(t, what);
-  if (actions.length === 0) return {};
-  const byName: Record<string, SheetAction> = {};
-  const list = actions.map((a) => {
-    const name = a.destructive ? 'report' : 'copy';
-    byName[name] = a;
-    return { name, label: a.label };
-  });
-  return { accessibilityActions: list, onAccessibilityAction: (e) => byName[e.nativeEvent.actionName]?.onPress() };
+  const run = new Map<string, () => void>();
+  const list: { name: string; label: string }[] = [];
+  const react = options.react;
+  if (react) {
+    for (const emoji of MESSAGE_REACTIONS) {
+      const name = `react ${emoji}`;
+      list.push({ name, label: reactionLabel(t, emoji, react.mine) });
+      run.set(name, () => react.onReact(react.mine === emoji ? null : emoji));
+    }
+  }
+  for (const action of messageActions(t, options)) {
+    list.push({ name: action.key, label: action.label });
+    run.set(action.key, action.onPress);
+  }
+  if (list.length === 0) return {};
+  return { accessibilityActions: list, onAccessibilityAction: (e) => run.get(e.nativeEvent.actionName)?.() };
 }

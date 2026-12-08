@@ -1775,6 +1775,15 @@ button.chat-run-avatar:hover {
   border: 1px dashed var(--danger);
   color: var(--ink);
 }
+/* a message taken back by its writer or removed by a moderator: an outline holding one quiet line where it was, with no tail */
+.bubble.is-removed {
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  color: var(--ink-3);
+}
+.bubble.is-removed::after {
+  display: none;
+}
 .chat-unsent {
   display: flex;
   flex-wrap: wrap;
@@ -2587,6 +2596,7 @@ button.mkp-fact {
   align-items: flex-start;
   gap: 12px;
   padding: 11px 2px;
+  min-height: 48px;
   cursor: pointer;
 }
 .section-toggles li + li .section-toggle {
@@ -3511,6 +3521,8 @@ button.mkp-fact {
   display: flex;
   align-items: center;
   gap: 14px;
+  /* the gap is the room between its controls, so no reach crosses into the next one (styles/reach.css) */
+  --reach-room-x: 14px;
   padding-inline-start: 38px;
   margin-top: 6px;
 }

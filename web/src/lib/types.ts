@@ -1,7 +1,7 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
 import type { AccountHold, FeedImage, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
 
-import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, PostGifts } from '@kurda/shared';
+import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
 
 /** Every API call returns a result; callers never try/catch fetch. */
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -333,7 +333,7 @@ export interface ChatExtras {
 }
 
 /** A one-to-one direct message. */
-export interface DmMessage extends ChatExtras {
+export interface DmMessage extends ChatExtras, MessageReactionExtras {
   id: string;
   senderId: string;
   /** The thread shows a name per burst, not per message. */
@@ -345,6 +345,8 @@ export interface DmMessage extends ChatExtras {
   createdAt: string;
   deliveredAt: string | null;
   readAt: string | null;
+  /** set with `unsent`, for the API's older readers */
+  deleted?: boolean;
 }
 
 /** A conversation summary (GET /chat/conversations). */
@@ -471,7 +473,7 @@ export interface GroupDetail extends Group {
   notifications?: GroupNotifications;
 }
 /** A group chat message (GET/POST /groups/:id/chat). */
-export interface GroupMessage extends ChatExtras {
+export interface GroupMessage extends ChatExtras, MessageReactionExtras {
   id: string;
   senderId: string;
   username: string;

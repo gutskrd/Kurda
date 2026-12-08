@@ -30,6 +30,8 @@ export interface ExportedDirectMessage {
   body: string | null;
   game: string | null;
   readAt: Date | null;
+  /** when they unsent one of their own */
+  unsentAt: Date | null;
   removedByModeration: boolean;
 }
 
@@ -57,14 +59,16 @@ export async function exportMessages(
   userId: string,
   max: number = EXPORT_MESSAGES_MAX,
 ): Promise<{ direct: ExportedMessages<ExportedDirectMessage>; groups: ExportedMessages<ExportedGroupMessage> }> {
-  // One branch per side of the pair, so each reads its own index.
+  // One branch per side of the pair, so each reads its own index. What the other person unsent is gone from the chat,
+  // so it is gone from here too; the member's own unsent messages are still theirs, marked when.
   const direct = await db.query<ExportedDirectMessage>(
     `SELECT m.created_at AS "at", o.username AS "withHandle", o.display_name AS "withName",
             s.username AS "fromHandle", s.display_name AS "fromName", m.sender_id = $1 AS "sent",
-            m.kind, m.body, m.game, m.read_at AS "readAt", m.moderated_at IS NOT NULL AS "removedByModeration"
+            m.kind, m.body, m.game, m.read_at AS "readAt", m.deleted_at AS "unsentAt", m.moderated_at IS NOT NULL AS "removedByModeration"
        FROM (SELECT * FROM dm_messages WHERE user_lo = $1 UNION ALL SELECT * FROM dm_messages WHERE user_hi = $1) m
        JOIN users s ON s.id = m.sender_id
        JOIN users o ON o.id = CASE WHEN m.user_lo = $1 THEN m.user_hi ELSE m.user_lo END
+      WHERE m.sender_id = $1 OR m.deleted_at IS NULL
       ORDER BY m.created_at DESC LIMIT $2`,
     [userId, max + 1],
   );

@@ -423,6 +423,9 @@ function Conversations({
   const arriving = useArrival(convos !== null, 'messages');
   useRealtimeEvent('dm', reloadPeople);
   useRealtimeEvent('dm_read', reloadPeople);
+  // a message taken back can change a conversation's last line and its count
+  useRealtimeEvent('dm_unsent', reloadPeople);
+  useRealtimeEvent('group_msg_deleted', reloadRooms);
   useRealtimeEvent('group_msg', reloadRooms);
   // A chat cleared for everyone has nothing unread, and nothing to show, left.
   useRealtimeEvent('group_chat_cleared', reloadRooms);

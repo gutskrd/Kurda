@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { canModerateGroup, type GroupChatCleared, type GroupNotifications, type GroupNotifyMute } from '@kurda/shared';
+import { canModerateGroup, isMessageReaction, type GroupChatCleared, type GroupNotifications, type GroupNotifyMute, type MessageReaction } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { ApiError, GroupDetail, GroupMessage } from '../lib/types';
@@ -22,6 +22,7 @@ import { useRealtimeEvent, useRealtimeRoom, useRealtimeTyping } from '../realtim
 import type { RealtimeEventEnvelope } from '../realtime/events';
 import { sendError } from './DmThread';
 import { byTime, THREAD_POLL_FALLBACK } from './threadShared';
+import { asUnsent, useMessageActions } from './useMessageActions';
 import { useCatchUp, type CatchUpReason } from '../realtime/useCatchUp';
 import { ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
 import { ThreadSkeleton } from '../components/skeletons';
@@ -314,9 +315,11 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
 
   const onDeleted = useCallback(
     (env: RealtimeEventEnvelope) => {
-      const ev = env.event as { groupId?: unknown; id?: unknown };
+      const ev = env.event as { groupId?: unknown; id?: unknown; unsent?: unknown };
       if (ev.groupId !== groupId || typeof ev.id !== 'string') return;
-      setMessages((m) => (m ?? []).map((x) => (x.id === ev.id ? { ...x, deleted: true, body: '' } : x)));
+      // its writer took it back, or a moderator removed it, which the line in its place says
+      const gone = (x: GroupMessage): GroupMessage => (ev.unsent === true ? asUnsent(x) : { ...x, deleted: true, unsent: false, body: '', reactions: [] });
+      setMessages((m) => (m ?? []).map((x) => (x.id === ev.id ? gone(x) : x)));
     },
     [groupId],
   );
@@ -342,7 +345,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
     (env: RealtimeEventEnvelope) => {
       const ev = env.event as { groupId?: unknown; senderId?: unknown };
       if (ev.groupId !== groupId || typeof ev.senderId !== 'string') return;
-      setMessages((m) => (m ?? []).map((x) => (x.senderId === ev.senderId ? { ...x, deleted: true, body: '' } : x)));
+      setMessages((m) => (m ?? []).map((x) => (x.senderId === ev.senderId ? { ...x, deleted: true, unsent: false, body: '', reactions: [] } : x)));
     },
     [groupId],
   );
@@ -358,6 +361,24 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
     [groupId, user?.id, note],
   );
   useRealtimeEvent('group_typing', onTyping);
+
+  // reactions and unsending: shown at once, then settled by the server, or put back with the refusal said below
+  const actions = useMessageActions<GroupMessage>({
+    setMessages,
+    reactPath: useCallback((id: string) => `/groups/${groupId}/chat/${id}/reaction`, [groupId]),
+    unsendPath: useCallback((id: string) => `/groups/${groupId}/chat/${id}`, [groupId]),
+    onRefused: setSendErr,
+  });
+  const onReaction = useCallback(
+    (env: RealtimeEventEnvelope) => {
+      const ev = env.event as { groupId?: unknown; messageId?: unknown; userId?: unknown; emoji?: unknown; was?: unknown };
+      if (ev.groupId !== groupId || typeof ev.messageId !== 'string') return;
+      const known = (v: unknown): MessageReaction | null => (isMessageReaction(v) ? v : null);
+      actions.live(ev.messageId, { was: known(ev.was), now: known(ev.emoji), mine: ev.userId === user?.id });
+    },
+    [actions, groupId, user?.id],
+  );
+  useRealtimeEvent('group_reaction', onReaction);
 
   /** Put a message in the thread and send it behind that (`outbox`, above). */
   function post(body: string): void {
@@ -572,6 +593,8 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
                     const words = outbox.discard(m.id);
                     if (words) setText((now) => now || words);
                   }}
+                  onReact={canPost && !outside ? (m, emoji) => actions.react(m, emoji) : undefined}
+                  onUnsend={outside ? undefined : (m) => actions.unsend(m)}
                 />
               )}
             </>

@@ -7,6 +7,7 @@ import type {
   GiftChatRef,
   GiftSpendLimitChange,
   GiftSpendLimitView,
+  MessageReactionExtras,
   PostGifts,
   SpendLimit,
   PostGiftSender,
@@ -17,7 +18,7 @@ import type { ApiResult } from '../api/types';
 import { generateRequestId } from '../api/client';
 
 /** A chat message as the gift and thread screens hold it: a DM's or a group's, with its kind. */
-export interface ChatMessage extends ChatMessageExtras {
+export interface ChatMessage extends ChatMessageExtras, MessageReactionExtras {
   id: string;
   senderId: string;
   username?: string;
@@ -28,7 +29,7 @@ export interface ChatMessage extends ChatMessageExtras {
   /** A DM's receipts: when it reached their phone, and when they read it. */
   deliveredAt?: string | null;
   readAt?: string | null;
-  /** A group message deleted by its author or a group moderator. */
+  /** Gone from the thread: unsent by its writer (`unsent`), or a group message removed by a moderator. */
   deleted?: boolean;
 }
 

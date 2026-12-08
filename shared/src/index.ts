@@ -727,6 +727,8 @@ export * from './shop-prices.js';
 export * from './shop-tags.js';
 export * from './shop-bundles.js';
 export * from './chat-cards.js';
+/** Reactions on chat messages: the six emoji, one each, and how a message's chips are counted and kept current. */
+export * from './chat-reactions.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';
 /** The Kurdish openers an empty chat offers, and which variety it offers them in. */

@@ -1583,6 +1583,13 @@ export const en = {
   'chat.error.blocked': 'That message wasn’t sent, because it looks like it breaks our rules.',
   'chat.error.notFriends': 'You can only message people you’re friends with.',
   'chat.thatDidNotWork': 'That didn’t work. Please try again.',
+  'chat.reactions.pick': 'React',
+  'chat.reactions.label': 'Reactions',
+  'chat.unsend': 'Unsend',
+  'chat.unsendTitle': 'Unsend this message?',
+  'chat.unsendBody': 'It will disappear for everyone in this chat.',
+  'chat.unsentMine': 'You unsent a message',
+  'chat.unsentTheirs': 'This message was unsent',
 
   // ---- group chats ---------------------------------------------------
   'groups.title': 'Group',

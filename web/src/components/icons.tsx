@@ -65,6 +65,7 @@ import { Lock } from '@phosphor-icons/react/dist/icons/Lock';
 // Stories and playing with friends.
 import { CaretDown } from '@phosphor-icons/react/dist/icons/CaretDown';
 import { Copy } from '@phosphor-icons/react/dist/icons/Copy';
+import { Smiley } from '@phosphor-icons/react/dist/icons/Smiley';
 import { Crown } from '@phosphor-icons/react/dist/icons/Crown';
 import { Headphones } from '@phosphor-icons/react/dist/icons/Headphones';
 import { Pause } from '@phosphor-icons/react/dist/icons/Pause';
@@ -305,6 +306,8 @@ export const InviteIcon = /*#__PURE__*/ named(UserPlus, 22);
 // Taking someone out of a group.
 export const RemovePersonIcon = /*#__PURE__*/ named(UserMinus, 22);
 export const CopyIcon = /*#__PURE__*/ named(Copy, 20);
+/** Reacting to a message with an emoji. */
+export const ReactIcon = /*#__PURE__*/ named(Smiley, 20);
 /** A lobby's join code. */
 export const TicketIcon = /*#__PURE__*/ named(Ticket, 20);
 export const CaretDownIcon = /*#__PURE__*/ named(CaretDown, 16);

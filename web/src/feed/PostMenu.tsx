@@ -143,13 +143,13 @@ export function PostMenu({
       {panel === 'menu' && (
         <span className="msg-menu-list" role="menu" ref={listRef} aria-label={t('report.aboutPost')}>
           {linkable && (
-            <button type="button" role="menuitem" className="user-menu-item" onClick={() => void copy()}>
+            <button type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => void copy()}>
               <IconSwap swapped={copied} from={<LinkIcon size={18} />} to={<CheckIcon size={18} />} />
               <span aria-live="polite">{copied ? t('share.copied') : t('share.copy')}</span>
             </button>
           )}
           {linkable && canShareOut && (
-            <button type="button" role="menuitem" className="user-menu-item" onClick={() => void shareOut()}>
+            <button type="button" role="menuitem" className="user-menu-item fcard-menu-item" onClick={() => void shareOut()}>
               <ShareIcon size={18} /> {t('share.shareOut')}
             </button>
           )}
@@ -157,7 +157,7 @@ export function PostMenu({
             <button
               type="button"
               role="menuitem"
-              className="user-menu-item"
+              className="user-menu-item fcard-menu-item"
               onClick={() => {
                 close();
                 onOpenProfile();
@@ -170,7 +170,7 @@ export function PostMenu({
             <button
               type="button"
               role="menuitem"
-              className="user-menu-item"
+              className="user-menu-item fcard-menu-item"
               onClick={() => {
                 close();
                 setReporting(true);
@@ -180,14 +180,14 @@ export function PostMenu({
             </button>
           )}
           {signedIn && !mine && !item.author.unavailable && (
-            <button type="button" role="menuitem" className="user-menu-item is-danger" onClick={() => setPanel('block')}>
+            <button type="button" role="menuitem" className="user-menu-item fcard-menu-item is-danger" onClick={() => setPanel('block')}>
               <BlockIcon size={18} /> {t('friends.blockWho', { name })}
             </button>
           )}
           {mine && onDelete && (
             <ConfirmButton
               role="menuitem"
-              className="user-menu-item is-danger fcard-delete"
+              className="user-menu-item fcard-menu-item is-danger fcard-delete"
               title={t('feed.delete')}
               label={
                 <>
