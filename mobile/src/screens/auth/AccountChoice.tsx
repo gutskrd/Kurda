@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { RoadPlan } from '@kurda/shared';
+import { offersJump, type RoadPlan } from '@kurda/shared';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { useAuth } from '../../auth/AuthContext';
@@ -9,17 +9,19 @@ import { useI18n } from '../../i18n/I18nContext';
 import { AgreeLine } from '../../legal/links';
 import { RoadCard } from '../../road/RoadCard';
 import { heldDim } from '../../theme/MotionParts';
+import { ClayButton } from '../../theme/glass';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { AppleButton, GoogleButton, MethodButton, ProviderNote, useSocialSignIn } from './SocialSignIn';
 
 /**
- * The sign-in choice, as a step of the first-run flow: the road just built (pressing it goes back to change it), then
- * Apple, Google and email side by side at the same size, as the stores ask, and quieter ways in under them: an
- * existing account, trying as a guest, and a child's code from a parent's phone. Apple's button shows only where the
- * OS supports it (iOS 13+), and Google's only in builds with its client ids (docs/auth/google-signin.md).
- * `beforeProvider` runs just before Apple or Google is asked.
+ * The sign-in choice, as a step of the first-run flow. With a road just built (pressing it goes back to change it),
+ * learning leads: one button starts the first lesson as a guest (`onFirstLesson`), with the existing account under it,
+ * and making the account now comes after. Without one (a later launch), the ways to an account lead and trying as a guest is a
+ * quieter link. Apple, Google and email always stand together at the same size, as the stores ask; Apple's button
+ * shows only where the OS supports it (iOS 13+), and Google's only in builds with its client ids
+ * (docs/auth/google-signin.md). `beforeProvider` runs just before Apple or Google is asked.
  */
 export function AccountChoice({
   road,
@@ -27,6 +29,9 @@ export function AccountChoice({
   onEditRoad,
   onSignIn,
   onGuest,
+  onFirstLesson,
+  starting = false,
+  startError = null,
   onChildCode,
   beforeProvider,
 }: {
@@ -35,6 +40,12 @@ export function AccountChoice({
   onEditRoad: () => void;
   onSignIn: () => void;
   onGuest: () => void;
+  /** Starts the first lesson as a guest, where a road was built. */
+  onFirstLesson?: () => void;
+  /** The guest session is being started. */
+  starting?: boolean;
+  /** Why the first lesson could not start, said under its button. */
+  startError?: string | null;
   onChildCode: () => void;
   beforeProvider: () => void;
 }): React.JSX.Element {
@@ -48,32 +59,69 @@ export function AccountChoice({
     </Pressable>
   );
 
+  const methods = (
+    <View style={styles.methods}>
+      {appleAvailable ? (
+        <AppleButton
+          onPress={() => {
+            beforeProvider();
+            void onApple();
+          }}
+        />
+      ) : null}
+      {/* Only in builds with Google client ids: a button that leads nowhere reads as an unfinished app. */}
+      {isGoogleConfigured ? (
+        <GoogleButton
+          onPress={() => {
+            beforeProvider();
+            void onGoogle();
+          }}
+        />
+      ) : null}
+      <MethodButton icon="mail-fill" label={t('welcome.email')} onPress={onEmail} background={colors.primary} foreground={colors.textOnPrimary} />
+      {appleAvailable || isGoogleConfigured ? <ProviderNote /> : null}
+    </View>
+  );
+
+  if (road && onFirstLesson) {
+    return (
+      <View style={styles.choice}>
+        <RoadCard road={{ name: road.name, title: road.title, for: road.for }} goal={road.goal} onEdit={onEditRoad} testID="welcome-road" />
+        <ClayButton
+          // Someone who knows some Kurdish starts on the road, offered the test to skip ahead, rather than lesson one.
+          label={offersJump(road.level) ? t('guide.guest.start') : t('welcome.firstLesson')}
+          tone="primary"
+          size="large"
+          busy={starting}
+          onPress={onFirstLesson}
+          style={styles.lead}
+          testID="welcome-first-lesson"
+        />
+        {startError ? (
+          <Text style={[styles.error, { color: colors.danger }]} accessibilityLiveRegion="polite">
+            {startError}
+          </Text>
+        ) : null}
+        {link(t('welcome.haveAccount'), onSignIn, 'primary', 'welcome-sign-in')}
+        {/* Making the account now stays a full choice, only second to trying the lesson first. */}
+        <Text style={[styles.or, { color: colors.textSecondary }]} accessibilityRole="header">
+          {t('welcome.orAccount')}
+        </Text>
+        {methods}
+        {link(t('child.code.entry'), onChildCode, 'quiet', 'welcome-child-code')}
+        {/* Terms and privacy: guest sessions, Apple and Google make accounts too. */}
+        <AgreeLine style={styles.agree} />
+        {__DEV__ ? <ApiCheck /> : null}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.choice}>
       {road ? (
         <RoadCard road={{ name: road.name, title: road.title, for: road.for }} goal={road.goal} onEdit={onEditRoad} testID="welcome-road" />
       ) : null}
-      <View style={styles.methods}>
-        {appleAvailable ? (
-          <AppleButton
-            onPress={() => {
-              beforeProvider();
-              void onApple();
-            }}
-          />
-        ) : null}
-        {/* Only in builds with Google client ids: a button that leads nowhere reads as an unfinished app. */}
-        {isGoogleConfigured ? (
-          <GoogleButton
-            onPress={() => {
-              beforeProvider();
-              void onGoogle();
-            }}
-          />
-        ) : null}
-        <MethodButton icon="mail-fill" label={t('welcome.email')} onPress={onEmail} background={colors.primary} foreground={colors.textOnPrimary} />
-        {appleAvailable || isGoogleConfigured ? <ProviderNote /> : null}
-      </View>
+      {methods}
 
       {link(t('welcome.haveAccount'), onSignIn, 'primary', 'welcome-sign-in')}
       {/* Deliberately quieter than signing in: they are for someone not ready to choose, and a child's own phone. */}
@@ -121,6 +169,9 @@ function ApiCheck(): React.JSX.Element {
 const styles = StyleSheet.create({
   choice: { gap: spacing.sm },
   methods: { gap: spacing.md, marginTop: spacing.sm, marginBottom: spacing.xs },
+  lead: { marginTop: spacing.sm },
+  error: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  or: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', marginTop: spacing.md },
   link: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   // Centred on every line: the German label wraps at 320 points.
   linkText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center' },

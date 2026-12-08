@@ -1,4 +1,4 @@
-/** Building a road on /start: four choices, each on its own screen, then sealed to the account or kept until there is one. */
+/** Building a road on /start: four choices, each on its own screen, then sealed to the account or kept for the first lesson’s guest. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -52,7 +52,7 @@ async function chooseUpToName(): Promise<void> {
 }
 
 describe('Start', () => {
-  it('builds a visitor’s road step by step and keeps it for the account they make next', async () => {
+  it('builds a visitor’s road step by step, keeps it, and opens a first lesson before any account', async () => {
     renderStart();
     expect(screen.getByRole('list', { name: 'Step 1 of 4' })).toBeInTheDocument();
     await chooseUpToName();
@@ -68,7 +68,7 @@ describe('Start', () => {
     await userEvent.click(seal);
     expect(await screen.findByRole('button', { name: en['start.sealed'] })).toBeInTheDocument();
     expect(peekRoadDraft()).toEqual({ name: 'Rojda', title: null, for: 'family', level: 'some', goal: 20 });
-    expect(await screen.findByText('at /register', undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText('at /try', undefined, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it('goes back a step with what was chosen still chosen', async () => {

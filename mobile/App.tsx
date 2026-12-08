@@ -445,6 +445,8 @@ function SignedInRoot() {
             onNext={(lessonId) => navigation.replace('Lesson', { lessonId, courseId: route.params.courseId })}
             onPractise={(exerciseIds) => navigation.replace('Practice', { exerciseIds })}
             onPath={() => navigation.popTo('Tabs', { screen: 'Learn', params: { view: 'lessons' } })}
+            // Over the lesson, so closing the form comes back to the offer it was opened from.
+            onSaveProgress={() => navigation.navigate('ClaimAccount')}
           />
         )}
       </RootStack.Screen>

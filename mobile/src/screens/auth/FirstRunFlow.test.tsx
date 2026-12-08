@@ -176,16 +176,67 @@ describe('the sign-in choice', () => {
 });
 
 describe('with a road built before the account', () => {
+  const road = { name: 'Rojîn', title: null, for: 'family', level: 'new', goal: 30 } as const;
+
   it('shows the road over the sign-in choice and goes back to its first question to change it', async () => {
-    await keepRoadDraft({ name: 'Rojîn', title: null, for: 'family', level: 'some', goal: 30 });
+    await keepRoadDraft(road);
     renderFlow();
     expect(await screen.findByText(en['register.road.title'])).toBeTruthy();
-    expect(screen.getByText(en['register.road.body'])).toBeTruthy();
+    expect(screen.getByText(en['register.road.start'])).toBeTruthy();
     const card = screen.getByTestId('welcome-road');
     expect(card.textContent).toContain('Rojîn');
     await tap(card);
     expect(await screen.findByText(en['landing.who.title'])).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('road-for-family').getAttribute('aria-checked')).toBe('true'));
+  });
+
+  it('leads with the first lesson, which starts a guest at once, and keeps every way to an account under it', async () => {
+    auth.continueAsGuest.mockResolvedValue(null);
+    await keepRoadDraft(road);
+    const { navigation } = renderFlow();
+    const start = await screen.findByRole('button', { name: en['welcome.firstLesson'] });
+    // The account is still a full choice, under its own line, and signing in is one tap.
+    expect(screen.getByText(en['welcome.orAccount'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: en['welcome.email'] })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue with Apple' })).toBeTruthy();
+    expect(screen.getByTestId('welcome-sign-in')).toBeTruthy();
+    // The quiet guest link gives way to the lesson.
+    expect(screen.queryByTestId('welcome-guest')).toBeNull();
+    await tap(start);
+    await waitFor(() => expect(auth.continueAsGuest).toHaveBeenCalledTimes(1));
+    // No goal to ask again: the road brings its own, and the app opens the lesson by itself.
+    expect(screen.queryByText(en['guide.guest.goal.question'])).toBeNull();
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('starts someone who knows some Kurdish learning on the road, where they may skip ahead', async () => {
+    auth.continueAsGuest.mockResolvedValue(null);
+    await keepRoadDraft({ ...road, level: 'some' });
+    renderFlow();
+    await tap(await screen.findByRole('button', { name: en['guide.guest.start'] }));
+    expect(screen.queryByRole('button', { name: en['welcome.firstLesson'] })).toBeNull();
+    await waitFor(() => expect(auth.continueAsGuest).toHaveBeenCalledTimes(1));
+  });
+
+  it('says why under the button when the lesson could not start, and stays on the choice', async () => {
+    auth.continueAsGuest.mockResolvedValue({ message: 'Hevalo can’t be reached right now.', code: 'NETWORK' });
+    await keepRoadDraft(road);
+    renderFlow();
+    await tap(await screen.findByRole('button', { name: en['welcome.firstLesson'] }));
+    expect(await screen.findByText('Hevalo can’t be reached right now.')).toBeTruthy();
+    expect(screen.getByText(en['register.road.title'])).toBeTruthy();
+  });
+
+  it('asks for the account already made when no guest may start here', async () => {
+    auth.continueAsGuest.mockResolvedValue({ message: 'not now', code: 'SIGNUP_REJECTED' });
+    await keepRoadDraft(road);
+    const { navigation } = renderFlow();
+    await tap(await screen.findByRole('button', { name: en['welcome.firstLesson'] }));
+    expect(await screen.findByText(en['auth.register.haveAccount'])).toBeTruthy();
+    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.guest.refused.says']);
+    await press(en['auth.login.submit']);
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Login');
+    expect(auth.continueAsGuest).toHaveBeenCalledTimes(1);
   });
 });
 

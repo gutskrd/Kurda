@@ -70,6 +70,8 @@ interface AuthContextValue {
    */
   maintenance: MaintenanceNotice | null;
   setMaintenance(notice: MaintenanceNotice | null): void;
+  /** Takes over a session begun elsewhere, a guest's once claimed (try/GuestScope.tsx), as this browser's own. */
+  adopt(payload: AuthPayload): void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -224,10 +226,25 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     dismissSuspension: () => setSuspension(null),
     maintenance,
     setMaintenance,
+    adopt: (payload) => {
+      setSuspension(null);
+      applyAuth(payload, true);
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+/**
+ * A part of the site that runs on another session than the browser's own: the try area's guest (try/GuestScope.tsx).
+ * What is given replaces the same fields of the session around it, and everything else is that session's.
+ */
+export function AuthScope({ value, children }: { value: Partial<AuthContextValue>; children: ReactNode }): React.JSX.Element {
+  const outer = useAuth();
+  return <AuthContext.Provider value={{ ...outer, ...value }}>{children}</AuthContext.Provider>;
+}
+
+export type { AuthContextValue, AuthRefusal, RegisterInput };
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);

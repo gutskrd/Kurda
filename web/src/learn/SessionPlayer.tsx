@@ -268,6 +268,7 @@ export function SessionPlayer({
   onPractise,
   onRestart,
   renderResults,
+  onFinished,
 }: {
   session: PlayableSession;
   kind: 'lesson' | 'practice';
@@ -291,6 +292,8 @@ export function SessionPlayer({
   onRestart?: () => void;
   /** The end of a session that is not a lesson or a review (a jump-ahead test), in place of the usual results. */
   renderResults?: (results: SessionResults) => React.ReactNode;
+  /** Where the results go on to, in place of their own ways on (learn/Results.tsx `onFinished`). */
+  onFinished?: () => void;
 }): React.JSX.Element {
   const t = useT();
   const navigate = useNavigate();
@@ -588,6 +591,7 @@ export function SessionPlayer({
             })
           }
           onPractise={onPractise}
+          onFinished={onFinished}
         />
       </div>
     );

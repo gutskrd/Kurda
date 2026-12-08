@@ -26,9 +26,13 @@ type Field = AuthField | 'birth';
  * (auth/fieldProblem.ts). The username and password rules show under their fields from the start; the username field
  * lowercases as you type and names disallowed characters before anything is sent (auth/UsernameField.tsx). An address
  * that may already have an account is not a field problem and shows above the form.
+ *
+ * Under a guest's session (/try/save, try/GuestScope.tsx) the same form saves their progress: the account made is the
+ * guest's own, claimed with everything learned on it.
  */
 export function Register(): React.JSX.Element {
-  const { register } = useAuth();
+  const { register, user } = useAuth();
+  const claiming = user?.guest === true;
   const navigate = useNavigate();
   const location = useLocation();
   const { locale, setLocale } = useI18n();
@@ -108,8 +112,8 @@ export function Register(): React.JSX.Element {
     <div className="auth-wrap">
       <AuthCard status={companion} word="welcome">
         <div className="auth-head">
-          <h1>{road ? t('register.road.title') : t('auth.register.title')}</h1>
-          <p>{road ? t('register.road.body') : t('auth.register.freeToStart')}</p>
+          <h1>{claiming ? t('try.save.title') : road ? t('register.road.title') : t('auth.register.title')}</h1>
+          <p>{claiming ? t('try.save.body') : road ? t('register.road.body') : t('auth.register.freeToStart')}</p>
         </div>
         {road && (
           <div className="register-road">
@@ -227,7 +231,7 @@ export function Register(): React.JSX.Element {
           </div>
 
           <Button type="submit" block disabled={busy}>
-            {busy ? t('auth.register.submitting') : t('auth.register.submit')}
+            {busy ? t('auth.register.submitting') : claiming ? t('try.offer.save') : t('auth.register.submit')}
           </Button>
 
           {/* The sentence names two documents, so it links to both. */}

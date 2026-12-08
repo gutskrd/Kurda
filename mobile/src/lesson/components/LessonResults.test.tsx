@@ -302,6 +302,89 @@ describe('the way on', () => {
   });
 });
 
+// A guest's first finished lesson ends on the offer to keep it with an account, after the lesson's own moments.
+describe('a guest’s offer to save their progress', () => {
+  const TITLE = 'Keep what you’ve learned';
+  const account = testAuth.user;
+  const lesson = { title: 'Silav' };
+  /** Lets the phone say whether this guest has seen the offer. */
+  const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+
+  beforeEach(async () => {
+    testAuth.user = { ...account, id: 'g1', guest: true };
+    await deviceStore.remove('hevalo_save_offer_v1:g1');
+  });
+  afterEach(() => {
+    testAuth.user = account;
+  });
+
+  it('follows the streak’s moment, offers the account form, and goes on quietly from Not now', async () => {
+    const onSave = vi.fn();
+    const onDone = vi.fn();
+    show({ lesson, moments: { ...NO_MOMENTS, streakKept: true }, onSave, onDone });
+    const done = await screen.findByRole('button', { name: 'Done' });
+    await settle();
+    // Nothing of it among the results themselves.
+    expect(screen.queryByText(TITLE)).toBeNull();
+    fireEvent.click(done);
+    expect(await screen.findByRole('heading', { name: '6 day streak' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeTruthy();
+    expect(screen.getByText('Keep your progress on every device')).toBeTruthy();
+    expect(screen.getByText('Play and chat with friends')).toBeTruthy();
+    // Two ways on and nothing to buy.
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Save my progress', 'Not now']);
+    expect(screen.queryByText(/Hevalo\+/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save my progress' }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('is offered once per guest, and the phone’s back is Not now', async () => {
+    const onDone = vi.fn();
+    show({ lesson, onSave: () => undefined, onDone });
+    const done = await screen.findByRole('button', { name: 'Done' });
+    await settle();
+    fireEvent.click(done);
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeTruthy();
+    act(() => void pressBack());
+    expect(onDone).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const later = vi.fn();
+    show({ lesson, onSave: () => undefined, onDone: later });
+    const again = await screen.findByRole('button', { name: 'Done' });
+    await settle();
+    fireEvent.click(again);
+    expect(later).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it('never follows an account’s lesson, practice, or a lesson with no way to the form', async () => {
+    const cases: Array<{ guest: boolean; over: Partial<ComponentProps<typeof LessonResults>> }> = [
+      { guest: false, over: { lesson, onSave: () => undefined } },
+      { guest: true, over: { lesson: null, onSave: () => undefined } },
+      { guest: true, over: { lesson } },
+    ];
+    for (const { guest, over } of cases) {
+      testAuth.user = { ...account, id: 'g1', guest };
+      const onDone = vi.fn();
+      show({ ...over, onDone });
+      const done = await screen.findByRole('button', { name: 'Done' });
+      await settle();
+      fireEvent.click(done);
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(TITLE)).toBeNull();
+      cleanup();
+    }
+  });
+});
+
 describe('the mistakes', () => {
   // An answer is isolated from its line, so it keeps its own direction within text of the other direction.
   const isolated = (answer: string): string => `\u2068${answer}\u2069`;

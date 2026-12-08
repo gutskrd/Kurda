@@ -814,6 +814,33 @@ describe('the results', () => {
     expect(onNext).toHaveBeenCalledWith('l2');
     expect(onExit).not.toHaveBeenCalled();
   });
+
+  it('ends a guest’s lesson on the offer to save their progress, which opens the account form', async () => {
+    const account = testAuth.user;
+    testAuth.user = { ...account, id: 'guest-1', guest: true };
+    globalThis.localStorage?.removeItem('hevalo_save_offer_v1:guest-1');
+    testAuth.client = fakeClient({
+      ...standing,
+      'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
+      'POST /sessions/s1/complete': ok({ ...finished, correct: 2, accuracy: 1, mistakes: [] }),
+    });
+    const onSaveProgress = vi.fn();
+    const onExit = vi.fn();
+    try {
+      renderWithProviders(<SessionPlayer view={missed} paths={paths} onExit={onExit} onSaveProgress={onSaveProgress} />);
+      await finish(2);
+      const done = await screen.findByRole('button', { name: 'Done' });
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+      fireEvent.click(done);
+      expect(await screen.findByRole('heading', { name: 'Keep what you’ve learned' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Save my progress' }));
+      expect(onSaveProgress).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+      expect(onExit).toHaveBeenCalledTimes(1);
+    } finally {
+      testAuth.user = account;
+    }
+  });
 });
 
 describe('a lesson opened again', () => {

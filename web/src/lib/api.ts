@@ -1,6 +1,6 @@
 import { API_URL } from './config';
 import type { ApiError, ApiResult, TokenPair } from './types';
-import { createTokenStorage, persistTokens, type TokenStorage } from './tokenStorage';
+import { createTokenStorage, type TokenStorage } from './tokenStorage';
 import type { MessageKey } from '../i18n/en';
 import {
   ACCOUNT_HELD,
@@ -282,8 +282,7 @@ export class ApiClient {
   replaceAccessToken(accessToken: string): void {
     const tokens = this.storage.get();
     if (!tokens) return;
-    const remembered = localStorage.getItem('hevalo_tokens') !== null;
-    persistTokens({ accessToken, refreshToken: tokens.refreshToken }, remembered);
+    this.keep({ accessToken, refreshToken: tokens.refreshToken });
   }
 
   private refreshOnce(): Promise<Refresh> {
@@ -336,10 +335,14 @@ export class ApiClient {
       return 'refused';
     }
     const next = (await res.json()) as TokenPair;
-    // Keep the tokens in whichever storage they already live in.
-    const remembered = localStorage.getItem('hevalo_tokens') !== null;
-    persistTokens(next, remembered);
+    this.keep(next);
     return 'renewed';
+  }
+
+  /** Keeps new tokens in whichever store the session already lives in, which is this client's own, never another's. */
+  private keep(tokens: TokenPair): void {
+    if (this.storage.renew) this.storage.renew(tokens);
+    else this.storage.set(tokens);
   }
 
   /** A tab without the lock (an older page) won the race: its new tokens reach the shared storage a moment later. */

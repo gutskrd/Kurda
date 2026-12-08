@@ -34,9 +34,10 @@ const CAN_DO: ReadonlyArray<{ toy: CanDoToy; tilt: number; key: TranslationKey }
  * under the picker, except during maintenance, which the screen over the app shows. Someone who has built their road
  * chose their goal there, so the first step starts learning and the road brings the goal with it (RoadDraftApplier).
  * When the server will not start another account here (too many from this phone or network), the step becomes one
- * question with one button: Hevalo says why, and Sign in opens the account already made (`onSignIn`).
+ * question with one button: Hevalo says why, and Sign in opens the account already made (`onSignIn`). `refused` opens
+ * on that answer, for a refusal that came before the flow (the first lesson started from the sign-in choice).
  */
-export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSignIn: () => void }): React.JSX.Element {
+export function GuestStartFlow({ onExit, onSignIn, refused: refusedBefore = false }: { onExit: () => void; onSignIn: () => void; refused?: boolean }): React.JSX.Element {
   const { continueAsGuest, client } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -48,7 +49,7 @@ export function GuestStartFlow({ onExit, onSignIn }: { onExit: () => void; onSig
   const stampWidth = Math.max(STAMP_MIN, Math.min(STAMP_MAX, Math.floor((across - STAMP_GAP * 2) / CAN_DO.length)));
   const [goalChoice, setGoal] = useState<GoalOption>(STARTING_GOAL);
   const { draft } = useRoadDraft();
-  const [refused, setRefused] = useState(false);
+  const [refused, setRefused] = useState(refusedBefore);
 
   const start = async (): Promise<StepOutcome> => {
     const error = await continueAsGuest();

@@ -1,0 +1,78 @@
+/*
+ * The try area (try/): a first lesson before any account. The offer after it sits in the lesson's own frame, Hevalo over
+ * the account pages' card, centred in the space above the action bar.
+ */
+.try-offer .lesson-body {
+  display: grid;
+  place-items: center;
+  padding-top: 32px;
+  padding-bottom: 32px;
+}
+.try-offer .auth-head {
+  margin-bottom: 20px;
+  text-align: center;
+}
+.try-offer .auth-head h1:focus {
+  outline: none;
+}
+.try-keeps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.try-keeps li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  align-items: center;
+  font-weight: 600;
+  color: var(--ink);
+}
+.try-keeps-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+/* the quiet way out, as quiet as the bar's other words */
+.try-not-now {
+  color: var(--ink-3);
+}
+.try-not-now:hover {
+  color: var(--ink);
+}
+/* a lesson that could not open, or a guest that could not start, centred on the bare lesson page */
+.try-problem {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+.try-refused-actions {
+  display: grid;
+  gap: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .try-keeps li {
+    animation: try-keep-in var(--dur-slow) var(--ease-out) both;
+  }
+  .try-keeps li:nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .try-keeps li:nth-child(3) {
+    animation-delay: 160ms;
+  }
+  .try-keeps li:nth-child(4) {
+    animation-delay: 240ms;
+  }
+}
+@keyframes try-keep-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

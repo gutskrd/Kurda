@@ -60,6 +60,8 @@ const RhymeMatch = lazy(() => import('./pages/RhymeMatch').then((m) => ({ defaul
 const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
 const Register = lazy(() => import('./pages/Register').then((m) => ({ default: m.Register })));
 const Start = lazy(() => import('./pages/Start').then((m) => ({ default: m.Start })));
+const TryLesson = lazy(() => import('./try/TryLesson').then((m) => ({ default: m.TryLesson })));
+const TrySave = lazy(() => import('./try/TrySave').then((m) => ({ default: m.TrySave })));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then((m) => ({ default: m.ForgotPassword })));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail').then((m) => ({ default: m.VerifyEmail })));
 const ResetPassword = lazy(() => import('./pages/ResetPassword').then((m) => ({ default: m.ResetPassword })));
@@ -220,6 +222,8 @@ export function AppRoutes(): React.JSX.Element {
         />
         {/* Build your own road before anything else; open signed in too, to build it again. */}
         <Route path="/start" element={<Start />} />
+        {/* Keeping what a guest learned on /try: the sign-up form, claiming the guest's own account (try/TrySave.tsx). */}
+        <Route path="/try/save" element={<TrySave />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         {/* Where the emailed reset link lands (token in the query). */}
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -234,6 +238,11 @@ export function AppRoutes(): React.JSX.Element {
             </ProtectedRoute>
           }
         />
+      </Route>
+
+      {/* A first lesson before any account, on a guest's session (try/TryLesson.tsx), alone on the screen like any lesson. */}
+      <Route element={<FocusLayout />}>
+        <Route path="/try" element={<TryLesson />} />
       </Route>
 
       {/*

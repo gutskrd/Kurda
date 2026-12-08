@@ -56,6 +56,8 @@ export interface SessionUser {
   accountHold?: AccountHold | null;
   /** A supervised teen's limits and where they stand today (/me only); null or absent for everyone else. */
   supervision?: SupervisionState | null;
+  /** A guest's session, learning before an account (try/GuestScope.tsx); absent or false for an account. */
+  guest?: boolean;
   /** 'child' for a child's profile made by a parent, which the website never opens; absent or 'person' for everyone else. */
   kind?: 'person' | 'child';
   /** Known to be 18 or over (/me only): not a guest or a child's profile, with a birth month that says so. Absent means no. */

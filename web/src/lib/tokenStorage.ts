@@ -13,6 +13,8 @@ export interface TokenStorage {
   get(): TokenPair | null;
   set(tokens: TokenPair): void;
   clear(): void;
+  /** Keeps tokens a refresh just issued in the store the session already lives in; without it, `set` does. */
+  renew?(tokens: TokenPair): void;
 }
 
 function readFrom(store: Storage): TokenPair | null {
@@ -43,6 +45,9 @@ export function createTokenStorage(): TokenStorage {
     clear() {
       localStorage.removeItem(KEY);
       sessionStorage.removeItem(KEY);
+    },
+    renew(tokens) {
+      persistTokens(tokens, localStorage.getItem(KEY) !== null);
     },
   };
 }
