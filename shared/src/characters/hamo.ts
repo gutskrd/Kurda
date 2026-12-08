@@ -11,7 +11,7 @@
  */
 import type { Pt } from '../art/svg.js';
 import { n } from '../art/svg.js';
-import type { BrowState, CharacterArt, RigPart } from './types.js';
+import type { BrowState, CharacterArt, FigurePart, RigPart } from './types.js';
 import type { Knot } from './pen.js';
 import { alpha, circle, clipDef, clipped, curve, fill, line, part, taper } from './pen.js';
 import { humanMouths } from './mouth.js';
@@ -600,6 +600,24 @@ function moustacheParts(p: string): { body: string; end: RigPart } {
     },
   };
 }
+
+/** Hamo far off: suit, shirt, pştên, hands, face, hair and moustache, each one flat tone; the pştên's bowed edges as knots. */
+export const HAMO_FIGURE: readonly FigurePart[] = [
+  { shapes: [[[125, 660, 0], [241.5, 660, 0], [241.5, 678, 0], [125, 678, 0]]], colour: C.skin },
+  { shapes: [SHOE_LEFT, SHOE_RIGHT], colour: C.shoe },
+  { shapes: [TROUSERS], colour: C.suit },
+  { shapes: [NECK], colour: C.skin },
+  { shapes: [SHIRT], colour: C.shirt },
+  { shapes: [JACKET, GAP_LEFT, GAP_RIGHT], colour: C.suit, holes: true },
+  {
+    shapes: [[[112.4, 317, 0], [116, SASH_TOP, 0], [180, SASH_TOP + SASH_BOW_TOP], [244.6, SASH_TOP, 0], [241, 341.5, 0],
+      [241, SASH_TOP + SASH_DEPTH, 0], [180, SASH_TOP + SASH_DEPTH + SASH_BOW_BOTTOM], [111, SASH_TOP + SASH_DEPTH, 0]]],
+    colour: C.sash,
+  },
+  { shapes: [HAND_LEFT, HAND_RIGHT, EAR, FACE], colour: C.skin },
+  { shapes: [HAIR], colour: C.hair },
+  { shapes: [MOUSTACHE], colour: C.moustache },
+];
 
 export function drawHamo(p: string): CharacterArt {
   return {

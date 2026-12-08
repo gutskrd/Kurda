@@ -6,11 +6,11 @@
  * links; gradient and clip ids carry a prefix so several characters can share a page.
  */
 import { escapeXml, n, prefixFor } from '../art/svg.js';
-import type { BrowState, CharacterBox, CharacterArt, CharacterId, EyeState, MouthShape } from './types.js';
+import type { BrowState, CharacterBox, CharacterArt, CharacterId, EyeState, FigurePart, MouthShape } from './types.js';
 import { BROW_STATES, EYE_STATES, MOUTH_SHAPES } from './types.js';
-import { drawHevalo } from './hevalo.js';
-import { drawHamo } from './hamo.js';
-import { drawXezo } from './xezo.js';
+import { HEVALO_FIGURE, drawHevalo } from './hevalo.js';
+import { HAMO_FIGURE, drawHamo } from './hamo.js';
+import { XEZO_FIGURE, drawXezo } from './xezo.js';
 
 export {
   BROW_STATES,
@@ -28,6 +28,7 @@ export {
   type CharacterRig,
   type ExpressionMouth,
   type EyeState,
+  type FigurePart,
   type MouthShape,
   type RigPart,
   type RigPupil,
@@ -146,6 +147,15 @@ const DRAW: Record<CharacterId, (prefix: string) => CharacterArt> = {
 
 /** Hevalo is the app's mascot, so he speaks unless someone chose another. */
 export const DEFAULT_CHARACTER: CharacterId = 'hevalo';
+
+const FIGURES: Readonly<Record<CharacterId, readonly FigurePart[]>> = { hevalo: HEVALO_FIGURE, hamo: HAMO_FIGURE, xezo: XEZO_FIGURE };
+
+/** A character seen far off, as flat tones traced from the rig's own outlines, for a figure in a landscape. */
+export function characterFigure(id: CharacterId): readonly FigurePart[] {
+  const figure = FIGURES[id];
+  if (!figure) throw new RangeError(`characters: no character called ${String(id)}`);
+  return figure;
+}
 
 /** Drawings already made, by prefix, since a player asks for the same parts every frame. */
 const made = new Map<string, CharacterArt>();

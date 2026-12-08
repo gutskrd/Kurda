@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -20,7 +20,7 @@ import { floating } from '../theme/floating';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { Skeleton } from '../theme/Skeleton';
-import { useTheme } from '../theme/ThemeProvider';
+import { DarkScheme, useTheme } from '../theme/ThemeProvider';
 import { usePageWidth } from '../theme/pageWidth';
 import { radii, spacing, typography } from '../theme/tokens';
 import { StatArtContext } from './TodayStat';
@@ -79,15 +79,9 @@ function learnedToday(view: TodayView): boolean {
 }
 
 function Today({ onLearn }: { onLearn?: () => void }): React.JSX.Element {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const dir = useDirection();
-  const navigation = useNavigation<RootNavigation>();
-  const { user } = useAuth();
   const today = useToday();
   const quests = useQuestToday();
   const [daily, setDaily] = useState(false);
-  const [box, setBox] = useState({ width: 0, height: 0 });
   // The first focus is the first load; each later one asks again, since a lesson may have changed the day.
   const { reload } = today;
   const seen = useRef(false);
@@ -112,7 +106,42 @@ function Today({ onLearn }: { onLearn?: () => void }): React.JSX.Element {
       : null;
   // The next step's line is held in grey while what it depends on loads, and given up if the day cannot be read.
   const waiting = !step && (view ? quests.status === 'loading' : !today.failed);
+  // At night the card is the night's in either scheme: the moon over a dark field, with the night's words and buttons.
+  // The streak's sheet stays in the screen's own.
+  const Scheme = treeSkyAt(hour) === 'night' ? DarkScheme : Fragment;
 
+  return (
+    <>
+      <Scheme>
+        <TodayFace hour={hour} today={today} quests={quests} step={step} waiting={waiting} onDaily={() => setDaily(true)} />
+      </Scheme>
+      <DailySheet visible={daily} onClose={() => setDaily(false)} today={today} onLearn={onLearn} />
+    </>
+  );
+}
+
+/** The card itself, in whichever scheme it is drawn in, with the greeting, the three columns and the next step. */
+function TodayFace({
+  hour,
+  today,
+  quests,
+  step,
+  waiting,
+  onDaily,
+}: {
+  hour: number;
+  today: ReturnType<typeof useToday>;
+  quests: ReturnType<typeof useQuestToday>;
+  step: HomeStep | null;
+  waiting: boolean;
+  onDaily: () => void;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  const navigation = useNavigation<RootNavigation>();
+  const { user } = useAuth();
+  const [box, setBox] = useState({ width: 0, height: 0 });
   return (
     <>
       {/* The card rests a little above the page: the lift is on a frame round it, since the card clips its painting. */}
@@ -129,7 +158,7 @@ function Today({ onLearn }: { onLearn?: () => void }): React.JSX.Element {
             {user?.road ? t(GREETING_NAMED[homeGreetingAt(hour)], { name: user.road.name }) : t(GREETING[homeGreetingAt(hour)])}
           </Text>
           <View style={[styles.stats, { flexDirection: dir.row }]}>
-            <StreakStat today={today} onOpen={() => setDaily(true)} />
+            <StreakStat today={today} onOpen={onDaily} />
             <View style={[styles.divider, { backgroundColor: colors.separator }]} />
             <QuestsStat quests={quests} onOpen={() => navigation.navigate('Quests')} />
             <View style={[styles.divider, { backgroundColor: colors.separator }]} />
@@ -139,7 +168,7 @@ function Today({ onLearn }: { onLearn?: () => void }): React.JSX.Element {
             <NextStep
               step={step}
               onChest={() => navigation.navigate('Quests')}
-              onZer={() => setDaily(true)}
+              onZer={onDaily}
               onLesson={() => navigation.navigate('NextLesson')}
             />
           ) : waiting ? (
@@ -149,7 +178,6 @@ function Today({ onLearn }: { onLearn?: () => void }): React.JSX.Element {
           ) : null}
         </View>
       </View>
-      <DailySheet visible={daily} onClose={() => setDaily(false)} today={today} onLearn={onLearn} />
     </>
   );
 }

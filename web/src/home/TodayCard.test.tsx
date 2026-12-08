@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../components/Fire', () => import('../test/fireProbe'));
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ART_LEAGUE_METAL, type LeagueView, type QuestDay } from '@kurda/shared';
+import { ART_LEAGUE_METAL, todaySceneSvg, type LeagueView, type QuestDay } from '@kurda/shared';
 import { fourDayView, todayView } from '../test/today';
 import { jsonResponse, renderApp } from '../test/utils';
 import type { TodayView } from '../daily/today';
@@ -132,6 +132,36 @@ describe('the Today card on Home', () => {
     expect(land!.querySelector('rect')).not.toBeNull();
     expect(light!.querySelectorAll('.today-twinkle')).toHaveLength(3);
     expect(land!.querySelector('.today-twinkle')).toBeNull();
+  });
+
+  it('turns the card to the night’s own at night on a light page, with the moon over the dark painting, and not by day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    document.documentElement.dataset.theme = 'light';
+    const cardAt = async (hours: number): Promise<{ card: HTMLElement; unmount: () => void }> => {
+      vi.setSystemTime(new Date(2026, 10, 18, hours, 0));
+      signIn();
+      serve();
+      const { unmount } = renderApp(<TodayCard />);
+      return { card: await screen.findByRole('region'), unmount };
+    };
+    try {
+      const night = await cardAt(23);
+      expect(night.card).toHaveClass('scheme-night');
+      // The land as a dark page paints it, under the same ids.
+      const land = night.card.querySelector('.today-scene')!;
+      const prefix = land.querySelector('[id]')!.id.replace(/t$/, '');
+      const dark = document.createElement('div');
+      dark.innerHTML = todaySceneSvg({ sky: 'night', dark: true, layer: 'land', size: 480, idPrefix: prefix });
+      expect(land.innerHTML).toBe(dark.innerHTML);
+      night.unmount();
+      for (const hours of [14, 19]) {
+        const day = await cardAt(hours);
+        expect(day.card).not.toHaveClass('scheme-night');
+        day.unmount();
+      }
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
   });
 
   it('shows nothing to a visitor and asks the server nothing', async () => {

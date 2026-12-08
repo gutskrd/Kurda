@@ -17,6 +17,7 @@ import { navigation, refocus } from '../play/testing/navigation';
 import { TODAY_PATH, fourDayView, todayView } from '../daily/testing/today';
 import type { TodayView } from '../daily/today';
 import { movement } from '../leagues/LeagueStat';
+import { PALETTES } from '../theme/palette';
 import { TodayCard } from './TodayCard';
 
 /* Home's "Today" card: the greeting, the three columns, the league's column, the one next step, and the one small moment a visit plays. */
@@ -85,6 +86,32 @@ describe('the Today card on Home', () => {
     vi.setSystemTime(new Date(2026, 10, 18, 14, 0));
     open();
     expect(await screen.findByRole('heading', { name: 'Good afternoon' })).toBeTruthy();
+  });
+
+  it('is the night’s own card at night in either scheme, with the screen’s own by day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+    const surface = async (hours: number): Promise<string> => {
+      vi.setSystemTime(new Date(2026, 10, 18, hours, 0));
+      open();
+      const card = await screen.findByTestId('today-card');
+      // The stored scheme is read a moment after the first frame.
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const colour = getComputedStyle(card).backgroundColor;
+      cleanup();
+      return colour;
+    };
+    localStorage.setItem('kurda_theme_pref_v1', 'light');
+    try {
+      expect(await surface(14)).toBe(rgb(PALETTES.light.surface));
+      expect(await surface(19)).toBe(rgb(PALETTES.light.surface));
+      expect(await surface(23)).toBe(rgb(PALETTES.dark.surface));
+    } finally {
+      localStorage.removeItem('kurda_theme_pref_v1');
+    }
+    expect(await surface(23)).toBe(rgb(PALETTES.dark.surface));
   });
 
   it('greets by the name on the learner’s road once there is one', async () => {

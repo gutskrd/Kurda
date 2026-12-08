@@ -1,5 +1,6 @@
 import { VISEMES, type Viseme } from '../lipsync/visemes.js';
 import { nameIn } from '../names-in-script.js';
+import type { Knot } from './pen.js';
 
 /** The characters who can say a recording. */
 export const CHARACTER_IDS = ['hevalo', 'hamo', 'xezo'] as const;
@@ -101,6 +102,16 @@ export interface CharacterRig {
   };
   /** the point the nose (the overlay) swells from in a sniff */
   sniff: CharacterPoint;
+}
+
+/**
+ * One flat colour of a character seen far off, as small as a figure in a landscape: outlines from the rig's own knots, in
+ * its units, where `holes` cuts the later outlines out of the first.
+ */
+export interface FigurePart {
+  shapes: readonly (readonly Knot[])[];
+  colour: string;
+  holes?: boolean;
 }
 
 /**
