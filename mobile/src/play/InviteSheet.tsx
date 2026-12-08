@@ -16,6 +16,7 @@ import {
   impostorCategoryTone,
   meaningIn,
   STORY_DIALECTS,
+  type GameAccess,
   type GameDialect,
   type GameDifficulty,
   type PlayGame,
@@ -33,6 +34,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { useCourseDialect } from '../learn/courseDialect';
 import { listStories } from '../stories/api';
+import { ACCESS_KEY } from '../stories/labels';
 import { StoryPresetFields, useCanHostOpen } from '../stories/SetupSheet';
 import { changeSetup, initialSetup, inviteSettings, type SetupState } from '../stories/setup';
 import { shownDialect, useStoryPrefs } from '../stories/prefs';
@@ -165,6 +167,8 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
         (g !== 'quiz' || quizDialects.length > 0)),
   );
   const [quizQuestions, setQuizQuestions] = useState<string>(String(QUIZ_DEFAULT_QUESTIONS));
+  // A party game may be opened to any adult with its code, by a host the server lets open one; a group's stays the group's.
+  const [partyAccess, setPartyAccess] = useState<GameAccess>('friends');
   const [partyLevel, setPartyLevel] = useState<GameDifficulty>('beginner');
   const [clueSeconds, setClueSeconds] = useState<string>(String(IMPOSTOR_DEFAULT_CLUE_SECONDS));
   // The category Impostor's word is drawn from; '' for any.
@@ -252,23 +256,25 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
   const impostorParty = game === 'impostor' && target.kind !== 'lobby' ? partyChoice() : null;
   const impostorCategories = categoriesAt(useImpostorCategories(impostorParty && impostorOffer.length > 0 ? impostorParty.dialect : null), impostorParty?.level);
   const categoryNow = impostorCategories.some((c) => c.slug === category) ? category : '';
+  const mayOpen = canHostOpen && (target.kind === 'new' || target.kind === 'dm') && (game === 'impostor' || game === 'who-am-i' || game === 'quiz');
+  const access: GameAccess = mayOpen ? partyAccess : 'friends';
   const settings = (): Record<string, unknown> => {
     if (game === 'wordle-battle') return { difficulty };
     if (game === 'rhyme-match') return { dialect: rhymeDialect };
     if (game === 'impostor') {
       const party = partyChoice();
-      return { dialect: party.dialect, difficulty: party.level, clueSeconds: Number(clueSeconds), category: categoryNow || null };
+      return { dialect: party.dialect, difficulty: party.level, clueSeconds: Number(clueSeconds), category: categoryNow || null, access };
     }
     if (game === 'last-letter') {
       // A Last Letter lobby uses one dialect the dictionary can check: the chosen one if offered.
       const wanted = dialect === 'sorani' ? 'ckb' : 'kmr';
       return { dialect: letterDialects.includes(wanted) || letterDialects.length === 0 ? wanted : letterDialects[0] };
     }
-    if (game === 'who-am-i') return { ...partySettings };
+    if (game === 'who-am-i') return { ...partySettings, access };
     if (game === 'quiz') {
       // The room's size is left to the server, which seats as many as the host's membership allows.
       const wanted = dialect === 'sorani' ? 'ckb' : 'kmr';
-      return { dialect: quizDialects.includes(wanted) || quizDialects.length === 0 ? wanted : quizDialects[0], questions: Number(quizQuestions) };
+      return { dialect: quizDialects.includes(wanted) || quizDialects.length === 0 ? wanted : quizDialects[0], questions: Number(quizQuestions), access };
     }
     return inviteSettings({ ...story, dialect });
   };
@@ -500,6 +506,21 @@ export function InviteSheet({ target, onClose }: { target: InviteTarget; onClose
             </View>
           ) : null}
           {game === 'who-am-i' ? <TableChoices offers={tableOffers ?? []} dialect={dialect === 'sorani' ? 'ckb' : 'kmr'} onChange={setPartySettings} /> : null}
+          {mayOpen ? (
+            <View style={styles.field}>
+              <SectionLabel>{t('stories.setup.access')}</SectionLabel>
+              <Segmented<GameAccess>
+                groupLabel={t('stories.setup.access')}
+                options={['friends', 'open']}
+                value={partyAccess}
+                onChange={setPartyAccess}
+                labelOf={(v) => t(ACCESS_KEY[v])}
+              />
+              <Text style={[styles.hint, { color: colors.textSecondary }]}>
+                {partyAccess === 'open' ? t('stories.access.openHint') : t('stories.access.friendsHint')}
+              </Text>
+            </View>
+          ) : null}
 
           {game === 'stories' ? (
             <>

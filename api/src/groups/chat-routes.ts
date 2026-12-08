@@ -9,6 +9,7 @@ import { GROUP_TYPING_ROUTE, TYPING_RATE_LIMIT } from '../chat/typing.js';
 import type { TrustService } from '../trust/service.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
+import { GROUP_NOTIFY_MUTES, MESSAGE_REACTIONS, type GroupNotifyMute, type MessageReaction } from '@kurda/shared';
 
 const idParam = z.object({ id: lowerUuid() });
 
@@ -106,7 +107,7 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
     },
   );
 
-  /** Delete a message (staff any, author own). */
+  /** Delete a message (staff any, author own, which unsends it); allowed under any restriction, since it only takes words away. */
   app.delete(
     '/groups/:id/chat/:messageId',
     { schema: { params: z.object({ id: lowerUuid(), messageId: lowerUuid() }) }, preHandler: requireAccount },
@@ -114,6 +115,30 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       const { id, messageId } = req.params as { id: string; messageId: string };
       await chat.deleteMessage(req.user!.id, id, messageId);
       return { ok: true };
+    },
+  );
+
+  /**
+   * Puts the caller's reaction on a message in the channel, swaps it, or takes it off with null (GroupChatService.react),
+   * and answers with the message's chips as the caller sees them. A new reaction counts toward a day's ceiling as a like
+   * does, kept apart from likes and shared with direct chats.
+   */
+  app.put(
+    '/groups/:id/chat/:messageId/reaction',
+    {
+      schema: { params: z.object({ id: lowerUuid(), messageId: lowerUuid() }), body: z.object({ emoji: z.enum(MESSAGE_REACTIONS).nullable() }) },
+      config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
+      // `react` checks posting's rules itself (`assertCanPost`), as sending does
+      preHandler: [requireAccount, requireBirthMonth],
+    },
+    async (req) => {
+      const { id, messageId } = req.params as { id: string; messageId: string };
+      const { emoji } = req.body as { emoji: MessageReaction | null };
+      if (emoji) {
+        const redis = app.hasDecorator('redis') ? app.redis : undefined;
+        await takeDailyOrRefuse(redis, 'likes_per_day', req.user!.id, 'too many reactions today; try again tomorrow', { prefix: 'message-reactions', log: app.log });
+      }
+      return chat.react(req.user!.id, id, messageId, emoji);
     },
   );
 
@@ -139,6 +164,17 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       await chat.unmute(req.user!.id, id, userId);
       return { ok: true };
     },
+  );
+
+  /** Quiets the group's notifications on the caller's phones for a while or until turned back on; null turns them back on. */
+  app.put(
+    '/groups/:id/notifications',
+    {
+      schema: { params: idParam, body: z.object({ mutedFor: z.enum(GROUP_NOTIFY_MUTES).nullable() }) },
+      config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: requireAccount,
+    },
+    async (req) => chat.muteNotifications(req.user!.id, (req.params as { id: string }).id, (req.body as { mutedFor: GroupNotifyMute | null }).mutedFor),
   );
 
   /** Unread counts across the caller's groups. */

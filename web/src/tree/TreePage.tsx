@@ -54,6 +54,8 @@ interface Moment {
   kind: 'grew' | 'harvest';
   tree: TreeView;
   zer: number;
+  /** Already heard as it grew in the scene, so the celebration after adds no chime over it. */
+  quiet?: boolean;
 }
 
 /**
@@ -105,6 +107,7 @@ export function TreePage(): React.JSX.Element {
         setFailed(describeError(res.error, t));
         return false;
       }
+      playLessonSound('tree-plant');
       set(res.data);
       setNote(null);
       setPlanted((n) => n + 1);
@@ -123,6 +126,7 @@ export function TreePage(): React.JSX.Element {
         setFailed(describeError(res.error, t));
         return false;
       }
+      playLessonSound('tree-plant');
       set(res.data);
       return true;
     },
@@ -143,23 +147,23 @@ export function TreePage(): React.JSX.Element {
       }
       const watered = res.data;
       const still = prefersReducedMotion();
-      playLessonSound('correct');
+      playLessonSound('tree-water');
       // The can pours over the old tree; the result shows once the water lands.
       const landed = (): void => {
         set({ ...data, tree: watered.tree, zer: data.zer + watered.zer });
         if (watered.grew !== null) {
-          const say = (): void => {
+          const say = (quiet: boolean): void => {
             setPhase('idle');
             setWas(null);
-            setMoment({ kind: 'grew', tree: watered.tree, zer: watered.zer });
+            setMoment({ kind: 'grew', tree: watered.tree, zer: watered.zer, quiet });
           };
-          if (still) return say();
-          // It grows in place out of the old tree, and is seen before anything is said.
+          if (still) return say(false);
+          // It grows in place out of the old tree, and is seen and heard before anything is said.
           setWas({ tree: data.tree!, kind: 'grow' });
           setGrown((n) => n + 1);
           setPhase('grow');
-          playLessonSound('complete');
-          timer.current = window.setTimeout(say, GROW_MS);
+          playLessonSound('tree-grow');
+          timer.current = window.setTimeout(() => say(true), GROW_MS);
           return;
         }
         setPhase('idle');
@@ -341,6 +345,7 @@ export function TreePage(): React.JSX.Element {
         }
         action={t('rankResult.continue')}
         onClose={() => setMoment(null)}
+        quiet={moment?.quiet === true}
       />
     </div>
   );
@@ -387,6 +392,7 @@ function Stage({
   const shake = (): void => {
     const plantOf = plot.current?.querySelector<HTMLElement>('.tree-stage-art:not(.is-leaving) .tree-art-start');
     if (!plantOf || typeof plantOf.animate !== 'function' || prefersReducedMotion() || phase !== 'idle') return;
+    playLessonSound('tree-touch');
     // Laid over the breeze; a great tree only stirs where a sprout bends right over.
     const heft = treeHeft(tree.stage);
     plantOf.animate(

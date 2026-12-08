@@ -367,3 +367,130 @@ describe('MessageList', () => {
     expect([...container.querySelectorAll('.bubble.is-arriving')].map((b) => b.textContent)).toEqual(['Çawa yî?']);
   });
 });
+
+describe('MessageList reactions and unsending', () => {
+  const heart = [{ emoji: '❤️' as const, count: 2, mine: true }];
+
+  it('puts a reaction on from a message’s options, the reader’s own marked in the row', async () => {
+    const onReact = vi.fn();
+    const { container } = show(
+      <MessageList messages={[msg('1', 'u2', 'silav', at(10, 0), { username: 'zana', reactions: heart })]} myId="me" onReact={onReact} />,
+    );
+    fireEvent.contextMenu(container.querySelector('.bubble-line')!);
+    const row = screen.getByRole('group', { name: 'React' });
+    expect(row.querySelectorAll('[role="menuitemradio"]')).toHaveLength(6);
+    expect(screen.getByRole('menuitemradio', { name: '❤️' })).toHaveAttribute('aria-checked', 'true');
+    // the row opens on the reader’s own reaction
+    expect(screen.getByRole('menuitemradio', { name: '❤️' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('menuitemradio', { name: '😂' }));
+    expect(onReact).toHaveBeenLastCalledWith(expect.objectContaining({ id: '1' }), '😂');
+    expect(screen.queryByRole('menu')).toBeNull();
+    // the same one again takes it off
+    fireEvent.contextMenu(container.querySelector('.bubble-line')!);
+    await userEvent.click(screen.getByRole('menuitemradio', { name: '❤️' }));
+    expect(onReact).toHaveBeenLastCalledWith(expect.objectContaining({ id: '1' }), null);
+  });
+
+  it('shows the reactions under a message, and a tap on a chip toggles the reader’s own', async () => {
+    const onReact = vi.fn();
+    show(
+      <MessageList
+        messages={[msg('1', 'u2', 'silav', at(10, 0), { username: 'zana', reactions: [...heart, { emoji: '😂', count: 1, mine: false }] })]}
+        myId="me"
+        onReact={onReact}
+      />,
+    );
+    const chips = screen.getByRole('group', { name: 'Reactions' });
+    expect(chips.textContent).toBe('❤️2😂');
+    const mine = screen.getByRole('button', { name: '❤️ 2' });
+    expect(mine).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(mine);
+    expect(onReact).toHaveBeenLastCalledWith(expect.objectContaining({ id: '1' }), null);
+    await userEvent.click(screen.getByRole('button', { name: '😂 1' }));
+    expect(onReact).toHaveBeenLastCalledWith(expect.objectContaining({ id: '1' }), '😂');
+  });
+
+  it('only shows the reactions where the reader cannot react', () => {
+    const { container } = show(<MessageList messages={[msg('1', 'u2', 'silav', at(10, 0), { username: 'zana', reactions: heart })]} myId="me" />);
+    expect(screen.getByRole('img', { name: '❤️ 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '❤️ 2' })).toBeNull();
+    fireEvent.contextMenu(container.querySelector('.bubble-line')!);
+    expect(screen.queryByRole('group', { name: 'React' })).toBeNull();
+  });
+
+  it('unsends your own words after a confirming step, and never anyone else’s', async () => {
+    const onUnsend = vi.fn();
+    const { container } = show(
+      <MessageList
+        messages={[msg('1', 'u2', 'theirs', at(10, 0), { username: 'zana' }), msg('2', 'me', 'oops', at(10, 1), { username: 'me' })]}
+        myId="me"
+        onUnsend={onUnsend}
+      />,
+    );
+    const [theirs, mine] = container.querySelectorAll('.bubble-line');
+    fireEvent.contextMenu(theirs!);
+    expect(screen.queryByRole('menuitem', { name: 'Unsend' })).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    fireEvent.contextMenu(mine!);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unsend' }));
+    const confirm = screen.getByRole('alertdialog', { name: 'Unsend this message?' });
+    expect(confirm).toHaveAccessibleDescription('It will disappear for everyone in this chat.');
+    // the safe way out has focus, and leads back to the options
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onUnsend).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unsend' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Unsend' }));
+    expect(onUnsend).toHaveBeenCalledWith(expect.objectContaining({ id: '2' }));
+  });
+
+  it('offers no unsending for a card, which stays what it was', () => {
+    const { container } = show(
+      <MessageList
+        messages={[{ id: '1', senderId: 'me', body: null, createdAt: at(10, 0), username: 'me', kind: 'gift' as const }]}
+        myId="me"
+        onUnsend={vi.fn()}
+        onReact={vi.fn()}
+        renderBody={() => <span>a wrapped present</span>}
+      />,
+    );
+    fireEvent.contextMenu(container.querySelector('.bubble-line')!);
+    expect(screen.getByRole('group', { name: 'React' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Unsend' })).toBeNull();
+  });
+
+  it('says quietly who took a message back, with no options and no reactions', () => {
+    const { container } = show(
+      <MessageList
+        messages={[
+          msg('1', 'u2', '', at(10, 0), { username: 'zana', deleted: true, unsent: true, reactions: heart }),
+          msg('2', 'me', '', at(10, 1), { username: 'me', deleted: true, unsent: true }),
+        ]}
+        myId="me"
+        onReact={vi.fn()}
+        onUnsend={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('This message was unsent').closest('.bubble')).toHaveClass('is-removed');
+    expect(screen.getByText('You unsent a message')).toBeInTheDocument();
+    expect(container.querySelector('.bubble-line')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Reactions' })).toBeNull();
+  });
+
+  it('moves through the options with the arrow keys, and Escape gives focus back', async () => {
+    show(<MessageList messages={[msg('1', 'u2', 'silav', at(10, 0), { username: 'zana' })]} myId="me" onReact={vi.fn()} onReport={vi.fn()} />);
+    const options = screen.getByRole('button', { name: /More about zana’s message/ });
+    await userEvent.click(options);
+    expect(screen.getByRole('menuitemradio', { name: '❤️' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('menuitemradio', { name: '😂' })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('menuitem', { name: 'Report' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitemradio', { name: '❤️' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(options).toHaveFocus();
+  });
+});

@@ -36,6 +36,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
+import { HoldButton } from '../theme/HoldButton';
 import { Icon } from '../theme/Icon';
 import { layout, radii, spacing, typography, wash } from '../theme/tokens';
 import { Avatar } from '../profile/Avatar';
@@ -1140,7 +1141,7 @@ function StepButton({ glyph, label, disabled, onPress }: { glyph: string; label:
 
 /**
  * The second look at a big gift, asked for by the server: the gift, who it is for, and what it costs in money and in
- * Zêr, said large, with "Send it" and a plain "Go back" that changes nothing.
+ * Zêr, said large, with a send that is held rather than pressed and a plain "Go back" that changes nothing.
  */
 function BigGiftConfirm({
   item,
@@ -1187,7 +1188,8 @@ function BigGiftConfirm({
         </Text>
       ) : null}
       <View style={styles.confirmActions}>
-        <ClayButton label={t('gift.confirm.send')} icon="gift" tone="primary" size="large" busy={busy} onPress={onConfirm} />
+        {/* Held, not pressed: a gift this big cannot go by a slip. */}
+        <HoldButton label={t('press.holdToSend')} busy={busy} onConfirm={onConfirm} testID="gift-big-send" />
         <ClayButton label={t('gift.confirm.back')} variant="outline" size="large" disabled={busy} onPress={onBack} />
       </View>
     </SheetScrollView>

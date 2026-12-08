@@ -54,8 +54,11 @@ export interface FlowStep {
   says: string;
   /** Drawn over the question, such as the bell before "Reminders". */
   art?: ReactNode;
-  /** The step draws the whole page itself (Hevalo's own welcome): no guide above it and no heading. */
-  bare?: boolean;
+  /**
+   * The step draws the whole page itself, its ways on included (the welcome): no dots, corner, guide, heading or foot,
+   * and it is not one of the questions the dots count.
+   */
+  alone?: boolean;
   /** The one field or control under the question. */
   render: (tools: StepTools) => ReactNode;
   /** Why the answer cannot go on, or null: said under the field with a shake, before the server is asked. */
@@ -247,9 +250,11 @@ export function StepFlow({
     arriving: turned ? direction : null,
   };
 
-  const dots = progress && (journey !== undefined || steps.length > 1);
-  const count = journey?.count ?? steps.length;
-  const at = (journey?.before ?? 0) + index;
+  // A step standing alone is not one of the questions, so the dots count the others.
+  const counted = steps.filter((s) => !s.alone);
+  const dots = progress && !step.alone && (journey !== undefined || counted.length > 1);
+  const count = journey?.count ?? counted.length;
+  const at = (journey?.before ?? 0) + Math.max(0, counted.indexOf(step));
   // Across from the dots: Skip on a step that may be skipped, Close on a flow opened over the app.
   const corner = step.skipTo
     ? { label: t('common.skip'), onPress: () => jump(step.skipTo!), testID: 'step-skip' }
@@ -262,40 +267,42 @@ export function StepFlow({
       <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
         <View style={[styles.flex, { paddingTop: insets.top + spacing.md }]} testID={testID}>
           {/* The dots on the reading-start side and the corner action at the far end, mirrored for right-to-left. */}
-          <View style={[styles.bar, { flexDirection: dir.row }]}>
-            {dots ? (
-              <PageDots
-                count={count}
-                index={at}
-                from={journey?.carriedOn ? Math.max(0, at - 1) : undefined}
-                mirrored={dir.rtl}
-                label={t('guide.step', { step: at + 1, count })}
-              />
-            ) : (
-              <View />
-            )}
-            {corner ? (
-              <Pressable
-                onPress={corner.onPress}
-                disabled={stuck}
-                accessibilityRole="button"
-                // A single line of text at the bar's end answers over a fingertip's height and a little past its ends.
-                reach="open"
-                reachSize={CORNER_LINE}
-                style={({ pressed }) => pressed && heldDim}
-                testID={corner.testID}
-              >
-                <Text style={[styles.corner, { color: colors.textSecondary }]}>{corner.label}</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          {step.alone ? null : (
+            <View style={[styles.bar, { flexDirection: dir.row }]}>
+              {dots ? (
+                <PageDots
+                  count={count}
+                  index={at}
+                  from={journey?.carriedOn ? Math.max(0, at - 1) : undefined}
+                  mirrored={dir.rtl}
+                  label={t('guide.step', { step: at + 1, count })}
+                />
+              ) : (
+                <View />
+              )}
+              {corner ? (
+                <Pressable
+                  onPress={corner.onPress}
+                  disabled={stuck}
+                  accessibilityRole="button"
+                  // A single line of text at the bar's end answers over a fingertip's height and a little past its ends.
+                  reach="open"
+                  reachSize={CORNER_LINE}
+                  style={({ pressed }) => pressed && heldDim}
+                  testID={corner.testID}
+                >
+                  <Text style={[styles.corner, { color: colors.textSecondary }]}>{corner.label}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          )}
 
-          {step.bare ? null : <HevaloGuide says={said ?? step.says} reaction={reaction} gaze={GAZE_AT_FIELD} style={styles.guide} />}
+          {step.alone ? null : <HevaloGuide says={said ?? step.says} reaction={reaction} gaze={GAZE_AT_FIELD} style={styles.guide} />}
 
           <ScrollView style={styles.flex} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <SlideSwap id={step.key} direction={direction} mirrored={dir.rtl} style={styles.grow}>
-              {step.bare ? (
-                <View style={styles.bare}>{step.render(tools)}</View>
+              {step.alone ? (
+                <View style={styles.alone}>{step.render(tools)}</View>
               ) : (
                 <Animated.View style={{ transform: [{ translateX: shake.translateX }] }}>
                   {step.art}
@@ -319,28 +326,32 @@ export function StepFlow({
           </ScrollView>
 
           {/* Back on the reading-start side, the way on across from it, as in the intro. */}
-          <View style={[styles.foot, { flexDirection: dir.row, paddingBottom: insets.bottom + spacing.md }]}>
-            {canBack ? (
-              <Pressable onPress={back} disabled={stuck} accessibilityRole="button" style={({ pressed }) => [styles.back, pressed && heldDim]} testID="step-back">
-                <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('common.back')}</Text>
-              </Pressable>
-            ) : (
-              <View style={styles.flex} />
-            )}
-            {step.choices ? (
-              <View style={styles.flex} />
-            ) : (
-              <ClayButton
-                label={step.action ?? t('common.continue')}
-                tone="primary"
-                busy={busy}
-                disabled={step.ready === false || holding}
-                onPress={() => void submit()}
-                style={styles.flex}
-                testID="step-continue"
-              />
-            )}
-          </View>
+          {step.alone ? (
+            <View style={{ paddingBottom: insets.bottom + spacing.md }} />
+          ) : (
+            <View style={[styles.foot, { flexDirection: dir.row, paddingBottom: insets.bottom + spacing.md }]}>
+              {canBack ? (
+                <Pressable onPress={back} disabled={stuck} accessibilityRole="button" style={({ pressed }) => [styles.back, pressed && heldDim]} testID="step-back">
+                  <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('common.back')}</Text>
+                </Pressable>
+              ) : (
+                <View style={styles.flex} />
+              )}
+              {step.choices ? (
+                <View style={styles.flex} />
+              ) : (
+                <ClayButton
+                  label={step.action ?? t('common.continue')}
+                  tone="primary"
+                  busy={busy}
+                  disabled={step.ready === false || holding}
+                  onPress={() => void submit()}
+                  style={styles.flex}
+                  testID="step-continue"
+                />
+              )}
+            </View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </GradientBackground>
@@ -357,8 +368,8 @@ const styles = StyleSheet.create({
   corner: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   guide: { paddingHorizontal: spacing.lg, marginTop: spacing.md },
   body: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md },
-  // A page the step draws itself sits in the middle of the room it has.
-  bare: { flex: 1, justifyContent: 'center' },
+  // A page the step draws itself has all the room there is.
+  alone: { flex: 1 },
   // One gap between the title and whatever the step asks, so no step has to make its own.
   head: { marginBottom: spacing.lg },
   question: { ...display(typography.sizes.title), textAlign: 'center' },

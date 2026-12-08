@@ -31,6 +31,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
+import { WhyBubble, useNudge } from '../components/Button';
 import { LinkIcon, PhotoIcon, StickerIcon, TextIcon } from '../components/icons';
 import { PictureEditor } from '../images/PostPicture';
 import { sniffPictureFormat } from '../images/decode';
@@ -71,6 +72,8 @@ interface ComposerProps {
   onPosted: (post: ComposedPost) => void;
   /** A post to edit or a server draft to finish; omitted to write a new one. */
   editing?: ComposedPost | null;
+  /** Pictures chosen before it opened, from the wall's "+", added as it opens. */
+  startFiles?: readonly File[];
 }
 
 /**
@@ -96,7 +99,7 @@ interface ComposerProps {
  * the picture's id, so moving or removing it takes them along. An edit sends them only once they have been changed, and
  * otherwise the server moves them with their pictures itself.
  */
-export function Composer({ onClose, onPosted, editing = null }: ComposerProps): React.JSX.Element {
+export function Composer({ onClose, onPosted, editing = null, startFiles }: ComposerProps): React.JSX.Element {
   const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
@@ -388,6 +391,12 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
               ? t('composer.fixFailed')
               : null;
   const ready = verdict.ok && !drawingOverPictures && !stuckOverPictures && !uploading && !failed && !busy && !held && !postsOff;
+  // An empty box keeps Post in reach, and a press says what it waits for and points at the box; every other blocker
+  // is said in the line under the box. A drawing alone is a post, so it is not empty.
+  const emptyWhy = empty && !verdict.ok && !busy && !held && !postsOff ? t('press.why.writeFirst') : null;
+  const postRef = useRef<HTMLButtonElement>(null);
+  const [postAsked, setPostAsked] = useState(0);
+  const { nudged, nudge } = useNudge();
 
   const bodyUsed = postTextLength(body);
   const bodyLeft = maxBody - bodyUsed;
@@ -554,6 +563,14 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
     void addFiles(files);
   }
 
+  // Pictures chosen from the wall's "+" before the box opened go in once, as if chosen here; not for an account that may not post.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !startFiles?.length || held || postsOff) return;
+    started.current = true;
+    void addFiles([...startFiles]);
+  });
+
   // The box grows with its text, up to the panel's own scroll.
   useEffect(() => {
     const el = bodyRef.current;
@@ -613,9 +630,36 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
           )}
         </div>
         {!pictureEditing && !stickering && (
-          <button type="button" className="cmp-post" onClick={() => void submit()} disabled={!ready} aria-describedby={blocker ? `${titleId}-why` : undefined}>
-            {busy ? t('post.submitting') : postLabel}
-          </button>
+          <>
+            <button
+              ref={postRef}
+              type="button"
+              className={`cmp-post${emptyWhy ? ' is-why' : ''}${busy ? ' is-busy' : ''}`}
+              onClick={() => {
+                if (emptyWhy) {
+                  setPostAsked((n) => n + 1);
+                  nudge();
+                  bodyRef.current?.focus();
+                  return;
+                }
+                void submit();
+              }}
+              disabled={!ready && !emptyWhy && !busy}
+              aria-disabled={emptyWhy || busy ? true : undefined}
+              aria-busy={busy ? true : undefined}
+              aria-label={busy ? t('post.submitting') : undefined}
+              aria-describedby={blocker ? `${titleId}-why` : emptyWhy ? `${titleId}-empty` : undefined}
+            >
+              <span className="btn-face">{postLabel}</span>
+              {busy && <span className="btn-spinner" aria-hidden="true" />}
+            </button>
+            {emptyWhy && (
+              <span id={`${titleId}-empty`} hidden>
+                {emptyWhy}
+              </span>
+            )}
+            {emptyWhy && postAsked > 0 && <WhyBubble key={postAsked} anchor={postRef} text={emptyWhy} onGone={() => setPostAsked(0)} />}
+          </>
         )}
       </header>
 
@@ -766,7 +810,7 @@ export function Composer({ onClose, onPosted, editing = null }: ComposerProps): 
             <textarea
               ref={bodyRef}
               dir={textDir(body)}
-              className="cmp-body"
+              className={`cmp-body ${nudged}`.trim()}
               value={body}
               rows={3}
               placeholder={pictures.length > 0 ? t('composer.placeholderPictures') : t('composer.placeholder')}

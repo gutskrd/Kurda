@@ -13,6 +13,7 @@ import {
   type ActivityEntry,
 } from './profile-activity.js';
 import { EngagementService, isEngagementKind, isTargetType } from './engagement-service.js';
+import { CommentLikeService, isCommentKind } from './comment-likes.js';
 import { FriendService, FRIENDS_PAGE_MAX } from '../friends/service.js';
 import { FeedService, type FeedItem } from '../feed/service.js';
 import {
@@ -34,6 +35,7 @@ export function registerSocialRoutes(
   const activity = new ProfileActivityService(app.db);
   const feed = new FeedService(app.db);
   const engagement = new EngagementService(app.db, { redis: app.hasDecorator('redis') ? app.redis : undefined, log: app.log });
+  const commentLikes = new CommentLikeService(app.db, { redis: app.hasDecorator('redis') ? app.redis : undefined, log: app.log });
   const friends = new FriendService(app.db);
   const reports = new UserReportService(app.db, deps.reports);
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
@@ -221,6 +223,27 @@ export function registerSocialRoutes(
         wanted === undefined ? await engagement.toggle(req.user!.id, type, id, kind, reacting) : await engagement.set(req.user!.id, type, id, kind, wanted);
       const counts = await engagement.forPosts(req.user!.id, type, [id]);
       return { on, engagement: counts.get(id) };
+    },
+  );
+
+  /**
+   * Puts your heart on a comment, under a story or poem (`library`) or a picture (`image`), or takes it off. Set, not
+   * toggled, so a repeated or late request changes nothing; answers with the comment's hearts as they now stand.
+   */
+  app.post(
+    '/comments/:kind/:id/like',
+    {
+      schema: { params: z.object({ kind: z.string().max(16), id: lowerUuid() }), body: z.object({ on: z.boolean() }) },
+      config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: requireAccount,
+    },
+    async (req) => {
+      const { kind, id } = req.params as { kind: string; id: string };
+      if (!isCommentKind(kind)) throw new AppError('BAD_TARGET', 400, 'unknown comment type');
+      const { on } = req.body as { on: boolean };
+      // A heart is a reaction others see, which a parent may have switched off; taking one back is always allowed.
+      if (on) await assertParentalAllowed(app.db, req.user!.id, 'posts');
+      return commentLikes.set(req.user!.id, kind, id, on);
     },
   );
 

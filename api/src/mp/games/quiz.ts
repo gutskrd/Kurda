@@ -18,22 +18,29 @@ import {
   type QuizQuestionCount,
   type QuizSettings,
   type QuizState,
+  type QuizWord,
+  foldForDialect,
+  gameWords,
 } from '@kurda/shared';
 import { isPremiumActive, premiumUntilSql } from '../../cosmetics/access.js';
-import { TrustedSources } from '../../games/sources.js';
+import { TrustedSources, itemKey } from '../../games/sources.js';
 import { AppError } from '../../plugins/errors.js';
 import type { GameModule, LobbyChoices } from '../module.js';
+import { markTableSeen, tableSeen } from '../table-seen.js';
 
 /**
  * Şeva Pirsan, the quiz night, on the server (shared/src/games/quiz/rules.ts). The host presents and never answers;
  * everyone else answers on their own phone. Questions are dealt at the start from approved Kurdish only: the words of
- * published lessons and approved story glossaries (TrustedSources.vocabulary), each asked with its own meaning and three
- * others'. Nothing is typed.
+ * published lessons, approved story glossaries and approved word cards (`wordsOf`), each asked with its own meaning and
+ * three others' of the same sort. Nothing is typed.
  *
  * A room seats QUIZ_SEATS_PLUS players when its host is a Hevalo+ member and QUIZ_SEATS_FREE otherwise, decided here
  * from the host's membership when the room is made (`roomSize`); a bigger room asked for by a free host is made at the
  * free size. A room of family is open to the host's children (`family`), and its podium pays (`podium`).
  */
+
+/** The room's record of the words it was asked (`game_seen`). */
+const QUIZ_SEEN = 'quiz';
 
 type Executor = Pick<pg.Pool, 'query'>;
 
@@ -61,9 +68,23 @@ const lobbySchema = z
 const moveSchema = z.object({ choice: z.number().int().min(0).max(QUIZ_OPTIONS - 1) });
 type RawMove = z.infer<typeof moveSchema>;
 
-/** The approved words a night can be dealt from in a dialect. */
-async function wordsOf(db: Executor, dialect: 'kmr' | 'ckb') {
-  return (await new TrustedSources(db).vocabulary(dialect)).filter(quizWordUsable);
+/**
+ * The approved words a night can be dealt from in a dialect: the lessons' and stories' words, and the approved word
+ * cards, whose categories let a question's wrong options be the same sort of thing as its word and whose meanings fill
+ * in the languages a lesson left out.
+ */
+async function wordsOf(db: Executor, dialect: 'kmr' | 'ckb'): Promise<QuizWord[]> {
+  const sources = new TrustedSources(db);
+  const [vocabulary, cards] = await Promise.all([sources.vocabulary(dialect), sources.content('word_card', dialect)]);
+  const byKey = new Map<string, QuizWord>(vocabulary.map((w) => [w.key, { ...w }]));
+  for (const { payload } of cards) {
+    const words = gameWords(payload.word);
+    if (words.length !== 1) continue;
+    const key = itemKey('w', dialect, foldForDialect(words[0]!, dialect));
+    const had = byKey.get(key);
+    byKey.set(key, had ? { ...had, meanings: { ...payload.meanings, ...had.meanings }, kind: payload.category } : { key, ku: words[0]!, meanings: payload.meanings, kind: payload.category });
+  }
+  return [...byKey.values()].filter(quizWordUsable);
 }
 
 /** Whether this account is a Hevalo+ member now, by its own plan, a store subscription or a family plan. */
@@ -97,9 +118,12 @@ export const quizModule: GameModule<QuizState, QuizMove, QuizSettings, QuizBoard
   },
 
   /** The night's questions, drawn with the game's seed; a dialect without enough approved words refuses the start. */
-  async deal(db, settings, { dialect, seed }) {
-    const deck = quizDeck(await wordsOf(db, dialect), settings.questions, seed);
+  async deal(db, settings, { dialect, seed, players }) {
+    const words = await wordsOf(db, dialect);
+    const deck = quizDeck(words, settings.questions, seed, await tableSeen(db, players, QUIZ_SEEN));
     if (!deck) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved words for this many questions yet');
+    const asked = new Set(deck.map((q) => q.ku));
+    await markTableSeen(db, players, QUIZ_SEEN, words.filter((w) => asked.has(w.ku)).map((w) => w.key));
     return { ...settings, deck };
   },
 

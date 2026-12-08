@@ -18,6 +18,7 @@ import {
   InMemoryLexicon,
   letterDialectOf,
   normalizeWord,
+  rhymeEnding,
   rhymePattern,
   rhymeWordKey,
   type Dialect,
@@ -129,19 +130,21 @@ export interface RhymeHint {
 
 /**
  * Up to MISSED_RHYMES_SHOWN perfect rhymes of the prompt among the dialect's curated words that the player did not
- * find, shown at the end of a round with meanings first.
+ * find, shown at the end of a round with meanings first. `seed` (the round's id) picks which ones.
  */
-export async function missedRhymes(db: Executor, dialect: Dialect, prompt: string, found: readonly string[]): Promise<RhymeHint[]> {
+export async function missedRhymes(db: Executor, dialect: Dialect, prompt: string, found: readonly string[], seed = ''): Promise<RhymeHint[]> {
   const promptKey = rhymeWordKey(prompt, dialect);
   // the prompt is a headword, so its letters as stored are the ones the reversed-headword index holds
   const pattern = rhymePattern(normalizeWord(prompt), dialect);
   if (!promptKey || !pattern) return [];
   const ld = letterDialectOf(dialect);
+  // In an order of the round's own (its id), so each round teaches different words while a round read again shows the
+  // same ones; alphabetical order showed the same a- and b- words after every round on a common ending.
   const rows = await db.query<{ headword: string }>(
     `SELECT headword FROM dict_entries
       WHERE in_games AND dialect = $1 AND rhyme_key LIKE $2 || '%' AND rhyme_key ~ $3
-      ORDER BY headword LIMIT 80`,
-    [dictionaryDialect(ld), pattern.prefix, pattern.perfect],
+      ORDER BY md5(headword || $4), headword LIMIT 80`,
+    [dictionaryDialect(ld), pattern.prefix, pattern.perfect, seed],
   );
   const seen = new Set(found.map((w) => rhymeWordKey(w, dialect) || w));
   seen.add(promptKey);
@@ -179,4 +182,34 @@ export async function rhymeAvailability(db: Executor): Promise<Record<Dialect, R
   const count = (d: string): number => res.rows.find((r) => r.dialect === d)?.n ?? 0;
   const of = (n: number): RhymeDialectAvailability => ({ prompts: n, available: n >= RHYME_MIN_PROMPTS });
   return { kurmanci: of(count('kurmanji')), sorani: of(count('sorani')) };
+}
+
+/** What the apps show under a round's word: what it means, and the ending a rhyme has to share (rhyme.ts). */
+export interface PromptCard {
+  meanings: WordMeanings;
+  ending: string;
+}
+
+/** Meanings change only by an edit, so a prompt's card is kept a while rather than read on every move of a round. */
+const PROMPT_CARD_TTL_MS = 10 * 60_000;
+const PROMPT_CARD_MAX = 500;
+const promptCards = new Map<string, { card: PromptCard; at: number }>();
+
+/** The card for a round's prompt; a failed read gives the ending alone, never a failed round. */
+export async function promptCard(db: Executor, dialect: Dialect, prompt: string, now: number = Date.now()): Promise<PromptCard> {
+  const key = `${dialect}:${prompt}`;
+  const kept = promptCards.get(key);
+  if (kept && now - kept.at < PROMPT_CARD_TTL_MS) return kept.card;
+  const ending = rhymeEnding(prompt, dialect);
+  const ld = letterDialectOf(dialect);
+  let meanings: WordMeanings;
+  try {
+    meanings = (await meaningsOf(db, ld, [prompt])).get(wordKey(ld, prompt) ?? '') ?? {};
+  } catch {
+    return { meanings: {}, ending };
+  }
+  const card = { meanings, ending };
+  if (promptCards.size >= PROMPT_CARD_MAX) promptCards.delete(promptCards.keys().next().value!);
+  promptCards.set(key, { card, at: now });
+  return card;
 }

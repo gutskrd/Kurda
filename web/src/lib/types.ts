@@ -1,7 +1,7 @@
 /** API contract types for the web client, matching the phone's (mobile/src/api/types.ts). */
 import type { AccountHold, FeedImage, LessonLang, LetterDecor, SupervisionState, LeagueTier, PendingPicture, PictureRejection, PictureReviewState, ProfileBadge, ProfileLeague, ProfileWordTag, RoadView, ShowcaseBadge, StreakRepairOffer, TreeGlimpse } from '@kurda/shared';
 
-import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupStanding, PostGifts } from '@kurda/shared';
+import type { ChatGameRef, ChatMessageKind, ChatThanksRef, GiftCard, GroupNotifications, GroupStanding, MessageReactionExtras, PostGifts } from '@kurda/shared';
 
 /** Every API call returns a result; callers never try/catch fetch. */
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -56,6 +56,8 @@ export interface SessionUser {
   accountHold?: AccountHold | null;
   /** A supervised teen's limits and where they stand today (/me only); null or absent for everyone else. */
   supervision?: SupervisionState | null;
+  /** A guest's session, learning before an account (try/GuestScope.tsx); absent or false for an account. */
+  guest?: boolean;
   /** 'child' for a child's profile made by a parent, which the website never opens; absent or 'person' for everyone else. */
   kind?: 'person' | 'child';
   /** Known to be 18 or over (/me only): not a guest or a child's profile, with a birth month that says so. Absent means no. */
@@ -331,7 +333,7 @@ export interface ChatExtras {
 }
 
 /** A one-to-one direct message. */
-export interface DmMessage extends ChatExtras {
+export interface DmMessage extends ChatExtras, MessageReactionExtras {
   id: string;
   senderId: string;
   /** The thread shows a name per burst, not per message. */
@@ -343,6 +345,8 @@ export interface DmMessage extends ChatExtras {
   createdAt: string;
   deliveredAt: string | null;
   readAt: string | null;
+  /** set with `unsent`, for the API's older readers */
+  deleted?: boolean;
 }
 
 /** A conversation summary (GET /chat/conversations). */
@@ -376,6 +380,8 @@ export interface WordleGame {
   id: string;
   mode: 'daily' | 'practice';
   difficulty: 'easy' | 'medium' | 'hard';
+  /** The word's dialect; absent from older servers, whose games are all Kurmancî. */
+  dialect?: 'kmr' | 'ckb';
   status: WordleStatus;
   targetLength: number;
   guesses: WordleGuessRow[];
@@ -437,6 +443,8 @@ export interface MyGroup extends Group {
   lastFromMe?: boolean;
   /** Who wrote it: the name they chose, else their username. */
   lastSender?: string | null;
+  /** The reader muted the group's notifications, for a while or until they turn them back on. */
+  notificationsMuted?: boolean;
 }
 
 /** A member of a group (GET /groups/:id → members[]). */
@@ -463,9 +471,11 @@ export interface GroupDetail extends Group {
   pendingRequests?: number;
   /** A new picture waiting for a person to check it, for admins and whoever set it; members see `photoUrl` until then. */
   photoPending?: PendingPicture | null;
+  /** Whether the group buzzes the reader's phone (`PUT /groups/:id/notifications`); members only. */
+  notifications?: GroupNotifications;
 }
 /** A group chat message (GET/POST /groups/:id/chat). */
-export interface GroupMessage extends ChatExtras {
+export interface GroupMessage extends ChatExtras, MessageReactionExtras {
   id: string;
   senderId: string;
   username: string;

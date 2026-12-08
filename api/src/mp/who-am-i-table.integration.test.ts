@@ -205,6 +205,24 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Ez kî me? with friends (integrati
       }
     });
 
+    it('remembers what a table was dealt, and deals the same friends cards none of them has had first', async () => {
+      const { host, guests, id } = await started('who-am-i', { minutes: 5, difficulty: 'beginner' }, 'again', 2);
+      const first = (await state<Dealt>(id)).seats.map((s) => s.deal.identity.id);
+      const people = [host, ...guests];
+      const noted = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM game_seen WHERE game = 'who-am-i' AND user_id = ANY($1::uuid[]) AND item_key = ANY($2::text[])`, [
+        people.map((p) => p.id),
+        first,
+      ]);
+      expect(noted.rows[0]!.n).toBe(people.length * first.length);
+      const made = await call(host, 'POST', '/play/lobbies', { game: 'who-am-i', settings: { dialect: 'kmr', minutes: 5, difficulty: 'beginner' } });
+      const next = made.body.lobbyId as string;
+      const code = (await call(host, 'GET', `/mp/who-am-i/${next}`)).body.code as string;
+      for (const g of guests) expect((await call(g, 'POST', '/play/join', { code })).status).toBe(200);
+      expect((await call(host, 'POST', `/mp/who-am-i/${next}/start`)).status).toBe(200);
+      const second = (await state<Dealt>(next)).seats.map((s) => s.deal.identity.id);
+      expect(second.filter((x) => first.includes(x))).toEqual([]);
+    });
+
     it('plays a turn: the others answer, the card decides, and a right answer scores', async () => {
       const { host, guests, id } = await started('who-am-i', { minutes: 5, difficulty: 'beginner' }, 'turn', 2);
       const players = await seated(id, [host, ...guests]);

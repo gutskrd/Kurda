@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { useWordleKeys, wordleKeyFrom, type WordleKeyEvent } from './wordleKeys';
+import { CKB_LETTERS } from '@kurda/shared';
+import { BACKSPACE, ENTER, soraniLetter, useWordleKeys, wordleKeyFrom, wordleRows, type WordleKeyEvent } from './wordleKeys';
 
 function press(key: string, extra: Partial<WordleKeyEvent> = {}): WordleKeyEvent {
   return {
@@ -95,5 +96,24 @@ describe('useWordleKeys', () => {
     render(<Keys active={false} onKey={onKey} />);
     fireEvent.keyDown(window, { key: 'a' });
     expect(onKey).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Soranî Peyvok keys', () => {
+  it('lays out every Soranî letter once, in alphabet order, with Enter and Backspace on the last row', () => {
+    const rows = wordleRows('qwerty', 'ckb');
+    expect(rows.flat().filter((k) => k !== ENTER && k !== BACKSPACE)).toEqual([...CKB_LETTERS]);
+    expect(rows.at(-1)![0]).toBe(ENTER);
+    expect(rows.at(-1)!.at(-1)).toBe(BACKSPACE);
+  });
+
+  it('takes an Arabic keyboard’s letters as the Soranî ones, and refuses a Latin letter', () => {
+    expect(soraniLetter('ك')).toBe('ک');
+    expect(soraniLetter('ي')).toBe('ی');
+    expect(soraniLetter('ڕ')).toBe('ڕ');
+    expect(soraniLetter('a')).toBeNull();
+    expect(wordleKeyFrom(press('ك'), 'ckb')).toBe('ک');
+    expect(wordleKeyFrom(press('a'), 'ckb')).toBeNull();
+    expect(wordleKeyFrom(press('a'))).toBe('a');
   });
 });

@@ -76,7 +76,8 @@ it do that (the owner sets these up; nothing here is in the repository):
 4. **Sandbox testers** for the team. Reviewers and testers buy with test money on the live app; the server accepts
    that only for the Hevalo usernames listed in `IAP_SANDBOX_ACCOUNTS` (the review demo accounts and the team's own).
 5. On the dashboard, `IAP_PURCHASES_OFF` goes to `false` (in `render.yaml`) once the keys above are set; until then
-   the phone app shows no checkout at all.
+   the phone app shows no checkout at all. Each store opens on its own: with Apple's keys alone the iPhone app sells,
+   and the Android app keeps its checkout shut until the Play service account is set too.
 
 ### App Review Information
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import type { LimitDetails } from '@kurda/shared';
@@ -43,6 +43,7 @@ export function NewGroupSheet({
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const nameField = useRef<TextInput>(null);
   // Starting a group is joining one, which a held account waits for.
   const held = useAccountHeld();
 
@@ -75,6 +76,7 @@ export function NewGroupSheet({
       ) : null}
       <Text style={[styles.label, dir.text, { color: colors.textSecondary }]}>{t('groups.name')}</Text>
       <TextInput
+        ref={nameField}
         style={[styles.input, dir.free, { backgroundColor: colors.controlTrack, color: colors.textPrimary }]}
         value={name}
         onChangeText={setName}
@@ -106,7 +108,17 @@ export function NewGroupSheet({
         </Text>
       ) : null}
 
-      <ClayButton label={busy ? t('groups.creating') : t('groups.create')} tone="primary" size="large" busy={busy} disabled={!ready} onPress={() => void submit()} />
+      <ClayButton
+        label={busy ? t('groups.creating') : t('groups.create')}
+        tone="primary"
+        size="large"
+        busy={busy}
+        disabled={!ready}
+        // Waiting only for a name, it says so and takes the finger to the field; a limit or a hold is said above already.
+        whyDisabled={!limit && !held && name.trim().length < 2 ? t('press.why.nameGroup') : null}
+        onWhy={() => nameField.current?.focus()}
+        onPress={() => void submit()}
+      />
     </BottomSheet>
   );
 }

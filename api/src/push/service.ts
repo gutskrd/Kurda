@@ -27,6 +27,8 @@ export interface DeliveryReport {
  */
 const FRESH_FOR: Partial<Record<NotificationCategory, number>> = {
   streak: 2 * 60 * 60,
+  // A message is waiting in the chat once the phone is back, so a day-old banner for it is only noise.
+  messages: 24 * 60 * 60,
 };
 
 /**

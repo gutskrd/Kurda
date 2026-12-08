@@ -165,6 +165,15 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
       expect(refused.body.code).toBe('GAME_FULL');
     });
 
+    it('lets any known adult in with the code once the host opens the room to everyone, and only friends otherwise', async () => {
+      const host = await person();
+      const stranger = await person();
+      const kept = await room(host);
+      expect((await call(stranger, 'POST', '/play/join', { code: kept.code })).status).toBe(404);
+      const open = await room(host, { access: 'open' });
+      expect((await call(stranger, 'POST', '/play/join', { code: open.code })).status).toBe(200);
+    });
+
     it('seats fifty players for a Hevalo+ member, decided on the server, and refuses the fifty-first', async () => {
       const host = await person();
       await member(host);
@@ -187,6 +196,23 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Şeva Pirsan, the quiz night (inte
   });
 
   describe('a night', () => {
+    it('remembers the words a room was asked, and asks the same players new ones first', async () => {
+      const host = await person();
+      const first = await room(host);
+      const players = await fill(host, first.id, 2);
+      expect((await call(host, 'POST', `/mp/quiz/${first.id}/start`)).status).toBe(200);
+      const asked = (await state(first.id)).questions.map((q) => q.ku);
+      const noted = await pool.query<{ n: number }>(`SELECT count(DISTINCT user_id)::int AS n FROM game_seen WHERE game = 'quiz' AND user_id = ANY($1::uuid[])`, [
+        players.map((p) => p.id),
+      ]);
+      expect(noted.rows[0]!.n).toBe(players.length);
+      const second = await room(host);
+      for (const p of players) expect(await app.multiplayer.join(p.id, second.id)).toBe('joined');
+      expect((await call(host, 'POST', `/mp/quiz/${second.id}/start`)).status).toBe(200);
+      const again = (await state(second.id)).questions.map((q) => q.ku);
+      expect(again.filter((ku) => asked.includes(ku))).toEqual([]);
+    });
+
     it('deals its questions from approved words only, and shows the right answer to nobody before the question closes', async () => {
       const { host, people, id } = await started(5, 2);
       const s = await state(id);

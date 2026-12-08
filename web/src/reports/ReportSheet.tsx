@@ -268,8 +268,8 @@ function ReportFlow({ onClose, target, name, block, leaveGroup, onBlocked, onBlo
             <Button type="button" variant="ghost" onClick={() => setStep(category === 'self_harm' ? 'help' : 'pick')} disabled={busy}>
               {t('report.back')}
             </Button>
-            <Button type="submit" disabled={busy}>
-              {busy ? t('report.sending') : t('report.send')}
+            <Button type="submit" busy={busy} aria-label={busy ? t('report.sending') : undefined}>
+              {t('report.send')}
             </Button>
           </div>
         </form>

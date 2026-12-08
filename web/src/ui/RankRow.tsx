@@ -32,6 +32,7 @@ export function RankRow({
   trailing,
   zone,
   lazy = false,
+  stacked = false,
 }: {
   /** Null for the reader's own row on a board that stops before it; shown as a dash. */
   rank: number | null;
@@ -52,6 +53,8 @@ export function RankRow({
   /** A league row about to move gets a thin edge; `trailing` names it for screen readers. */
   zone?: 'promotion' | 'demotion';
   lazy?: boolean;
+  /** The score under the name rather than beside it, for a game's results, where neither may be cut on a phone. */
+  stacked?: boolean;
 }): React.JSX.Element {
   const photo = useAvatarSrc(avatarUrl);
   const who = (
@@ -60,8 +63,16 @@ export function RankRow({
       {marker}
     </>
   );
+  const nameEl = href ? (
+    <Link className="rank-name" to={href}>
+      {who}
+    </Link>
+  ) : (
+    <span className="rank-name">{who}</span>
+  );
+  const scoreEl = <span className="rank-score">{score}</span>;
   return (
-    <li className={`rank-row${me ? ' rank-me' : ''}${zone ? ` is-${zone}` : ''}${rank !== null && rank <= 3 ? ' is-podium' : ''}`}>
+    <li className={`rank-row${me ? ' rank-me' : ''}${zone ? ` is-${zone}` : ''}${rank !== null && rank <= 3 ? ' is-podium' : ''}${stacked ? ' is-stacked' : ''}`}>
       <span className="rank-pos">{rank ?? '–'}</span>
       {face !== undefined ? (
         <span className="rank-face" aria-hidden="true">
@@ -72,14 +83,17 @@ export function RankRow({
           {photo ? <img src={photo} alt="" width={28} height={28} loading={lazy ? 'lazy' : undefined} /> : <PersonGlyph size={16} />}
         </span>
       ) : null}
-      {href ? (
-        <Link className="rank-name" to={href}>
-          {who}
-        </Link>
+      {stacked ? (
+        <span className="rank-text">
+          {nameEl}
+          {scoreEl}
+        </span>
       ) : (
-        <span className="rank-name">{who}</span>
+        <>
+          {nameEl}
+          {scoreEl}
+        </>
       )}
-      <span className="rank-score">{score}</span>
       {trailing}
     </li>
   );

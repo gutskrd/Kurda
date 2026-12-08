@@ -89,6 +89,14 @@ export const REACH_CONTROLS = [
   // A sticker's remove button, a 30px disc on its corner, and the tray's stickers, tiles 4px apart (letters/stickers.css).
   '.stk-remove',
   '.stk-pick',
+  // A chat message's smiley under a mouse, its row of reactions 2px apart, and the chips under it 4px apart (styles/social.css).
+  '.bubble-hover-btn',
+  '.bubble-reaction',
+  '.reaction-chip',
+  // A comment's heart, 28px tall beside its Reply and Delete; the row's gap is all the room it takes (styles/pages.css).
+  '.comment-like',
+  // A game's "How to play" beside its way back, a 44px circle like it (games/game-stage.css).
+  '.gs-help',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
@@ -126,6 +134,14 @@ export const HAND_TUNED = [
 /** Reviewed, and at least 48px each way already. */
 export const LARGE_ENOUGH = [
   '.settings-row',
+  // A memory round's "What the passage says", a row the section wide and 48px tall (games/memory-thief.css).
+  '.mt-passage-toggle',
+  // A chat message's options, each a row the menu wide (at least 180px) and 48px tall (styles/social.css).
+  '.bubble-menu-item',
+  // A post's ⋯ options, each a row the menu wide (at least 176px) and 48px tall (styles/social.css).
+  '.fcard-menu-item',
+  // A section's checkbox rows, each the section wide and at least 48px tall (styles/pages.css).
+  '.section-toggle',
   // Settings' two quick tiles, half the column wide and 104px tall (styles/settings.css).
   '.settings-tile',
   '.list-row-main',
@@ -136,6 +152,8 @@ export const LARGE_ENOUGH = [
   '.fcard-act',
   '.story-card-bookmark',
   '.post-plus',
+  // A plus menu's ways, each a 52px disc beside its name (styles/feed.css).
+  '.plus-menu-way',
   '.ffilter-btn',
   '.shop-gift-btn',
   // A shop picture that can be tried on: the whole picture, as wide as its card at 16:9 (styles/pages.css).

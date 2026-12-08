@@ -6,6 +6,7 @@ import { fakeClient, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { clipboardStub } from '../reports/testing/stubs';
 import * as Clipboard from 'expo-clipboard';
+import type { InAppBrowser } from '../legal/inAppBrowser';
 import { SettingsPageScreen } from '../settings/SettingsPageScreen';
 import { SettingsScreen } from './SettingsScreen';
 
@@ -18,6 +19,10 @@ vi.mock('expo-notifications', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 
+/** The phone's in-app browser as a test sets it: a fake, or none (a build from before it). */
+const phone: { browser: InAppBrowser | null } = { browser: null };
+vi.mock('../legal/inAppBrowser', () => ({ inAppBrowser: () => phone.browser }));
+
 describe('Settings → help and support', () => {
   beforeEach(() => {
     testAuth.client = fakeClient();
@@ -27,16 +32,22 @@ describe('Settings → help and support', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    phone.browser = null;
   });
 
-  it('opens the website’s questions and answers, and its page about Hevalo', () => {
+  it('opens the website’s questions and answers, and its page about Hevalo, over the app', async () => {
+    const openBrowserAsync = vi.fn(async () => ({ type: 'cancel' as const }));
+    phone.browser = { openBrowserAsync, WebBrowserPresentationStyle: { PAGE_SHEET: 'pageSheet' } } as unknown as InAppBrowser;
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<SettingsPageScreen page="help" onExit={() => undefined} />);
     fireEvent.click(screen.getByText('Help and FAQ'));
+    await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(1));
     cleanup();
     renderWithProviders(<SettingsPageScreen page="about" onExit={() => undefined} />);
     fireEvent.click(screen.getByText('About us'));
-    expect(open.mock.calls.map((c) => c[0])).toEqual(['https://hevalo.app/faq', 'https://hevalo.app/about']);
+    await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledTimes(2));
+    expect(openBrowserAsync.mock.calls.map((c: unknown[]) => c[0])).toEqual(['https://hevalo.app/faq', 'https://hevalo.app/about']);
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('finds the help rows by their names from the home’s search, each naming its page', () => {

@@ -183,14 +183,15 @@ describe('Settings', () => {
     expect(titleRoom('Benachrichtigungseinstellungen', 1.6, 288)).toBe(172);
   });
 
-  it('keeps signing out everywhere and deleting the account apart, at the end of Account, and asks before deleting', () => {
+  it('keeps signing out everywhere and deleting the account apart, at the end of Account, and asks before deleting', async () => {
     testAuth.client = fakeClient({ 'GET /me': ME() });
-    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     renderWithProviders(<SettingsPageScreen page="account" onExit={() => undefined} />);
     const buttons = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(buttons.slice(-2)).toEqual(['Sign out everywhere', 'Delete account']);
     fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
-    expect(alert).toHaveBeenCalledWith('Delete account?', expect.any(String), expect.any(Array));
+    const sheet = await screen.findByTestId('delete-account-sheet');
+    expect(within(sheet).getByText('Delete account?')).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Hold to delete my account' })).toBeTruthy();
   });
 });
 

@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import type { ApiError } from '../api/types';
 import { describeError, isMaintenance, notReached } from '../api/errors';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -23,6 +24,7 @@ import { useDirection } from '../reports/direction';
 import { MessageField } from './SendButton';
 import { Avatar } from '../profile/Avatar';
 import { useChatSocket } from './useChatSocket';
+import { useInFront } from './inFront';
 import { useRealtime } from '../realtime/RealtimeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -43,6 +45,8 @@ import { GiftUnwrap, type UnwrapTarget } from '../gifts/GiftUnwrap';
 import { ReportSheet } from '../reports/ReportSheet';
 import { SendErrorNotice } from '../reports/SendError';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
+import { restrictionOf } from '../reports/sendErrors';
+import { useMessageActions } from './reactions';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from './sending';
@@ -63,8 +67,9 @@ const ONLINE_DOT = 10;
 /**
  * A one-to-one conversation, drawn as it is read (chat/MessageRow.tsx, chat/thread.ts), with a typing bubble, a
  * back-to-newest button counting new messages, and a suggested first hello when empty. Messages render by kind
- * (chat/MessageContent); the composer's gift button sends a gift, and `openGift` unwraps one on open. Holding
- * their message reports it. Your messages say whether they were sent, delivered or read, as on the website. Sends show
+ * (chat/MessageContent); the composer's gift button sends a gift, and `openGift` unwraps one on open. Holding a
+ * message opens its menu: reactions, Copy, Unsend for your own and Report for theirs (chat/MessageMenu.tsx); what
+ * either side changes arrives live. Your messages say whether they were sent, delivered or read, as on the website. Sends show
  * at once as pending (chat/sending.ts): one the server was not reached for stays as "Not sent" with Try again and
  * Cancel; a refused one is removed, its text restored and the reason shown. A failed load shows a retry rather than
  * an empty thread.
@@ -153,8 +158,8 @@ export function ChatScreen({
   );
   // Newest first, for the inverted list below — once per change to the thread, not per keystroke.
   const newestFirst = useMemo<ShownMessage[]>(() => [...thread].reverse(), [thread]);
-  // A receipt only under the newest message sent: what the other side has read stands for everything before it.
-  const receiptOn = useMemo(() => newestFirst.find((m) => m.senderId === me && !m.pending)?.id, [newestFirst, me]);
+  // A receipt only under the newest message sent and still there: what the other side has read stands for everything before it.
+  const receiptOn = useMemo(() => newestFirst.find((m) => m.senderId === me && !m.pending && !m.deleted)?.id, [newestFirst, me]);
   // Messages sent or received while the thread is open rise in (chat/arrivals.ts).
   const isArriving = useArrivals(newestFirst, me, keyOf);
   // Where each message sits: its day, its place in its run, whether it says the time.
@@ -235,11 +240,26 @@ export function ChatScreen({
     });
   }, [client, userId, messages, exhausted, olderFailed]);
 
+  // Reactions and unsending, shown at once and settled by the server; a refusal is said where a refused send is.
+  const actions = useMessageActions<ChatMessage>({
+    setMessages,
+    reactPath: useCallback((id: string) => `/chat/${userId}/messages/${id}/reaction`, [userId]),
+    unsendPath: useCallback((id: string) => `/chat/${userId}/messages/${id}`, [userId]),
+    onRefused: useCallback((error: ApiError) => {
+      haptic('error');
+      setSendError(error);
+    }, []),
+  });
+  // Reacting is sending in a small way: not while the account is held or limited, nor once you are no longer friends.
+  const canReact = !held && restrictionOf(sendError) === null && sendError?.code !== 'NOT_FRIENDS';
+
+  const inFront = useInFront();
   useChatSocket(
     useCallback(
       (ev) => {
         if (ev.type === 'dm' && ev.from === userId && ev.message) {
           setMessages((prev) => appendOnce(prev, ev.message as ChatMessage));
+          if (inFront.current) playSound('message-received');
           markRead();
         } else if ((ev.type === 'dm_read' || ev.type === 'dm_delivered') && ev.by === userId) {
           const field = ev.type === 'dm_read' ? 'readAt' : 'deliveredAt';
@@ -247,9 +267,13 @@ export function ChatScreen({
           setMessages((prev) => prev.map((m) => (m.senderId === me && !m[field] ? { ...m, [field]: now } : m)));
         } else if (ev.type === 'dm_typing' && ev.from === userId) {
           noteTyping(name);
+        } else if ((ev.type === 'dm_reaction' || ev.type === 'dm_unsent') && ev.messageId && inThisChat(ev, userId, me)) {
+          // From the other side, or from the reader's own other devices (and the echo of a change made here).
+          if (ev.type === 'dm_unsent') actions.unsentLive(ev.messageId);
+          else actions.live(ev.messageId, { was: ev.was ?? null, now: ev.emoji ?? null, mine: ev.from === me });
         }
       },
-      [userId, me, markRead, noteTyping, name],
+      [userId, me, markRead, noteTyping, name, inFront, actions],
     ),
   );
 
@@ -308,6 +332,7 @@ export function ChatScreen({
       }
       settle(sending, res.ok ? res.data.id : undefined);
       if (!res.ok) return res.error;
+      playSound('message-sent');
       setMessages((prev) => appendOnce(prev, res.data));
       return null;
     },
@@ -319,6 +344,7 @@ export function ChatScreen({
     async (card: GiftCard): Promise<ApiError | null> => {
       const res = await sendThanks(client, { userId }, t('gift.thanksMessage'), card);
       if (!res.ok) return res.error;
+      playSound('message-sent');
       setMessages((prev) => appendOnce(withCard(prev, { ...card, myThanked: true }), res.data));
       return null;
     },
@@ -475,6 +501,8 @@ export function ChatScreen({
                         onOpenGift={startUnwrap}
                         // The controls inside a message (a gift, an invite link) report it too.
                         onReport={mine ? undefined : () => setReporting(item.id)}
+                        onReact={canReact ? (emoji) => actions.react(item, emoji) : undefined}
+                        onUnsend={mine ? () => actions.unsend(item) : undefined}
                         onRetry={() => void retry(item.id)}
                         onDiscard={() => cancel(item.id)}
                         arriving={isArriving(keyOf(item.id))}
@@ -592,6 +620,11 @@ function ThreadSkeleton({ mirrored }: { mirrored: boolean }): React.JSX.Element 
 
 /** A message in the thread: the server's, or one sent from here still awaiting its answer. */
 type ShownMessage = RowMessage;
+
+/** Is a reaction or an unsend about this chat: between the reader and `other`, in either direction? */
+function inThisChat(ev: { from?: string; to?: string }, other: string, me: string): boolean {
+  return (ev.from === other && ev.to === me) || (ev.from === me && ev.to === other);
+}
 
 /** A message the thread has not placed yet (it arrived between two draws): a bubble on its own. */
 const LONE = { day: null, first: true, last: true, timed: false } as const;

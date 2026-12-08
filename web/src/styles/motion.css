@@ -1385,6 +1385,13 @@
  * One shake under two names, so a row refused twice in a row shakes twice. Server-refused form fields shake the same
  * way (auth/fieldProblem.ts), the field only, not its label or message.
  */
+/* anything else refused, by lib/motion.ts useErrorShake */
+.is-refused-a {
+  animation: answer-shake var(--dur-slow) ease-in-out;
+}
+.is-refused-b {
+  animation: answer-shake-again var(--dur-slow) ease-in-out;
+}
 .wordle-row.is-shake-a,
 .field.is-shake-a > .input,
 .field.is-shake-a > .input-wrap,

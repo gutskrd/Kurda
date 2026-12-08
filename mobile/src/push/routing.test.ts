@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiClient } from '../api/client';
 import type { RootNavigation } from '../navigation/rootStack';
-import { isConversationOnScreen, openPushTarget, pushTarget, type PushTarget } from './routing';
+import { isConversationOnScreen, isShownInAppAnyway, openPushTarget, pushTarget, type PushTarget } from './routing';
 
 const FRIEND = '2b7c4a10-0000-4000-8000-000000000002';
 const CLUB = '3c8d5b20-0000-4000-8000-000000000003';
@@ -70,6 +70,16 @@ describe('pushTarget: each push the API sends opens somewhere sensible', () => {
   it('a gift opens the chat it came in, with the gift to unwrap', async () => {
     const data = { kind: 'gift', chat: `dm:${FRIEND}`, giftId: 'gf1', category: 'friends' };
     expect(await landing(data)).toEqual([['Chat', { userId: FRIEND, username: '', openGift: 'gf1' }]]);
+  });
+
+  it('a message opens its conversation: the group’s chat, or the chat with whoever wrote it', async () => {
+    const inGroup = { kind: 'group_message', groupId: CLUB, groupName: 'Koma Kurmancî', fromUserId: FRIEND, fromName: 'Azad', what: 'text', category: 'messages' };
+    expect(await landing(inGroup)).toEqual([['GroupThread', { groupId: CLUB, name: 'Koma Kurmancî' }]]);
+    const direct = { kind: 'dm', fromUserId: FRIEND, fromName: 'Azad', username: 'azad', what: 'gift', category: 'messages' };
+    expect(await landing(direct)).toEqual([['Chat', { userId: FRIEND, username: 'azad' }]]);
+    // without its conversation there is nothing to open but the list
+    expect(pushTarget({ kind: 'group_message', category: 'messages' })).toEqual({ kind: 'inbox' });
+    expect(pushTarget({ kind: 'dm', category: 'messages' })).toEqual({ kind: 'inbox' });
   });
 
   it('a group’s news about one’s place in it opens the group, and a request to come back the requests', async () => {
@@ -151,8 +161,36 @@ describe('isConversationOnScreen', () => {
     expect(isConversationOnScreen({ kind: 'letter' }, { name: 'LetterThread', params: { threadId: T } })).toBe(false);
   });
 
+  it('hides a message push over its own conversation, and shows it over any other', () => {
+    const inGroup = { kind: 'group_message', groupId: CLUB, groupName: 'Koma', fromUserId: FRIEND, what: 'text' };
+    const direct = { kind: 'dm', fromUserId: FRIEND, username: 'azad', what: 'text' };
+    expect(isConversationOnScreen(inGroup, { name: 'GroupThread', params: { groupId: CLUB, name: 'Koma' } })).toBe(true);
+    expect(isConversationOnScreen(direct, { name: 'Chat', params: { userId: FRIEND, username: 'azad' } })).toBe(true);
+    // the writer's own chat is another conversation than the group they wrote in, and the other way round
+    expect(isConversationOnScreen(inGroup, { name: 'Chat', params: { userId: FRIEND } })).toBe(false);
+    expect(isConversationOnScreen(direct, { name: 'GroupThread', params: { groupId: CLUB } })).toBe(false);
+    expect(isConversationOnScreen(inGroup, { name: 'GroupThread', params: { groupId: '4d9e6c30-0000-4000-8000-000000000004' } })).toBe(false);
+    expect(isConversationOnScreen(direct, { name: 'Tabs' })).toBe(false);
+  });
+
   it('is false for news about one’s own place in the group that is open, which the chat does not say', () => {
     expect(isConversationOnScreen({ kind: 'group_banned', groupId: CLUB }, { name: 'GroupThread', params: { groupId: CLUB } })).toBe(false);
     expect(isConversationOnScreen({ kind: 'group_removed', groupId: CLUB }, { name: 'GroupThread', params: { groupId: CLUB } })).toBe(false);
+  });
+});
+
+describe('isShownInAppAnyway', () => {
+  it('leaves a gift, and an invite to play in a direct chat, to the app’s own banners', () => {
+    expect(isShownInAppAnyway({ kind: 'dm', fromUserId: FRIEND, what: 'gift' })).toBe(true);
+    expect(isShownInAppAnyway({ kind: 'group_message', groupId: CLUB, what: 'gift' })).toBe(true);
+    expect(isShownInAppAnyway({ kind: 'dm', fromUserId: FRIEND, what: 'game' })).toBe(true);
+  });
+
+  it('shows words, and a game started for the whole group, which nothing else announces', () => {
+    expect(isShownInAppAnyway({ kind: 'dm', fromUserId: FRIEND, what: 'text' })).toBe(false);
+    expect(isShownInAppAnyway({ kind: 'group_message', groupId: CLUB, what: 'text' })).toBe(false);
+    expect(isShownInAppAnyway({ kind: 'group_message', groupId: CLUB, what: 'game' })).toBe(false);
+    expect(isShownInAppAnyway({ kind: 'gift', what: 'gift' })).toBe(false);
+    expect(isShownInAppAnyway(null)).toBe(false);
   });
 });

@@ -12,6 +12,8 @@ import type {
   GroupBan,
   GroupBanDuration,
   GroupChatCleared,
+  GroupNotifications,
+  GroupNotifyMute,
   GroupRejoinRequest,
   GroupRequestState,
   GroupStanding,
@@ -39,6 +41,8 @@ export interface Group {
   lastAt?: string | null;
   lastFromMe?: boolean;
   lastSender?: string | null;
+  /** The reader muted the group's notifications, for a while or until they turn them back on. */
+  notificationsMuted?: boolean;
 }
 
 /**
@@ -78,6 +82,11 @@ export function groupHistory(
  */
 export function clearGroupChat(client: ApiClient, groupId: string, scope: 'me' | 'everyone'): Promise<ApiResult<{ cleared: GroupChatCleared }>> {
   return client.post<{ cleared: GroupChatCleared }>(`/groups/${groupId}/chat/clear`, { for: scope });
+}
+
+/** Mutes the group's notifications for a while or until turned back on, or with null turns them on again; the chat still shows every message. */
+export function setGroupNotifications(client: ApiClient, groupId: string, mutedFor: GroupNotifyMute | null): Promise<ApiResult<GroupNotifications>> {
+  return client.put<GroupNotifications>(`/groups/${groupId}/notifications`, { mutedFor });
 }
 
 export function sendToGroup(client: ApiClient, groupId: string, body: string): Promise<ApiResult<GroupMessage>> {
@@ -143,6 +152,8 @@ export interface GroupDetail extends Omit<Group, 'myRole'> {
   pendingRequests?: number;
   /** A new picture waiting for a person, for its admins and whoever set it; members see the one before. */
   photoPending?: PendingPicture | null;
+  /** Whether the group buzzes the reader's phone; members only. */
+  notifications?: GroupNotifications;
 }
 
 export interface GroupMember {

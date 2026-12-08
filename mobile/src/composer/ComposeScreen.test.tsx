@@ -82,7 +82,8 @@ function pictures(...uris: string[]) {
 const pastSaveDelay = () => new Promise((resolve) => setTimeout(resolve, 600));
 
 const postButton = () => screen.getByRole('button', { name: 'Post' });
-const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true';
+// An empty Post stays pressable to say why it is gray, so it is known by its fade as well as by being switched off.
+const disabled = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true' || getComputedStyle(el).opacity === '0.5';
 
 beforeEach(() => {
   // no Hevalo+ and no known age unless a test says so
@@ -103,6 +104,10 @@ describe('writing a post', () => {
 
     const box = await screen.findByLabelText('Your post');
     expect(disabled(postButton())).toBe(true);
+    // Pressed while empty, it says what it waits for and sends nothing.
+    fireEvent.click(postButton());
+    expect(await screen.findByText('Write something or add a picture first')).toBeTruthy();
+    expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
     fireEvent.change(box, { target: { value: '  Silav li we!  ' } });
     expect(disabled(postButton())).toBe(false);
     // Kept on the phone as it is written.

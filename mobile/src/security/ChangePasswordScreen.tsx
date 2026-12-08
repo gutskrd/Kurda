@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, type TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
 import { FIELD_ERROR_COPY, FIELD_ERROR_VARS, PASSWORD_RULES_KEY, validatePassword } from '../auth/validators';
+import { useErrorShake } from '../theme/animate';
 import { ClayButton, GlassCard, GradientBackground } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
@@ -57,6 +58,7 @@ export function ChangePasswordScreen({
     setErrors((e) => (e[field] ? { ...e, [field]: null } : e));
   };
 
+  const shake = useErrorShake();
   const submit = async () => {
     if (busy) return;
     const rule = validatePassword(next);
@@ -83,6 +85,7 @@ export function ChangePasswordScreen({
     const said = describeError(res.error, t);
     switch (res.error.code) {
       case 'WRONG_PASSWORD':
+        shake.run();
         setErrors({ current: said });
         break;
       case 'WEAK_PASSWORD':
@@ -127,17 +130,19 @@ export function ChangePasswordScreen({
               <Text style={[styles.intro, dir.text, { color: colors.textSecondary }]}>{t('security.password.intro')}</Text>
               <FormError message={formError} />
               <GlassCard>
-                <Field
-                  label={t('auth.currentPassword')}
-                  value={current}
-                  onChangeText={edit('current', setCurrent)}
-                  error={errors.current}
-                  secure
-                  complete="current-password"
-                  returnKeyType="next"
-                  onSubmitEditing={() => nextRef.current?.focus()}
-                  testID="current-password"
-                />
+                <Animated.View style={{ transform: [{ translateX: shake.translateX }] }}>
+                  <Field
+                    label={t('auth.currentPassword')}
+                    value={current}
+                    onChangeText={edit('current', setCurrent)}
+                    error={errors.current}
+                    secure
+                    complete="current-password"
+                    returnKeyType="next"
+                    onSubmitEditing={() => nextRef.current?.focus()}
+                    testID="current-password"
+                  />
+                </Animated.View>
                 <Field
                   label={t('auth.newPassword')}
                   value={next}

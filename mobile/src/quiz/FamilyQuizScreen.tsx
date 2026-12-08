@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { JOIN_CODE_LENGTH, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
 import type { Translate } from '../api/errors';
@@ -13,6 +13,7 @@ import { ScreenHeader } from '../navigation/ScreenHeader';
 import { typedCode } from '../play/joinCode';
 import { useGameView } from '../play/useGameView';
 import { useDirection } from '../reports/direction';
+import { useErrorShake } from '../theme/animate';
 import { ClayButton, GradientBackground } from '../theme/glass';
 import { Loading } from '../theme/Loading';
 import { useTheme } from '../theme/ThemeProvider';
@@ -55,6 +56,7 @@ function JoinFamilyNight({ onJoined }: { onJoined: (id: string) => void }): Reac
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = code.length === JOIN_CODE_LENGTH;
+  const shake = useErrorShake();
 
   const join = async (): Promise<void> => {
     if (!ready || busy) return;
@@ -67,30 +69,41 @@ function JoinFamilyNight({ onJoined }: { onJoined: (id: string) => void }): Reac
       onJoined(res.data.id);
       return;
     }
-    haptic('error');
+    shake.run();
     setError(res.ok ? t('games.quiz.family.notFound') : joinError(res.error, t));
   };
 
   return (
     <View style={styles.join}>
       <Text style={[styles.body, dir.text, { color: colors.textPrimary }]}>{t('games.quiz.family.intro')}</Text>
-      <TextInput
-        value={code}
-        onChangeText={(text) => {
-          setCode(typedCode(text));
-          setError(null);
-        }}
-        onSubmitEditing={() => void join()}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoComplete="off"
-        maxLength={JOIN_CODE_LENGTH * 2}
-        accessibilityLabel={t('games.quiz.family.code')}
-        testID="family-quiz-code"
-        style={[styles.field, { color: colors.textPrimary, backgroundColor: colors.glassFill, borderColor: error ? colors.danger : 'transparent' }]}
-      />
+      <Animated.View style={{ transform: [{ translateX: shake.translateX }] }}>
+        <TextInput
+          value={code}
+          onChangeText={(text) => {
+            setCode(typedCode(text));
+            setError(null);
+          }}
+          onSubmitEditing={() => void join()}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoComplete="off"
+          maxLength={JOIN_CODE_LENGTH * 2}
+          accessibilityLabel={t('games.quiz.family.code')}
+          testID="family-quiz-code"
+          style={[styles.field, { color: colors.textPrimary, backgroundColor: colors.glassFill, borderColor: error ? colors.danger : 'transparent' }]}
+        />
+      </Animated.View>
       {error ? <FormError text={error} testID="family-quiz-error" /> : null}
-      <ClayButton label={t('games.quiz.family.join')} tone="primary" size="large" busy={busy} disabled={!ready} onPress={() => void join()} testID="family-quiz-join" />
+      <ClayButton
+        label={t('games.quiz.family.join')}
+        tone="primary"
+        size="large"
+        busy={busy}
+        disabled={!ready}
+        whyDisabled={t('press.why.codeFirst')}
+        onPress={() => void join()}
+        testID="family-quiz-join"
+      />
     </View>
   );
 }

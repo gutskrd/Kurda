@@ -164,15 +164,22 @@ export function dealSeat(
 
 /**
  * A hidden identity for every seat, pure: all different, drawn in the seed's keyed order from the difficulty's
- * identities, each dealt tiles from a pool without the other seats' identities (`dealSeat`). Null when any seat cannot
- * be dealt, so a table never starts short.
+ * identities, each dealt tiles from a pool without the other seats' identities (`dealSeat`). `seen` says when the table
+ * last met an identity (by id, in ms): those nobody met are dealt first, then those met longest ago. Null when any seat
+ * cannot be dealt, so a table never starts short.
  */
-export function dealTable(pool: WhoAmIPool, difficulty: GameDifficulty, seats: readonly number[], seed: string): Array<{ seat: number; deal: WhoAmIDeal }> | null {
+export function dealTable(
+  pool: WhoAmIPool,
+  difficulty: GameDifficulty,
+  seats: readonly number[],
+  seed: string,
+  seen: ReadonlyMap<string, number> = new Map(),
+): Array<{ seat: number; deal: WhoAmIDeal }> | null {
   // every draw is keyed here: the order of a seat's tiles and questions says nothing of who is hidden, on any seat
   const unit = unitFor(seed);
   const order = identitiesAt(pool.identities, difficulty)
-    .map((i) => ({ i, k: unit(`target:${i.id}`) }))
-    .sort((a, b) => a.k - b.k)
+    .map((i) => ({ i, met: seen.get(i.id) ?? -Infinity, k: unit(`target:${i.id}`) }))
+    .sort((a, b) => a.met - b.met || a.k - b.k)
     .map((x) => x.i);
   const want = WHO_AM_I_CANDIDATES[difficulty];
   const deal = (target: WhoAmIIdentity, seat: number, among: readonly WhoAmIIdentity[]): WhoAmIDeal | null =>

@@ -21,6 +21,8 @@ interface PrefsRow {
   progress: boolean | null;
   /** Null when never chosen, which follows `friends`, the setting letters used before they had their own. */
   letters: boolean | null;
+  /** Null when never chosen, which follows `friends` as letters do, so turning people's news off kept messages off too. */
+  messages: boolean | null;
   quiet_start_min: number | null;
   quiet_end_min: number | null;
 }
@@ -35,6 +37,7 @@ function toPrefs(row: PrefsRow, minor: boolean): NotificationPrefs {
     marketing: row.marketing,
     progress: row.progress ?? defaultPrefs({ minor }).progress,
     letters: row.letters ?? row.friends,
+    messages: row.messages ?? row.friends,
     quietStartMin: row.quiet_start_min,
     quietEndMin: row.quiet_end_min,
   };
@@ -48,6 +51,7 @@ export interface PrefsPatch {
   marketing?: boolean;
   progress?: boolean;
   letters?: boolean;
+  messages?: boolean;
   quietStartMin?: number | null;
   quietEndMin?: number | null;
 }
@@ -65,7 +69,7 @@ export class NotificationPrefsService {
   private async stored(userId: string): Promise<{ row: PrefsRow | null; minor: boolean }> {
     const res = await this.pool.query<PrefsRow & { minor: boolean; has_row: boolean }>(
       `SELECT ${notKnownAdultSql('u')} AS minor, p.user_id IS NOT NULL AS has_row,
-              p.streak, p.friends, p.games, p.events, p.marketing, p.progress, p.letters, p.quiet_start_min, p.quiet_end_min
+              p.streak, p.friends, p.games, p.events, p.marketing, p.progress, p.letters, p.messages, p.quiet_start_min, p.quiet_end_min
          FROM users u LEFT JOIN notification_prefs p ON p.user_id = u.id
         WHERE u.id = $1`,
       [userId],
@@ -93,17 +97,18 @@ export class NotificationPrefsService {
       marketing: patch.marketing ?? row?.marketing ?? base.marketing,
       progress: patch.progress ?? row?.progress ?? null,
       letters: patch.letters ?? row?.letters ?? null,
+      messages: patch.messages ?? row?.messages ?? null,
       quiet_start_min: patch.quietStartMin === undefined ? (row?.quiet_start_min ?? null) : patch.quietStartMin,
       quiet_end_min: patch.quietEndMin === undefined ? (row?.quiet_end_min ?? null) : patch.quietEndMin,
     };
     await this.pool.query(
       `INSERT INTO notification_prefs
-         (user_id, streak, friends, games, events, marketing, progress, letters, quiet_start_min, quiet_end_min, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
+         (user_id, streak, friends, games, events, marketing, progress, letters, messages, quiet_start_min, quiet_end_min, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
        ON CONFLICT (user_id) DO UPDATE SET
          streak = EXCLUDED.streak, friends = EXCLUDED.friends, games = EXCLUDED.games,
          events = EXCLUDED.events, marketing = EXCLUDED.marketing, progress = EXCLUDED.progress,
-         letters = EXCLUDED.letters, quiet_start_min = EXCLUDED.quiet_start_min, quiet_end_min = EXCLUDED.quiet_end_min,
+         letters = EXCLUDED.letters, messages = EXCLUDED.messages, quiet_start_min = EXCLUDED.quiet_start_min, quiet_end_min = EXCLUDED.quiet_end_min,
          updated_at = now()`,
       [
         userId,
@@ -114,6 +119,7 @@ export class NotificationPrefsService {
         next.marketing,
         next.progress,
         next.letters,
+        next.messages,
         next.quiet_start_min,
         next.quiet_end_min,
       ],

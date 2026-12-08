@@ -362,7 +362,12 @@ describe('Messages', () => {
     // A name is all it asks: nothing to choose about who may find or join it.
     expect(form.queryByText(/privacy|invite-only|anyone can/i)).not.toBeInTheDocument();
     expect(form.queryByRole('button', { name: /^open$/i })).not.toBeInTheDocument();
-    expect(form.getByRole('button', { name: 'Create group' })).toBeDisabled();
+    // Create waits for a name, and a press says so and goes to the field.
+    expect(form.getByRole('button', { name: 'Create group' })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(form.getByRole('button', { name: 'Create group' }));
+    expect(await screen.findByText('Give the group a name first', { selector: '.btn-why' })).toBeInTheDocument();
+    expect(form.getByLabelText('Name')).toHaveFocus();
+    expect(calls).toHaveLength(0);
     await userEvent.type(form.getByLabelText('Name'), 'Kurmancî learners');
     await userEvent.click(form.getByRole('button', { name: 'Create group' }));
 
@@ -670,6 +675,15 @@ describe('Messages', () => {
       expect(screen.getByText('zana').closest('a')).toHaveClass('is-unread');
       expect(screen.getByText('berfin').closest('a')).not.toHaveClass('is-unread');
       expect(screen.getAllByText('just now').length).toBeGreaterThan(0);
+    });
+
+    it('marks a group whose notifications the reader muted with a crossed-out bell, and its count in grey', async () => {
+      serve({ '/me/groups/unread': { unread: [{ groupId: 'g1', unread: 3 }] }, '/me/groups': { groups: [{ ...groups[0], notificationsMuted: true }] } });
+      renderApp(<Messages />, ['/app/messages']);
+      const row = (await screen.findByText('Kurmancî club')).closest('a')!;
+      expect(within(row).getByRole('img', { name: 'Notifications muted' })).toBeInTheDocument();
+      expect(within(row).getByText('3')).toHaveClass('is-muted');
+      expect(within(screen.getByText('zana').closest('a')!).queryByRole('img', { name: 'Notifications muted' })).not.toBeInTheDocument();
     });
 
     it('narrows to unread, and by name as you type', async () => {

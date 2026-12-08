@@ -2,10 +2,10 @@
  * Who Am I? on one phone passed round a room. Whoever holds the phone picks a question (a suggested one or any on their
  * list) and reads it out, then turns the phone to the room, where the friends see the card and the question and tap the
  * answer; the phone hides the card again and says the card's own answer. A player may also ask the room a question of
- * their own, answered aloud and only counted. Without tiles, a player who thinks they know says who they are and the room
- * says right or close. The same rules (rules.ts) on an open table started from the server's deal
- * (api/src/games/who-am-i.ts), with the room's one answer standing for everyone's. No clock is kept, and nothing pays: the
- * phone holds every card, so it cannot judge who won. Players' names never leave the phone.
+ * their own, answered aloud and only counted. No tile is tapped (a beginner sees them only to think with): a player who
+ * thinks they know says who they are and the room says right or close. The same rules (rules.ts) on an open table started
+ * from the server's deal (api/src/games/who-am-i.ts), with the room's one answer standing for everyone's. No clock is
+ * kept, and nothing pays: the phone holds every card, so it cannot judge who won. Players' names never leave the phone.
  */
 import type { GameDialect } from '../dialect.js';
 import type { GameDifficulty } from '../solo.js';

@@ -4,6 +4,8 @@ import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
 import { fireSizeToFit, runFireLevel, runMoment } from '@kurda/shared';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
+import { haptic } from '../../feedback/haptics';
+import { playSound } from '../../feedback/sounds';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';
 import { springTo, timing } from '../../theme/animate';
@@ -48,8 +50,8 @@ const RUN_FIRE = fireSizeToFit('blaze', 200, 200);
 
 /**
  * A run milestone (`runMilestone`: 5, 10, …) between exercises: "10 in a row!" springs in over the lesson for about
- * a second and is announced. If the fire reached a new stage it grows into it first (shared `runMoment`). A tap
- * moves on at once; under Reduce Motion it fades in.
+ * a second, is announced, heard (`run`) and felt. If the fire reached a new stage it grows into it first (shared
+ * `runMoment`). A tap moves on at once; under Reduce Motion it fades in.
  */
 export function RunMoment({ count, onDone }: { count: number; onDone: () => void }): React.JSX.Element {
   const { colors } = useTheme();
@@ -63,6 +65,8 @@ export function RunMoment({ count, onDone }: { count: number; onDone: () => void
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(words);
+    haptic('celebrate');
+    playSound('run');
     const run = reduce ? timing(p, 1, duration.base) : springTo(p, 1, 'bouncy');
     run.start();
     const id = setTimeout(() => done.current(), fire.ms);

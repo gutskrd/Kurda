@@ -296,9 +296,9 @@ class Brush {
   }
 
   /** Short square-ended dashes along a line: weaving, a dotted route. */
-  dash(d: string, hex: string, width: number, on: number, off: number, offset = 0): void {
+  dash(d: string, hex: string, width: number, on: number, off: number, offset = 0, more = ''): void {
     const shift = offset ? ` stroke-dashoffset="${f(offset)}"` : '';
-    this.out += `<path d="${d}" fill="none" stroke="${this.c(hex)}" stroke-width="${f(width)}" stroke-dasharray="${f(on)} ${f(off)}"${shift}/>`;
+    this.out += `<path d="${d}" fill="none" stroke="${this.c(hex)}" stroke-width="${f(width)}" stroke-dasharray="${f(on)} ${f(off)}"${shift}${more}/>`;
   }
 
   /**
@@ -539,6 +539,137 @@ function eye(b: Brush, x: number, y: number, r = 2, ring?: string): void {
 
 // ───────────────────────────────────────────────────────────── the pictures
 
+// The animals a story can give another coat, each drawn by one function so a coat changes only colours and markings.
+
+/** A coat a beast is drawn in: its tone, the colour of its markings (a dog's ear, a cow's patches), and a pale ring round a dark face's eyes. */
+interface Coat {
+  t: Tone;
+  mark: string;
+  ring?: string;
+}
+
+const TAN_DOG: Coat = { t: ['#d6a061', '#a8733d', '#ecc28a'], mark: '#8a5a36' };
+
+/** The dog: the catalogue's tan one, or another coat a story gives it. */
+function dog(coat: Coat): Draw {
+  const t = coat.t;
+  return (b) => {
+    b.ground(42, 60);
+    beast(b, {
+      t,
+      body: [[31, 48], [34, 37], [42, 31], [49, 34], [55, 43], [66, 47], [80, 47], [89, 47], [95, 52], [95, 60], [90, 67], [82, 70], [72, 70], [62, 72], [52, 76], [44, 76], [38, 71], [33, 62]],
+      head: [[28, 25], [37, 22], [45, 26], [48, 34], [45, 42], [37, 47], [28, 46], [19, 45], [11, 43], [9, 38], [13, 34], [21, 32], [25, 28]],
+      fore: [45, 66, 9.5],
+      hind: [84, 58, 14],
+      foot: 'paw',
+      behind: () => b.fill(shape([[90, 52], [98, 46], [103, 36], [102, 28], [98, 33], [95, 42], [88, 48]]), t[0]),
+      between: () => {
+        // The collar just under the head, its tag hanging at the throat.
+        b.line('M55 44C50 51 42 55 33 56', VALLEY.red, 4.2);
+        b.fill(O(34, 60.5, 2.8), GOLD[0]);
+      },
+      front: () => {
+        b.fill(shape([[35, 24], [43, 25], [47, 32], [45, 42], [40, 45], [37, 39], [35, 31]]), coat.mark);
+        b.fill(shape([[17, 45], [22, 45], [22, 50], [19.5, 52], [17, 49]]), TONGUE);
+        b.fill(oval(10.5, 38, 2.6, 2.1, 0), INK);
+        eye(b, 27, 32, 1.9, coat.ring);
+      },
+    });
+  };
+}
+
+const PATCHED_COW: Coat = { t: ['#f7f0e3', '#d9ccb6', '#ffffff'], mark: '#5e4031' };
+
+/** The cow: the catalogue's cream one with brown patches, or another coat a story gives it. */
+function cow(coat: Coat): Draw {
+  const t = coat.t;
+  const patch = coat.mark;
+  return (b) => {
+    b.ground(48, 62);
+    beast(b, {
+      t,
+      body: [[30, 44], [40, 40], [54, 40], [72, 40], [88, 38], [98, 42], [103, 52], [102, 66], [97, 76], [88, 82], [70, 83], [52, 83], [42, 82], [36, 76], [32, 66], [29, 55]],
+      head: [[20, 35], [33, 35], [39, 42], [40, 55], [38, 66], [33, 75], [24, 77], [16, 75], [11, 68], [11, 55], [14, 43]],
+      fore: [42, 76, 13.5],
+      hind: [89, 70, 17],
+      foot: 'hoof',
+      behind: () => {
+        b.line('M102 48C106 58 107 70 106 80', t[1], 3);
+        b.fill(oval(106, 84, 3.4, 6, 0), patch);
+        b.fill(shape([[72, 81], [84, 81], [85, 87], [78, 90], [71, 87]]), PINK);
+      },
+      between: () => {
+        b.fill(shape([[50, 41], [64, 41], [66, 49], [59, 55], [51, 51]]) + shape([[87, 40], [97, 43], [101, 52], [99, 60], [91, 58], [86, 49]]) + shape([[60, 62], [72, 60], [76, 68], [69, 74], [61, 71]]), patch);
+        b.fill(oval(7, 45, 8, 3.6, 20) + oval(44, 44, 8, 3.6, -20), t[1]);
+        b.fill('M17 37C13 33 12 28 14 24C17 28 20 32 23 36Z' + 'M36 36C40 32 41 27 39 23C36 27 33 31 30 35Z', '#efe2c4');
+      },
+      front: () => {
+        b.fill(shape([[30, 37], [36, 38], [39, 45], [38, 52], [32, 51], [29, 44]]), patch);
+        b.fill(shape([[12, 63], [22, 60], [32, 62], [37, 68], [33, 76], [24, 78], [15, 76], [11, 70]]), PINK);
+        b.fill(oval(19, 69, 2, 1.4, 0) + oval(29, 69, 2, 1.4, 0), '#b5786a');
+        eye(b, 19, 49, 2.1, coat.ring);
+        eye(b, 33, 49, 2.1, coat.ring);
+      },
+    });
+  };
+}
+
+/** A small bird's coat: its tone, its breast (`mark`), its crown, and a pigeon's green-and-violet neck and two dark wing bars. */
+interface Plumage extends Coat {
+  cap?: string;
+  neck?: readonly [green: string, violet: string];
+  bars?: string;
+}
+
+const SPARROW: Plumage = { t: ['#a8703f', '#7c4f2a', '#cf9a64'], mark: '#efdcc0' };
+
+/** The bird on its branch: the catalogue's brown sparrow, or another a story gives it (a grey pigeon). */
+function bird(coat: Plumage): Draw {
+  const t = coat.t;
+  return (b) => {
+    b.ground(34, 60);
+    b.line('M12 92C40 88 70 84 108 74', BARK[0], 4.5);
+    b.form(oval(98, 70, 9, 4, -30), LEAF, 92, 66, 0.86);
+    b.line('M54 79L52 88M64 79L66 87', '#c08a5a', 2.4);
+    b.fill(shape([[72, 52], [88, 47], [104, 44], [102, 52], [92, 57], [80, 62]]), t[1]);
+    underside(b, [[28, 50], [30, 40], [38, 32], [50, 30], [62, 33], [72, 42], [80, 52], [78, 66], [68, 77], [56, 80], [42, 78], [32, 68]], t, 0.92);
+    b.fill(shape([[30, 56], [36, 68], [46, 76], [58, 79], [70, 74], [73, 68], [62, 72], [48, 70], [38, 62]]), coat.mark);
+    if (coat.neck) {
+      b.line('M31 57C37 60 45 59 52 54', coat.neck[1], 4.5);
+      b.line('M30 52C36 55 44 54 51 49', coat.neck[0], 5);
+    }
+    b.fill(shape([[50, 46], [62, 44], [74, 47], [80, 54], [74, 63], [62, 66], [56, 62], [56, 54]]), t[1]);
+    if (coat.bars) b.line('M59 54L72 51.5M61 60L74 57.5', coat.bars, 2.4);
+    else b.line('M60 56L72 54', coat.mark, 1.8);
+    b.fill(shape([[30, 41], [36, 33], [46, 30], [44, 35], [38, 40]]), coat.cap ?? '#8a8a92');
+    b.fill(poly(29, 44, 19, 47, 29, 50), INK);
+    eye(b, 36, 43, 2.1, coat.ring);
+  };
+}
+
+/** A snake's coat: its tone, and the colour of the bands across its back where it has them. */
+interface Scales extends Coat {
+  bands?: boolean;
+}
+
+const GREEN_SNAKE: Scales = { t: ['#6fb04a', '#4f8a34', '#a6d77a'], mark: '#4f8a34' };
+
+/** The snake: the catalogue's green one, or another a story gives it (golden with black bands). */
+function snake(coat: Scales): Draw {
+  const t = coat.t;
+  return (b) => {
+    b.ground(46);
+    const body = 'M106 96C96 102 76 102 60 100C40 98 24 94 26 86C28 78 50 77 70 79C86 80 92 72 84 64C76 57 62 60 58 48C56 42 58 36 62 32';
+    b.line(body, t[1], 14);
+    b.line(body, t[0], 10.5, ' transform="translate(-1 -1.4)"');
+    // Bands across the back where the coat has them, square-ended so each is a stripe rather than a spot.
+    if (coat.bands) b.dash(body, coat.mark, 10.5, 4.5, 9, 3, ' transform="translate(-1 -1.4)"');
+    b.form(shape([[56, 28], [62, 22], [72, 20], [80, 24], [81, 31], [74, 36], [63, 36], [57, 33]]), t, 58, 21, 0.9);
+    b.line('M81 29L87 30M87 30L90.5 27.5M87 30L90 33.5', TONGUE, 1.6);
+    eye(b, 70, 26, 2);
+  };
+}
+
 const APPLE = 'M60 41C49 31 22 35 22 63C22 86 39 104 51 104C55 104 57 102 60 102C63 102 65 104 69 104C81 104 98 86 98 63C98 35 71 31 60 41Z';
 
 const PICTURES: Record<WordPictureId, Draw> = {
@@ -612,30 +743,7 @@ const PICTURES: Record<WordPictureId, Draw> = {
     eye(b, 37, 39, 2);
   },
 
-  dog: (b) => {
-    const t: Tone = ['#d6a061', '#a8733d', '#ecc28a'];
-    b.ground(42, 60);
-    beast(b, {
-      t,
-      body: [[31, 48], [34, 37], [42, 31], [49, 34], [55, 43], [66, 47], [80, 47], [89, 47], [95, 52], [95, 60], [90, 67], [82, 70], [72, 70], [62, 72], [52, 76], [44, 76], [38, 71], [33, 62]],
-      head: [[28, 25], [37, 22], [45, 26], [48, 34], [45, 42], [37, 47], [28, 46], [19, 45], [11, 43], [9, 38], [13, 34], [21, 32], [25, 28]],
-      fore: [45, 66, 9.5],
-      hind: [84, 58, 14],
-      foot: 'paw',
-      behind: () => b.fill(shape([[90, 52], [98, 46], [103, 36], [102, 28], [98, 33], [95, 42], [88, 48]]), t[0]),
-      between: () => {
-        // The collar just under the head, its tag hanging at the throat.
-        b.line('M55 44C50 51 42 55 33 56', VALLEY.red, 4.2);
-        b.fill(O(34, 60.5, 2.8), GOLD[0]);
-      },
-      front: () => {
-        b.fill(shape([[35, 24], [43, 25], [47, 32], [45, 42], [40, 45], [37, 39], [35, 31]]), '#8a5a36');
-        b.fill(shape([[17, 45], [22, 45], [22, 50], [19.5, 52], [17, 49]]), TONGUE);
-        b.fill(oval(10.5, 38, 2.6, 2.1, 0), INK);
-        eye(b, 27, 32, 1.9);
-      },
-    });
-  },
+  dog: dog(TAN_DOG),
 
   cat: (b) => {
     const t: Tone = ['#ea9748', '#bd6c2a', '#f8c48a'];
@@ -864,36 +972,7 @@ const PICTURES: Record<WordPictureId, Draw> = {
     });
   },
 
-  cow: (b) => {
-    const t: Tone = ['#f7f0e3', '#d9ccb6', '#ffffff'];
-    const patch = '#5e4031';
-    b.ground(48, 62);
-    beast(b, {
-      t,
-      body: [[30, 44], [40, 40], [54, 40], [72, 40], [88, 38], [98, 42], [103, 52], [102, 66], [97, 76], [88, 82], [70, 83], [52, 83], [42, 82], [36, 76], [32, 66], [29, 55]],
-      head: [[20, 35], [33, 35], [39, 42], [40, 55], [38, 66], [33, 75], [24, 77], [16, 75], [11, 68], [11, 55], [14, 43]],
-      fore: [42, 76, 13.5],
-      hind: [89, 70, 17],
-      foot: 'hoof',
-      behind: () => {
-        b.line('M102 48C106 58 107 70 106 80', t[1], 3);
-        b.fill(oval(106, 84, 3.4, 6, 0), patch);
-        b.fill(shape([[72, 81], [84, 81], [85, 87], [78, 90], [71, 87]]), PINK);
-      },
-      between: () => {
-        b.fill(shape([[50, 41], [64, 41], [66, 49], [59, 55], [51, 51]]) + shape([[87, 40], [97, 43], [101, 52], [99, 60], [91, 58], [86, 49]]) + shape([[60, 62], [72, 60], [76, 68], [69, 74], [61, 71]]), patch);
-        b.fill(oval(7, 45, 8, 3.6, 20) + oval(44, 44, 8, 3.6, -20), t[1]);
-        b.fill('M17 37C13 33 12 28 14 24C17 28 20 32 23 36Z' + 'M36 36C40 32 41 27 39 23C36 27 33 31 30 35Z', '#efe2c4');
-      },
-      front: () => {
-        b.fill(shape([[30, 37], [36, 38], [39, 45], [38, 52], [32, 51], [29, 44]]), patch);
-        b.fill(shape([[12, 63], [22, 60], [32, 62], [37, 68], [33, 76], [24, 78], [15, 76], [11, 70]]), PINK);
-        b.fill(oval(19, 69, 2, 1.4, 0) + oval(29, 69, 2, 1.4, 0), '#b5786a');
-        eye(b, 19, 49, 2.1);
-        eye(b, 33, 49, 2.1);
-      },
-    });
-  },
+  cow: cow(PATCHED_COW),
 
   ewe: (b) => {
     const dark: Tone = ['#4a3a30', '#382b24', '#6a5648'];
@@ -1586,21 +1665,7 @@ const PICTURES: Record<WordPictureId, Draw> = {
     b.fill(E(16, 102, 7, 4.5) + E(104, 102, 7, 4.5), STONE[0]);
   },
 
-  bird: (b) => {
-    const t: Tone = ['#a8703f', '#7c4f2a', '#cf9a64'];
-    b.ground(34, 60);
-    b.line('M12 92C40 88 70 84 108 74', BARK[0], 4.5);
-    b.form(oval(98, 70, 9, 4, -30), LEAF, 92, 66, 0.86);
-    b.line('M54 79L52 88M64 79L66 87', '#c08a5a', 2.4);
-    b.fill(shape([[72, 52], [88, 47], [104, 44], [102, 52], [92, 57], [80, 62]]), t[1]);
-    underside(b, [[28, 50], [30, 40], [38, 32], [50, 30], [62, 33], [72, 42], [80, 52], [78, 66], [68, 77], [56, 80], [42, 78], [32, 68]], t, 0.92);
-    b.fill(shape([[30, 56], [36, 68], [46, 76], [58, 79], [70, 74], [73, 68], [62, 72], [48, 70], [38, 62]]), '#efdcc0');
-    b.fill(shape([[50, 46], [62, 44], [74, 47], [80, 54], [74, 63], [62, 66], [56, 62], [56, 54]]), t[1]);
-    b.line('M60 56L72 54', '#efdcc0', 1.8);
-    b.fill(shape([[30, 41], [36, 33], [46, 30], [44, 35], [38, 40]]), '#8a8a92');
-    b.fill(poly(29, 44, 19, 47, 29, 50), INK);
-    eye(b, 36, 43, 2.1);
-  },
+  bird: bird(SPARROW),
 
   rose: (b) => {
     const t: Tone = ['#d23a4a', '#a32535', '#ec6f7c'];
@@ -1865,16 +1930,7 @@ const PICTURES: Record<WordPictureId, Draw> = {
     });
   },
 
-  snake: (b) => {
-    const t: Tone = ['#6fb04a', '#4f8a34', '#a6d77a'];
-    b.ground(46);
-    const body = 'M106 96C96 102 76 102 60 100C40 98 24 94 26 86C28 78 50 77 70 79C86 80 92 72 84 64C76 57 62 60 58 48C56 42 58 36 62 32';
-    b.line(body, t[1], 14);
-    b.line(body, t[0], 10.5, ' transform="translate(-1 -1.4)"');
-    b.form(shape([[56, 28], [62, 22], [72, 20], [80, 24], [81, 31], [74, 36], [63, 36], [57, 33]]), t, 58, 21, 0.9);
-    b.line('M81 29L87 30M87 30L90.5 27.5M87 30L90 33.5', TONGUE, 1.6);
-    eye(b, 70, 26, 2);
-  },
+  snake: snake(GREEN_SNAKE),
 
   // The kid is cream and patched, smooth-coated, hornless but for buds, so it is never the bearded goat, the lamb or the
   // gazelle; short-legged and deep-bodied, with a goat's long muzzle and ears out to the side, never a foal's long neck.
@@ -2128,12 +2184,148 @@ const KIN = {
 /** An animal the book shows that is not a catalogue word. */
 export type WordPictureKin = keyof typeof KIN;
 
-/** One of them on the 120-unit canvas as embeddable markup, on its shade patch, in the light card's colours. */
-export function wordPictureKinBody(kin: WordPictureKin): string {
+/** One of them on the 120-unit canvas as embeddable markup, on its shade patch, in the light card's colours or a dark card's. */
+export function wordPictureKinBody(kin: WordPictureKin, dark = false): string {
   const draw = Object.prototype.hasOwnProperty.call(KIN, kin) ? KIN[kin] : undefined;
   if (!draw) throw new RangeError(`art: no animal called ${String(kin)}`);
-  const brush = new Brush(false);
+  const brush = new Brush(dark);
   draw(brush);
+  return String(brush);
+}
+
+/** A honeybee in flight about (x, y), turned `deg` degrees: a gold body with two dark bands, a dark head and pale wings. */
+function bee(b: Brush, x: number, y: number, s: number, deg: number): void {
+  b.group(`translate(${f(x)} ${f(y)}) rotate(${f(deg)}) scale(${n2(s)})`, () => {
+    b.form(E(0, 0, 12, 8.5), GOLD, -6, -5, 0.86);
+    b.fill('M-5 -7.6Q-3 0 -5 7.6H-1Q1 0 -1 -8.4ZM3 -8.2Q5 0 3 8.2H7Q9 0 7 -6.6Z', INK);
+    b.fill(O(-13, -0.5, 5.2), INK);
+    b.fill(poly(11.5, -1.6, 17, 0, 11.5, 1.6), INK);
+    // The wings sit on its back, pale enough to show the gold through.
+    b.fill(oval(-3, -11, 7.5, 4.2, -30) + oval(5, -11, 7, 4, 28), GLASS[0], ' fill-opacity="0.88"');
+    b.line(oval(-3, -11, 7.5, 4.2, -30) + oval(5, -11, 7, 4, 28), GLASS[1], 1);
+  });
+}
+
+/** A road from a point at the foot of the picture winding up to the hills, its width taken from each point it passes. */
+function road(points: readonly (readonly [x: number, y: number, w: number])[]): string {
+  const left = points.map(([x, y, w]): Pt => [x - w / 2, y]);
+  const right = points.map(([x, y, w]): Pt => [x + w / 2, y]).reverse();
+  return shape([...left, ...right]);
+}
+
+/**
+ * Things a Detektîf case can accuse that are neither catalogue words nor the book's animals, in the catalogue's style:
+ * the bees of a mountain, the wind, a mountain lost in fog, a road winding up to the hills, and an old bed. Painted
+ * shapes, with the wind's and fog's lines in the icon set's way of drawing them (a long stroke ending in a curl, flat
+ * bands across a cloud).
+ */
+const CLUES = {
+  bees: (b) => {
+    b.ground(30, 38);
+    // A straw skep: a dome of coiled straw with its door at the foot.
+    b.form('M12 104C12 80 22 62 38 62C54 62 64 80 64 104Z', STRAW, 20, 66, 0.92);
+    b.line('M15 92H61M19 80H57M27 70H49', STRAW[1], 2);
+    b.fill('M32 104V98C32 94.5 35 92 38 92C41 92 44 94.5 44 98V104Z', '#6b4a2a');
+    // The way they fly, dotted out of the door and up.
+    b.dash('M46 60C52 44 70 46 70 56C70 64 60 62 62 52C64 40 80 32 90 34', STRAW[1], 2, 3, 4);
+    bee(b, 92, 34, 1.15, -12);
+    bee(b, 82, 74, 0.9, 16);
+  },
+
+  // It floats like the sky's things: three strokes of air, each ending in a curl, with leaves carried on them.
+  wind: (b) => {
+    const air: Tone = ['#bcdcef', '#8fb8d6', '#e6f3fa'];
+    const strokes = 'M14 46H70A14 14 0 1 0 56 32M8 64H94A12 12 0 1 0 82 52M20 82H62A12 12 0 1 1 50 94';
+    b.line(strokes, air[1], 8, ' transform="translate(1.6 1.6)"');
+    b.line(strokes, air[0], 8);
+    b.line('M18 44H40M12 62H34', air[2], 2.4);
+    b.form(oval(100, 34, 8, 4, -35), LEAF, 96, 31, 0.84);
+    b.line('M94 38L106 30', LEAF[1], 1.2);
+    b.form(oval(88, 92, 7, 3.6, 25), [VALLEY.fruit, '#c97a2a', '#f6c27a'], 84, 89, 0.84);
+    b.line('M82 89L94 95', '#c97a2a', 1.2);
+  },
+
+  // A mountain with the fog lying across it in flat bands, its foot lost in them.
+  fog: (b) => {
+    const rock: Tone = ['#a9b3c6', '#8290a8', '#c9d1de'];
+    const mist: Tone = ['#eef1f5', '#c9d1dc', '#ffffff'];
+    b.ground(50, 60, 102);
+    b.fill(poly(8, 100, 54, 22, 58, 42, 52, 60, 64, 100), rock[0]);
+    b.fill(poly(54, 22, 112, 100, 64, 100, 52, 60, 58, 42), rock[1]);
+    b.fill(poly(42, 42, 54, 22, 58, 42, 52, 48, 47, 43), VALLEY.snow);
+    b.fill(poly(54, 22, 66, 40, 61, 44, 58, 42), VALLEY.snowShade);
+    const bands = 'M26 54H66M42 70H102M12 86H76M58 100H108';
+    b.line(bands, mist[1], 10, ' transform="translate(1.4 1.8)"');
+    b.line(bands, mist[0], 10);
+    b.line('M30 52H44M46 68H62M16 84H30', mist[2], 2.4);
+  },
+
+  // A mountain road: wide at the foot, narrowing as it winds up between the hills towards the peaks.
+  road: (b) => {
+    const rock: Tone = ['#9aa7c0', '#6f7d99', '#bfc9da'];
+    b.ground(54, 60, 102);
+    b.fill(poly(24, 64, 64, 18, 104, 64), rock[0]);
+    b.fill(poly(64, 18, 104, 64, 70, 64, 62, 42), rock[1]);
+    b.fill(poly(53, 31, 64, 18, 72, 28, 64, 33, 58, 29), VALLEY.snow);
+    b.fill('M2 104C6 72 30 56 60 56C90 56 114 72 118 104Z', GRASS[0]);
+    b.fill('M60 56C90 56 114 72 118 104H84C88 84 80 64 60 56Z', GRASS[1]);
+    const way = road([[50, 108, 30], [68, 96, 22], [70, 87, 16], [56, 80, 12], [52, 73, 9], [62, 67, 6], [66, 62, 4.5], [62, 57, 3]]);
+    b.fill(way, VALLEY.pathEdge, ' transform="translate(1.6 0.8)"');
+    b.fill(way, VALLEY.path);
+    b.dash('M51 104C60 98 70 94 69 88C68 83 57 82 54 76', VALLEY.pebble, 1.6, 3, 4);
+    poplar(b, 26, 86, 0.62);
+    poplar(b, 92, 82, 0.55);
+    b.fill(E(84, 98, 4, 2.4) + E(36, 100, 3.4, 2), STONE[0]);
+  },
+
+  // An old wooden bed, its quilt woven in a kilim band and its pillow plumped.
+  bed: (b) => {
+    b.ground(54);
+    b.form(box(8, 42, 13, 62, 5), WOOD, 10, 44, 0.9);
+    b.form(box(99, 60, 13, 44, 5), WOOD, 101, 62, 0.9);
+    b.fill(O(14.5, 42, 6.5) + O(105.5, 60, 6.5), WOOD[2]);
+    b.fill(box(21, 82, 78, 8, 2), WOOD[1]);
+    b.fill(box(21, 70, 78, 13, 4), PAPER[0]);
+    b.form(oval(36, 63, 13, 7.5, -8), WHITE, 27, 58, 0.9);
+    b.form('M48 60H94C97 60 99 62 99 65V88C99 91 97 93 94 93H52C49 93 46 91 46 88V62C46 61 47 60 48 60Z', RED, 50, 62, 0.94);
+    b.fill(box(46, 75, 53, 7), GOLD[0]);
+    b.fill(diamond(56, 78.5, 4, 3) + diamond(68, 78.5, 4, 3) + diamond(80, 78.5, 4, 3) + diamond(92, 78.5, 4, 3), RED[1]);
+    b.line('M50 66H94', RED[2], 1.6);
+  },
+} as const satisfies Readonly<Record<string, Draw>>;
+
+/** A thing a Detektîf case can accuse that has no picture in the catalogue or the book. */
+export type WordPictureClue = keyof typeof CLUES;
+
+/** One of them on the 120-unit canvas as embeddable markup, in the light card's colours or a dark card's. */
+export function wordPictureClueBody(clue: WordPictureClue, dark = false): string {
+  const draw = Object.prototype.hasOwnProperty.call(CLUES, clue) ? CLUES[clue] : undefined;
+  if (!draw) throw new RangeError(`art: no picture called ${String(clue)}`);
+  const brush = new Brush(dark);
+  draw(brush);
+  return String(brush);
+}
+
+/**
+ * Catalogue animals in the coat a Detektîf story gives them, drawn by the catalogue's own drawer so the shape stays
+ * its own: the black dog of the street, the black cow, the golden snake with black bands, and the grey letter pigeon.
+ */
+const COATS = {
+  'black-dog': dog({ t: ['#3f3a36', '#2a2521', '#5e5751'], mark: '#211c19', ring: '#e9dcc8' }),
+  'black-cow': cow({ t: ['#3f3a37', '#2a2523', '#5c5551'], mark: '#24201e', ring: '#e9dcc8' }),
+  'golden-snake': snake({ t: ['#e3b23c', '#b5861f', '#f4d57c'], mark: INK, bands: true }),
+  pigeon: bird({ t: ['#9ea6b8', '#717a91', '#c5cbd8'], mark: '#d3d6df', cap: '#7d8599', neck: ['#5f9c86', '#8a6fa8'], bars: '#3f3c4a', ring: '#e98a4a' }),
+} as const satisfies Readonly<Record<string, Draw>>;
+
+/** A catalogue animal in a story's coat. */
+export type WordPictureCoat = keyof typeof COATS;
+
+/** One of them on the 120-unit canvas as embeddable markup, in the light card's colours or a dark card's. */
+export function wordPictureCoatBody(coat: WordPictureCoat, dark = false): string {
+  const draw = Object.prototype.hasOwnProperty.call(COATS, coat) ? COATS[coat] : undefined;
+  if (!draw) throw new RangeError(`art: no coat called ${String(coat)}`);
+  const brush = new Brush(dark);
+  draw(brush, seeded(`word-picture|${coat}`));
   return String(brush);
 }
 

@@ -121,8 +121,14 @@ export function ResetPassword(): React.JSX.Element {
             />
           </div>
 
-          <Button type="submit" block disabled={busy || password.length === 0 || confirm.length === 0}>
-            {busy ? t('auth.reset.submitting') : t('auth.reset.submit')}
+          <Button
+            type="submit"
+            block
+            busy={busy}
+            disabled={password.length === 0 || confirm.length === 0}
+            aria-label={busy ? t('auth.reset.submitting') : undefined}
+          >
+            {t('auth.reset.submit')}
           </Button>
         </form>
 

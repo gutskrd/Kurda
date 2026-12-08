@@ -292,6 +292,44 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('the party games (integration)', ()
       expect(evidence.rows[0]!.evidence.extra!.typed!.map((t) => t.text)).toEqual(['gelek germ']);
     });
 
+    it('deals a table the card none of them has had, and remembers it for every player', async () => {
+      const { id, people, host } = await table('impostor', 'mem', 3, {}, false);
+      // one player has met every card but one of this run's; the rest of the table has met nothing
+      const kept = `${tag}${letters(5)}`;
+      await pool.query(
+        `INSERT INTO game_seen (user_id, game, item_key, attempts, last_seen_at)
+         SELECT $1, 'impostor', 'gc:' || id, 1, now() FROM game_content WHERE kind = 'word_card' AND dialect = 'kmr' AND payload->>'word' <> $2`,
+        [people[1]!.id, kept],
+      );
+      expect((await call(host, 'POST', `/mp/impostor/${id}/start`)).status).toBe(200);
+      expect((await state<ImpostorState>(id)).card.word).toBe(kept);
+      const noted = await pool.query<{ user_id: string }>(
+        `SELECT s.user_id FROM game_seen s JOIN game_content c ON s.item_key = 'gc:' || c.id
+          WHERE s.game = 'impostor' AND c.payload->>'word' = $1 AND s.user_id = ANY($2::uuid[])`,
+        [kept, people.map((p) => p.id)],
+      );
+      expect(noted.rows.map((r) => r.user_id).sort()).toEqual(people.map((p) => p.id).sort());
+    });
+
+    it('opens a table to any known adult with the code when the host asks, never to a minor, and keeps it to friends otherwise', async () => {
+      const host = await register('openhost');
+      const stranger = await register('openstranger');
+      const minor = await register('openminor', '{}', 14);
+      await befriend(pool, host.id, minor.id);
+      const codeOf = async (id: string) => (await call(host, 'GET', `/mp/impostor/${id}`)).body.code as string;
+      const kept = await call(host, 'POST', '/play/lobbies', { game: 'impostor', settings: { dialect: 'kmr', difficulty: 'beginner' } });
+      expect(kept.status, kept.raw).toBe(201);
+      expect((await call(stranger, 'POST', '/play/join', { code: await codeOf(kept.body.lobbyId) })).status).toBe(404);
+      const open = await call(host, 'POST', '/play/lobbies', { game: 'impostor', settings: { dialect: 'kmr', difficulty: 'beginner', access: 'open' } });
+      expect(open.status, open.raw).toBe(201);
+      const code = await codeOf(open.body.lobbyId);
+      // a minor stays out of an open table, even as the host's friend
+      expect((await call(minor, 'POST', '/play/join', { code })).status).toBe(404);
+      expect((await call(stranger, 'POST', '/play/join', { code })).status).toBe(200);
+      // and a minor cannot open one
+      expect((await call(minor, 'POST', '/play/lobbies', { game: 'impostor', settings: { dialect: 'kmr', difficulty: 'beginner', access: 'open' } })).status).toBe(403);
+    });
+
     it('says where it is offered, and makes no lobby at a difficulty without enough approved cards', async () => {
       const me = await register('imav');
       const r = await call(me, 'GET', '/mp/impostor/availability');

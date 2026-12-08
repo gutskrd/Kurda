@@ -1,6 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
-import { stripControlChars, THANKS_FALLBACK_BODY, type ChatGameRef, type ChatMessageExtras, type ChatMessageKind, type ChatThanksRef } from '@kurda/shared';
+import {
+  stripControlChars,
+  THANKS_FALLBACK_BODY,
+  type ChatGameRef,
+  type ChatMessageExtras,
+  type ChatMessageKind,
+  type ChatThanksRef,
+  type MessageReaction,
+  type MessageReactionCount,
+  type MessageReactionExtras,
+} from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import { assertParentalAllowed, switchedOffSql } from '../parental/supervision.js';
@@ -16,6 +26,8 @@ import { isOnline } from '../social/presence.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { accountUnavailable, availableSql } from '../moderation/availability.js';
 import type { FlaggedMessage } from '../moderation/service.js';
+import type { MessagePushes } from './message-push.js';
+import { reactableSql, reactionsFor, reactionsOf, setReaction } from './reactions.js';
 
 export const MAX_MESSAGE_LEN = 2000;
 
@@ -37,7 +49,7 @@ export interface ChatBadges {
 }
 
 /** A direct message. Most are text; a gift or a game card has a kind and its reference instead of a body. */
-export interface DmMessage extends ChatMessageExtras {
+export interface DmMessage extends ChatMessageExtras, MessageReactionExtras {
   id: string;
   senderId: string;
   /** who wrote it, so a thread can show a name without a second lookup */
@@ -49,6 +61,13 @@ export interface DmMessage extends ChatMessageExtras {
   createdAt: string;
   deliveredAt: string | null;
   readAt: string | null;
+  /** set with `unsent`, so a phone build from before unsending shows its "message deleted" line rather than an empty bubble */
+  deleted?: boolean;
+}
+
+/** A message that is not in this chat, is unsent, or cannot be reached across a block: all read the same. */
+function messageGone(): AppError {
+  return new AppError('MESSAGE_NOT_FOUND', 404, 'message not found');
 }
 
 export interface Conversation {
@@ -79,6 +98,8 @@ export class ChatService {
     private readonly notifier: Notifier,
     private readonly moderation?: ChatModeration,
     private readonly badges?: ChatBadges,
+    /** pushes to the reader's phones once a message is live (chat/message-push.ts) */
+    private readonly pushes?: Pick<MessagePushes, 'direct'>,
   ) {}
 
   /**
@@ -115,6 +136,7 @@ export class ChatService {
         gift: null,
         game: null,
         thanks: null,
+        reactions: [],
       };
     }
     if (status !== 'friends') {
@@ -176,6 +198,7 @@ export class ChatService {
       gift: null,
       game: null,
       thanks,
+      reactions: [],
     };
     await this.liveTo(to, row.rows[0]!.to_muted, {
       type: 'dm',
@@ -214,6 +237,7 @@ export class ChatService {
         kind: 'game',
         gift: null,
         game: card,
+        reactions: [],
       };
     }
     if (status !== 'friends') {
@@ -250,6 +274,7 @@ export class ChatService {
       kind: 'game',
       gift: null,
       game: card,
+      reactions: [],
     };
     await this.liveTo(to, row.rows[0]!.to_muted, { type: 'dm', from, fromUsername: row.rows[0]!.username, message });
     return message;
@@ -258,11 +283,12 @@ export class ChatService {
   /**
    * A new message to `to`'s open apps, unless a parent switched their messages off (`muted`, read with the insert): it
    * is kept, and shows when they are on again, but nothing arrives live meanwhile. A lost event only means the thread
-   * catches up on its next read.
+   * catches up on its next read. Their phones are told too, since no app of theirs may be open.
    */
-  private async liveTo(to: string, muted: boolean, event: Record<string, unknown>): Promise<void> {
+  private async liveTo(to: string, muted: boolean, event: { type: 'dm'; from: string; fromUsername: string; message: DmMessage }): Promise<void> {
     if (muted) return;
     await this.notifier.notifyUser(to, event).catch(() => undefined);
+    void this.pushes?.direct(event.from, to, event.message);
   }
 
   /** Paginated history, newest first before `before`; marks incoming messages delivered. */
@@ -290,6 +316,7 @@ export class ChatService {
         created_at: Date;
         delivered_at: Date | null;
         read_at: Date | null;
+        deleted_at: Date | null;
       }
     >(
       `WITH flags AS (
@@ -305,7 +332,7 @@ export class ChatService {
          FROM flags f
          LEFT JOIN LATERAL (
            SELECT m.id, m.sender_id, u.username, u.profile_photo_key, u.selected_avatar_key,
-                  m.body, m.created_at, m.delivered_at, m.read_at,
+                  m.body, m.created_at, m.delivered_at, m.read_at, m.deleted_at,
                   m.kind, m.gift_batch_id, m.game, m.game_lobby_id
              FROM dm_messages m JOIN users u ON u.id = m.sender_id
             WHERE m.user_lo = $1 AND m.user_hi = $2 ${before ? 'AND m.created_at < $6::timestamptz' : ''}
@@ -320,31 +347,41 @@ export class ChatService {
       await this.notifier.notifyUser(other, { type: 'dm_delivered', by: user }).catch(() => undefined);
     }
     const page = result.rows.filter((r): r is typeof r & KindColumns & { id: string } => r.id !== null);
-    // the gifts on this page, as this reader sees them (theirs to open, or not), and the gifts its thanks answer
-    const [cards, thanked] = await Promise.all([
+    const live = page.filter((r) => !r.deleted_at);
+    // the gifts on this page, as this reader sees them (theirs to open, or not), the gifts its thanks answer, and its chips
+    const [cards, thanked, reactions] = await Promise.all([
       giftCards(
         this.pool,
-        page.flatMap((r) => (r.kind === 'gift' && r.gift_batch_id ? [r.gift_batch_id] : [])),
+        live.flatMap((r) => (r.kind === 'gift' && r.gift_batch_id ? [r.gift_batch_id] : [])),
         { id: user, seesEveryone: true },
         publicUrl,
       ),
-      thanksRefs(this.pool, page.flatMap((r) => (r.kind === 'thanks' && r.gift_batch_id ? [r.gift_batch_id] : []))),
+      thanksRefs(this.pool, live.flatMap((r) => (r.kind === 'thanks' && r.gift_batch_id ? [r.gift_batch_id] : []))),
+      reactionsFor(this.pool, 'dm_message_reactions', live.map((r) => r.id), user),
     ]);
     return page
-      .map((r) => ({
-        id: r.id,
-        senderId: r.sender_id,
-        username: r.username,
-        avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
-        body: r.body,
-        createdAt: r.created_at.toISOString(),
-        deliveredAt: r.delivered_at ? r.delivered_at.toISOString() : null,
-        readAt: r.read_at ? r.read_at.toISOString() : null,
-        kind: r.kind,
-        gift: r.kind === 'gift' && r.gift_batch_id ? cards.get(r.gift_batch_id) ?? null : null,
-        game: gameRef(r),
-        thanks: r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
-      }))
+      .map((r): DmMessage => {
+        const base = {
+          id: r.id,
+          senderId: r.sender_id,
+          username: r.username,
+          avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
+          createdAt: r.created_at.toISOString(),
+          deliveredAt: r.delivered_at ? r.delivered_at.toISOString() : null,
+          readAt: r.read_at ? r.read_at.toISOString() : null,
+          kind: r.kind,
+        };
+        // an unsent message keeps its place in the thread, and nothing of what it said
+        if (r.deleted_at) return { ...base, body: '', gift: null, game: null, thanks: null, reactions: [], unsent: true, deleted: true };
+        return {
+          ...base,
+          body: r.body,
+          gift: r.kind === 'gift' && r.gift_batch_id ? cards.get(r.gift_batch_id) ?? null : null,
+          game: gameRef(r),
+          thanks: r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
+          reactions: reactions.get(r.id) ?? [],
+        };
+      })
       .reverse(); // ascending for display
   }
 
@@ -372,6 +409,68 @@ export class ChatService {
   }
 
   /**
+   * Puts the reader's reaction on a message in their chat with `other`, swaps it, or takes it off (`emoji` null), under
+   * sending's rules: a parent's switch, the escalation mute and friendship. A block reads as the message being gone.
+   * Both sides' open apps hear of a change, the reader's other devices included; nothing is pushed to phones.
+   */
+  async react(user: string, other: string, messageId: string, emoji: MessageReaction | null): Promise<{ reactions: MessageReactionCount[] }> {
+    if (user === other) throw new AppError('SELF_DM', 400, 'you cannot message yourself');
+    await assertParentalAllowed(this.pool, user, 'chat');
+    if (this.moderation && (await this.moderation.isChatMuted(user))) {
+      throw new AppError('CHAT_MUTED', 403, 'you are muted from chat');
+    }
+    const status = await this.friends.statusBetween(user, other);
+    if (status === 'blocked') throw messageGone();
+    if (status !== 'friends') throw new AppError('NOT_FRIENDS', 403, 'you can only message friends');
+    const { lo, hi } = canonicalPair(user, other);
+    const found = await this.pool.query<{ to_muted: boolean }>(
+      `SELECT ${switchedOffSql('$4::uuid', 'chat')} AS to_muted FROM dm_messages
+        WHERE id = $1 AND user_lo = $2 AND user_hi = $3 AND deleted_at IS NULL AND ${reactableSql('dm_messages')}`,
+      [messageId, lo, hi, other],
+    );
+    if (!found.rows[0]) throw messageGone();
+    const { was } = await setReaction(this.pool, 'dm_message_reactions', messageId, user, emoji);
+    if (was !== emoji) {
+      const event = { type: 'dm_reaction', from: user, to: other, messageId, emoji, was };
+      await Promise.all([
+        this.notifier.notifyUser(user, event).catch(() => undefined),
+        found.rows[0].to_muted ? undefined : this.notifier.notifyUser(other, event).catch(() => undefined),
+      ]);
+    }
+    return { reactions: await reactionsOf(this.pool, 'dm_message_reactions', messageId, user) };
+  }
+
+  /**
+   * Takes back one of the writer's own text messages, at any time: it keeps its place in the thread as unsent, its words
+   * leave every answer and its reactions go, and both sides' open apps hear at once. The row stays for a moderator, as
+   * a removed group message does. Unsending it again answers the same, so a second tap is harmless.
+   */
+  async unsend(user: string, other: string, messageId: string): Promise<void> {
+    const { lo, hi } = canonicalPair(user, other);
+    const res = await this.pool.query<{ unsent_now: boolean; to_muted: boolean }>(
+      `WITH mine AS (
+         SELECT id, deleted_at FROM dm_messages
+          WHERE id = $1 AND user_lo = $2 AND user_hi = $3 AND sender_id = $4 AND kind = 'text'
+          FOR UPDATE
+       ), unsent AS (
+         UPDATE dm_messages m SET deleted_at = now() FROM mine WHERE m.id = mine.id AND mine.deleted_at IS NULL RETURNING m.id
+       ), gone AS (
+         DELETE FROM dm_message_reactions WHERE message_id IN (SELECT id FROM unsent)
+       )
+       SELECT EXISTS (SELECT 1 FROM unsent) AS unsent_now, ${switchedOffSql('$5::uuid', 'chat')} AS to_muted FROM mine`,
+      [messageId, lo, hi, user, other],
+    );
+    const row = res.rows[0];
+    if (!row) throw messageGone();
+    if (!row.unsent_now) return;
+    const event = { type: 'dm_unsent', from: user, to: other, messageId };
+    await Promise.all([
+      this.notifier.notifyUser(user, event).catch(() => undefined),
+      row.to_muted ? undefined : this.notifier.notifyUser(other, event).catch(() => undefined),
+    ]);
+  }
+
+  /**
    * The conversation list's unread counts alone, for the badges: each person with messages to you unread, under the
    * list's own rules (no deleted accounts, nobody across a block). Counted from the unread rows of each side of the
    * pair, and each person looked up once, so a long list never reads every account.
@@ -380,9 +479,11 @@ export class ChatService {
     const rows = await this.pool.query<{ sender_id: string; unread: number }>(
       `SELECT w.sender_id, w.unread
          FROM (
-           SELECT sender_id, count(*)::int AS unread FROM dm_messages WHERE user_lo = $1 AND sender_id <> $1 AND read_at IS NULL GROUP BY sender_id
+           SELECT sender_id, count(*)::int AS unread FROM dm_messages
+            WHERE user_lo = $1 AND sender_id <> $1 AND read_at IS NULL AND deleted_at IS NULL GROUP BY sender_id
            UNION ALL
-           SELECT sender_id, count(*)::int FROM dm_messages WHERE user_hi = $1 AND sender_id <> $1 AND read_at IS NULL GROUP BY sender_id
+           SELECT sender_id, count(*)::int FROM dm_messages
+            WHERE user_hi = $1 AND sender_id <> $1 AND read_at IS NULL AND deleted_at IS NULL GROUP BY sender_id
          ) w
         WHERE (SELECT u.deleted_at IS NULL FROM users u WHERE u.id = w.sender_id)
           AND ${notBlockedSql('w.sender_id', '$1::uuid')}`,
@@ -408,13 +509,13 @@ export class ChatService {
     }>(
       `WITH convo AS (
          SELECT *, row_number() OVER (PARTITION BY user_lo, user_hi ORDER BY created_at DESC) rn
-           FROM dm_messages WHERE user_lo = $1 OR user_hi = $1
+           FROM dm_messages WHERE (user_lo = $1 OR user_hi = $1) AND deleted_at IS NULL
        )
        SELECT CASE WHEN c.user_lo = $1 THEN c.user_hi ELSE c.user_lo END AS other,
               u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at, c.body, c.kind, c.created_at, c.sender_id,
               (SELECT count(*)::int FROM dm_messages m
                 WHERE m.user_lo = c.user_lo AND m.user_hi = c.user_hi
-                  AND m.sender_id <> $1 AND m.read_at IS NULL) AS unread
+                  AND m.sender_id <> $1 AND m.read_at IS NULL AND m.deleted_at IS NULL) AS unread
          FROM convo c
          JOIN users u ON u.id = CASE WHEN c.user_lo = $1 THEN c.user_hi ELSE c.user_lo END
         WHERE c.rn = 1 AND u.deleted_at IS NULL

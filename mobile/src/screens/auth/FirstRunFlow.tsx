@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useAuth } from '../../auth/AuthContext';
 import { StepFlow, type FlowStep } from '../../auth/guide/StepFlow';
+import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
+import { currentMaintenance } from '../../maintenance/maintenance';
 import type { AuthStackParamList, FirstRunStep } from '../../navigation/authStack';
 import { INTRO_KEYS, useIntroSteps } from '../../onboarding/introSteps';
 import { holdJourney, releaseJourney } from '../../onboarding/journey';
@@ -12,46 +15,78 @@ import { GuestStartFlow } from './GuestStartFlow';
 import { useSignUpSteps } from './signUpSteps';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'> & {
-  /** Where a fresh start opens: the language on a first launch, the sign-in choice after that. */
+  /** Where a fresh start opens: the welcome on a first launch, the sign-in choice after that. */
   opensOn: FirstRunStep;
   /** The learner is past the intro, so a later launch opens on the sign-in choice. */
   onIntroSeen: () => void;
 };
 
+/** How many of `steps` the dots count. */
+const counted = (steps: readonly FlowStep[]): number => steps.filter((s) => !s.alone).length;
+
 /** The road's questions, for unsealing a road someone comes back to change. */
 const ROAD_KEYS: ReadonlySet<string> = new Set(['for', 'level', 'goal', 'name']);
 
 /**
- * Everything before the app, as one step-by-step flow under one row of dots: the language, Hevalo's welcome and
- * reminders (onboarding/introSteps), the road (road/RoadBuilder), the sign-in choice (AccountChoice), and signing up
- * (signUpSteps), after which the emailed code carries the same dots on (onboarding/journey). Sign-in, the reset form
+ * Everything before the app, as one step-by-step flow: the welcome with the app playing in a phone, then under one row
+ * of dots the language and reminders (onboarding/introSteps), the road (road/RoadBuilder), the sign-in choice
+ * (AccountChoice), and signing up (signUpSteps), after which the emailed code carries the same dots on
+ * (onboarding/journey). Sign-in, the reset form
  * and a child's code open over it from the choice; trying as a guest takes its place until left.
+ *
+ * With the road built, the choice leads with the first lesson: it starts a guest session straight away, the road
+ * bringing its goal (RoadDraftApplier), and the lesson opens as the app comes up. The account is offered when the
+ * lesson ends (lesson/components/SaveProgressOffer.tsx), where claiming it keeps what was learned.
  */
 export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props): React.JSX.Element {
   const { t } = useI18n();
+  const { continueAsGuest } = useAuth();
   const { draft } = useRoadDraft();
   const [guest, setGuest] = useState(false);
+  // The server would not start another guest here: the guest flow opens on its answer to that (GuestStartFlow).
+  const [refused, setRefused] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   // Where the flow is, so coming back from trying as a guest returns to the same step.
   const at = useRef<string>(route.params?.at ?? opensOn);
-  const introSeen = useRef(opensOn !== 'language');
+  const introSeen = useRef(!(INTRO_KEYS as readonly string[]).includes(opensOn));
 
-  const intro = useIntroSteps({ skipTo: 'for' });
+  const intro = useIntroSteps({ skipTo: 'for', onHaveAccount: () => navigation.navigate('Login') });
   const road = useRoadSteps({ mode: 'draft', onHaveAccount: () => navigation.navigate('Login') });
-  const choiceAt = intro.length + road.steps.length;
+  // Where the dots stand: the welcome stands alone and is not counted among them.
+  const choiceAt = counted(intro) + road.steps.length;
   const signUp = useSignUpSteps({
     onSignIn: (email) => navigation.navigate('Login', email ? { email } : undefined),
     onForgotPassword: (email) => navigation.navigate('ForgotPassword', { email }),
     // The code's screen takes over the moment the account exists, so its place is left before asking.
     creating: (made) => {
-      if (made === null) holdJourney({ before: steps.length, count: steps.length + 1 }, 'code');
+      if (made === null) holdJourney({ before: counted(steps), count: counted(steps) + 1 }, 'code');
       else if (!made) releaseJourney();
     },
   });
 
+  const firstLesson = async (): Promise<void> => {
+    if (starting) return;
+    setStarting(true);
+    setStartError(null);
+    const error = await continueAsGuest();
+    // Started: the app root shows the signed-in screens, and this flow is gone.
+    if (!error) return;
+    setStarting(false);
+    haptic('error');
+    if (error.code === 'SIGNUP_REJECTED') {
+      setRefused(true);
+      setGuest(true);
+      return;
+    }
+    // Maintenance is shown by the screen over the app, not under the button.
+    if (!currentMaintenance()) setStartError(error.message);
+  };
+
   const choice: FlowStep = {
     key: 'choice',
     question: draft ? t('register.road.title') : t('welcome.title'),
-    subtitle: draft ? t('register.road.body') : t('welcome.subtitle'),
+    subtitle: draft ? t('register.road.start') : t('welcome.subtitle'),
     says: t('guide.welcome.says'),
     choices: true,
     render: (tools) => (
@@ -61,6 +96,9 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
         onEditRoad={() => tools.goTo('for')}
         onSignIn={() => navigation.navigate('Login')}
         onGuest={() => setGuest(true)}
+        onFirstLesson={() => void firstLesson()}
+        starting={starting}
+        startError={startError}
         onChildCode={() => navigation.navigate('ChildCode')}
         // An account made with Apple or Google asks the birth month next, as two more steps of the same dots.
         beforeProvider={() => holdJourney({ before: choiceAt + 1, count: choiceAt + 3 }, 'birth')}
@@ -88,6 +126,7 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
   if (guest) {
     return (
       <GuestStartFlow
+        refused={refused}
         onExit={() => setGuest(false)}
         onSignIn={() => {
           setGuest(false);

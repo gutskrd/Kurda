@@ -16,6 +16,7 @@ import { ClayButton } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
 import { heldDim } from '../theme/MotionParts';
 import { duration } from '../theme/motion';
+import { MediaGlassButton } from '../theme/MediaGlass';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -345,6 +346,8 @@ function Round({
   testID: string;
 }): React.JSX.Element {
   const { colors } = useTheme();
+  // Over the live picture it is glass; without one it stands on the page as any control does.
+  if (live) return <MediaGlassButton icon={icon} label={label} onPress={onPress} testID={testID} />;
   return (
     <Pressable
       onPress={onPress}
@@ -352,9 +355,9 @@ function Round({
       accessibilityLabel={label}
       reach="open"
       testID={testID}
-      style={({ pressed }) => [styles.round, { backgroundColor: live ? OVER_CAMERA.veil : colors.controlTrack }, pressed && heldDim]}
+      style={({ pressed }) => [styles.round, { backgroundColor: colors.controlTrack }, pressed && heldDim]}
     >
-      <Icon name={icon} size={22} color={live ? OVER_CAMERA.ink : colors.textSecondary} />
+      <Icon name={icon} size={22} color={colors.textSecondary} />
     </Pressable>
   );
 }

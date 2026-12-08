@@ -34,6 +34,10 @@ import {
 import { AppError } from '../../plugins/errors.js';
 import { TrustedSources, type PublishedContent } from '../../games/sources.js';
 import type { GameModule, LobbyChoices } from '../module.js';
+import { markTableSeen, tableSeen } from '../table-seen.js';
+
+/** The table's record of the cards it was dealt (`game_seen`). */
+const IMPOSTOR_SEEN = 'impostor';
 
 type Executor = Pick<pg.Pool, 'query'>;
 
@@ -141,18 +145,23 @@ export function decoysFor(
 
 /**
  * The deal from a pool, pure: one card drawn by the seed from a category with enough cards (the lobby's, or any that
- * qualifies), and the guess options (`decoysFor`).
+ * qualifies), and the guess options (`decoysFor`). `seen` says when the table last met a card (by key, in ms): the
+ * draw is among the cards nobody met, or else the one met longest ago.
  */
 export function dealFrom(
-  pool: ReadonlyArray<Pick<PublishedContent<'word_card'>, 'payload'>>,
+  pool: ReadonlyArray<Pick<PublishedContent<'word_card'>, 'payload'> & { key?: string }>,
   dialect: GameDialect,
   seed: string,
   category: string | null = null,
+  seen: ReadonlyMap<string, number> = new Map(),
 ): ImpostorDeal | null {
   const dealable = dealableCategories(pool);
   const from = pool.filter((r) => (category === null ? dealable.has(r.payload.category) : r.payload.category === category && dealable.has(category)));
   if (from.length === 0) return null;
-  const chosen = from[Math.floor(seededUnit(seed, 'card') * from.length)]!.payload;
+  const metAt = (r: { key?: string }) => (r.key !== undefined ? (seen.get(r.key) ?? -Infinity) : -Infinity);
+  const freshest = Math.min(...from.map(metAt));
+  const fresh = from.filter((r) => metAt(r) === freshest);
+  const chosen = fresh[Math.floor(seededUnit(seed, 'card') * fresh.length)]!.payload;
   const decoys = decoysFor(
     chosen,
     pool.map((r) => r.payload),
@@ -201,10 +210,13 @@ export const impostorModule: GameModule<ImpostorState, ImpostorMove, ImpostorSet
     return category === null ? dealable.size > 0 : dealable.has(category);
   },
 
-  async deal(db, settings, { dialect, seed }) {
+  async deal(db, settings, { dialect, seed, players }) {
     const pool = await approvedPool(db, 'word_card', dialect, settings.difficulty);
-    const deal = pool.length >= MINIMUM ? dealFrom(pool, dialect, seed, settings.category ?? null) : null;
+    const seen = await tableSeen(db, players, IMPOSTOR_SEEN);
+    const deal = pool.length >= MINIMUM ? dealFrom(pool, dialect, seed, settings.category ?? null, seen) : null;
     if (!deal) throw new AppError('GAME_UNAVAILABLE', 409, 'there are not enough approved word cards for this game now');
+    const key = pool.find((r) => r.payload.word === deal.card.word)?.key;
+    if (key) await markTableSeen(db, players, IMPOSTOR_SEEN, [key]);
     return { ...settings, deal };
   },
 

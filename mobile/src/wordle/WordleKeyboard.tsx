@@ -6,7 +6,8 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { Icon } from '../theme/Icon';
 import { useKeyboardPrefs } from '../keyboard/prefs';
-import { DEL, ENTER, keyboardRows, keyFeedback, type Feedback } from './board';
+import { DEL, ENTER, keyboardRows, keyFeedback, type Feedback, type PeyvokDialect } from './board';
+import { scriptRow } from '../alphabet/parts';
 import { feedbackColor, feedbackInk, feedbackWord } from './WordleBoard';
 import { pressedDim } from '../theme/motion';
 
@@ -23,7 +24,8 @@ const KEY_HEIGHT = 52;
  *
  * A key's colour only upgrades (grey, yellow, green), and screen readers hear the letter with its score ("ê, in
  * the word, wrong place"). While a guess is checking (`checking`) keys ignore presses and Enter shows a spinner
- * in place of its arrow; `disabled` is for a board no longer in play (a finished battle), and that fades.
+ * in place of its arrow; `disabled` is for a board no longer in play (a finished battle), and that fades. Soranî has
+ * its alphabet, right to left, whatever the app's language.
  */
 export function WordleKeyboard({
   keyboard,
@@ -31,6 +33,7 @@ export function WordleKeyboard({
   disabled = false,
   checking = false,
   style,
+  dialect = 'kmr',
 }: {
   keyboard: Record<string, Feedback>;
   onKey: (key: string) => void;
@@ -38,20 +41,23 @@ export function WordleKeyboard({
   /** A guess is being scored: no key is taken, and Enter says so. */
   checking?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** The game's dialect: Soranî draws its own letters, right to left. */
+  dialect?: PeyvokDialect;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const [prefs] = useKeyboardPrefs();
-  const rows = keyboardRows(prefs.wordleLayout);
+  const rows = keyboardRows(prefs.wordleLayout, dialect);
+  const sorani = dialect === 'ckb';
 
   return (
     <View style={[styles.keyboard, style]} accessibilityLabel={t('games.wordle.keyboard')}>
       {rows.map((row, ri) => {
         // QWERTY's middle row sits half a key in, as on every phone; every other row, the Kurdish letters'
         // included, fills the width.
-        const inset = prefs.wordleLayout === 'qwerty' && ri === 1 ? 0.5 : 0;
+        const inset = !sorani && prefs.wordleLayout === 'qwerty' && ri === 1 ? 0.5 : 0;
         return (
-          <View key={ri} style={styles.keyRow}>
+          <View key={ri} style={[styles.keyRow, { flexDirection: scriptRow(dialect) }]}>
             {inset > 0 ? <View style={{ flex: inset }} /> : null}
             {row.map((key) => {
               const fb = keyFeedback(keyboard, key);
@@ -82,7 +88,10 @@ export function WordleKeyboard({
                   ]}
                 >
                   {key === DEL ? (
-                    <Icon name="backspace" size={22} color={colors.textPrimary} />
+                    // Backspace points the way the letters are deleted, leftwards in Kurmancî and rightwards in Soranî.
+                    <View style={sorani ? styles.mirrored : null}>
+                      <Icon name="backspace" size={22} color={colors.textPrimary} />
+                    </View>
                   ) : key === ENTER ? (
                     checking ? (
                       <ActivityIndicator color={colors.textPrimary} testID="peyvok-checking" />
@@ -91,8 +100,11 @@ export function WordleKeyboard({
                     )
                   ) : (
                     // A key is as wide as a tenth of the row: its letter grows only as far as still fits it.
-                    <Text style={[styles.keyText, { color: feedbackInk(fb ?? null, colors) }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-                      {key.toUpperCase()}
+                    <Text
+                      style={[styles.keyText, sorani ? styles.soraniKey : null, { color: feedbackInk(fb ?? null, colors) }]}
+                      maxFontSizeMultiplier={fontScaleCap.fixedBox}
+                    >
+                      {key}
                     </Text>
                   )}
                 </Pressable>
@@ -122,4 +134,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   keyText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  // Arabic letters read more clearly without the bold
+  soraniKey: { fontWeight: typography.weights.medium },
+  mirrored: { transform: [{ scaleX: -1 }] },
 });

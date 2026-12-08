@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { COUCH_WAYS, dialectDirection, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn } from '@kurda/shared';
+import { COUCH_MAX_PLAYERS, COUCH_WAYS, IMPOSTOR_MAX_PLAYERS, IMPOSTOR_MIN_PLAYERS, dialectDirection, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn } from '@kurda/shared';
 import { LinkButton } from '../components/Button';
 import { ChevronIcon, ImpostorIcon, PlayIcon, UsersIcon } from '../components/icons';
 import { Loading } from '../components/states';
@@ -50,7 +50,7 @@ export function ImpostorStart(): React.JSX.Element {
         <div className="imp-hero-art">
           <EmblemArt emblem="cards" size={184} />
         </div>
-        <p className="imp-hero-meta">{t('games.impostor.hero.meta')}</p>
+        <p className="imp-hero-meta">{t('games.impostor.hero.meta', { min: IMPOSTOR_MIN_PLAYERS, max: IMPOSTOR_MAX_PLAYERS, couch: COUCH_MAX_PLAYERS })}</p>
         <h2 id="imp-hero-tagline" className="imp-hero-tagline">
           {t('games.impostor.hero.tagline')}
         </h2>

@@ -1,0 +1,18 @@
+/**
+ * The words on the store pictures, per store language. Each headline says one thing in a few words; the badge says only
+ * what is true of every build (docs/app-store/listing.md).
+ */
+export const COPY = {
+  en: {
+    headlines: {
+      lesson: 'Speak Kurdish with your family',
+      chat: 'Chat with friends, in Kurdish',
+      road: 'A few minutes a day',
+      games: 'Word games with friends',
+      tree: 'Grow a tree as you learn',
+      alphabet: 'Kurmancî and Soranî alphabets',
+    },
+    badge: 'Free · No ads',
+    feature: { title: 'Hevalo', line: 'Learn Kurdish, together' },
+  },
+};

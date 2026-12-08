@@ -49,6 +49,8 @@ export interface BattleState {
   opponents: OpponentView[];
   /** Revealed only once the whole match is finished. */
   target: string | null;
+  /** What is left of the battle's ten minutes while it runs; null otherwise, and absent from older servers. */
+  remainingMs?: number | null;
 }
 
 /** The post-match scoreboard: everyone's placement, the word, and XP awarded. */

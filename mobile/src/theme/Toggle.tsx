@@ -1,21 +1,36 @@
-import type { ReactNode } from 'react';
-import { Platform, StyleSheet, Switch, View, type StyleProp, type SwitchProps, type ViewStyle } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Platform, StyleSheet, Switch, View, type StyleProp, type SwitchProps, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { MIN_REACH } from '../a11y/a11y';
+import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useDirection } from '../reports/direction';
-import { pressedDim } from './motion';
+import { springTo, timing } from './animate';
+import { duration, pressedDim } from './motion';
 import { Pressable } from './Pressable';
 import { useTheme } from './ThemeProvider';
 import { spacing, typography } from './tokens';
 
 /**
- * The system switch with a light haptic as it flips (iOS's switch provides its own). Otherwise the platform control
- * in the app's colours (see `switchOn` in palette.ts).
+ * The switch, in the app's colours (see `switchOn` in palette.ts). iOS keeps its own, whose knob already springs and
+ * stretches under the finger and ticks as it flips. On Android it is drawn here to do the same (`SpringSwitch`), with a
+ * light haptic as it flips; the website build keeps the platform control.
  */
 export function Toggle({ onValueChange, ...rest }: SwitchProps): React.JSX.Element {
   const { colors } = useTheme();
   const onThumb = onKnob(colors.switchOnThumb, colors.scheme);
+  if (Platform.OS === 'android') {
+    return (
+      <SpringSwitch
+        value={Boolean(rest.value)}
+        disabled={rest.disabled ?? undefined}
+        onValueChange={onValueChange ?? undefined}
+        accessibilityLabel={rest.accessibilityLabel}
+        testID={rest.testID}
+        style={rest.style as StyleProp<ViewStyle>}
+      />
+    );
+  }
   return (
     <Switch
       thumbColor={rest.value ? onThumb : colors.switchOffThumb}
@@ -31,6 +46,83 @@ export function Toggle({ onValueChange, ...rest }: SwitchProps): React.JSX.Eleme
         onValueChange?.(next);
       }}
     />
+  );
+}
+
+/** The drawn switch's size: a track a little under a fingertip, and the knob inside it. */
+const TRACK_W = 50;
+const TRACK_H = 30;
+const KNOB = 24;
+const KNOB_PAD = (TRACK_H - KNOB) / 2;
+const TRAVEL = TRACK_W - KNOB - KNOB_PAD * 2;
+/** How much wider the knob grows under a finger, as a drop pressed flat. */
+const STRETCH = 1.25;
+
+/**
+ * A switch whose knob slides over on a spring that runs a touch past its place and settles, and stretches while a
+ * finger is on it, the way it leans toward where it will go. Its track fills with the accent as it goes. Under Reduce
+ * Motion the knob simply moves, without the bounce or the stretch.
+ */
+export function SpringSwitch({
+  value,
+  onValueChange,
+  disabled = false,
+  accessibilityLabel,
+  testID,
+  style,
+}: {
+  value: boolean;
+  onValueChange?: (next: boolean) => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const reduce = useReducedMotion();
+  const at = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const held = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    at.stopAnimation();
+    if (reduce) timing(at, value ? 1 : 0, duration.quick).start();
+    else springTo(at, value ? 1 : 0, 'bouncy').start();
+  }, [value, reduce, at]);
+  const hold = (down: boolean): void => {
+    if (reduce || disabled) return;
+    springTo(held, down ? 1 : 0, 'chrome').start();
+  };
+  const travel = dir.rtl ? -TRAVEL : TRAVEL;
+  return (
+    <Pressable
+      onPress={() => {
+        haptic('select');
+        onValueChange?.(!value);
+      }}
+      onPressIn={() => hold(true)}
+      onPressOut={() => hold(false)}
+      disabled={disabled}
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
+      testID={testID}
+      style={[styles.track, { backgroundColor: colors.switchOff, flexDirection: dir.row }, disabled && styles.disabled, style]}
+    >
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.trackFill, { backgroundColor: colors.switchOn, opacity: at.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }]} />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.knob,
+          {
+            backgroundColor: value ? onKnob(colors.switchOnThumb, colors.scheme) : colors.switchOffThumb,
+            // Stretched toward where it is going: from its start edge when off, from its far edge when on.
+            transformOrigin: value !== dir.rtl ? 'right center' : 'left center',
+            transform: [{ translateX: at.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) }, { scaleX: held.interpolate({ inputRange: [0, 1], outputRange: [1, STRETCH] }) }],
+          },
+        ]}
+      />
+    </Pressable>
   );
 }
 
@@ -122,4 +214,16 @@ const styles = StyleSheet.create({
   inert: { pointerEvents: 'none' },
   held: { opacity: pressedDim },
   disabled: { opacity: 0.45 },
+  track: { width: TRACK_W, height: TRACK_H, borderRadius: TRACK_H / 2, padding: KNOB_PAD, justifyContent: 'center' },
+  trackFill: { borderRadius: TRACK_H / 2 },
+  knob: {
+    width: KNOB,
+    height: KNOB,
+    borderRadius: KNOB / 2,
+    shadowColor: '#000000',
+    shadowOpacity: 0.22,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
 });

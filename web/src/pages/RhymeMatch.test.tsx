@@ -226,3 +226,53 @@ describe('RhymeMatch', () => {
     expect(await screen.findByText('Not accepted. Try another.')).toBeInTheDocument();
   });
 });
+
+describe('RhymeMatch, while it is on', () => {
+  const on = {
+    ...active,
+    promptMeanings: { en: 'day, sun' },
+    promptEnding: 'oj',
+    me: { seat: 1, score: 15, accepted: 2, usedWords: ['koj', 'soj'] },
+    scoreboard: [
+      { ...active.scoreboard[0], score: 15, accepted: 2 },
+      { ...active.scoreboard[1], score: 5, accepted: 1 },
+    ],
+  };
+  function serve(): void {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/rhyme/matches/rm1')) return jsonResponse(200, on);
+        if (url.includes('/me')) return jsonResponse(200, me);
+        return jsonResponse(200, {});
+      }),
+    );
+  }
+
+  it('keeps the rhymes already found after a reload, newest first', async () => {
+    serve();
+    renderApp(<RhymeMatch />, ['/app/games/rhyme-match?id=rm1']);
+    const list = await screen.findByRole('list', { name: 'Rhymes you found' });
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['soj', 'koj']);
+  });
+
+  it('shows the prompt’s meaning, the ending to match and the letter keys', async () => {
+    serve();
+    renderApp(<RhymeMatch />, ['/app/games/rhyme-match?id=rm1']);
+    expect(await screen.findByText('day, sun')).toBeInTheDocument();
+    expect(screen.getByText('Find words that end in “⁨oj⁩”.')).toBeInTheDocument();
+    const field = screen.getByLabelText('Your rhyme') as HTMLInputElement;
+    await userEvent.click(screen.getByRole('button', { name: 'Type ş' }));
+    expect(field.value).toBe('ş');
+  });
+
+  it('says one rhyme as one on a player’s chip', async () => {
+    serve();
+    renderApp(<RhymeMatch />, ['/app/games/rhyme-match?id=rm1']);
+    expect(await screen.findByText('5 pts · 1 rhyme')).toBeInTheDocument();
+    expect(screen.getByText('15 pts · 2 rhymes')).toBeInTheDocument();
+    // A narrow chip may wrap after the dot, never between a number and its word.
+    expect(screen.getByText('15 pts · 2 rhymes').textContent).toBe('15\u00a0pts\u00a0· 2\u00a0rhymes');
+  });
+});

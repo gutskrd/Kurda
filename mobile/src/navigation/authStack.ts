@@ -1,9 +1,9 @@
-/** A step the first-run flow can be opened on or sent to: the language, the sign-in choice, or signing up. */
-export type FirstRunStep = 'language' | 'choice' | 'username';
+/** A step the first-run flow can be opened on or sent to: the welcome, the language, the sign-in choice, or signing up. */
+export type FirstRunStep = 'welcome' | 'language' | 'choice' | 'username';
 
 /** Route params for the pre-login stack. */
 export type AuthStackParamList = {
-  /** Everything before the app as one flow (screens/auth/FirstRunFlow), from the language to signing up. */
+  /** Everything before the app as one flow (screens/auth/FirstRunFlow), from the welcome to signing up. */
   Welcome: { at?: FirstRunStep } | undefined;
   /** `email`: what was typed on the screen that sent you here, so it is not typed twice. */
   Login: { email?: string } | undefined;

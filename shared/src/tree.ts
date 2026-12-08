@@ -77,6 +77,11 @@ export function treeStage(waterings: number): TreeStage {
   return stage as TreeStage;
 }
 
+/** Lessons from planting to reaching `stage`: the planting water brings the seed up, then each lesson pours its drops. */
+export function treeLessonsTo(stage: TreeStage): number {
+  return Math.max(0, Math.round((TREE_GROWTH[stage] - TREE_FIRST_WATER) / TREE_WATER_PER_LESSON));
+}
+
 /** Whole days between two YYYY-MM-DD calendar days, never negative. */
 export function treeDaysBetween(from: string, to: string): number {
   const a = Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 1, Number(from.slice(8, 10)));

@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Share, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import * as Clipboard from 'expo-clipboard';
 import { useAuth } from '../auth/AuthContext';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
@@ -11,6 +10,7 @@ import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { SendErrorNotice } from '../reports/SendError';
 import { Sheet } from '../stories/ui';
+import { CopyButton } from '../theme/CopyButton';
 import { ClayButton, ErrorRetry } from '../theme/glass';
 import { describeError } from '../api/errors';
 import { Icon } from '../theme/Icon';
@@ -47,7 +47,6 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
   const dir = useDirection();
   const url = postUrl(item);
   const line = shareText(item);
-  const [copied, setCopied] = useState(false);
   const [friends, setFriends] = useState<FriendSummary[] | null>(null);
   const [query, setQuery] = useState('');
   // Who it is on its way to or has reached, by friend.
@@ -56,8 +55,6 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
   // The friends could not be read: said as that, with Try again, never as having none.
   const [unread, setUnread] = useState<ApiError | null>(null);
   const [round, setRound] = useState(0);
-  const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     if (isGuest) return;
@@ -79,13 +76,6 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
     } catch {
       // The sheet was dismissed or the platform refused it; nothing was shared.
     }
-  };
-
-  const copy = async (): Promise<void> => {
-    await Clipboard.setStringAsync(url);
-    haptic('tap');
-    setCopied(true);
-    timers.current.push(setTimeout(() => setCopied(false), 2000));
   };
 
   const send = async (friend: FriendSummary): Promise<void> => {
@@ -112,7 +102,7 @@ export function SharePostSheet({ item, onClose }: { item: FeedItem; onClose: () 
     <Sheet title={t('share.title')} onClose={onClose}>
       <View style={styles.ways}>
         <ClayButton label={t('share.shareOut')} icon="share" tone="primary" onPress={() => void shareOut()} />
-        <ClayButton label={copied ? t('share.copied') : t('share.copy')} icon={copied ? 'check' : 'link'} variant="outline" onPress={() => void copy()} />
+        <CopyButton text={url} label={t('share.copy')} icon="link" />
       </View>
 
       {isGuest ? null : (

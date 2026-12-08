@@ -109,13 +109,17 @@ describe('a hold that took is a knock', () => {
   const t = (key: string) => key;
 
   it('on a message, as its options rise', () => {
-    openMessageOptions(t, { words: 'Silav' });
+    const open = vi.fn();
+    openMessageOptions(t, { words: 'Silav' }, open);
     expect(felt).toEqual(['tap']);
+    expect(open).toHaveBeenCalledOnce();
   });
 
   it('and nothing on a message with nothing to offer, where the hold does nothing', () => {
-    openMessageOptions(t, { words: ' ' });
+    const open = vi.fn();
+    openMessageOptions(t, { words: ' ' }, open);
     expect(felt).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
   });
 });
 

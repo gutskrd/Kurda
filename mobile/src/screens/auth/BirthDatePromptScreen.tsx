@@ -28,7 +28,7 @@ import { spacing, typography } from '../../theme/tokens';
  */
 export function BirthDatePromptScreen() {
   const { client, refreshUser, stopForAge, logout } = useAuth();
-  const confirmDelete = useConfirmDelete();
+  const deleting = useConfirmDelete();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
@@ -43,7 +43,7 @@ export function BirthDatePromptScreen() {
     <WaysOut
       ways={[
         { label: t('profile.logout'), onPress: () => void logout() },
-        { label: t('settings.delete.title'), onPress: confirmDelete, danger: true, testID: 'delete-account' },
+        { label: t('settings.delete.title'), onPress: deleting.ask, danger: true, testID: 'delete-account' },
       ]}
     />
   );
@@ -116,7 +116,12 @@ export function BirthDatePromptScreen() {
   ];
 
   // Once answered, the app root shows the signed-in screens.
-  return <StepFlow steps={steps} journey={journey} onFinish={() => undefined} testID="birth-flow" />;
+  return (
+    <>
+      <StepFlow steps={steps} journey={journey} onFinish={() => undefined} testID="birth-flow" />
+      {deleting.sheet}
+    </>
+  );
 }
 
 const styles = StyleSheet.create({

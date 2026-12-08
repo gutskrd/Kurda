@@ -16,7 +16,7 @@ vi.mock('../realtime/RealtimeProvider', async (importOriginal) => ({
     live.send = onEvent;
   },
 }));
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, type LettersHome } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -139,6 +139,15 @@ describe('Messages', () => {
     expect(screen.getByText('6 members')).toBeTruthy();
   });
 
+  it('says a group is muted, and greys its count, as it will not buzz the phone', async () => {
+    const muted = { ...GROUPS[0]!, notificationsMuted: true };
+    open({ groups: [muted, GROUPS[1]!] });
+    const row = await screen.findByTestId('conversation-group:g1');
+    expect(row.getAttribute('aria-label')).toBe('Hevalên Kurmancî, 3 unread, Notifications muted. Zîlan: Silav hemû');
+    expect(screen.getByTestId('muted-count-group:g1')).toBeTruthy();
+    expect(screen.getByTestId('conversation-group:g2').getAttribute('aria-label')).not.toContain('Notifications muted');
+  });
+
   it('marks a friend who is in the app now with the header’s green dot, and says so', async () => {
     open({ chats: [{ ...CHATS[0]!, online: true }, CHATS[1]!] });
     await screen.findByTestId('conversation-dm:u-azad');
@@ -197,10 +206,10 @@ describe('Messages', () => {
     fireEvent.click(await screen.findByTestId('messages-new-group'));
     // Nothing to choose about who may find or join it.
     expect(screen.queryByText(/privacy|invite-only|anyone can|everyone/i)).toBeNull();
-    const create = screen.getByRole('button', { name: 'Create group' });
-    expect(create.getAttribute('aria-disabled')).toBe('true');
+    // Faded until it has a name, though a press still says why.
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Create group' })).opacity).toBe('0.5');
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: '  Koma nû ' } });
-    expect(screen.getByRole('button', { name: 'Create group' }).getAttribute('aria-disabled')).not.toBe('true');
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Create group' })).opacity).toBe('1');
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create group' }));
     });
@@ -255,9 +264,22 @@ describe('Messages', () => {
     expect(screen.getByLabelText('Name')).toBeTruthy();
   });
 
-  it('starts a new conversation from the pencil in its header', async () => {
+  it('opens its header’s “+” into a message, a group or a friend’s code, and runs the one chosen once the menu has gone', async () => {
     open();
-    expect(await screen.findByRole('button', { name: 'New message' })).toBeTruthy();
+    fireEvent.click(await screen.findByTestId('messages-plus'));
+    const ways = await screen.findByTestId('messages-ways');
+    expect(['messages-way-message', 'messages-way-group', 'messages-way-scan'].map((id) => within(ways).getByTestId(id).getAttribute('aria-label'))).toEqual([
+      'New message',
+      'New group',
+      'Scan a code',
+    ]);
+    fireEvent.click(within(ways).getByTestId('messages-way-scan'));
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('ScanCode'));
+    expect(screen.queryByTestId('messages-ways')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('messages-plus'));
+    fireEvent.click(within(await screen.findByTestId('messages-ways')).getByTestId('messages-way-group'));
+    expect(await screen.findByLabelText('Name')).toBeTruthy();
   });
 });
 

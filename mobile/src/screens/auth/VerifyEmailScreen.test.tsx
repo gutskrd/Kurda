@@ -9,8 +9,8 @@ vi.mock('expo-audio', () => import('../../reports/testing/stubs'));
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../auth/guide/testing/navigation'));
 vi.mock('../../theme/Pressable', () => import('../../testing/reach'));
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { Alert } from 'react-native';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { AccessibilityInfo, Alert } from 'react-native';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { fakeClient, testAuth } from '../../reports/testing/auth';
@@ -216,13 +216,32 @@ describe('a mistyped address', () => {
 });
 
 describe('leaving instead', () => {
-  it('offers to delete the sign-up, and says it goes at once rather than in fourteen days', () => {
-    unconfirmed();
+  it('offers to delete the sign-up, and says it goes at once rather than in fourteen days', async () => {
+    const session = unconfirmed();
     const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
     renderWithProviders(<VerifyEmailScreen />);
     fireEvent.click(screen.getByTestId('delete-account'));
-    expect(alert).toHaveBeenCalledTimes(1);
-    expect(alert.mock.calls[0]?.[1]).toBe('Your sign-up will be deleted straight away. This can’t be undone.');
+    expect(await screen.findByText('Your sign-up will be deleted straight away. This can’t be undone.')).toBeTruthy();
+    // A tap is not a hold: nothing is deleted, and nothing is said over the screen.
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to delete my account' }));
+    expect(session.deleteAccount).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('says a refused deletion in the sheet with a shake, and keeps the sheet for another try', async () => {
+    const session = unconfirmed({ deleteAccount: vi.fn(async () => ({ ok: false as const, message: 'Hevalo couldn’t be reached.' })) });
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    renderWithProviders(<VerifyEmailScreen />);
+    fireEvent.click(screen.getByTestId('delete-account'));
+    await screen.findByTestId('delete-account-sheet');
+    await act(async () => undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to delete my account' }));
+    expect((await screen.findByTestId('delete-account-error')).textContent).toContain('Hevalo couldn’t be reached.');
+    expect(session.deleteAccount).toHaveBeenCalledTimes(1);
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Hold to delete my account' })).toBeTruthy();
   });
 
   it('signs out to start over', () => {

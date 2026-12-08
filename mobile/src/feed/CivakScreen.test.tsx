@@ -120,7 +120,7 @@ describe('Home', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Post something' }));
     const chooser = await screen.findByTestId('post-chooser');
     fireEvent.click(within(chooser).getByRole('button', { name: 'Write' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write' });
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write' }));
   });
 
   /* A new reader's wall is empty because they follow nobody and have written nothing: it offers both, finding people first. */
@@ -131,7 +131,7 @@ describe('Home', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
     fireEvent.click(screen.getByRole('button', { name: 'Write your first post' }));
     fireEvent.click(within(await screen.findByTestId('post-chooser')).getByRole('button', { name: 'Choose photos' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Compose', { pickPictures: true });
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Compose', { pickPictures: true }));
   });
 
   it('narrows the wall from the sort and filter sheet, only on Show posts, and goes back to everything from the ✕', async () => {
@@ -286,8 +286,11 @@ describe('the wall’s far end', () => {
       extra: { 'GET /feed?section=all&limit=20&offset=20': (() => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ items: [post('last')] }))) as never },
     });
     await screen.findByText('Post p0');
-    toBottom();
-    expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
+    // A finger keeps scrolling until the list has drawn its end.
+    await waitFor(() => {
+      toBottom();
+      expect(screen.getByText('Couldn’t load more.')).toBeTruthy();
+    });
     // Not asked for again by itself as the list settles.
     toBottom();
     expect(client.calls.filter((c) => c.path.endsWith('offset=20'))).toHaveLength(1);

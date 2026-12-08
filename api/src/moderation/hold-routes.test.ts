@@ -20,6 +20,7 @@ const SOCIAL = [/^\/library\//, /^\/images\//, /^\/media\//, /^\/chat\//, /^\/dm
 const NEEDS_NO_GUARD: Record<string, string> = {
   // refused inside the service, which every way of sending goes through (tested in returns.integration.test.ts)
   'POST /groups/:id/chat': 'groups/chat-service.ts `send` asks `assertUnrestricted`',
+  'PUT /groups/:id/chat/:messageId/reaction': 'groups/chat-service.ts `react` asks `assertCanPost`, as sending does',
   'POST /gifts': 'gifts/service.ts asks `assertUnrestricted` before the card goes into a chat',
   // taking one's own words back, or leaving, is never refused
   'DELETE /library/posts/:id': 'deleting one’s own post',
@@ -32,6 +33,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'DELETE /groups/:id/requests': 'withdrawing one’s own request',
   'DELETE /groups/:id': 'deleting one’s own group',
   'DELETE /groups/:id/chat/:messageId': 'deleting a message',
+  'DELETE /chat/:userId/messages/:messageId': 'unsending one’s own message',
   'POST /groups/:id/chat/clear': 'clearing one’s own view',
   'POST /groups/:id/join': 'answers INVITE_ONLY to everyone',
   'DELETE /letters/out': 'calling one’s own bird home',
@@ -49,6 +51,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'POST /chat/:userId/read': 'a read receipt',
   'POST /chat/:userId/typing': 'a typing indicator',
   'POST /groups/:id/chat/read': 'a read receipt',
+  'PUT /groups/:id/notifications': 'quieting or waking one’s own phone for a group, which posts nothing',
   'POST /groups/:id/chat/typing': 'a typing indicator',
   'POST /letters/landed': 'a letter seen landing',
   'POST /letters/bird': 'choosing one’s bird',

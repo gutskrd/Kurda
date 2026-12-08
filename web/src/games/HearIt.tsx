@@ -243,10 +243,6 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
         </div>
       )}
 
-      {!done && result && !result.correct && (
-        <p className="hi-hint">{result.hint?.struck !== null && result.hint?.struck !== undefined ? t('games.hear.hintStruck') : t('games.hear.hintTyped')}</p>
-      )}
-
       {correction && (
         <section className="hi-said" aria-label={t('games.hear.said')}>
           <p className="hi-said-label">{t('games.hear.said')}</p>
@@ -307,6 +303,8 @@ export function HearIt(): React.JSX.Element {
         open={open}
         renderRound={(round) => <HearBoard round={round} dialect={dialect} />}
         explain={(why) => (why in WHY_KEY ? t(WHY_KEY[why as HearStage]) : null)}
+        // A miss says what to listen for again, in the shell's one verdict line rather than a second message under the board.
+        retryLine={(r) => t(typeof r.hint?.struck === 'number' ? 'games.hear.hintStruck' : 'games.hear.hintTyped')}
       />
     </div>
   );

@@ -141,10 +141,19 @@ async function sayWho(name: string, verdict: 'Yes, that’s it!' | 'Close!' | 'N
   press(verdict);
 }
 
-/** No word anybody might be is on the screen: no player's card, and no list to pick one from. */
+/**
+ * No word anybody might be is on the screen outside a beginner's tile notes, where the holder's own word is one among
+ * others: no player's card, and nothing to pick one from.
+ */
 function expectNoWords(): void {
-  for (const word of [...CARDS, 'kûçik', 'çêlek', 'masî', 'werdek', 'ker', 'hêştir']) expect(screen.queryByText(word)).toBeNull();
+  for (const word of [...CARDS, 'kûçik', 'çêlek', 'masî', 'werdek', 'ker', 'hêştir']) expect(outsideNotes(word)).toHaveLength(0);
   expect(screen.queryByRole('radio')).toBeNull();
+}
+
+/** Where a text is on the screen other than among a beginner's tile notes. */
+function outsideNotes(text: string): HTMLElement[] {
+  const notes = screen.queryByTestId('who-am-i-tile-notes');
+  return screen.queryAllByText(text).filter((found) => !notes?.contains(found));
 }
 
 describe('the setup', () => {
@@ -207,6 +216,15 @@ describe('the setup', () => {
     expect(screen.queryByText(/Hand them the phone/)).toBeNull();
   });
 
+  it('says when the next free round comes once today’s is played, calmly and not as a fault', async () => {
+    testAuth.client = fakeClient({ [DEAL]: fail({ kind: 'rate_limited', status: 429, code: 'DAILY_PLAY_USED', details: { game: 'who-am-i', retryAfterSec: 3 * 3600 } }) });
+    renderWithProviders(<WhoAmICouch offer={OFFER} onLeave={() => undefined} />);
+    await start();
+    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 3h/)).toBeTruthy();
+    expect(screen.queryByText(/connection/)).toBeNull();
+    expect(screen.queryByText(/Hand them the phone/)).toBeNull();
+  });
+
   it('says what to change when there are too few approved cards for a room this size', async () => {
     let asked = 0;
     testAuth.client = fakeClient({
@@ -261,7 +279,7 @@ describe('the first turn', () => {
     for (const word of CARDS) expect(document.body.textContent).not.toContain(word);
   });
 
-  it('puts the suggested questions under a short banner, each with what it means, and lists no words to pick from and nobody’s card', async () => {
+  it('puts the suggested questions under a short banner, each with what it means, with a beginner’s tiles to think with and nobody’s card', async () => {
     testAuth.client = dealing();
     renderWithProviders(<WhoAmICouch offer={OFFER} onLeave={() => undefined} />);
     await start();
@@ -271,10 +289,16 @@ describe('the first turn', () => {
     expect(screen.getByText('Points if you guess now: 10 · Guesses left: 3')).toBeTruthy();
     expect(screen.queryByRole('timer')).toBeNull();
 
-    // Nothing lists who he might be: no tiles, no Guess, no word of his or anybody's.
+    // A beginner sees the few he might be, his own among them, as notes and not keys: a guess is still said out loud.
     expectNoWords();
+    const notes = screen.getByTestId('who-am-i-tile-notes');
+    expect(within(notes).getByText('You are one of these')).toBeTruthy();
+    for (const [word, meaning] of [['kûçik', 'dog'], ['pisîk', 'cat'], ['çêlek', 'cow']] as const) {
+      expect(within(notes).getByText(word)).toBeTruthy();
+      expect(within(notes).getByText(meaning)).toBeTruthy();
+    }
+    expect(within(notes).queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryByRole('radiogroup')).toBeNull();
-    expect(screen.queryByText('You are one of these')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Guess' })).toBeNull();
     expect(within(table()).getByLabelText('Azad, A hidden card, Points: 0, Questions: 0, Turn now')).toBeTruthy();
     expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 0, Questions: 0')).toBeTruthy();
@@ -313,6 +337,9 @@ describe('the first turn', () => {
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Difficulty' })).getByRole('radio', { name: 'Intermediate' }));
     await start();
     await take('Azad');
+    // above beginner, not even the tiles to think with
+    expect(screen.queryByTestId('who-am-i-tile-notes')).toBeNull();
+    expect(screen.queryByText('kûçik')).toBeNull();
     expect(screen.getByRole('button', { name: ASK_FLY })).toBeTruthy();
     expect(screen.getAllByText('Can it fly?')).toHaveLength(1);
     press('All questions (2)');
@@ -374,7 +401,7 @@ describe('a question from the list', () => {
     expect(await screen.findByLabelText('The card says: Na')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Azad is…' })).toBeNull();
     expectNoWords();
-    expect(screen.queryByText('cat')).toBeNull();
+    expect(outsideNotes('cat')).toHaveLength(0);
     expect(screen.getByText('Azad asks about their card:')).toBeTruthy();
     expect(screen.getByText('Your friends got it right: +1 for each of them.')).toBeTruthy();
     expect(screen.getByText('Points if you guess now: 9 · Guesses left: 3')).toBeTruthy();
@@ -762,12 +789,12 @@ describe('a game', () => {
     expect(within(table()).getByLabelText('Azad, pisîk, cat, Points: 9, Questions: 1, Got it')).toBeTruthy();
     // A right answer about Azad's card was a point for each of his friends.
     expect(within(table()).getByLabelText('Berfîn, A hidden card, Points: 1, Questions: 0, Turn now')).toBeTruthy();
-    expect(screen.queryByText('çûk')).toBeNull();
+    expect(outsideNotes('çûk')).toHaveLength(0);
     expect(screen.queryByText('hesp')).toBeNull();
     await sayWho('Berfîn', 'Not yet');
     expect(await screen.findByRole('heading', { name: 'Not yet!' })).toBeTruthy();
     expect(screen.getByText('Guesses left: 2')).toBeTruthy();
-    expect(screen.queryByText('çûk')).toBeNull();
+    expect(outsideNotes('çûk')).toHaveLength(0);
     press('Next');
 
     // Ciwan skips; Azad has his card, so the phone goes back to Berfîn, who misses twice more and is out.
@@ -791,8 +818,9 @@ describe('a game', () => {
     expect(await screen.findByRole('heading', { name: 'You are hesp!' })).toBeTruthy();
     press('Next');
 
-    // Nobody is left guessing: every card turned over, and the points.
-    expect(await screen.findByRole('heading', { name: 'Who everyone was' })).toBeTruthy();
+    // Nobody is left guessing: the winner named, every card turned over, and the points.
+    expect(await screen.findByRole('heading', { name: 'Ciwan wins!' })).toBeTruthy();
+    expect(screen.getByText('Who everyone was')).toBeTruthy();
     expect(within(table()).getByLabelText('Azad, pisîk, cat, Points: 9, Questions: 1, Got it')).toBeTruthy();
     expect(within(table()).getByLabelText('Berfîn, çûk, bird, Points: 1, Questions: 0, Out of guesses')).toBeTruthy();
     expect(within(table()).getByLabelText('Ciwan, hesp, horse, Points: 11, Questions: 0, Got it')).toBeTruthy();
@@ -828,7 +856,7 @@ describe('a game', () => {
       }
     };
     await playOut();
-    await screen.findByRole('heading', { name: 'Who everyone was' });
+    await screen.findByText('Who everyone was');
     press('Change the game');
     expect(await screen.findByRole('button', { name: 'Deal the cards' })).toBeTruthy();
     expect((screen.getByLabelText('Player 1') as HTMLInputElement).value).toBe('Azad');

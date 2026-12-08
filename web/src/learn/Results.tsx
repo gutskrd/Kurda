@@ -102,6 +102,7 @@ export function Results({
   exitLabel,
   onNext,
   onPractise,
+  onFinished,
 }: {
   /** The page's name for screen readers: the lesson's, or "Review". */
   title: string;
@@ -124,6 +125,11 @@ export function Results({
   onNext: (lesson: NextLesson) => void;
   /** Starts a practice session of these exercises. */
   onPractise: (exerciseIds: string[]) => void;
+  /**
+   * Where the page goes on after the last screen, in place of the usual ways on: a lesson tried before an account ends
+   * on its own offer (try/SaveOffer.tsx), so there is one Continue and nothing that needs an account.
+   */
+  onFinished?: () => void;
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
@@ -249,7 +255,7 @@ export function Results({
       <BarRow
         start={
           <>
-            {stage === 'results' && practise.length > 0 && (
+            {stage === 'results' && practise.length > 0 && !onFinished && (
               <Button variant="secondary" onClick={() => onPractise(practise)}>
                 {t('lesson.results.practise')}
               </Button>
@@ -276,6 +282,16 @@ export function Results({
       >
         <Button size="lg" className="lesson-bar-go" onClick={openChest}>
           {t('quests.openChest')}
+        </Button>
+      </BarRow>
+    );
+  } else if (onFinished) {
+    const onward = (): void => leaving(onFinished);
+    primary.current = onward;
+    bar = (
+      <BarRow start={shareButton}>
+        <Button size="lg" className="lesson-bar-go" onClick={onward}>
+          {t('lesson.continue')}
         </Button>
       </BarRow>
     );

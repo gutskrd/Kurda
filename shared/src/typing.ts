@@ -5,6 +5,7 @@
  * curly punctuation, a Turkish keyboard's ı and a single missed letter must not cost a racer the rest of the race.
  */
 import { SORANI_KEYS } from './lesson-answers.js';
+import type { RaceTextSource } from './race-texts.js';
 
 // The two varieties a text can be in.
 
@@ -745,6 +746,8 @@ export interface RaceGameView {
     body: string;
     difficulty: RaceLength;
     language: TypingLanguage;
+    /** where a built-in text comes from, so the screen can say "From the story …"; null for one an admin wrote */
+    source?: RaceTextSource | null;
   };
   dialect: TypingDialect;
   accentMode: AccentMode;

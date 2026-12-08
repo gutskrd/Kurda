@@ -144,16 +144,14 @@ describe('GroupThreadScreen reports', () => {
   const settle = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
   const reportTheMessage = async (): Promise<void> => {
-    // A hold opens the message's options (an alert here): Copy, and Report last.
-    const sheets: AlertButton[][] = [];
-    vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
-      sheets.push(buttons ?? []);
-    });
+    // A hold opens the message's menu: the reactions over it, and Copy then Report under it.
     fireEvent.mouseDown(await screen.findByText('silav'), { button: 0, buttons: 1 });
     // A hold is a real long press, so wait longer than findBy's default second.
-    await waitFor(() => expect(sheets).toHaveLength(1), { timeout: 3000 });
-    expect(sheets[0]!.map((b) => b.text)).toEqual(['Copy', 'Report', 'Cancel']);
-    act(() => sheets[0]!.find((b) => b.text === 'Report')!.onPress?.());
+    const report = await screen.findByTestId('message-report', {}, { timeout: 3000 });
+    expect(screen.getByTestId('message-copy')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'React with ❤️' })).toBeTruthy();
+    await settle();
+    fireEvent.click(report);
     const reason = await screen.findByRole('button', { name: 'Scam or spam' });
     await settle();
     fireEvent.click(reason);

@@ -57,6 +57,7 @@ import {
 } from '@kurda/shared';
 import { gradingKey } from '../content/exercises.js';
 import { drawFor } from './draw.js';
+import { editDistance } from './hear-it.js';
 import { freshestFirst, seenFor } from './seen.js';
 import { itemKey, type StoryPassage, type TrustedSources } from './sources.js';
 import type { RoundAsk, SoloEngine, StoredItem } from './solo.js';
@@ -83,6 +84,8 @@ export interface PoolPassage {
   level: GameLevel;
   /** the words it could lose, in the order they are preferred */
   candidates: Candidate[];
+  /** the whole passage in other languages, shown once it is done; null where its source has none */
+  meanings: Partial<Meanings> | null;
 }
 
 /** A passage as a round keeps it, answers and all. */
@@ -97,6 +100,8 @@ export interface MemoryItem extends StoredItem {
   tiles: string[] | null;
   studySeconds: number;
   why: MemoryWhy;
+  /** the passage in other languages, for after it is done (a round kept from before: none) */
+  meanings?: Partial<Meanings> | null;
 }
 
 const answerSchema: z.ZodType<MemoryThiefAnswer> = z.object({ gaps: z.array(z.string().max(80)).min(1).max(PASSAGE_HIDDEN.max) });
@@ -402,6 +407,8 @@ export interface StoryWindow {
   /** one line per paragraph */
   lines: string[];
   glossary: Array<{ term: string; meanings: Partial<Meanings> }>;
+  /** the window in each language every one of its paragraphs is translated into, a line per paragraph */
+  meanings: Partial<Meanings>;
 }
 
 /**
@@ -424,17 +431,43 @@ export function storyWindows(passages: readonly StoryPassage[]): StoryWindow[] {
         paragraphs: [p.paragraph, next.paragraph],
         lines: [p.text, next.text],
         glossary: [...p.glossary, ...next.glossary.filter((g) => !known.has(g.term))],
+        meanings: joinedMeanings([p.meanings ?? {}, next.meanings ?? {}]),
       });
       i++;
       continue;
     }
-    out.push({ storyId: p.storyId, title: p.title, level: p.level, paragraphs: [p.paragraph], lines: [p.text], glossary: p.glossary });
+    out.push({ storyId: p.storyId, title: p.title, level: p.level, paragraphs: [p.paragraph], lines: [p.text], glossary: p.glossary, meanings: p.meanings ?? {} });
   }
   return out;
 }
 
+/** Pieces' meanings as one, a line per piece, in each language every piece has (none in all: empty). */
+export function joinedMeanings(pieces: ReadonlyArray<Partial<Meanings> | null | undefined>): Partial<Meanings> {
+  const first = pieces[0] ?? {};
+  const out: Record<string, string> = {};
+  for (const locale of Object.keys(first)) {
+    const said = pieces.map((m) => (m as Record<string, string | undefined> | null | undefined)?.[locale]);
+    if (said.every((t) => typeof t === 'string' && t.trim() !== '')) out[locale] = said.map((t) => t!.trim()).join('\n');
+  }
+  return out as Partial<Meanings>;
+}
+
 /** Words looked at, at most, for decoys close in length to the vanished ones, before any length will do. */
 const DECOYS_LOOKED_AT = 800;
+
+/**
+ * Whether two folded words read as forms of one word (telefon and telefona, gund and gundê): the same first four
+ * letters, one the other's start, or a letter or two apart. A decoy like that tests an ending, not memory.
+ */
+export function sameStem(a: string, b: string): boolean {
+  const x = [...a];
+  const y = [...b];
+  const shorter = Math.min(x.length, y.length);
+  if (shorter >= 4 && x.slice(0, 4).join('') === y.slice(0, 4).join('')) return true;
+  if (shorter >= 3 && (a.startsWith(b) || b.startsWith(a))) return true;
+  const apart = editDistance(x, y);
+  return shorter >= 5 ? apart <= 2 : shorter >= 3 && apart <= 1;
+}
 
 /**
  * Decoy tiles for a passage: other approved words, none in the passage, none equal to a vanished word even by the
@@ -453,7 +486,15 @@ export function chooseDecoys(
   const lenient = new Set(hidden.map((h) => foldForDialect(h, dialect, true)));
   const lengths = hidden.map((h) => [...h].length);
   const span = { min: Math.min(...lengths) - 2, max: Math.max(...lengths) + 2 };
-  const ok = (w: string) => !inPassage.has(foldForDialect(w, dialect)) && !lenient.has(foldForDialect(w, dialect, true)) && worthTaking(foldForDialect(w, dialect));
+  const ok = (w: string) => {
+    const folded = foldForDialect(w, dialect, true);
+    return (
+      !inPassage.has(foldForDialect(w, dialect)) &&
+      !lenient.has(folded) &&
+      worthTaking(foldForDialect(w, dialect)) &&
+      ![...lenient].some((taken) => sameStem(folded, taken))
+    );
+  };
   const near = (w: string) => [...w].length >= span.min && [...w].length <= span.max;
   const out: string[] = [];
   const add = (w: string) => {
@@ -524,29 +565,39 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
         // the same text read twice: a row's choice of words first, then anything the story adds
         const known = new Set(had.candidates.map((c) => foldForDialect(c.term, dialect)));
         had.candidates.push(...candidates.filter((c) => !known.has(foldForDialect(c.term, dialect))));
+        if (!had.meanings && hasMeaning(p.meanings)) had.meanings = p.meanings;
         return;
       }
-      byKey.set(key, { ...p, key, candidates });
+      byKey.set(key, { ...p, key, candidates, meanings: hasMeaning(p.meanings) ? p.meanings : null });
     };
     for (const row of rows) {
       const lines = row.payload.text.split(/\n+/u).map((l) => l.trim()).filter((l) => l !== '');
       const kind = row.payload.origin?.type === 'conversation' ? 'conversation' : 'story';
       add(
-        { kind, source: `gc:${row.id}`, title: row.payload.title ?? null, lines: lines.map((text) => ({ text, speaker: null })), level: row.level as GameLevel },
+        {
+          kind,
+          source: `gc:${row.id}`,
+          title: row.payload.title ?? null,
+          lines: lines.map((text) => ({ text, speaker: null })),
+          level: row.level as GameLevel,
+          meanings: row.payload.translation ?? null,
+        },
         row.payload.hidden,
       );
     }
     for (const s of storyWindows(stories)) {
       const level = Math.min(5, Math.max(1, s.level)) as GameLevel;
-      add({ kind: 'story', source: `story:${s.storyId}`, title: s.title, lines: s.lines.map((text) => ({ text, speaker: null })), level }, s.glossary);
+      add({ kind: 'story', source: `story:${s.storyId}`, title: s.title, lines: s.lines.map((text) => ({ text, speaker: null })), level, meanings: s.meanings }, s.glossary);
     }
     for (const c of conversations) {
       const taught = new Map((c.taught ?? []).map((t) => [t.word, t.meanings]));
       let from = 0;
       for (const size of conversationWindows(c.lines.length)) {
-        const lines = c.lines.slice(from, from + size).map((l) => ({ text: l.ku, speaker: l.speaker }));
+        const window = c.lines.slice(from, from + size);
+        const lines = window.map((l) => ({ text: l.ku, speaker: l.speaker }));
         from += size;
-        add({ kind: 'conversation', source: c.key, title: c.title, lines, level: conversationLevel(lines.map((l) => l.text)) }, [], taught);
+        const meanings = joinedMeanings(window.map((l) => (l.en ? { en: l.en } : null)));
+        add({ kind: 'conversation', source: c.key, title: c.title, lines, level: conversationLevel(lines.map((l) => l.text)), meanings }, [], taught);
       }
     }
     const passages = [...byKey.values()];
@@ -635,6 +686,7 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
       tiles: mode === 'tiles' ? drawFor(`${ask.seed}:${i}:tiles`).shuffle([...tiles, ...decoys]) : null,
       studySeconds: studySeconds(words, difficulty),
       why: hidden.some((h) => h.from === 'glossary') ? 'glossary' : 'vocabulary',
+      meanings: p.meanings,
     };
   }
 
@@ -683,6 +735,7 @@ export class MemoryThiefGame implements SoloEngine<MemoryItem, MemoryThiefItemVi
         given: last ? (last.gaps[n] ?? '') : null,
         verdict: verdicts?.[n] ?? 'wrong',
       })),
+      passage: item.meanings ?? null,
     };
   }
 

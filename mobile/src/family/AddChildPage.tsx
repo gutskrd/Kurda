@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { CHILD_NAME_MAX, MIN_CHILD_PROFILE_AGE, MIN_SIGNUP_AGE, childBirthYearChoices, isChildAge } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -22,12 +22,10 @@ import { Icon, type IconName } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useOpenLegal } from '../legal/links';
 import { addChild, type ChildSummary } from './api';
 import { forgetFamily } from './overview';
 import { FormError } from './parts';
-
-/** Where the privacy policy says how Hevalo looks after children's data. */
-export const CHILDREN_PRIVACY_URL = 'https://hevalo.app/privacy#children';
 
 /** What the notice before consent says, each with its glyph: what is kept, what for, who handles it, and the parent's rights. */
 const NOTICE: ReadonlyArray<{ key: TranslationKey; icon: IconName }> = [
@@ -48,6 +46,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const openLegal = useOpenLegal();
   const dir = useDirection();
   const [name, setName] = useState('');
   const [month, setMonth] = useState<number | null>(null);
@@ -186,7 +185,7 @@ export function AddChildPage({ onExit }: { onExit: () => void }): React.JSX.Elem
               <Text style={[styles.pointText, dir.text, { color: colors.textPrimary }]}>{t(n.key)}</Text>
             </View>
           ))}
-          <ClayButton label={t('family.add.notice.read')} icon="link" variant="outline" onPress={() => void Linking.openURL(CHILDREN_PRIVACY_URL)} />
+          <ClayButton label={t('family.add.notice.read')} icon="link" variant="outline" onPress={() => openLegal('childProfiles')} />
         </View>
 
         <PressableScale

@@ -45,8 +45,8 @@ function firstName(displayName: string | null | undefined): string {
 /**
  * Build your own road (/start), before Hevalo shows anything else: who it is for, how much Kurdish they know, how many
  * lessons a day, and the name it carries, each chosen on its own screen with the card taking shape on the last. Seal it
- * and it is theirs: saved to the account at once, or kept in this browser until the account exists
- * (road/RoadDraftApplier.tsx), and it heads Learn from the first visit.
+ * and it is theirs: saved to the account at once, or kept in this browser until a session exists to seal it to
+ * (road/RoadDraftApplier.tsx), the guest's whose first lesson comes next, and it heads Learn from the first visit.
  */
 export function Start(): React.JSX.Element {
   const t = useT();
@@ -120,8 +120,9 @@ export function Start(): React.JSX.Element {
     }
     setSealing(true);
     leave.current = window.setTimeout(() => {
+      // Someone without an account goes straight to a first lesson on it (try/TryLesson.tsx), and keeps it after.
       if (signedIn) navigate('/app/learn', { state: { sealed: true } });
-      else navigate('/register', { state: { from: '/app/learn' } });
+      else navigate('/try');
     }, SEAL_MS);
   }
 

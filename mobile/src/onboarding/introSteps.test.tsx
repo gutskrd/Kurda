@@ -35,14 +35,21 @@ import { StepFlow } from '../auth/guide/StepFlow';
 import { useIntroSteps } from './introSteps';
 
 /*
- * The intro as the first steps of the first-run flow: the language choice ticks when it changes; steps turn in the
- * reading direction (forward leaves to the start side, back to the end side) with the dots' capsule sliding along;
- * the welcome step shows Hevalo over one line at a time, in the language just chosen; and Skip goes on to the road.
+ * The intro as the first steps of the first-run flow: the welcome shows the app playing in a phone and leads on with
+ * Get started or to signing in, outside the dots; the language choice ticks when it changes; steps turn in the reading
+ * direction (forward leaves to the start side, back to the end side) with the dots' capsule sliding along; and Skip
+ * goes on to the road.
  */
+
+const haveAccount = vi.fn();
+
+// A phone's screen: jsdom's window has no size, and the welcome's phone is sized from it until its room is measured.
+Object.defineProperty(window, 'visualViewport', { value: { height: 844, width: 390, scale: 1 }, configurable: true });
+window.dispatchEvent(new Event('resize'));
 
 /** The intro followed by a stand-in for the road it leads to. */
 function Intro({ initialStep }: { initialStep?: string }) {
-  const steps = useIntroSteps({ skipTo: 'road' });
+  const steps = useIntroSteps({ skipTo: 'road', onHaveAccount: haveAccount });
   return <StepFlow steps={[...steps, { key: 'road', question: 'The road', says: 'On to the road.', render: () => null }]} initialStep={initialStep} onFinish={() => undefined} />;
 }
 
@@ -57,6 +64,7 @@ beforeEach(() => {
   felt = [];
   stop = onHaptic((e) => felt.push(e));
   held.runs = [];
+  haveAccount.mockReset();
 });
 afterEach(() => {
   stop();
@@ -88,8 +96,38 @@ const en = TRANSLATIONS.en;
 const de = TRANSLATIONS.de;
 
 describe('the intro steps', () => {
-  it('offers the languages as a choice, ticks when it changes, and not when the chosen one is tapped again', async () => {
+  it('opens on the welcome: the app playing in a phone, one heading, Get started and a way to sign in, with no dots, Skip or Back', async () => {
     renderWithProviders(<Intro />);
+    await settle();
+    expect(screen.getByRole('img', { name: en['welcome.preview.label'] })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: en['welcome.hero.title'] })).toBeTruthy();
+    expect(screen.getByText(en['welcome.hero.lead'])).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByTestId('step-skip')).toBeNull();
+    expect(screen.queryByTestId('step-back')).toBeNull();
+    expect(screen.queryByTestId('step-continue')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en['welcome.haveAccount'] }));
+    expect(haveAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on from Get started to the language, the first of the dots, whose Back comes back to the welcome', async () => {
+    renderWithProviders(<Intro />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: en['welcome.start'] }));
+    await settle();
+    finishAll();
+    expect(screen.getByText(en['onboarding.language.title'])).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('3');
+    fireEvent.click(screen.getByRole('button', { name: en['common.back'] }));
+    await settle();
+    finishAll();
+    expect(screen.getByRole('button', { name: en['welcome.start'] })).toBeTruthy();
+    expect(haveAccount).not.toHaveBeenCalled();
+  });
+
+  it('offers the languages as a choice, ticks when it changes, and not when the chosen one is tapped again', async () => {
+    renderWithProviders(<Intro initialStep="language" />);
     await settle();
     expect(screen.getByText(en['onboarding.language.title'])).toBeTruthy();
     const german = screen.getByRole('radio', { name: 'Deutsch' });
@@ -105,7 +143,7 @@ describe('the intro steps', () => {
 
   // The app is already speaking a language, and Continue keeps it: the list says which.
   it('shows the language the app is in as chosen before any is tapped', async () => {
-    renderWithProviders(<Intro />);
+    renderWithProviders(<Intro initialStep="language" />);
     await settle();
     expect(screen.getByRole('radio', { name: 'English' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(1);
@@ -113,7 +151,7 @@ describe('the intro steps', () => {
 
   it('lays the language rows, the dots and Skip, and the way on from the right in Soranî', async () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
-    renderWithProviders(<Intro />);
+    renderWithProviders(<Intro initialStep="language" />);
     await settle();
     const sorani = screen.getByRole('radio', { name: 'کوردی (سۆرانی)' });
     expect(getComputedStyle(sorani).flexDirection).toBe('row-reverse');
@@ -123,70 +161,33 @@ describe('the intro steps', () => {
     expect(getComputedStyle(onward.parentElement as HTMLElement).flexDirection).toBe('row-reverse');
   });
 
-  it('turns on to Hevalo over his first line in the language chosen, the language slide leaving to the start side, and back again to the end side', async () => {
+  it('turns on to the reminders in the language chosen, the language slide leaving to the start side, and back again to the end side', async () => {
     await device({ reduceMotion: true });
-    renderWithProviders(<Intro />);
+    renderWithProviders(<Intro initialStep="language" />);
     await settle();
     expect(capsuleAt()).toBe(0);
     fireEvent.click(screen.getByRole('radio', { name: 'Deutsch' }));
     await settle();
     fireEvent.click(screen.getByRole('button', { name: de['common.continue'] }));
     await settle();
-    // The language list on its way out, a still of itself; Hevalo in, with the first of his lines.
+    // The language list on its way out, a still of itself; the reminders in, in German.
     const leaving = screen.getByTestId('slide-out-start');
     expect(leaving.textContent).toContain(de['onboarding.language.title']);
-    expect(screen.getByRole('img', { name: /Hevalo/ })).toBeTruthy();
-    expect(screen.getByTestId('welcome-line').textContent).toBe(de['onboarding.prop.learn']);
+    expect(screen.getByText(de['onboarding.notify.title'])).toBeTruthy();
     expect(capsuleAt()).toBeGreaterThan(0);
-    const second = capsuleAt();
     // The cross-fade done, the list is gone.
     finishAll();
     expect(screen.queryByTestId('slide-out-start')).toBeNull();
     expect(screen.queryByText(de['onboarding.language.title'])).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: de['common.back'] }));
     await settle();
-    expect(screen.getByTestId('slide-out-end').textContent).toContain(de['onboarding.prop.learn']);
+    expect(screen.getByTestId('slide-out-end').textContent).toContain(de['onboarding.notify.title']);
     expect(screen.getByRole('radio', { name: 'Deutsch' }).getAttribute('aria-checked')).toBe('true');
     expect(capsuleAt()).toBe(0);
-    finishAll();
-    fireEvent.click(screen.getByRole('button', { name: de['common.continue'] }));
-    await settle();
-    finishAll();
-    fireEvent.click(screen.getByRole('button', { name: de['common.continue'] }));
-    await settle();
-    // The last slide: the bell, and the capsule a slot further on.
-    expect(screen.getByText(de['onboarding.notify.title'])).toBeTruthy();
-    expect(capsuleAt()).toBeCloseTo(second * 2);
-  });
-
-  it('shows one line under his name at a time, the next after a few seconds, and gives a screen reader all of them at once', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      renderWithProviders(<Intro />);
-      await settle();
-      fireEvent.click(screen.getByRole('button', { name: en['common.continue'] }));
-      await settle();
-      finishAll();
-      const lines = (['onboarding.prop.learn', 'onboarding.prop.play', 'onboarding.prop.read', 'onboarding.prop.streak'] as const).map((k) => en[k]);
-      expect(screen.getByTestId('welcome-line').textContent).toBe(lines[0]);
-      expect(screen.getByLabelText(lines.join('. '))).toBeTruthy();
-      act(() => vi.advanceTimersByTime(3400));
-      finishAll();
-      expect(screen.getByTestId('welcome-line').textContent).toBe(lines[1]);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('greets a tap on Hevalo with a knock', async () => {
-    renderWithProviders(<Intro initialStep="welcome" />);
-    await settle();
-    fireEvent.click(screen.getByRole('img', { name: /Hevalo/ }));
-    expect(felt).toEqual(['tap']);
   });
 
   it('skips from any of its steps straight on to the road', async () => {
-    for (const step of ['language', 'welcome', 'notifications']) {
+    for (const step of ['language', 'notifications']) {
       renderWithProviders(<Intro initialStep={step} />);
       await settle();
       fireEvent.click(screen.getByTestId('step-skip'));
@@ -201,10 +202,10 @@ describe('the intro steps', () => {
   it('counts the road on the same dots, one past the reminders', async () => {
     renderWithProviders(<Intro initialStep="notifications" />);
     await settle();
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('3');
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('4');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('3');
     fireEvent.click(screen.getByRole('button', { name: en['common.continue'] }));
     await settle();
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('4');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('3');
   });
 });

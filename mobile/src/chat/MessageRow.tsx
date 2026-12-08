@@ -1,4 +1,6 @@
+import { useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { myReaction, type MessageReaction } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useEnter } from '../theme/animate';
@@ -8,12 +10,13 @@ import type { ChatMessage } from '../gifts/api';
 import { useI18n } from '../i18n/I18nContext';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
-import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { spacing, typography } from '../theme/tokens';
-import { Bubble, RUN_FACE, useBubbleInk } from './Bubble';
+import { radii, spacing, typography } from '../theme/tokens';
+import { Bubble, RUN_FACE } from './Bubble';
 import { MessageContent, hasControls, isCardMessage } from './MessageContent';
-import { messageA11y, openMessageOptions } from './messageOptions';
+import { MessageMenu, type HeldRect } from './MessageMenu';
+import { messageA11y, messageActions, openMessageOptions, type MessageOptions } from './messageOptions';
+import { ReactionChips } from './ReactionChips';
 import { DayPill } from './ThreadParts';
 import { isEmojiOnly, timeLabel, type Place } from './thread';
 import { UnsentNote } from './UnsentNote';
@@ -31,10 +34,10 @@ export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed' };
  * was not reached for says "Not sent" under it, with Try again and Cancel.
  *
  * A message of only a few emoji is shown large without a bubble, a card (gift, game) is its own surface, and a
- * one-tap thanks is a line across the thread (gifts/ThanksLine.tsx). A
- * deleted message keeps its place, so removing it does not reshuffle the conversation around whoever was
- * moderated. Held, a message offers Copy and, for someone else's, Report; screen readers find the same among its
- * actions.
+ * one-tap thanks is a line across the thread (gifts/ThanksLine.tsx). A message unsent or removed keeps its place as
+ * a quiet outline saying which, so it does not reshuffle the conversation. Reactions sit under the bubble
+ * (ReactionChips). Held, a message opens its menu (MessageMenu): the reactions over it, and Copy, Unsend for your own
+ * and Report for someone else's under it; screen readers find the same among its actions.
  */
 export function MessageRow({
   message,
@@ -45,6 +48,8 @@ export function MessageRow({
   receipt,
   onOpenGift,
   onReport,
+  onReact,
+  onUnsend,
   onRetry,
   onDiscard,
   arriving = false,
@@ -61,6 +66,10 @@ export function MessageRow({
   onOpenGift: (giftId: string) => void;
   /** Report this message; undefined for your own. */
   onReport?: () => void;
+  /** Put a reaction on, swap it or take it off (null); undefined where the reader cannot react. */
+  onReact?: (emoji: MessageReaction | null) => void;
+  /** Unsend this message, offered on your own words once they are sent. */
+  onUnsend?: () => void;
   /** For one of yours that was not sent: send it again, or take it back out. */
   onRetry?: () => void;
   onDiscard?: () => void;
@@ -70,18 +79,31 @@ export function MessageRow({
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const ink = useBubbleInk(mine);
   // In Soranî and Arabic the thread is mirrored: your own words on the left, theirs on the right.
   const mirrored = dir.row === 'row-reverse';
   const side = mine !== mirrored ? 'right' : 'left';
   const deleted = message.deleted === true;
   const card = isCardMessage(message) && !deleted;
   const emoji = !card && !deleted && isEmojiOnly(message.body);
-  // One element for screen readers, with Copy and Report among its actions, unless it holds a control of its own.
+  // One element for screen readers, with its options among its actions, unless it holds a control of its own.
   const whole = deleted || !hasControls(message);
   // The controls inside a message (a gift, an invite link) report it too.
   const report = mine || deleted ? undefined : onReport;
-  const options = { words: card || deleted ? null : message.body, onReport: report };
+  // Reacted to and unsent only once the server has it; a one-tap thanks is a line, not something to react to.
+  const settled = !deleted && !message.pending;
+  const reacting = settled && message.kind !== 'thanks' ? onReact : undefined;
+  const mineNow = myReaction(message.reactions);
+  const options: MessageOptions = {
+    words: card || deleted ? null : message.body,
+    react: reacting ? { mine: mineNow, onReact: reacting } : undefined,
+    onUnsend: settled && mine && message.kind === 'text' ? onUnsend : undefined,
+    onReport: report,
+  };
+  // Where the message was when held, while its menu is up; the message itself waits in the menu meanwhile.
+  const [held, setHeld] = useState<HeldRect | null>(null);
+  const drawnRef = useRef<View>(null);
+  const hold = (): void =>
+    openMessageOptions(t, options, () => drawnRef.current?.measureInWindow((x, y, width, height) => setHeld({ x, y, width, height })));
   const time = place.timed && !message.pending ? timeLabel(message.createdAt, locale) : '';
   const content = <MessageContent message={message} mine={mine} senderName={senderName} onOpenGift={onOpenGift} onReport={report} />;
   // Rises 8 points and grows from its sender's corner, once, as it first appears; under Reduce Motion it is simply there.
@@ -103,11 +125,28 @@ export function MessageRow({
     );
   }
 
+  // The message as drawn: a quiet outline once it is gone, a card, large emoji, or words in a bubble.
+  const drawn = deleted ? (
+    <View style={[styles.gone, { borderColor: colors.textSecondary }]}>
+      <Text style={[styles.goneText, dir.text, { color: colors.textSecondary }]}>
+        {t(message.unsent ? (mine ? 'chat.unsentMine' : 'chat.unsentTheirs') : 'groups.messageDeleted')}
+      </Text>
+    </View>
+  ) : card ? (
+    content
+  ) : emoji ? (
+    <Text style={styles.emoji}>{message.body}</Text>
+  ) : (
+    <Bubble mine={mine} side={side} first={place.first} last={place.last}>
+      {content}
+    </Bubble>
+  );
+
   return (
     <Animated.View style={[place.first ? styles.newRun : styles.sameRun, rise]}>
       {place.day ? <DayPill label={place.day} /> : null}
       <Pressable
-        onLongPress={() => openMessageOptions(t, options)}
+        onLongPress={hold}
         delayLongPress={350}
         // Held, never tapped, and two points from the next bubble: reaching past its edges would only take the neighbour's hold.
         reach="none"
@@ -134,24 +173,22 @@ export function MessageRow({
         )}
         <View style={[styles.main, side === 'right' ? styles.alignRight : styles.alignLeft]}>
           {named && !mine && place.first ? <Text style={[styles.sender, dir.text, { color: colors.textSecondary }]}>{senderName}</Text> : null}
-          {deleted ? (
-            <Bubble mine={mine} side={side} first={place.first} last={place.last}>
-              <View style={styles.deletedRow}>
-                <Icon name="close" size={13} color={ink} />
-                <Text style={[styles.deleted, { color: ink }]}>{t('groups.messageDeleted')}</Text>
-              </View>
-            </Bubble>
-          ) : card ? (
-            content
-          ) : emoji ? (
-            <Text style={styles.emoji}>{message.body}</Text>
-          ) : (
-            <Bubble mine={mine} side={side} first={place.first} last={place.last}>
-              {content}
-            </Bubble>
-          )}
+          <View ref={drawnRef} collapsable={false} style={held ? styles.lifted : null}>
+            {drawn}
+          </View>
         </View>
       </Pressable>
+      {/* Beside the message rather than inside it, so a screen reader reaches each chip after the message itself. */}
+      {deleted ? null : (
+        <ReactionChips
+          reactions={message.reactions}
+          onToggle={reacting ? (chip) => reacting(chip === mineNow ? null : chip) : undefined}
+          style={[styles.chips, side === 'right' ? styles.chipsRight : styles.chipsLeft, mine ? null : styles.chipsPastFace]}
+        />
+      )}
+      {held ? (
+        <MessageMenu anchor={held} side={side} preview={drawn} react={options.react} actions={messageActions(t, options)} onClose={() => setHeld(null)} />
+      ) : null}
       {message.pending === 'failed' && onRetry && onDiscard ? (
         <UnsentNote onRetry={onRetry} onDiscard={onDiscard} style={[styles.unsent, side === 'right' ? styles.metaRight : styles.metaLeft]} />
       ) : null}
@@ -182,8 +219,16 @@ const styles = StyleSheet.create({
   alignRight: { alignItems: 'flex-end' },
   alignLeft: { alignItems: 'flex-start' },
   sender: { fontSize: typography.sizes.text, marginBottom: 2, marginHorizontal: spacing.xs },
-  deletedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, opacity: 0.75 },
-  deleted: { fontSize: typography.sizes.text, fontStyle: 'italic' },
+  // A message that is gone: an outline in the bubble's shape, without its fill or tail.
+  gone: { borderRadius: radii.lg, borderWidth: 1, borderStyle: 'dashed', paddingVertical: 8, paddingHorizontal: spacing.md - 2 },
+  goneText: { fontSize: typography.sizes.text, fontStyle: 'italic' },
+  // Held: the message is drawn in its menu, over the dimmed thread, until the menu goes.
+  lifted: { opacity: 0 },
+  // The chips overlap the bubble's foot a little, set in from its outer edge, clear of the tail.
+  chips: { marginTop: -6, marginHorizontal: 10 },
+  chipsRight: { alignSelf: 'flex-end' },
+  chipsLeft: { alignSelf: 'flex-start' },
+  chipsPastFace: { marginHorizontal: RUN_FACE + spacing.sm + 10 },
   emoji: { fontSize: typography.sizes.title, lineHeight: 48, paddingHorizontal: spacing.xs },
   meta: { fontSize: typography.sizes.text, marginTop: 3, marginHorizontal: spacing.xs },
   metaRight: { alignSelf: 'flex-end' },

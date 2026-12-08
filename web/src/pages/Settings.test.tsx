@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Settings } from './Settings';
 import { AppGate } from '../components/AppGate';
@@ -416,7 +416,8 @@ describe('Settings: the pages', () => {
     expect(await screen.findByText(en['settings.delete.help'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^delete account$/i }));
     expect(fetchMock.mock.calls.some(([, i]) => (i as RequestInit | undefined)?.method === 'DELETE')).toBe(false);
-    await userEvent.click(screen.getByRole('button', { name: en['settings.delete.confirm'] }));
+    // A screen reader’s activation cannot hold, so it confirms at once; a pointer or a key must hold.
+    fireEvent.click(screen.getByRole('button', { name: en['press.holdToDelete'] }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, i]) => (i as RequestInit | undefined)?.method === 'DELETE')).toBe(true));
   });
 

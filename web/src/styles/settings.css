@@ -272,7 +272,8 @@
   background: var(--switch-off-thumb);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   transition:
-    transform var(--dur-fast) ease,
+    transform var(--dur-slow) var(--ease-bounce),
+    width var(--dur-fast) var(--ease-out),
     background var(--dur-fast) ease;
 }
 .settings-switch-input:checked,
@@ -287,6 +288,19 @@
 [dir='rtl'] .settings-switch-input:checked::before,
 [dir='rtl'] .settings-page .section-toggle input[type='checkbox']:checked::before {
   transform: translateX(-18px);
+}
+/* held down, the thumb stretches toward where it is going, keeping the edge it leaves from */
+.settings-switch-input:active:not(:disabled)::before,
+.settings-page .section-toggle input[type='checkbox']:active:not(:disabled)::before {
+  width: 28px;
+}
+.settings-switch-input:checked:active:not(:disabled)::before,
+.settings-page .section-toggle input[type='checkbox']:checked:active:not(:disabled)::before {
+  transform: translateX(12px);
+}
+[dir='rtl'] .settings-switch-input:checked:active:not(:disabled)::before,
+[dir='rtl'] .settings-page .section-toggle input[type='checkbox']:checked:active:not(:disabled)::before {
+  transform: translateX(-12px);
 }
 .settings-switch-input:focus-visible,
 .settings-page .section-toggle input[type='checkbox']:focus-visible {

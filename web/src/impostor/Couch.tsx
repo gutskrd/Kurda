@@ -52,6 +52,7 @@ import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { CaretDownIcon, ChatsIcon, CloseIcon, ImpostorIcon, PlusIcon, RedoIcon, SlidersIcon, TimerIcon, UndoIcon } from '../components/icons';
 import { Loading } from '../components/states';
+import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { useGameDialect } from '../games/soloRounds';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -149,7 +150,7 @@ export function Couch(): React.JSX.Element {
   const [offers, setOffers] = useState<CouchOffer[] | null>(null);
   const [evening, setEvening] = useState<Evening | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<DealRefusal | null>(null);
   const [take, setTake] = useState<Take | null>(null);
   // a vote taken back opens again on the voter's own screen, not on the one that asks for the phone
   const [resumed, setResumed] = useState(false);
@@ -181,12 +182,12 @@ export function Couch(): React.JSX.Element {
   const fetchDeck = useCallback(
     async (dialect: GameDialect, difficulty: GameDifficulty, category: string | null): Promise<CouchCard[] | null> => {
       setBusy(true);
-      setFailed(false);
+      setFailed(null);
       const exclude = tonight.current.slice(-COUCH_DECK_EXCLUDE_MAX);
       const res = await client.post<CouchDeck>('/games/impostor/couch/deck', { dialect, difficulty, category, ...(exclude.length > 0 ? { exclude } : {}) });
       setBusy(false);
       if (res.ok && Array.isArray(res.data?.cards) && res.data.cards.length > 0) return res.data.cards;
-      setFailed(true);
+      setFailed({ error: res.ok ? null : res.error, otherwise: 'games.couch.failed' });
       return null;
     },
     [client],
@@ -308,7 +309,7 @@ function Setup({
 }: {
   offers: readonly CouchOffer[];
   busy: boolean;
-  failed: boolean;
+  failed: DealRefusal | null;
   /** a way to play chosen before the setup opened: it wins over the one this phone remembers */
   askedWay: CouchSettings['way'] | null;
   /** a category chosen before the setup opened, by its slug */
@@ -496,11 +497,7 @@ function Setup({
       </details>
 
       <div className="couch-go">
-        {failed && (
-          <p className="party-hint" role="alert">
-            {t('games.couch.failed')}
-          </p>
-        )}
+        {failed && <DealRefused refusal={failed} />}
         <Button type="submit" size="lg" block disabled={busy} className="couch-deal-btn">
           {busy ? t('games.couch.dealing') : t('games.couch.start')}
         </Button>
@@ -528,7 +525,7 @@ function Round({
   game: CouchState;
   totals: readonly number[];
   busy: boolean;
-  failed: boolean;
+  failed: DealRefusal | null;
   /** a tap waiting out its moment before it is played: said in place of the choice it was made on */
   held: Take | null;
   /** a vote was just taken back: the voter's own screen opens again at once */
@@ -988,7 +985,7 @@ function Reveal({
   game: CouchState;
   totals: readonly number[];
   busy: boolean;
-  failed: boolean;
+  failed: DealRefusal | null;
   onAnother: () => void;
   onChange: () => void;
 }): React.JSX.Element | null {
@@ -1018,7 +1015,9 @@ function Reveal({
       ? t('games.impostor.end.tie')
       : reveal.escape === 'wrong-out' && game.accused !== null
         ? t('games.impostor.end.wrongOut', { name: game.players[game.accused]! })
-        : null;
+        : reveal.tied
+          ? t('games.impostor.end.tieCaught')
+          : null;
   // the second vote, for the impostor the first did not catch: caught as well, or still hidden and paid for it
   const other = reveal.second ? (reveal.impostors.find((seat) => seat !== game.accused) ?? null) : null;
   const afterSecond: string[] = [];
@@ -1145,11 +1144,7 @@ function Reveal({
           </tbody>
         </table>
       </div>
-      {failed && (
-        <p className="party-hint" role="alert">
-          {t('games.couch.failed')}
-        </p>
-      )}
+      {failed && <DealRefused refusal={failed} />}
       <Button size="lg" block disabled={busy} onClick={onAnother}>
         {busy ? t('games.couch.dealing') : t('games.couch.nextRound')}
       </Button>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { TREE_FIRST_WATER, TREE_GROWTH, TREE_STAGES, TREE_WATER_PER_LESSON, treeSvg, type TreeStage } from '@kurda/shared';
+import { TREE_STAGES, treeLessonsTo as lessonsFor, treeSvg, type TreeStage } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import { stageName } from '../tree/names';
 import { prefersReducedMotion } from '../lib/motion';
@@ -18,11 +18,6 @@ const LAST = (TREE_STAGES - 1) as TreeStage;
 /** How long each stage stands before the next as it grows on its own, and how long it waits once in view. */
 const STAGE_MS = 720;
 const START_MS = 350;
-
-/** Lessons since planting to reach a stage: the planting water brings the seed up, then every lesson pours two drops. */
-export function lessonsFor(stage: TreeStage): number {
-  return Math.max(0, Math.round((TREE_GROWTH[stage] - TREE_FIRST_WATER) / TREE_WATER_PER_LESSON));
-}
 
 export function TreeGrowth(): React.JSX.Element {
   const t = useT();

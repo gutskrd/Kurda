@@ -41,7 +41,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -166,7 +166,8 @@ describe('saving', () => {
     const avatarHeading = screen.getByRole('heading', { name: 'Avatar' });
     expect(said.compareDocumentPosition(avatarHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByDisplayValue('Rojda Amed').compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    // Save shows its check for a moment, then goes.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull(), { timeout: 3000 });
 
     fireEvent.change(screen.getByDisplayValue('Rojda Amed'), { target: { value: 'Rojda A.' } });
     expect(screen.queryByText('Profile updated.')).toBeNull();

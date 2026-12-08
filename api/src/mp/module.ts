@@ -64,9 +64,10 @@ export interface GameModule<State = unknown, Move = unknown, Settings = unknown,
   /**
    * What the game is dealt from approved content at the start (a card, a deck). It goes to the rules' `init` in the
    * settings and lives only in the state, never in stored settings or a view. Runs in the start's transaction; a game
-   * that cannot be dealt refuses to start. `ctx.seats` is for games that deal each seat its own (Who Am I?).
+   * that cannot be dealt refuses to start. `ctx.seats` is for games that deal each seat its own (Who Am I?);
+   * `ctx.players` are the accounts at the table, whose recent items a party game deals last (mp/table-seen.ts).
    */
-  deal?(db: Executor, settings: Settings, ctx: { dialect: LetterDialect; seed: string; seats: readonly RulesSeat[] }): Promise<Settings>;
+  deal?(db: Executor, settings: Settings, ctx: { dialect: LetterDialect; seed: string; seats: readonly RulesSeat[]; players: readonly string[] }): Promise<Settings>;
   /** what the invite banner and the chat card say about a lobby, besides Rated */
   summary(dialect: LetterDialect, settings: Settings): InviteSummary;
   /** the settings anyone in the lobby may see */

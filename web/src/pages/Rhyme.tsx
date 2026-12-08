@@ -12,9 +12,12 @@ import { haptic } from '../lib/haptics';
 import { GameArt } from '../games/GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
 import { GameHead, stageTone } from '../games/GameHead';
-import { dialectDirection } from '@kurda/shared';
-import { MissedRhymes, type RhymeHint } from '../components/WordAnswer';
+import { dialectDirection, insertAtSelection, specialKeys } from '@kurda/shared';
+import { MissedRhymes, type RhymeHint, type WordMeanings } from '../components/WordAnswer';
 import { courseDialect } from '../stories/prefs';
+import { KeyBar } from '../keyboard/KeyBar';
+import { useCountdown } from '../games/countdown';
+import { RhymePrompt, rhymePlaceholder } from '../games/RhymePrompt';
 
 type Dialect = 'kurmanci' | 'sorani';
 const DIALECTS: readonly Dialect[] = ['kurmanci', 'sorani'];
@@ -24,8 +27,11 @@ function ownVariety(locale: string): Dialect {
   return courseDialect() ?? (locale === 'ckb' ? 'sorani' : 'kurmanci');
 }
 
-/** A round as the server sends it, with the unfound rhymes once ended (absent from older servers). */
-type RhymeRound = RhymeGame & { missed?: RhymeHint[] | null };
+/**
+ * A round as the server sends it: the prompt's meanings and the ending a perfect rhyme shares, and the unfound rhymes
+ * once ended (each absent from older servers).
+ */
+type RhymeRound = RhymeGame & { missed?: RhymeHint[] | null; promptMeanings?: WordMeanings; promptEnding?: string };
 
 /**
  * Which varieties a round can be played in now (`GET /rhyme/availability`); one without enough prompts shows as coming
@@ -93,7 +99,6 @@ export function Rhyme(): React.JSX.Element {
   const [found, setFound] = useState<Found[]>([]);
   const [word, setWord] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
-  const [remaining, setRemaining] = useState(0);
   const [busy, setBusy] = useState(false);
   const { handlers: typeOnly, notice: pasteNotice } = useTypeOnly(t('games.rhyme.noPasting'));
   const inputRef = useRef<HTMLInputElement>(null);
@@ -116,7 +121,6 @@ export function Rhyme(): React.JSX.Element {
     const res = await client.post<RhymeRound>('/rhyme/training', { dialect });
     if (res.ok) {
       setGame(res.data);
-      setRemaining(res.data.remainingMs);
     } else if (res.error.code === 'EMPTY_LEXICON') {
       setEmptyLexicon(true);
     } else {
@@ -137,6 +141,8 @@ export function Rhyme(): React.JSX.Element {
     setNotice(null);
   };
 
+  // The clock runs from the server's deadline, so a tab left in the background is right when it comes back.
+  const remaining = useCountdown(game?.status === 'active' ? game.remainingMs : 0, game);
   const active = game?.status === 'active' && remaining > 0;
   // The rating box hears of a round the server ended, not one given up.
   useGameFinished('rhyme', game?.id ?? null, game?.status === 'ended', endedEarly);
@@ -147,16 +153,29 @@ export function Rhyme(): React.JSX.Element {
     if (res.ok) setGame(res.data.game);
   }, [client, game]);
 
-  // Countdown; when it runs out, finalise the round on the server.
+  // When the clock runs out, the server finalises the round.
   useEffect(() => {
-    if (!game || game.status !== 'active') return;
-    if (remaining <= 0) {
-      void end();
-      return;
-    }
-    const t = setTimeout(() => setRemaining((ms) => Math.max(0, ms - 100)), 100);
-    return () => clearTimeout(t);
+    if (game?.status === 'active' && remaining <= 0) void end();
   }, [remaining, game, end]);
+
+  // A refusal belongs to the round being played; the result is not followed by the last one.
+  const over = game?.status === 'ended';
+  useEffect(() => {
+    if (over) setNotice(null);
+  }, [over]);
+
+  /** Types a letter from the key bar where the caret is. */
+  function insert(letter: string): void {
+    const el = inputRef.current;
+    const at = { start: el?.selectionStart ?? word.length, end: el?.selectionEnd ?? word.length };
+    const { text, caret } = insertAtSelection(word, at, letter);
+    setWord(text);
+    setNotice(null);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+    });
+  }
 
   async function submit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -169,13 +188,14 @@ export function Rhyme(): React.JSX.Element {
     if (res.ok) {
       const { game: g, result } = res.data;
       setGame(g);
-      setRemaining(g.remainingMs);
-      setWord('');
       haptic(result.accepted ? 'correct' : 'wrong');
       if (result.accepted) {
+        setWord('');
         setFound((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
       } else {
+        // The refused word stays, chosen, so one letter can be fixed or the whole typed over.
         setNotice(t(REJECT_KEY[result.reason ?? ''] ?? 'games.rhyme.reject.other'));
+        requestAnimationFrame(() => inputRef.current?.select());
       }
       inputRef.current?.focus();
     } else {
@@ -221,13 +241,8 @@ export function Rhyme(): React.JSX.Element {
         <Loading />
       ) : (
         <>
-          <div className="rhyme-stage">
-            <div className="rhyme-prompt-box">
-              <span className="rhyme-label">{t('games.rhyme.rhymeWith')}</span>
-              <span className="rhyme-prompt" lang={script.lang} dir={script.dir}>
-                {game.prompt}
-              </span>
-            </div>
+          <div className={`rhyme-stage is-${script.dir}`}>
+            <RhymePrompt prompt={game.prompt} dialect={game.dialect} meanings={game.promptMeanings} ending={game.promptEnding} />
             <div className="rhyme-meters">
               <div className={`rhyme-timer${seconds <= 5 && active ? ' low' : ''}`} aria-label={t('games.timeLeft')}>
                 {seconds}s
@@ -245,10 +260,15 @@ export function Rhyme(): React.JSX.Element {
                 ref={inputRef}
                 className="input"
                 value={word}
-                onChange={(e) => setWord(e.target.value)}
-                placeholder={t('games.rhyme.placeholder', { word: game.prompt })}
+                onChange={(e) => {
+                  setWord(e.target.value);
+                  // A refusal is about the word sent; once the player edits it, it no longer applies.
+                  setNotice(null);
+                }}
+                placeholder={rhymePlaceholder(game, script.dir, t)}
                 maxLength={64}
-                dir="auto"
+                lang={script.lang}
+                dir={script.dir}
                 aria-label={t('games.rhyme.yourRhyme')}
                 autoFocus
                 {...typeOnly}
@@ -257,10 +277,14 @@ export function Rhyme(): React.JSX.Element {
               <Button type="submit" disabled={busy || word.trim().length === 0} aria-busy={busy || undefined}>
                 {t('games.submit')}
               </Button>
+              {/* The letters a phone's keyboard lacks: ç ê î ş û, or the Soranî set. */}
+              <KeyBar keys={specialKeys(game.dialect)} onKey={insert} disabled={busy} lang={script.lang} dir={script.dir} />
             </form>
           ) : (
             <div className="wordle-result">
-              <p className="wordle-result-title">{t('games.rhyme.roundOver', { score: game.score, count: game.accepted })}</p>
+              <p className="wordle-result-title">
+                {game.accepted === 1 ? t('games.rhyme.roundOver.one', { score: game.score }) : t('games.rhyme.roundOver', { score: game.score, count: game.accepted })}
+              </p>
               {/* A solo round earns no XP, said once. */}
               <p className="gs-alone">{t('games.noXpAlone')}</p>
               <Button onClick={() => void start()}>{t('games.playAgain')}</Button>

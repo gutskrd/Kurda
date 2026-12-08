@@ -109,6 +109,22 @@
   opacity: 0.45;
   cursor: default;
 }
+/* an empty box: drawn as off, but a press says what Post waits for (components/Button.tsx WhyBubble) */
+.cmp-post.is-why {
+  opacity: 0.45;
+  cursor: help;
+}
+.cmp-post.is-why:hover {
+  background: var(--primary);
+}
+/* posting: a spinner in the words' place, at the same width */
+.cmp-post.is-busy {
+  position: relative;
+  cursor: default;
+}
+.cmp-post.is-busy .btn-face {
+  opacity: 0;
+}
 /* A finger's height on touch screens. */
 @media (pointer: coarse) {
   .cmp-post {

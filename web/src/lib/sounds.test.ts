@@ -1,10 +1,34 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { autoplayOn, onLessonSound, playLessonSound, resetLessonSounds, setAutoplay, setLessonSounds, soundName } from './sounds';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  autoplayOn,
+  messageSoundsOn,
+  onLessonSound,
+  playLessonSound,
+  playMessageSound,
+  resetLessonSounds,
+  setAutoplay,
+  setLessonSounds,
+  setMessageSounds,
+  soundName,
+} from './sounds';
 
 afterEach(() => {
   setLessonSounds(true);
+  setMessageSounds(true);
   resetLessonSounds();
 });
+
+/** What a run of plays is heard as, after the switches and the pacing. */
+function heard(play: () => void): string[] {
+  const out: string[] = [];
+  const stop = onLessonSound((s) => out.push(s));
+  try {
+    play();
+  } finally {
+    stop();
+  }
+  return out;
+}
 
 describe('the lesson’s chimes on the website', () => {
   it('climbs with a run of right answers, up to the fourth step', () => {
@@ -37,5 +61,81 @@ describe('the lesson’s chimes on the website', () => {
     playLessonSound('complete');
     stop();
     expect(heard).toEqual(['correct-1']);
+  });
+});
+
+describe('the tree’s, the run’s and the messages’ sounds on the website', () => {
+  it('has a sound for a run, and for the tree watered, grown, planted and touched', () => {
+    for (const sound of ['run', 'tree-water', 'tree-grow', 'tree-plant', 'tree-touch'] as const) {
+      resetLessonSounds();
+      expect(heard(() => playLessonSound(sound))).toEqual([sound]);
+    }
+  });
+
+  it('never lets a rustle or a message swallow a chime', () => {
+    expect(
+      heard(() => {
+        playLessonSound('correct');
+        playLessonSound('tree-touch');
+        playMessageSound('message-received');
+        playLessonSound('tree-water'); // Within 90 ms of the last chime: not heard.
+      }),
+    ).toEqual(['correct-1', 'tree-touch', 'message-received']);
+  });
+
+  it('rustles a poked tree at most once in 700 ms, and a busy conversation once a second', () => {
+    const now = vi.spyOn(Date, 'now');
+    try {
+      now.mockReturnValue(10_000);
+      expect(heard(() => [0, 1, 2].forEach(() => playLessonSound('tree-touch')))).toEqual(['tree-touch']);
+      now.mockReturnValue(10_650);
+      expect(heard(() => playLessonSound('tree-touch'))).toEqual([]);
+      now.mockReturnValue(10_750);
+      expect(heard(() => playLessonSound('tree-touch'))).toEqual(['tree-touch']);
+      now.mockReturnValue(20_000);
+      expect(heard(() => playMessageSound('message-received'))).toEqual(['message-received']);
+      now.mockReturnValue(20_500);
+      expect(heard(() => playMessageSound('message-received'))).toEqual([]);
+      now.mockReturnValue(21_100);
+      expect(heard(() => playMessageSound('message-received'))).toEqual(['message-received']);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('keeps messages to their own switch: quiet with Message sounds off, heard with Lesson sounds off', () => {
+    expect(messageSoundsOn()).toBe(true);
+    setMessageSounds(false);
+    expect(messageSoundsOn()).toBe(false);
+    expect(
+      heard(() => {
+        playMessageSound('message-sent');
+        playMessageSound('message-received');
+        playLessonSound('tree-water');
+      }),
+    ).toEqual(['tree-water']);
+    setMessageSounds(true);
+    setLessonSounds(false);
+    resetLessonSounds();
+    expect(
+      heard(() => {
+        playLessonSound('run');
+        playMessageSound('message-sent');
+      }),
+    ).toEqual(['message-sent']);
+  });
+
+  it('is quiet with the tab hidden', () => {
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      expect(
+        heard(() => {
+          playLessonSound('tree-grow');
+          playMessageSound('message-received');
+        }),
+      ).toEqual([]);
+    } finally {
+      hidden.mockRestore();
+    }
   });
 });

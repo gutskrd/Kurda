@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '../components/Button';
+import { HoldButton } from '../components/HoldButton';
 import { Modal } from '../components/Modal';
 import { CoinIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -17,7 +18,7 @@ interface BuyConfirmItem {
  * The confirmation before a purchase: the item, its price with what it is worth, and that purchases are final, since
  * nothing can be refunded. Free items skip it. The bird and tree sections use it too, adding a picture, the balance
  * beside the price and any shortfall, which disables the confirm. Planting a tree is free and shows what it replaces
- * instead of the note; a zero price is not shown.
+ * instead of the note; a zero price is not shown. With `hold`, the confirm fills while held, so a spend cannot slip.
  */
 export function BuyConfirm({
   item,
@@ -32,6 +33,7 @@ export function BuyConfirm({
   error = null,
   confirmLabel,
   cancelLabel,
+  hold = false,
 }: {
   item: BuyConfirmItem | null;
   busy: boolean;
@@ -51,6 +53,8 @@ export function BuyConfirm({
   error?: string | null;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** The confirm is held rather than pressed, for a spend in the shop that cannot be undone. */
+  hold?: boolean;
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
@@ -85,9 +89,15 @@ export function BuyConfirm({
             <Button variant="secondary" onClick={onCancel} disabled={busy}>
               {cancelLabel ?? t('common.cancel')}
             </Button>
-            <Button onClick={onConfirm} disabled={busy || Boolean(short)}>
-              {confirmLabel ?? t('shop.buy')}
-            </Button>
+            {hold ? (
+              <HoldButton busy={busy} disabled={Boolean(short)} onConfirm={onConfirm}>
+                {confirmLabel ?? t('press.holdToBuy')}
+              </HoldButton>
+            ) : (
+              <Button onClick={onConfirm} disabled={busy || Boolean(short)}>
+                {confirmLabel ?? t('shop.buy')}
+              </Button>
+            )}
           </div>
         </div>
       )}

@@ -9,12 +9,15 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
+vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
+vi.mock('../theme/actionSheet', () => ({ showActions: vi.fn() }));
 import { StyleSheet, type ViewStyle } from 'react-native';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { forgetReach, pressablePropsOf, reachOf } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { testAuth } from '../reports/testing/auth';
+import { fakeClient, ok, testAuth } from '../reports/testing/auth';
+import { showActions } from '../theme/actionSheet';
 import { CommentList } from './CommentList';
 import type { ThreadComment, ThreadState } from './thread';
 import type { CommentThread } from './useCommentThread';
@@ -24,6 +27,7 @@ beforeEach(() => {
   testAuth.user = { ...testAuth.user, id: 'me' };
 });
 afterEach(() => {
+  testAuth.client = fakeClient();
   cleanup();
   forgetReach();
   localStorage.clear();
@@ -63,6 +67,7 @@ const comment = (over: Partial<ThreadComment> = {}): ThreadComment => ({
 
 function thread(state: ThreadState, failed: string | null = null): CommentThread {
   return {
+    surface: 'library',
     state,
     failed,
     loadingReplies: [],
@@ -94,16 +99,16 @@ function drawn(name: string): ViewStyle {
 }
 
 describe('a comment’s controls', () => {
-  it('each reach a fingertip’s 44 at least, Reply and Report meeting in the middle of the gap between them', () => {
+  it('each reach a fingertip’s 44 at least, with the heart at the far end of the line', () => {
     show({ top: [comment({ replyCount: 2 })], replies: {} });
     const reply = slop('comment-reply-c1');
-    const report = slop('comment-report-c1');
     expect(reply).toEqual({ top: 12, bottom: 8, left: FACE_GAP / 2, right: 8 });
-    expect(report).toEqual({ top: 12, bottom: 8, left: 8, right: 8 });
+    expect(slop('comment-like-c1')).toEqual({ top: 12, bottom: 8, left: 8, right: 8 });
     // A 16pt line drawn 4 taller above and below, then reached to 44.
     expect(drawn('comment-reply-c1').paddingVertical).toBe(4);
     expect(16 + 2 * 4 + reply.top + reply.bottom).toBe(44);
-    expect(reply.right + report.left).toBe(ACTIONS_GAP);
+    // Report is no longer a word on the line: holding the comment offers it.
+    expect(() => reachOf('comment-report-c1')).toThrow();
   });
 
   it('keeps “Show replies” clear of Reply above it', () => {
@@ -146,9 +151,10 @@ describe('a comment’s controls', () => {
     expect(screen.getByRole('button', { name: 'Rojda Amed, open profile' }).textContent).toBe('Rojda Amed');
   });
 
-  it('gives your own Delete the same reach as Report', () => {
+  it('puts your own Delete beside Reply, meeting it in the middle of the gap between them', () => {
     show({ top: [comment({ authorId: 'me', author: { id: 'me', username: 'rojda', avatarUrl: null } })], replies: {} });
     expect(slop('comment-delete-c1')).toEqual({ top: 12, bottom: 8, left: 8, right: 8 });
+    expect(slop('comment-reply-c1').right + slop('comment-delete-c1').left).toBe(ACTIONS_GAP);
   });
 
   it('mirrors the picture’s side and Reply’s in Soranî, where a comment starts on the right', async () => {
@@ -180,3 +186,46 @@ describe('a thread that could not be read', () => {
     expect(t.load).toHaveBeenCalled();
   });
 });
+
+describe('a comment’s heart', () => {
+  it('fills at once, sends the state wanted, and keeps the server’s count', async () => {
+    const client = fakeClient({
+      'POST /comments/library/c1/like': (body) => ok({ on: (body as { on: boolean }).on, likes: (body as { on: boolean }).on ? 4 : 3, liked: (body as { on: boolean }).on }),
+    });
+    testAuth.client = client;
+    show({ top: [comment({ likes: 3, liked: false })], replies: {} });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Like (3)' }));
+    expect(screen.getByRole('button', { name: 'Unlike (4)' })).toBeTruthy();
+    await waitFor(() => expect(client.calls).toEqual([{ method: 'POST', path: '/comments/library/c1/like', body: { on: true } }]));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unlike (4)' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Like (3)' })).toBeTruthy());
+    await waitFor(() => expect(client.calls[1]?.body).toEqual({ on: false }));
+  });
+});
+
+describe('holding a comment', () => {
+  it('offers its words to copy and Report on someone else’s, and the same to a screen reader', () => {
+    const onReport = vi.fn();
+    renderWithProviders(<CommentList thread={thread({ top: [comment()], replies: {} })} onReport={onReport} />);
+    pressablePropsOf('comment-words-c1').onLongPress?.({} as never);
+    const offered = vi.mocked(showActions).mock.calls.at(-1)![0];
+    expect(offered.actions.map((a) => a.label)).toEqual(['Copy', 'Report this comment']);
+    offered.actions[1]!.onPress();
+    expect(onReport).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }));
+    expect(pressablePropsOf('comment-words-c1').accessibilityActions?.map((a) => a.name)).toEqual(['copy', 'report']);
+  });
+
+  it('offers Delete in place of Report on your own, and nothing on a removed one', () => {
+    const mine = thread({ top: [comment({ authorId: 'me', author: { id: 'me', username: 'rojda', avatarUrl: null } }), comment({ id: 'c2', status: 'removed', body: null })], replies: {} });
+    renderWithProviders(<CommentList thread={mine} onReport={vi.fn()} />);
+    pressablePropsOf('comment-words-c1').onLongPress?.({} as never);
+    const offered = vi.mocked(showActions).mock.calls.at(-1)![0];
+    expect(offered.actions.map((a) => a.label)).toEqual(['Copy', 'Delete']);
+    offered.actions[1]!.onPress();
+    expect(mine.confirmDelete).toHaveBeenCalled();
+    expect(pressablePropsOf('comment-words-c2').onLongPress).toBeUndefined();
+  });
+});
+

@@ -164,7 +164,7 @@ describe('your own picture', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
     // The system's menu, then its dialog asking.
     const buttons = (call: number) => (alert.mock.calls[call] as [string, string, Button[]])[2];
-    expect(buttons(0).map((b) => b.text)).toEqual(['Delete post', 'Cancel']);
+    expect(buttons(0).map((b) => b.text)).toEqual(['Copy link', 'Delete post', 'Cancel']);
     act(() => buttons(0).find((b) => b.text === 'Delete post')!.onPress!());
     expect(alert.mock.calls[1]?.slice(0, 2)).toEqual(['Delete this post?', 'This can’t be undone.']);
     expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);

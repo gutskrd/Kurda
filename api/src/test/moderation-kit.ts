@@ -46,7 +46,7 @@ export function moderationKit(app: () => FastifyInstance, pool: () => pg.Pool, p
   }
 
   function call(
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     url: string,
     token?: string | null,
     payload?: unknown,

@@ -79,7 +79,7 @@ export function HeaderButton({
       <Pressable
         ref={origin.ref}
         onPress={onPress}
-        onPressIn={origin.note}
+        onPressIn={() => origin.note()}
         accessibilityRole="button"
         accessibilityLabel={label}
         testID={testID}

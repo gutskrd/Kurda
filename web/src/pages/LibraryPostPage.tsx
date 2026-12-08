@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useApiGet } from '../lib/useApi';
 import { ErrorState } from '../components/states';
@@ -19,6 +19,8 @@ import { useT } from '../i18n/I18nProvider';
 import type { FeedItem, PostEngagement } from '../lib/types';
 import { useGrowsInto } from '../lib/viewTransition';
 import { ReportAction } from '../reports/ReportAction';
+import { PostMenu } from '../feed/PostMenu';
+import { useProfileModal } from '../profile/ProfileModal';
 import { HeldPost } from '../pictures/PictureCheck';
 import { PostGiftOpen } from '../gifts/GiftMoment';
 
@@ -39,6 +41,8 @@ export function LibraryPostPage(): React.JSX.Element {
   const t = useT();
   const counted = useCountForms();
   const { user, client, status } = useAuth();
+  const navigate = useNavigate();
+  const { openProfile } = useProfileModal();
   const { id } = useParams<{ id: string }>();
   const [search, setSearch] = useSearchParams();
   const giftId = search.get('gift');
@@ -141,12 +145,29 @@ export function LibraryPostPage(): React.JSX.Element {
           author={post.author}
           at={post.publishedAt ?? post.createdAt}
           trailing={
-            <ReportAction
-              target={{ targetType: 'library_post', targetId: post.id }}
-              authorId={post.author?.id}
-              label={t('report.aboutPost')}
-              block={post.author ? { userId: post.author.id, name: post.author.username } : null}
-            />
+            // A member's post has the wall's ⋯; the Hevalo team's own posts can only be reported.
+            post.author && !mine ? (
+              <PostMenu
+                item={{
+                  targetType: 'library',
+                  id: post.id,
+                  href: `/app/library/${post.id}`,
+                  review: post.status === 'published' ? post.review : 'held',
+                  title: post.title,
+                  author: post.author,
+                }}
+                onOpenProfile={() => post.author && openProfile({ kind: 'user', userId: post.author.id, username: post.author.username })}
+                // Their post leaves with them, so the page goes back to the list it belongs to.
+                onBlocked={() => navigate(back.to, { replace: true })}
+              />
+            ) : (
+              <ReportAction
+                target={{ targetType: 'library_post', targetId: post.id }}
+                authorId={post.author?.id}
+                label={t('report.aboutPost')}
+                block={post.author ? { userId: post.author.id, name: post.author.username } : null}
+              />
+            )
           }
         />
 

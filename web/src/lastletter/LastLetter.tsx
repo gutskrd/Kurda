@@ -108,13 +108,16 @@ function Start(): React.JSX.Element {
             {t('games.lastLetter.againstHevalo')}
           </h2>
           <p className="muted">{t('games.lastLetter.againstHevaloBlurb')}</p>
-          {solo.length > 1 && (
+          {solo.length > 1 ? (
             <ChipRadio
               label={t('games.lastLetter.kurdish')}
               value={soloDialect}
               onChange={setDialect}
               options={solo.map((d) => ({ value: d, label: dialectName(VARIETY[d]) }))}
             />
+          ) : (
+            // With one dialect there is nothing to choose, but which one it is is still said.
+            <p className="muted ll-dialect">{t('games.lastLetter.inDialect', { dialect: dialectName(VARIETY[soloDialect]) })}</p>
           )}
           <ChipRadio
             label={t('games.lastLetter.turnTime')}

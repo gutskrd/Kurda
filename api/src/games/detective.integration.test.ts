@@ -179,6 +179,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Detektîf (integration)', () => {
         suspects: [
           { id: 'hamo', name: 'Hamo', about: { en: 'The uncle.' }, portrait: 'hamo' },
           { id: 'xezo', name: 'Xezo', about: { en: 'The niece.' }, portrait: 'xezo' },
+          { id: 'sero', name: 'Şêro', about: { en: 'The dog.' }, icon: 'dog' },
         ],
         evidence: [card('where', pick(word(1, 0)), 'overheard', 'hamo'), card('home', pick(word(1, 1)), 'statement', 'xezo'), card('want', pick(word(2, 3)), 'message', 'xezo')],
         steps: [
@@ -234,6 +235,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('Detektîf (integration)', () => {
       expect(items[0]!.key).toBe(`gc:${caseId}:step:0`);
       expect(view.items.map((i: { kind: string }) => i.kind)).toEqual(['step', 'step', 'accuse']);
       expect(view.board.evidence.every((e: { meanings: unknown }) => e.meanings === null)).toBe(true);
+      // a character is drawn as themselves; the dog, which no character plays, as the picture the case names
+      expect(view.board.suspects.map((s: { portrait: unknown; icon: unknown }) => [s.portrait, s.icon])).toEqual([['hamo', null], ['xezo', null], [null, 'dog']]);
       expect(JSON.stringify(view)).not.toMatch(/culprit|solution|Read who says what/);
 
       // a hint buys a card's meaning, another reads the written hint, and there are only so many

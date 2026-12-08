@@ -84,11 +84,17 @@
   height: 100%;
   background: var(--accent);
 }
-.race-title {
-  max-width: 40%;
+/* where the text comes from, one quiet line between the clock and the text */
+.race-source {
+  margin: -4px 0 10px;
+  color: var(--ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.race-source-title {
+  color: var(--ink-2);
+  font-weight: 600;
 }
 /*
  * The text and the field are one box: the coloured text is visible, and an invisible textarea over it takes the

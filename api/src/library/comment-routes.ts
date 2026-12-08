@@ -11,6 +11,7 @@ import type { TrustService } from '../trust/service.js';
 import { pageQuery, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
+import { CommentLikeService } from '../social/comment-likes.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 /** A staff role: what a new comment records as its author's role. */
@@ -35,6 +36,7 @@ export function registerLibraryCommentRoutes(
   aiMod?: AiModerationService,
   trust?: TrustService,
 ): void {
+  const likes = new CommentLikeService(app.db);
   /** Whether this request edits or removes somebody else's comment as staff (see `actsAsStaff` in library/routes.ts). */
   const actsAsStaff = async (req: FastifyRequest, id: string): Promise<boolean> => {
     if (!isAdmin(req)) return false;
@@ -118,7 +120,7 @@ export function registerLibraryCommentRoutes(
       req.user?.id ?? null,
     );
     const authored = await comments.withAuthors(rows, (k) => (app.storage ? app.storage.publicUrl(k) : null));
-    return { comments: authored.map(withAudioUrl) };
+    return { comments: (await likes.attach(req.user?.id ?? null, 'library', authored)).map(withAudioUrl) };
   });
 
   /** Direct replies to a comment (public, load-more per branch). */
@@ -131,7 +133,7 @@ export function registerLibraryCommentRoutes(
       req.user?.id ?? null,
     );
     const authored = await comments.withAuthors(rows, (k) => (app.storage ? app.storage.publicUrl(k) : null));
-    return { comments: authored.map(withAudioUrl) };
+    return { comments: (await likes.attach(req.user?.id ?? null, 'library', authored)).map(withAudioUrl) };
   });
 
   /** Edit own comment (admins any). */

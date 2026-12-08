@@ -7,16 +7,31 @@ import { letterCount } from '@kurda/shared';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-/** Word lengths (in Kurdish letters) per difficulty. */
+/** Word lengths (in Kurdish letters) per difficulty, in Kurmancî. */
 export const DIFFICULTY_LENGTHS: Record<Difficulty, readonly number[]> = {
   easy: [4],
   medium: [5],
   hard: [6, 7, 8],
 };
 
-/** Keep only words whose letter-length fits the difficulty. */
-export function filterByDifficulty(words: Iterable<string>, difficulty: Difficulty): string[] {
-  const lengths = new Set(DIFFICULTY_LENGTHS[difficulty]);
+/**
+ * The same in Soranî, where every vowel is a letter too but eight-letter words are nearly all compounds, long to type
+ * right to left on a phone.
+ */
+export const CKB_DIFFICULTY_LENGTHS: Record<Difficulty, readonly number[]> = {
+  easy: [4],
+  medium: [5],
+  hard: [6, 7],
+};
+
+/** The lengths of a difficulty in a dialect. */
+export function difficultyLengths(difficulty: Difficulty, dialect: 'kmr' | 'ckb' = 'kmr'): readonly number[] {
+  return (dialect === 'ckb' ? CKB_DIFFICULTY_LENGTHS : DIFFICULTY_LENGTHS)[difficulty];
+}
+
+/** Keep only words whose letter-length fits the difficulty in the dialect. */
+export function filterByDifficulty(words: Iterable<string>, difficulty: Difficulty, dialect: 'kmr' | 'ckb' = 'kmr'): string[] {
+  const lengths = new Set(difficultyLengths(difficulty, dialect));
   return [...words].filter((w) => lengths.has(letterCount(w)));
 }
 
@@ -54,11 +69,11 @@ function seededShuffle<T>(items: readonly T[], seed: number): T[] {
 }
 
 /** A daily word is not set again within this many days, while the pool is big enough to allow it. */
-export const DAILY_REPEAT_DAYS = 180;
+export const DAILY_REPEAT_DAYS = 365;
 
 /**
- * How many days a new daily word must not repeat: half a year, or one day less than the pool lasts when it is smaller
- * (a 120-word pool can go 119 days without a repeat).
+ * How many days a new daily word must not repeat: a year, or one day less than the pool lasts when it is smaller (a
+ * 120-word pool can go 119 days without a repeat).
  */
 export function dailyRepeatWindow(poolSize: number): number {
   return Math.max(0, Math.min(DAILY_REPEAT_DAYS, poolSize - 1));

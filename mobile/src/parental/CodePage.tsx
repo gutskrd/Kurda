@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { AppState, Share, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import * as Clipboard from 'expo-clipboard';
 import { formatParentCode } from '@kurda/shared';
 import { describeError, isMaintenance } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
@@ -11,6 +10,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
 import { SettingsNote, SettingsPage } from '../settings/list';
+import { CopyButton } from '../theme/CopyButton';
 import { ClayButton } from '../theme/glass';
 import { Loading } from '../theme/Loading';
 import { Pressable } from '../theme/Pressable';
@@ -24,9 +24,6 @@ import { SuccessMoment } from './parts';
 
 /** How often the page asks whether a teen has used the code while it is open. */
 export const CODE_POLL_MS = 5000;
-
-/** How long "Copied" stands in the button's place. */
-const COPIED_MS = 1600;
 
 /**
  * A parent adding a teen: a fresh code, large and spaced to be read across a room, that works once within a day, and
@@ -42,7 +39,6 @@ export function CodePage({ onExit }: { onExit: () => void }): React.JSX.Element 
   const [code, setCode] = useState<ParentCode | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [joined, setJoined] = useState<PersonRef | null>(null);
   // The teens already connected when the page opened, so only a new one counts.
   const known = useRef<Set<string> | null>(null);
@@ -88,18 +84,7 @@ export function CodePage({ onExit }: { onExit: () => void }): React.JSX.Element 
     }, [client, joined, user]),
   );
 
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
   const shown = code ? formatParentCode(code.code) : null;
-  const copy = (): void => {
-    if (!shown) return;
-    haptic('tap');
-    void Clipboard.setStringAsync(shown).then(() => setCopied(true));
-  };
   const share = (): void => {
     if (shown) void Share.share({ message: t('parental.code.shareText', { code: shown }) }).catch(() => undefined);
   };
@@ -137,14 +122,7 @@ export function CodePage({ onExit }: { onExit: () => void }): React.JSX.Element 
         </View>
         {failed ? <SettingsNote>{failed}</SettingsNote> : null}
         <View style={[styles.buttons, { flexDirection: dir.row }]}>
-          <ClayButton
-            label={copied ? t('share.copied') : t('parental.code.copy')}
-            icon={copied ? 'check' : 'copy'}
-            variant="outline"
-            disabled={!shown}
-            onPress={copy}
-            style={styles.button}
-          />
+          <CopyButton text={shown ?? ''} label={t('parental.code.copy')} disabled={!shown} style={styles.button} />
           <ClayButton label={t('share.title')} icon="share" variant="outline" disabled={!shown} onPress={share} style={styles.button} />
         </View>
         <Pressable

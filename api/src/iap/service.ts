@@ -61,12 +61,13 @@ export class IapService {
   }
 
   /**
-   * Why this account may not buy now, or null when it may: purchases off on this server, a parent's purchases switch
-   * turned off (said first, since it is what the teen's parent chose), or an account not known to be an adult (under
+   * Why this account may not buy now, or null when it may: purchases off on this server, or for the store asked about
+   * while that store's credentials are not set, so one store can open before the other; a parent's purchases switch
+   * turned off (said first, since it is what the teen's parent chose); or an account not known to be an adult (under
    * 18, of unknown age, a guest or a child's profile).
    */
-  async refusal(userId: string): Promise<CheckoutRefusal | null> {
-    if (purchasesOff(this.config)) return 'off';
+  async refusal(userId: string, platform?: IapPlatform): Promise<CheckoutRefusal | null> {
+    if (purchasesOff(this.config) || (platform && this.verifier.sells?.(platform) === false)) return 'off';
     if (!(await parentalAllows(this.pool, userId, 'purchases'))) return 'parent';
     if (!(await isKnownAdultAccount(this.pool, userId))) return 'age';
     return null;
@@ -121,7 +122,7 @@ export class IapService {
    * for anyone who may not buy, so a purchase can only land on an account that could have started it.
    */
   async redeem(userId: string, platform: IapPlatform, token: string, productId: string): Promise<RedeemAnswer> {
-    const refusal = await this.refusal(userId);
+    const refusal = await this.refusal(userId, platform);
     if (refusal === 'off') throw new AppError('IAP_UNAVAILABLE', 503, 'purchases are not available on this deployment yet');
     if (refusal) throw new AppError('PURCHASE_NOT_ALLOWED', 403, 'this account cannot buy in Hevalo', { reason: refusal });
     const verified = await this.verifier.verify(platform, token, productId);

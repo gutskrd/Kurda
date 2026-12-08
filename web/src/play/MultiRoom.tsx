@@ -10,6 +10,7 @@ import { useRail } from '../social/RailProvider';
 import { PlayerReport } from '../reports/PlayerReport';
 import { RankList, RankRow } from '../ui/RankRow';
 import { useGameFinished } from '../feedback/gameFinished';
+import { useCelebrationHold } from '../ranks/Celebration';
 import { CodeTicket } from './CodeTicket';
 import { LeaveLobby, LobbyRoster, RoomUnavailable } from './GameRoom';
 import { InviteFriendsButton, InvitedList } from './LobbyInvites';
@@ -47,6 +48,8 @@ export interface GameRoomProps<Board> {
   playing: (view: MultiView<Board>) => ReactNode;
   /** The game's own word on how it ended, above the places. */
   ending?: (view: MultiView<Board>) => ReactNode;
+  /** The headline for the viewer when the game has its own ("You caught the impostor!"); otherwise won or over by place. */
+  verdict?: (view: MultiView<Board>) => { won: boolean; label: string } | null;
   /** A place's score in the game's words ("Words: 12"). */
   scoreOf: (result: MultiResult, view: MultiView<Board>) => string;
 }
@@ -66,6 +69,7 @@ export function GameRoom<Board>({
   lobbyNote,
   playing,
   ending,
+  verdict,
   scoreOf,
 }: GameRoomProps<Board>): React.JSX.Element {
   const t = useT();
@@ -80,6 +84,7 @@ export function GameRoom<Board>({
   useQuietInvites(active);
   // The rating box hears of a game that ended while you played it.
   useGameFinished(game, view?.me ? id : null, view?.status === 'finished');
+  const readPast = useRevealRead(view?.status === 'finished');
 
   async function control(path: string, body?: unknown): Promise<void> {
     setBusy(true);
@@ -154,7 +159,7 @@ export function GameRoom<Board>({
       <div className="match-play mp-room">
         {view.canControl && !view.isHost && view.mode === 'group' && (
           <p className="mp-standin" role="status">
-            {t('play.room.standIn')}
+            {t(view.players.some((p) => p.isHost && !p.gone) ? 'play.room.standIn' : 'play.room.standInLeft')}
           </p>
         )}
         {playing(view)}
@@ -176,10 +181,12 @@ export function GameRoom<Board>({
   // Finished.
   const mine = view.results?.find((r) => r.seat === view.me?.seat);
   const others = view.players.filter((p) => !p.isMe && !p.bot);
+  const own = verdict?.(view) ?? null;
   return (
     <div className="match-results mp-room">
-      <Verdict won={mine?.place === 1} label={mine?.place === 1 ? t('games.youWon') : t('play.room.over')} />
+      <Verdict won={own ? own.won : mine?.place === 1} label={own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over'))} />
       {ending?.(view)}
+      <span ref={readPast} className="mp-read-past" aria-hidden="true" />
       <RankList label={t('play.room.results')}>
         {(view.results ?? []).map((r) => {
           const p = view.players.find((x) => x.seat === r.seat);
@@ -192,6 +199,7 @@ export function GameRoom<Board>({
               avatarUrl={me ? myAvatar : (p?.avatarUrl ?? null)}
               me={me}
               score={scoreOf(r, view)}
+              stacked
               trailing={
                 <>
                   {/* Only earned XP shows, so a row never reads "+0 XP". */}
@@ -213,6 +221,38 @@ export function GameRoom<Board>({
       </Link>
     </div>
   );
+}
+
+/** How long the end of a game is on screen before a badge may cover it, however fast the reader scrolls. */
+export const REVEAL_DWELL_MS = 4000;
+
+/**
+ * Holds badge celebrations while the end of a game is read: until the reader has scrolled past the game's own reveal
+ * to the places, and for a few seconds at least. Returns the ref for the mark that sits after the reveal.
+ */
+function useRevealRead(finished: boolean): (el: HTMLElement | null) => void {
+  const [dwelt, setDwelt] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const [mark, setMark] = useState<HTMLElement | null>(null);
+  useCelebrationHold(finished && !(dwelt && seen));
+  useEffect(() => {
+    if (!finished) return;
+    const timer = window.setTimeout(() => setDwelt(true), REVEAL_DWELL_MS);
+    return () => window.clearTimeout(timer);
+  }, [finished]);
+  useEffect(() => {
+    if (!finished || seen) return;
+    if (!mark || typeof IntersectionObserver === 'undefined') {
+      setSeen(true);
+      return;
+    }
+    const watch = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setSeen(true);
+    });
+    watch.observe(mark);
+    return () => watch.disconnect();
+  }, [finished, seen, mark]);
+  return setMark;
 }
 
 /** A finished game's headline, focused because the screen just changed. */

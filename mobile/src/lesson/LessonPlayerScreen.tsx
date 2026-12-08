@@ -119,6 +119,8 @@ interface LessonWaysOn {
   onPractise?: (exerciseIds: string[]) => void;
   /** Back to the lesson path. */
   onPath?: () => void;
+  /** Opens the account form over the lesson, for a guest's offer to save their progress. */
+  onSaveProgress?: () => void;
 }
 
 /**
@@ -335,6 +337,7 @@ function SessionPlayerBody({
   onNext,
   onPractise,
   onPath,
+  onSaveProgress,
   renderResults,
   transport,
   onRestart,
@@ -725,6 +728,7 @@ function SessionPlayerBody({
           onNext={onNext}
           onPractise={onPractise}
           onPath={onPath}
+          onSave={kind === 'lesson' ? onSaveProgress : undefined}
         />
       </GradientBackground>
     );

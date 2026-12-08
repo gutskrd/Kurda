@@ -3,9 +3,18 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { canModerateGroup, giftSenderName, type GiftCard, type GiftTier, type GroupChatCleared } from '@kurda/shared';
+import {
+  canModerateGroup,
+  giftSenderName,
+  isMessageReaction,
+  type GiftCard,
+  type GiftTier,
+  type GroupChatCleared,
+  type GroupNotifications,
+} from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { describeError, isMaintenance, notReached } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -25,6 +34,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { RUN_FACE } from '../chat/Bubble';
 import { useArrivals } from '../chat/arrivals';
+import { useInFront } from '../chat/inFront';
 import { MessageRow } from '../chat/MessageRow';
 import { JumpToLatest, UnreadLine, firstUnreadOf, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
 import { TypingBubble } from '../chat/TypingBubble';
@@ -47,7 +57,9 @@ import { restrictionOf } from '../reports/sendErrors';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from '../chat/sending';
+import { asRemoved, asUnsent, useMessageActions } from '../chat/reactions';
 import { afterClear, clearedSince, clearedView, useClearChat, useClearedHere } from './clearing';
+import { useGroupMute } from './muting';
 import { ClearedLine, WelcomeCard } from './Welcome';
 import { StandingCard, type Banned } from './Standing';
 import { AddFriendsSheet } from './AddFriendsSheet';
@@ -81,7 +93,8 @@ function bannedFrom(error: ApiError): Banned | null {
  * A group channel, drawn like the DM thread (both use chat/MessageRow.tsx) except that each run of a member's messages
  * has their name over it and their face at its foot; history pages backwards on `before`. A gift here is a card that is
  * nobody's in particular, swapped for each recipient's own card when it arrives on their channel (`gift_received`) and
- * fetched again when one is opened (`group_msg_gift_opened`), since it is drawn per viewer. An empty chat welcomes
+ * fetched again when one is opened (`group_msg_gift_opened`), since it is drawn per viewer. Reactions and unsending
+ * work as in a DM (chat/reactions.ts) and arrive over the room (`group_reaction`, `group_msg_deleted`). An empty chat welcomes
  * (Welcome.tsx). Someone removed or banned sees where they stand (Standing.tsx) instead of a raw error; anyone else is
  * told there is no such group.
  */
@@ -296,6 +309,8 @@ export function GroupThreadScreen({
   }, []);
   useClearedHere(groupId, applyCleared);
   const clearChat = useClearChat(groupId, detail?.memberCount ?? 0, setError);
+  const mutedHere = useCallback((notifications: GroupNotifications) => setDetail((d) => (d ? { ...d, notifications } : d)), []);
+  const muting = useGroupMute(groupId, detail?.notifications, mutedHere, setError);
 
   /**
    * Who here can be given a gift: your friends among the members. Asked when the picker opens, since most visits give
@@ -343,6 +358,17 @@ export function GroupThreadScreen({
    * The room's live events. Our own send shows at once as on its way (chat/sending.ts) and takes the server's copy from
    * whichever arrives first, the send's answer or the room's echo; the other is dropped by id.
    */
+  // Reactions and unsending, shown at once and settled by the server; a refusal is handled as a refused send is
+  // (`refusedSend`, below, reached through a ref since it is made after the room's listener).
+  const refusedAction = useRef<(error: ApiError) => void>(() => undefined);
+  const actions = useMessageActions<Message>({
+    setMessages,
+    reactPath: useCallback((id: string) => `/groups/${groupId}/chat/${id}/reaction`, [groupId]),
+    unsendPath: useCallback((id: string) => `/groups/${groupId}/chat/${id}`, [groupId]),
+    onRefused: useCallback((error: ApiError) => refusedAction.current(error), []),
+  });
+
+  const inFront = useInFront();
   useRoomEvents(
     `group:${groupId}`,
     useCallback(
@@ -357,19 +383,30 @@ export function GroupThreadScreen({
           // place.
           if (message.senderId === me && message.body && !held.current.some((m) => m.id === message.id)) echoed(message.body, message.id);
           setMessages((prev) => (prev.some((m) => m.id === shown.id) ? prev : [...prev, shown]));
+          // Someone else's words, heard while this room is in front; our own echo is not.
+          if (message.senderId !== me && inFront.current) playSound('message-received');
           // It is on screen, so it counts as read.
           void markGroupRead(client, groupId);
           return;
         }
+        // Unsent by its writer, or removed by a moderator: it keeps its place, saying which.
         if (ev.type === 'group_msg_deleted' && typeof ev.id === 'string') {
           const id = ev.id;
-          setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, deleted: true, body: '' } : m)));
+          const gone = ev.unsent === true ? asUnsent : asRemoved;
+          setMessages((prev) => prev.map((m) => (m.id === id ? gone(m) : m)));
           return;
         }
-        // Someone banned with their messages: each keeps its place, emptied, as a deleted one does.
+        // Someone banned with their messages: each keeps its place, emptied, as a removed one does.
         if (ev.type === 'group_msgs_deleted' && typeof ev.senderId === 'string') {
           const sender = ev.senderId;
-          setMessages((prev) => prev.map((m) => (m.senderId === sender ? { ...m, deleted: true, body: '' } : m)));
+          setMessages((prev) => prev.map((m) => (m.senderId === sender ? asRemoved(m) : m)));
+          return;
+        }
+        // A reaction put on, swapped or taken off, by anyone here (the reader's own from another device, or its echo).
+        if (ev.type === 'group_reaction' && typeof ev.messageId === 'string' && typeof ev.userId === 'string') {
+          const now = isMessageReaction(ev.emoji) ? ev.emoji : null;
+          const was = isMessageReaction(ev.was) ? ev.was : null;
+          actions.live(ev.messageId, { was, now, mine: ev.userId === me });
           return;
         }
         // An admin cleared the chat for everyone: gone from this view at once, and the line says who.
@@ -391,7 +428,7 @@ export function GroupThreadScreen({
           note(ev.username);
         }
       },
-      [groupId, client, me, note, echoed],
+      [groupId, client, me, note, echoed, inFront, actions],
     ),
   );
 
@@ -446,6 +483,7 @@ export function GroupThreadScreen({
       }
       settle(sending, res.ok ? res.data.id : undefined);
       if (!res.ok) return res.error;
+      playSound('message-sent');
       // Once: the room may have echoed it already.
       setMessages((prev) => appendOnce(prev, res.data as Message));
       return null;
@@ -458,6 +496,7 @@ export function GroupThreadScreen({
     async (card: GiftCard): Promise<ApiError | null> => {
       const res = await sendThanks(client, { groupId }, t('gift.thanksMessage'), card);
       if (!res.ok) return res.error;
+      playSound('message-sent');
       setMessages((prev) => appendOnce(withCard(prev, { ...card, myThanked: true }), res.data as Message));
       return null;
     },
@@ -481,6 +520,10 @@ export function GroupThreadScreen({
     },
     [goOutside, t],
   );
+  refusedAction.current = (error) => {
+    haptic('error');
+    refusedSend(error);
+  };
 
   const send = useCallback(async () => {
     const body = draft.trim();
@@ -549,11 +592,12 @@ export function GroupThreadScreen({
   const role = detail?.myRole ?? null;
   const member = role !== null && !outside && !missing;
   /**
-   * The ⋯ in the header, a member's: report the group (not its owner), and clear the chat (for everyone: owner and
-   * admins).
+   * The ⋯ in the header, a member's: mute the group's notifications or turn them back on, report the group (not its
+   * owner), and clear the chat (for everyone: owner and admins).
    */
   const menu = member
     ? [
+        ...(muting ? [muting] : []),
         ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
         { label: t('groups.clear.forMe'), symbol: 'trash', destructive: true, onPress: () => clearChat('me') },
         ...(canModerateGroup(role) ? [{ label: t('groups.clear.forEveryone'), symbol: 'trash', destructive: true, onPress: () => clearChat('everyone') }] : []),
@@ -673,6 +717,9 @@ export function GroupThreadScreen({
                       senderName={item.displayName?.trim() || item.username}
                       onOpenGift={startUnwrap}
                       onReport={() => setReporting({ target: { type: 'group_message', messageId: item.id }, senderId: item.senderId, sender: item.username })}
+                      // Reacting is posting in a small way; unsending your own stays open to any member.
+                      onReact={canPost && !outside && !missing && !accountHeld ? (emoji) => actions.react(item, emoji) : undefined}
+                      onUnsend={item.senderId === me && !outside && !missing ? () => actions.unsend(item) : undefined}
                       onRetry={() => void retry(item.id)}
                       onDiscard={() => cancel(item.id)}
                       arriving={isArriving(keyOf(item.id))}

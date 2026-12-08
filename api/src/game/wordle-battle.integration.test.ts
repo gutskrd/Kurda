@@ -7,8 +7,16 @@ import { befriend } from '../test/social.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
-// 5-letter words for the medium pool + valid guesses
-const MEDIUM = ['malan', 'kurdi', 'rojan', 'zarok', 'aveji', 'bajar', 'welat', 'zanik'];
+/**
+ * Eight 5-letter words for the medium pool and as valid guesses, spelt so no seeded game word shares them: a real word
+ * here (bajar) has the migrations' meaning too, so a target that was "one of ours" could still come with a gloss.
+ */
+const CONSONANTS = 'bcdfghjklmnpqrstvwxz';
+const MEDIUM = ((): string[] => {
+  const words = new Set<string>();
+  while (words.size < 8) words.add(Array.from({ length: 5 }, () => CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)]).join(''));
+  return [...words];
+})();
 
 describe.skipIf(!DATABASE_URL)('wordle battle (integration)', () => {
   let pool: pg.Pool;
@@ -125,8 +133,8 @@ describe.skipIf(!DATABASE_URL)('wordle battle (integration)', () => {
     expect(p2Row.solved).toBe(false);
     expect(hostRow.guesses.length).toBe(1); // full history revealed
     expect(hostRow.xpAwarded!).toBeGreaterThan(p2Row.xpAwarded!);
-    // what the word means goes to everyone with it; the test's own words have no card and no gloss, but the pool also
-    // holds the dictionary's game words, which may carry one
+    // what the word means goes to everyone with it; the test's own made-up words have no card and no gloss anywhere, but
+    // the pool also holds the dictionary's game words, which may carry one
     if (MEDIUM.includes(await targetOf(battleId))) expect(results!.meanings).toEqual({});
     else expect(Object.values(results!.meanings).every((m) => typeof m === 'string' && m.length > 0)).toBe(true);
 

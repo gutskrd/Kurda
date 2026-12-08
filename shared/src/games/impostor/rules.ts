@@ -45,8 +45,21 @@ export const IMPOSTOR_CATEGORY_MIN = 8;
 /** The vote of someone who cannot tell, counting for nobody; seats start at 1, so 0 is never a player. */
 export const IMPOSTOR_UNSURE_VOTE = 0;
 
-/** Points: a vote for the impostor; the impostor not caught; caught but naming the word; the table catching them. */
+/**
+ * Points: a vote for the impostor; the impostor not caught; caught but naming the word; the table catching them. A
+ * caught impostor who names the word keeps a consolation, and the table that caught them is still paid for it, so a
+ * caught impostor never places above the players who found them.
+ */
 export const IMPOSTOR_POINTS = { rightVote: 1, escaped: 3, guessedWord: 2, caught: 2 } as const;
+
+/**
+ * Where a vote whose top is shared lands: on the impostor when exactly one impostor is among the seats sharing it, since
+ * the table did find them, and on nobody otherwise. A tie among innocent players still lets the impostor slip away.
+ */
+export function impostorTieLands(tied: readonly number[], impostors: readonly number[]): number | null {
+  const found = tied.filter((seat) => impostors.includes(seat));
+  return found.length === 1 ? found[0]! : null;
+}
 
 /** The card everyone but the impostor is dealt, from an approved word card. */
 export interface ImpostorCard {
@@ -119,7 +132,7 @@ export interface ImpostorState {
   votes: Array<{ seat: number; for: number | null }>;
   voting: { startedAt: number; endsAt: number } | null;
   /** the seat the table voted out (most votes, alone at the top), once counted */
-  accused: { seat: number; votes: number } | null;
+  accused: { seat: number; votes: number; tied?: true } | null;
   guessing: { startedAt: number; endsAt: number } | null;
   /** the option the impostor chose, or null for none */
   guessed: number | null;
@@ -144,7 +157,7 @@ export interface ImpostorBoard {
   /** while voting: who has voted (never for whom) and the viewer's own vote (IMPOSTOR_UNSURE_VOTE for "not sure") */
   vote: { startedAt: string; endsAt: string; voted: number[]; mine: number | null } | null;
   /** the seat the vote landed on, once counted; if it was the impostor, they are caught */
-  accused: { seat: number; votes: number } | null;
+  accused: { seat: number; votes: number; tied?: true } | null;
   /** the caught impostor's guess options, which the whole table watches */
   guess: { seat: number; startedAt: string; endsAt: string; options: string[] } | null;
   /** everything, once the game is over */
@@ -231,12 +244,23 @@ function count(s: ImpostorState, now: number): void {
   for (const v of s.votes) if (named(v)) tally.set(v.for, (tally.get(v.for) ?? 0) + 1);
   const ranked = [...tally.entries()].sort((a, b) => b[1] - a[1]);
   const top = ranked[0];
-  // Nobody voted, or the top is shared: the table could not agree and the impostor slips away.
-  if (!top || (ranked[1] && ranked[1][1] === top[1])) {
+  // Nobody voted: the table could not agree and the impostor slips away.
+  if (!top) {
     s.accused = null;
     return finish(s, now, 'escaped');
   }
-  s.accused = { seat: top[0], votes: top[1] };
+  // A shared top catches the impostor only when they are among it (`impostorTieLands`).
+  if (ranked[1] && ranked[1][1] === top[1]) {
+    const lands = impostorTieLands(
+      ranked.filter((r) => r[1] === top[1]).map((r) => r[0]),
+      [s.impostor],
+    );
+    if (lands === null) {
+      s.accused = null;
+      return finish(s, now, 'escaped');
+    }
+    s.accused = { seat: lands, votes: top[1], tied: true };
+  } else s.accused = { seat: top[0], votes: top[1] };
   if (top[0] !== s.impostor) return finish(s, now, 'escaped');
   if (!isIn(s, s.impostor)) return finish(s, now, 'impostor-left');
   s.voting = null;
@@ -258,6 +282,20 @@ export function impostorEscape(s: Pick<ImpostorState, 'endedBy' | 'accused' | 'v
   if (s.endedBy !== 'escaped') return null;
   if (s.accused && s.accused.seat !== s.impostor) return 'wrong-out';
   return s.votes.some(named) ? 'tie' : 'no-votes';
+}
+
+/** How the end reads for one player: as the table, the impostor caught or gone; as the impostor, away or caught. */
+export type ImpostorVerdict = 'caught' | 'escaped' | 'fooled' | 'caught-you';
+/** Whether each verdict is the player's win. */
+export const IMPOSTOR_VERDICT_WON: Record<ImpostorVerdict, boolean> = { caught: true, escaped: false, fooled: true, 'caught-you': false };
+
+/** The viewer's own verdict; null for someone not at the table or a game that ended for another reason. */
+export function impostorVerdict(board: { endedBy: ImpostorEnd | null; reveal: { impostor: number } | null }, seat: number | null): ImpostorVerdict | null {
+  if (seat === null || !board.reveal) return null;
+  const mine = board.reveal.impostor === seat;
+  if (board.endedBy === 'escaped') return mine ? 'fooled' : 'escaped';
+  if (board.endedBy === 'caught' || board.endedBy === 'guessed') return mine ? 'caught-you' : 'caught';
+  return null;
 }
 
 /** The speaking order with a word holder first: the drawn order rotated, so who follows whom stays as drawn. */
@@ -322,8 +360,10 @@ export function impostorScores(s: ImpostorState): Map<number, number> {
   for (const v of s.votes) if (named(v) && v.for === s.impostor && v.seat !== s.impostor) add(v.seat, IMPOSTOR_POINTS.rightVote);
   if (s.endedBy === 'impostor-left') return scores;
   if (!caught(s)) add(s.impostor, IMPOSTOR_POINTS.escaped);
-  else if (guessedRight(s)) add(s.impostor, IMPOSTOR_POINTS.guessedWord);
-  else for (const x of s.seats) if (x.seat !== s.impostor && !x.left) add(x.seat, IMPOSTOR_POINTS.caught);
+  else {
+    if (guessedRight(s)) add(s.impostor, IMPOSTOR_POINTS.guessedWord);
+    for (const x of s.seats) if (x.seat !== s.impostor && !x.left) add(x.seat, IMPOSTOR_POINTS.caught);
+  }
   return scores;
 }
 

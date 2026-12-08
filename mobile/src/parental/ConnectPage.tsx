@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
@@ -13,7 +13,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { SettingsPage } from '../settings/list';
-import { useShake } from '../theme/animate';
+import { useErrorShake } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
 import { Icon, type IconName } from '../theme/Icon';
@@ -46,7 +46,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const shake = useShake();
+  const shake = useErrorShake();
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);
@@ -56,7 +56,6 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
 
   const refuse = (why: string): void => {
     setError(why);
-    haptic('error');
     shake.run();
   };
 
@@ -99,6 +98,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
   };
 
   const complete = typed.length === PARENT_CODE_LENGTH;
+  const field = useRef<TextInput>(null);
   return (
     <SettingsPage
       title={t('parental.teen.connect')}
@@ -109,6 +109,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
         <Text style={[styles.label, dir.text, { color: colors.textPrimary }]}>{t('parental.code.label')}</Text>
         <Animated.View style={[styles.fieldWrap, { transform: [{ translateX: shake.translateX }] }]}>
           <TextInput
+            ref={field}
             value={shownParentCode(typed)}
             onChangeText={change}
             onSubmitEditing={() => void lookUp()}
@@ -144,6 +145,8 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
           size="large"
           busy={looking}
           disabled={!complete}
+          whyDisabled={t('press.why.codeFirst')}
+          onWhy={() => field.current?.focus()}
           onPress={() => void lookUp()}
           style={styles.continue}
           testID="parent-code-continue"

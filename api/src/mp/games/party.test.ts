@@ -101,13 +101,13 @@ describe('Xapînok on the server', () => {
     expect(await impostorModule.offers!(db, choices)).toBe(true);
     expect(await impostorModule.offers!(db, { ...choices, settings: { ...choices.settings, difficulty: 'advanced' } })).toBe(false);
     expect(await impostorModule.availability!(db, 'kmr')).toEqual({ group: true, solo: false });
-    const dealt = (await impostorModule.deal!(db, choices.settings, { dialect: 'kmr', seed: 's', seats: [] })) as ImpostorSettings;
+    const dealt = (await impostorModule.deal!(db, choices.settings, { dialect: 'kmr', seed: 's', seats: [], players: [] })) as ImpostorSettings;
     expect(rows.map((r) => (r.payload as WordCardContent).word)).toContain(dealt.deal!.card.word);
     // the rules start from the deal; the lobby's own settings never held it
     expect(choices.settings).not.toHaveProperty('deal');
     const state = impostorRules.init(dealt, [1, 2, 3].map((seat) => ({ seat, team: null, bot: null })), { now: 0, seed: 's' });
     expect(state.card.word).toBe(dealt.deal!.card.word);
-    await expect(impostorModule.deal!(contentDb(rows.slice(0, 5)), choices.settings, { dialect: 'kmr', seed: 's', seats: [] })).rejects.toMatchObject({ code: 'GAME_UNAVAILABLE' });
+    await expect(impostorModule.deal!(contentDb(rows.slice(0, 5)), choices.settings, { dialect: 'kmr', seed: 's', seats: [], players: [] })).rejects.toMatchObject({ code: 'GAME_UNAVAILABLE' });
   });
 
   it('offers a category only with enough approved cards at the lobby’s difficulty, and deals from it', async () => {
@@ -124,11 +124,11 @@ describe('Xapînok on the server', () => {
     expect(await impostorModule.offers!(db, of('food'))).toBe(false);
     expect(await impostorModule.offers!(db, of('nowhere'))).toBe(false);
     for (const seed of ['s', 't', 'u', 'v']) {
-      const dealt = (await impostorModule.deal!(db, of('animals').settings, { dialect: 'kmr', seed, seats: [] })) as ImpostorSettings;
+      const dealt = (await impostorModule.deal!(db, of('animals').settings, { dialect: 'kmr', seed, seats: [], players: [] })) as ImpostorSettings;
       expect(ANIMALS).toContain(dealt.deal!.card.word);
     }
     // the approved cards of a category can be withdrawn between making the lobby and starting it
-    await expect(impostorModule.deal!(contentDb(things), of('animals').settings, { dialect: 'kmr', seed: 's', seats: [] })).rejects.toMatchObject({ code: 'GAME_UNAVAILABLE' });
+    await expect(impostorModule.deal!(contentDb(things), of('animals').settings, { dialect: 'kmr', seed: 's', seats: [], players: [] })).rejects.toMatchObject({ code: 'GAME_UNAVAILABLE' });
   });
 });
 

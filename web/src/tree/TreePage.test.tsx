@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TREE_KINDS, TREE_SPECIES, treeView, type TreeRecord, type TreeView } from '@kurda/shared';
+import { onLessonSound, resetLessonSounds } from '../lib/sounds';
 import { jsonResponse, renderApp } from '../test/utils';
 import { ProfileTree } from './ProfileTree';
 import { TreePage } from './TreePage';
@@ -145,6 +146,52 @@ describe('TreePage', () => {
     expect(await screen.findByRole('dialog', { name: 'It grew!' }, { timeout: 3000 })).toBeInTheDocument();
     expect(container.querySelector('.tree-burst')).toBeNull();
     expect(container.querySelector('.tree-stage-art.is-leaving')).toBeNull();
+  });
+
+  describe('its sounds', () => {
+    let heard: string[] = [];
+    let stop = (): void => undefined;
+    beforeEach(() => {
+      resetLessonSounds();
+      heard = [];
+      stop = onLessonSound((s) => heard.push(s));
+    });
+    afterEach(() => stop());
+
+    it('is heard planted, as a seed settling into soil', async () => {
+      server({ 'GET /me/tree': mine(null), 'POST /me/tree/plant': mine(view({ species: 'beru', waterings: 0, water: 1, plantedOn: TODAY })) });
+      renderApp(<TreePage />);
+      await userEvent.click(await screen.findByRole('button', { name: 'Plant: Berû (Oak)' }));
+      expect(await screen.findByRole('heading', { name: 'Berû' })).toBeInTheDocument();
+      expect(heard).toEqual(['tree-plant']);
+    });
+
+    it('is heard watered and growing, and the celebration after adds no chime over it', async () => {
+      server({
+        'GET /me/tree': mine(view({ waterings: 17, water: 2 })),
+        'POST /me/tree/water': { tree: view({ waterings: 18, water: 1 }), poured: 1, grew: 3, harvests: 0, zer: 0, revived: false } satisfies Watered,
+      });
+      renderApp(<TreePage />);
+      await userEvent.click(await screen.findByRole('button', { name: 'Water the tree' }));
+      expect(heard).toEqual(['tree-water']);
+      expect(await screen.findByRole('dialog', { name: 'It grew!' }, { timeout: 4000 })).toBeInTheDocument();
+      expect(heard).toEqual(['tree-water', 'tree-grow']);
+    });
+
+    it('rustles when touched, though not with every touch of a quick hand', async () => {
+      Object.defineProperty(Element.prototype, 'animate', { value: vi.fn(), configurable: true, writable: true });
+      try {
+        server({ 'GET /me/tree': mine(view()) });
+        const { container } = renderApp(<TreePage />);
+        expect(await screen.findByRole('heading', { name: 'Berû' })).toBeInTheDocument();
+        const plot = container.querySelector('.tree-stage-plot')!;
+        fireEvent.pointerDown(plot);
+        fireEvent.pointerDown(plot);
+        expect(heard).toEqual(['tree-touch']);
+      } finally {
+        delete (Element.prototype as { animate?: unknown }).animate;
+      }
+    });
   });
 
   it('hangs a swing from a great tree that is well, in the breeze with it, and none from one left to wilt', async () => {

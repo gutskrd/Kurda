@@ -15,7 +15,7 @@ import { Pressable, ReachGroup } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
-import { openLegal } from './links';
+import { useOpenLegal } from './links';
 
 /** The two pages a member agrees to, as the sign-up line names them. */
 const LINKS: ReadonlyArray<{ to: 'terms' | 'privacy'; label: TranslationKey }> = [
@@ -26,12 +26,13 @@ const LINKS: ReadonlyArray<{ to: 'terms' | 'privacy'; label: TranslationKey }> =
 /**
  * Asks a member to agree again after the Terms or the Privacy Policy changed in a way that matters (/me says
  * needsReconsent; the version is the date both pages show, @kurda/shared legal.ts), as the website does. Both pages open
- * on hevalo.app, deleting the account is the way to say no, and closing the sheet asks again at the next launch.
+ * from hevalo.app over the app, deleting the account is the way to say no, and closing the sheet asks again at the next launch.
  */
 export function ReconsentPrompt(): React.JSX.Element | null {
   const { status, user, client, refreshUser } = useAuth();
-  const confirmDelete = useConfirmDelete();
+  const deleting = useConfirmDelete();
   const { colors } = useTheme();
+  const openLegal = useOpenLegal();
   const { t } = useI18n();
   const dir = useDirection();
   const [later, setLater] = useState(false);
@@ -87,10 +88,12 @@ export function ReconsentPrompt(): React.JSX.Element | null {
           </Text>
         ) : null}
         <ClayButton label={t('reconsent.agree')} tone="primary" size="large" onPress={() => void agree()} busy={busy} style={styles.agree} testID="reconsent-agree" />
-        <Pressable onPress={confirmDelete} accessibilityRole="button" style={({ pressed }) => [styles.leave, pressed && styles.pressed]} testID="reconsent-leave">
+        <Pressable onPress={deleting.ask} accessibilityRole="button" style={({ pressed }) => [styles.leave, pressed && styles.pressed]} testID="reconsent-leave">
           <Text style={[styles.leaveText, dir.free, { color: colors.textSecondary }]}>{t('reconsent.leave')}</Text>
         </Pressable>
       </View>
+      {/* Inside this sheet, since a sheet beside it could not open over it. */}
+      {deleting.sheet}
     </BottomSheet>
   );
 }

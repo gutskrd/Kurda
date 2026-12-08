@@ -100,6 +100,12 @@
   height: 44px;
   color: var(--ink);
 }
+/* Blocking the author asks once, in the menu's own place (PostMenu.tsx). */
+.fcard-menu-block {
+  width: min(320px, 82vw);
+  gap: 8px;
+  padding: 14px;
+}
 
 /* ---- the words: a bold title, then a few lines --------------------------- */
 .fcard-body {
@@ -449,6 +455,88 @@
   }
   .post-plus-word {
     display: none;
+  }
+}
+
+/*
+ * The "+" opened into its ways (components/PlusMenu.tsx): the + turns into a ✕ and each way comes out under it, one
+ * after another, its name on a pill beside its disc. Under Reduce Motion it only appears.
+ */
+.plus-menu {
+  position: relative;
+  display: inline-flex;
+}
+.plus-menu-turn {
+  display: inline-flex;
+  transition: transform var(--dur-slow) var(--ease-spring);
+}
+.plus-menu.is-open .plus-menu-turn {
+  transform: rotate(135deg);
+}
+.plus-menu-ways {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 10px);
+  inset-inline-end: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.plus-menu-way {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  animation: plus-way-in var(--dur-slow) var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.plus-menu-name {
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  font-size: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.plus-menu-disc {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.plus-menu-art {
+  display: inline-flex;
+}
+.plus-menu-way:hover .plus-menu-disc {
+  transform: scale(1.06);
+}
+.plus-menu-way:active .plus-menu-disc {
+  transform: scale(0.94);
+}
+.plus-menu-way:focus-visible {
+  outline: none;
+}
+.plus-menu-way:focus-visible .plus-menu-disc {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@keyframes plus-way-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.6);
   }
 }
 

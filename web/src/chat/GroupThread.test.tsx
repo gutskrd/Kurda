@@ -339,6 +339,58 @@ describe('clearing a group chat', () => {
   });
 });
 
+describe('muting a group’s notifications', () => {
+  const said = [message('m1', 'u-rojda', 'rojda', 'Silav hevalno')];
+  const quiet = (muted: boolean, mutedUntil: string | null = null) => ({ notifications: { muted, mutedUntil } });
+  const options = async () => userEvent.click(await screen.findByRole('button', { name: 'Chat options' }));
+
+  it('offers how long, saves the choice, and then offers to turn them back on', async () => {
+    const calls = stubApi([
+      history(said),
+      group(quiet(false)),
+      ['PUT', /\/groups\/g1\/notifications$/, () => jsonResponse(200, { muted: true, mutedUntil: '2026-10-29T17:00:00.000Z' })],
+    ]);
+    mount();
+    await screen.findByText('Silav hevalno');
+    await options();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mute notifications' }));
+
+    const choices = screen.getByRole('group', { name: 'How long should this group stay quiet?' });
+    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual(['For 1 hour', 'For 8 hours', 'For a week', 'Until I turn it back on']);
+    await userEvent.click(within(choices).getByRole('button', { name: 'For 8 hours' }));
+
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'How long should this group stay quiet?' })).not.toBeInTheDocument());
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ mutedFor: '8h' });
+    expect(screen.getByText('Notifications muted')).toBeInTheDocument();
+    await options();
+    expect(screen.getByRole('menuitem', { name: 'Unmute notifications' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Mute notifications' })).not.toBeInTheDocument();
+  });
+
+  it('turns a muted group’s notifications back on from the menu at once', async () => {
+    const calls = stubApi([history(said), group(quiet(true)), ['PUT', /\/groups\/g1\/notifications$/, () => jsonResponse(200, { muted: false, mutedUntil: null })]]);
+    mount();
+    await screen.findByText('Silav hevalno');
+    await options();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unmute notifications' }));
+
+    expect(await screen.findByText('Notifications are back on')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ mutedFor: null });
+  });
+
+  it('says why a mute did not happen, and keeps the choices open', async () => {
+    stubApi([history(said), group(quiet(false)), ['PUT', /\/groups\/g1\/notifications$/, () => jsonResponse(500, { code: 'INTERNAL', message: 'boom' })]]);
+    mount();
+    await screen.findByText('Silav hevalno');
+    await options();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mute notifications' }));
+    await userEvent.click(screen.getByRole('button', { name: 'For a week' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'How long should this group stay quiet?' })).toBeInTheDocument();
+  });
+});
+
 describe('a group chat as it changes elsewhere', () => {
   it('empties every open view at once when an admin clears it for everyone', async () => {
     stubApi([history([message('m1', 'u-rojda', 'rojda', 'Silav hevalno', '2026-10-29T09:00:00.000Z')]), group()]);
@@ -611,5 +663,110 @@ describe('keeping up with the group', () => {
     expect(asked('GET', /\/groups\/g1$/)).toBe(details + 1);
     expect(asked('POST', /\/groups\/g1\/chat\/read$/)).toBe(receipts + 1);
     expect(screen.getByText('Silav hemû')).toBeInTheDocument();
+  });
+});
+
+describe('reacting and unsending in a group', () => {
+  const mine = (id: string, body: string) => message(id, 'me', 'baran', body, '2026-10-29T09:05:00.000Z');
+
+  it('puts a reaction on at once, and settles on the server’s answer', async () => {
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const calls = stubApi([
+      history([message('m1', 'u-rojda', 'rojda', 'Silav hevalno')]),
+      group(),
+      [
+        'PUT',
+        /\/groups\/g1\/chat\/m1\/reaction$/,
+        async () => {
+          await answered;
+          return jsonResponse(200, { reactions: [{ emoji: '❤️', count: 2, mine: true }] });
+        },
+      ],
+    ]);
+    mount();
+    const bubble = await screen.findByText('Silav hevalno');
+    act(() => {
+      bubble.closest('.bubble-line')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    });
+    await userEvent.click(screen.getByRole('menuitemradio', { name: '❤️' }));
+    // shown before the server answers
+    expect(screen.getByRole('button', { name: '❤️ 1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ emoji: '❤️' });
+    answer();
+    expect(await screen.findByRole('button', { name: '❤️ 2' })).toBeInTheDocument();
+  });
+
+  it('takes the reaction back off and says why when the server refuses it', async () => {
+    stubApi([
+      history([message('m1', 'u-rojda', 'rojda', 'Silav hevalno')]),
+      group(),
+      ['PUT', /\/reaction$/, () => jsonResponse(403, { code: 'CHAT_MUTED', message: 'you are muted from chat' })],
+    ]);
+    mount();
+    const bubble = await screen.findByText('Silav hevalno');
+    act(() => {
+      bubble.closest('.bubble-line')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    });
+    await userEvent.click(screen.getByRole('menuitemradio', { name: '👍' }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Reactions' })).not.toBeInTheDocument());
+    expect(document.querySelector('.chat-senderr')).not.toBeNull();
+  });
+
+  it('unsends your own message after asking, in its place', async () => {
+    const calls = stubApi([history([mine('m2', 'Ev şaş bû')]), group(), ['DELETE', /\/groups\/g1\/chat\/m2$/, () => jsonResponse(200, { ok: true })]]);
+    mount();
+    const bubble = await screen.findByText('Ev şaş bû');
+    act(() => {
+      bubble.closest('.bubble-line')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    });
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unsend' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unsend' }));
+    expect(screen.getByText('You unsent a message')).toBeInTheDocument();
+    expect(screen.queryByText('Ev şaş bû')).not.toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/groups/g1/chat/m2'))).toBe(true);
+  });
+
+  it('shows other members’ reactions and unsending as they happen, and a moderator’s removal as removed', async () => {
+    stubApi([history([mine('m2', 'Silav!'), message('m3', 'u-rojda', 'rojda', 'Bibore'), message('m4', 'u-owen', 'owen', 'Tiştekî xerab')]), group()]);
+    const rt = mount();
+    await screen.findByText('Silav!');
+    // a message arriving proves the room is listened to, since a change to a count must arrive only once
+    await waitFor(() => {
+      rt.emit({ room: 'group:g1', event: { type: 'group_msg', groupId: 'g1', message: message('m5', 'u-owen', 'owen', 'Ez jî', '2026-10-29T10:30:00.000Z') } });
+      expect(screen.getByText('Ez jî')).toBeInTheDocument();
+    });
+    act(() => {
+      rt.emit({ room: 'group:g1', event: { type: 'group_reaction', groupId: 'g1', messageId: 'm2', userId: 'u-rojda', emoji: '😂', was: null } });
+    });
+    expect(screen.getByRole('button', { name: '😂 1' })).toHaveAttribute('aria-pressed', 'false');
+    act(() => {
+      rt.emit({ room: 'group:g1', event: { type: 'group_reaction', groupId: 'g1', messageId: 'm2', userId: 'u-rojda', emoji: '❤️', was: '😂' } });
+    });
+    expect(screen.queryByRole('button', { name: '😂 1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '❤️ 1' })).toBeInTheDocument();
+    act(() => {
+      rt.emit({ room: 'group:g1', event: { type: 'group_msg_deleted', groupId: 'g1', id: 'm3', unsent: true } });
+      rt.emit({ room: 'group:g1', event: { type: 'group_msg_deleted', groupId: 'g1', id: 'm4', unsent: false } });
+    });
+    expect(screen.getByText('This message was unsent')).toBeInTheDocument();
+    expect(screen.getByText('message deleted')).toBeInTheDocument();
+  });
+
+  it('offers no reactions once a send is refused because you are muted here', async () => {
+    stubApi([
+      history([message('m1', 'u-rojda', 'rojda', 'Silav hevalno')]),
+      group(),
+      ['POST', /\/groups\/g1\/chat$/, () => jsonResponse(403, { code: 'MUTED', message: 'you are muted in this group' })],
+    ]);
+    mount();
+    const bubble = await screen.findByText('Silav hevalno');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Silav{Enter}');
+    await waitFor(() => expect(document.querySelector('.chat-senderr')).not.toBeNull());
+    act(() => {
+      bubble.closest('.bubble-line')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    });
+    expect(screen.queryByRole('group', { name: 'React' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Report' })).toBeInTheDocument();
   });
 });

@@ -30,11 +30,17 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
 import { shownName } from '../social/format';
+import { haptic } from '../feedback/haptics';
+import { showActions, type SheetAction } from '../theme/actionSheet';
+import * as Clipboard from 'expo-clipboard';
+import type { AccessibilityActionEvent } from 'react-native';
+import { CommentLike } from './CommentLike';
 
 /**
  * A post's comments with one level of replies and the composer for both, matching the web thread
- * (web/src/library/Comments): author, time, reply and delete-your-own. Replies are indented one step however deep
- * they go, since deeper indents are unreadable on a phone. Each branch loads when opened.
+ * (web/src/library/Comments): author, time, reply, delete-your-own and a heart. Copy and Report come from holding a
+ * comment, as in every messaging app, so the line under it stays for answering. Replies are indented one step however
+ * deep they go, since deeper indents are unreadable on a phone. Each branch loads when opened.
  */
 export function CommentList({
   thread,
@@ -120,6 +126,21 @@ function CommentRow({
   const faceSlop = reachSlop(size, size, { limit: mirrored ? { left: SEAM, top: faceTop } : { right: SEAM, top: faceTop } });
   const replySlop = mirrored ? { ...ACTION_SLOP, right: SEAM } : { ...ACTION_SLOP, left: SEAM };
 
+  // What holding the comment offers: its words to copy, and Report on someone else's or Delete on your own.
+  const options: CommentOption[] =
+    c.pending || removed
+      ? []
+      : [
+          ...(c.body?.trim() ? [{ name: 'copy', label: t('chat.copy'), onPress: () => void Clipboard.setStringAsync(c.body ?? '') }] : []),
+          ...(mine
+            ? [{ name: 'delete', label: t('common.delete'), destructive: true, onPress: () => thread.confirmDelete(c) }]
+            : [{ name: 'report', label: t('moderation.reportComment'), destructive: true, onPress: () => onReport(c) }]),
+        ];
+  const openOptions = (list: CommentOption[]) => {
+    haptic('tap');
+    showActions({ actions: list, cancel: t('common.cancel') });
+  };
+
   // Your own name opens your own profile tab, not the page others see you on.
   const openProfile = () =>
     mine ? navigation.popTo('Tabs', { screen: 'Profile' }) : navigation.navigate('UserProfile', { userId: author.id });
@@ -173,18 +194,27 @@ function CommentRow({
         </View>
         {audio}
         {!audio || c.body ? (
-          voiceOnly ? (
-            <View style={[styles.voice, { flexDirection: dir.row }]}>
-              <Icon name="speaker" size={16} color={colors.textPrimary} />
-              <Text style={[styles.body, styles.voiceText, dir.text, { color: colors.textPrimary }]}>{text}</Text>
-            </View>
-          ) : (
-            <Text style={[styles.body, removed ? dir.text : dir.free, { color: removed ? colors.textSecondary : colors.textPrimary }]}>{text}</Text>
-          )
+          <Pressable
+            onLongPress={options.length > 0 ? () => openOptions(options) : undefined}
+            delayLongPress={HOLD_MS}
+            disabled={options.length === 0}
+            accessibilityActions={options.length > 0 ? options.map((a) => ({ name: a.name, label: a.label })) : undefined}
+            onAccessibilityAction={(e: AccessibilityActionEvent) => options.find((a) => a.name === e.nativeEvent.actionName)?.onPress()}
+            testID={`comment-words-${c.id}`}
+          >
+            {voiceOnly ? (
+              <View style={[styles.voice, { flexDirection: dir.row }]}>
+                <Icon name="speaker" size={16} color={colors.textPrimary} />
+                <Text style={[styles.body, styles.voiceText, dir.text, { color: colors.textPrimary }]}>{text}</Text>
+              </View>
+            ) : (
+              <Text style={[styles.body, removed ? dir.text : dir.free, { color: removed ? colors.textSecondary : colors.textPrimary }]}>{text}</Text>
+            )}
+          </Pressable>
         ) : null}
 
         {c.failed ? <UnsentNote onRetry={() => thread.retry(c)} onDiscard={() => thread.discard(c)} style={{ alignSelf: edge }} /> : null}
-        {/* Nothing to answer or take back until the server has it. */}
+        {/* Nothing to answer, take back or like until the server has it. */}
         {!c.pending && !removed ? (
           <View style={[styles.actions, { flexDirection: dir.row }]}>
             {held ? null : (
@@ -199,29 +229,20 @@ function CommentRow({
               </Pressable>
             )}
             {mine ? (
-              // At the far end of the line from Reply, so their reaches do not touch.
               <Pressable
                 onPress={() => thread.confirmDelete(c)}
                 hitSlop={ACTION_SLOP}
                 accessibilityRole="button"
                 testID={`comment-delete-${c.id}`}
-                style={({ pressed }) => [styles.action, dir.row === 'row-reverse' ? styles.actionApartLeft : styles.actionApart, pressed && heldDim]}
+                style={({ pressed }) => [styles.action, pressed && heldDim]}
               >
                 <Text style={[styles.actionText, { color: colors.danger }]}>{t('common.delete')}</Text>
               </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => onReport(c)}
-                hitSlop={ACTION_SLOP}
-                accessibilityRole="button"
-                accessibilityLabel={t('moderation.reportComment')}
-                testID={`comment-report-${c.id}`}
-                style={({ pressed }) => [styles.action, { flexDirection: dir.row }, pressed && heldDim]}
-              >
-                <Icon name="flag" size={12} color={colors.textSecondary} />
-                <Text style={[styles.actionText, { color: colors.textSecondary }]}>{t('moderation.report')}</Text>
-              </Pressable>
-            )}
+            ) : null}
+            {/* At the far end of the line from Reply, where a thumb finds a heart. */}
+            <View style={mirrored ? styles.actionApartLeft : styles.actionApart}>
+              <CommentLike comment={c} surface={thread.surface} hitSlop={ACTION_SLOP} />
+            </View>
           </View>
         ) : null}
 
@@ -381,6 +402,12 @@ export function CommentsSkeleton(): React.JSX.Element {
  *   12 down into the text below it and 4 to either side.
  * - "Show replies" is 18 below Reply; each reaches 8 toward the other, so 40 tall.
  */
+/** A comment option, named for screen readers, whose hold is not a gesture they make. */
+type CommentOption = SheetAction & { name: string };
+
+/** How long a comment is held before its options open, as for a message. */
+const HOLD_MS = 350;
+
 /** Half the 8 between a picture and the text beside it. */
 const SEAM = spacing.sm / 2;
 const ACTION_SLOP = { top: 12, bottom: 8, left: 8, right: 8 };

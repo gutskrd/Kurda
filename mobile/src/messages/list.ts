@@ -36,6 +36,8 @@ export interface GroupConversation {
   lastFromMe?: boolean;
   /** Who wrote it: the name they chose, else their username. */
   lastSender?: string | null;
+  /** The reader muted the group's notifications. */
+  muted?: boolean;
 }
 
 /** One row of the list: a person, or a group. */

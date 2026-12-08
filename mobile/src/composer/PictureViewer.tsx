@@ -17,7 +17,8 @@ import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { Icon } from '../theme/Icon';
-import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
+import { MediaGlassButton } from '../theme/MediaGlass';
+import { reachRoom } from '../a11y/a11y';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
@@ -120,17 +121,7 @@ export function PictureViewer({
           />
 
           <View style={[styles.top, { paddingTop: insets.top + spacing.sm, flexDirection: dir.row }]} pointerEvents="box-none">
-            <Pressable
-              onPress={() => onClose(index)}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-              style={styles.close}
-              testID="picture-viewer-close"
-            >
-              <View style={styles.closeDot}>
-                <Icon name="close" size={20} color={ON_DARK} />
-              </View>
-            </Pressable>
+            <MediaGlassButton icon="close" label={t('common.close')} onPress={() => onClose(index)} testID="picture-viewer-close" />
             {total > 1 ? (
               <View style={styles.counter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                 <Text style={styles.counterText}>{`${index + 1}/${total}`}</Text>
@@ -289,8 +280,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
   },
-  close: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
-  closeDot: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: UNDER },
   counter: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: UNDER },
   counterText: { color: ON_DARK, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   caption: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: UNDER },

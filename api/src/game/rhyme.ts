@@ -73,6 +73,18 @@ export function rimeOf(word: string): { rime: string; coda: string; vowel: strin
 }
 
 /**
+ * The part of a word a perfect rhyme has to share, for the apps to show under the prompt: the rime in Kurmancî (`ar`
+ * of bajar), the last two letters in Soranî. Empty when nothing rhymes with it by the rule.
+ */
+export function rhymeEnding(word: string, dialect: Dialect): string {
+  if (dialect === 'sorani') {
+    const letters = [...normalizeWord(word)];
+    return letters.length >= PERFECT_FROM ? letters.slice(-PERFECT_FROM).join('') : '';
+  }
+  return rimeOf(word)?.rime ?? '';
+}
+
+/**
  * A word written backwards, so "what rhymes with kurdistan" (every word ending in `-an`) becomes a prefix lookup an
  * index can answer. `dict_entries.rhyme_key` stores this form (1751000117000), and Postgres' `reverse()` must agree
  * with it exactly.

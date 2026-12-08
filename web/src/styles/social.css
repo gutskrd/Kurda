@@ -690,6 +690,10 @@
   min-height: 44px;
   text-align: start;
 }
+/* a post's options are pressed on a phone more than anywhere, so each is a full finger tall (feed/PostMenu.tsx) */
+.msg-menu-list .fcard-menu-item {
+  min-height: 48px;
+}
 
 /* a chat message and its options (reports/MessageMenu.tsx `MessageLine`): nothing
    beside the bubble — held, right-clicked or reached by keyboard, the options open under it */
@@ -771,6 +775,9 @@
   min-height: 44px;
   text-align: start;
 }
+.bubble-menu .bubble-menu-item {
+  min-height: 48px;
+}
 @keyframes bubble-menu-in {
   from {
     opacity: 0;
@@ -800,6 +807,159 @@
 .bubble-line.mine .bubble-copied {
   inset-inline-start: auto;
   inset-inline-end: 0;
+}
+/* under a mouse, a smiley beside the bubble opens its options; a finger holds the bubble instead */
+.bubble-hover-btn {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bubble-hover-btn {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: calc(100% + 4px);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-50%);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .bubble-line.mine .bubble-hover-btn {
+    inset-inline-start: auto;
+    inset-inline-end: calc(100% + 4px);
+  }
+  .bubble-line:hover .bubble-hover-btn,
+  .bubble-line.is-open .bubble-hover-btn {
+    opacity: 1;
+  }
+  .bubble-hover-btn:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+}
+/* the reactions at the head of a message's options: six faces in a row, the reader's own on a gold disc */
+.bubble-reactions {
+  --reach-room-x: 2px;
+  display: flex;
+  gap: 2px;
+  padding: 0 0 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--separator);
+}
+.bubble-reaction {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-title);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out);
+}
+.bubble-reaction:hover,
+.bubble-reaction:focus-visible {
+  background: var(--bg);
+  transform: scale(1.15);
+}
+.bubble-reaction:active {
+  transform: scale(0.92);
+}
+.bubble-reaction.is-mine {
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+/* unsending asks once more, in the same place: what will happen, and the two ways out */
+.bubble-confirm {
+  gap: 8px;
+  width: min(280px, 78vw);
+  padding: 12px;
+  font-size: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble-hover-btn,
+  .bubble-reaction {
+    transition: none;
+  }
+  .bubble-reaction:hover,
+  .bubble-reaction:focus-visible,
+  .bubble-reaction:active {
+    transform: none;
+  }
+}
+/* the chips under a message (chat/ReactionChips.tsx), tucked to its side and just under its edge */
+.reaction-chips {
+  --reach-room-x: 4px;
+  --reach-room-y: 12px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -6px 10px 2px;
+}
+.reaction-chips.mine {
+  justify-content: flex-end;
+}
+.reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text);
+  line-height: 1;
+  animation: reaction-chip-in var(--dur) var(--ease-spring) backwards;
+}
+button.reaction-chip {
+  cursor: pointer;
+}
+button.reaction-chip:hover {
+  border-color: var(--border-strong);
+}
+.reaction-chip.is-mine {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--ink);
+}
+.reaction-chip-emoji {
+  font-size: var(--text);
+}
+.reaction-chip-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes reaction-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-chip {
+    animation: none;
+  }
 }
 .byline .report-action {
   margin-inline-start: auto;

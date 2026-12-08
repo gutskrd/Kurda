@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 import type { AccountDeletion } from '../auth/AuthContext';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -61,29 +61,36 @@ describe('Settings → Account: signing out everywhere', () => {
 });
 
 describe('Settings → Account: deleting the account', () => {
+  /** Opens the sheet and confirms as a screen reader does, whose double tap acts at once on a hold. */
+  async function holdToDelete(): Promise<void> {
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    renderWithProviders(<SettingsPageScreen page="account" onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+    await screen.findByTestId('delete-account-sheet');
+    await act(async () => undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to delete my account' }));
+  }
+
   // The server keeps the account for a grace period that a sign-in cancels, so the phone says how long and how.
   it('says how long the account is kept, and how to keep it, once it is deleted', async () => {
     testAuth.client = fakeClient();
     const alert = goAheadWithEverything();
-    renderWithProviders(<SettingsPageScreen page="account" onExit={() => undefined} />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
-    });
-    expect(deleteAccount).toHaveBeenCalledTimes(1);
+    await holdToDelete();
+    await waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(alert).toHaveBeenLastCalledWith(
       'Your account is set to be deleted',
       'It will be gone for good in 14 days. If you change your mind, just sign in again before then and everything stays as it was.',
     );
   });
 
-  it('says why when the deletion did not go through', async () => {
+  it('says why in the sheet when the deletion did not go through, and keeps the sheet for another try', async () => {
     testAuth.client = fakeClient();
     deleteAccount.mockResolvedValueOnce({ ok: false, message: 'Can’t reach Hevalo right now. Check your connection and try again.' });
     const alert = goAheadWithEverything();
-    renderWithProviders(<SettingsPageScreen page="account" onExit={() => undefined} />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
-    });
-    expect(alert).toHaveBeenLastCalledWith('Couldn’t delete your account', 'Can’t reach Hevalo right now. Check your connection and try again.');
+    await holdToDelete();
+    expect((await screen.findByTestId('delete-account-error')).textContent).toBe('Can’t reach Hevalo right now. Check your connection and try again.');
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Hold to delete my account' })).toBeTruthy();
   });
 });

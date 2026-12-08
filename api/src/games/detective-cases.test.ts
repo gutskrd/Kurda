@@ -24,7 +24,7 @@ for (const name of readdirSync(road).filter((n) => /^unit-\d+\.json$/.test(n))) 
 
 // the stories as published, by slug
 const stories = new Map<string, CaseStory>();
-for (const file of ['kurmanci', 'sorani', 'road']) {
+for (const file of ['kurmanci', 'sorani', 'road', 'legends']) {
   const read = JSON.parse(readFileSync(new URL(`../../content/stories/${file}.json`, import.meta.url), 'utf8')) as { stories: Array<{ slug: string; body: string }> };
   for (const s of read.stories) stories.set(s.slug, { id: `story-${s.slug}`, body: s.body });
 }
@@ -34,6 +34,73 @@ const LEVEL_BY_UNIT = (unit: number): number => (unit <= 2 ? 1 : unit <= 4 ? 2 :
 
 /** The app's own characters, who are drawn as their portraits. */
 const CHARACTERS: Readonly<Record<string, string>> = { hevalo: 'Hevalo', hamo: 'Hamo' };
+
+// Words too common to tell one answer from another.
+const FILLER = new Set(
+  'the a an and or but of to in on at for with from by over under is are was were be been it its he she his her him they them their we our you your i my me not no yes some any only all too very what who whom which this that these those there here has have had does do did says say said than then just one'.split(' '),
+);
+
+const wordsOf = (text: string): string[] => text.toLocaleLowerCase().match(/\p{L}+/gu) ?? [];
+
+/** The same word, or one a short ending away ("apple", "apples"). */
+const sameWord = (a: string, b: string): boolean => a === b || (Math.min(a.length, b.length) >= 4 && Math.abs(a.length - b.length) <= 2 && (a.startsWith(b) || b.startsWith(a)));
+const hasWord = (text: string, word: string): boolean => wordsOf(text).some((w) => sameWord(w, word));
+
+/** An option's English words that none of the other options of its question has. */
+const ownWords = (option: string, others: readonly string[]): string[] =>
+  [...new Set(wordsOf(option).filter((w) => w.length >= 3 && !FILLER.has(w)))].filter((w) => !others.some((o) => hasWord(o, w)));
+
+/**
+ * Where a question's right answer is already given away: its own English words all in the title, the intro, a suspect's
+ * description or a question up to this one, or the whole answer in one of those in any language. A description that
+ * names a person does not answer a question about who, so those are read only against the title, intro and questions.
+ */
+function answersGivenAway(kase: DetectiveCase): string[] {
+  const out: string[] = [];
+  const phrase = (text: string): string => ` ${wordsOf(text).join(' ')} `;
+  kase.steps.forEach((step, i) => {
+    const right = step.options[step.correctIndex]!;
+    const others = step.options.filter((_, j) => j !== step.correctIndex).map((o) => o.en ?? '');
+    const key = ownWords(right.en ?? '', others);
+    const aboutSomeone = /^(who|whose)\b/i.test(step.prompt.en ?? '') || kase.suspects.some((s) => key.length > 0 && key.every((w) => hasWord(s.name, w)));
+    const sources: Array<[string, Record<string, string>]> = [
+      ['the title', kase.title],
+      ['the intro', kase.intro],
+      ...(aboutSomeone ? [] : kase.suspects.map((s): [string, Record<string, string>] => [`suspect ${s.id}`, s.about])),
+      ...kase.steps.slice(0, i + 1).map((s, j): [string, Record<string, string>] => [`question ${j}`, s.prompt]),
+    ];
+    for (const [where, text] of sources) {
+      if (key.length > 0 && key.every((w) => hasWord(text.en ?? '', w))) out.push(`question ${i} (${right.en}): ${where} (en)`);
+      for (const [code, answer] of Object.entries(right))
+        if (code !== 'en' && wordsOf(answer).join('').length >= 4 && phrase(text[code] ?? '').includes(phrase(answer))) out.push(`question ${i}: ${where} (${code})`);
+    }
+  });
+  return out;
+}
+
+/**
+ * What a player could not work out from the cards: a right answer none of whose words its own cards say (its own words
+ * where it has any), or a culprit no card, question or right answer names.
+ */
+function unprovenAnswers(kase: DetectiveCase, kurdish: readonly string[]): string[] {
+  const out: string[] = [];
+  const cards = new Map(kase.evidence.map((e) => [e.id, e.line.en]));
+  kase.steps.forEach((step, i) => {
+    const said = step.evidence.map((id) => cards.get(id) ?? '').join(' ');
+    const english = step.options.map((o) => o.en ?? '');
+    const right = english[step.correctIndex]!;
+    const own = ownWords(right, english.filter((_, j) => j !== step.correctIndex));
+    const key = own.length > 0 ? own : ownWords(right, []);
+    if (step.evidence.length === 0 || (key.length > 0 && !key.some((w) => hasWord(said, w)))) out.push(`question ${i}: the cards do not say “${right}”`);
+  });
+  const culprit = kase.suspects.find((s) => s.id === kase.culprit);
+  const told = [...kurdish, ...kase.evidence.map((e) => e.line.en), ...kase.steps.flatMap((s) => [s.prompt.en ?? '', s.options[s.correctIndex]!.en ?? ''])].join(' ');
+  // A name may carry an ending in the cards ("Kawa", "Kawayê"; "ئاشپەز", "ئاشپەزی").
+  const names = culprit ? wordsOf(culprit.name).filter((w) => w.length >= 3) : [];
+  const named = (w: string): boolean => wordsOf(told).some((t) => Math.min(t.length, w.length) >= 4 && (t.startsWith(w) || w.startsWith(t)));
+  if (!culprit || !names.some((w) => hasWord(told, w) || named(w))) out.push(`the culprit ${kase.culprit} is named by no card, question or answer`);
+  return out;
+}
 
 const everyLanguage = (m: Record<string, string> | undefined, where: string): string[] =>
   APP_LOCALE_CODES.filter((code) => !m?.[code]?.trim()).map((code) => `${where}: no ${code}`);
@@ -73,6 +140,16 @@ describe.each(['kmr', 'ckb'] as GameDialect[])('the %s cases', (dialect) => {
         }
       });
 
+      it('gives no answer away before its question is asked, in its title, intro, suspects or earlier questions', () => {
+        expect(answersGivenAway(kase)).toEqual([]);
+      });
+
+      it('can be solved from its cards: every right answer said by a card it shows, the culprit named', () => {
+        const resolved = resolveCase(kase, conversations, stories);
+        const kurdish = resolved.ok ? (resolved.payload as { evidence: Array<{ ku: string }> }).evidence.map((e) => e.ku) : [];
+        expect(unprovenAnswers(kase, kurdish)).toEqual([]);
+      });
+
       it('uses every card, in a question or named in the solution', () => {
         const used = new Set([...kase.steps.flatMap((s) => s.evidence), ...kase.background]);
         expect(kase.evidence.map((e) => e.id).filter((id) => !used.has(id))).toEqual([]);
@@ -102,10 +179,11 @@ describe.each(['kmr', 'ckb'] as GameDialect[])('the %s cases', (dialect) => {
   }
 
   if (dialect === 'kmr') {
-    it('offer each difficulty enough cases for the game to open at it', () => {
+    // Ten a difficulty, well above what the game needs to open, so regular players do not run out of new cases.
+    it('offer each difficulty at least ten cases', () => {
       for (const [difficulty, levels] of Object.entries(DIFFICULTY_LEVELS)) {
         const n = cases.filter((c) => (levels as readonly number[]).includes(c.level)).length;
-        expect(n, difficulty).toBeGreaterThanOrEqual(learnGame('detective').minimum);
+        expect(n, difficulty).toBeGreaterThanOrEqual(Math.max(10, learnGame('detective').minimum));
       }
     });
   }

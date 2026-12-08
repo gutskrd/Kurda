@@ -16,6 +16,7 @@ describe.skipIf(!DATABASE_URL)('dictionary search (integration)', () => {
   let repo: DictionaryRepository;
   let token: string;
   const ids: string[] = [];
+  let kurdishOnlyId = '';
   const suffix = Date.now().toString(36);
   // letters only, as a headword key keeps them (digits are dropped)
   const letters = suffix.replace(/[^a-z]/g, '').padEnd(4, 'q');
@@ -61,7 +62,7 @@ describe.skipIf(!DATABASE_URL)('dictionary search (integration)', () => {
     await entry('şev', 'noun', 'night');
     await entry('mamoste', 'noun', 'teacher');
     await curated('pirtûkî', 'book');
-    await kurdishOnly('hirmî', 'Fêkiyekî dardar e.');
+    kurdishOnlyId = await kurdishOnly('hirmî', 'Fêkiyekî dardar e.');
     await entry(`berserker${letters}`, 'noun', `a fierce fighter ${letters}`);
     await entry(`kxa${letters}`, 'noun', `great ${letters}`);
     await entry(`kxb${letters}`, 'verb', `to eat ${letters}`);
@@ -138,8 +139,9 @@ describe.skipIf(!DATABASE_URL)('dictionary search (integration)', () => {
   /** After an import almost nothing has an English definition, so a hit must carry the Kurdish one. */
   it('carries the Kurdish definition when a word has no English one', async () => {
     const res = await authed('/dictionary/search?q=hirmî');
-    const first = res.json().results[0];
-    expect(first).toMatchObject({ headword: 'hirmî', definitionEn: null, definitionKu: 'Fêkiyekî dardar e.' });
+    // The migrated dictionary has its own hirmî, which ties with this one on every ranking key.
+    const hit = res.json().results.find((r: { entryId: string }) => r.entryId === kurdishOnlyId);
+    expect(hit).toMatchObject({ headword: 'hirmî', definitionEn: null, definitionKu: 'Fêkiyekî dardar e.' });
   });
   /**
    * Seeds the way real curated words are stored, with the games' key keeping diacritics; the search must read the

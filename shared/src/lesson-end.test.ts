@@ -66,6 +66,12 @@ describe('afterResults', () => {
     expect(afterResults({ streakKept: false, questsMoved: false, remindersDue: true })).toEqual(['reminders']);
     expect(afterResults({ streakKept: true, questsMoved: false, remindersDue: false })).toEqual(['streak']);
   });
+
+  it('offers a guest to save their progress after the lesson’s own moments and before any question', () => {
+    expect(afterResults({ streakKept: true, questsMoved: true, saveDue: true, remindersDue: true })).toEqual(['streak', 'quests', 'save', 'reminders']);
+    expect(afterResults({ streakKept: false, questsMoved: false, saveDue: true })).toEqual(['save']);
+    expect(afterResults({ streakKept: true, questsMoved: false, saveDue: false })).toEqual(['streak']);
+  });
 });
 
 describe('resultsOutcome', () => {

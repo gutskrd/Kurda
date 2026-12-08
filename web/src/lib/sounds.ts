@@ -1,15 +1,26 @@
 /**
- * Lesson chimes, synthesised with Web Audio from the same notes as the phone's (mobile/src/feedback/sounds.ts):
+ * The website's chimes, synthesised with Web Audio from the same notes as the phone's (mobile/src/feedback/sounds.ts
+ * and the generator beside it):
  *
- *   correct   two bright notes a fifth apart, a step higher for each answer in a run (`step` 0–3)
- *   wrong     two low, muffled, quieter notes
- *   complete  four notes rising to the octave, the last left to ring
- *   reward    three quick high notes over a low shimmer, for a streak kept today
+ *   correct           two bright notes a fifth apart, a step higher for each answer in a run (`step` 0–3)
+ *   wrong             two low, muffled, quieter notes
+ *   complete          four notes rising to the octave, the last left to ring
+ *   reward            three quick high notes over a low shimmer, for a streak kept today
+ *   run               five, ten, fifteen… right in a row: three bright notes rising on D
+ *   tree-water        the tree watered: droplets over a soft trickle
+ *   tree-grow         the tree grown a stage: five warm notes climbing over a breath of leaves
+ *   tree-plant        a tree planted or a kind bought: a seed settling into soil
+ *   tree-touch        the tree touched: leaves brushing, the quietest of all
+ *   message-sent      a message the server took: one soft pop (`playMessageSound`)
+ *   message-received  someone else's message arriving in the open conversation: two soft notes
  *
- * Only played in response to an answer (browsers block other autoplay), never twice within 90 ms, and not when Lesson
- * sounds is off in Settings on this device.
+ * Only played in response to something done here (browsers block other autoplay), never with the tab hidden, never
+ * two chimes within 90 ms, and not when Lesson sounds is off in Settings on this device; the message sounds follow
+ * Message sounds instead. A touch of the tree and the message sounds keep their own pace (`OWN_PACE`), so they never
+ * swallow a chime.
  */
-export type LessonSound = 'correct' | 'wrong' | 'complete' | 'reward';
+export type LessonSound = 'correct' | 'wrong' | 'complete' | 'reward' | 'run' | 'tree-water' | 'tree-grow' | 'tree-plant' | 'tree-touch';
+export type MessageSound = 'message-sent' | 'message-received';
 
 const KEY = 'hevalo_lesson_sounds';
 
@@ -89,6 +100,29 @@ export function setCharacterVoices(on: boolean): void {
   }
 }
 
+const MESSAGES_KEY = 'hevalo_message_sounds';
+
+/**
+ * Settings → Sounds → Message sounds: a soft pop when a message is sent and two soft notes when one arrives in the open
+ * conversation. On unless turned off on this device, apart from Lesson sounds.
+ */
+export function messageSoundsOn(): boolean {
+  try {
+    return localStorage.getItem(MESSAGES_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setMessageSounds(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(MESSAGES_KEY);
+    else localStorage.setItem(MESSAGES_KEY, 'off');
+  } catch {
+    // Private browsing without storage: the choice lasts as long as the page.
+  }
+}
+
 /** Semitones from A4 to Hz. */
 const hz = (n: number): number => 440 * 2 ** (n / 12);
 
@@ -103,6 +137,12 @@ const CORRECT_NOTES: readonly (readonly [number, number])[] = [
 type AudioCtor = typeof AudioContext;
 let ctx: AudioContext | null = null;
 let last = 0;
+const lastOf = new Map<LessonSound | MessageSound, number>();
+/**
+ * Sounds paced apart from the chimes, in milliseconds: poking the tree again and again rustles at most this often, and
+ * a busy conversation is heard once a second rather than with every message.
+ */
+const OWN_PACE: Partial<Record<LessonSound | MessageSound, number>> = { 'tree-touch': 700, 'message-sent': 90, 'message-received': 1000 };
 const listeners = new Set<(sound: string) => void>();
 
 function context(): AudioContext | null {
@@ -135,18 +175,71 @@ function bell(c: AudioContext, at: number, freq: number, level: number, tail: nu
   }
 }
 
+/** A droplet or a pop: a sine that springs up by `rise` over its first `glide` seconds and dies away fast. */
+function drop(c: AudioContext, at: number, freq: number, level: number, { rise = 1.7, glide = 0.03, tail = 0.15 } = {}): void {
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, at);
+  osc.frequency.exponentialRampToValueAtTime(freq * rise, at + glide);
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(level, at + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + tail);
+  osc.connect(gain).connect(c.destination);
+  osc.start(at);
+  osc.stop(at + tail + 0.05);
+}
+
+let noiseBuffer: AudioBuffer | null = null;
+
+/**
+ * Filtered noise from `at` for `length` seconds, rising over `rise` and falling over the rest, for a trickle, a breath
+ * of leaves or soil: `type` and `freq` set the filter, as in the generator.
+ */
+function hush(c: AudioContext, at: number, length: number, level: number, type: BiquadFilterType, freq: number, { rise = 0.004, q = 0.7 } = {}): void {
+  if (!noiseBuffer || noiseBuffer.sampleRate !== c.sampleRate) {
+    noiseBuffer = c.createBuffer(1, Math.round(c.sampleRate * 1.5), c.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const source = c.createBufferSource();
+  source.buffer = noiseBuffer;
+  const filter = c.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = freq;
+  filter.Q.value = q;
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(level, at + rise);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  source.connect(filter).connect(gain).connect(c.destination);
+  source.start(at);
+  source.stop(at + length + 0.05);
+}
+
+/** Lets a sound through if its pace allows, telling the listeners; false if it is to stay quiet. */
+function allowed(sound: LessonSound | MessageSound, name: string): boolean {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
+  const now = Date.now();
+  const pace = OWN_PACE[sound];
+  if (pace !== undefined) {
+    if (now - (lastOf.get(sound) ?? 0) < pace) return false;
+    lastOf.set(sound, now);
+  } else {
+    if (now - last < 90) return false;
+    last = now;
+  }
+  for (const l of listeners) l(name);
+  return true;
+}
+
 /** The chime's name, as tests hear it. */
 export function soundName(sound: LessonSound, step = 0): string {
   return sound === 'correct' ? `correct-${Math.min(4, Math.max(1, step + 1))}` : sound;
 }
 
 export function playLessonSound(sound: LessonSound, step = 0): void {
-  if (!lessonSoundsOn()) return;
-  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-  const now = Date.now();
-  if (now - last < 90) return;
-  last = now;
-  for (const l of listeners) l(soundName(sound, step));
+  if (!lessonSoundsOn() || !allowed(sound, soundName(sound, step))) return;
   try {
     const c = context();
     if (!c) return;
@@ -162,6 +255,27 @@ export function playLessonSound(sound: LessonSound, step = 0): void {
       // G6, B6, D7 a beat apart, then the G an octave under the first (mobile/scripts/generate-sounds.mjs).
       [hz(22), hz(26), hz(29)].forEach((f, i) => bell(c, at + i * 0.06, f, 0.07, 0.25));
       bell(c, at + 0.18, hz(10), 0.06, 0.5);
+    } else if (sound === 'run') {
+      // D6 and F♯6 quickly, then A6 ringing with its octave over a quiet D6.
+      [hz(17), hz(21)].forEach((f, i) => bell(c, at + i * 0.07, f, 0.08, 0.3));
+      bell(c, at + 0.14, hz(24), 0.1, 0.8, 0.4);
+      bell(c, at + 0.14, hz(17), 0.03, 0.6);
+    } else if (sound === 'tree-water') {
+      hush(c, at, 1.15, 0.025, 'bandpass', 2600, { rise: 0.15 });
+      for (const [when, freq, level] of WATER_DROPS) drop(c, at + when, freq, level, { rise: 1.6 });
+    } else if (sound === 'tree-grow') {
+      // G4, A4, C5, D5 climbing, then G5 left to bloom over a quiet D5 and a breath of leaves.
+      [hz(-2), hz(0), hz(3), hz(5)].forEach((f, i) => bell(c, at + i * 0.1, f, 0.08, 0.5, 0.18));
+      bell(c, at + 0.4, hz(10), 0.1, 1.3, 0.18);
+      bell(c, at + 0.4, hz(5), 0.035, 1.1, 0.18);
+      hush(c, at + 0.05, 0.9, 0.012, 'bandpass', 4200, { rise: 0.35, q: 0.6 });
+    } else if (sound === 'tree-plant') {
+      // A seed's small tick, a soft low thump of soil, and a little earth settling.
+      hush(c, at, 0.03, 0.02, 'bandpass', 2400, { q: 1.4 });
+      [96, 164, 251].forEach((f, i) => bell(c, at + 0.012, f, [0.14, 0.09, 0.05][i]!, [0.2, 0.15, 0.1][i]!, 0));
+      hush(c, at + 0.03, 0.25, 0.03, 'lowpass', 1100);
+    } else if (sound === 'tree-touch') {
+      for (const [when, length, level] of LEAVES) hush(c, at + when, length, level, 'bandpass', 3400 + Math.random() * 600);
     } else {
       [hz(3), hz(7), hz(10)].forEach((f, i) => bell(c, at + i * 0.09, f, 0.09, 0.55));
       bell(c, at + 0.27, hz(15), 0.12, 1.4);
@@ -171,13 +285,56 @@ export function playLessonSound(sound: LessonSound, step = 0): void {
   }
 }
 
-/** Hears every chime that would play, after the rules above; for tests. */
+/** The water's droplets: when, at what pitch, how loud (as the generator's). */
+const WATER_DROPS: readonly (readonly [number, number, number])[] = [
+  [0.04, 1180, 0.05],
+  [0.16, 930, 0.042],
+  [0.25, 1320, 0.036],
+  [0.37, 1050, 0.045],
+  [0.5, 1240, 0.03],
+  [0.61, 880, 0.038],
+  [0.74, 1400, 0.026],
+  [0.86, 990, 0.03],
+  [1.0, 1150, 0.02],
+];
+
+/** Leaves brushing past each other: when, for how long, how loud. */
+const LEAVES: readonly (readonly [number, number, number])[] = [
+  [0, 0.06, 0.012],
+  [0.045, 0.07, 0.01],
+  [0.1, 0.06, 0.008],
+  [0.16, 0.08, 0.006],
+  [0.24, 0.07, 0.004],
+];
+
+/** A message's sound, apart from the lesson's chimes and their switch (`messageSoundsOn`). */
+export function playMessageSound(sound: MessageSound): void {
+  if (!messageSoundsOn() || !allowed(sound, sound)) return;
+  try {
+    const c = context();
+    if (!c) return;
+    const at = c.currentTime + 0.02;
+    if (sound === 'message-sent') {
+      drop(c, at, 520, 0.05, { rise: 1.9, glide: 0.035, tail: 0.18 });
+      drop(c, at, 1040, 0.008, { rise: 1.9, glide: 0.035, tail: 0.1 });
+    } else {
+      // B5, then E6 a little after: short and round.
+      bell(c, at, hz(14), 0.045, 0.25, 0.15);
+      bell(c, at + 0.095, hz(19), 0.05, 0.4, 0.15);
+    }
+  } catch {
+    // A browser that will not make a sound leaves a quiet conversation, not a broken one.
+  }
+}
+
+/** Hears every sound that would play, chimes and message sounds, after the rules above; for tests. */
 export function onLessonSound(listener: (sound: string) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-/** Forgets the last chime's time, for tests. */
+/** Forgets the last sounds' times, for tests. */
 export function resetLessonSounds(): void {
   last = 0;
+  lastOf.clear();
 }

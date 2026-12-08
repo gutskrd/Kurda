@@ -27,10 +27,10 @@ import {
   type WhoAmITableState,
 } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
-import { describeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { newDeviceId } from '../auth/deviceId';
 import { haptic } from '../feedback/haptics';
+import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -40,7 +40,7 @@ import { useHardwareBack } from '../navigation/hardwareBack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { useQuietInvites } from '../play/quietInvites';
 import { useDirection } from '../reports/direction';
-import { ChoiceChips, Note } from '../stories/ui';
+import { ChoiceChips } from '../stories/ui';
 import { BURST } from '../theme/celebration';
 import { ConfettiBurst, GlowRing, useCelebration } from '../theme/CelebrationParts';
 import { ClayButton } from '../theme/glass';
@@ -57,6 +57,7 @@ import {
   QuestionDeck,
   ScoringNote,
   SuggestedQuestions,
+  TileNotes,
   VerdictCard,
   answerWord,
   kindOf,
@@ -147,7 +148,7 @@ export function WhoAmICouch({
   const [game, setGame] = useState<Game | null>(null);
   const [busy, setBusy] = useState(false);
   // Why the cards could not be dealt, in the reader's words; null while nothing has gone wrong.
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<DealRefusal | null>(null);
   const [leaving, setLeaving] = useState(false);
 
   const over = game !== null && whoAmITableRules.finished(game.table) && game.moment.at !== 'guessed';
@@ -179,11 +180,10 @@ export function WhoAmICouch({
     const res = await client.post<WhoAmICouchDeals>('/games/who-am-i/couch/deal', body);
     setBusy(false);
     if (!res.ok) {
-      // Too few approved cards is the room's to change; rate limits say so themselves; anything else is the connection.
-      if (res.error.code === 'GAME_UNAVAILABLE') return setFailed(t('games.whoAmI.couch.noCards'));
-      return setFailed(res.error.kind === 'rate_limited' ? describeError(res.error, t) : t('games.couch.failed'));
+      // Too few approved cards is the room's to change; the day's free round says when the next comes; anything else is the connection.
+      return setFailed({ error: res.error, otherwise: res.error.code === 'GAME_UNAVAILABLE' ? 'games.whoAmI.couch.noCards' : 'games.couch.failed' });
     }
-    if (!Array.isArray(res.data?.deals) || res.data.deals.length !== players.length) return setFailed(t('games.couch.failed'));
+    if (!Array.isArray(res.data?.deals) || res.data.deals.length !== players.length) return setFailed({ error: null, otherwise: 'games.couch.failed' });
     haptic('tap');
     // Straight to the first hand-over: a card is read when it is answered about, not memorised. The seed comes from the
     // phone's random generator.
@@ -297,7 +297,7 @@ function Setup({
   difficulty: GameDifficulty | null;
   onDifficulty: (next: GameDifficulty) => void;
   busy: boolean;
-  failed: string | null;
+  failed: DealRefusal | null;
   onStart: (players: string[], difficulty: GameDifficulty) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
@@ -402,7 +402,7 @@ function Setup({
 
       {/* Deal the cards stays under the list, where a thumb is, however the list is scrolled. */}
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>
-        {failed ? <Note tone="danger">{failed}</Note> : null}
+        {failed ? <DealRefused refusal={failed} /> : null}
         {/* The game starting is felt once the cards are dealt (`deal`). */}
         <GoldButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
         <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
@@ -508,6 +508,8 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
   // A beginner sees what every question means without asking.
   const beginner = view.difficulty === 'beginner';
   const seats = <Foreheads dialect={dialect} seats={roomSeats(game)} label={t('games.whoAmI.table')} />;
+  // A beginner thinks better with the few it could be in sight; the guess is still said to the room.
+  const notes = mine.tiles.length > 0 ? <TileNotes dialect={dialect} tiles={mine.tiles} /> : null;
 
   const pass = (): void => {
     const applied = whoAmITableRules.apply(table, seat, { kind: 'pass' }, Date.now());
@@ -572,6 +574,7 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
         {/* With an answer in hand this is the one thing to press; passing the phone on is the quiet way beside it. */}
         <GoldButton label={t('games.whoAmI.iKnow')} onPress={() => choose({ kind: 'guess' })} />
         <ClayButton label={t('games.whoAmI.nextPlayer')} variant="outline" onPress={pass} />
+        {notes}
         {known}
         {seats}
       </>
@@ -602,6 +605,7 @@ function Turn({ game, seat, play }: { game: Game; seat: number; play: Play }): R
       </Cloth>
       {/* For whoever knows already: easy to find, and not gold, since asking is still the first thing to do. */}
       <ClayButton label={t('games.whoAmI.iKnow')} tone="primary" size="large" onPress={() => choose({ kind: 'guess' })} />
+      {notes}
       <View style={styles.asking}>
         <Text accessibilityRole="header" style={[styles.formTitle, dir.text, { color: colors.textPrimary }]}>
           {t('games.whoAmI.questions')}
@@ -862,7 +866,7 @@ function End({
 }: {
   game: Game;
   busy: boolean;
-  failed: string | null;
+  failed: DealRefusal | null;
   onAgain: () => void;
   onChange: () => void;
   onLeave: () => void;
@@ -874,13 +878,15 @@ function End({
     haptic('celebrate');
   }, []);
   const places = whoAmITableRules.places(game.table);
+  const firsts = places.filter((p) => p.place === 1);
   return (
     <>
       <Cloth style={styles.stage}>
         <Icon name="trophy" size={36} color={TABLE.gold} />
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.stageTitle}>
-          {t('games.whoAmI.reveal')}
+          {firsts.length === 1 ? t('games.party.winner', { name: game.players[firsts[0]!.seat]! }) : t('games.party.sharedWin')}
         </Text>
+        <Text style={styles.stageNote}>{t('games.whoAmI.reveal')}</Text>
       </Cloth>
       <Foreheads dialect={game.table.dialect} seats={roomSeats(game)} label={t('games.whoAmI.table')} />
       <Card style={styles.score}>
@@ -899,7 +905,7 @@ function End({
           </View>
         ))}
       </Card>
-      {failed ? <Note tone="danger">{failed}</Note> : null}
+      {failed ? <DealRefused refusal={failed} /> : null}
       <GoldButton label={t('games.playAgain')} busy={busy} felt={false} onPress={onAgain} />
       <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
       <ClayButton label={t('games.couch.finish')} onPress={onLeave} />
@@ -955,6 +961,7 @@ const styles = StyleSheet.create({
     color: TABLE.goldSoft,
   },
   stageTitle: { fontSize: typography.sizes.title, lineHeight: 34, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
+  stageNote: { fontSize: typography.sizes.text, textAlign: 'center', color: TABLE.ink, opacity: 0.85 },
   // A whole sentence on the cloth: smaller than a title, so it still fits a phone held out to a room.
   stageSay: { fontSize: typography.sizes.text, lineHeight: 32, fontWeight: typography.weights.bold, textAlign: 'center', color: TABLE.ink },
   stageLine: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', color: TABLE.inkSoft },

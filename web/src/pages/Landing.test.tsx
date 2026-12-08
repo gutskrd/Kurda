@@ -36,6 +36,15 @@ describe('the front page', () => {
     expect(within(hero).queryByRole('link', { name: 'Sign in' })).toBeNull();
   });
 
+  // A visitor who tried a lesson before making an account goes back to their own lessons, with signing in beside it.
+  it('takes a guest from this browser back to their lessons, still one tap from signing in', async () => {
+    localStorage.setItem('hevalo_guest', JSON.stringify({ accessToken: 'g', refreshToken: 'gr' }));
+    show();
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
+    expect(await within(hero).findByRole('link', { name: 'Keep learning' })).toHaveAttribute('href', '/try');
+    expect(within(hero).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+  });
+
   it('says only what is new and real, each pointing at the part of the page that shows it', () => {
     show();
     const pill = screen.getByRole('link', { name: /^New/ });

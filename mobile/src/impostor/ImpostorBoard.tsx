@@ -373,7 +373,9 @@ export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Elem
       ? t('games.impostor.end.tie')
       : escape === 'wrong-out' && board.accused
         ? t('games.impostor.end.wrongOut', { name: named(board.accused.seat) })
-        : null;
+        : board.accused?.tied && board.accused.seat === reveal.impostor
+          ? t('games.impostor.end.tieCaught')
+          : null;
   const scaleX = turn.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 1] });
   // The turn goes a touch past flat before it settles, so the face is already there by then.
   const face = turn.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [0, 0, 1, 1], extrapolate: 'clamp' });
@@ -389,9 +391,9 @@ export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Elem
                 accessibilityLabel={`${name(s.seat)}: ${isImpostor ? t('games.impostor.impostorTag') : reveal.word}`}
                 style={[styles.flip, { borderColor: isImpostor ? colors.danger : colors.clayBorder, backgroundColor: colors.glassFill, transform: [{ scaleX }] }]}
               >
-                <Animated.View style={{ opacity: face, alignItems: 'center', gap: 2 }}>
+                <Animated.View style={[styles.flipFace, { opacity: face }]}>
                   <EmblemArt emblem={isImpostor ? 'wolf' : 'deer'} size={38} />
-                  <Text style={[styles.flipText, { color: isImpostor ? colors.danger : colors.textPrimary }]} numberOfLines={2}>
+                  <Text style={[styles.flipText, { color: isImpostor ? colors.danger : colors.textPrimary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
                     {isImpostor ? t('games.impostor.impostorTag') : reveal.word}
                   </Text>
                 </Animated.View>
@@ -489,10 +491,12 @@ const styles = StyleSheet.create({
   guessText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   cast: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   reveal: { alignSelf: 'stretch', gap: spacing.md },
-  flips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
-  flipWrap: { width: 78, alignItems: 'center', gap: 4 },
-  flip: { width: 72, height: 92, borderWidth: 1.5, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', padding: 4 },
-  flipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  // three to a row on a small phone, each wide enough for the tag; a longer word shrinks to fit its card
+  flips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  flipWrap: { width: 88, alignItems: 'center', gap: 4 },
+  flip: { width: 88, height: 96, borderWidth: 1.5, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', padding: 4 },
+  flipFace: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
+  flipText: { maxWidth: '100%', fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   flipName: { fontSize: typography.sizes.text },
   revealWord: { alignItems: 'center', gap: 2, padding: spacing.md, borderRadius: radii.lg },
   whoWas: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },

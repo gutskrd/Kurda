@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { dialectDirection, type GameDialect } from '@kurda/shared';
 import type { LetterFeedback } from '../lib/types';
 import { playsMotion } from '../lib/motion';
 import { useT } from '../i18n/I18nProvider';
@@ -57,7 +58,7 @@ export function useReveal(): { revealing: boolean; hold: (cols: number, won: boo
 /**
  * The guess grid: scored rows, the row being typed, then blanks. A refused guess shakes its row (`refusals` counts
  * them). A row judged while the board is on screen turns its tiles over in turn, and the found word pops; a game
- * reopened part-way is simply drawn.
+ * reopened part-way is simply drawn. A Soranî board reads right to left, its first letter in the right-hand tile.
  */
 export function WordleBoard({
   targetLength,
@@ -66,6 +67,7 @@ export function WordleBoard({
   totalRows,
   showCurrent,
   refusals = 0,
+  dialect = 'kmr',
 }: {
   targetLength: number;
   guesses: Row[];
@@ -75,8 +77,11 @@ export function WordleBoard({
   showCurrent: boolean;
   /** How many guesses have been refused; each shakes the row being typed. */
   refusals?: number;
+  /** The word's dialect, which sets the direction its rows read in. */
+  dialect?: GameDialect;
 }): React.JSX.Element {
   const t = useT();
+  const script = dialectDirection(dialect);
   // The row judged since the last draw, if exactly one was; only that one turns over.
   const [seen, setSeen] = useState(guesses.length);
   const [judged, setJudged] = useState<number | null>(null);
@@ -135,7 +140,7 @@ export function WordleBoard({
     );
   }
   return (
-    <div className="wordle-board" role="group" aria-label={t('games.wordle.guesses')}>
+    <div className="wordle-board" role="group" aria-label={t('games.wordle.guesses')} lang={script.lang} dir={script.dir}>
       {rows}
     </div>
   );
@@ -147,23 +152,28 @@ const LAYOUT_LABEL: Record<WordleLayout, MessageKey> = {
 };
 
 /**
- * The on-screen Kurmancî keyboard, each key tinted by what is known of its letter and named in words, in this device's
- * layout (QWERTY or alphabetical). On a phone the rows stretch to the screen and ç ê î ş û get their own row. Beside a
- * physical keyboard (keyboard/device.ts) it is drawn compact, with a line saying the physical keyboard works.
+ * The on-screen keyboard, each key tinted by what is known of its letter and named in words. Kurmancî comes in this
+ * device's layout (QWERTY or alphabetical); on a phone the rows stretch to the screen and ç ê î ş û get their own row.
+ * Soranî has its alphabet, right to left. Beside a physical keyboard (keyboard/device.ts) it is drawn compact, with a
+ * line saying the physical keyboard works.
  */
 export function WordleKeyboard({
   keyboard,
   onPress,
   disabled,
+  dialect = 'kmr',
 }: {
   keyboard: Record<string, LetterFeedback>;
   onPress: (key: string) => void;
   disabled: boolean;
+  dialect?: GameDialect;
 }): React.JSX.Element {
   const t = useT();
   const [prefs, setPrefs] = useKeyboardPrefs();
   const desktop = useKeyboardKind() === 'desktop';
-  const rows = wordleRows(prefs.wordleLayout);
+  const rows = wordleRows(prefs.wordleLayout, dialect);
+  const sorani = dialect === 'ckb';
+  const layoutClass = sorani ? 'sorani' : prefs.wordleLayout;
   /*
    * A click does not move focus onto the key; otherwise the next Space on a physical keyboard pressed it again. Tab
    * still reaches every key.
@@ -171,7 +181,12 @@ export function WordleKeyboard({
   const keepFocus = (e: React.MouseEvent): void => e.preventDefault();
   return (
     <div className={desktop ? 'wordle-keys is-desktop' : 'wordle-keys'}>
-      <div className={`wordle-keyboard wordle-keyboard-${prefs.wordleLayout}`} role="group" aria-label={t('games.wordle.keyboard')}>
+      <div
+        className={`wordle-keyboard wordle-keyboard-${layoutClass}`}
+        role="group"
+        aria-label={t('games.wordle.keyboard')}
+        {...(sorani ? { lang: 'ckb', dir: 'rtl' } : {})}
+      >
         {rows.map((row, i) => (
           <div className={`wordle-krow${i === rows.length - 1 ? ' wordle-krow-last' : ''}`} key={i}>
             {row.map((k) => {
@@ -215,21 +230,24 @@ export function WordleKeyboard({
           </div>
         ))}
       </div>
-      {desktop && <p className="wordle-type-hint">{t('games.wordle.typeHint')}</p>}
-      <div className="wordle-layout" role="radiogroup" aria-label={t('keyboard.wordle.title')}>
-        {(['qwerty', 'alphabet'] as const).map((l) => (
-          <button
-            key={l}
-            type="button"
-            role="radio"
-            aria-checked={prefs.wordleLayout === l}
-            className={`wordle-layout-option${prefs.wordleLayout === l ? ' is-on' : ''}`}
-            onClick={() => setPrefs({ wordleLayout: l })}
-          >
-            {t(LAYOUT_LABEL[l])}
-          </button>
-        ))}
-      </div>
+      {desktop && <p className="wordle-type-hint">{t(sorani ? 'games.wordle.typeHintSorani' : 'games.wordle.typeHint')}</p>}
+      {/* Soranî has one layout, its alphabet. */}
+      {!sorani && (
+        <div className="wordle-layout" role="radiogroup" aria-label={t('keyboard.wordle.title')}>
+          {(['qwerty', 'alphabet'] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              role="radio"
+              aria-checked={prefs.wordleLayout === l}
+              className={`wordle-layout-option${prefs.wordleLayout === l ? ' is-on' : ''}`}
+              onClick={() => setPrefs({ wordleLayout: l })}
+            >
+              {t(LAYOUT_LABEL[l])}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

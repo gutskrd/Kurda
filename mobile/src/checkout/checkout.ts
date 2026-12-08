@@ -175,7 +175,9 @@ export class Checkout {
     const run = ++this.run;
     const live = () => run === this.run;
     if (this.state.availability !== 'loading') this.set({ availability: 'loading' });
-    const [checkout] = await Promise.all([client.get<CheckoutView>('/iap/checkout'), this.refreshMembership()]);
+    // Naming the store lets the server keep one store shut while the other already sells.
+    const asked = store ? `/iap/checkout?platform=${store.platform}` : '/iap/checkout';
+    const [checkout] = await Promise.all([client.get<CheckoutView>(asked), this.refreshMembership()]);
     if (!live()) return;
     if (!store) return this.set({ availability: 'web' });
     // a server out of reach is not a refusal: it is asked again once the app is back online or in the foreground

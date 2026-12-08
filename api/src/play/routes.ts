@@ -57,6 +57,7 @@ export interface PlayRouteDeps {
   stories?: StoryGamesPort;
   /** the multiplayer learning games, one adapter each over the generic engine (mp/routes.ts) */
   multiplayer?: readonly PlayAdapter[];
+  pushes?: PlayDeps['pushes'];
 }
 
 /**
@@ -100,6 +101,7 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
     log: app.log,
     publicUrl,
     dailyPlay: dailyPlayFor(app),
+    pushes: deps.pushes,
   });
 
   /** Makes a lobby with the host in it, posts its card where it was started, and asks friends. */

@@ -18,12 +18,21 @@
   --gs-gold: var(--stage-gold);
   --gs-gold-lip: var(--stage-gold-lip);
   --gs-gold-ink: var(--stage-gold-ink);
-  /* A letter in place and a letter not in the word, each with its edge, defined once for the board and keys. */
+  /* A letter in place and a letter not in the word, each with its edge, defined once for the stage's answers. */
   --gs-right: #3fa45b;
   --gs-right-lip: #2b703e;
   --gs-absent: #6f7a8a;
   --gs-absent-lip: #4b5462;
   --gs-on-colour: #ffffff;
+  /*
+   * Peyvok's judged tiles in the phone's colours (shared themes.ts, dark): the board's night is the same in both themes,
+   * so the tiles keep these, while the keys sit on the page and take the theme's.
+   */
+  --gs-tile-right: #a0df8a;
+  --gs-tile-present: #f2b632;
+  --gs-tile-present-ink: #2a1d05;
+  --gs-tile-absent: #a3b2b9;
+  --gs-tile-ink: #131c20;
 }
 
 /* ---- the start: the emblem on the night ------------------------------------------- */
@@ -331,7 +340,8 @@
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
-.gs-back {
+.gs-back,
+.gs-help {
   display: inline-grid;
   flex: none;
   place-items: center;
@@ -346,18 +356,31 @@
     color var(--dur-fast) ease,
     transform var(--dur-fast) var(--ease-out);
 }
-.gs-back:hover {
+.gs-back:hover,
+.gs-help:hover {
   background: var(--surface-2);
   color: var(--ink);
 }
-.gs-back:active {
+.gs-back:active,
+.gs-help:active {
   transform: scale(0.94);
 }
 /* a page that asks before it lets go draws the way back as a button, in the same corner */
-button.gs-back {
+button.gs-back,
+.gs-help {
   padding: 0;
   font: inherit;
   cursor: pointer;
+}
+/* "How to play" at the row's end: a question mark in the same circle as the way back */
+.gs-help {
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1;
+}
+.gs-help[aria-expanded='true'] {
+  border-color: var(--gs-gold);
+  color: var(--ink);
 }
 /* the arrow is drawn pointing on; back is the other way, and on a right-to-left page back is to the right */
 .gs-back svg {
@@ -412,7 +435,7 @@ button.gs-back {
 }
 .gs .wordle-cell {
   border: 2px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: rgba(255, 255, 255, 0.05);
   color: var(--gs-night-ink);
   transition:
@@ -426,31 +449,30 @@ button.gs-back {
   background: rgba(255, 255, 255, 0.12);
   transform: translateY(-1px);
 }
-/* a guess that has been judged: every tile a cut-out of its colour, standing on its own edge */
+/* a guess that has been judged: each tile filled flat with its colour to the edge, as on the phone */
 .gs .wordle-cell.wordle-green,
 .gs .wordle-cell.wordle-yellow,
 .gs .wordle-cell.wordle-gray {
-  border: 0;
   transform: none;
 }
 .gs .wordle-cell.wordle-green {
-  background: var(--gs-right);
-  color: var(--gs-on-colour);
-  box-shadow: 0 4px 0 var(--gs-right-lip);
+  border-color: var(--gs-tile-right);
+  background: var(--gs-tile-right);
+  color: var(--gs-tile-ink);
 }
 .gs .wordle-cell.wordle-yellow {
-  background: var(--gs-gold);
-  color: var(--gs-gold-ink);
-  box-shadow: 0 4px 0 var(--gs-gold-lip);
+  border-color: var(--gs-tile-present);
+  background: var(--gs-tile-present);
+  color: var(--gs-tile-present-ink);
 }
 .gs .wordle-cell.wordle-gray {
-  background: var(--gs-absent);
-  color: var(--gs-on-colour);
-  box-shadow: 0 4px 0 var(--gs-absent-lip);
+  border-color: var(--gs-tile-absent);
+  background: var(--gs-tile-absent);
+  color: var(--gs-tile-ink);
 }
 .gs .wordle-key {
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: var(--surface-3);
   box-shadow: 0 3px 0 var(--border-strong);
   transition:
@@ -462,15 +484,16 @@ button.gs-back {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--border-strong);
 }
+/* a judged key in the theme's own colours, flat like the tiles */
 .gs .wordle-key.wordle-green {
-  background: var(--gs-right);
-  color: var(--gs-on-colour);
-  box-shadow: 0 3px 0 var(--gs-right-lip);
+  background: var(--success);
+  color: var(--primary-ink);
+  box-shadow: none;
 }
 .gs .wordle-key.wordle-yellow {
-  background: var(--gs-gold);
-  color: var(--gs-gold-ink);
-  box-shadow: 0 3px 0 var(--gs-gold-lip);
+  background: var(--gold);
+  color: var(--on-gold);
+  box-shadow: none;
 }
 .gs .wordle-key.wordle-gray {
   background: transparent;
@@ -494,6 +517,82 @@ button.gs-back {
   font-size: var(--text);
   text-wrap: balance;
 }
+/* the start: how it is played, then one gold button and what it costs a free player */
+.gs .peyvok-start {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.gs .peyvok-start .gs-go {
+  justify-self: stretch;
+}
+.gs .peyvok-rules {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  justify-self: stretch;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--gs-tone) 34%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, #3c2f78 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+  color: var(--gs-night-ink);
+  text-align: center;
+}
+.gs .peyvok-rules-tiles {
+  display: flex;
+  gap: 6px;
+}
+.gs .peyvok-rules-tiles .wordle-cell {
+  width: 44px;
+  font-size: var(--text-title);
+}
+.gs .peyvok-rules-text {
+  max-width: 46ch;
+  margin: 0;
+  color: color-mix(in srgb, var(--gs-night-ink) 86%, transparent);
+  font-size: var(--text);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.gs .peyvok-uses-play {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  text-align: center;
+}
+/* the day's free game is played: said kindly, with when the next comes, never a dead "Try again" */
+.gs .peyvok-used {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  justify-self: stretch;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  text-align: center;
+}
+.gs .peyvok-used-title {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+.gs .peyvok-used-line {
+  margin: 0;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.gs .peyvok-used-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
 /* ---- Rhyming Words: the word to rhyme with, on the night, with the clock beside it ------ */
 .gs .rhyme-stage {
   align-items: center;
@@ -510,11 +609,36 @@ button.gs-back {
   font-weight: 700;
   letter-spacing: 0.08em;
 }
+.gs .rhyme-prompt-box {
+  flex: 1 1 12rem;
+  min-width: 0;
+  gap: var(--space-1);
+}
+/* The word keeps its own direction but sits under its label, so a Soranî word starts where the label does. */
 .gs .rhyme-prompt {
+  align-self: flex-start;
+  unicode-bidi: isolate;
   color: var(--gs-night-ink);
   font-family: var(--font-sans);
   font-size: var(--text-title);
   line-height: 1.1;
+}
+.gs .rhyme-ending-mark {
+  color: #f2c95a;
+  text-decoration: underline;
+  text-decoration-color: #f2c95a;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+.gs .rhyme-stage .wg-meaning-line {
+  margin: 0;
+  color: rgba(244, 239, 255, 0.86);
+  text-align: start;
+  text-wrap: pretty;
+}
+.gs .rhyme-ending-line {
+  color: rgba(244, 239, 255, 0.72);
+  font-size: var(--text);
 }
 .gs .rhyme-timer {
   min-width: 68px;
@@ -533,7 +657,12 @@ button.gs-back {
   color: rgba(244, 239, 255, 0.8);
   font-weight: 600;
 }
+/* The letter keys take their own row under the field and its button. */
+.gs .rhyme-compose {
+  flex-wrap: wrap;
+}
 .gs .rhyme-compose .input {
+  min-width: 0;
   min-height: 56px;
   border-radius: var(--r-lg);
   font-size: var(--text);
@@ -542,6 +671,10 @@ button.gs-back {
   min-height: 56px;
   padding-inline: var(--space-5);
   border-radius: var(--r-lg);
+}
+.gs .rhyme-compose .key-bar {
+  flex-basis: 100%;
+  margin: 0;
 }
 .gs .rhyme-chip {
   border: 0;

@@ -137,6 +137,14 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+/* A wrong pick, once the answer is shown, reads as wrong rather than as still chosen. */
+.quiz-choice.is-wrong,
+.quiz-choice.is-chosen.is-wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  box-shadow: 0 3px 0 var(--danger);
+}
 .quiz-verdict {
   margin: 0;
   font-weight: 600;
@@ -144,6 +152,9 @@
 }
 .quiz-verdict.is-right {
   color: var(--success);
+}
+.quiz-verdict.is-wrong {
+  color: var(--danger);
 }
 
 /* ---- the podium: second, first and third, the first standing tallest ------------------ */
@@ -190,4 +201,45 @@
 }
 .quiz-step-score {
   margin: 0;
+}
+.quiz-winner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text);
+  font-weight: 700;
+  color: var(--gold-ink);
+}
+/* The steps rise in turn, third, second and then the first; under Reduce Motion they simply stand. */
+@media (prefers-reduced-motion: no-preference) {
+  .quiz-step {
+    transform-origin: bottom;
+    animation: quiz-rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .quiz-step.is-place-3 {
+    animation-delay: 0.1s;
+  }
+  .quiz-step.is-place-2 {
+    animation-delay: 0.35s;
+  }
+  .quiz-step.is-place-1 {
+    animation-delay: 0.6s;
+  }
+  .quiz-winner {
+    animation: quiz-winner-in 0.4s ease-out 1s both;
+  }
+}
+@keyframes quiz-rise {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+@keyframes quiz-winner-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
 }

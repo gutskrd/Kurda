@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KURMANCI_ALPHABET } from '@kurda/shared';
+import { CKB_LETTERS, KURMANCI_ALPHABET } from '@kurda/shared';
 import {
   backspace,
   buildBoard,
@@ -106,5 +106,21 @@ describe('draft editing', () => {
   it('backspace removes the last letter', () => {
     expect(backspace(['s', 'ê', 'v'])).toEqual(['s', 'ê']);
     expect(backspace([])).toEqual([]);
+  });
+});
+
+describe('the Soranî keyboard', () => {
+  it('has every Soranî letter once, in alphabet order, with Enter and Delete on the last row', () => {
+    const rows = keyboardRows('qwerty', 'ckb');
+    expect(keyboardRows('alphabet', 'ckb')).toBe(rows);
+    const letters = rows.flat().filter((k) => k !== ENTER && k !== DEL);
+    expect(letters).toEqual([...CKB_LETTERS]);
+    expect(rows.at(-1)![0]).toBe(ENTER);
+    expect(rows.at(-1)!.at(-1)).toBe(DEL);
+  });
+
+  it('keeps the Kurmancî keyboards for Kurmancî', () => {
+    expect(keyboardRows('qwerty')).toBe(QWERTY_ROWS);
+    expect(keyboardRows('alphabet', 'kmr')).toBe(ALPHABET_ROWS);
   });
 });

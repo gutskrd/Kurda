@@ -3,7 +3,7 @@ import { PROVIDER } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
-import { SUPPORT_EMAIL, contactSupport, openLegal } from '../legal/links';
+import { SUPPORT_EMAIL, contactSupport, useOpenLegal } from '../legal/links';
 import type { RootNavigation } from '../navigation/rootStack';
 import { nameOf } from '../parental/api';
 import { useParentalOverview } from '../parental/overview';
@@ -76,6 +76,7 @@ const PAGE_OF: Partial<Record<CategoryKey, SettingsPageKey>> = {
 export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] } {
   const navigation = useNavigation<RootNavigation>();
   const { t } = useI18n();
+  const openLegal = useOpenLegal();
   const { isGuest } = useAuth();
   const attention = useSettingsAttention();
   const { overview } = useParentalOverview(!isGuest);
@@ -202,6 +203,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
     ]),
     ...on('sounds', [
       { key: 'sounds', icon: 'speaker', title: t('settings.sounds'), terms: [t('settings.sounds.hint')], open: at('sounds') },
+      { key: 'messageSounds', icon: 'send', title: t('settings.sounds.messages'), terms: [t('settings.sounds.messagesHint')], open: at('sounds') },
       { key: 'vibration', icon: 'vibrate', title: t('settings.vibration'), terms: [t('settings.vibration.hint')], open: at('sounds') },
       { key: 'autoplay', icon: 'speaker-high', title: t('settings.sounds.autoplay'), terms: [t('settings.sounds.autoplayHint')], open: at('sounds') },
       { key: 'voices', icon: 'chat', title: t('settings.sounds.characterVoices'), terms: [t('settings.sounds.characterVoicesHint')], open: at('sounds') },
@@ -240,7 +242,7 @@ export function useSettingsCatalog(): { categories: Category[]; leaves: Leaf[] }
       { key: 'support', icon: 'mail', title: t('settings.support'), terms: [SUPPORT_EMAIL], open: () => void contactSupport(t) },
     ]),
     ...on('about', [
-      // Each legal and about page opens on hevalo.app, so there is one copy of each.
+      // Each legal and about page opens from hevalo.app over the app, so there is one copy of each.
       { key: 'teaching', icon: 'book', title: t('settings.teaching'), terms: [], open: () => openLegal('teaching') },
       { key: 'aboutPage', icon: 'globe', title: t('settings.about'), terms: [], open: () => openLegal('about') },
       { key: 'terms', icon: 'rules', title: t('auth.legal.terms'), terms: [], open: () => openLegal('terms') },

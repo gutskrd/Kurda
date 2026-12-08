@@ -280,16 +280,17 @@
   list-style: none;
   perspective: 800px;
 }
+/* wide enough for the word and the tag at the text's size, and still three to a row on a 360 px phone */
 .imp-flip {
   display: grid;
   justify-items: center;
   gap: 4px;
-  width: 92px;
+  width: 104px;
 }
 .imp-flip-inner {
   position: relative;
   display: block;
-  width: 84px;
+  width: 100px;
   height: 108px;
   transform-style: preserve-3d;
   transition: transform var(--dur-progress) var(--ease-emphasis);
@@ -306,7 +307,7 @@
   place-items: center;
   align-content: center;
   gap: 4px;
-  padding: 6px;
+  padding: 4px;
   border-radius: var(--r-md);
   border: 1px solid var(--border-strong);
   backface-visibility: hidden;
@@ -326,6 +327,13 @@
 .imp-flip-face {
   transform: rotateY(180deg);
   background: var(--surface-solid);
+}
+/* a longer word or tag than the card breaks inside it, at a hyphen where the language allows, rather than running over its edge */
+.imp-flip-face > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .imp-flip.is-impostor .imp-flip-face {
   border-color: var(--danger);
@@ -404,11 +412,7 @@
   .imp-card-word {
     font-size: var(--text-title);
   }
-  .imp-flip {
-    width: 76px;
-  }
   .imp-flip-inner {
-    width: 70px;
-    height: 92px;
+    height: 100px;
   }
 }

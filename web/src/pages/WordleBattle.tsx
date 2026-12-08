@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -13,7 +13,7 @@ import { useWordleKeys } from '../keyboard/wordleKeys';
 import { useRail } from '../social/RailProvider';
 import { PlayerChip } from '../ui/PlayerChip';
 import { RankList, RankRow } from '../ui/RankRow';
-import { useT } from '../i18n/I18nProvider';
+import { useT, type Translate } from '../i18n/I18nProvider';
 import { useGameFinished } from '../feedback/gameFinished';
 import type { MessageKey } from '../i18n/en';
 import type { GameAccess } from '@kurda/shared';
@@ -28,6 +28,7 @@ import { useQuietInvites } from '../play/quietInvites';
 import { PlayerReport } from '../reports/PlayerReport';
 import { haptic } from '../lib/haptics';
 import { playLessonSound } from '../lib/sounds';
+import { clockText, useCountdown } from '../games/countdown';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 type GameStatus = 'playing' | 'won' | 'lost';
@@ -69,6 +70,9 @@ interface BattleState {
   } | null;
   opponents: OpponentView[];
   target: string | null;
+  /** When an active battle ends by itself, and how long that is from the server's now (absent from older servers). */
+  endsAt?: string | null;
+  remainingMs?: number | null;
 }
 interface BattleResults {
   id: string;
@@ -101,6 +105,21 @@ function guessMsg(err: ApiError, t: (key: MessageKey) => string): string {
       return describeError(err, t);
   }
 }
+
+/** "1 guess" or "3 guesses", in the reader's language. */
+function guessCount(count: number, t: Translate): string {
+  return count === 1 ? t('games.battle.opponentGuesses.one') : t('games.battle.opponentGuesses', { count });
+}
+
+/** How long is left of an active battle: the server's own count, else its end time on this clock. */
+function battleLeftMs(battle: BattleState): number | null {
+  if (battle.status !== 'active') return null;
+  if (typeof battle.remainingMs === 'number') return battle.remainingMs;
+  return battle.endsAt ? Math.max(0, Date.parse(battle.endsAt) - Date.now()) : null;
+}
+
+/** The last minute of a battle, when its clock turns to a warning. */
+const LAST_MINUTE_MS = 60_000;
 
 /** Peyvok Battle: race to the same word. Create and invite, or hand out the code, then play. */
 export function WordleBattle(): React.JSX.Element {
@@ -178,6 +197,15 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
   }, [battle?.status, results, client, id]);
 
   const active = battle?.status === 'active' && battle.me != null && battle.me.status === 'playing' && !battle.me.solved;
+  // The battle's clock, from what the server last said; once it reaches nought the next read finishes the battle.
+  const serverLeft = useMemo(() => (battle ? battleLeftMs(battle) : null), [battle]);
+  const leftMs = useCountdown(serverLeft, battle);
+  const timeUp = serverLeft !== null && leftMs <= 0;
+  useEffect(() => {
+    if (!timeUp) return;
+    const timer = setTimeout(() => void load(), 1500);
+    return () => clearTimeout(timer);
+  }, [timeUp, load]);
   // While guessing, an invite to something else waits as a chip.
   useQuietInvites(active);
   // The rating box hears of a battle that ended while you watched, not one opened finished.
@@ -303,11 +331,19 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
   if (battle.status === 'finished') {
     const mine = results?.ranking.find((r) => r.isMe);
     const others = results?.ranking.filter((r) => !r.isMe) ?? [];
+    // First place without the word is the closest guess, not a win; shared with someone, nobody came closest.
+    const closest = mine?.rank === 1 && !mine.solved && !others.some((r) => r.rank === 1);
     return (
       <div className="match-results">
         <h2 className="match-verdict">
-          {mine?.rank === 1 && <TrophyIcon size={26} className="verdict-icon" />}
-          {mine?.rank === 1 ? t('games.youWon') : mine?.solved ? t('games.battle.solvedIt') : t('games.battle.over')}
+          {mine?.rank === 1 && mine.solved && <TrophyIcon size={26} className="verdict-icon" />}
+          {mine?.rank === 1 && mine.solved
+            ? t('games.youWon')
+            : closest
+              ? t('games.battle.closest')
+              : mine?.solved
+                ? t('games.battle.solvedIt')
+                : t('games.battle.over')}
         </h2>
         {results && (
           <>
@@ -320,6 +356,7 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
                 return (
                   <RankRow
                     key={r.seat}
+                    stacked
                     rank={r.rank}
                     name={seatName(r, t)}
                     avatarUrl={me ? myAvatar : r.avatarUrl}
@@ -359,6 +396,12 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
   const me = battle.me;
   return (
     <div className="wordle-battle-play">
+      {/* The ten minutes the battle runs for, counting down; the last one in the warning colour. */}
+      {serverLeft !== null && (
+        <div className={`battle-clock${leftMs <= LAST_MINUTE_MS ? ' is-low' : ''}`} role="timer" aria-label={t('games.timeLeft')}>
+          {clockText(leftMs)}
+        </div>
+      )}
       {/* The same chips the front page draws above its battle: you, and how close everyone else is. */}
       {battle.opponents.length > 0 && (
         <div className="players battle-players">
@@ -367,11 +410,7 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
               name={t('games.you')}
               avatarUrl={myAvatar}
               done={me.solved}
-              status={
-                me.solved
-                  ? t('games.battle.solvedIn', { count: me.guesses.length })
-                  : t('games.battle.opponentGuesses', { count: me.guesses.length })
-              }
+              status={me.solved ? t('games.battle.solvedIn', { count: me.guesses.length }) : guessCount(me.guesses.length, t)}
             />
           )}
           {battle.opponents.map((o, i) => {
@@ -384,14 +423,10 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
                 avatarUrl={o.avatarUrl}
                 done={o.solved}
                 progress={o.progress / battle.targetLength}
+                // The bar shows the letters found; it is read out, so the line under the name stays short.
+                progressLabel={t('games.battle.lettersProgress', { done: o.progress, total: battle.targetLength })}
                 action={<PlayerReport game="wordle-battle" gameId={battle.id} seat={o.seat} name={name} />}
-                status={
-                  o.solved
-                    ? t('games.battle.opponentSolved')
-                    : o.finished || o.gone
-                      ? t('games.battle.opponentDone')
-                      : `${t('games.battle.opponentGuesses', { count: o.guessCount })} · ${t('games.battle.lettersProgress', { done: o.progress, total: battle.targetLength })}`
-                }
+                status={o.solved ? t('games.battle.opponentSolved') : o.finished || o.gone ? t('games.battle.opponentDone') : guessCount(o.guessCount, t)}
               />
             );
           })}

@@ -9,6 +9,7 @@ import type { MeProfile } from '../lib/types';
 import { ErrorState } from '../components/states';
 import { Skeleton, SkeletonRegion } from '../components/Skeleton';
 import { Button } from '../components/Button';
+import { HoldButton } from '../components/HoldButton';
 import {
   AtIcon,
   BlockIcon,
@@ -670,10 +671,13 @@ function DangerZone({ onDeleted }: { onDeleted: () => void }): React.JSX.Element
       {error && <div className="msg msg-error">{error}</div>}
       {confirming ? (
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <Button variant="secondary" size="sm" onClick={() => setConfirming(false)}>{t('common.cancel')}</Button>
-          <button type="button" className="btn btn-danger btn-sm" onClick={del} disabled={busy}>
-            {busy ? t('settings.delete.deleting') : t('settings.delete.confirm')}
-          </button>
+          <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+            {t('common.cancel')}
+          </Button>
+          {/* Held, not pressed, so an ending this large cannot happen by a slip. */}
+          <HoldButton tone="danger" busy={busy} onConfirm={() => void del()}>
+            {t('press.holdToDelete')}
+          </HoldButton>
         </div>
       ) : (
         <button type="button" className="btn btn-secondary btn-sm btn-danger-text" onClick={() => setConfirming(true)}>

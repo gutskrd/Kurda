@@ -16,6 +16,7 @@ const prefs = (over: Partial<NotificationPrefs> = {}): NotificationPrefs => ({
   streak: true,
   friends: true,
   letters: true,
+  messages: true,
   games: true,
   progress: true,
   events: true,

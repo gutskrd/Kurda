@@ -21,7 +21,8 @@ import type { Cache } from '../cache/cache.js';
 import { conversationPayloadSchema } from '../content/exercises.js';
 import { IMPOSTOR_DECK_FILE, seedImpostorDeck } from './impostor-deck.js';
 
-export const STARTER_GAME_FILES = [new URL('../../content/games/detective.json', import.meta.url)];
+/** Case files seeded as starters; none now, as the cases live in content/games/detective (games/detective-cases.ts). */
+export const STARTER_GAME_FILES: readonly URL[] = [];
 
 const seedName = (slug: string): string => `game_content:starter:${slug}`;
 

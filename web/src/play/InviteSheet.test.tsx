@@ -82,6 +82,27 @@ describe('InviteSheet', () => {
     await waitFor(() => expect(where()).toBe('/app/games/peyvok-battle?id=new-1'));
   });
 
+  it('lets a known adult open a quiz to any adult with the code, and keeps everyone else’s to friends', async () => {
+    const quiz = { 'GET /mp/quiz/availability': { dialects: [{ dialect: 'kmr', group: true, solo: false }] } };
+    const adult = api({ ...quiz, 'GET /me': { user: { id: 'me', username: 'ada', displayName: 'Ada', emailVerified: true, knownAdult: true } } });
+    const first = open({ kind: 'new', game: 'quiz' }, true);
+    const sheet = await screen.findByRole('dialog');
+    const who = await within(sheet).findByRole('radiogroup', { name: 'Who can join' });
+    await userEvent.click(within(who).getByRole('radio', { name: 'Anyone 18+ with the code' }));
+    expect(within(sheet).getByText('Any adult can join with it: Games → Join with a code.')).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Create/ }));
+    await waitFor(() => expect((posted(adult.calls, '/play/lobbies') as { settings: { access: string } }).settings.access).toBe('open'));
+    first.unmount();
+
+    const other = api(quiz);
+    open({ kind: 'new', game: 'quiz' }, true);
+    const plain = await screen.findByRole('dialog');
+    await within(plain).findByRole('radiogroup', { name: 'Questions' });
+    expect(within(plain).queryByRole('radiogroup', { name: 'Who can join' })).toBeNull();
+    await userEvent.click(within(plain).getByRole('button', { name: /^Create/ }));
+    await waitFor(() => expect((posted(other.calls, '/play/lobbies') as { settings: { access: string } }).settings.access).toBe('friends'));
+  });
+
   it('offers no Rated or Friendly choice: every game is friendly', async () => {
     api();
     open({ kind: 'new', friend: { userId: 'u2', name: 'Rojda' } });

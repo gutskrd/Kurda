@@ -43,19 +43,27 @@ export function streakSpeech(streak: { current: number; longest: number; daysLea
 
 /**
  * What follows the results, in order, each shown once: the streak's moment when this lesson kept it, today's quests when
- * it moved any, and last, when due on the phone (`remindersDue`), the screen saying what Hevalo would send before the
- * phone asks about notifications, so the lesson's own moments never wait behind a question.
+ * it moved any, then for a guest on the phone (`saveDue`) the offer to keep what they learned with an account, and
+ * last, when due on the phone (`remindersDue`), the screen saying what Hevalo would send before the phone asks about
+ * notifications, so the lesson's own moments never wait behind a question.
  */
-export type AfterResults = 'streak' | 'quests' | 'reminders';
+export type AfterResults = 'streak' | 'quests' | 'save' | 'reminders';
 
 export function afterResults({
   streakKept,
   questsMoved,
+  saveDue = false,
   remindersDue = false,
 }: {
   streakKept: boolean;
   questsMoved: boolean;
+  saveDue?: boolean;
   remindersDue?: boolean;
 }): AfterResults[] {
-  return [...(streakKept ? (['streak'] as const) : []), ...(questsMoved ? (['quests'] as const) : []), ...(remindersDue ? (['reminders'] as const) : [])];
+  return [
+    ...(streakKept ? (['streak'] as const) : []),
+    ...(questsMoved ? (['quests'] as const) : []),
+    ...(saveDue ? (['save'] as const) : []),
+    ...(remindersDue ? (['reminders'] as const) : []),
+  ];
 }

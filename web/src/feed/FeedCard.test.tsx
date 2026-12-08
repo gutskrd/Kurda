@@ -353,9 +353,56 @@ describe('FeedCard', () => {
     stop();
   });
 
-  it('gives a guest no ⋯ at all', () => {
+  it('gives a guest only the post’s link in the ⋯', async () => {
     renderApp(<FeedCard item={item()} />);
-    expect(screen.queryByRole('button', { name: 'More about this post' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More about this post' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Copy link']);
+  });
+
+  it('offers the link, the author’s profile, Report and Block on somebody else’s post, in that order', async () => {
+    signIn();
+    serve();
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderApp(<FeedCard item={item()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'More about this post' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Copy link', 'View profile', 'Report', 'Block dilan']);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/app/library/s1`);
+    expect(await screen.findByRole('menuitem', { name: 'Copied' })).toBeInTheDocument();
+  });
+
+  it('blocks the author from the ⋯ only once asked, and takes the post off the wall at once', async () => {
+    signIn();
+    const { calls } = serve();
+    renderApp(<FeedCard item={item()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'More about this post' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Block dilan' }));
+    const ask = screen.getByRole('dialog', { name: 'Block dilan' });
+    expect(within(ask).getByText('Block dilan?')).toBeInTheDocument();
+    expect(calls).toEqual([]);
+    await userEvent.click(within(ask).getByRole('button', { name: 'Block' }));
+    expect(screen.queryByText('Çîroka min')).not.toBeInTheDocument();
+    await waitFor(() => expect(calls).toEqual(['POST /friends/a1/block']));
+  });
+
+  it('puts the post back when the server refuses the block', async () => {
+    signIn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/me')) return jsonResponse(200, { user: ME });
+        if (init?.method === 'POST' && url.includes('/block')) return jsonResponse(409, { code: 'LIMIT_REACHED', message: 'too many blocks' });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderApp(<FeedCard item={item()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'More about this post' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Block dilan' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Block dilan' })).getByRole('button', { name: 'Block' }));
+    expect(await screen.findByText('Çîroka min')).toBeInTheDocument();
   });
 
   it('has no row of emoji reactions: the heart is the only one', () => {
@@ -385,7 +432,9 @@ describe('a post whose picture is still being checked', () => {
     signIn();
     serve();
     renderApp(<FeedCard item={picture({ review: 'held' })} />);
-    await screen.findByRole('button', { name: 'More about this post' });
+    await userEvent.click(await screen.findByRole('button', { name: 'More about this post' }));
+    // Nobody can open it yet, so its link is not offered either.
+    expect(screen.queryByRole('menuitem', { name: 'Copy link' })).not.toBeInTheDocument();
     expect(screen.queryByText('Being checked')).not.toBeInTheDocument();
     expect(screen.queryByText(/Only you can see this/)).not.toBeInTheDocument();
   });

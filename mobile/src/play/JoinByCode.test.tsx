@@ -121,7 +121,8 @@ describe('JoinCodeSheet', () => {
     expect(field.value).toBe('A');
     await act(async () => undefined);
     expect(joins()).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Join' }).getAttribute('aria-disabled')).toBe('true');
+    // Faded until the code is whole, though a press still says why.
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Join' })).opacity).toBe('0.5');
   });
 
   it('takes the code out of the whole message a friend shared', async () => {
@@ -140,7 +141,7 @@ describe('JoinCodeSheet', () => {
   });
 
   it.each([
-    ['nobody’s game', fail({ status: 404, code: 'GAME_NOT_FOUND' }), 'No open game has this code. Check it, or ask your friend for a new one.'],
+    ['nobody’s game', fail({ status: 404, code: 'GAME_NOT_FOUND' }), 'This code doesn’t open a game you can join. Check it, or ask the host for a new one.'],
     ['a full game', fail({ status: 409, code: 'GAME_FULL' }), 'That game is full.'],
     ['a story game already under way', fail({ status: 409, code: 'GAME_STARTED' }), 'That game has already started.'],
     ['ten tries in a minute', fail({ status: 429, kind: 'rate_limited', retryAfterSec: 40 }), 'Too many tries. Wait a minute and try again.'],

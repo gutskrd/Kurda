@@ -9,8 +9,8 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 // Deleting the account has its own confirmation and tests (auth/useConfirmDelete); here it is only asked for.
 const confirmDelete = vi.hoisted(() => vi.fn());
-vi.mock('../auth/useConfirmDelete', () => ({ useConfirmDelete: () => confirmDelete }));
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+vi.mock('../auth/useConfirmDelete', () => ({ useConfirmDelete: () => ({ ask: confirmDelete, sheet: null }) }));
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Linking } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -64,14 +64,14 @@ describe('agreeing again after the terms changed', () => {
     expect(screen.getByRole('heading', { name: TITLE })).toBeTruthy();
   });
 
-  it('opens both pages on the website, and offers deleting the account instead', () => {
+  it('opens both pages from the website, and offers deleting the account instead', async () => {
     testAuth.user = { ...FULL, needsReconsent: true };
     const open = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
     renderWithProviders(<ReconsentPrompt />);
     fireEvent.click(screen.getByRole('link', { name: 'Terms of Use' }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/terms'));
     fireEvent.click(screen.getByRole('link', { name: 'Privacy Policy' }));
-    expect(open).toHaveBeenCalledWith('https://hevalo.app/terms');
-    expect(open).toHaveBeenCalledWith('https://hevalo.app/privacy');
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://hevalo.app/privacy'));
     fireEvent.click(screen.getByRole('button', { name: 'I don’t agree: delete my account' }));
     expect(confirmDelete).toHaveBeenCalledTimes(1);
   });

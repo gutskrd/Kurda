@@ -87,4 +87,9 @@ describe('minutesToQuietEnd', () => {
     expect(defaultPrefs().letters).toBe(true);
     expect(defaultPrefs({ minor: true }).letters).toBe(true);
   });
+
+  it('gives messages a setting of their own, on for everybody at first', () => {
+    expect(defaultPrefs().messages).toBe(true);
+    expect(defaultPrefs({ minor: true }).messages).toBe(true);
+  });
 });

@@ -31,6 +31,7 @@ import { Avatar } from '../profile/Avatar';
 import { TicketBadge } from '../play/Ticket';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { NewGroupSheet } from '../groups/NewGroupSheet';
+import { PlusMenu } from '../theme/PlusMenu';
 import { resolveDeepLink, type InboxItem } from '../notifications/inbox';
 import { messagePreview, previewIcon } from '../chat/preview';
 import type { Translate } from '../api/errors';
@@ -53,8 +54,8 @@ import { BirdBadge } from '../letters/LetterParts';
 import { LETTERS_HOME_PATH } from '../letters/homePath';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 
-/** The live events that change a row: a new message, a read receipt, a group's new message. */
-const LIST_EVENTS = new Set(['dm', 'dm_read', 'group_msg']);
+/** The live events that change a row: a new message, a read receipt, a group's new message, and one unsent or removed. */
+const LIST_EVENTS = new Set(['dm', 'dm_read', 'dm_unsent', 'group_msg', 'group_msg_deleted']);
 /** How long the list waits after such an event, so a burst of them reads it once. */
 const LIVE_RELOAD_MS = 400;
 
@@ -106,6 +107,8 @@ export function MessagesScreen(): React.JSX.Element {
   // Starting a group: the sheet, and the limit that could refuse it, counted from the reader's own groups as the server does.
   const [composing, setComposing] = useState(false);
   const [createLimit, setCreateLimit] = useState<LimitDetails | null>(null);
+  // The header's "+" opened into its ways: a message, a group, or a friend's code.
+  const [starting, setStarting] = useState(false);
 
   const listRef = useRef<FlatList<MessageRow>>(null);
   useScrollToTop(listRef);
@@ -139,6 +142,7 @@ export function MessagesScreen(): React.JSX.Element {
             lastAt: x.lastAt ?? null,
             lastFromMe: x.lastFromMe === true,
             lastSender: x.lastSender ?? null,
+            muted: x.notificationsMuted === true,
           }))
       : [];
     setFailed(!c.ok);
@@ -385,8 +389,28 @@ export function MessagesScreen(): React.JSX.Element {
 
   return (
     <GradientBackground>
-      {/* The tab's name and its pencil stay at the top, in reach however far the list goes. */}
-      <TabHeader title={t('nav.messages')} action={<HeaderButton icon="compose" label={t('messages.new')} onPress={openSlide} />} />
+      {/* The tab's name and its "+" stay at the top, in reach however far the list goes. */}
+      <TabHeader
+        title={t('nav.messages')}
+        action={<HeaderButton icon="plus" label={t('messages.new')} onPress={() => setStarting(true)} testID="messages-plus" />}
+      />
+      <PlusMenu
+        visible={starting}
+        title={t('messages.new')}
+        onClose={() => setStarting(false)}
+        testID="messages-ways"
+        items={[
+          { key: 'message', label: t('messages.new'), art: <Icon name="compose" size={24} tone="primary" />, onPress: openSlide, testID: 'messages-way-message' },
+          { key: 'group', label: t('groups.new'), art: <Icon name="people" size={24} tone="primary" />, onPress: newGroup, testID: 'messages-way-group' },
+          {
+            key: 'scan',
+            label: t('friendCode.scan'),
+            art: <Icon name="scan" size={24} tone="primary" />,
+            onPress: () => navigation.navigate('ScanCode'),
+            testID: 'messages-way-scan',
+          },
+        ]}
+      />
 
       <FlatList
         ref={listRef}
@@ -461,7 +485,8 @@ function ConversationRow({
   const mark = previewIcon((row.kind === 'direct' ? row.chat.lastKind : row.group.lastKind) ?? undefined);
   const when = listTime(row.at, locale);
   const named = unread ? t('messages.unreadLabel', { name: row.name, count: unreadLabel(row.unread) }) : row.name;
-  const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : named;
+  const muted = row.kind === 'group' && row.group.muted === true;
+  const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : muted ? `${named}, ${t('groups.notify.muted')}` : named;
   return (
     <Pressable
       onPress={onPress}
@@ -499,9 +524,11 @@ function ConversationRow({
           >
             {line}
           </Text>
+          {/* a muted group: its bell crossed out, and its count in grey, as it will not buzz the phone */}
+          {muted ? <Icon name="bell-slash" size={16} color={colors.textSecondary} /> : null}
           {unread ? (
-            <View style={[styles.count, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+            <View style={[styles.count, { backgroundColor: muted ? colors.textSecondary : colors.primary }]} testID={muted ? `muted-count-${row.key}` : undefined}>
+              <Text style={[styles.countText, { color: muted ? colors.background : colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
                 {unreadLabel(row.unread)}
               </Text>
             </View>

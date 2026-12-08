@@ -15,6 +15,7 @@ import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
+import { onSound, resetSounds } from '../feedback/sounds';
 import type { MyTree, Watered } from './api';
 import { ProfileTree } from './ProfileTree';
 import { TreeScreen } from './TreeScreen';
@@ -56,6 +57,21 @@ describe('the tree’s screen', () => {
     expect(await screen.findByRole('heading', { name: 'Berû' })).toBeTruthy();
     expect(screen.getByText('Oak · Seed · Day 1')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Give it its first water' })).toBeTruthy();
+  });
+
+  it('is heard planted, as a seed settling into soil', async () => {
+    testAuth.client = fakeClient({ 'GET /me/tree': ok(mine(null)), 'POST /me/tree/plant': ok(mine(view({ species: 'beru', waterings: 0, water: 1, plantedOn: TODAY }))) });
+    resetSounds();
+    const heard: string[] = [];
+    const stop = onSound((f) => heard.push(f));
+    try {
+      renderWithProviders(<TreeScreen onExit={() => undefined} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Plant: Berû (Oak)' }));
+      expect(await screen.findByRole('heading', { name: 'Berû' })).toBeTruthy();
+      expect(heard).toEqual(['tree-plant']);
+    } finally {
+      stop();
+    }
   });
 
   it('offers a kind already bought beside the oak, and plants the one picked', async () => {

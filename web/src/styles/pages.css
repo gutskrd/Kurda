@@ -316,12 +316,63 @@
   grid-template-columns: 3fr 2fr;
   gap: 10px;
 }
+/* under 13: the three steps a parent takes, and the message to send them */
+.age-stop {
+  text-align: center;
+}
 .age-stop p {
   color: var(--ink-2);
   margin-top: 10px;
 }
-.age-stop .btn {
+.age-stop-how {
+  margin-top: 24px;
+  font-size: var(--text);
+  font-weight: 600;
+  text-align: start;
+}
+.age-stop-steps {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 12px;
+  text-align: start;
+}
+.age-stop-steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  align-items: start;
+  color: var(--ink-2);
+}
+.age-stop-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+}
+.age-stop .btn-primary {
+  margin-top: 24px;
+}
+.age-stop-copied:empty {
+  display: none;
+}
+.age-stop .age-stop-meanwhile {
   margin-top: 20px;
+}
+.age-stop .btn-secondary {
+  margin-top: 10px;
+}
+.age-stop .age-stop-kept {
+  margin-top: 16px;
+  color: var(--ink-3);
 }
 .check {
   display: inline-flex;
@@ -1389,6 +1440,17 @@ button.feature {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+/* a group muted by the reader: its bell crossed out, and its count in grey, as it will not buzz the phone */
+.chat-convo-muted {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+.chat-unread.is-muted {
+  background: var(--ink-3);
+  color: var(--bg);
+}
 .chat-convo-last {
   display: block;
   color: var(--ink-3);
@@ -1712,6 +1774,15 @@ button.chat-run-avatar:hover {
   background: var(--danger-soft);
   border: 1px dashed var(--danger);
   color: var(--ink);
+}
+/* a message taken back by its writer or removed by a moderator: an outline holding one quiet line where it was, with no tail */
+.bubble.is-removed {
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  color: var(--ink-3);
+}
+.bubble.is-removed::after {
+  display: none;
 }
 .chat-unsent {
   display: flex;
@@ -2525,6 +2596,7 @@ button.mkp-fact {
   align-items: flex-start;
   gap: 12px;
   padding: 11px 2px;
+  min-height: 48px;
   cursor: pointer;
 }
 .section-toggles li + li .section-toggle {
@@ -2606,10 +2678,15 @@ button.mkp-fact {
   margin-bottom: 8px;
 }
 /* a Kurmancî word, and the Latin keyboard that types it, read left to right on
-   an Arabic or Soranî page too — mirrored, "silav" came out as "valis" */
+   an Arabic or Soranî page too — mirrored, "silav" came out as "valis"; a Soranî
+   word and its keyboard read right to left on every page */
 .wordle-board,
 .wordle-keyboard {
   direction: ltr;
+}
+.wordle-board[dir='rtl'],
+.wordle-keyboard[dir='rtl'] {
+  direction: rtl;
 }
 .wordle-board {
   --wordle-cell-max: 54px;
@@ -2705,6 +2782,13 @@ button.mkp-fact {
 }
 .wordle-keyboard-alphabet .wordle-key-wide {
   flex: 2.5 1 0;
+}
+/* Soranî: its alphabet right to left, with Backspace pointing back */
+.wordle-keyboard-sorani .wordle-key-wide {
+  flex: 2.5 1 0;
+}
+.wordle-keyboard-sorani .wordle-key-wide svg {
+  transform: scaleX(-1);
 }
 .wordle-keyboard-qwerty .wordle-krow-last .wordle-key {
   flex: 2 1 0;
@@ -3055,6 +3139,17 @@ button.mkp-fact {
 }
 .match-verdict {
   font-size: var(--text-title);
+}
+/* Focused only so a screen reader starts at the result; it is not a control, so it shows no ring. */
+.match-verdict:focus {
+  outline: none;
+}
+/* Marks the end of a game's reveal, so badges wait until the reader is past it. */
+.mp-read-past {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin-top: -18px;
 }
 
 /* ---- Peyvok Battle (opponents) ---------------------------------------- */
@@ -3447,9 +3542,52 @@ button.mkp-fact {
 }
 .comment-actions {
   display: flex;
+  align-items: center;
   gap: 14px;
+  /* the gap is the room between its controls, so no reach crosses into the next one (styles/reach.css) */
+  --reach-room-x: 14px;
   padding-inline-start: 38px;
   margin-top: 6px;
+}
+/* the heart leads the row, quiet until it is yours (CommentLike.tsx); the count beside it stays in ink */
+.comment-like {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  margin-block: -4px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+}
+.comment-like:hover:not(:disabled) {
+  color: var(--like);
+}
+.comment-like:disabled {
+  cursor: default;
+}
+.comment-like.is-on {
+  color: var(--like);
+}
+.comment-like-count {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.comment-like.just-on.is-on svg {
+  animation: fcard-pop var(--dur-slow) var(--ease-spring);
+}
+.comment-burst {
+  inset-inline-start: 8px;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .comment-like.just-on.is-on svg {
+    animation: none;
+  }
 }
 /*
  * A voice note under a comment (components/VoicePlayer.tsx): the story player's button, seek line and clock (stories.css)

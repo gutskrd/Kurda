@@ -336,6 +336,31 @@ describe('Pêşbaziya Nivîsandinê', () => {
     expect(screen.getByRole('button', { name: 'Type ێ' })).toBeInTheDocument();
   });
 
+  it('says where a built-in text comes from, its title in its own script', async () => {
+    const body = 'من کوردی دەخوێنم';
+    stub({ start: [{ status: 200, body: game({ dialect: 'sorani', text: { id: 't3', title: 'Wêneyê biçûk', body, difficulty: 1, language: 'ckb', source: 'story' } }) }] });
+    seenGuide();
+    const user = userEvent.setup();
+    renderApp(<Race />, ['/app/games/race']);
+    await user.click(screen.getByRole('button', { name: /start race/i }));
+    await screen.findByLabelText('Type the text');
+
+    const line = document.querySelector('.race-source')!;
+    expect(line.textContent).toBe('From the story Wêneyê biçûk');
+    // a Kurmancî name in a Soranî race reads left to right
+    expect(within(line as HTMLElement).getByText('Wêneyê biçûk')).toHaveAttribute('dir', 'ltr');
+  });
+
+  it('names a riddle as a riddle, without a title that only says riddle again', async () => {
+    stub({ start: [{ status: 200, body: game({ text: { id: 't4', title: 'Mamik', body: TARGET, difficulty: 1, language: 'kmr', source: 'riddle' } }) }] });
+    seenGuide();
+    const user = userEvent.setup();
+    renderApp(<Race />, ['/app/games/race']);
+    await user.click(screen.getByRole('button', { name: /start race/i }));
+    await screen.findByLabelText('Type the text');
+    expect(document.querySelector('.race-source')!.textContent).toBe('A Kurdish riddle');
+  });
+
   it('says plainly when the server would not score the run', async () => {
     stub({ finish: [{ status: 200, body: result({ implausible: true, score: 0, xpAwarded: 0, perfect: false, wpm: 1240.5, elapsedMs: 600 }) }] });
     seenGuide();

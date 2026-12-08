@@ -25,6 +25,7 @@ import type { ApiResult } from '../lib/types';
 import { describeError } from '../lib/api';
 import { useServerClock } from '../stories/useStoryGame';
 import { multiSeatName } from '../play/MultiRoom';
+import { dialectName } from '../learn/map';
 import { useEdgeFade } from '../lib/edgeFade';
 
 type LastLetterView = MultiView<LastLetterBoard | null>;
@@ -123,6 +124,7 @@ export function LastLetterBoardView({
 
   return (
     <div className={`ll-board${still ? ' is-still' : ''}`}>
+      <p className="muted ll-dialect">{t('games.lastLetter.inDialect', { dialect: dialectName(board.dialect) })}</p>
       <div className="ll-turn" aria-live="polite">
         <TurnRing share={share} low={seconds <= 5 && board.yourTurn} label={t('games.lastLetter.timeLeft', { count: seconds })}>
           {board.required ? (

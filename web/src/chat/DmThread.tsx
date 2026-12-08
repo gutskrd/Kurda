@@ -9,6 +9,7 @@ import { MessageList } from './MessageList';
 import { Composer } from './Composer';
 import { useStickyScroll, useUnseenBelow } from './useStickyScroll';
 import { useOutbox, type Unsent } from './useOutbox';
+import { playMessageSound } from '../lib/sounds';
 import { useTypingSignal, useTypingWatch } from './useTyping';
 import { TypingBubble } from './TypingBubble';
 import { DmWelcome } from './DmWelcome';
@@ -30,6 +31,9 @@ import { ReportSheet } from '../reports/ReportSheet';
 import { useChatGifts } from '../gifts/useChatGifts';
 import { ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
 import { byTime, THREAD_POLL_FALLBACK } from './threadShared';
+import { useMessageActions } from './useMessageActions';
+import { restrictionOf } from '../reports/restriction';
+import { isMessageReaction, type MessageReaction } from '@kurda/shared';
 
 /** A message as the thread draws it: the server's, or one of the reader's own that is not sent yet. */
 type Shown = DmMessage & { pending?: Unsent['pending'] };
@@ -94,6 +98,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
   const outbox = useOutbox<DmMessage>({
     post: (body) => client.post<DmMessage>(`/chat/${otherId}/messages`, { body }),
     onDelivered: (message) => {
+      playMessageSound('message-sent');
       setMessages((m) => {
         const list = m ?? [];
         return list.some((x) => x.id === message.id) ? list : [...list, message];
@@ -229,6 +234,8 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
         if (list.some((x) => x.id === ev.message!.id)) return list; // dedupe vs. a catch-up read
         return [...list, ev.message!];
       });
+      // heard while the tab is in front (lib/sounds.ts keeps a hidden tab quiet)
+      playMessageSound('message-received');
       // it is on screen, so it is read — clear the badge instead of raising one
       void markRead();
     },
@@ -267,6 +274,40 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
     [otherId, otherName, note, t],
   );
   useRealtimeEvent('dm_typing', onTyping);
+
+  // reactions and unsending: shown at once, then settled by the server, or put back with the refusal said below
+  const actions = useMessageActions<DmMessage>({
+    setMessages,
+    reactPath: useCallback((id: string) => `/chat/${otherId}/messages/${id}/reaction`, [otherId]),
+    unsendPath: useCallback((id: string) => `/chat/${otherId}/messages/${id}`, [otherId]),
+    onRefused: setSendErr,
+  });
+  // a change in this chat, by either of the two, from any of their devices
+  const inThisChat = useCallback(
+    (ev: { from?: unknown; to?: unknown }) => (ev.from === otherId && ev.to === user?.id) || (ev.from === user?.id && ev.to === otherId),
+    [otherId, user?.id],
+  );
+  const onReaction = useCallback(
+    (env: RealtimeEventEnvelope) => {
+      const ev = env.event as { from?: unknown; to?: unknown; messageId?: unknown; emoji?: unknown; was?: unknown };
+      if (!inThisChat(ev) || typeof ev.messageId !== 'string') return;
+      const known = (v: unknown): MessageReaction | null => (isMessageReaction(v) ? v : null);
+      actions.live(ev.messageId, { was: known(ev.was), now: known(ev.emoji), mine: ev.from === user?.id });
+    },
+    [actions, inThisChat, user?.id],
+  );
+  useRealtimeEvent('dm_reaction', onReaction);
+  const onUnsent = useCallback(
+    (env: RealtimeEventEnvelope) => {
+      const ev = env.event as { from?: unknown; to?: unknown; messageId?: unknown };
+      if (!inThisChat(ev) || typeof ev.messageId !== 'string') return;
+      actions.unsentLive(ev.messageId);
+    },
+    [actions, inThisChat],
+  );
+  useRealtimeEvent('dm_unsent', onUnsent);
+  // a send refused for a limit on the account, or because they are no longer friends: nothing to react with either
+  const canReact = restrictionOf(sendErr) === null && sendErr?.code !== 'NOT_FRIENDS';
 
   function send(): void {
     const body = text.trim();
@@ -334,6 +375,8 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
                 const words = outbox.discard(m.id);
                 if (words) setText((now) => now || words);
               }}
+              onReact={canReact ? (m, emoji) => actions.react(m, emoji) : undefined}
+              onUnsend={(m) => actions.unsend(m)}
             />
           )}
           <TypingBubble names={typing} avatarUrl={face} />

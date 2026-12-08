@@ -21,7 +21,9 @@ import { Cloth, GoldButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
 import { useCourseDialect } from '../learn/courseDialect';
-import { MissedRhymes, wordDirection, wordLanguage, type RhymeHint } from '../wordle/WordAnswer';
+import { MissedRhymes, wordDirection, wordLanguage, type RhymeHint, type WordMeanings } from '../wordle/WordAnswer';
+import { KeyBar } from '../keyboard/KeyBar';
+import { PromptHelp, useRhymeTyping } from './rhymeParts';
 import { useQuietInvites } from '../play/quietInvites';
 import { isRhymeOffered, offeredRhymeDialects, openingRhymeDialect, useRhymeOffered } from './availability';
 import type { Dialect } from './matchApi';
@@ -50,6 +52,9 @@ interface RhymeGameView {
   status: 'active' | 'ended';
   /** Once the round has ended: the rhymes left unfound, with their meanings; older servers omit it. */
   missed?: RhymeHint[] | null;
+  /** The prompt's meanings and the ending a perfect rhyme shares; older servers omit them. */
+  promptMeanings?: WordMeanings | null;
+  promptEnding?: string | null;
 }
 
 interface Found {
@@ -99,6 +104,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   const [game, setGame] = useState<RhymeGameView | null>(null);
   const [found, setFound] = useState<Found[]>([]);
   const [input, setInput] = useState('');
+  const typing = useRhymeTyping(input, setInput);
   const [note, setNote] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -193,6 +199,8 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
       setNote(`+${r.points}`);
     } else {
       setNote(t(r.reason ? REJECT_KEY[r.reason] : 'games.rhyme.reject.other'));
+      // The refused word stays, chosen whole, so the next try replaces it or one letter is fixed.
+      typing.chooseAll(input);
       runShake();
     }
   };
@@ -261,6 +269,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
                 <Text style={[styles.prompt, wordDirection(game.dialect)]} accessibilityLanguage={wordLanguage(game.dialect)}>
                   {game.prompt}
                 </Text>
+                <PromptHelp prompt={game.prompt} meanings={game.promptMeanings} ending={game.promptEnding} ink={TABLE.ink} soft={TABLE.inkSoft} />
               </View>
               <View style={[styles.metaCol, { alignItems: dir.rtl ? 'flex-start' : 'flex-end' }]}>
                 <View style={[styles.timerChip, remaining <= 10000 && styles.timerLow]}>
@@ -286,6 +295,8 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
                     setInput(t);
                     setNote(null);
                   }}
+                  onSelectionChange={typing.onSelectionChange}
+                  selection={typing.selection}
                   onSubmitEditing={submit}
                   returnKeyType="send"
                   editable={!submitting}
@@ -293,6 +304,16 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
                 <ClayButton label={t('games.rhyme.add')} tone="primary" busy={submitting} onPress={submit} />
               </View>
             </Animated.View>
+            {/* The letters a phone's own keyboard lacks: ç ê î ş û, or the Soranî set. */}
+            <KeyBar
+              dialect={game.dialect ?? 'kurmanci'}
+              withShift={false}
+              onKey={(letter) => {
+                typing.typeKey(letter);
+                setNote(null);
+              }}
+              disabled={submitting}
+            />
             {note ? <Text style={[styles.note, { color: note.startsWith('+') ? colors.success : colors.danger }]}>{note}</Text> : null}
 
             {found.length > 0 ? <FoundList found={found} title={t('games.rhyme.foundList')} dialect={game.dialect} /> : null}

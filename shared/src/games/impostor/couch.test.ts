@@ -210,8 +210,14 @@ describe('a private vote', () => {
     expect(couchGuess(s, 7)).toBe(s);
   });
 
-  it('lets the impostor slip away on a tie, on the wrong seat, or when nobody chooses', () => {
-    expect(voted(round(), [1, 0, 3, 2]).endedBy).toBe('escaped');
+  it('catches the impostor on a top they share, so a split room still finds them', () => {
+    const s = voted(round(), [1, 0, 3, 2]);
+    expect(s).toMatchObject({ accused: 1, phase: 'guess' });
+    expect(couchReveal(couchGuess(s, s.options.indexOf('hesp')))).toMatchObject({ caught: true, tied: true, escape: null });
+  });
+
+  it('lets the impostor slip away on a tie among the others, on the wrong seat, or when nobody chooses', () => {
+    expect(voted(round(), [2, 3, 3, 2])).toMatchObject({ accused: null, endedBy: 'escaped' });
     expect(voted(round(), [2, 2, 3, 2]).endedBy).toBe('escaped');
     expect(voted(round(), [null, null, null, null])).toMatchObject({ accused: null, endedBy: 'escaped' });
   });
@@ -251,7 +257,9 @@ describe('the points', () => {
     const s = voted(round(), [1, 0, 1, 1]);
     const end = couchGuess(s, s.options.indexOf('pisîk'));
     expect(couchScores(end)[1]).toBe(IMPOSTOR_POINTS.guessedWord);
-    expect(couchScores(end)[3]).toBe(IMPOSTOR_POINTS.rightVote);
+    // the room is still paid for the catch, so naming the word never lifts a caught impostor above it
+    expect(couchScores(end)[3]).toBe(IMPOSTOR_POINTS.rightVote + IMPOSTOR_POINTS.caught);
+    expect(Math.min(...couchScores(end).filter((_, seat) => seat !== 1))).toBeGreaterThan(IMPOSTOR_POINTS.guessedWord);
   });
 
   it('pay both impostors when the room picks neither', () => {
@@ -283,6 +291,7 @@ describe('the reveal', () => {
       twin: null,
       accused: 1,
       caught: true,
+      tied: false,
       guessed: 'hesp',
       votes: [1, 0, 1, 1],
       endedBy: 'caught',
@@ -293,7 +302,7 @@ describe('the reveal', () => {
   });
 
   it('says why the impostor got away: a shared top, the wrong seat, or nobody named', () => {
-    expect(couchReveal(voted(round(), [1, 0, 3, 2]))?.escape).toBe('tie');
+    expect(couchReveal(voted(round(), [2, 3, 3, 2]))?.escape).toBe('tie');
     expect(couchReveal(voted(round(), [2, 2, 3, 2]))).toMatchObject({ escape: 'wrong-out', accused: 2 });
     expect(couchReveal(voted(round(), [null, null, null, null]))?.escape).toBe('no-votes');
     // a room that points at nobody could not agree

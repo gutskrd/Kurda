@@ -203,6 +203,18 @@ export function MessagesProvider({ children }: { children: ReactNode }): React.J
   useRealtimeEvent('group_msg', onGroupMsg);
   // a chat cleared for everyone has nothing unread left in it
   useRealtimeEvent('group_chat_cleared', refreshUnread);
+  // A message taken back is no longer unread, and its banner, if one is showing, goes with it.
+  const onTakenBack = useCallback(
+    (env: RealtimeEventEnvelope) => {
+      const ev = env.event as { messageId?: unknown; id?: unknown };
+      const id = env.event.type === 'dm_unsent' ? ev.messageId : ev.id;
+      refreshUnread();
+      if (typeof id === 'string') setToasts((list) => list.filter((t) => t.id !== id));
+    },
+    [refreshUnread],
+  );
+  useRealtimeEvent('dm_unsent', onTakenBack);
+  useRealtimeEvent('group_msg_deleted', onTakenBack);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((list) => list.filter((t) => t.id !== id));

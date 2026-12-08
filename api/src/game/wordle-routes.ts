@@ -10,6 +10,8 @@ import { dailyPlayFor } from '../plus/daily-play.js';
 
 const difficultyBody = z.object({
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
+  // Kurmancî unless the player picks Soranî; an older app never sends it
+  dialect: z.enum(['kmr', 'ckb']).default('kmr'),
 });
 
 const guessBody = z.object({
@@ -30,15 +32,25 @@ export function registerWordleRoutes(
   const wordle = new WordleService(app.db, { ...deps, savedWords });
   const daily = dailyPlayFor(app);
 
-  /** Start (or resume) today's shared daily puzzle at a difficulty: one daily word per difficulty. */
+  /**
+   * What can be gone back to today without a play (each daily started, an unfinished practice game) and the day's
+   * free play, so the apps start nothing until the player asks and can say kindly when the play is used.
+   */
+  app.get('/wordle/today', { config: { skipValidation: true }, preHandler: requireAuth }, async (req) => {
+    const userId = req.user!.id;
+    const [games, plays] = await Promise.all([wordle.today(userId), daily.view(userId)]);
+    return { ...games, plays };
+  });
+
+  /** Start (or resume) today's shared daily puzzle at a difficulty: one daily word per difficulty in each dialect. */
   app.post(
     '/wordle/daily',
     // a round is a row and a read of the word pool: thirty a minute is more than anyone plays, and few enough not to be a tap left running
     { schema: { body: difficultyBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const { difficulty } = req.body as z.infer<typeof difficultyBody>;
+      const { difficulty, dialect } = req.body as z.infer<typeof difficultyBody>;
       const userId = req.user!.id;
-      const res = await wordle.startDaily(userId, difficulty, { takePlay: () => daily.take(userId, 'peyvok') });
+      const res = await wordle.startDaily(userId, difficulty, { takePlay: () => daily.take(userId, 'peyvok'), dialect });
       if (!res.ok) {
         return reply.code(503).send({ code: 'EMPTY_POOL', message: 'no words available for play' });
       }
@@ -46,15 +58,15 @@ export function registerWordleRoutes(
     },
   );
 
-  /** Start an unlimited practice game (random word, reduced XP, no streak). */
+  /** Start a practice game (a random word, no streak); without Hevalo+ it uses the day's free play. */
   app.post(
     '/wordle/practice',
     // a round is a row and a read of the word pool: thirty a minute is more than anyone plays, and few enough not to be a tap left running
     { schema: { body: difficultyBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const { difficulty } = req.body as z.infer<typeof difficultyBody>;
+      const { difficulty, dialect } = req.body as z.infer<typeof difficultyBody>;
       const userId = req.user!.id;
-      const res = await daily.around(userId, 'peyvok', () => wordle.startPractice(userId, difficulty), (r) => r.ok);
+      const res = await daily.around(userId, 'peyvok', () => wordle.startPractice(userId, difficulty, dialect), (r) => r.ok);
       if (!res.ok) {
         return reply.code(503).send({ code: 'EMPTY_POOL', message: 'no words available for play' });
       }

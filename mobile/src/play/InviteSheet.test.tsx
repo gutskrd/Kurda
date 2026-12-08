@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InviteLists, StoryListItem } from '@kurda/shared';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -353,6 +353,27 @@ describe('InviteSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send invites (2)' }));
     expect(await screen.findByText('Invites sent: 2')).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'POST' && c.path === '/play/invites')?.body).toEqual({ game: 'rhyme-match', lobbyId: 'm1', userIds: ['u-azad', 'u-sipan'] });
+  });
+
+  it('lets a host who may open a quiz to any adult do so, and offers it to nobody else', async () => {
+    const quiz = { 'GET /mp/quiz/availability': ok({ dialects: [{ dialect: 'kmr', group: true, solo: false }] }), 'POST /play/lobbies': ok({ game: 'quiz', lobbyId: 'q1', invited: 0 }) };
+    const adult = fakeClient(routes({ ...quiz, 'GET /story-games/options': ok({ canHostOpen: true }) }));
+    testAuth.client = adult;
+    renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => undefined} />);
+    const who = await screen.findByRole('radiogroup', { name: 'Who can join' });
+    fireEvent.click(within(who).getByRole('radio', { name: 'Open' }));
+    expect(screen.getByText('Any adult with the code can join.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+    await waitFor(() => expect(adult.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'quiz', settings: { access: 'open' } }));
+    cleanup();
+
+    const other = fakeClient(routes(quiz));
+    testAuth.client = other;
+    renderWithProviders(<InviteSheet target={{ kind: 'new', game: 'quiz' }} onClose={() => undefined} />);
+    await act(async () => undefined);
+    expect(screen.queryByRole('radiogroup', { name: 'Who can join' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Create the game' }));
+    await waitFor(() => expect(other.calls.find((c) => c.path === '/play/lobbies')?.body).toMatchObject({ game: 'quiz', settings: { access: 'friends' } }));
   });
 
   it('needs a friend picked before a new game can be made from a profile', async () => {

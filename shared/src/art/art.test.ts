@@ -181,6 +181,8 @@ import {
 import { LETTER_BIRDS } from '../letters.js';
 import { letterPaperSvg } from './letter-paper.js';
 import { WORD_PICTURES, WORD_PICTURE_IDS, wordPictureSvg, type WordPictureId } from './word-pictures.js';
+import { detectiveSuspectSvg } from './suspects.js';
+import { DETECTIVE_SUSPECT_ICONS, type DetectiveSuspectIcon } from '../games/detective/rules.js';
 import { VALLEY, warm } from './valley.js';
 import { WORD_PICTURES as SHARED_WORD_PICTURES, wordPictureSvg as sharedWordPictureSvg } from '../index.js';
 import { DRAW_TOOLS, PAINTS, PAPER_H, PAPER_STYLES, PAPER_TONES, PAPER_W, STICKERS, paperColors, type PaperSticker, type PaperStroke } from '../letter-paper.js';
@@ -2259,8 +2261,8 @@ describe('the learner’s tree', () => {
     expect(sapling('behiv')).toContain('#ffd76a');
     expect(sapling('beru')).not.toContain('#ffd76a');
     // the autumn tree and the night tree are green below and their own colour on top
-    expect(sapling('payiz')).toContain('#f9a424');
-    expect(sapling('sev')).toContain('#4f6bd0');
+    expect(sapling('payiz')).toContain('#eaa743');
+    expect(sapling('sev')).toContain('#6d77a7');
     // and a tree in blossom is in flower from its first crown
     expect(treeSvg({ species: 'behiv', stage: 3, title: 'x' })).toContain('#ffd76a');
   });
@@ -2334,8 +2336,8 @@ describe('the learner’s tree', () => {
     for (const stage of [4, 5, 6] as const) expect(count(treeSvg({ species: 'bi', stage, title: 'x' }), 'path')).toBeGreaterThan(count(treeSvg({ species: 'bi', stage: (stage - 1) as 3 | 4 | 5, title: 'x' }), 'path'));
     // withered, its twigs are bare: the wood's colours only, none of its greens
     const bare = treeSvg({ species: 'bi', stage: 6, health: 'withered', title: 'x' });
-    expect(bare).not.toContain('#7ca24e');
-    expect(treeSvg({ species: 'bi', stage: 6, title: 'x' })).toContain('#7ca24e');
+    expect(bare).not.toContain('#89a65d');
+    expect(treeSvg({ species: 'bi', stage: 6, title: 'x' })).toContain('#89a65d');
   });
 
   it('knows the sky of an hour: dawn, day, dusk and night, round the clock', () => {
@@ -3124,6 +3126,65 @@ describe('the word pictures', () => {
     // the apps and the server read the catalogue from the package itself
     expect(SHARED_WORD_PICTURES).toBe(WORD_PICTURES);
     expect(sharedWordPictureSvg).toBe(wordPictureSvg);
+  });
+});
+
+/** Detektîf's animal and thing suspects (suspects.ts): word pictures, those animals in a story's coat, the book's animals, and a few for the cases. */
+describe('the suspect pictures', () => {
+  const both = DETECTIVE_SUSPECT_ICONS.flatMap((icon) => [false, true].map((dark) => ({ icon, dark })));
+
+  it('draws every suspect, by day and by evening, labelled when named and hidden when not', () => {
+    for (const { icon, dark } of both) {
+      checkSvg(detectiveSuspectSvg({ icon, dark, size: 72, title: icon }), 72);
+      const still = parse(detectiveSuspectSvg({ icon, dark }));
+      expect(still.attrs.viewBox, icon).toBe('0 0 120 120');
+      expect(still.attrs['aria-hidden'], icon).toBe('true');
+      expect(still.attrs.role, icon).toBeUndefined();
+      walk(still, (e) => expect(ALLOWED.has(e.name), `${icon}: <${e.name}>`).toBe(true));
+    }
+  });
+
+  it('is the same picture every time, every suspect its own, and its own again by evening', () => {
+    const first = DETECTIVE_SUSPECT_ICONS.map((icon) => detectiveSuspectSvg({ icon }));
+    expect(DETECTIVE_SUSPECT_ICONS.map((icon) => detectiveSuspectSvg({ icon }))).toEqual(first);
+    expect(new Set(first).size).toBe(DETECTIVE_SUSPECT_ICONS.length);
+    for (const icon of DETECTIVE_SUSPECT_ICONS) expect(detectiveSuspectSvg({ icon, dark: true }), icon).not.toBe(detectiveSuspectSvg({ icon }));
+  });
+
+  it('paints flat and light, as the word pictures do', () => {
+    for (const { icon, dark } of both) {
+      const svg = detectiveSuspectSvg({ icon, dark, size: 72, title: icon });
+      expect(svg, icon).not.toMatch(/Gradient|filter|mask|clip-path|clipPath|url\(/);
+      expect(svg.length, icon).toBeLessThan(4 * 1024);
+      expect(elements(svg), icon).toBeLessThan(90);
+      walk(parse(svg), (e) => {
+        for (const k of ['fill', 'stroke'] as const) {
+          const v = e.attrs[k];
+          if (v !== undefined) expect(v, `${icon} ${k}`).toMatch(/^(#[0-9a-f]{6}|none)$/);
+        }
+      });
+    }
+  });
+
+  it('draws a story’s coat on the catalogue’s own animal, so the colour is what changes', () => {
+    const shapes = (icon: DetectiveSuspectIcon): string[] => [...detectiveSuspectSvg({ icon }).matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]!);
+    const fills = (icon: DetectiveSuspectIcon): Set<string> => new Set([...detectiveSuspectSvg({ icon }).matchAll(/fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]!));
+    for (const [coat, own] of [['black-dog', 'dog'], ['black-cow', 'cow'], ['golden-snake', 'snake'], ['pigeon', 'bird']] as const) {
+      const drawn = new Set(shapes(coat));
+      // The pigeon trades the sparrow's pale wing line for two dark bars; every other shape is the catalogue's.
+      expect(shapes(own).filter((d) => !drawn.has(d)).length, coat).toBeLessThanOrEqual(coat === 'pigeon' ? 1 : 0);
+      expect([...fills(coat)].filter((c) => !fills(own).has(c)).length, coat).toBeGreaterThan(1);
+    }
+    for (const dark of [false, true]) {
+      expect(detectiveSuspectSvg({ icon: 'dog', dark }), 'the catalogue’s dog').toBe(wordPictureSvg({ id: 'dog', dark }));
+      expect(detectiveSuspectSvg({ icon: 'snake', dark }), 'the catalogue’s snake').toBe(wordPictureSvg({ id: 'snake', dark }));
+    }
+  });
+
+  it('refuses a suspect it has no picture for, or a size that is not one', () => {
+    expect(() => detectiveSuspectSvg({ icon: 'dragon' as DetectiveSuspectIcon })).toThrow(RangeError);
+    expect(() => detectiveSuspectSvg({ icon: 'toString' as DetectiveSuspectIcon })).toThrow(RangeError);
+    for (const size of [0, -4, Number.NaN]) expect(() => detectiveSuspectSvg({ icon: 'bees', size })).toThrow(RangeError);
   });
 });
 

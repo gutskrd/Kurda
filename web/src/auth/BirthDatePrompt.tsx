@@ -66,8 +66,8 @@ export function BirthDatePrompt(): React.JSX.Element {
           <p className="field-hint" style={{ marginBottom: 16 }}>
             {t('age.prompt.once')}
           </p>
-          <Button type="submit" block disabled={busy}>
-            {busy ? t('age.prompt.saving') : t('age.prompt.save')}
+          <Button type="submit" block busy={busy} aria-label={busy ? t('age.prompt.saving') : undefined}>
+            {t('age.prompt.save')}
           </Button>
         </form>
 

@@ -130,7 +130,10 @@ function Start({ onEnter, onExit }: { onEnter: (id: string) => void; onExit: () 
               <View style={styles.stretch}>
                 <Segmented<LetterDialect> groupLabel={t('games.lastLetter.kurdish')} options={solo} value={soloDialect} onChange={setDialect} labelOf={(d) => t(dialectNameKey(d))} />
               </View>
-            ) : null}
+            ) : (
+              // With one dialect there is nothing to choose, but which one it is is still said.
+              <Text style={[styles.blurb, { color: colors.textSecondary }]}>{t('games.lastLetter.inDialect', { dialect: t(dialectNameKey(soloDialect)) })}</Text>
+            )}
             <Text style={[styles.label, { color: colors.textSecondary }]}>{t('games.lastLetter.turnTime')}</Text>
             <View style={styles.stretch}>
               <Segmented<string>

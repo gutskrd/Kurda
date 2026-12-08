@@ -43,6 +43,7 @@ import {
   fitsDialect,
   foldForDialect,
   gameWords,
+  isAppLocale,
   isStoryHeading,
   lessonAudioKey,
   lessonAudioTargets,
@@ -148,6 +149,8 @@ export interface StoryPassage {
   paragraph: number;
   text: string;
   glossary: Array<{ term: string; meanings: Partial<Meanings> }>;
+  /** the paragraph in each language the story is translated into, paragraph for paragraph (an older cache: none) */
+  meanings?: Partial<Meanings>;
 }
 
 /** A person's recording, with the Kurdish it says. Its address never leaves the server in a round (games hand out opaque ids). */
@@ -623,16 +626,29 @@ export class TrustedSources {
 
   /** Published stories, a paragraph at a time, each with the glossary terms found in it. */
   storyPassages(dialect: GameDialect): Promise<StoryPassage[]> {
-    return this.pooled('story-passages', dialect, async () => {
-      const res = await this.db.query<{ id: string; title: string; level: number; body: string; glossary: Array<{ term: string; meanings: Partial<Meanings> }> }>(
-        `SELECT id, title, level, body, glossary FROM stories
+    return this.pooled('story-passages-meant', dialect, async () => {
+      const res = await this.db.query<{
+        id: string;
+        title: string;
+        level: number;
+        body: string;
+        glossary: Array<{ term: string; meanings: Partial<Meanings> }>;
+        translations: Record<string, string> | null;
+      }>(
+        `SELECT id, title, level, body, glossary, translations FROM stories
           WHERE ${this.scope === 'course' ? `status <> 'archived'` : `status = 'published' AND review_status = 'approved'`} AND dialect = $1
           ORDER BY level, id`,
         [storySpelling(dialect)],
       );
       const out: StoryPassage[] = [];
       for (const story of res.rows) {
-        storyParagraphs(story.body).forEach((text, paragraph) => {
+        const paragraphs = storyParagraphs(story.body);
+        // a translation is used only where it keeps the body's paragraphs, so each one lines up with its own
+        const translated = Object.entries(story.translations ?? {})
+          .filter(([locale, body]) => isAppLocale(locale) && typeof body === 'string')
+          .map(([locale, body]) => [locale, storyParagraphs(body)] as const)
+          .filter(([, those]) => those.length === paragraphs.length);
+        paragraphs.forEach((text, paragraph) => {
           // a section heading is a title, not a passage to play with
           if (isStoryHeading(text) || !fitsDialect(text, dialect)) return;
           const words = ` ${gameWords(text).map((w) => foldForDialect(w, dialect)).join(' ')} `;
@@ -640,7 +656,8 @@ export class TrustedSources {
             .filter((g) => typeof g.term === 'string' && fitsDialect(g.term, dialect))
             .filter((g) => words.includes(` ${gameWords(g.term).map((w) => foldForDialect(w, dialect)).join(' ')} `))
             .map((g) => ({ term: g.term, meanings: g.meanings ?? {} }));
-          out.push({ key: itemKey('p', dialect, story.id, String(paragraph)), storyId: story.id, title: story.title, level: story.level, paragraph, text, glossary });
+          const meanings = Object.fromEntries(translated.map(([locale, those]) => [locale, those[paragraph]!])) as Partial<Meanings>;
+          out.push({ key: itemKey('p', dialect, story.id, String(paragraph)), storyId: story.id, title: story.title, level: story.level, paragraph, text, glossary, meanings });
         });
       }
       return out;

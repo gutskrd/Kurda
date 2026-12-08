@@ -8,10 +8,12 @@ import {
   MemoryThiefGame,
   candidatesIn,
   chooseDecoys,
+  sameStem,
   chooseHidden,
   conversationLevel,
   conversationWindows,
   isCalmPassage,
+  joinedMeanings,
   passageParts,
   pieces,
   storyWindows,
@@ -155,6 +157,16 @@ describe('a round’s words, its passages and its calm', () => {
     expect(storyWindows([passage(0, speech), passage(1, long)]).map((w) => w.paragraphs)).toEqual([[0], [1]]);
   });
 
+  it('carries what a window says in each language all its paragraphs are translated into, a line per paragraph', () => {
+    const speech = { ...passage(0, 'Gur li ber derî sekinî û bi dengekî nerm û şîrîn got:'), meanings: { en: 'The wolf said softly:', de: 'Der Wolf sagte:' } };
+    const said = { ...passage(1, '«Ez diya we me, derî vekin, min ji we re şîr û nan aniye.»'), meanings: { en: '“I am your mother, open the door.”' } };
+    expect(storyWindows([speech, said])[0]!.meanings).toEqual({ en: 'The wolf said softly:\n“I am your mother, open the door.”' });
+    // a paragraph read before its story had translations says nothing, and nor does its window
+    expect(storyWindows([passage(2, 'Karik li hev nêrîn.')])[0]!.meanings).toEqual({});
+    expect(joinedMeanings([{ en: 'One.' }, null])).toEqual({});
+    expect(joinedMeanings([{ en: 'One.', ar: ' ' }, { en: 'Two.', ar: 'اثنان' }])).toEqual({ en: 'One.\nTwo.' });
+  });
+
   it('leaves out a passage with killing, blood or death in it, by whole words only', () => {
     expect(isCalmPassage(['Mîr li qesrê rûniştibû.'], 'kmr')).toBe(true);
     expect(isCalmPassage(['Li gor gotina wî, gund mezin e.'], 'kmr')).toBe(true);
@@ -213,6 +225,19 @@ describe('the decoys', () => {
     expect(decoys).not.toContain('gûnd');
     expect(decoys).not.toContain('mal');
     expect(decoys).not.toContain('av');
+  });
+
+  it('are never a form of a vanished word, nor of each other', () => {
+    const decoys = chooseDecoys(['telefona'], ['telefon', 'telefonê', 'telefonek', 'pirtûk', 'pirtûka', 'dibistan', 'mamoste'], new Set(), 3, 'seed', 'kmr');
+    expect(decoys).toHaveLength(3);
+    expect(decoys.filter((d) => d.startsWith('telefon'))).toEqual([]);
+    expect(decoys.filter((d) => d.startsWith('pirtûk'))).toHaveLength(1);
+    expect(sameStem('gund', 'gundê')).toBe(true);
+    expect(sameStem('mal', 'mala')).toBe(true);
+    expect(sameStem('dar', 'dêr')).toBe(true);
+    expect(sameStem('dar', 'gur')).toBe(false);
+    expect(sameStem('av', 'ava')).toBe(false);
+    expect(sameStem('bajar', 'çiya')).toBe(false);
   });
 });
 
@@ -341,6 +366,21 @@ describe('a round of Dizê Bîrê', () => {
     }
   });
 
+  it('keeps what each passage says for after it is done: a story’s translation, a conversation’s lines in English', async () => {
+    const translated = new MemoryThiefGame({
+      ...fakeSources('kmr'),
+      storyPassages: async () => (await fakeSources('kmr').storyPassages('kmr')).map((p) => ({ ...p, meanings: { en: `Paragraph ${p.paragraph}.` } })),
+    } as unknown as TrustedSources);
+    const round = (await translated.build(ask('beginner'), emptyDb))!;
+    for (const item of round.items) {
+      if (item.kind === 'story') expect(item.meanings!.en).toMatch(/^Paragraph \d+\.$/);
+      else expect(item.meanings!.en!.split('\n')).toHaveLength(item.speakers.length);
+    }
+    // nothing of it is shown while the passage is studied or given back
+    expect(JSON.stringify(translated.view(round.items[0]!, 0, round.meta))).not.toContain('Paragraph');
+    expect(translated.correction(round.items[0]!, null, 'kmr').passage).toEqual(round.items[0]!.meanings);
+  });
+
   it('is the same round however often it is made from one seed', async () => {
     const a = (await game.build(ask('beginner'), emptyDb))!;
     const b = (await game.build(ask('beginner'), emptyDb))!;
@@ -396,5 +436,8 @@ describe('a passage given back', () => {
       { gap: 1, term: 'çiya', meanings: { en: 'mountain' }, given: 'mal', verdict: 'wrong' },
     ]);
     expect(game.why(item(null))).toBe('glossary');
+    // a round kept from before passages carried their meaning says nothing of the passage
+    expect(c.passage).toBeNull();
+    expect(game.correction({ ...item(null), meanings: { en: 'The village is below the mountain.' } }, null, 'kmr').passage).toEqual({ en: 'The village is below the mountain.' });
   });
 });

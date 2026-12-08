@@ -101,6 +101,15 @@ export function resolveDeepLink(data: Record<string, unknown>): DeepLink | null 
     if (data.kind === 'group_removed' || letBackOnly) return null;
     return { screen: 'GroupThread', params: { groupId, name: str(data.groupName) ?? '' } };
   }
+  // A message opens its conversation: a group's chat, or the chat with the person who wrote it.
+  if (data.kind === 'group_message') {
+    const groupId = str(data.groupId);
+    return groupId ? { screen: 'GroupThread', params: { groupId, name: str(data.groupName) ?? '' } } : null;
+  }
+  if (data.kind === 'dm') {
+    const userId = str(data.fromUserId);
+    return userId ? { screen: 'Chat', params: { userId, username: str(data.username) ?? '' } } : null;
+  }
   // A letter goes to the window with its bird named, rather than straight into the correspondence, so the bird still
   // lands; an invalid id is never followed.
   const letter = letterNoticeOf(data);

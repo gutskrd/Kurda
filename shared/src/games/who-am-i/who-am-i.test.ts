@@ -445,8 +445,7 @@ describe('the table on one phone', () => {
     expect(R.apply(s, 0, { kind: 'aloud' }, T0)).toEqual({ ok: false, reason: 'asked-this-turn' });
     expect(R.apply(s, 0, { kind: 'ask', question: firstQuestion(s, 0).id }, T0)).toEqual({ ok: false, reason: 'asked-this-turn' });
     // and it costs what a question costs
-    const deal = s.seats[0]!.deal!;
-    s = move(s, 0, { kind: 'guess', tile: deal.identity.id });
+    s = move(s, 0, { kind: 'said', right: true });
     expect(R.viewFor(s, 0).mine!.points).toBe(whoAmIPoints(1, 0, true));
   });
 
@@ -481,9 +480,20 @@ describe('guessing in one room', () => {
     deals: [POOL[0]!, POOL[2]!].map((target, i) => dealWhoAmI(target, POOL, TEMPLATES, { seed: 's', salt: `seat:${i}`, want: 4 })!),
   });
 
-  it('shows nothing to pick from: who a player is, is said out loud', () => {
-    const s = startCouchTable(dealt(), T0, 'couch');
+  it('shows nothing to pick from above beginner: who a player is, is said out loud', () => {
+    const s = startCouchTable({ ...dealt(), difficulty: 'intermediate' }, T0, 'couch');
     expect(R.viewFor(s, 0).mine).toMatchObject({ tiles: [], guessesLeft: WHO_AM_I_ROOM_GUESSES, identity: null });
+  });
+
+  it('shows a beginner the tiles with their meanings to think with, though a tile cannot be tapped as a guess', () => {
+    const d = dealt();
+    const s = startCouchTable(d, T0, 'couch');
+    const mine = R.viewFor(s, 0).mine!;
+    expect(mine.tiles.map((x) => x.id).sort()).toEqual(d.deals[0]!.candidates.map((c) => c.id).sort());
+    expect(mine.tiles.every((x) => x.meanings !== null)).toBe(true);
+    // the kind is named only when every tile shares it, so it never singles the card out from the tiles
+    expect(mine.category).toBe(sharedCategory(d.deals[0]!.identity.category, d.deals[0]!.candidates));
+    expect(R.apply(s, 0, { kind: 'guess', tile: d.deals[0]!.identity.id }, T0)).toEqual({ ok: false, reason: 'not-here' });
   });
 
   it('takes the room’s word that the player said it: the card comes off and is scored like any guess', () => {
@@ -920,13 +930,14 @@ describe('the table on one phone with four answers', () => {
     expect(R.viewFor(old, 0).told!.answers.map((a) => a.mark)).toEqual(['right', 'right']);
   });
 
-  it('names the kind of card to a beginner in one room even when the tiles are of several kinds, and to nobody else', () => {
+  it('names the kind of card in one room only when every tile shares it, since a beginner there sees the tiles', () => {
     const deal = dealWhoAmI(POOL[0]!, POOL, TEMPLATES, { seed: 's', salt: '0', want: 4 })!;
     const cup = { id: 'cup', word: 'kasik', meanings: { en: 'cup' }, category: 'object' };
     const mixed: WhoAmIDeal = { ...deal, candidates: [...deal.candidates.slice(0, 3), cup] };
     const other = dealWhoAmI(POOL[2]!, POOL, TEMPLATES, { seed: 's', salt: '1', want: 4 })!;
     const room = (difficulty: 'beginner' | 'intermediate') => startCouchTable({ dialect: 'kmr', difficulty, deals: [mixed, other], answers: 4 }, T0, 'couch');
-    expect(R.viewFor(room('beginner'), 0).mine!.category).toBe('animal');
+    expect(R.viewFor(room('beginner'), 0).mine!.category).toBeNull();
+    expect(R.viewFor(room('beginner'), 0).mine!.tiles.map((x) => x.id)).toContain('cup');
     expect(R.viewFor(room('intermediate'), 0).mine!.category).toBeNull();
   });
 });

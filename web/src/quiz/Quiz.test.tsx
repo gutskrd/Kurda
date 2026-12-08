@@ -66,7 +66,7 @@ describe('Şeva Pirsan, the start', () => {
     await userEvent.click(within(length).getByRole('radio', { name: '15 questions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Create game' }));
     await waitFor(() =>
-      expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/play/lobbies'))?.body).toEqual({ game: 'quiz', settings: { dialect: 'kmr', questions: 15 } }),
+      expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/play/lobbies'))?.body).toEqual({ game: 'quiz', settings: { dialect: 'kmr', questions: 15, access: 'friends' } }),
     );
     await waitFor(() => expect(where()).toBe('/app/games/quiz?id=q9'));
   });
@@ -275,6 +275,9 @@ describe('Şeva Pirsan, a player’s phone', () => {
     changed();
     expect(await screen.findByText('Not this time.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^water\W+Right answer$/ })).toHaveClass('is-right');
+    // the wrong pick turns red once the answer is shown
+    expect(screen.getByRole('button', { name: 'tree' })).toHaveClass('is-wrong');
+    expect(screen.getByText('Not this time.')).toHaveClass('is-wrong');
 
     r.tick();
     changed();
@@ -308,5 +311,8 @@ describe('Şeva Pirsan, the end', () => {
     const steps = within(podium).getAllByRole('listitem');
     expect(steps.map((s) => s.querySelector('.quiz-step-name')?.textContent)).toEqual(['You', 'Dilan', 'Baran']);
     expect(steps[0]).toHaveClass('is-place-1');
+    // the reader won, which the headline says, so the podium names no one again
+    expect(screen.getByRole('heading', { name: 'You won!' })).toBeInTheDocument();
+    expect(podium.querySelector('.quiz-winner')).toBeNull();
   });
 });

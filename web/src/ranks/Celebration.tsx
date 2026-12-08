@@ -27,6 +27,7 @@ export function Celebration({
   flecks = BURST.badge,
   seed = 7,
   colours,
+  quiet = false,
 }: {
   open: boolean;
   /** The dialog's accessible name. */
@@ -49,6 +50,8 @@ export function Celebration({
   seed?: number;
   /** The light and strong colours, for a tone without its own class, such as a league. */
   colours?: readonly [string, string];
+  /** Already heard and felt as it happened, so it adds no chime or buzz of its own. */
+  quiet?: boolean;
 }): React.JSX.Element | null {
   if (!open) return null;
   return (
@@ -66,6 +69,7 @@ export function Celebration({
         flecks={flecks}
         seed={seed}
         colours={colours}
+        quiet={quiet}
       />
     </Modal>
   );
@@ -84,6 +88,7 @@ function CelebrationBody({
   flecks,
   seed,
   colours,
+  quiet,
 }: {
   art: React.ReactNode;
   kicker?: string;
@@ -97,8 +102,9 @@ function CelebrationBody({
   flecks: number;
   seed: number;
   colours?: readonly [string, string];
+  quiet: boolean;
 }): React.JSX.Element {
-  const moment = useCelebrationMoment(0, 'reward');
+  const moment = useCelebrationMoment(0, 'reward', !quiet);
   const style = colours ? ({ '--t-hi': colours[0], '--t-mid': colours[1] } as CSSProperties) : undefined;
   return (
     // A click anywhere while it plays skips to the end; the button is always there for the keyboard.

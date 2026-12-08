@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { dialectDirection, meaningIn, type MultiMoveAnswer, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
+import { dialectDirection, quizOptionTexts, type MultiMoveAnswer, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
+import { TrophyIcon } from '../components/icons';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { ApiResult } from '../lib/types';
 import { seatNamer } from '../play/MultiRoom';
@@ -67,10 +68,10 @@ function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; ske
       <QuestionHead board={board} skew={skew} />
       {board.question && <Word view={view} ku={board.question.ku} />}
       <ol className="quiz-options">
-        {(board.question?.options ?? []).map((o, i) => (
+        {quizOptionTexts(board.question?.options ?? [], locale).map((text, i) => (
           <li key={i} className={`quiz-option${revealed && board.answer === i ? ' is-right' : ''}`}>
             <span className="quiz-option-text">
-              {meaningIn(o, locale)}
+              {text}
               {revealed && board.answer === i && <span className="sr-only">, {t('games.quiz.rightAnswer')}</span>}
             </span>
             {revealed && board.tally && <span className="quiz-option-tally">{board.tally[i] ?? 0}</span>}
@@ -124,20 +125,20 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
     <section className="quiz-board is-player" aria-label={t('games.quiz.name')}>
       <QuestionHead board={board} skew={skew} />
       {board.question && <Word view={view} ku={board.question.ku} />}
-      <p className={`quiz-verdict${revealed && chosen !== null && chosen === board.answer ? ' is-right' : ''}`} role="status">
+      <p className={`quiz-verdict${revealed && chosen !== null ? (chosen === board.answer ? ' is-right' : ' is-wrong') : ''}`} role="status">
         {verdict}
       </p>
       <div className="quiz-choices" role="group" aria-label={t('games.quiz.pick')}>
-        {(board.question?.options ?? []).map((o, i) => (
+        {quizOptionTexts(board.question?.options ?? [], locale).map((text, i) => (
           <button
             key={i}
             type="button"
-            className={`quiz-choice${chosen === i ? ' is-chosen' : ''}${revealed && board.answer === i ? ' is-right' : ''}`}
+            className={`quiz-choice${chosen === i ? ' is-chosen' : ''}${revealed && board.answer === i ? ' is-right' : revealed && chosen === i ? ' is-wrong' : ''}`}
             aria-pressed={chosen === i}
             disabled={!open || busy}
             onClick={() => void answer(i)}
           >
-            {meaningIn(o, locale)}
+            {text}
             {revealed && board.answer === i && <span className="sr-only">, {t('games.quiz.rightAnswer')}</span>}
           </button>
         ))}
@@ -152,14 +153,22 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
   );
 }
 
-/** The night's end: its first three on a podium, above the places the room lists. */
+/** The night's end: the winner named, then its first three rising onto a podium (still under Reduce Motion). */
 export function QuizPodium({ view }: { view: QuizView }): React.JSX.Element | null {
   const t = useT();
   const name = seatNamer(view, t);
   const top = (view.results ?? []).filter((r) => r.place <= 3).slice(0, 3);
   if (top.length === 0) return null;
+  const firsts = top.filter((r) => r.place === 1);
   return (
     <section className="quiz-podium" aria-label={t('games.quiz.podium')}>
+      {/* The room's headline already says "You won!" to the winner, so the podium names the winner to everyone else. */}
+      {(firsts.length !== 1 || firsts[0]!.seat !== view.me?.seat) && (
+        <p className="quiz-winner">
+          <TrophyIcon size={22} />
+          {firsts.length !== 1 ? t('games.party.sharedWin') : t('games.party.winner', { name: name(firsts[0]!.seat) })}
+        </p>
+      )}
       <ol>
         {top.map((r) => (
           <li key={r.seat} className={`quiz-step is-place-${r.place}`}>

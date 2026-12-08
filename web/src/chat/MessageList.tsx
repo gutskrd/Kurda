@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
-import type { ChatMessageKind } from '@kurda/shared';
+import { toggledReaction, type ChatMessageKind, type MessageReaction, type MessageReactionCount } from '@kurda/shared';
 import { MessageLine } from '../reports/MessageMenu';
+import { ReactionChips } from './ReactionChips';
 import { Avatar } from '../components/Avatar';
 import { MessageBody } from '../components/GameInviteCard';
 import { endsAMoment, groupMessages, isEmojiOnly, timeLabel, type Groupable } from './messageGroups';
@@ -23,8 +24,12 @@ interface ChatMessage extends Groupable {
   displayName?: string | null;
   /** resolved server-side; falls back to a silhouette */
   avatarUrl?: string | null;
-  /** group messages only: removed by a moderator or its author */
+  /** removed: unsent by its writer, or in a group taken down by a moderator */
   deleted?: boolean;
+  /** its writer took it back, rather than a moderator removing it */
+  unsent?: boolean;
+  /** the chips under it, the reader's own marked */
+  reactions?: readonly MessageReactionCount[];
   /**
    * The reader's unconfirmed message (chat/useOutbox.ts): `sending` is dimmed, `failed` says so with a retry; neither
    * gets a sent mark or read receipt.
@@ -43,6 +48,8 @@ export function MessageList<T extends ChatMessage>({
   onReport,
   onRetry,
   onDiscard,
+  onReact,
+  onUnsend,
 }: {
   /** oldest first */
   messages: readonly T[];
@@ -63,6 +70,10 @@ export function MessageList<T extends ChatMessage>({
   onRetry?: (m: T) => void;
   /** take a message that did not go back out of the thread */
   onDiscard?: (m: T) => void;
+  /** put the reader's reaction on a message, swap it, or take it off (null); absent where the reader cannot react */
+  onReact?: (m: T, emoji: MessageReaction | null) => void;
+  /** take back one of the reader's own messages, once they have confirmed */
+  onUnsend?: (m: T) => void;
 }): React.JSX.Element {
   const locale = useLocale();
   const t = useT();
@@ -129,12 +140,14 @@ export function MessageList<T extends ChatMessage>({
                       <div
                         key={m.id}
                         className={`bubble${mine ? ' mine' : ''}${i === 0 ? ' is-first' : ''}${isLast ? ' is-last bubble-tail' : ''}${
-                          m.kind && m.kind !== 'text' ? ' is-card' : ''
-                        }${!m.deleted && isEmojiOnly(words) ? ' is-emoji' : ''}${m.pending ? ` is-${m.pending}` : ''}${fresh.has(m.id) ? ' is-arriving' : ''}`}
+                          m.kind && m.kind !== 'text' && !m.deleted ? ' is-card' : ''
+                        }${!m.deleted && isEmojiOnly(words) ? ' is-emoji' : ''}${m.deleted ? ' is-removed' : ''}${m.pending ? ` is-${m.pending}` : ''}${
+                          fresh.has(m.id) ? ' is-arriving' : ''
+                        }`}
                         title={timeLabel(m.createdAt, locale) || undefined}
                       >
                         {m.deleted ? (
-                          <em className="muted">{t('chat.messageDeleted')}</em>
+                          <em>{m.unsent ? (mine ? t('chat.unsentMine') : t('chat.unsentTheirs')) : t('chat.messageDeleted')}</em>
                         ) : (
                           (renderBody?.(m) ?? <MessageBody body={m.body ?? ''} />)
                         )}
@@ -163,19 +176,31 @@ export function MessageList<T extends ChatMessage>({
                         </Fragment>
                       );
                     }
-                    // held, right-clicked or reached by keyboard: copy its words, report someone else's
+                    // held, right-clicked or reached by keyboard: react, copy its words, unsend your own, report someone else's
                     if (m.deleted) return bubble;
                     const report = onReport && !mine ? () => onReport(m) : undefined;
+                    const react = onReact ? (emoji: MessageReaction | null) => onReact(m, emoji) : undefined;
+                    // only words can be taken back; a gift or a game card stays what it was
+                    const unsend = onUnsend && mine && (!m.kind || m.kind === 'text') ? () => onUnsend(m) : undefined;
                     return (
-                      <MessageLine
-                        key={m.id}
-                        label={mine ? t('chat.messageOptions') : t('report.messageMenu', { name })}
-                        onReport={report}
-                        copyText={words}
-                        mine={mine}
-                      >
-                        {bubble}
-                      </MessageLine>
+                      <Fragment key={m.id}>
+                        <MessageLine
+                          label={mine ? t('chat.messageOptions') : t('report.messageMenu', { name })}
+                          onReport={report}
+                          copyText={words}
+                          mine={mine}
+                          reactions={m.reactions}
+                          onReact={react}
+                          onUnsend={unsend}
+                        >
+                          {bubble}
+                        </MessageLine>
+                        <ReactionChips
+                          reactions={m.reactions ?? []}
+                          mine={mine}
+                          onToggle={react ? (emoji) => react(toggledReaction(m.reactions, emoji)) : undefined}
+                        />
+                      </Fragment>
                     );
                   })}
 
@@ -189,7 +214,8 @@ export function MessageList<T extends ChatMessage>({
                     !last.pending && (
                       <div className={`chat-run-meta${timed ? '' : ' sr-only'}`}>
                         <time dateTime={last.createdAt}>{timeLabel(last.createdAt, locale)}</time>
-                        {mine && renderStatus?.(last)}
+                        {/* nothing to have read once it is unsent */}
+                        {mine && !last.deleted && renderStatus?.(last)}
                       </div>
                     )
                   )}

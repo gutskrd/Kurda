@@ -36,6 +36,7 @@ import type { ToneColors } from '../../coursemap/path';
 import { NO_MOMENTS, lessonMoments, type LessonMoments } from '../moments';
 import { useDirection } from '../../reports/direction';
 import { ReminderOffer, useReminderOffer } from '../../push/ReminderOffer';
+import { SaveProgressOffer, useSaveOffer } from './SaveProgressOffer';
 import { useScreenBottomInset, useScreenTopInset } from '../../navigation/tabBarLayout';
 import { HevaloWindow } from '../../characters/HevaloWindow';
 import { sayReactionLater } from '../../characters/reactions';
@@ -65,6 +66,8 @@ interface Props {
   moments?: LessonMoments;
   /** A lesson (not practice) may end with the screen before the phone's notification question (push/ReminderOffer.tsx). */
   offerReminders?: boolean;
+  /** Opens the account form over the lesson; given, a guest's first finished lesson offers to save its progress (SaveProgressOffer). */
+  onSave?: () => void;
   /** The course's next lesson, when there is one to offer. */
   next?: { lessonId: string; title: string } | null;
   /** Today's goal is met, so the results suggest stopping and "Done" leads. */
@@ -104,8 +107,9 @@ const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
  *
  * The ways on sit at the foot where Check was: the next lesson, or "Done" once today's goal is met, plus practising
  * the mistakes. Before the first of them come the after-results moments (shared `afterResults`), each once: the
- * streak (StreakMoment), today's quests (QuestsScreen), and on a phone never asked, the screen before the
- * notification question (push/ReminderOffer.tsx), which is a screen of its own so the ways on cannot sit beside it.
+ * streak (StreakMoment), today's quests (QuestsScreen), a guest's offer to save their progress (SaveProgressOffer),
+ * and on a phone never asked, the screen before the notification question (push/ReminderOffer.tsx), which is a screen
+ * of its own so the ways on cannot sit beside it.
  * Nothing moves on by itself, and nothing asks for money. A lesson's results have a quiet Share (share/ShareWin.tsx)
  * over the buttons.
  *
@@ -120,6 +124,7 @@ export function LessonResults({
   lesson = null,
   moments = NO_MOMENTS,
   offerReminders = false,
+  onSave,
   next = null,
   goalDone = false,
   practise = [],
@@ -168,13 +173,20 @@ export function LessonResults({
 
   // Whether the notification question is due, found out while the results are read (null until known).
   const remindersDue = useReminderOffer(offerReminders);
+  // Likewise whether this guest is offered to save their progress, which only a lesson that can open the form does.
+  const saveDue = useSaveOffer(lesson !== null && onSave !== undefined);
   // The after-results moments, opened on the way to whichever way on is chosen first.
   const [after, setAfter] = useState<{ steps: AfterResults[]; then: () => void } | null>(null);
   const afterShown = useRef(false);
   const go = (then: () => void) => () => {
     const steps = afterShown.current
       ? []
-      : afterResults({ streakKept: moments.streakKept, questsMoved: (results.quests ?? []).length > 0, remindersDue: remindersDue === true });
+      : afterResults({
+          streakKept: moments.streakKept,
+          questsMoved: (results.quests ?? []).length > 0,
+          saveDue: saveDue === true,
+          remindersDue: remindersDue === true,
+        });
     afterShown.current = true;
     if (steps.length > 0) setAfter({ steps, then });
     else then();
@@ -195,6 +207,7 @@ export function LessonResults({
 
   if (after?.steps[0] === 'streak') return <StreakMoment streak={results.streak} goalDone={goalDone} onContinue={onward} />;
   if (after?.steps[0] === 'quests') return <QuestsScreen place="lesson" steps={results.quests} onDone={onward} />;
+  if (after?.steps[0] === 'save' && onSave) return <SaveProgressOffer onSave={onSave} onNotNow={onward} />;
   if (after?.steps[0] === 'reminders') return <ReminderOffer onDone={onward} />;
 
   const canPractise = practise.length > 0 && !!onPractise;

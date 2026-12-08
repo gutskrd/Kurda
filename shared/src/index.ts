@@ -437,6 +437,7 @@ export {
 export {
   GROUP_BAN_DURATIONS,
   GROUP_BAN_REASON_MAX,
+  GROUP_NOTIFY_MUTES,
   GROUP_REQUEST_NOTE_MAX,
   GROUP_REQUEST_COOLDOWN_DAYS,
   banEndsAt,
@@ -445,6 +446,8 @@ export {
   type GroupBan,
   type GroupBanDuration,
   type GroupChatCleared,
+  type GroupNotifications,
+  type GroupNotifyMute,
   type GroupRejoinRequest,
   type GroupRequestState,
   type GroupStanding,
@@ -724,6 +727,8 @@ export * from './shop-prices.js';
 export * from './shop-tags.js';
 export * from './shop-bundles.js';
 export * from './chat-cards.js';
+/** Reactions on chat messages: the six emoji, one each, and how a message's chips are counted and kept current. */
+export * from './chat-reactions.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';
 /** The Kurdish openers an empty chat offers, and which variety it offers them in. */
@@ -731,6 +736,8 @@ export * from './chat-greetings.js';
 
 /** Typing Kurdish (the race, Peyvok's keyboard, the keyboard guide): how typed text is read and scored, and the race's shapes. */
 export * from './typing.js';
+/** The typing race's built-in texts, drawn from the stories, lessons, proverbs and riddles. */
+export * from './race-texts.js';
 
 /** The one-time rating box, "Send feedback", the store prompt (never tied to the stars) and the admin's feedback inbox. */
 export * from './feedback.js';
@@ -1128,6 +1135,8 @@ export {
   WORD_PICTURES,
   WORD_PICTURE_IDS,
   wordPictureSvg,
+  detectiveSuspectSvg,
+  type SuspectArtOptions,
   DICTIONARY_CANVAS,
   DICTIONARY_TILE,
   dictionarySvg,

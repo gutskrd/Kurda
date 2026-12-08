@@ -79,12 +79,34 @@ describe('the Impostor deck', () => {
     expect(dealable('kmr', 'advanced').length).toBeGreaterThanOrEqual(6);
   });
 
-  it('opens Soranî properly at beginner: seventeen categories or more, each with enough cards', () => {
+  it('opens Soranî properly at every difficulty, each category with enough cards to be dealt or none left on its own', () => {
     const beginner = dealable('ckb', 'beginner');
     expect(beginner.length).toBeGreaterThanOrEqual(17);
     expect(beginner.reduce((n, [, cards]) => n + cards.length, 0)).toBeGreaterThanOrEqual(230);
-    // and intermediate too, with the legends and the feelings
-    expect(dealable('ckb', 'intermediate').map(([slug]) => slug).sort()).toEqual(['feelings', 'legends']);
+    const intermediate = dealable('ckb', 'intermediate');
+    expect(intermediate.length).toBeGreaterThanOrEqual(8);
+    expect(intermediate.reduce((n, [, cards]) => n + cards.length, 0)).toBeGreaterThanOrEqual(150);
+    expect(intermediate.map(([slug]) => slug)).toEqual(expect.arrayContaining(['feelings', 'legends']));
+    expect(dealable('ckb', 'advanced').length).toBeGreaterThanOrEqual(6);
+    // a category too small to deal from still has company, so no card sits alone at its difficulty
+    for (const difficulty of GAME_DIFFICULTIES)
+      for (const [slug, cards] of categories('ckb', difficulty)) expect(cards.length, `${difficulty} ${slug}`).toBeGreaterThanOrEqual(5);
+  });
+
+  it('never holds two cards of a category that mean the same thing, in either variety', () => {
+    for (const dialect of ['kmr', 'ckb'] as const) {
+      const other = dialect === 'kmr' ? 'ckb' : 'ku';
+      const seen = new Map<string, string>();
+      const twice: string[] = [];
+      for (const c of deck[dialect]) {
+        for (const meaning of [`en:${c.meanings.en}`, `${other}:${c.meanings[other]}`]) {
+          const at = `${c.category}|${meaning.toLocaleLowerCase()}`;
+          if (seen.has(at)) twice.push(`${seen.get(at)} and ${c.word} (${meaning})`);
+          else seen.set(at, c.word);
+        }
+      }
+      expect(twice, dialect).toEqual([]);
+    }
   });
 
   it('gives every beginner card a twin of its own category that is a different thing', () => {
@@ -221,7 +243,7 @@ describe('a deck that is wrong', () => {
 
   it('is refused with what is wrong with it: a word twice, a category nobody has, a twin of another category, the wrong script', () => {
     const bad: ImpostorDeckFile = {
-      version: 2,
+      version: 3,
       kmr: [card('pisîk'), card('pisîk'), card('xwîn', 'nowhere'), card('kûçik', 'animals', { twin: 'sêv' }), card('sêv', 'fruit'), card('پشیلە')],
       ckb: [],
     };

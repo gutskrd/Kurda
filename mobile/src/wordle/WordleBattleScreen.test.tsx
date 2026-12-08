@@ -270,6 +270,67 @@ describe('WordleBattleScreen', () => {
     expect(reportGameFinished).toHaveBeenCalledTimes(1);
   });
 
+  /* A battle ends by itself after ten minutes, so its clock shows; first place without the word is not a win. */
+  describe('the clock and the verdict', () => {
+    it('shows the time left as m:ss, and the last minute in the danger colour', async () => {
+      testAuth.client = fakeClient({
+        'GET /wordle/battles/b1': ok(lobby({ status: 'active', code: null, remainingMs: 9 * 60_000 + 30_000 })),
+        'GET /play/invites': ok({ incoming: [], outgoing: [] }),
+      });
+      renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
+      const clock = await screen.findByTestId('battle-clock');
+      expect(clock.textContent).toBe('9:30');
+      expect(clock.getAttribute('aria-label')).toBe('Time left: 9:30');
+      cleanup();
+      testAuth.client = fakeClient({
+        'GET /wordle/battles/b1': ok(lobby({ status: 'active', code: null, remainingMs: 45_000 })),
+        'GET /play/invites': ok({ incoming: [], outgoing: [] }),
+      });
+      renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
+      expect((await screen.findByTestId('battle-clock')).textContent).toBe('0:45');
+    });
+
+    it('tells a player first without the word that nobody found it and they came closest, not that they won', async () => {
+      testAuth.client = fakeClient({
+        'GET /wordle/battles/b1': ok(lobby({ status: 'finished', code: null, target: 'kar' })),
+        'GET /wordle/battles/b1/results': ok({
+          id: 'b1',
+          target: 'kar',
+          difficulty: 'medium',
+          ranking: [
+            { userId: 'me', isMe: true, rank: 1, solved: false, guessCount: 6, progress: 2, xpAwarded: null },
+            { userId: 'seat:2', seat: 2, name: 'Azad', rank: 2, solved: false, guessCount: 6, progress: 1, xpAwarded: null },
+          ],
+        }),
+        'GET /play/invites': ok({ incoming: [], outgoing: [] }),
+        'GET /play/wordle-battle/b1/rematch': ok({ state: 'none' }),
+      });
+      renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
+      expect(await screen.findByText('Nobody found the word. You came closest!')).toBeTruthy();
+      expect(screen.queryByText('You won!')).toBeNull();
+    });
+
+    it('says only that the battle is over when first place without the word is shared', async () => {
+      testAuth.client = fakeClient({
+        'GET /wordle/battles/b1': ok(lobby({ status: 'finished', code: null, target: 'kar' })),
+        'GET /wordle/battles/b1/results': ok({
+          id: 'b1',
+          target: 'kar',
+          difficulty: 'medium',
+          ranking: [
+            { userId: 'me', isMe: true, rank: 1, solved: false, guessCount: 1, progress: 0, xpAwarded: null },
+            { userId: 'seat:2', seat: 2, name: 'Azad', rank: 1, solved: false, guessCount: 1, progress: 0, xpAwarded: null },
+          ],
+        }),
+        'GET /play/invites': ok({ incoming: [], outgoing: [] }),
+        'GET /play/wordle-battle/b1/rematch': ok({ state: 'none' }),
+      });
+      renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
+      expect(await screen.findByText('Battle over.')).toBeTruthy();
+      expect(screen.queryByText(/came closest/)).toBeNull();
+    });
+  });
+
   /* The word everyone raced for is the one thing a battle teaches: what it means is said under it. */
   describe('the word, once the battle is over', () => {
     const finished = (meanings: Record<string, string> | undefined) => {
@@ -293,18 +354,18 @@ describe('WordleBattleScreen', () => {
       finished({ en: 'work', es: 'trabajo' });
       renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
       expect(await screen.findByText('trabajo')).toBeTruthy();
-      expect(screen.getByText(/KAR/)).toBeTruthy();
+      expect(screen.getByText(/\bkar\b/)).toBeTruthy();
     });
 
     it('says nothing more than the word when nobody has written what it means, or the server sends none', async () => {
       finished({});
       renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
-      expect(await screen.findByText(/KAR/)).toBeTruthy();
+      expect(await screen.findByText(/\bkar\b/)).toBeTruthy();
       expect(screen.queryByTestId('word-meaning-line')).toBeNull();
       cleanup();
       finished(undefined);
       renderWithProviders(<WordleBattleScreen id="b1" onExit={() => undefined} />);
-      expect(await screen.findByText(/KAR/)).toBeTruthy();
+      expect(await screen.findByText(/\bkar\b/)).toBeTruthy();
       expect(screen.queryByTestId('word-meaning-line')).toBeNull();
     });
   });

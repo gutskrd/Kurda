@@ -10,7 +10,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { DetectiveBoardView, DetectiveItemView, SoloSessionView } from '@kurda/shared';
+import { detectiveSuspectSvg, type DetectiveBoardView, type DetectiveItemView, type SoloSessionView } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -18,7 +18,7 @@ import { navigation } from '../play/testing/navigation';
 import { resetCourseDialect } from '../learn/courseDialect';
 import { GamesView } from '../learn/GamesView';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
-import { DetectiveScreen } from './DetectiveScreen';
+import { DetectiveScreen, Portrait } from './DetectiveScreen';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -147,6 +147,11 @@ describe('DetectiveScreen', () => {
     expect(screen.getByText('Baran îro ne li malê ye.')).toBeTruthy();
     // How many are left is the whole price of a hint.
     expect(screen.getByText('Hints left: 3')).toBeTruthy();
+    // the question is asked above the board and answered under the evidence
+    const ask = screen.getByTestId('detective-ask');
+    expect(within(ask).getByText('Read the case file, then answer just under it.')).toBeTruthy();
+    expect(ask.compareDocumentPosition(screen.getByText('Baran îro ne li malê ye.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('Baran îro ne li malê ye.').compareDocumentPosition(screen.getByTestId('detective-notebook')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('A case has only a few hints, so use them where they help most.')).toBeTruthy();
     expect(screen.queryByText(/XP/)).toBeNull();
     const away = screen.getByTestId('evidence-away');
@@ -156,6 +161,32 @@ describe('DetectiveScreen', () => {
     expect(await within(away).findByText('Baran is not at home today.', {}, SLOW)).toBeTruthy();
     expect(screen.getByText('Hints left: 2')).toBeTruthy();
   }, 20000);
+
+  it('draws an animal suspect as the animal, and an icon it cannot draw as a person with an initial', () => {
+    renderWithProviders(
+      <>
+        <Portrait suspect={{ id: 'mes', name: 'Mêş', portrait: null, icon: 'bees' }} size={50} />
+        <Portrait suspect={{ id: 'ejder', name: 'Ejder', portrait: null, icon: 'dragon' as never }} size={50} />
+      </>,
+    );
+    // the test screen is in its evening scheme
+    const bees = screen.getByTestId('dt-icon-bees');
+    expect(bees.querySelector('svg')!.getAttribute('data-markup')).toBe(detectiveSuspectSvg({ icon: 'bees', dark: true, size: 44, idPrefix: 'dt-mes-dark' }));
+    expect(within(bees).queryByText('M')).toBeNull();
+    expect(screen.queryByTestId('dt-icon-dragon')).toBeNull();
+    expect(screen.getByText('E')).toBeTruthy();
+  });
+
+  it('holds Start back once today’s free case is played, and says when the next comes', async () => {
+    testAuth.client = fakeClient({
+      'GET /games/availability?dialect=kmr': availability(),
+      'GET /games/solo/open?game=detective&dialect=kmr': ok({ id: null }),
+      'GET /me/daily-plays': ok({ unlimited: false, used: ['detective'], resetsInSec: 4 * 3600 }),
+    });
+    renderWithProviders(<DetectiveScreen onExit={() => undefined} />);
+    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 4h/, undefined, SLOW)).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-disabled')).toBe('true'), SLOW);
+  });
 
   it('lets the player mark each suspect while reading, a mark tapped again taken off, and sends none of it', async () => {
     const client = routes([], [{ board: board() }]);

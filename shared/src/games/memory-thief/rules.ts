@@ -71,9 +71,13 @@ export interface MemoryThiefHint {
 /** How a gap's word was given back: right, right but for a mark (typed only), or not. */
 export type MemoryVerdict = 'right' | 'typo' | 'wrong';
 
-/** Once a passage is done: every vanished word in place, its meaning, and what was given back for it. */
+/**
+ * Once a passage is done: every vanished word in place, its meaning, and what was given back for it, and what the whole
+ * passage says (a line per line) where its source has it translated; an older server sends no `passage`.
+ */
 export interface MemoryThiefCorrection {
   words: Array<{ gap: number; term: string; meanings: Partial<Meanings> | null; given: string | null; verdict: MemoryVerdict }>;
+  passage?: Partial<Meanings> | null;
 }
 
 /** The passage as studied, line by line, before anything is known of what will vanish. */

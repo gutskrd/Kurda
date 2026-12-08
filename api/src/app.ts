@@ -180,15 +180,18 @@ import { InboxService } from './notifications/inbox-service.js';
 import { registerInboxRoutes } from './notifications/inbox-routes.js';
 import { StreakReminderService, pruneReminderLog } from './notifications/streak-reminder-service.js';
 import { makePushSendJob, pushRecorded } from './jobs/push-jobs.js';
+import { MessagePushes } from './chat/message-push.js';
 import { ContentAdminService } from './content/admin-service.js';
 import { seedStarterLessons } from './content/starter-lessons.js';
 import { seedRoadLessons } from './content/road-seed.js';
 import { RoadChapterWatch } from './content/road-chapters.js';
 import { seedStarterGameContent } from './games/starters.js';
 import { seedStarterLibrary } from './games/starter-library.js';
+import { supersedeImpostorStarters } from './games/impostor-deck.js';
 import { seedStarterLore } from './lore/starters.js';
 import { seedDetectiveCases } from './games/detective-cases.js';
 import { seedMemoryThiefDeck } from './games/memory-thief-deck.js';
+import { seedRaceTexts } from './game/race-texts-seed.js';
 import { registerContentAdminRoutes } from './content/admin-routes.js';
 import { UserAdminService } from './admin/user-admin-service.js';
 import { registerUserAdminRoutes } from './admin/user-admin-routes.js';
@@ -635,6 +638,9 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       if (config.IAP_ALLOW_STUB === 'true') {
         app.log.warn('IAP_ALLOW_STUB is the old name for IAP_PURCHASES_OFF and is read as it: rename it in the dashboard.');
       }
+    } else if (config.NODE_ENV === 'production') {
+      // Which stores sell, for the deploy log: each opens once its own credentials are set.
+      app.log.info({ apple: receiptVerifier.sells?.('apple') !== false, google: receiptVerifier.sells?.('google') !== false }, 'IAP store purchases open');
     }
     const iap = new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService, (k) => (app.storage ? app.storage.publicUrl(k) : null));
     registerIapRoutes(app, iap, config, receiptVerifier);
@@ -763,12 +769,16 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
         // game's first rows, made once from the course and published (games/starter-library.ts).
         await seedStarterGameContent(app.db, app.log);
         await seedStarterLibrary(app.db, app.log, app.cache);
+        // The library's Impostor starters give way to the curated deck on this start, not only the next.
+        await supersedeImpostorStarters(app.db, app.log, app.cache);
         // And the Stories' starter riddles and proverbs, published and kept as their files say until changed (lore/starters.ts).
         await seedStarterLore(app.db, app.log);
         // And Detective's cases and the Memory Thief's deck, kept as their files say until a row is changed
         // (games/detective-cases.ts, games/memory-thief-deck.ts); both read the course and stories seeded above.
         await seedDetectiveCases(app.db, app.log, app.cache);
         await seedMemoryThiefDeck(app.db, app.log, app.cache);
+        // And the typing race's built-in texts, cut from the same stories, lessons, proverbs and riddles (game/race-texts-seed.ts).
+        await seedRaceTexts(app.db, app.log);
       });
     }
     // the push and notification services set up with the leagues, above
@@ -925,7 +935,24 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     registerModerationRoutes(app, moderation);
 
     // Direct messages: sent over HTTP, pushed and acknowledged over the WebSocket; a message to a friend moves the Name badge.
-    const chat = new ChatService(app.db, friends, { notifyUser: (uid, ev) => realtime.notifyUser(uid, ev as never) }, moderation, badges);
+    // Messages, direct and in groups, reach phones once they are live, a busy chat at most once a minute; they stay out of
+    // the notification list, which the chats' own unread counts make needless (chat/message-push.ts).
+    const messagePushes = new MessagePushes(app.db, {
+      send: async (pushes) => {
+        if (app.jobs) return app.jobs.enqueueMany(makePushSendJob(pushService), pushes.map((p) => ({ ...p, recorded: true })));
+        await Promise.all(pushes.map((p) => pushService.deliver(p.userId, p.notification)));
+      },
+      ...(app.redis ? { firstIn: async (key: string, ms: number) => (await app.redis.set(key, '1', 'PX', ms, 'NX')) === 'OK' } : {}),
+      log: app.log,
+    });
+    const chat = new ChatService(
+      app.db,
+      friends,
+      { notifyUser: (uid, ev) => realtime.notifyUser(uid, ev as never) },
+      moderation,
+      badges,
+      messagePushes,
+    );
     registerChatRoutes(app, chat, trust, aiMod);
 
     // Letters by bird: pen pals in Kurdish, met by sending a bird out, within an age band (letters/service.ts).
@@ -950,6 +977,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       groups,
       { publish: (r, ev) => realtime.publish(r, ev as never), invite: (r, uid, ttl) => realtime.invite(r, uid, ttl) },
       moderation,
+      messagePushes,
     );
     registerGroupChatRoutes(app, groupChat, trust);
     // Typing pings over the live connection, under the routes' checks; the routes stay for when it is down.
@@ -996,6 +1024,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
         moderation,
         badges,
         log: app.log,
+        messagePushes,
         // big gifts' confirmations, signed apart from the access tokens the same secret signs
         confirmSecret: confirmSecretFrom(config.JWT_SECRET),
       },
@@ -1027,10 +1056,12 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       friends,
       groups,
       inbox,
+      // An invite's card is not pushed as a message: the invite pushes itself, and not when it is held from the friend.
       chat: new ChatService(app.db, friends, { notifyUser: (uid, ev) => realtime.notifyUser(uid, ev as never) }, moderation),
       groupChat,
       stories: storyGames,
       multiplayer,
+      pushes: messagePushes,
     });
 
     // The social rail's single read, so a poll cannot leave the badge and list disagreeing.

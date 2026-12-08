@@ -2503,6 +2503,5306 @@
           }
         }
       ]
+    },
+    {
+      "story": "ckb-the-house-key",
+      "paragraph": 0,
+      "opens": "بەیانییە و",
+      "words": [
+        {
+          "term": "کاتژمێر",
+          "meanings": {
+            "en": "hour; clock",
+            "de": "Stunde; Uhr",
+            "es": "hora; reloj",
+            "fr": "heure; horloge",
+            "nl": "uur; klok",
+            "tr": "saat",
+            "ar": "ساعة",
+            "ku": "demjimêr"
+          }
+        },
+        {
+          "term": "دایکی",
+          "meanings": {
+            "en": "mother",
+            "de": "Mutter",
+            "es": "madre",
+            "fr": "mère",
+            "nl": "moeder",
+            "tr": "anne",
+            "ar": "أم",
+            "ku": "dê"
+          }
+        },
+        {
+          "term": "حەوت",
+          "meanings": {
+            "en": "seven",
+            "de": "sieben",
+            "es": "siete",
+            "fr": "sept",
+            "nl": "zeven",
+            "tr": "yedi",
+            "ar": "سبعة",
+            "ku": "heft"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-first-day-diary",
+      "paragraph": 3,
+      "opens": "لەناکاو کچێک",
+      "words": [
+        {
+          "term": "سڵاو",
+          "meanings": {
+            "en": "hello",
+            "de": "Hallo",
+            "es": "hola",
+            "fr": "bonjour, salut",
+            "nl": "hallo",
+            "tr": "merhaba",
+            "ar": "مرحبًا",
+            "ku": "silav"
+          }
+        },
+        {
+          "term": "دوو",
+          "meanings": {
+            "en": "two",
+            "de": "zwei",
+            "es": "dos",
+            "fr": "deux",
+            "nl": "twee",
+            "tr": "iki",
+            "ar": "اثنان",
+            "ku": "du"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-first-day-diary",
+      "paragraph": 4,
+      "opens": "شیلان پێی",
+      "words": [
+        {
+          "term": "نوێ",
+          "meanings": {
+            "en": "new",
+            "de": "neu",
+            "es": "nuevo",
+            "fr": "nouveau",
+            "nl": "nieuw",
+            "tr": "yeni",
+            "ar": "جديد",
+            "ku": "nû"
+          }
+        },
+        {
+          "term": "هاوڕێیەکی",
+          "meanings": {
+            "en": "friend",
+            "de": "Freund",
+            "es": "amigo",
+            "fr": "ami",
+            "nl": "vriend",
+            "tr": "arkadaş",
+            "ar": "صديق",
+            "ku": "heval"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-grandmas-dolma",
+      "paragraph": 2,
+      "opens": "پوورە زێڕین",
+      "words": [
+        {
+          "term": "برنجی",
+          "meanings": {
+            "en": "rice",
+            "de": "Reis",
+            "es": "arroz",
+            "fr": "riz",
+            "nl": "rijst",
+            "tr": "pirinç",
+            "ar": "أرز",
+            "ku": "birinc"
+          }
+        },
+        {
+          "term": "بەڵێنی",
+          "meanings": {
+            "en": "promise",
+            "de": "Versprechen",
+            "es": "promesa",
+            "fr": "promesse",
+            "nl": "belofte",
+            "tr": "söz, vaat",
+            "ar": "وعد",
+            "ku": "soz"
+          }
+        },
+        {
+          "term": "زێڕین",
+          "meanings": {
+            "en": "golden",
+            "de": "golden",
+            "es": "dorado",
+            "fr": "doré",
+            "nl": "goudkleurig",
+            "tr": "altın rengi",
+            "ar": "ذهبي",
+            "ku": "zêrîn"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-grandmas-dolma",
+      "paragraph": 6,
+      "opens": "ئێوارە میوانەکان",
+      "words": [
+        {
+          "term": "ئێوارە",
+          "meanings": {
+            "en": "evening",
+            "de": "Abend",
+            "es": "tarde, noche",
+            "fr": "soir",
+            "nl": "avond",
+            "tr": "akşam",
+            "ar": "مساء",
+            "ku": "êvar"
+          }
+        },
+        {
+          "term": "داپیرە",
+          "meanings": {
+            "en": "grandmother",
+            "de": "Großmutter",
+            "es": "abuela",
+            "fr": "grand-mère",
+            "nl": "oma",
+            "tr": "nine, büyükanne",
+            "ar": "جدة",
+            "ku": "dapîr"
+          }
+        },
+        {
+          "term": "میوانەکان",
+          "meanings": {
+            "en": "guest",
+            "de": "Gast",
+            "es": "invitado",
+            "fr": "invité",
+            "nl": "gast",
+            "tr": "misafir",
+            "ar": "ضيف",
+            "ku": "mêvan"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-the-ball-in-the-garden",
+      "paragraph": 2,
+      "opens": "هەموو منداڵەکان",
+      "words": [
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        },
+        {
+          "term": "منداڵەکان",
+          "meanings": {
+            "en": "child",
+            "de": "Kind",
+            "es": "niño",
+            "fr": "enfant",
+            "nl": "kind",
+            "tr": "çocuk",
+            "ar": "طفل",
+            "ku": "zarok"
+          }
+        },
+        {
+          "term": "پیاوێکی",
+          "meanings": {
+            "en": "man",
+            "de": "Mann",
+            "es": "hombre",
+            "fr": "homme",
+            "nl": "man",
+            "tr": "adam, erkek",
+            "ar": "رجل",
+            "ku": "mêr"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-the-ball-in-the-garden",
+      "paragraph": 4,
+      "opens": "مام ڕەحیم",
+      "words": [
+        {
+          "term": "تۆپەکە",
+          "meanings": {
+            "en": "ball",
+            "de": "Ball",
+            "es": "pelota",
+            "fr": "balle, ballon",
+            "nl": "bal",
+            "tr": "top",
+            "ar": "كرة",
+            "ku": "gog"
+          }
+        },
+        {
+          "term": "دەرگاکەی",
+          "meanings": {
+            "en": "door",
+            "de": "Tür",
+            "es": "puerta",
+            "fr": "porte",
+            "nl": "deur",
+            "tr": "kapı",
+            "ar": "باب",
+            "ku": "derî"
+          }
+        },
+        {
+          "term": "جوان",
+          "meanings": {
+            "en": "beautiful",
+            "de": "schön",
+            "es": "hermoso",
+            "fr": "beau",
+            "nl": "mooi",
+            "tr": "güzel",
+            "ar": "جميل",
+            "ku": "xweşik"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-the-ball-in-the-garden",
+      "paragraph": 6,
+      "opens": "لەو ڕۆژەوە،",
+      "words": [
+        {
+          "term": "منداڵەکان",
+          "meanings": {
+            "en": "child",
+            "de": "Kind",
+            "es": "niño",
+            "fr": "enfant",
+            "nl": "kind",
+            "tr": "çocuk",
+            "ar": "طفل",
+            "ku": "zarok"
+          }
+        },
+        {
+          "term": "هەینییەک",
+          "meanings": {
+            "en": "Friday",
+            "de": "Freitag",
+            "es": "viernes",
+            "fr": "vendredi",
+            "nl": "vrijdag",
+            "tr": "cuma",
+            "ar": "الجمعة",
+            "ku": "În"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-a-dress-for-newroz",
+      "paragraph": 2,
+      "opens": "داپیرەی لە",
+      "words": [
+        {
+          "term": "ڕۆژان",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "سووری",
+          "meanings": {
+            "en": "red",
+            "de": "rot",
+            "es": "rojo",
+            "fr": "rouge",
+            "nl": "rood",
+            "tr": "kırmızı",
+            "ar": "أحمر",
+            "ku": "sor"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-a-dress-for-newroz",
+      "paragraph": 5,
+      "opens": "ڕۆژان بە",
+      "words": [
+        {
+          "term": "ڕۆژان",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "داپیرەی",
+          "meanings": {
+            "en": "grandmother",
+            "de": "Großmutter",
+            "es": "abuela",
+            "fr": "grand-mère",
+            "nl": "oma",
+            "tr": "nine, büyükanne",
+            "ar": "جدة",
+            "ku": "dapîr"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-the-road-to-the-village",
+      "paragraph": 0,
+      "opens": "ناوم دارایە.",
+      "words": [
+        {
+          "term": "ساڵێک",
+          "meanings": {
+            "en": "year",
+            "de": "Jahr",
+            "es": "año",
+            "fr": "année",
+            "nl": "jaar",
+            "tr": "yıl",
+            "ar": "سنة",
+            "ku": "sal"
+          }
+        },
+        {
+          "term": "هەفتە",
+          "meanings": {
+            "en": "week",
+            "de": "Woche",
+            "es": "semana",
+            "fr": "semaine",
+            "nl": "week",
+            "tr": "hafta",
+            "ar": "أسبوع",
+            "ku": "hefte"
+          }
+        },
+        {
+          "term": "کۆتایی",
+          "meanings": {
+            "en": "end",
+            "de": "Ende",
+            "es": "final",
+            "fr": "fin",
+            "nl": "einde",
+            "tr": "son",
+            "ar": "النهاية",
+            "ku": "dawî"
+          }
+        },
+        {
+          "term": "شار",
+          "meanings": {
+            "en": "city, town",
+            "de": "Stadt",
+            "es": "ciudad",
+            "fr": "ville",
+            "nl": "stad",
+            "tr": "şehir",
+            "ar": "مدينة",
+            "ku": "bajar"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-the-road-to-the-village",
+      "paragraph": 3,
+      "opens": "لەوێ مۆبایل",
+      "words": [
+        {
+          "term": "دوور",
+          "meanings": {
+            "en": "far",
+            "de": "weit",
+            "es": "lejos",
+            "fr": "loin",
+            "nl": "ver",
+            "tr": "uzak",
+            "ar": "بعيد",
+            "ku": "dûr"
+          }
+        },
+        {
+          "term": "خۆر",
+          "meanings": {
+            "en": "sun",
+            "de": "Sonne",
+            "es": "sol",
+            "fr": "soleil",
+            "nl": "zon",
+            "tr": "güneş",
+            "ar": "شمس",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "گوندەکەی",
+          "meanings": {
+            "en": "village",
+            "de": "Dorf",
+            "es": "pueblo",
+            "fr": "village",
+            "nl": "dorp",
+            "tr": "köy",
+            "ar": "قرية",
+            "ku": "gund"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-the-road-to-the-village",
+      "paragraph": 5,
+      "opens": "کاتێک خۆر",
+      "words": [
+        {
+          "term": "پیاوەکە",
+          "meanings": {
+            "en": "man",
+            "de": "Mann",
+            "es": "hombre",
+            "fr": "homme",
+            "nl": "man",
+            "tr": "adam, erkek",
+            "ar": "رجل",
+            "ku": "mêr"
+          }
+        },
+        {
+          "term": "ماڵئاوایی",
+          "meanings": {
+            "en": "farewell",
+            "de": "Abschied",
+            "es": "despedida",
+            "fr": "adieu",
+            "nl": "afscheid",
+            "tr": "vedalaşma",
+            "ar": "وداع",
+            "ku": "xatirxwestin"
+          }
+        },
+        {
+          "term": "خۆر",
+          "meanings": {
+            "en": "sun",
+            "de": "Sonne",
+            "es": "sol",
+            "fr": "soleil",
+            "nl": "zon",
+            "tr": "güneş",
+            "ar": "شمس",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "گوندەکە",
+          "meanings": {
+            "en": "village",
+            "de": "Dorf",
+            "es": "pueblo",
+            "fr": "village",
+            "nl": "dorp",
+            "tr": "köy",
+            "ar": "قرية",
+            "ku": "gund"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-the-road-to-the-village",
+      "paragraph": 7,
+      "opens": "ئەو شەوە",
+      "words": [
+        {
+          "term": "نانی",
+          "meanings": {
+            "en": "bread",
+            "de": "Brot",
+            "es": "pan",
+            "fr": "pain",
+            "nl": "brood",
+            "tr": "ekmek",
+            "ar": "خبز",
+            "ku": "nan"
+          }
+        },
+        {
+          "term": "ئاسمان",
+          "meanings": {
+            "en": "sky",
+            "de": "Himmel",
+            "es": "cielo",
+            "fr": "ciel",
+            "nl": "lucht, hemel",
+            "tr": "gökyüzü",
+            "ar": "سماء",
+            "ku": "asman"
+          }
+        },
+        {
+          "term": "گەرم",
+          "meanings": {
+            "en": "hot, warm",
+            "de": "heiß, warm",
+            "es": "caliente",
+            "fr": "chaud",
+            "nl": "warm, heet",
+            "tr": "sıcak",
+            "ar": "حارّ، دافئ",
+            "ku": "germ"
+          }
+        },
+        {
+          "term": "شار",
+          "meanings": {
+            "en": "city, town",
+            "de": "Stadt",
+            "es": "ciudad",
+            "fr": "ville",
+            "nl": "stad",
+            "tr": "şehir",
+            "ar": "مدينة",
+            "ku": "bajar"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-kaway-asinger",
+      "paragraph": 4,
+      "opens": "ئینجا پیاوێکی",
+      "words": [
+        {
+          "term": "دەنگێکی",
+          "meanings": {
+            "en": "a voice",
+            "de": "eine Stimme",
+            "es": "una voz",
+            "fr": "une voix",
+            "nl": "een stem",
+            "tr": "bir ses",
+            "ar": "صوت",
+            "ku": "dengekî"
+          }
+        },
+        {
+          "term": "ئارام",
+          "meanings": {
+            "en": "calm",
+            "de": "ruhig",
+            "es": "tranquilo",
+            "fr": "calme",
+            "nl": "rustig",
+            "tr": "sakin",
+            "ar": "هادئ",
+            "ku": "aram"
+          }
+        },
+        {
+          "term": "نەرم",
+          "meanings": {
+            "en": "soft, gentle",
+            "de": "weich, sanft",
+            "es": "suave, blando",
+            "fr": "doux, mou",
+            "nl": "zacht",
+            "tr": "yumuşak",
+            "ar": "ليّن، ناعم",
+            "ku": "nerm"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-kaway-asinger",
+      "paragraph": 8,
+      "opens": "شەوێک خەو",
+      "words": [
+        {
+          "term": "مارەکان",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "چاوی",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-kaway-asinger",
+      "paragraph": 10,
+      "opens": "بەم شێوەیە،",
+      "words": [
+        {
+          "term": "بەفر",
+          "meanings": {
+            "en": "snow",
+            "de": "Schnee",
+            "es": "nieve",
+            "fr": "neige",
+            "nl": "sneeuw",
+            "tr": "kar",
+            "ar": "ثلج",
+            "ku": "berf"
+          }
+        },
+        {
+          "term": "ئاگری",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "کۆبوونەوە",
+          "meanings": {
+            "en": "meeting, council",
+            "de": "Versammlung, Rat",
+            "es": "reunión, consejo",
+            "fr": "réunion, conseil",
+            "nl": "vergadering, raad",
+            "tr": "toplantı, meclis",
+            "ar": "اجتماع، مجلس",
+            "ku": "civîn"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-kaway-asinger",
+      "paragraph": 13,
+      "opens": "کاوە حەڤدە",
+      "words": [
+        {
+          "term": "بەیانی",
+          "meanings": {
+            "en": "morning",
+            "de": "Morgen",
+            "es": "mañana (la parte del día)",
+            "fr": "matin",
+            "nl": "ochtend",
+            "tr": "sabah",
+            "ar": "صباح",
+            "ku": "sibeh"
+          }
+        },
+        {
+          "term": "ئاگری",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        },
+        {
+          "term": "کوڕیان",
+          "meanings": {
+            "en": "son, boy",
+            "de": "Sohn, Junge",
+            "es": "hijo, chico",
+            "fr": "fils, garçon",
+            "nl": "zoon, jongen",
+            "tr": "oğul, oğlan",
+            "ar": "ابن، صبي",
+            "ku": "kur"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-kaway-asinger",
+      "paragraph": 15,
+      "opens": "کاوە ماوەیەکی",
+      "words": [
+        {
+          "term": "دەنگێکی",
+          "meanings": {
+            "en": "a voice",
+            "de": "eine Stimme",
+            "es": "una voz",
+            "fr": "une voix",
+            "nl": "een stem",
+            "tr": "bir ses",
+            "ar": "صوت",
+            "ku": "dengekî"
+          }
+        },
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        },
+        {
+          "term": "درێژ",
+          "meanings": {
+            "en": "long",
+            "de": "lang",
+            "es": "largo",
+            "fr": "long",
+            "nl": "lang",
+            "tr": "uzun",
+            "ar": "طويل",
+            "ku": "dirêj"
+          }
+        },
+        {
+          "term": "قووڵ",
+          "meanings": {
+            "en": "deep",
+            "de": "tief",
+            "es": "profundo",
+            "fr": "profond",
+            "nl": "diep",
+            "tr": "derin",
+            "ar": "عميق",
+            "ku": "kûr"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-kaway-asinger",
+      "paragraph": 19,
+      "opens": "ئەو شەوە",
+      "words": [
+        {
+          "term": "ئاسنگەرێک",
+          "meanings": {
+            "en": "blacksmith",
+            "de": "Schmied",
+            "es": "herrero",
+            "fr": "forgeron",
+            "nl": "smid",
+            "tr": "demirci",
+            "ar": "حدّاد",
+            "ku": "hesinkar"
+          }
+        },
+        {
+          "term": "ئاشپەزی",
+          "meanings": {
+            "en": "cook",
+            "de": "Koch",
+            "es": "cocinero",
+            "fr": "cuisinier",
+            "nl": "kok",
+            "tr": "aşçı",
+            "ar": "طبّاخ",
+            "ku": "aşpêj"
+          }
+        },
+        {
+          "term": "هاوڕێی",
+          "meanings": {
+            "en": "friend",
+            "de": "Freund",
+            "es": "amigo",
+            "fr": "ami",
+            "nl": "vriend",
+            "tr": "arkadaş",
+            "ar": "صديق",
+            "ku": "heval"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-kaway-asinger",
+      "paragraph": 24,
+      "opens": "کاوە لە",
+      "words": [
+        {
+          "term": "ئاگرەکە",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "ئەستێرەیەکی",
+          "meanings": {
+            "en": "star",
+            "de": "Stern",
+            "es": "estrella",
+            "fr": "étoile",
+            "nl": "ster",
+            "tr": "yıldız",
+            "ar": "نجمة",
+            "ku": "stêrk"
+          }
+        },
+        {
+          "term": "ئاگرەکەیان",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "ئاگرێکی",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-kaway-asinger",
+      "paragraph": 26,
+      "opens": "بەیانیی دواتر،",
+      "words": [
+        {
+          "term": "بەفر",
+          "meanings": {
+            "en": "snow",
+            "de": "Schnee",
+            "es": "nieve",
+            "fr": "neige",
+            "nl": "sneeuw",
+            "tr": "kar",
+            "ar": "ثلج",
+            "ku": "berf"
+          }
+        },
+        {
+          "term": "زستانێکی",
+          "meanings": {
+            "en": "winter",
+            "de": "Winter",
+            "es": "invierno",
+            "fr": "hiver",
+            "nl": "winter",
+            "tr": "kış",
+            "ar": "شتاء",
+            "ku": "zivistan"
+          }
+        },
+        {
+          "term": "بەیانیی",
+          "meanings": {
+            "en": "morning",
+            "de": "Morgen",
+            "es": "mañana (la parte del día)",
+            "fr": "matin",
+            "nl": "ochtend",
+            "tr": "sabah",
+            "ar": "صباح",
+            "ku": "sibeh"
+          }
+        },
+        {
+          "term": "ڕۆژی",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 0,
+      "opens": "لە ماردین",
+      "words": [
+        {
+          "term": "ماران",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "شووشە",
+          "meanings": {
+            "en": "bottle, jar",
+            "de": "Flasche",
+            "es": "botella",
+            "fr": "bouteille",
+            "nl": "fles",
+            "tr": "şişe",
+            "ar": "زجاجة",
+            "ku": "şûşe"
+          }
+        },
+        {
+          "term": "بەڵێن",
+          "meanings": {
+            "en": "promise",
+            "de": "Versprechen",
+            "es": "promesa",
+            "fr": "promesse",
+            "nl": "belofte",
+            "tr": "söz, vaat",
+            "ar": "وعد",
+            "ku": "soz"
+          }
+        },
+        {
+          "term": "شار",
+          "meanings": {
+            "en": "city, town",
+            "de": "Stadt",
+            "es": "ciudad",
+            "fr": "ville",
+            "nl": "stad",
+            "tr": "şehir",
+            "ar": "مدينة",
+            "ku": "bajar"
+          }
+        },
+        {
+          "term": "چیا",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        },
+        {
+          "term": "باپیران",
+          "meanings": {
+            "en": "grandfather",
+            "de": "Großvater",
+            "es": "abuelo",
+            "fr": "grand-père",
+            "nl": "opa",
+            "tr": "dede, büyükbaba",
+            "ar": "جد",
+            "ku": "bapîr"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 3,
+      "opens": "هاوینێک جاماسپ",
+      "words": [
+        {
+          "term": "هاوینێک",
+          "meanings": {
+            "en": "summer",
+            "de": "Sommer",
+            "es": "verano",
+            "fr": "été",
+            "nl": "zomer",
+            "tr": "yaz",
+            "ar": "صيف",
+            "ku": "havîn"
+          }
+        },
+        {
+          "term": "هەنگوینیان",
+          "meanings": {
+            "en": "honey",
+            "de": "Honig",
+            "es": "miel",
+            "fr": "miel",
+            "nl": "honing",
+            "tr": "bal",
+            "ar": "عسل",
+            "ku": "hingiv"
+          }
+        },
+        {
+          "term": "شیرین",
+          "meanings": {
+            "en": "sweet",
+            "de": "süß",
+            "es": "dulce",
+            "fr": "sucré",
+            "nl": "zoet",
+            "tr": "tatlı",
+            "ar": "حلو",
+            "ku": "şîrîn"
+          }
+        },
+        {
+          "term": "دوور",
+          "meanings": {
+            "en": "far",
+            "de": "weit",
+            "es": "lejos",
+            "fr": "loin",
+            "nl": "ver",
+            "tr": "uzak",
+            "ar": "بعيد",
+            "ku": "dûr"
+          }
+        },
+        {
+          "term": "بەرز",
+          "meanings": {
+            "en": "high, tall",
+            "de": "hoch",
+            "es": "alto",
+            "fr": "haut",
+            "nl": "hoog",
+            "tr": "yüksek",
+            "ar": "عالٍ",
+            "ku": "bilind"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 4,
+      "opens": "لەبەر ئەوەی",
+      "words": [
+        {
+          "term": "هاوڕێکانی",
+          "meanings": {
+            "en": "friend",
+            "de": "Freund",
+            "es": "amigo",
+            "fr": "ami",
+            "nl": "vriend",
+            "tr": "arkadaş",
+            "ar": "صديق",
+            "ku": "heval"
+          }
+        },
+        {
+          "term": "پەتەکە",
+          "meanings": {
+            "en": "rope",
+            "de": "Seil",
+            "es": "cuerda",
+            "fr": "corde",
+            "nl": "touw",
+            "tr": "ip, halat",
+            "ar": "حبل",
+            "ku": "werîs"
+          }
+        },
+        {
+          "term": "پەتێک",
+          "meanings": {
+            "en": "rope",
+            "de": "Seil",
+            "es": "cuerda",
+            "fr": "corde",
+            "nl": "touw",
+            "tr": "ip, halat",
+            "ar": "حبل",
+            "ku": "werîs"
+          }
+        },
+        {
+          "term": "دەنگی",
+          "meanings": {
+            "en": "voice, sound",
+            "de": "Stimme, Klang",
+            "es": "voz, sonido",
+            "fr": "voix, son",
+            "nl": "stem, geluid",
+            "tr": "ses",
+            "ar": "صوت",
+            "ku": "deng"
+          }
+        },
+        {
+          "term": "سەرەوە",
+          "meanings": {
+            "en": "up, upstairs",
+            "de": "oben, hinauf",
+            "es": "arriba",
+            "fr": "en haut",
+            "nl": "boven",
+            "tr": "yukarı",
+            "ar": "فوق، في الأعلى",
+            "ku": "jor"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 5,
+      "opens": "جاماسپ بانگی",
+      "words": [
+        {
+          "term": "بێدەنگی",
+          "meanings": {
+            "en": "silence",
+            "de": "Stille",
+            "es": "silencio",
+            "fr": "silence",
+            "nl": "stilte",
+            "tr": "sessizlik",
+            "ar": "صمت",
+            "ku": "bêdengî"
+          }
+        },
+        {
+          "term": "کاتژمێر",
+          "meanings": {
+            "en": "hour; clock",
+            "de": "Stunde; Uhr",
+            "es": "hora; reloj",
+            "fr": "heure; horloge",
+            "nl": "uur; klok",
+            "tr": "saat",
+            "ar": "ساعة",
+            "ku": "demjimêr"
+          }
+        },
+        {
+          "term": "قورس",
+          "meanings": {
+            "en": "heavy",
+            "de": "schwer",
+            "es": "pesado",
+            "fr": "lourd",
+            "nl": "zwaar",
+            "tr": "ağır",
+            "ar": "ثقيل",
+            "ku": "giran"
+          }
+        },
+        {
+          "term": "دیوارەکانی",
+          "meanings": {
+            "en": "wall",
+            "de": "Wand, Mauer",
+            "es": "pared, muro",
+            "fr": "mur",
+            "nl": "muur",
+            "tr": "duvar",
+            "ar": "جدار",
+            "ku": "dîwar"
+          }
+        },
+        {
+          "term": "هاوڕێکانی",
+          "meanings": {
+            "en": "friend",
+            "de": "Freund",
+            "es": "amigo",
+            "fr": "ami",
+            "nl": "vriend",
+            "tr": "arkadaş",
+            "ar": "صديق",
+            "ku": "heval"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 7,
+      "opens": "جاماسپ بە",
+      "words": [
+        {
+          "term": "چەقۆکەی",
+          "meanings": {
+            "en": "knife",
+            "de": "Messer",
+            "es": "cuchillo",
+            "fr": "couteau",
+            "nl": "mes",
+            "tr": "bıçak",
+            "ar": "سكين",
+            "ku": "kêr"
+          }
+        },
+        {
+          "term": "بەردی",
+          "meanings": {
+            "en": "stone",
+            "de": "Stein",
+            "es": "piedra",
+            "fr": "pierre",
+            "nl": "steen",
+            "tr": "taş",
+            "ar": "حجر",
+            "ku": "kevir"
+          }
+        },
+        {
+          "term": "گەورە",
+          "meanings": {
+            "en": "big",
+            "de": "groß",
+            "es": "grande",
+            "fr": "grand",
+            "nl": "groot",
+            "tr": "büyük",
+            "ar": "كبير",
+            "ku": "mezin"
+          }
+        },
+        {
+          "term": "چاوەکانی",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        },
+        {
+          "term": "باوەڕی",
+          "meanings": {
+            "en": "trust; belief",
+            "de": "Vertrauen; Glaube",
+            "es": "confianza; creencia",
+            "fr": "confiance; croyance",
+            "nl": "vertrouwen; geloof",
+            "tr": "güven; inanç",
+            "ar": "ثقة؛ إيمان",
+            "ku": "bawerî"
+          }
+        },
+        {
+          "term": "خاک",
+          "meanings": {
+            "en": "soil",
+            "de": "Erde",
+            "es": "tierra",
+            "fr": "terre",
+            "nl": "grond",
+            "tr": "toprak",
+            "ar": "تراب",
+            "ku": "ax"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 8,
+      "opens": "لەوێ، لە",
+      "words": [
+        {
+          "term": "ئاوی",
+          "meanings": {
+            "en": "water",
+            "de": "Wasser",
+            "es": "agua",
+            "fr": "eau",
+            "nl": "water",
+            "tr": "su",
+            "ar": "ماء",
+            "ku": "av"
+          }
+        },
+        {
+          "term": "نەرم",
+          "meanings": {
+            "en": "soft, gentle",
+            "de": "weich, sanft",
+            "es": "suave, blando",
+            "fr": "doux, mou",
+            "nl": "zacht",
+            "tr": "yumuşak",
+            "ar": "ليّن، ناعم",
+            "ku": "nerm"
+          }
+        },
+        {
+          "term": "قورس",
+          "meanings": {
+            "en": "heavy",
+            "de": "schwer",
+            "es": "pesado",
+            "fr": "lourd",
+            "nl": "zwaar",
+            "tr": "ağır",
+            "ar": "ثقيل",
+            "ku": "giran"
+          }
+        },
+        {
+          "term": "باخچەکانی",
+          "meanings": {
+            "en": "garden, orchard",
+            "de": "Garten, Obstgarten",
+            "es": "huerto, jardín",
+            "fr": "jardin, verger",
+            "nl": "tuin, boomgaard",
+            "tr": "bahçe",
+            "ar": "بستان",
+            "ku": "baxçe"
+          }
+        },
+        {
+          "term": "باخچەیەک",
+          "meanings": {
+            "en": "garden, orchard",
+            "de": "Garten, Obstgarten",
+            "es": "huerto, jardín",
+            "fr": "jardin, verger",
+            "nl": "tuin, boomgaard",
+            "tr": "bahçe",
+            "ar": "بستان",
+            "ku": "baxçe"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 9,
+      "opens": "پاشان دەنگێکی",
+      "words": [
+        {
+          "term": "دەنگێکی",
+          "meanings": {
+            "en": "a voice",
+            "de": "eine Stimme",
+            "es": "una voz",
+            "fr": "une voix",
+            "nl": "een stem",
+            "tr": "bir ses",
+            "ar": "صوت",
+            "ku": "dengekî"
+          }
+        },
+        {
+          "term": "مار",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "ڕەش",
+          "meanings": {
+            "en": "black",
+            "de": "schwarz",
+            "es": "negro",
+            "fr": "noir",
+            "nl": "zwart",
+            "tr": "siyah",
+            "ar": "أسود",
+            "ku": "reş"
+          }
+        },
+        {
+          "term": "مارەکان",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "مارێک",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "ماری",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 10,
+      "opens": "ئینجا مارەکان",
+      "words": [
+        {
+          "term": "چرا",
+          "meanings": {
+            "en": "lamp",
+            "de": "Lampe",
+            "es": "lámpara",
+            "fr": "lampe",
+            "nl": "lamp",
+            "tr": "lamba",
+            "ar": "مصباح",
+            "ku": "çira"
+          }
+        },
+        {
+          "term": "مارەکان",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "مارێکی",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "سەوزی",
+          "meanings": {
+            "en": "green",
+            "de": "grün",
+            "es": "verde",
+            "fr": "vert",
+            "nl": "groen",
+            "tr": "yeşil",
+            "ar": "أخضر",
+            "ku": "kesk"
+          }
+        },
+        {
+          "term": "ماران",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 14,
+      "opens": "بەڵام کاتێک",
+      "words": [
+        {
+          "term": "دەنگێکی",
+          "meanings": {
+            "en": "a voice",
+            "de": "eine Stimme",
+            "es": "una voz",
+            "fr": "une voix",
+            "nl": "een stem",
+            "tr": "bir ses",
+            "ar": "صوت",
+            "ku": "dengekî"
+          }
+        },
+        {
+          "term": "ماندوو",
+          "meanings": {
+            "en": "tired",
+            "de": "müde",
+            "es": "cansado",
+            "fr": "fatigué",
+            "nl": "moe",
+            "tr": "yorgun",
+            "ar": "متعب",
+            "ku": "westiyayî"
+          }
+        },
+        {
+          "term": "دەرگا",
+          "meanings": {
+            "en": "door",
+            "de": "Tür",
+            "es": "puerta",
+            "fr": "porte",
+            "nl": "deur",
+            "tr": "kapı",
+            "ar": "باب",
+            "ku": "derî"
+          }
+        },
+        {
+          "term": "مارەکان",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "دایکی",
+          "meanings": {
+            "en": "mother",
+            "de": "Mutter",
+            "es": "madre",
+            "fr": "mère",
+            "nl": "moeder",
+            "tr": "anne",
+            "ar": "أم",
+            "ku": "dê"
+          }
+        },
+        {
+          "term": "ڕۆژێک",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 18,
+      "opens": "جاماسپ باسی",
+      "words": [
+        {
+          "term": "نەخۆشەکانی",
+          "meanings": {
+            "en": "ill",
+            "de": "krank",
+            "es": "enfermo",
+            "fr": "malade",
+            "nl": "ziek",
+            "tr": "hasta",
+            "ar": "مريض",
+            "ku": "nexweş"
+          }
+        },
+        {
+          "term": "دراوسێکان",
+          "meanings": {
+            "en": "neighbour",
+            "de": "Nachbar",
+            "es": "vecino",
+            "fr": "voisin",
+            "nl": "buur",
+            "tr": "komşu",
+            "ar": "جار",
+            "ku": "cîran"
+          }
+        },
+        {
+          "term": "گوندی",
+          "meanings": {
+            "en": "village",
+            "de": "Dorf",
+            "es": "pueblo",
+            "fr": "village",
+            "nl": "dorp",
+            "tr": "köy",
+            "ar": "قرية",
+            "ku": "gund"
+          }
+        },
+        {
+          "term": "زەوی",
+          "meanings": {
+            "en": "ground",
+            "de": "Boden",
+            "es": "suelo",
+            "fr": "sol",
+            "nl": "grond",
+            "tr": "yer",
+            "ar": "أرض",
+            "ku": "erd"
+          }
+        },
+        {
+          "term": "زوو",
+          "meanings": {
+            "en": "early",
+            "de": "früh",
+            "es": "temprano",
+            "fr": "tôt",
+            "nl": "vroeg",
+            "tr": "erken",
+            "ar": "باكرًا",
+            "ku": "zû"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 19,
+      "opens": "ئینجا هەواڵێک",
+      "words": [
+        {
+          "term": "هەڵمی",
+          "meanings": {
+            "en": "steam",
+            "de": "Dampf",
+            "es": "vapor",
+            "fr": "vapeur",
+            "nl": "stoom",
+            "tr": "buhar",
+            "ar": "بخار",
+            "ku": "hilm"
+          }
+        },
+        {
+          "term": "نەخۆش",
+          "meanings": {
+            "en": "ill",
+            "de": "krank",
+            "es": "enfermo",
+            "fr": "malade",
+            "nl": "ziek",
+            "tr": "hasta",
+            "ar": "مريض",
+            "ku": "nexweş"
+          }
+        },
+        {
+          "term": "برین",
+          "meanings": {
+            "en": "wound",
+            "de": "Wunde",
+            "es": "herida",
+            "fr": "blessure",
+            "nl": "wond",
+            "tr": "yara",
+            "ar": "جرح",
+            "ku": "birîn"
+          }
+        },
+        {
+          "term": "پزیشکەکان",
+          "meanings": {
+            "en": "doctor",
+            "de": "Arzt, Ärztin",
+            "es": "médico, médica",
+            "fr": "médecin",
+            "nl": "arts",
+            "tr": "doktor",
+            "ar": "طبيب",
+            "ku": "doktor"
+          }
+        },
+        {
+          "term": "پیاوێک",
+          "meanings": {
+            "en": "man",
+            "de": "Mann",
+            "es": "hombre",
+            "fr": "homme",
+            "nl": "man",
+            "tr": "adam, erkek",
+            "ar": "رجل",
+            "ku": "mêr"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 22,
+      "opens": "چەند ڕۆژێک",
+      "words": [
+        {
+          "term": "بەیانی",
+          "meanings": {
+            "en": "morning",
+            "de": "Morgen",
+            "es": "mañana (la parte del día)",
+            "fr": "matin",
+            "nl": "ochtend",
+            "tr": "sabah",
+            "ar": "صباح",
+            "ku": "sibeh"
+          }
+        },
+        {
+          "term": "ڕۆژێک",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "منداڵێک",
+          "meanings": {
+            "en": "child",
+            "de": "Kind",
+            "es": "niño",
+            "fr": "enfant",
+            "nl": "kind",
+            "tr": "çocuk",
+            "ar": "طفل",
+            "ku": "zarok"
+          }
+        },
+        {
+          "term": "دەمی",
+          "meanings": {
+            "en": "mouth",
+            "de": "Mund",
+            "es": "boca",
+            "fr": "bouche",
+            "nl": "mond",
+            "tr": "ağız",
+            "ar": "فم",
+            "ku": "dev"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 23,
+      "opens": "لە نێو",
+      "words": [
+        {
+          "term": "بەردەکانی",
+          "meanings": {
+            "en": "stone",
+            "de": "Stein",
+            "es": "piedra",
+            "fr": "pierre",
+            "nl": "steen",
+            "tr": "taş",
+            "ar": "حجر",
+            "ku": "kevir"
+          }
+        },
+        {
+          "term": "مارەکانی",
+          "meanings": {
+            "en": "snake",
+            "de": "Schlange",
+            "es": "serpiente",
+            "fr": "serpent",
+            "nl": "slang",
+            "tr": "yılan",
+            "ar": "أفعى",
+            "ku": "mar"
+          }
+        },
+        {
+          "term": "نەرمی",
+          "meanings": {
+            "en": "soft, gentle",
+            "de": "weich, sanft",
+            "es": "suave, blando",
+            "fr": "doux, mou",
+            "nl": "zacht",
+            "tr": "yumuşak",
+            "ar": "ليّن، ناعم",
+            "ku": "nerm"
+          }
+        },
+        {
+          "term": "دەنگی",
+          "meanings": {
+            "en": "voice, sound",
+            "de": "Stimme, Klang",
+            "es": "voz, sonido",
+            "fr": "voix, son",
+            "nl": "stem, geluid",
+            "tr": "ses",
+            "ar": "صوت",
+            "ku": "deng"
+          }
+        },
+        {
+          "term": "کۆنەکە",
+          "meanings": {
+            "en": "old",
+            "de": "alt",
+            "es": "viejo",
+            "fr": "vieux, ancien",
+            "nl": "oud",
+            "tr": "eski",
+            "ar": "قديم",
+            "ku": "kevn"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-shamaran",
+      "paragraph": 24,
+      "opens": "کاتێک بەرەو",
+      "words": [
+        {
+          "term": "دەنگێکی",
+          "meanings": {
+            "en": "a voice",
+            "de": "eine Stimme",
+            "es": "una voz",
+            "fr": "une voix",
+            "nl": "een stem",
+            "tr": "bir ses",
+            "ar": "صوت",
+            "ku": "dengekî"
+          }
+        },
+        {
+          "term": "شار",
+          "meanings": {
+            "en": "city, town",
+            "de": "Stadt",
+            "es": "ciudad",
+            "fr": "ville",
+            "nl": "stad",
+            "tr": "şehir",
+            "ar": "مدينة",
+            "ku": "bajar"
+          }
+        },
+        {
+          "term": "نزم",
+          "meanings": {
+            "en": "low",
+            "de": "niedrig",
+            "es": "bajo",
+            "fr": "bas",
+            "nl": "laag",
+            "tr": "alçak",
+            "ar": "منخفض",
+            "ku": "nizm"
+          }
+        },
+        {
+          "term": "یەکەم",
+          "meanings": {
+            "en": "first",
+            "de": "erste",
+            "es": "primero",
+            "fr": "premier",
+            "nl": "eerste",
+            "tr": "ilk",
+            "ar": "أول",
+            "ku": "pêşîn"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 0,
+      "opens": "مەم و",
+      "words": [
+        {
+          "term": "شارێک",
+          "meanings": {
+            "en": "a city",
+            "de": "eine Stadt",
+            "es": "una ciudad",
+            "fr": "une ville",
+            "nl": "een stad",
+            "tr": "bir şehir",
+            "ar": "مدينة",
+            "ku": "bajarek"
+          }
+        },
+        {
+          "term": "ساڵ",
+          "meanings": {
+            "en": "year",
+            "de": "Jahr",
+            "es": "año",
+            "fr": "année",
+            "nl": "jaar",
+            "tr": "yıl",
+            "ar": "سنة",
+            "ku": "sal"
+          }
+        },
+        {
+          "term": "ساڵی",
+          "meanings": {
+            "en": "year",
+            "de": "Jahr",
+            "es": "año",
+            "fr": "année",
+            "nl": "jaar",
+            "tr": "yıl",
+            "ar": "سنة",
+            "ku": "sal"
+          }
+        },
+        {
+          "term": "میرێکی",
+          "meanings": {
+            "en": "prince, ruler of a Kurdish principality",
+            "de": "Fürst, Herrscher eines kurdischen Fürstentums",
+            "es": "príncipe, señor de un principado kurdo",
+            "fr": "prince, souverain d’une principauté kurde",
+            "nl": "vorst, heerser van een Koerdisch vorstendom",
+            "tr": "bey, bir Kürt beyliğinin hükümdarı",
+            "ar": "أمير، حاكم إمارة كردية",
+            "ku": "mîr"
+          }
+        },
+        {
+          "term": "گەورە",
+          "meanings": {
+            "en": "big",
+            "de": "groß",
+            "es": "grande",
+            "fr": "grand",
+            "nl": "groot",
+            "tr": "büyük",
+            "ar": "كبير",
+            "ku": "mezin"
+          }
+        },
+        {
+          "term": "درێژ",
+          "meanings": {
+            "en": "long",
+            "de": "lang",
+            "es": "largo",
+            "fr": "long",
+            "nl": "lang",
+            "tr": "uzun",
+            "ar": "طويل",
+            "ku": "dirêj"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 4,
+      "opens": "لە شاردا",
+      "words": [
+        {
+          "term": "ئازا",
+          "meanings": {
+            "en": "brave",
+            "de": "mutig",
+            "es": "valiente",
+            "fr": "courageux",
+            "nl": "dapper",
+            "tr": "cesur",
+            "ar": "شجاع",
+            "ku": "wêrek"
+          }
+        },
+        {
+          "term": "نووسەری",
+          "meanings": {
+            "en": "writer",
+            "de": "Schriftsteller, Schriftstellerin",
+            "es": "escritor, escritora",
+            "fr": "écrivain, écrivaine",
+            "nl": "schrijver, schrijfster",
+            "tr": "yazar",
+            "ar": "كاتب، كاتبة",
+            "ku": "nivîskar"
+          }
+        },
+        {
+          "term": "هاوڕێی",
+          "meanings": {
+            "en": "friend",
+            "de": "Freund",
+            "es": "amigo",
+            "fr": "ami",
+            "nl": "vriend",
+            "tr": "arkadaş",
+            "ar": "صديق",
+            "ku": "heval"
+          }
+        },
+        {
+          "term": "کوڕی",
+          "meanings": {
+            "en": "son, boy",
+            "de": "Sohn, Junge",
+            "es": "hijo, chico",
+            "fr": "fils, garçon",
+            "nl": "zoon, jongen",
+            "tr": "oğul, oğlan",
+            "ar": "ابن، صبي",
+            "ku": "kur"
+          }
+        },
+        {
+          "term": "دوو",
+          "meanings": {
+            "en": "two",
+            "de": "zwei",
+            "es": "dos",
+            "fr": "deux",
+            "nl": "twee",
+            "tr": "iki",
+            "ar": "اثنان",
+            "ku": "du"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 5,
+      "opens": "لە بەردەم",
+      "words": [
+        {
+          "term": "دەرگای",
+          "meanings": {
+            "en": "door",
+            "de": "Tür",
+            "es": "puerta",
+            "fr": "porte",
+            "nl": "deur",
+            "tr": "kapı",
+            "ar": "باب",
+            "ku": "derî"
+          }
+        },
+        {
+          "term": "گوێی",
+          "meanings": {
+            "en": "ear",
+            "de": "Ohr",
+            "es": "oreja",
+            "fr": "oreille",
+            "nl": "oor",
+            "tr": "kulak",
+            "ar": "أذن",
+            "ku": "guh"
+          }
+        },
+        {
+          "term": "هەنگوین",
+          "meanings": {
+            "en": "honey",
+            "de": "Honig",
+            "es": "miel",
+            "fr": "miel",
+            "nl": "honing",
+            "tr": "bal",
+            "ar": "عسل",
+            "ku": "hingiv"
+          }
+        },
+        {
+          "term": "تاریک",
+          "meanings": {
+            "en": "dark",
+            "de": "dunkel",
+            "es": "oscuro",
+            "fr": "sombre",
+            "nl": "donker",
+            "tr": "karanlık",
+            "ar": "مظلم",
+            "ku": "tarî"
+          }
+        },
+        {
+          "term": "قورس",
+          "meanings": {
+            "en": "heavy",
+            "de": "schwer",
+            "es": "pesado",
+            "fr": "lourd",
+            "nl": "zwaar",
+            "tr": "ağır",
+            "ar": "ثقيل",
+            "ku": "giran"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 8,
+      "opens": "ئەو ساڵە",
+      "words": [
+        {
+          "term": "کچەکەی",
+          "meanings": {
+            "en": "daughter, girl",
+            "de": "Tochter, Mädchen",
+            "es": "hija, chica",
+            "fr": "fille",
+            "nl": "dochter, meisje",
+            "tr": "kız",
+            "ar": "بنت",
+            "ku": "keç"
+          }
+        },
+        {
+          "term": "خوشک",
+          "meanings": {
+            "en": "sister",
+            "de": "Schwester",
+            "es": "hermana",
+            "fr": "sœur",
+            "nl": "zus",
+            "tr": "kız kardeş",
+            "ar": "أخت",
+            "ku": "xwişk"
+          }
+        },
+        {
+          "term": "دوو",
+          "meanings": {
+            "en": "two",
+            "de": "zwei",
+            "es": "dos",
+            "fr": "deux",
+            "nl": "twee",
+            "tr": "iki",
+            "ar": "اثنان",
+            "ku": "du"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 11,
+      "opens": "سیتی و",
+      "words": [
+        {
+          "term": "خوشک",
+          "meanings": {
+            "en": "sister",
+            "de": "Schwester",
+            "es": "hermana",
+            "fr": "sœur",
+            "nl": "zus",
+            "tr": "kız kardeş",
+            "ar": "أخت",
+            "ku": "xwişk"
+          }
+        },
+        {
+          "term": "پەنجەی",
+          "meanings": {
+            "en": "finger",
+            "de": "Finger",
+            "es": "dedo",
+            "fr": "doigt",
+            "nl": "vinger",
+            "tr": "parmak",
+            "ar": "إصبع",
+            "ku": "tilî"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "دوو",
+          "meanings": {
+            "en": "two",
+            "de": "zwei",
+            "es": "dos",
+            "fr": "deux",
+            "nl": "twee",
+            "tr": "iki",
+            "ar": "اثنان",
+            "ku": "du"
+          }
+        },
+        {
+          "term": "کاری",
+          "meanings": {
+            "en": "work",
+            "de": "Arbeit",
+            "es": "trabajo",
+            "fr": "travail",
+            "nl": "werk",
+            "tr": "iş",
+            "ar": "عمل",
+            "ku": "kar"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 13,
+      "opens": "کاتێک مەم",
+      "words": [
+        {
+          "term": "دەنگێکی",
+          "meanings": {
+            "en": "a voice",
+            "de": "eine Stimme",
+            "es": "una voz",
+            "fr": "une voix",
+            "nl": "een stem",
+            "tr": "bir ses",
+            "ar": "صوت",
+            "ku": "dengekî"
+          }
+        },
+        {
+          "term": "خەون",
+          "meanings": {
+            "en": "dream",
+            "de": "Traum",
+            "es": "sueño",
+            "fr": "rêve",
+            "nl": "droom",
+            "tr": "rüya",
+            "ar": "حلم",
+            "ku": "xewn"
+          }
+        },
+        {
+          "term": "نزم",
+          "meanings": {
+            "en": "low",
+            "de": "niedrig",
+            "es": "bajo",
+            "fr": "bas",
+            "nl": "laag",
+            "tr": "alçak",
+            "ar": "منخفض",
+            "ku": "nizm"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "ناوێکی",
+          "meanings": {
+            "en": "name",
+            "de": "Name",
+            "es": "nombre",
+            "fr": "nom",
+            "nl": "naam",
+            "tr": "ad, isim",
+            "ar": "اسم",
+            "ku": "nav"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 14,
+      "opens": "لە کۆشکیشدا",
+      "words": [
+        {
+          "term": "تاڵ",
+          "meanings": {
+            "en": "bitter",
+            "de": "bitter",
+            "es": "amargo",
+            "fr": "amer",
+            "nl": "bitter",
+            "tr": "acı",
+            "ar": "مرّ",
+            "ku": "tal"
+          }
+        },
+        {
+          "term": "چاویان",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        },
+        {
+          "term": "گەورەی",
+          "meanings": {
+            "en": "big",
+            "de": "groß",
+            "es": "grande",
+            "fr": "grand",
+            "nl": "groot",
+            "tr": "büyük",
+            "ar": "كبير",
+            "ku": "mezin"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "خواردن",
+          "meanings": {
+            "en": "food, meal",
+            "de": "Essen, Mahlzeit",
+            "es": "comida",
+            "fr": "nourriture, repas",
+            "nl": "eten, maaltijd",
+            "tr": "yemek",
+            "ar": "طعام، وجبة",
+            "ku": "xwarin"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 15,
+      "opens": "دایەن کەوتە",
+      "words": [
+        {
+          "term": "ماڵ",
+          "meanings": {
+            "en": "house, home",
+            "de": "Haus, Zuhause",
+            "es": "casa, hogar",
+            "fr": "maison",
+            "nl": "huis, thuis",
+            "tr": "ev",
+            "ar": "بيت",
+            "ku": "mal"
+          }
+        },
+        {
+          "term": "ماڵی",
+          "meanings": {
+            "en": "house, home",
+            "de": "Haus, Zuhause",
+            "es": "casa, hogar",
+            "fr": "maison",
+            "nl": "huis, thuis",
+            "tr": "ev",
+            "ar": "بيت",
+            "ku": "mal"
+          }
+        },
+        {
+          "term": "دوو",
+          "meanings": {
+            "en": "two",
+            "de": "zwei",
+            "es": "dos",
+            "fr": "deux",
+            "nl": "twee",
+            "tr": "iki",
+            "ar": "اثنان",
+            "ku": "du"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 21,
+      "opens": "بەڵام ڕاوەکە",
+      "words": [
+        {
+          "term": "ڕاوەکە",
+          "meanings": {
+            "en": "hunt, hunting",
+            "de": "Jagd",
+            "es": "caza, cacería",
+            "fr": "chasse",
+            "nl": "jacht",
+            "tr": "av",
+            "ar": "صيد",
+            "ku": "nêçîr"
+          }
+        },
+        {
+          "term": "کۆتایی",
+          "meanings": {
+            "en": "end",
+            "de": "Ende",
+            "es": "final",
+            "fr": "fin",
+            "nl": "einde",
+            "tr": "son",
+            "ar": "النهاية",
+            "ku": "dawî"
+          }
+        },
+        {
+          "term": "باخچە",
+          "meanings": {
+            "en": "garden, orchard",
+            "de": "Garten, Obstgarten",
+            "es": "huerto, jardín",
+            "fr": "jardin, verger",
+            "nl": "tuin, boomgaard",
+            "tr": "bahçe",
+            "ar": "بستان",
+            "ku": "baxçe"
+          }
+        },
+        {
+          "term": "پیاوەکانی",
+          "meanings": {
+            "en": "man",
+            "de": "Mann",
+            "es": "hombre",
+            "fr": "homme",
+            "nl": "man",
+            "tr": "adam, erkek",
+            "ar": "رجل",
+            "ku": "mêr"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 23,
+      "opens": "تاجدین بێ",
+      "words": [
+        {
+          "term": "ئاگری",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "خۆڵەمێشی",
+          "meanings": {
+            "en": "grey",
+            "de": "grau",
+            "es": "gris",
+            "fr": "gris",
+            "nl": "grijs",
+            "tr": "gri",
+            "ar": "رمادي",
+            "ku": "gewr"
+          }
+        },
+        {
+          "term": "دووکەڵ",
+          "meanings": {
+            "en": "smoke",
+            "de": "Rauch",
+            "es": "humo",
+            "fr": "fumée",
+            "nl": "rook",
+            "tr": "duman",
+            "ar": "دخان",
+            "ku": "dûman"
+          }
+        },
+        {
+          "term": "ئاسمان",
+          "meanings": {
+            "en": "sky",
+            "de": "Himmel",
+            "es": "cielo",
+            "fr": "ciel",
+            "nl": "lucht, hemel",
+            "tr": "gökyüzü",
+            "ar": "سماء",
+            "ku": "asman"
+          }
+        },
+        {
+          "term": "باخچە",
+          "meanings": {
+            "en": "garden, orchard",
+            "de": "Garten, Obstgarten",
+            "es": "huerto, jardín",
+            "fr": "jardin, verger",
+            "nl": "tuin, boomgaard",
+            "tr": "bahçe",
+            "ar": "بستان",
+            "ku": "baxçe"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 25,
+      "opens": "بەڵام بەکۆ",
+      "words": [
+        {
+          "term": "میری",
+          "meanings": {
+            "en": "prince, ruler of a Kurdish principality",
+            "de": "Fürst, Herrscher eines kurdischen Fürstentums",
+            "es": "príncipe, señor de un principado kurdo",
+            "fr": "prince, souverain d’une principauté kurde",
+            "nl": "vorst, heerser van een Koerdisch vorstendom",
+            "tr": "bey, bir Kürt beyliğinin hükümdarı",
+            "ar": "أمير، حاكم إمارة كردية",
+            "ku": "mîr"
+          }
+        },
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        },
+        {
+          "term": "وێنەی",
+          "meanings": {
+            "en": "picture, photo",
+            "de": "Bild, Foto",
+            "es": "imagen, foto",
+            "fr": "image, photo",
+            "nl": "afbeelding, foto",
+            "tr": "resim, fotoğraf",
+            "ar": "صورة",
+            "ku": "wêne"
+          }
+        },
+        {
+          "term": "یاری",
+          "meanings": {
+            "en": "game",
+            "de": "Spiel",
+            "es": "juego",
+            "fr": "jeu",
+            "nl": "spel",
+            "tr": "oyun",
+            "ar": "لعبة",
+            "ku": "lîstik"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 26,
+      "opens": "مەم و",
+      "words": [
+        {
+          "term": "شەترەنجەکە",
+          "meanings": {
+            "en": "chess",
+            "de": "Schach",
+            "es": "ajedrez",
+            "fr": "échecs",
+            "nl": "schaak, het schaakspel",
+            "tr": "satranç",
+            "ar": "الشطرنج",
+            "ku": "kişik"
+          }
+        },
+        {
+          "term": "پەنجەرەکە",
+          "meanings": {
+            "en": "window",
+            "de": "Fenster",
+            "es": "ventana",
+            "fr": "fenêtre",
+            "nl": "raam",
+            "tr": "pencere",
+            "ar": "نافذة",
+            "ku": "pencere"
+          }
+        },
+        {
+          "term": "جار",
+          "meanings": {
+            "en": "time",
+            "de": "Mal",
+            "es": "vez",
+            "fr": "fois",
+            "nl": "keer",
+            "tr": "kez, sefer",
+            "ar": "مرّة",
+            "ku": "car"
+          }
+        },
+        {
+          "term": "پشت",
+          "meanings": {
+            "en": "back",
+            "de": "Rücken",
+            "es": "espalda",
+            "fr": "dos",
+            "nl": "rug",
+            "tr": "sırt, bel",
+            "ar": "ظهر",
+            "ku": "pişt"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 28,
+      "opens": "لەو کاتەدا",
+      "words": [
+        {
+          "term": "بێدەنگییەکی",
+          "meanings": {
+            "en": "silence",
+            "de": "Stille",
+            "es": "silencio",
+            "fr": "silence",
+            "nl": "stilte",
+            "tr": "sessizlik",
+            "ar": "صمت",
+            "ku": "bêdengî"
+          }
+        },
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        },
+        {
+          "term": "قورس",
+          "meanings": {
+            "en": "heavy",
+            "de": "schwer",
+            "es": "pesado",
+            "fr": "lourd",
+            "nl": "zwaar",
+            "tr": "ağır",
+            "ar": "ثقيل",
+            "ku": "giran"
+          }
+        },
+        {
+          "term": "خۆر",
+          "meanings": {
+            "en": "sun",
+            "de": "Sonne",
+            "es": "sol",
+            "fr": "soleil",
+            "nl": "zon",
+            "tr": "güneş",
+            "ar": "شمس",
+            "ku": "roj"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 29,
+      "opens": "مەم خرایە",
+      "words": [
+        {
+          "term": "ڕۆژ",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "ساڵ",
+          "meanings": {
+            "en": "year",
+            "de": "Jahr",
+            "es": "año",
+            "fr": "année",
+            "nl": "jaar",
+            "tr": "yıl",
+            "ar": "سنة",
+            "ku": "sal"
+          }
+        },
+        {
+          "term": "زیندانێکی",
+          "meanings": {
+            "en": "dungeon, prison",
+            "de": "Kerker",
+            "es": "calabozo, mazmorra",
+            "fr": "cachot",
+            "nl": "kerker",
+            "tr": "zindan",
+            "ar": "السجن، الزنزانة",
+            "ku": "zindan"
+          }
+        },
+        {
+          "term": "نوێی",
+          "meanings": {
+            "en": "new",
+            "de": "neu",
+            "es": "nuevo",
+            "fr": "nouveau",
+            "nl": "nieuw",
+            "tr": "yeni",
+            "ar": "جديد",
+            "ku": "nû"
+          }
+        },
+        {
+          "term": "ڕەنگێکی",
+          "meanings": {
+            "en": "colour",
+            "de": "Farbe",
+            "es": "color",
+            "fr": "couleur",
+            "nl": "kleur",
+            "tr": "renk",
+            "ar": "لون",
+            "ku": "reng"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 31,
+      "opens": "لە کۆشکیشدا",
+      "words": [
+        {
+          "term": "دەرگای",
+          "meanings": {
+            "en": "door",
+            "de": "Tür",
+            "es": "puerta",
+            "fr": "porte",
+            "nl": "deur",
+            "tr": "kapı",
+            "ar": "باب",
+            "ku": "derî"
+          }
+        },
+        {
+          "term": "نەرم",
+          "meanings": {
+            "en": "soft, gentle",
+            "de": "weich, sanft",
+            "es": "suave, blando",
+            "fr": "doux, mou",
+            "nl": "zacht",
+            "tr": "yumuşak",
+            "ar": "ليّن، ناعم",
+            "ku": "nerm"
+          }
+        },
+        {
+          "term": "براکانی",
+          "meanings": {
+            "en": "brother",
+            "de": "Bruder",
+            "es": "hermano",
+            "fr": "frère",
+            "nl": "broer",
+            "tr": "erkek kardeş",
+            "ar": "أخ",
+            "ku": "bira"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 32,
+      "opens": "زین بە",
+      "words": [
+        {
+          "term": "زیندانەکە",
+          "meanings": {
+            "en": "dungeon, prison",
+            "de": "Kerker",
+            "es": "calabozo, mazmorra",
+            "fr": "cachot",
+            "nl": "kerker",
+            "tr": "zindan",
+            "ar": "السجن، الزنزانة",
+            "ku": "zindan"
+          }
+        },
+        {
+          "term": "لاواز",
+          "meanings": {
+            "en": "thin, frail",
+            "de": "dünn, gebrechlich",
+            "es": "flaco, frágil",
+            "fr": "maigre, frêle",
+            "nl": "mager, broos",
+            "tr": "zayıf, cılız",
+            "ar": "نحيل",
+            "ku": "lawaz"
+          }
+        },
+        {
+          "term": "زەرد",
+          "meanings": {
+            "en": "yellow",
+            "de": "gelb",
+            "es": "amarillo",
+            "fr": "jaune",
+            "nl": "geel",
+            "tr": "sarı",
+            "ar": "أصفر",
+            "ku": "zer"
+          }
+        },
+        {
+          "term": "چاوەکانی",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        },
+        {
+          "term": "نەرمی",
+          "meanings": {
+            "en": "soft, gentle",
+            "de": "weich, sanft",
+            "es": "suave, blando",
+            "fr": "doux, mou",
+            "nl": "zacht",
+            "tr": "yumuşak",
+            "ar": "ليّن، ناعم",
+            "ku": "nerm"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-mem-u-zin",
+      "paragraph": 33,
+      "opens": "مەم دەستی",
+      "words": [
+        {
+          "term": "چاوەکانی",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        },
+        {
+          "term": "تاریکی",
+          "meanings": {
+            "en": "dark",
+            "de": "dunkel",
+            "es": "oscuro",
+            "fr": "sombre",
+            "nl": "donker",
+            "tr": "karanlık",
+            "ar": "مظلم",
+            "ku": "tarî"
+          }
+        },
+        {
+          "term": "چیاکان",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "دەنگی",
+          "meanings": {
+            "en": "voice, sound",
+            "de": "Stimme, Klang",
+            "es": "voz, sonido",
+            "fr": "voix, son",
+            "nl": "stem, geluid",
+            "tr": "ses",
+            "ar": "صوت",
+            "ku": "deng"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 0,
+      "opens": "لە باکووری",
+      "words": [
+        {
+          "term": "داستانێکی",
+          "meanings": {
+            "en": "epic; a long heroic story, sung or told",
+            "de": "Epos; lange Heldengeschichte, gesungen oder erzählt",
+            "es": "epopeya; relato heroico largo, cantado o narrado",
+            "fr": "épopée ; long récit héroïque, chanté ou raconté",
+            "nl": "epos; een lang heldenverhaal, gezongen of verteld",
+            "tr": "destan; söylenen ya da anlatılan uzun kahramanlık hikâyesi",
+            "ar": "ملحمة؛ حكاية بطولية طويلة تُغنّى أو تُروى",
+            "ku": "destan"
+          }
+        },
+        {
+          "term": "بەرز",
+          "meanings": {
+            "en": "high, tall",
+            "de": "hoch",
+            "es": "alto",
+            "fr": "haut",
+            "nl": "hoog",
+            "tr": "yüksek",
+            "ar": "عالٍ",
+            "ku": "bilind"
+          }
+        },
+        {
+          "term": "دەریاچەی",
+          "meanings": {
+            "en": "lake",
+            "de": "See",
+            "es": "lago",
+            "fr": "lac",
+            "nl": "meer",
+            "tr": "göl",
+            "ar": "بحيرة",
+            "ku": "gol"
+          }
+        },
+        {
+          "term": "چیایەکی",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        },
+        {
+          "term": "کۆن",
+          "meanings": {
+            "en": "old",
+            "de": "alt",
+            "es": "viejo",
+            "fr": "vieux, ancien",
+            "nl": "oud",
+            "tr": "eski",
+            "ar": "قديم",
+            "ku": "kevn"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 3,
+      "opens": "خەجێ کچێکی",
+      "words": [
+        {
+          "term": "جوان",
+          "meanings": {
+            "en": "beautiful",
+            "de": "schön",
+            "es": "hermoso",
+            "fr": "beau",
+            "nl": "mooi",
+            "tr": "güzel",
+            "ar": "جميل",
+            "ku": "xweşik"
+          }
+        },
+        {
+          "term": "خوشکیان",
+          "meanings": {
+            "en": "sister",
+            "de": "Schwester",
+            "es": "hermana",
+            "fr": "sœur",
+            "nl": "zus",
+            "tr": "kız kardeş",
+            "ar": "أخت",
+            "ku": "xwişk"
+          }
+        },
+        {
+          "term": "براکان",
+          "meanings": {
+            "en": "brother",
+            "de": "Bruder",
+            "es": "hermano",
+            "fr": "frère",
+            "nl": "broer",
+            "tr": "erkek kardeş",
+            "ar": "أخ",
+            "ku": "bira"
+          }
+        },
+        {
+          "term": "چاویان",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        },
+        {
+          "term": "برای",
+          "meanings": {
+            "en": "brother",
+            "de": "Bruder",
+            "es": "hermano",
+            "fr": "frère",
+            "nl": "broer",
+            "tr": "erkek kardeş",
+            "ar": "أخ",
+            "ku": "bira"
+          }
+        },
+        {
+          "term": "حەوت",
+          "meanings": {
+            "en": "seven",
+            "de": "sieben",
+            "es": "siete",
+            "fr": "sept",
+            "nl": "zeven",
+            "tr": "yedi",
+            "ar": "سبعة",
+            "ku": "heft"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 4,
+      "opens": "ڕۆژێک سیابەند",
+      "words": [
+        {
+          "term": "ڕۆژێک",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "چاویان",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        },
+        {
+          "term": "بۆنی",
+          "meanings": {
+            "en": "smell",
+            "de": "Geruch",
+            "es": "olor",
+            "fr": "odeur",
+            "nl": "geur",
+            "tr": "koku",
+            "ar": "رائحة",
+            "ku": "bêhn"
+          }
+        },
+        {
+          "term": "چیای",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 7,
+      "opens": "سیابەند بڕیاری",
+      "words": [
+        {
+          "term": "دەرگای",
+          "meanings": {
+            "en": "door",
+            "de": "Tür",
+            "es": "puerta",
+            "fr": "porte",
+            "nl": "deur",
+            "tr": "kapı",
+            "ar": "باب",
+            "ku": "derî"
+          }
+        },
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        },
+        {
+          "term": "گوند",
+          "meanings": {
+            "en": "village",
+            "de": "Dorf",
+            "es": "pueblo",
+            "fr": "village",
+            "nl": "dorp",
+            "tr": "köy",
+            "ar": "قرية",
+            "ku": "gund"
+          }
+        },
+        {
+          "term": "ماڵیان",
+          "meanings": {
+            "en": "house, home",
+            "de": "Haus, Zuhause",
+            "es": "casa, hogar",
+            "fr": "maison",
+            "nl": "huis, thuis",
+            "tr": "ev",
+            "ar": "بيت",
+            "ku": "mal"
+          }
+        },
+        {
+          "term": "شەوێک",
+          "meanings": {
+            "en": "night",
+            "de": "Nacht",
+            "es": "noche",
+            "fr": "nuit",
+            "nl": "nacht",
+            "tr": "gece",
+            "ar": "ليل",
+            "ku": "şev"
+          }
+        },
+        {
+          "term": "بڕیاری",
+          "meanings": {
+            "en": "decision",
+            "de": "Entscheidung",
+            "es": "decisión",
+            "fr": "décision",
+            "nl": "besluit",
+            "tr": "karar",
+            "ar": "قرار",
+            "ku": "biryar"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 8,
+      "opens": "لە تاریکیدا",
+      "words": [
+        {
+          "term": "چراکانی",
+          "meanings": {
+            "en": "lamp",
+            "de": "Lampe",
+            "es": "lámpara",
+            "fr": "lampe",
+            "nl": "lamp",
+            "tr": "lamba",
+            "ar": "مصباح",
+            "ku": "çira"
+          }
+        },
+        {
+          "term": "گوندەکەی",
+          "meanings": {
+            "en": "village",
+            "de": "Dorf",
+            "es": "pueblo",
+            "fr": "village",
+            "nl": "dorp",
+            "tr": "köy",
+            "ar": "قرية",
+            "ku": "gund"
+          }
+        },
+        {
+          "term": "براکەی",
+          "meanings": {
+            "en": "brother",
+            "de": "Bruder",
+            "es": "hermano",
+            "fr": "frère",
+            "nl": "broer",
+            "tr": "erkek kardeş",
+            "ar": "أخ",
+            "ku": "bira"
+          }
+        },
+        {
+          "term": "چیای",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        },
+        {
+          "term": "حەوت",
+          "meanings": {
+            "en": "seven",
+            "de": "sieben",
+            "es": "siete",
+            "fr": "sept",
+            "nl": "zeven",
+            "tr": "yedi",
+            "ar": "سبعة",
+            "ku": "heft"
+          }
+        },
+        {
+          "term": "ڕێگاکانی",
+          "meanings": {
+            "en": "road, way",
+            "de": "Weg, Straße",
+            "es": "camino",
+            "fr": "chemin, route",
+            "nl": "weg",
+            "tr": "yol",
+            "ar": "طريق",
+            "ku": "rê"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 11,
+      "opens": "ماوەیەک لەسەر",
+      "words": [
+        {
+          "term": "ئەستێرەکان",
+          "meanings": {
+            "en": "star",
+            "de": "Stern",
+            "es": "estrella",
+            "fr": "étoile",
+            "nl": "ster",
+            "tr": "yıldız",
+            "ar": "نجمة",
+            "ku": "stêrk"
+          }
+        },
+        {
+          "term": "بەیانیان",
+          "meanings": {
+            "en": "morning",
+            "de": "Morgen",
+            "es": "mañana (la parte del día)",
+            "fr": "matin",
+            "nl": "ochtend",
+            "tr": "sabah",
+            "ar": "صباح",
+            "ku": "sibeh"
+          }
+        },
+        {
+          "term": "ئاگرێکی",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "ئاوی",
+          "meanings": {
+            "en": "water",
+            "de": "Wasser",
+            "es": "agua",
+            "fr": "eau",
+            "nl": "water",
+            "tr": "su",
+            "ar": "ماء",
+            "ku": "av"
+          }
+        },
+        {
+          "term": "ڕاو",
+          "meanings": {
+            "en": "hunt, hunting",
+            "de": "Jagd",
+            "es": "caza, cacería",
+            "fr": "chasse",
+            "nl": "jacht",
+            "tr": "av",
+            "ar": "صيد",
+            "ku": "nêçîr"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 12,
+      "opens": "جارێک خەجێ",
+      "words": [
+        {
+          "term": "باوک",
+          "meanings": {
+            "en": "father",
+            "de": "Vater",
+            "es": "padre",
+            "fr": "père",
+            "nl": "vader",
+            "tr": "baba",
+            "ar": "أب",
+            "ku": "bav"
+          }
+        },
+        {
+          "term": "برا",
+          "meanings": {
+            "en": "brother",
+            "de": "Bruder",
+            "es": "hermano",
+            "fr": "frère",
+            "nl": "broer",
+            "tr": "erkek kardeş",
+            "ar": "أخ",
+            "ku": "bira"
+          }
+        },
+        {
+          "term": "دەریاچەی",
+          "meanings": {
+            "en": "lake",
+            "de": "See",
+            "es": "lago",
+            "fr": "lac",
+            "nl": "meer",
+            "tr": "göl",
+            "ar": "بحيرة",
+            "ku": "gol"
+          }
+        },
+        {
+          "term": "باوەڕی",
+          "meanings": {
+            "en": "trust; belief",
+            "de": "Vertrauen; Glaube",
+            "es": "confianza; creencia",
+            "fr": "confiance; croyance",
+            "nl": "vertrouwen; geloof",
+            "tr": "güven; inanç",
+            "ar": "ثقة؛ إيمان",
+            "ku": "bawerî"
+          }
+        },
+        {
+          "term": "چیاکە",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 13,
+      "opens": "ڕۆژێک، نیوەڕۆ،",
+      "words": [
+        {
+          "term": "نیوەڕۆ",
+          "meanings": {
+            "en": "noon",
+            "de": "Mittag",
+            "es": "mediodía",
+            "fr": "midi",
+            "nl": "middag",
+            "tr": "öğle",
+            "ar": "ظهر",
+            "ku": "nîvro"
+          }
+        },
+        {
+          "term": "ڕۆژێک",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        },
+        {
+          "term": "خۆر",
+          "meanings": {
+            "en": "sun",
+            "de": "Sonne",
+            "es": "sol",
+            "fr": "soleil",
+            "nl": "zon",
+            "tr": "güneş",
+            "ar": "شمس",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "ئەژنۆی",
+          "meanings": {
+            "en": "knee",
+            "de": "Knie",
+            "es": "rodilla",
+            "fr": "genou",
+            "nl": "knie",
+            "tr": "diz",
+            "ar": "ركبة",
+            "ku": "çok"
+          }
+        },
+        {
+          "term": "چیاکەی",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 14,
+      "opens": "لەو کاتەدا",
+      "words": [
+        {
+          "term": "فرمێسکی",
+          "meanings": {
+            "en": "tears",
+            "de": "Tränen",
+            "es": "lágrimas",
+            "fr": "larmes",
+            "nl": "tranen",
+            "tr": "gözyaşı",
+            "ar": "دموع",
+            "ku": "hêsir"
+          }
+        },
+        {
+          "term": "گەرم",
+          "meanings": {
+            "en": "hot, warm",
+            "de": "heiß, warm",
+            "es": "caliente",
+            "fr": "chaud",
+            "nl": "warm, heet",
+            "tr": "sıcak",
+            "ar": "حارّ، دافئ",
+            "ku": "germ"
+          }
+        },
+        {
+          "term": "چاوەکانی",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        },
+        {
+          "term": "چاوی",
+          "meanings": {
+            "en": "eye",
+            "de": "Auge",
+            "es": "ojo",
+            "fr": "œil",
+            "nl": "oog",
+            "tr": "göz",
+            "ar": "عين",
+            "ku": "çav"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 15,
+      "opens": "سیابەند لە",
+      "words": [
+        {
+          "term": "گوێی",
+          "meanings": {
+            "en": "ear",
+            "de": "Ohr",
+            "es": "oreja",
+            "fr": "oreille",
+            "nl": "oor",
+            "tr": "kulak",
+            "ar": "أذن",
+            "ku": "guh"
+          }
+        },
+        {
+          "term": "فرمێسکەکانی",
+          "meanings": {
+            "en": "tears",
+            "de": "Tränen",
+            "es": "lágrimas",
+            "fr": "larmes",
+            "nl": "tranen",
+            "tr": "gözyaşı",
+            "ar": "دموع",
+            "ku": "hêsir"
+          }
+        },
+        {
+          "term": "جوان",
+          "meanings": {
+            "en": "beautiful",
+            "de": "schön",
+            "es": "hermoso",
+            "fr": "beau",
+            "nl": "mooi",
+            "tr": "güzel",
+            "ar": "جميل",
+            "ku": "xweşik"
+          }
+        },
+        {
+          "term": "هەڵە",
+          "meanings": {
+            "en": "wrong",
+            "de": "falsch",
+            "es": "equivocado",
+            "fr": "faux",
+            "nl": "fout",
+            "tr": "yanlış",
+            "ar": "خاطئ",
+            "ku": "şaş"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 17,
+      "opens": "سیابەند کەوتە",
+      "words": [
+        {
+          "term": "بەردەکان",
+          "meanings": {
+            "en": "stone",
+            "de": "Stein",
+            "es": "piedra",
+            "fr": "pierre",
+            "nl": "steen",
+            "tr": "taş",
+            "ar": "حجر",
+            "ku": "kevir"
+          }
+        },
+        {
+          "term": "ئاسکەکان",
+          "meanings": {
+            "en": "deer",
+            "de": "Hirsch, Reh",
+            "es": "ciervo",
+            "fr": "cerf, biche",
+            "nl": "hert",
+            "tr": "geyik",
+            "ar": "أيّل، غزال",
+            "ku": "ask"
+          }
+        },
+        {
+          "term": "کۆتایی",
+          "meanings": {
+            "en": "end",
+            "de": "Ende",
+            "es": "final",
+            "fr": "fin",
+            "nl": "einde",
+            "tr": "son",
+            "ar": "النهاية",
+            "ku": "dawî"
+          }
+        },
+        {
+          "term": "ڕێگا",
+          "meanings": {
+            "en": "road, way",
+            "de": "Weg, Straße",
+            "es": "camino",
+            "fr": "chemin, route",
+            "nl": "weg",
+            "tr": "yol",
+            "ar": "طريق",
+            "ku": "rê"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 18,
+      "opens": "سیابەند گەورەترین",
+      "words": [
+        {
+          "term": "ئاسکەکە",
+          "meanings": {
+            "en": "deer",
+            "de": "Hirsch, Reh",
+            "es": "ciervo",
+            "fr": "cerf, biche",
+            "nl": "hert",
+            "tr": "geyik",
+            "ar": "أيّل، غزال",
+            "ku": "ask"
+          }
+        },
+        {
+          "term": "ئاسکی",
+          "meanings": {
+            "en": "deer",
+            "de": "Hirsch, Reh",
+            "es": "ciervo",
+            "fr": "cerf, biche",
+            "nl": "hert",
+            "tr": "geyik",
+            "ar": "أيّل، غزال",
+            "ku": "ask"
+          }
+        },
+        {
+          "term": "شاخەکانی",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        },
+        {
+          "term": "خوارەوە",
+          "meanings": {
+            "en": "down",
+            "de": "unten",
+            "es": "abajo",
+            "fr": "en bas",
+            "nl": "omlaag",
+            "tr": "aşağı",
+            "ar": "تحت",
+            "ku": "jêr"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 19,
+      "opens": "سیابەند کەوت،",
+      "words": [
+        {
+          "term": "بێدەنگییەکی",
+          "meanings": {
+            "en": "silence",
+            "de": "Stille",
+            "es": "silencio",
+            "fr": "silence",
+            "nl": "stilte",
+            "tr": "sessizlik",
+            "ar": "صمت",
+            "ku": "bêdengî"
+          }
+        },
+        {
+          "term": "دارێکی",
+          "meanings": {
+            "en": "tree",
+            "de": "Baum",
+            "es": "árbol",
+            "fr": "arbre",
+            "nl": "boom",
+            "tr": "ağaç",
+            "ar": "شجرة",
+            "ku": "dar"
+          }
+        },
+        {
+          "term": "ئاسکەکە",
+          "meanings": {
+            "en": "deer",
+            "de": "Hirsch, Reh",
+            "es": "ciervo",
+            "fr": "cerf, biche",
+            "nl": "hert",
+            "tr": "geyik",
+            "ar": "أيّل، غزال",
+            "ku": "ask"
+          }
+        },
+        {
+          "term": "قورس",
+          "meanings": {
+            "en": "heavy",
+            "de": "schwer",
+            "es": "pesado",
+            "fr": "lourd",
+            "nl": "zwaar",
+            "tr": "ağır",
+            "ar": "ثقيل",
+            "ku": "giran"
+          }
+        },
+        {
+          "term": "زەوی",
+          "meanings": {
+            "en": "ground",
+            "de": "Boden",
+            "es": "suelo",
+            "fr": "sol",
+            "nl": "grond",
+            "tr": "yer",
+            "ar": "أرض",
+            "ku": "erd"
+          }
+        },
+        {
+          "term": "کۆن",
+          "meanings": {
+            "en": "old",
+            "de": "alt",
+            "es": "viejo",
+            "fr": "vieux, ancien",
+            "nl": "oud",
+            "tr": "eski",
+            "ar": "قديم",
+            "ku": "kevn"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 22,
+      "opens": "خەجێ هاواری",
+      "words": [
+        {
+          "term": "بەرز",
+          "meanings": {
+            "en": "high, tall",
+            "de": "hoch",
+            "es": "alto",
+            "fr": "haut",
+            "nl": "hoog",
+            "tr": "yüksek",
+            "ar": "عالٍ",
+            "ku": "bilind"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "دەنگێک",
+          "meanings": {
+            "en": "voice, sound",
+            "de": "Stimme, Klang",
+            "es": "voz, sonido",
+            "fr": "voix, son",
+            "nl": "stem, geluid",
+            "tr": "ses",
+            "ar": "صوت",
+            "ku": "deng"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 23,
+      "opens": "«سیابەند، تەم",
+      "words": [
+        {
+          "term": "دەنگێکی",
+          "meanings": {
+            "en": "a voice",
+            "de": "eine Stimme",
+            "es": "una voz",
+            "fr": "une voix",
+            "nl": "een stem",
+            "tr": "bir ses",
+            "ar": "صوت",
+            "ku": "dengekî"
+          }
+        },
+        {
+          "term": "ئاسکەکان",
+          "meanings": {
+            "en": "deer",
+            "de": "Hirsch, Reh",
+            "es": "ciervo",
+            "fr": "cerf, biche",
+            "nl": "hert",
+            "tr": "geyik",
+            "ar": "أيّل، غزال",
+            "ku": "ask"
+          }
+        },
+        {
+          "term": "لاواز",
+          "meanings": {
+            "en": "thin, frail",
+            "de": "dünn, gebrechlich",
+            "es": "flaco, frágil",
+            "fr": "maigre, frêle",
+            "nl": "mager, broos",
+            "tr": "zayıf, cılız",
+            "ar": "نحيل",
+            "ku": "lawaz"
+          }
+        },
+        {
+          "term": "خۆش",
+          "meanings": {
+            "en": "nice, pleasant",
+            "de": "angenehm, schön",
+            "es": "agradable",
+            "fr": "agréable",
+            "nl": "fijn, prettig",
+            "tr": "hoş, güzel",
+            "ar": "لطيف",
+            "ku": "xweş"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-siyabend-u-xece",
+      "paragraph": 28,
+      "opens": "لەو ڕۆژەوە",
+      "words": [
+        {
+          "term": "ئەمڕۆ",
+          "meanings": {
+            "en": "today",
+            "de": "heute",
+            "es": "hoy",
+            "fr": "aujourd’hui",
+            "nl": "vandaag",
+            "tr": "bugün",
+            "ar": "اليوم",
+            "ku": "îro"
+          }
+        },
+        {
+          "term": "ناودارەکانی",
+          "meanings": {
+            "en": "famous",
+            "de": "berühmt",
+            "es": "famoso",
+            "fr": "célèbre",
+            "nl": "beroemd",
+            "tr": "ünlü",
+            "ar": "مشهور",
+            "ku": "navdar"
+          }
+        },
+        {
+          "term": "دەریاچەی",
+          "meanings": {
+            "en": "lake",
+            "de": "See",
+            "es": "lago",
+            "fr": "lac",
+            "nl": "meer",
+            "tr": "göl",
+            "ar": "بحيرة",
+            "ku": "gol"
+          }
+        },
+        {
+          "term": "چیاکە",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 0,
+      "opens": "ئەمە چیرۆکی",
+      "words": [
+        {
+          "term": "ساڵی",
+          "meanings": {
+            "en": "year",
+            "de": "Jahr",
+            "es": "año",
+            "fr": "année",
+            "nl": "jaar",
+            "tr": "yıl",
+            "ar": "سنة",
+            "ku": "sal"
+          }
+        },
+        {
+          "term": "نزیک",
+          "meanings": {
+            "en": "near",
+            "de": "nah",
+            "es": "cerca",
+            "fr": "près",
+            "nl": "dichtbij",
+            "tr": "yakın",
+            "ar": "قريب",
+            "ku": "nêzîk"
+          }
+        },
+        {
+          "term": "قەڵایەکی",
+          "meanings": {
+            "en": "castle, fortress",
+            "de": "Burg, Festung",
+            "es": "castillo, fortaleza",
+            "fr": "château fort, forteresse",
+            "nl": "burcht, vesting",
+            "tr": "kale",
+            "ar": "قلعة",
+            "ku": "kela"
+          }
+        },
+        {
+          "term": "چیای",
+          "meanings": {
+            "en": "mountain",
+            "de": "Berg",
+            "es": "montaña",
+            "fr": "montagne",
+            "nl": "berg",
+            "tr": "dağ",
+            "ar": "جبل",
+            "ku": "çiya"
+          }
+        },
+        {
+          "term": "دەنگ",
+          "meanings": {
+            "en": "voice, sound",
+            "de": "Stimme, Klang",
+            "es": "voz, sonido",
+            "fr": "voix, son",
+            "nl": "stem, geluid",
+            "tr": "ses",
+            "ar": "صوت",
+            "ku": "deng"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 2,
+      "opens": "شەوێکی زستانە.",
+      "words": [
+        {
+          "term": "قەڵایەک",
+          "meanings": {
+            "en": "castle, fortress",
+            "de": "Burg, Festung",
+            "es": "castillo, fortaleza",
+            "fr": "château fort, forteresse",
+            "nl": "burcht, vesting",
+            "tr": "kale",
+            "ar": "قلعة",
+            "ku": "kela"
+          }
+        },
+        {
+          "term": "ئاگر",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "گوێی",
+          "meanings": {
+            "en": "ear",
+            "de": "Ohr",
+            "es": "oreja",
+            "fr": "oreille",
+            "nl": "oor",
+            "tr": "kulak",
+            "ar": "أذن",
+            "ku": "guh"
+          }
+        },
+        {
+          "term": "سەرەتا",
+          "meanings": {
+            "en": "beginning",
+            "de": "Anfang",
+            "es": "comienzo",
+            "fr": "début",
+            "nl": "begin",
+            "tr": "başlangıç",
+            "ar": "البداية",
+            "ku": "destpêk"
+          }
+        },
+        {
+          "term": "بەرز",
+          "meanings": {
+            "en": "high, tall",
+            "de": "hoch",
+            "es": "alto",
+            "fr": "haut",
+            "nl": "hoog",
+            "tr": "yüksek",
+            "ar": "عالٍ",
+            "ku": "bilind"
+          }
+        },
+        {
+          "term": "دەم",
+          "meanings": {
+            "en": "mouth",
+            "de": "Mund",
+            "es": "boca",
+            "fr": "bouche",
+            "nl": "mond",
+            "tr": "ağız",
+            "ar": "فم",
+            "ku": "dev"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 3,
+      "opens": "چیای دمدم",
+      "words": [
+        {
+          "term": "پاشای",
+          "meanings": {
+            "en": "king",
+            "de": "König",
+            "es": "rey",
+            "fr": "roi",
+            "nl": "koning",
+            "tr": "padişah, kral",
+            "ar": "ملك",
+            "ku": "padîşah"
+          }
+        },
+        {
+          "term": "میری",
+          "meanings": {
+            "en": "prince, ruler of a Kurdish principality",
+            "de": "Fürst, Herrscher eines kurdischen Fürstentums",
+            "es": "príncipe, señor de un principado kurdo",
+            "fr": "prince, souverain d’une principauté kurde",
+            "nl": "vorst, heerser van een Koerdisch vorstendom",
+            "tr": "bey, bir Kürt beyliğinin hükümdarı",
+            "ar": "أمير، حاكم إمارة كردية",
+            "ku": "mîr"
+          }
+        },
+        {
+          "term": "دەریاچە",
+          "meanings": {
+            "en": "lake",
+            "de": "See",
+            "es": "lago",
+            "fr": "lac",
+            "nl": "meer",
+            "tr": "göl",
+            "ar": "بحيرة",
+            "ku": "gol"
+          }
+        },
+        {
+          "term": "ئارام",
+          "meanings": {
+            "en": "calm",
+            "de": "ruhig",
+            "es": "tranquilo",
+            "fr": "calme",
+            "nl": "rustig",
+            "tr": "sakin",
+            "ar": "هادئ",
+            "ku": "aram"
+          }
+        },
+        {
+          "term": "دوور",
+          "meanings": {
+            "en": "far",
+            "de": "weit",
+            "es": "lejos",
+            "fr": "loin",
+            "nl": "ver",
+            "tr": "uzak",
+            "ar": "بعيد",
+            "ku": "dûr"
+          }
+        },
+        {
+          "term": "سەرەتای",
+          "meanings": {
+            "en": "beginning",
+            "de": "Anfang",
+            "es": "comienzo",
+            "fr": "début",
+            "nl": "begin",
+            "tr": "başlangıç",
+            "ar": "البداية",
+            "ku": "destpêk"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 4,
+      "opens": "لەسەر چیاکە",
+      "words": [
+        {
+          "term": "بەفر",
+          "meanings": {
+            "en": "snow",
+            "de": "Schnee",
+            "es": "nieve",
+            "fr": "neige",
+            "nl": "sneeuw",
+            "tr": "kar",
+            "ar": "ثلج",
+            "ku": "berf"
+          }
+        },
+        {
+          "term": "سەهۆڵی",
+          "meanings": {
+            "en": "ice",
+            "de": "Eis",
+            "es": "hielo",
+            "fr": "glace",
+            "nl": "ijs",
+            "tr": "buz",
+            "ar": "جليد",
+            "ku": "qeşa"
+          }
+        },
+        {
+          "term": "ساڵی",
+          "meanings": {
+            "en": "year",
+            "de": "Jahr",
+            "es": "año",
+            "fr": "année",
+            "nl": "jaar",
+            "tr": "yıl",
+            "ar": "سنة",
+            "ku": "sal"
+          }
+        },
+        {
+          "term": "ئاوی",
+          "meanings": {
+            "en": "water",
+            "de": "Wasser",
+            "es": "agua",
+            "fr": "eau",
+            "nl": "water",
+            "tr": "su",
+            "ar": "ماء",
+            "ku": "av"
+          }
+        },
+        {
+          "term": "بەگی",
+          "meanings": {
+            "en": "bey, a local lord",
+            "de": "Beg, örtlicher Herr",
+            "es": "bey, señor local",
+            "fr": "bey, seigneur local",
+            "nl": "bei, plaatselijke heer",
+            "tr": "bey",
+            "ar": "بيك، سيّد محلّي",
+            "ku": "beg"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 7,
+      "opens": "بۆچی پێیان",
+      "words": [
+        {
+          "term": "دەستێکی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "زێڕینی",
+          "meanings": {
+            "en": "golden",
+            "de": "golden",
+            "es": "dorado",
+            "fr": "doré",
+            "nl": "goudkleurig",
+            "tr": "altın rengi",
+            "ar": "ذهبي",
+            "ku": "zêrîn"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 8,
+      "opens": "بەڵام هەندێک",
+      "words": [
+        {
+          "term": "ڕۆژێک",
+          "meanings": {
+            "en": "day",
+            "de": "Tag",
+            "es": "día",
+            "fr": "jour",
+            "nl": "dag",
+            "tr": "gün",
+            "ar": "يوم",
+            "ku": "roj"
+          }
+        },
+        {
+          "term": "سووری",
+          "meanings": {
+            "en": "red",
+            "de": "rot",
+            "es": "rojo",
+            "fr": "rouge",
+            "nl": "rood",
+            "tr": "kırmızı",
+            "ar": "أحمر",
+            "ku": "sor"
+          }
+        },
+        {
+          "term": "ئازایەتیی",
+          "meanings": {
+            "en": "courage",
+            "de": "Mut",
+            "es": "valor, coraje",
+            "fr": "courage",
+            "nl": "moed",
+            "tr": "cesaret",
+            "ar": "شجاعة",
+            "ku": "wêrekî"
+          }
+        },
+        {
+          "term": "زێڕی",
+          "meanings": {
+            "en": "gold",
+            "de": "Gold",
+            "es": "oro",
+            "fr": "or",
+            "nl": "goud",
+            "tr": "altın",
+            "ar": "ذهب",
+            "ku": "zêr"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 11,
+      "opens": "شا بڕیاری",
+      "words": [
+        {
+          "term": "بەگی",
+          "meanings": {
+            "en": "bey, a local lord",
+            "de": "Beg, örtlicher Herr",
+            "es": "bey, señor local",
+            "fr": "bey, seigneur local",
+            "nl": "bei, plaatselijke heer",
+            "tr": "bey",
+            "ar": "بيك، سيّد محلّي",
+            "ku": "beg"
+          }
+        },
+        {
+          "term": "کۆتایی",
+          "meanings": {
+            "en": "end",
+            "de": "Ende",
+            "es": "final",
+            "fr": "fin",
+            "nl": "einde",
+            "tr": "son",
+            "ar": "النهاية",
+            "ku": "dawî"
+          }
+        },
+        {
+          "term": "گەورەکەی",
+          "meanings": {
+            "en": "big",
+            "de": "groß",
+            "es": "grande",
+            "fr": "grand",
+            "nl": "groot",
+            "tr": "büyük",
+            "ar": "كبير",
+            "ku": "mezin"
+          }
+        },
+        {
+          "term": "قەڵاکە",
+          "meanings": {
+            "en": "castle, fortress",
+            "de": "Burg, Festung",
+            "es": "castillo, fortaleza",
+            "fr": "château fort, forteresse",
+            "nl": "burcht, vesting",
+            "tr": "kale",
+            "ar": "قلعة",
+            "ku": "kela"
+          }
+        },
+        {
+          "term": "بڕیاری",
+          "meanings": {
+            "en": "decision",
+            "de": "Entscheidung",
+            "es": "decisión",
+            "fr": "décision",
+            "nl": "besluit",
+            "tr": "karar",
+            "ar": "قرار",
+            "ku": "biryar"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 12,
+      "opens": "مانگی تشرینی",
+      "words": [
+        {
+          "term": "دەرگای",
+          "meanings": {
+            "en": "door",
+            "de": "Tür",
+            "es": "puerta",
+            "fr": "porte",
+            "nl": "deur",
+            "tr": "kapı",
+            "ar": "باب",
+            "ku": "derî"
+          }
+        },
+        {
+          "term": "ساڵی",
+          "meanings": {
+            "en": "year",
+            "de": "Jahr",
+            "es": "año",
+            "fr": "année",
+            "nl": "jaar",
+            "tr": "yıl",
+            "ar": "سنة",
+            "ku": "sal"
+          }
+        },
+        {
+          "term": "بێدەنگ",
+          "meanings": {
+            "en": "quiet",
+            "de": "still",
+            "es": "callado",
+            "fr": "silencieux",
+            "nl": "stil",
+            "tr": "sessiz",
+            "ar": "هادئ، صامت",
+            "ku": "bêdeng"
+          }
+        },
+        {
+          "term": "گەورە",
+          "meanings": {
+            "en": "big",
+            "de": "groß",
+            "es": "grande",
+            "fr": "grand",
+            "nl": "groot",
+            "tr": "büyük",
+            "ar": "كبير",
+            "ku": "mezin"
+          }
+        },
+        {
+          "term": "درێژ",
+          "meanings": {
+            "en": "long",
+            "de": "lang",
+            "es": "largo",
+            "fr": "long",
+            "nl": "lang",
+            "tr": "uzun",
+            "ar": "طويل",
+            "ku": "dirêj"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 17,
+      "opens": "یەکێک لەوان",
+      "words": [
+        {
+          "term": "ئاوەکەی",
+          "meanings": {
+            "en": "water",
+            "de": "Wasser",
+            "es": "agua",
+            "fr": "eau",
+            "nl": "water",
+            "tr": "su",
+            "ar": "ماء",
+            "ku": "av"
+          }
+        },
+        {
+          "term": "شەوێک",
+          "meanings": {
+            "en": "night",
+            "de": "Nacht",
+            "es": "noche",
+            "fr": "nuit",
+            "nl": "nacht",
+            "tr": "gece",
+            "ar": "ليل",
+            "ku": "şev"
+          }
+        },
+        {
+          "term": "ڕێگای",
+          "meanings": {
+            "en": "road, way",
+            "de": "Weg, Straße",
+            "es": "camino",
+            "fr": "chemin, route",
+            "nl": "weg",
+            "tr": "yol",
+            "ar": "طريق",
+            "ku": "rê"
+          }
+        },
+        {
+          "term": "جارێک",
+          "meanings": {
+            "en": "time",
+            "de": "Mal",
+            "es": "vez",
+            "fr": "fois",
+            "nl": "keer",
+            "tr": "kez, sefer",
+            "ar": "مرّة",
+            "ku": "car"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 21,
+      "opens": "بەیتبێژان دەڵێن",
+      "words": [
+        {
+          "term": "بەرد",
+          "meanings": {
+            "en": "stone",
+            "de": "Stein",
+            "es": "piedra",
+            "fr": "pierre",
+            "nl": "steen",
+            "tr": "taş",
+            "ar": "حجر",
+            "ku": "kevir"
+          }
+        },
+        {
+          "term": "دەرگایان",
+          "meanings": {
+            "en": "door",
+            "de": "Tür",
+            "es": "puerta",
+            "fr": "porte",
+            "nl": "deur",
+            "tr": "kapı",
+            "ar": "باب",
+            "ku": "derî"
+          }
+        },
+        {
+          "term": "ئاگریان",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "جەنگاوەرەکانی",
+          "meanings": {
+            "en": "fighter, warrior",
+            "de": "Kämpfer, Krieger",
+            "es": "guerrero, combatiente",
+            "fr": "combattant, guerrier",
+            "nl": "strijder",
+            "tr": "savaşçı",
+            "ar": "مقاتل، محارب",
+            "ku": "şervan"
+          }
+        },
+        {
+          "term": "دەستیان",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 22,
+      "opens": "ژنان و",
+      "words": [
+        {
+          "term": "ئاگر",
+          "meanings": {
+            "en": "fire",
+            "de": "Feuer",
+            "es": "fuego",
+            "fr": "feu",
+            "nl": "vuur",
+            "tr": "ateş",
+            "ar": "نار",
+            "ku": "agir"
+          }
+        },
+        {
+          "term": "منداڵان",
+          "meanings": {
+            "en": "child",
+            "de": "Kind",
+            "es": "niño",
+            "fr": "enfant",
+            "nl": "kind",
+            "tr": "çocuk",
+            "ar": "طفل",
+            "ku": "zarok"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "خوارەوە",
+          "meanings": {
+            "en": "down",
+            "de": "unten",
+            "es": "abajo",
+            "fr": "en bas",
+            "nl": "omlaag",
+            "tr": "aşağı",
+            "ar": "تحت",
+            "ku": "jêr"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 25,
+      "opens": "بەڵام قەڵاکە",
+      "words": [
+        {
+          "term": "کورد",
+          "meanings": {
+            "en": "a Kurd",
+            "de": "Kurde",
+            "es": "kurdo",
+            "fr": "Kurde",
+            "nl": "Koerd",
+            "tr": "Kürt",
+            "ar": "كردي",
+            "ku": "kurd"
+          }
+        },
+        {
+          "term": "داستانێک",
+          "meanings": {
+            "en": "epic; a long heroic story, sung or told",
+            "de": "Epos; lange Heldengeschichte, gesungen oder erzählt",
+            "es": "epopeya; relato heroico largo, cantado o narrado",
+            "fr": "épopée ; long récit héroïque, chanté ou raconté",
+            "nl": "epos; een lang heldenverhaal, gezongen of verteld",
+            "tr": "destan; söylenen ya da anlatılan uzun kahramanlık hikâyesi",
+            "ar": "ملحمة؛ حكاية بطولية طويلة تُغنّى أو تُروى",
+            "ku": "destan"
+          }
+        },
+        {
+          "term": "ڕووداوەی",
+          "meanings": {
+            "en": "event",
+            "de": "Ereignis",
+            "es": "acontecimiento",
+            "fr": "événement",
+            "nl": "gebeurtenis",
+            "tr": "olay",
+            "ar": "حدث",
+            "ku": "bûyer"
+          }
+        },
+        {
+          "term": "قەڵاکە",
+          "meanings": {
+            "en": "castle, fortress",
+            "de": "Burg, Festung",
+            "es": "castillo, fortaleza",
+            "fr": "château fort, forteresse",
+            "nl": "burcht, vesting",
+            "tr": "kale",
+            "ar": "قلعة",
+            "ku": "kela"
+          }
+        },
+        {
+          "term": "یەکەم",
+          "meanings": {
+            "en": "first",
+            "de": "erste",
+            "es": "primero",
+            "fr": "premier",
+            "nl": "eerste",
+            "tr": "ilk",
+            "ar": "أول",
+            "ku": "pêşîn"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 26,
+      "opens": "لە سەدەی",
+      "words": [
+        {
+          "term": "کورد",
+          "meanings": {
+            "en": "a Kurd",
+            "de": "Kurde",
+            "es": "kurdo",
+            "fr": "Kurde",
+            "nl": "Koerd",
+            "tr": "Kürt",
+            "ar": "كردي",
+            "ku": "kurd"
+          }
+        },
+        {
+          "term": "ساڵی",
+          "meanings": {
+            "en": "year",
+            "de": "Jahr",
+            "es": "año",
+            "fr": "année",
+            "nl": "jaar",
+            "tr": "yıl",
+            "ar": "سنة",
+            "ku": "sal"
+          }
+        },
+        {
+          "term": "داستانەی",
+          "meanings": {
+            "en": "epic; a long heroic story, sung or told",
+            "de": "Epos; lange Heldengeschichte, gesungen oder erzählt",
+            "es": "epopeya; relato heroico largo, cantado o narrado",
+            "fr": "épopée ; long récit héroïque, chanté ou raconté",
+            "nl": "epos; een lang heldenverhaal, gezongen of verteld",
+            "tr": "destan; söylenen ya da anlatılan uzun kahramanlık hikâyesi",
+            "ar": "ملحمة؛ حكاية بطولية طويلة تُغنّى أو تُروى",
+            "ku": "destan"
+          }
+        },
+        {
+          "term": "نووسەر",
+          "meanings": {
+            "en": "writer",
+            "de": "Schriftsteller, Schriftstellerin",
+            "es": "escritor, escritora",
+            "fr": "écrivain, écrivaine",
+            "nl": "schrijver, schrijfster",
+            "tr": "yazar",
+            "ar": "كاتب، كاتبة",
+            "ku": "nivîskar"
+          }
+        },
+        {
+          "term": "زانای",
+          "meanings": {
+            "en": "wise, learned",
+            "de": "weise, gelehrt",
+            "es": "sabio, docto",
+            "fr": "savant, sage",
+            "nl": "wijs, geleerd",
+            "tr": "bilgili, âlim",
+            "ar": "عالِم، حكيم",
+            "ku": "zana"
+          }
+        },
+        {
+          "term": "کوردی",
+          "meanings": {
+            "en": "Kurdish",
+            "de": "Kurdisch",
+            "es": "kurdo (el idioma)",
+            "fr": "kurde (la langue)",
+            "nl": "Koerdisch",
+            "tr": "Kürtçe",
+            "ar": "الكردية",
+            "ku": "kurdî"
+          }
+        }
+      ]
+    },
+    {
+      "story": "ckb-qelay-dimdim",
+      "paragraph": 27,
+      "opens": "بۆچی ئەم",
+      "words": [
+        {
+          "term": "بەرد",
+          "meanings": {
+            "en": "stone",
+            "de": "Stein",
+            "es": "piedra",
+            "fr": "pierre",
+            "nl": "steen",
+            "tr": "taş",
+            "ar": "حجر",
+            "ku": "kevir"
+          }
+        },
+        {
+          "term": "گوێی",
+          "meanings": {
+            "en": "ear",
+            "de": "Ohr",
+            "es": "oreja",
+            "fr": "oreille",
+            "nl": "oor",
+            "tr": "kulak",
+            "ar": "أذن",
+            "ku": "guh"
+          }
+        },
+        {
+          "term": "دەست",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "قەڵاکە",
+          "meanings": {
+            "en": "castle, fortress",
+            "de": "Burg, Festung",
+            "es": "castillo, fortaleza",
+            "fr": "château fort, forteresse",
+            "nl": "burcht, vesting",
+            "tr": "kale",
+            "ar": "قلعة",
+            "ku": "kela"
+          }
+        },
+        {
+          "term": "دەستی",
+          "meanings": {
+            "en": "hand",
+            "de": "Hand",
+            "es": "mano",
+            "fr": "main",
+            "nl": "hand",
+            "tr": "el",
+            "ar": "يد",
+            "ku": "dest"
+          }
+        },
+        {
+          "term": "قەڵای",
+          "meanings": {
+            "en": "castle, fortress",
+            "de": "Burg, Festung",
+            "es": "castillo, fortaleza",
+            "fr": "château fort, forteresse",
+            "nl": "burcht, vesting",
+            "tr": "kale",
+            "ar": "قلعة",
+            "ku": "kela"
+          }
+        }
+      ]
     }
   ]
 }

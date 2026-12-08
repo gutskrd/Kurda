@@ -21,6 +21,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { KeyBar } from '../keyboard/KeyBar';
 import type { TranslationKey } from '../i18n/translations';
+import { dialectNameKey } from '../i18n/dialectName';
 import { multiSeatName } from '../play/GameRoom';
 import { useShake } from '../theme/animate';
 import { ClayButton } from '../theme/glass';
@@ -138,6 +139,7 @@ export function LastLetterBoardView({
           </Text>
         </TurnRing>
         <View style={styles.turnText}>
+          <Text style={[styles.starts, { color: colors.textSecondary }]}>{t('games.lastLetter.inDialect', { dialect: t(dialectNameKey(board.dialect)) })}</Text>
           <Text style={[styles.whose, { color: board.yourTurn ? colors.primary : colors.textPrimary }]}>
             {board.yourTurn ? t('games.lastLetter.yourTurn') : turn ? t('games.lastLetter.theirTurn', { name: name(turn.seat) }) : ''}
           </Text>

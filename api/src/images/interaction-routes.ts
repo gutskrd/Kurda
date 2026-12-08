@@ -12,6 +12,7 @@ import { ImageCommentService, type AuthorRole, type CreateCommentInput } from '.
 import { pageQuery, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
+import { CommentLikeService } from '../social/comment-likes.js';
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'content_editor'];
 function authorRole(req: FastifyRequest): AuthorRole {
@@ -39,6 +40,7 @@ export function registerImageInteractionRoutes(
   trust?: TrustService,
 ): void {
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
+  const likes = new CommentLikeService(app.db);
   /** Whether this request edits or removes somebody else's comment as staff (see `actsAsStaff` in images/routes.ts). */
   const actsAsStaff = async (req: FastifyRequest, id: string): Promise<boolean> => {
     if (authorRole(req) === 'user') return false;
@@ -130,7 +132,7 @@ export function registerImageInteractionRoutes(
       },
       req.user?.id ?? null,
     );
-    return { comments: await comments.withAuthors(rows, publicUrl) };
+    return { comments: await likes.attach(req.user?.id ?? null, 'image', await comments.withAuthors(rows, publicUrl)) };
   });
 
   /** Direct replies to a comment (public, load-more per branch). */
@@ -141,7 +143,7 @@ export function registerImageInteractionRoutes(
       { limit: q.limit, offset: q.offset },
       req.user?.id ?? null,
     );
-    return { comments: await comments.withAuthors(rows, publicUrl) };
+    return { comments: await likes.attach(req.user?.id ?? null, 'image', await comments.withAuthors(rows, publicUrl)) };
   });
 
   /** Edit own comment (admins any). */

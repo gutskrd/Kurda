@@ -8,6 +8,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import type { Palette } from '../theme/palette';
 import { tileTone } from '../theme/tileTones';
+import { scriptRow } from '../alphabet/parts';
 import type { BoardCell, BoardRow, Feedback } from './board';
 
 /**
@@ -37,9 +38,12 @@ export function WordleBoard({
   board,
   cellSize,
   shake,
+  dialect = 'kmr',
 }: {
   board: BoardRow[];
   cellSize: number;
+  /** A Soranî word reads right to left: its first letter is in the right-hand square. */
+  dialect?: 'kmr' | 'ckb';
   /** Solo shakes the board on a rejected guess (`useShake`'s points sideways); a battle need not. */
   shake?: Animated.Value;
 }): React.JSX.Element {
@@ -94,7 +98,7 @@ export function WordleBoard({
   const rows = board.map((row, ri) => {
     const turn = row.state === 'done' ? turnOf(ri, row.cells.length) : null;
     return (
-      <View key={ri} style={styles.row}>
+      <View key={ri} style={[styles.row, { flexDirection: scriptRow(dialect) }]}>
         {row.cells.map((cell, ci) => (
           <Cell key={ci} cell={cell} size={cellSize} turn={turn?.[ci] ?? null} pop={row.state === 'active' ? (pops[ci] ?? null) : null} />
         ))}
@@ -117,7 +121,8 @@ export function WordleBoard({
 function Cell({ cell, size, turn, pop }: { cell: BoardCell; size: number; turn: Animated.Value | null; pop: Animated.Value | null }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const letter = cell.letter.toUpperCase();
+  // Letters as the word is written, lower case on both apps, so i and î never turn into a capital that reads otherwise.
+  const letter = cell.letter;
   const box = { width: size, height: size };
   const text = { fontSize: size >= 44 ? typography.sizes.title : typography.sizes.text };
   // An empty square has the quiet edge of a tile waiting to be chosen, visible on the day's pale page.

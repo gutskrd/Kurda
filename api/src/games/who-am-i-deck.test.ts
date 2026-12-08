@@ -111,14 +111,14 @@ describe('the deck file', () => {
 });
 
 describe('the cards', () => {
-  it('fill every difficulty, and every kind in Kurmancî', () => {
+  it('fill every difficulty in both varieties, and every kind in Kurmancî', () => {
     const kmr = deck.rows.kmr.identities;
     expect(kmr.length).toBeGreaterThanOrEqual(150);
     for (const d of GAME_DIFFICULTIES) expect(kmr.filter((c) => difficultyOf(c.level) === d).length, d).toBeGreaterThanOrEqual(45);
     for (const kind of WHO_AM_I_CATEGORIES) expect(kmr.filter((c) => c.payload.category === kind).length, kind).toBeGreaterThanOrEqual(25);
     const ckb = deck.rows.ckb.identities;
-    expect(ckb.length).toBeGreaterThanOrEqual(45);
-    for (const d of GAME_DIFFICULTIES) expect(ckb.filter((c) => difficultyOf(c.level) === d).length, d).toBeGreaterThanOrEqual(15);
+    expect(ckb.length).toBeGreaterThanOrEqual(150);
+    for (const d of GAME_DIFFICULTIES) expect(ckb.filter((c) => difficultyOf(c.level) === d).length, d).toBeGreaterThanOrEqual(45);
     // and so the game is offered at every difficulty in both
     for (const dialect of GAME_DIALECTS) expect(tableDifficulties(pool(dialect))).toEqual([...GAME_DIFFICULTIES]);
     expect(learnGame('who-am-i').minimum).toBeLessThanOrEqual(15);
@@ -187,6 +187,20 @@ describe('the cards', () => {
     for (const gone of ['pez', 'aşxaneyê']) expect(card('kmr', gone), gone).toBeUndefined();
     for (const gone of ['دایەن', 'نانەواخانەکە', 'زیندان', 'باروت', 'حەکیم', 'مانگ']) expect(card('ckb', gone), gone).toBeUndefined();
     expect(card('kmr', 'beran')).toBeDefined();
+  });
+
+  it('never hold two cards of one thing: no other-variety word or English meaning twice in a kind', () => {
+    for (const dialect of GAME_DIALECTS) {
+      const otherWord = dialect === 'kmr' ? 'ckb' : 'ku';
+      const seen = new Set<string>();
+      for (const c of deck.rows[dialect].identities) {
+        const m = c.payload.meanings as Record<string, string>;
+        for (const key of [`${otherWord}|${m[otherWord]}`, `${c.payload.category}|${m.en}`]) {
+          expect(seen.has(key), `${c.payload.word}: ${key}`).toBe(false);
+          seen.add(key);
+        }
+      }
+    }
   });
 
   it('never put more than two cards of a kind that answer every question alike', () => {

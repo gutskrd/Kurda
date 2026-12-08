@@ -75,10 +75,13 @@ export function WordAnswer({
   word,
   meanings,
   save,
+  dialect = 'kurmanci',
 }: {
   word: string;
   meanings: WordMeanings | null | undefined;
   save?: { saved: boolean; onSave: () => void; error?: string | null };
+  /** Peyvok's Soranî word reads right to left. */
+  dialect?: WordGameDialect;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -86,8 +89,7 @@ export function WordAnswer({
   const meaning = shownMeaning(meanings, locale, word);
   return (
     <View style={[styles.answer, { backgroundColor: colors.controlTrack }]} testID="peyvok-answer">
-      {/* Peyvok is Kurmancî only, so the word always reads left to right. */}
-      <Text style={[styles.word, wordDirection('kurmanci'), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage('kurmanci')}>
+      <Text style={[styles.word, wordDirection(dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(dialect)}>
         {word}
       </Text>
       {meaning ? <Text style={[styles.meaning, dir.free, { color: colors.textSecondary }]}>{meaning}</Text> : null}

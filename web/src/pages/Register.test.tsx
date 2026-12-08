@@ -316,13 +316,14 @@ describe('Register', () => {
     await chooseBirth('6', thisYear);
     await userEvent.click(screen.getByRole('button', { name: en['auth.register.submit'] }));
 
-    expect(await screen.findByRole('heading', { name: en['age.stop.title'] })).toBeInTheDocument();
-    expect(screen.getByText(en['age.stop.body'])).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: en['age.parent.title'] })).toBeInTheDocument();
+    expect(screen.getByText(en['age.parent.lead'])).toBeInTheDocument();
+    expect(screen.getByText(en['age.parent.nothingKept'])).toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
 
     first.unmount();
     renderRegister();
-    expect(screen.getByRole('heading', { name: en['age.stop.title'] })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: en['age.parent.title'] })).toBeInTheDocument();
     expect(screen.queryByLabelText(en['age.month'])).not.toBeInTheDocument();
   });
 });

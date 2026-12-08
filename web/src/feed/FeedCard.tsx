@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { failureText, useOptimistic, useOptimisticSend } from '../lib/optimistic';
 import { Avatar } from '../components/Avatar';
@@ -51,6 +51,7 @@ export const FeedCard = memo(function FeedCard({
 }): React.JSX.Element | null {
   const { client, status, user } = useAuth();
   const { openProfile } = useProfileModal();
+  const navigate = useNavigate();
   const t = useT();
   const { locale } = useI18n();
   const waiting = onPage?.pending ?? false;
@@ -87,6 +88,12 @@ export const FeedCard = memo(function FeedCard({
     setGone(true);
     const res = await sendShown(() => client.delete(path), { undo: () => setGone(false) }, { goneIsDone: true });
     if (res.ok || res.error.status === 404) onRemoved?.(item);
+  }
+
+  /** The author was blocked from the card's menu: off the wall at once, or off their post's page back to where the reader was. */
+  function blocked(): void {
+    if (onPage) navigate(-1);
+    else setGone(true);
   }
 
   if (gone) return null;
@@ -150,7 +157,13 @@ export const FeedCard = memo(function FeedCard({
             {postAge(item.at, t, locale)}
           </time>
         </span>
-        <PostMenu item={item} onDelete={remove} />
+        <PostMenu
+          item={item}
+          onDelete={remove}
+          onOpenProfile={item.author.unavailable ? undefined : () => openProfile({ kind: 'user', userId: item.author.id, username: item.author.username })}
+          onBlocked={blocked}
+          onBlockRefused={() => setGone(false)}
+        />
       </header>
 
       {heldForMe && <HeldPost className="fcard-held" />}

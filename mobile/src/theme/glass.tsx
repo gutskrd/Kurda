@@ -15,8 +15,10 @@ import { usePressSink } from './animate';
 import { useSelectorLens } from './selectorLens';
 import { LensGlass } from './LiquidGlass';
 import { pressedDim } from './motion';
-import { heldRow, heldDim } from './MotionParts';
+import { DrawnCheck, heldRow, heldDim } from './MotionParts';
 import { EmptyState } from './EmptyState';
+import { usePressOrigin } from './origin';
+import { WhyBubble } from './WhyBubble';
 
 /** A screen's full-bleed gradient background. */
 export function GradientBackground({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }): React.JSX.Element {
@@ -139,7 +141,12 @@ export function ClayButton({
   icon,
   badge,
   busy = false,
+  done = false,
   disabled = false,
+  whyDisabled,
+  whyPlace,
+  onWhy,
+  grows = false,
   accessibilityLabel,
   style,
   testID,
@@ -167,8 +174,21 @@ export function ClayButton({
    * language without a second progress word to translate.
    */
   busy?: boolean;
+  /** It worked: a check draws in where the words were for a moment (useDoneFlash), then they come back. */
+  done?: boolean;
   /** Nothing to press yet: a lesson with no answer typed, a purchase in flight. */
   disabled?: boolean;
+  /**
+   * Why it cannot be pressed yet. With `disabled` it stays in reach, and a press shows this in a small bubble beside it
+   * instead of doing nothing; screen readers hear it as the button's hint.
+   */
+  whyDisabled?: string | null;
+  /** Where that bubble goes: above, unless the button sits at the top of the screen. */
+  whyPlace?: 'above' | 'below';
+  /** A press reached it while it cannot be pressed: point at what is missing. */
+  onWhy?: () => void;
+  /** It opens a page of its own, which grows out of the button in its colour (theme/origin.tsx). */
+  grows?: boolean;
   style?: StyleProp<ViewStyle>;
   /** For scripted walks of a screen, where the label changes with the language. */
   testID?: string;
@@ -190,24 +210,44 @@ export function ClayButton({
   const textColor = outline ? (tone === 'success' || tone === 'danger' ? solid.fill : colors.textPrimary) : solid.ink;
   const edge = outline ? colors.btnEdge : solid.fill;
   const off = busy || disabled;
-  const press = usePressSink(CLAY_LIP, !off);
+  const waiting = busy || done;
+  // A reason keeps it in reach: a press then says why rather than doing nothing. While it works or shows its check it
+  // keeps its full look, whatever comes after.
+  const explains = disabled && !waiting && Boolean(whyDisabled);
+  const faded = disabled && !waiting;
+  const press = usePressSink(CLAY_LIP, !off && !done);
   const reduce = useReducedMotion();
+  const origin = usePressOrigin();
+  const [asked, setAsked] = useState(0);
   // The icon leads on the reading side, and the badge closes on the far one.
   const dir = useDirection();
   const radius = size === 'large' ? radii.lg : size === 'compact' ? radii.pill : radii.md + 2;
   return (
     <Pressable
-      onPress={onPress}
-      onPressIn={press.onPressIn}
+      ref={grows ? origin.ref : undefined}
+      onPress={() => {
+        if (waiting) return;
+        if (explains) {
+          setAsked((n) => n + 1);
+          onWhy?.();
+          return;
+        }
+        onPress();
+      }}
+      onPressIn={() => {
+        if (grows && !off) origin.note({ tint: fill });
+        press.onPressIn();
+      }}
       onPressOut={press.onPressOut}
-      disabled={off}
+      disabled={off && !explains}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={explains ? (whyDisabled ?? undefined) : undefined}
       accessibilityState={{ busy, disabled: off }}
       testID={testID}
       reach={reach}
       reachSize={CLAY_SIZE[size]}
-      style={({ pressed }) => [{ opacity: off ? 0.5 : pressed && reduce ? pressedDim : 1 }, size === 'large' && styles.clayLarge, style]}
+      style={({ pressed }) => [{ opacity: faded ? 0.5 : pressed && reduce ? pressedDim : 1 }, size === 'large' && styles.clayLarge, style]}
     >
       <View style={styles.clayStand}>
         <View style={[styles.clayLip, { backgroundColor: lip, borderRadius: radius }]} />
@@ -219,14 +259,20 @@ export function ClayButton({
             { flexDirection: dir.row, backgroundColor: fill, borderColor: edge, borderRadius: radius, transform: [{ translateY: press.sink }] },
           ]}
         >
+          {/* The words stay laid out under a spinner or a check, so the button keeps its width throughout. */}
+          <View style={[styles.clayWords, { flexDirection: dir.row }, waiting && styles.clayWordsAway]}>
+            {icon ? <Icon name={icon} size={20} color={textColor} weight="bold" /> : null}
+            <Text style={[styles.clayText, tone === 'primary' && !outline && styles.clayTextMain, { color: textColor }]}>{label}</Text>
+          </View>
           {busy ? (
-            <ActivityIndicator color={textColor} />
-          ) : (
-            <>
-              {icon ? <Icon name={icon} size={20} color={textColor} weight="bold" /> : null}
-              <Text style={[styles.clayText, tone === 'primary' && !outline && styles.clayTextMain, { color: textColor }]}>{label}</Text>
-            </>
-          )}
+            <View style={styles.clayOver}>
+              <ActivityIndicator color={textColor} />
+            </View>
+          ) : done ? (
+            <View style={styles.clayOver}>
+              <DrawnCheck size={22} color={textColor} delayMs={0} />
+            </View>
+          ) : null}
           {badge ? (
             <View style={[styles.clayBadge, { backgroundColor: colors.gold }]}>
               <Text style={[styles.clayBadgeText, { color: colors.textOnGold }]}>{badge}</Text>
@@ -234,6 +280,7 @@ export function ClayButton({
           ) : null}
         </Animated.View>
       </View>
+      {explains ? <WhyBubble text={whyDisabled ?? ''} shown={asked} place={whyPlace} /> : null}
     </Pressable>
   );
 }
@@ -465,6 +512,9 @@ const styles = StyleSheet.create({
   clayLarge: { alignSelf: 'stretch' },
   clayLargeFace: { minHeight: CLAY_SIZE.large.height },
   clayCompactFace: { paddingHorizontal: 14 },
+  clayWords: { flexShrink: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  clayWordsAway: { opacity: 0 },
+  clayOver: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   // A label longer than the button wraps inside it, centred.
   clayText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, flexShrink: 1, textAlign: 'center' },
   // The main button's word is as chunky as the button.

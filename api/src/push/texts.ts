@@ -58,6 +58,10 @@ export const PUSH_LINES = [
   'badgeOne',
   'badgeSecret',
   'badgeMany',
+  'messageGroupGift',
+  'messageGroupGame',
+  'messageDirectGift',
+  'messageDirectGame',
 ] as const;
 
 export type PushLineKey = (typeof PUSH_LINES)[number];
@@ -263,6 +267,14 @@ function sayWhat(data: Readonly<Record<string, string>>, reader: PushReader, dat
       if (!def || def.secret) return say('badgeSecret');
       return say('badgeOne', { badge: dating.lang.badges?.[def.key] ?? def.nameKu });
     }
+
+    // A message's own words are never translated, so only a gift or a game card, which has none, is worded here.
+    case 'group_message':
+      if (data.what === 'gift') return say('messageGroupGift', { group, name: named(data.fromName) });
+      return data.what === 'game' ? say('messageGroupGame', { group, name: named(data.fromName) }) : null;
+    case 'dm':
+      if (data.what === 'gift') return say('messageDirectGift', { name: named(data.fromName) });
+      return data.what === 'game' ? say('messageDirectGame', { name: named(data.fromName) }) : null;
     default:
       return null;
   }

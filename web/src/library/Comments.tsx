@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import { Button } from '../components/Button';
+import { Button, useDoneFlash, useNudge } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { ErrorState } from '../components/states';
 import { CommentsSkeleton } from '../components/skeletons';
@@ -14,6 +14,7 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import type { ApiError } from '../lib/types';
 import { ReportAction } from '../reports/ReportAction';
+import { CommentLike } from './CommentLike';
 import { useOutbox, type Unsent } from '../chat/useOutbox';
 import { useOptimisticSend } from '../lib/optimistic';
 
@@ -54,6 +55,9 @@ interface Comment {
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: string;
+  /** Hearts on it, and whether one is the reader's; absent from an older server, and on a comment just sent. */
+  likes?: number;
+  liked?: boolean;
   /** The key it was drawn under while it was still being sent, kept so it is not drawn afresh once it arrives. */
   localKey?: string;
 }
@@ -328,6 +332,15 @@ function CommentNode({
         </p>
       ) : (
         <div className="comment-actions">
+          {!removed && (
+            <CommentLike
+              kind={surface === 'images' ? 'image' : 'library'}
+              commentId={comment.id}
+              likes={comment.likes ?? 0}
+              liked={comment.liked ?? false}
+              held={held}
+            />
+          )}
           {status === 'signedIn' && !removed && !held && (
             <button type="button" className="link-button" onClick={() => setReplying((v) => !v)}>
               {replying ? t('common.cancel') : t('comments.reply')}
@@ -404,11 +417,15 @@ function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholde
   const held = useAccountHeld();
   const off = useParentalOff('posts');
   const reply = Boolean(onSent);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const { nudged, nudge } = useNudge();
+  const [sent, flashSent] = useDoneFlash();
 
   function submit(e: React.FormEvent): void {
     e.preventDefault();
     if (!box.draft.trim()) return;
     box.send();
+    flashSent();
     onSent?.();
   }
 
@@ -418,7 +435,8 @@ function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholde
   return (
     <form className="comment-form" onSubmit={submit}>
       <textarea
-        className="input comment-input"
+        ref={field}
+        className={`input comment-input ${nudged}`.trim()}
         rows={2}
         value={box.draft}
         maxLength={10_000}
@@ -428,7 +446,17 @@ function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholde
       />
       <SendError error={box.error} />
       <div className="comment-form-actions">
-        <Button type="submit" size="sm" disabled={box.draft.trim().length === 0}>
+        <Button
+          type="submit"
+          size="sm"
+          done={sent}
+          disabled={box.draft.trim().length === 0}
+          whyDisabled={t('press.why.commentFirst')}
+          onWhy={() => {
+            nudge();
+            field.current?.focus();
+          }}
+        >
           {reply ? t('comments.reply') : t('comments.submit')}
         </Button>
       </div>

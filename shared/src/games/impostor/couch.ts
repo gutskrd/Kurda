@@ -14,7 +14,7 @@ import type { Meanings } from '../content.js';
 import type { GameDialect } from '../dialect.js';
 import { seededUnit } from '../last-letter/rules.js';
 import { seededOrder } from '../multi/order.js';
-import { IMPOSTOR_GUESS_OPTIONS, IMPOSTOR_POINTS, impostorFirstSpeaker } from './rules.js';
+import { IMPOSTOR_GUESS_OPTIONS, IMPOSTOR_POINTS, impostorFirstSpeaker, impostorTieLands } from './rules.js';
 
 export const COUCH_MIN_PLAYERS = 3;
 export const COUCH_MAX_PLAYERS = 10;
@@ -293,6 +293,12 @@ export function couchStillHidden(state: CouchState): number | null {
   return state.impostors.find((seat) => seat !== state.accused) ?? null;
 }
 
+/** The impostor still hidden in the second vote, as a list for `tallied`. */
+function hiddenStill(state: CouchState): number[] {
+  const seat = couchStillHidden(state);
+  return seat === null ? [] : [seat];
+}
+
 /** The seats the room may name now: anyone in the first vote, anyone but the caught impostor in the second. */
 export function couchSuspects(state: CouchState): number[] {
   const seats = state.players.map((_, seat) => seat);
@@ -309,13 +315,29 @@ function finish(state: CouchState, endedBy: CouchEnd): CouchState {
   return { ...next, phase: 'reveal' };
 }
 
-/** The seat a set of private votes lands on: the most votes alone at the top; null when nobody chose or the top is shared. */
-function tallied(votes: ReadonlyArray<number | null>): number | null {
+/** Whether more than one seat drew the most votes. */
+function sharedTop(votes: ReadonlyArray<number | null>): boolean {
+  const tally = new Map<number, number>();
+  for (const v of votes) if (v !== null) tally.set(v, (tally.get(v) ?? 0) + 1);
+  const counts = [...tally.values()].sort((a, b) => b - a);
+  return counts.length > 1 && counts[0] === counts[1];
+}
+
+/**
+ * The seat a set of private votes lands on: the most votes alone at the top, or a shared top that holds exactly one of
+ * the impostors still hidden (`impostorTieLands`); null when nobody chose or the top is shared among the innocent.
+ */
+function tallied(votes: ReadonlyArray<number | null>, hidden: readonly number[]): number | null {
   const tally = new Map<number, number>();
   for (const v of votes) if (v !== null) tally.set(v, (tally.get(v) ?? 0) + 1);
   const ranked = [...tally.entries()].sort((a, b) => b[1] - a[1]);
   const top = ranked[0];
-  return !top || (ranked[1] && ranked[1][1] === top[1]) ? null : top[0];
+  if (!top) return null;
+  if (!ranked[1] || ranked[1][1] !== top[1]) return top[0];
+  return impostorTieLands(
+    ranked.filter((r) => r[1] === top[1]).map((r) => r[0]),
+    hidden,
+  );
 }
 
 /** The room has chosen, or failed to: what follows. */
@@ -346,12 +368,12 @@ export function couchCastVote(state: CouchState, suspect: number | null): CouchS
   if (state.phase === 'second') {
     const second = { ...state.second!, votes: [...state.second!.votes, suspect] };
     const next = { ...state, second };
-    return second.votes.length < second.voters.length ? next : settleSecond(next, tallied(second.votes));
+    return second.votes.length < second.voters.length ? next : settleSecond(next, tallied(second.votes, hiddenStill(next)));
   }
   const next = { ...state, votes: [...state.votes, suspect] };
   if (next.votes.length < next.players.length) return next;
-  // Nobody chose, or the top is shared: the room could not agree.
-  return accuse(next, tallied(next.votes));
+  // Nobody chose, or the top is shared among the innocent: the room could not agree.
+  return accuse(next, tallied(next.votes, state.impostors));
 }
 
 /** The room's own choice made by pointing: one seat, or nobody when it cannot agree. */
@@ -364,7 +386,7 @@ export function couchPoint(state: CouchState, suspect: number | null): CouchStat
 /** The second vote's clock ran out: the votes so far decide, and an impostor nobody agreed on stays hidden. */
 export function couchSecondTimeUp(state: CouchState): CouchState {
   if (state.phase !== 'second' || !state.second) return state;
-  return settleSecond(state, state.settings.vote === 'secret' ? tallied(state.second.votes) : null);
+  return settleSecond(state, state.settings.vote === 'secret' ? tallied(state.second.votes, hiddenStill(state)) : null);
 }
 
 /** The caught impostor's one guess at the word. */
@@ -382,8 +404,13 @@ export function couchScores(state: CouchState): number[] {
     if (suspect !== null && hidden(suspect) && !hidden(voter)) scores[voter]! += IMPOSTOR_POINTS.rightVote;
   });
   if (state.endedBy === 'escaped') for (const seat of state.impostors) scores[seat]! += IMPOSTOR_POINTS.escaped;
-  else if (state.endedBy === 'guessed' && state.accused !== null) scores[state.accused]! += IMPOSTOR_POINTS.guessedWord;
-  else state.players.forEach((_, seat) => { if (!hidden(seat)) scores[seat]! += IMPOSTOR_POINTS.caught; });
+  else {
+    // A caught impostor who names the word keeps a consolation; the room is paid for the catch all the same.
+    if (state.endedBy === 'guessed' && state.accused !== null) scores[state.accused]! += IMPOSTOR_POINTS.guessedWord;
+    state.players.forEach((_, seat) => {
+      if (!hidden(seat)) scores[seat]! += IMPOSTOR_POINTS.caught;
+    });
+  }
   const second = state.second;
   const other = couchStillHidden(state);
   if (second?.done && other !== null) {
@@ -410,6 +437,8 @@ export function couchReveal(state: CouchState): {
   twin: { word: string; meanings: Meanings } | null;
   accused: number | null;
   caught: boolean;
+  /** the first vote's top was shared, so the impostor was caught by being among it */
+  tied: boolean;
   guessed: string | null;
   votes: Array<number | null>;
   endedBy: CouchEnd;
@@ -426,13 +455,15 @@ export function couchReveal(state: CouchState): {
   // A room that points and names nobody could not agree, like a shared top of private votes.
   const named = state.settings.vote === 'open' || state.votes.some((v) => v !== null);
   const escape: CouchEscape | null = state.endedBy !== 'escaped' ? null : state.accused !== null ? 'wrong-out' : named ? 'tie' : 'no-votes';
+  const caught = state.accused !== null && state.impostors.includes(state.accused);
   return {
     impostors: [...state.impostors],
     word: state.card.word,
     meanings: state.card.meanings,
     twin: state.settings.way === 'odd' ? state.card.twin : null,
     accused: state.accused,
-    caught: state.accused !== null && state.impostors.includes(state.accused),
+    caught,
+    tied: caught && state.settings.vote === 'secret' && sharedTop(state.votes),
     guessed: state.guessed === null ? null : (state.options[state.guessed] ?? null),
     votes: [...state.votes],
     endedBy: state.endedBy,

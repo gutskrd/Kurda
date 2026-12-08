@@ -10,7 +10,7 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 /** The parts of Hevalo a test says a parent has switched off. */
 const parent = vi.hoisted(() => ({ off: new Set<string>() }));
 vi.mock('../parental/supervision', () => ({ useParentalOff: (part: string) => parent.off.has(part) }));
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { testAuth } from '../reports/testing/auth';
@@ -57,14 +57,14 @@ afterEach(() => {
 });
 
 describe('the ways into a new post', () => {
-  it('offers three big tiles in reading order, each with its picture and its name', async () => {
+  it('opens out of the “+” into three ways in order, each with its picture and its name', async () => {
     tapPlus();
-    const sheet = await screen.findByTestId('post-chooser');
-    expect(within(sheet).getByRole('heading', { name: 'New post' })).toBeTruthy();
-    const tiles = ['post-way-camera', 'post-way-photos', 'post-way-write'].map((id) => within(sheet).getByTestId(id));
-    expect(tiles.map((tile) => tile.getAttribute('aria-label'))).toEqual(['Take a photo', 'Choose photos', 'Write']);
-    // Each tile draws its own picture, hidden from a screen reader since the tile already says the way in.
-    const pictures = tiles.map((tile) => tile.querySelector('svg[data-markup]')?.getAttribute('data-markup') ?? '');
+    const menu = await screen.findByTestId('post-chooser');
+    expect(menu.getAttribute('aria-label')).toBe('New post');
+    const ways = ['post-way-camera', 'post-way-photos', 'post-way-write'].map((id) => within(menu).getByTestId(id));
+    expect(ways.map((way) => way.getAttribute('aria-label'))).toEqual(['Take a photo', 'Choose photos', 'Write']);
+    // Each way draws its own picture, hidden from a screen reader since the way already says what it is.
+    const pictures = ways.map((way) => way.querySelector('svg[data-markup]')?.getAttribute('data-markup') ?? '');
     expect(new Set(pictures).size).toBe(3);
     for (const picture of pictures) expect(picture).toContain('aria-hidden="true"');
   });
@@ -73,27 +73,41 @@ describe('the ways into a new post', () => {
     ['Take a photo', { start: 'camera' }],
     ['Choose photos', { pickPictures: true }],
     ['Write', { start: 'write' }],
-  ] as const)('opens the composer ready for “%s”, once, with a light tick', async (name, params) => {
+  ] as const)('opens the composer ready for “%s” once the menu has gone, with a tick to open and a tap to choose', async (name, params) => {
     const felt: string[] = [];
     const stop = onHaptic((event) => felt.push(event));
     tapPlus();
     fireEvent.click(within(await screen.findByTestId('post-chooser')).getByRole('button', { name }));
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledTimes(1));
     stop();
-    expect(navigation.navigate).toHaveBeenCalledTimes(1);
     expect(navigation.navigate).toHaveBeenCalledWith('Compose', params);
-    expect(felt).toEqual(['select']);
+    expect(screen.queryByTestId('post-chooser')).toBeNull();
+    expect(felt).toEqual(['select', 'tap']);
   });
 
-  it('starts at the reading side in a right-to-left language', async () => {
+  it('closes from its ✕ or the dimmed page and opens nothing', async () => {
+    tapPlus();
+    fireEvent.click(await screen.findByTestId('post-chooser-close'));
+    await waitFor(() => expect(screen.queryByTestId('post-chooser')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: '+' }));
+    const menu = await screen.findByTestId('post-chooser');
+    fireEvent.click(within(menu).getAllByRole('button', { name: 'Close' })[0]!);
+    await waitFor(() => expect(screen.queryByTestId('post-chooser')).toBeNull());
+    await new Promise((done) => setTimeout(done, 200));
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('names its ways in the reader’s language, in the same order', async () => {
     localStorage.setItem('kurda_locale_v1', 'ckb');
     try {
       tapPlus();
-      const sheet = await screen.findByTestId('post-chooser');
-      // The camera still comes first, now on the right.
-      const camera = await within(sheet).findByRole('button', { name: 'وێنەیەک بگرە' });
-      const row = camera.parentElement!.parentElement!;
-      expect(row.style.flexDirection).toBe('row-reverse');
-      expect(within(row).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual(['post-way-camera', 'post-way-photos', 'post-way-write']);
+      const menu = await screen.findByTestId('post-chooser');
+      expect(await within(menu).findByRole('button', { name: 'وێنەیەک بگرە' })).toBeTruthy();
+      const order = within(menu)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('data-testid'))
+        .filter((id) => id?.startsWith('post-way-'));
+      expect(order).toEqual(['post-way-camera', 'post-way-photos', 'post-way-write']);
     } finally {
       localStorage.removeItem('kurda_locale_v1');
     }

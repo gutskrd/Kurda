@@ -181,6 +181,179 @@
   box-shadow: none;
 }
 
+/*
+ * A button saying what it is doing (components/Button.tsx): its words give way to a spinner while it works and to a
+ * check drawn in once it is done, in the same place and at the same width, then come back.
+ */
+.btn.is-busy,
+.btn.is-done {
+  position: relative;
+  cursor: default;
+}
+.btn-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  min-width: 0;
+  transition:
+    opacity var(--dur-fast) ease,
+    transform var(--dur) var(--ease-out);
+}
+.btn.is-busy .btn-face,
+.btn.is-done .btn-face {
+  opacity: 0;
+  transform: scale(0.92);
+}
+.btn-spinner,
+.btn-check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.btn-spinner::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  animation:
+    spinner-wait var(--dur) var(--ease-out) both,
+    spin 0.7s linear infinite;
+}
+.btn-check svg {
+  animation:
+    check-draw var(--dur-slow) var(--ease-out) both,
+    btn-check-pop var(--dur-slow) var(--ease-spring) both;
+}
+@keyframes btn-check-pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+/* A press while it works or shows its check does nothing, so it does not sink either. */
+.btn.is-busy:active,
+.btn.is-done:active {
+  transform: none;
+  transition-duration: var(--dur-fast);
+}
+.btn-primary.is-busy:active,
+.btn-primary.is-done:active {
+  box-shadow: 0 var(--lip-h) 0 var(--accent-lip);
+}
+
+/* Not ready yet, with a reason to give: drawn as a disabled button, but it answers a press with the reason. */
+.btn.is-why {
+  opacity: 0.5;
+  cursor: help;
+}
+.btn-primary.is-why {
+  background: var(--locked);
+  border-color: var(--locked);
+  box-shadow: 0 var(--lip-h) 0 transparent;
+  color: var(--ink-4);
+  opacity: 1;
+}
+.btn.is-why:hover {
+  background: var(--locked);
+}
+.btn-secondary.is-why:hover,
+.btn-ghost.is-why:hover {
+  background: transparent;
+}
+.btn.is-why:active {
+  transform: none;
+}
+.btn-primary.is-why:active {
+  box-shadow: 0 var(--lip-h) 0 transparent;
+}
+/* the reason, in a small bubble pointing at the button, over the page so nothing moves */
+.btn-why {
+  position: fixed;
+  z-index: 1200;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: why-in var(--dur) var(--ease-spring) both;
+}
+.btn-why.is-below {
+  transform-origin: 50% 0;
+}
+@keyframes why-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+}
+/* what the button is waiting for, pulsed once gently so the eye finds it (useNudge) */
+.is-nudged {
+  animation: nudge-a 900ms var(--ease-out);
+}
+.is-nudged-again {
+  animation: nudge-b 900ms var(--ease-out);
+}
+@keyframes nudge-a {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 45%, transparent);
+  }
+}
+@keyframes nudge-b {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 45%, transparent);
+  }
+}
+
+/*
+ * A button that acts only once held (components/HoldButton.tsx): a darker fill sweeps across from the reading side
+ * while it is held and drains back if let go early. The fill is drawn by the script frame by frame, so it is the
+ * progress itself and still runs under Reduce Motion.
+ */
+.hold-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform-origin: left center;
+  transform: scaleX(var(--hold, 0));
+  background: var(--accent-lip);
+  pointer-events: none;
+}
+[dir='rtl'] .hold-fill {
+  transform-origin: right center;
+}
+.hold-danger .hold-fill {
+  background: color-mix(in srgb, var(--danger-fill) 62%, #000);
+}
+
 /* On touch screens every button is a full 44px target, small ones included. */
 @media (pointer: coarse) {
   .btn-sm {
@@ -450,6 +623,14 @@ input[type='password']::-ms-clear {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+/* today's free round already played: the sentence sits flush in its box, the way on below it */
+.deal-refused {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.deal-refused p {
+  margin: 0;
 }
 .msg-error {
   color: var(--danger);

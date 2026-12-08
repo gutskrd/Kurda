@@ -1,5 +1,15 @@
 import type pg from 'pg';
-import { GROUP_UNREAD_CAP, stripControlChars, THANKS_FALLBACK_BODY, type ChatGameRef, type ChatMessageExtras, type ChatThanksRef } from '@kurda/shared';
+import {
+  GROUP_UNREAD_CAP,
+  stripControlChars,
+  THANKS_FALLBACK_BODY,
+  type ChatGameRef,
+  type ChatMessageExtras,
+  type ChatThanksRef,
+  type MessageReaction,
+  type MessageReactionCount,
+  type MessageReactionExtras,
+} from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { assertUnrestricted } from '../moderation/restrictions.js';
 import type { FlaggedMessage } from '../moderation/service.js';
@@ -9,11 +19,16 @@ import { giftCards } from '../gifts/cards.js';
 import { claimThanks, thanksRefs } from '../gifts/thanks.js';
 import { inTransaction } from '../moderation/tx.js';
 import type { GroupService } from './service.js';
-import { canManage, canModerateGroup, isRole, type GroupChatCleared, type Role } from '@kurda/shared';
+import { canManage, canModerateGroup, isRole, type GroupChatCleared, type GroupNotifications, type GroupNotifyMute, type Role } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import type { MessagePushes } from '../chat/message-push.js';
+import { reactableSql, reactionsFor, reactionsOf, setReaction } from '../chat/reactions.js';
 
 export const MAX_GROUP_MESSAGE_LEN = 2000;
+
+/** Each timed notification mute as a Postgres interval; `always` lasts until the member turns them back on. */
+const NOTIFY_MUTE_FOR: Readonly<Record<Exclude<GroupNotifyMute, 'always'>, string>> = { '1h': '1 hour', '8h': '8 hours', '1w': '7 days' };
 export type MuteDuration = '1h' | '24h' | 'perm';
 
 /** Room fan-out over the Redis pub/sub bus, and room invites. */
@@ -30,7 +45,7 @@ export interface ChatModeration {
 }
 
 /** A message in a group's channel: text, or a gift or game card with no body. A deleted message carries nothing. */
-export interface GroupMessage extends ChatMessageExtras {
+export interface GroupMessage extends ChatMessageExtras, MessageReactionExtras {
   id: string;
   senderId: string;
   username: string;
@@ -74,6 +89,8 @@ export class GroupChatService {
     private readonly groups: GroupService,
     private readonly hub: RoomHub,
     private readonly moderation?: ChatModeration,
+    /** pushes to the members' phones once a message is live (chat/message-push.ts) */
+    private readonly pushes?: Pick<MessagePushes, 'group'>,
   ) {}
 
   /** Membership is all the chat asks of a reader: every member was put there by somebody they chose. */
@@ -236,6 +253,7 @@ export class GroupChatService {
       thanks,
     };
     await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message }).catch(() => undefined);
+    void this.pushes?.group(groupId, userId, message);
     return message;
   }
 
@@ -277,6 +295,7 @@ export class GroupChatService {
       game: card,
     };
     await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message }).catch(() => undefined);
+    void this.pushes?.group(groupId, userId, message);
     return message;
   }
 
@@ -298,11 +317,11 @@ export class GroupChatService {
     const rows = await this.pool.query<
       KindColumns & {
         id: string; sender_id: string; username: string; display_name: string | null; profile_photo_key: string | null;
-        selected_avatar_key: string | null; body: string | null; created_at: Date; deleted_at: Date | null;
+        selected_avatar_key: string | null; body: string | null; created_at: Date; deleted_at: Date | null; deleted_by: string | null;
       }
     >(
       `SELECT m.id, m.sender_id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
-              m.body, m.created_at, m.deleted_at, m.kind, m.gift_batch_id, m.game, m.game_lobby_id
+              m.body, m.created_at, m.deleted_at, m.deleted_by, m.kind, m.gift_batch_id, m.game, m.game_lobby_id
          FROM group_messages m JOIN users u ON u.id = m.sender_id JOIN groups g ON g.id = m.group_id
          LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $3
         WHERE m.group_id = $1 AND m.created_at > ${CLEARED_BEFORE}
@@ -312,8 +331,8 @@ export class GroupChatService {
       before ? [groupId, limit, userId, before] : [groupId, limit, userId],
     );
     // The gifts on this page as this member sees them, the reader being a member, so the roster rule names everyone;
-    // and the gifts its thanks answer.
-    const [cards, thanked] = await Promise.all([
+    // the gifts its thanks answer; and its chips.
+    const [cards, thanked, reactions] = await Promise.all([
       giftCards(
         this.pool,
         rows.rows.flatMap((r) => (r.kind === 'gift' && r.gift_batch_id && !r.deleted_at ? [r.gift_batch_id] : [])),
@@ -321,6 +340,7 @@ export class GroupChatService {
         publicUrl,
       ),
       thanksRefs(this.pool, rows.rows.flatMap((r) => (r.kind === 'thanks' && r.gift_batch_id && !r.deleted_at ? [r.gift_batch_id] : []))),
+      reactionsFor(this.pool, 'group_message_reactions', rows.rows.flatMap((r) => (r.deleted_at ? [] : [r.id])), userId),
     ]);
     const messages = rows.rows
       .map((r) => {
@@ -338,6 +358,9 @@ export class GroupChatService {
           gift: live && r.kind === 'gift' && r.gift_batch_id ? cards.get(r.gift_batch_id) ?? null : null,
           game: live ? gameRef(r) : null,
           thanks: live && r.kind === 'thanks' && r.gift_batch_id ? thanked.get(r.gift_batch_id) ?? null : null,
+          reactions: live ? reactions.get(r.id) ?? [] : [],
+          // its writer took it back, rather than a moderator removing it
+          ...(live ? {} : { unsent: r.deleted_by === r.sender_id }),
         };
       })
       .reverse();
@@ -376,7 +399,10 @@ export class GroupChatService {
     return { ...cleared, forEveryone: { at, by: username } };
   }
 
-  /** Delete a message: a moderator/owner (any message) or the author (own). */
+  /**
+   * Delete a message: a moderator/owner (any message) or the author (own), whose deleting it is unsending it. Its reactions
+   * go with it, and the room is told which it was, so the apps can say "unsent" or "removed".
+   */
   async deleteMessage(actorId: string, groupId: string, messageId: string): Promise<void> {
     const role = await this.requireMember(groupId, actorId);
     const msg = await this.pool.query<{ sender_id: string }>(
@@ -387,8 +413,37 @@ export class GroupChatService {
     if (!sender) throw new AppError('MESSAGE_NOT_FOUND', 404, 'no such message');
     const isStaff = role === 'owner' || role === 'moderator';
     if (!isStaff && sender !== actorId) throw new AppError('FORBIDDEN', 403, 'cannot delete that message');
-    await this.pool.query(`UPDATE group_messages SET deleted_at = now() WHERE id = $1`, [messageId]);
-    await this.hub.publish(room(groupId), { type: 'group_msg_deleted', groupId, id: messageId }).catch(() => undefined);
+    // the first removal stands: a moderator removing a message its author already unsent keeps it unsent
+    await this.pool.query(
+      `WITH gone AS (DELETE FROM group_message_reactions WHERE message_id = $1)
+       UPDATE group_messages SET deleted_at = COALESCE(deleted_at, now()), deleted_by = CASE WHEN deleted_at IS NULL THEN $2::uuid ELSE deleted_by END
+        WHERE id = $1`,
+      [messageId, actorId],
+    );
+    await this.hub.publish(room(groupId), { type: 'group_msg_deleted', groupId, id: messageId, unsent: sender === actorId }).catch(() => undefined);
+  }
+
+  /**
+   * Puts the member's reaction on a message in the channel, swaps it, or takes it off (`emoji` null), under posting's
+   * rules (`assertCanPost`). Only a live message they can see takes one: not removed, not from before what they cleared,
+   * and not from someone across a block. The room hears of a change as it hears the reactor's own posts, so a block
+   * hides it too (`publishFrom`); nothing is pushed to phones.
+   */
+  async react(userId: string, groupId: string, messageId: string, emoji: MessageReaction | null): Promise<{ reactions: MessageReactionCount[] }> {
+    await this.assertCanPost(groupId, userId);
+    const found = await this.pool.query(
+      `SELECT 1 FROM group_messages m JOIN groups g ON g.id = m.group_id
+         LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $3
+        WHERE m.id = $1 AND m.group_id = $2 AND m.deleted_at IS NULL AND ${reactableSql('m')}
+          AND m.created_at > ${CLEARED_BEFORE} AND ${notBlockedSql('m.sender_id', '$3::uuid')}`,
+      [messageId, groupId, userId],
+    );
+    if (!found.rows[0]) throw new AppError('MESSAGE_NOT_FOUND', 404, 'no such message');
+    const { was } = await setReaction(this.pool, 'group_message_reactions', messageId, userId, emoji);
+    if (was !== emoji) {
+      await this.publishFrom(groupId, userId, { type: 'group_reaction', groupId, messageId, userId, emoji, was }).catch(() => undefined);
+    }
+    return { reactions: await reactionsOf(this.pool, 'group_message_reactions', messageId, userId) };
   }
 
   async mute(actorId: string, groupId: string, targetId: string, duration: MuteDuration): Promise<void> {
@@ -408,6 +463,25 @@ export class GroupChatService {
     const role = await this.requireMember(groupId, actorId);
     if (role !== 'owner' && role !== 'moderator') throw new AppError('FORBIDDEN', 403, 'only staff can unmute');
     await this.pool.query(`DELETE FROM group_mutes WHERE group_id = $1 AND user_id = $2`, [groupId, targetId]);
+  }
+
+  /**
+   * Quiets the group's notifications on this member's phones for a while, until they turn them back on (`always`), or
+   * turns them back on (null). Only pushes stop: the chat and its unread count still show everything.
+   */
+  async muteNotifications(userId: string, groupId: string, mutedFor: GroupNotifyMute | null): Promise<GroupNotifications> {
+    await this.requireMember(groupId, userId);
+    const r = await this.pool.query<{ muted: boolean; until: Date | null }>(
+      `UPDATE group_members
+          SET notify_muted_until = CASE WHEN $3::text IS NULL THEN NULL
+                                        WHEN $3 = 'always' THEN 'infinity'::timestamptz
+                                        ELSE now() + $4::interval END
+        WHERE group_id = $1 AND user_id = $2
+        RETURNING notify_muted_until IS NOT NULL AS muted, CASE WHEN isfinite(notify_muted_until) THEN notify_muted_until END AS until`,
+      [groupId, userId, mutedFor, mutedFor && mutedFor !== 'always' ? NOTIFY_MUTE_FOR[mutedFor] : null],
+    );
+    const row = r.rows[0];
+    return { muted: row?.muted ?? false, mutedUntil: row?.until ? row.until.toISOString() : null };
   }
 
   /** Marks a group's messages read up to now. */

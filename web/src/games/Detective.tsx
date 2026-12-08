@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   characterSvg,
+  detectiveSuspectSvg,
   dialectDirection,
+  isDetectiveSuspectIcon,
   learnGame,
   meaningIn,
   type DetectiveBoardView,
@@ -53,17 +55,33 @@ const KIND_ICON: Record<EvidenceKind, (p: { size?: number }) => React.JSX.Elemen
   note: NoteIcon,
 };
 
-/** A suspect's portrait: the character who plays them, drawn from the art kit, or a plain silhouette with their initial. */
-function Portrait({ suspect, size = 64 }: { suspect: Pick<Suspect, 'id' | 'name' | 'portrait'>; size?: number }): React.JSX.Element {
-  const svg = useMemo(
-    () => (suspect.portrait ? { __html: characterSvg(suspect.portrait, { crop: 'head', width: size, idPrefix: `dt-${suspect.id}`, title: suspect.name }) } : null),
-    [suspect.portrait, suspect.id, suspect.name, size],
-  );
-  if (svg) return <span className="dt-portrait" style={{ width: size, height: size }} aria-hidden dangerouslySetInnerHTML={svg} />;
+/**
+ * A suspect's portrait: the character who plays them, the animal or thing they are (drawn for light and dusk, the
+ * stylesheet showing the page's one), or a plain silhouette with their initial. An icon this build cannot draw is a person.
+ */
+function Portrait({ suspect, size = 64 }: { suspect: Pick<Suspect, 'id' | 'name' | 'portrait' | 'icon'>; size?: number }): React.JSX.Element {
+  const { id, name, portrait, icon } = suspect;
+  const art = useMemo(() => {
+    if (portrait) return { face: { __html: characterSvg(portrait, { crop: 'head', width: size, idPrefix: `dt-${id}`, title: name }) } };
+    if (!isDetectiveSuspectIcon(icon)) return null;
+    return {
+      light: { __html: detectiveSuspectSvg({ icon, size, idPrefix: `dt-${id}-l` }) },
+      dark: { __html: detectiveSuspectSvg({ icon, dark: true, size, idPrefix: `dt-${id}-d` }) },
+    };
+  }, [portrait, icon, id, name, size]);
+  const box = { width: size, height: size };
+  if (art && 'face' in art) return <span className="dt-portrait" style={box} aria-hidden dangerouslySetInnerHTML={art.face} />;
+  if (art)
+    return (
+      <span className="dt-portrait dt-portrait--icon" style={box} aria-hidden data-icon={icon}>
+        <span className="dt-icon is-light" dangerouslySetInnerHTML={art.light} />
+        <span className="dt-icon is-dark" dangerouslySetInnerHTML={art.dark} />
+      </span>
+    );
   return (
-    <span className="dt-portrait dt-portrait--plain" style={{ width: size, height: size }} aria-hidden>
+    <span className="dt-portrait dt-portrait--plain" style={box} aria-hidden>
       <UserIcon size={Math.round(size * 0.55)} />
-      <span className="dt-initial">{[...suspect.name][0] ?? ''}</span>
+      <span className="dt-initial">{[...name][0] ?? ''}</span>
     </span>
   );
 }
@@ -351,10 +369,20 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
         <h2 className="dt-title">{meaningIn(board.title, locale) ?? board.title.en}</h2>
         <p className="dt-intro">{meaningIn(board.intro, locale) ?? board.intro.en}</p>
       </header>
-      {/* The question first, then the board; on a wide screen the board takes the left column. */}
+      {/*
+        On a phone the question is asked above the board and answered just under it, beside the cards that answer it;
+        on a wide screen the board takes the left column with the question beside it.
+      */}
       <div className="dt-layout">
-        <Question round={round} board={board} />
+        <p className="dt-ask">
+          <span className="dt-step-count">
+            {round.item.kind === 'accuse' ? t('games.detective.accuse') : t('games.detective.step', { n: round.item.index + 1, total: board.steps })}
+          </span>
+          {round.item.kind !== 'accuse' && <strong className="dt-ask-q">{meaningIn(round.item.prompt, locale) ?? round.item.prompt.en}</strong>}
+          <span className="dt-muted">{t('games.detective.answerBelow')}</span>
+        </p>
         <CaseFile board={board} dialect={dialect} look={look} spend={(e) => void spend(e)} spending={spending} />
+        <Question round={round} board={board} />
         <section className="dt-hints" aria-labelledby="dt-hints-title">
           <h2 id="dt-hints-title" className="dt-hints-title">
             <HintIcon size={20} /> {t('games.detective.hintsLeft', { n: board.hintsLeft })}

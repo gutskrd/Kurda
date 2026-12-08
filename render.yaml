@@ -111,8 +111,10 @@ services:
       # Store purchases stay switched off (every receipt refused with 503
       # IAP_UNAVAILABLE, and the phone app shows no checkout) until the store
       # credentials below are set in the Render dashboard. Then change this to
-      # "false" and redeploy. See docs/app-store/children-and-selling.md →
-      # "In-App Purchases and Subscriptions" for what to create in each console.
+      # "false" and redeploy. Each store opens once its own credentials are set:
+      # with Apple's alone the iPhone app sells and the Android app stays shut.
+      # See docs/app-store/children-and-selling.md → "In-App Purchases and
+      # Subscriptions" for what to create in each console.
       - key: IAP_PURCHASES_OFF
         value: "true"
       # The App Store Server API key (App Store Connect → Users and Access →

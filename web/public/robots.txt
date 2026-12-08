@@ -20,6 +20,8 @@ Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /verify-email
+# A first lesson on a guest session: a crawler that ran it would only start guests.
+Disallow: /try
 Disallow: /app/settings
 Disallow: /app/profile/edit
 Disallow: /app/saved

@@ -46,6 +46,7 @@ const MAP = {
   // --- The rest of the web façade: same glyph, same job ---
   chat: { glyph: 'ChatCircle', note: 'web ChatsIcon' },
   bell: { glyph: 'Bell', note: 'web BellIcon' },
+  'bell-slash': { glyph: 'BellSlash', note: 'web BellSlashIcon — a conversation that does not buzz the phone' },
   gear: { glyph: 'Gear', note: 'web GearIcon' },
   'sign-out': { glyph: 'SignOut', note: 'web SignOutIcon — leaving, not a person' },
   trash: { glyph: 'Trash', note: 'web TrashIcon — throw away, always behind a confirm' },

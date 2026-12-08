@@ -144,20 +144,32 @@ async function sayWho(verdict: 'Yes, that’s it!' | 'Close!' | 'Not yet'): Prom
   await userEvent.click(await screen.findByRole('button', { name: verdict }));
 }
 
-/** No card is on the screen, and nothing that names one: no player's word is anywhere on the page. */
+/**
+ * No card is on the screen, and nothing that names one: no player's word is anywhere on the page outside a beginner's
+ * tiles, where the holder's own word is one among others.
+ */
 function expectNoCard(): void {
   expect(screen.queryByRole('figure', { name: /’s card$/ })).toBeNull();
-  for (const word of WORDS) expect(document.body).not.toHaveTextContent(word);
+  const notes = screen.queryByRole('region', { name: 'You are one of these' })?.textContent ?? '';
+  const page = (document.body.textContent ?? '').replace(notes, '');
+  for (const word of WORDS) expect(page).not.toContain(word);
 }
 
-/** Nothing lists who the holder could be: no tiles to pick from and no Guess to press, only the way to say they know. */
+/** Nothing to pick who the holder is from: no tile to tap and no Guess to press, only the way to say they know. */
 function expectNoChoices(): void {
   expect(screen.queryByRole('radiogroup')).toBeNull();
   expect(screen.queryByRole('radio')).toBeNull();
-  expect(screen.queryByText('You are one of these')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Guess' })).toBeNull();
-  for (const word of ['masî', 'hesp']) expect(document.body).not.toHaveTextContent(word);
   expect(screen.getByRole('button', { name: 'I know who I am!' })).toBeInTheDocument();
+}
+
+/** A beginner's tiles, as notes to think with: each word in Kurdish with what it means, and none of them a key. */
+function tileNotes(): string[] {
+  const notes = screen.getByRole('region', { name: 'You are one of these' });
+  expect(within(notes).queryAllByRole('button')).toHaveLength(0);
+  return within(notes)
+    .getAllByRole('listitem')
+    .map((li) => li.textContent ?? '');
 }
 
 describe('Ez kî me? on one phone, the setup', () => {
@@ -221,6 +233,16 @@ describe('Ez kî me? on one phone, the setup', () => {
     expect(screen.getAllByRole('textbox').map((b) => (b as HTMLInputElement).value)).toEqual(['Azad', 'Berfîn']);
   });
 
+  it('says when the next free round comes once today’s is played, rather than blaming the connection', async () => {
+    const used = { status: 429, body: { code: 'DAILY_PLAY_USED', message: 'played', details: { game: 'who-am-i', retryAfterSec: 3 * 3600 } } };
+    serve({ 'POST /games/who-am-i/couch/deal': used, '/me': { user: { ...me.user, knownAdult: true } } });
+    open();
+    await start(['Azad', 'Berfîn']);
+    expect(await screen.findByRole('status')).toHaveTextContent('Play again in 3 hours');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Play on with Hevalo+' })).toHaveAttribute('href', '/app/plus');
+  });
+
   it('says plainly when there are no cards to play with', async () => {
     serve(offer([]));
     open();
@@ -260,8 +282,11 @@ describe('Ez kî me? on one phone, a turn', () => {
     // no clock anywhere: the phone waits for the room
     expect(screen.queryByRole('timer')).toBeNull();
 
-    // nothing says who he could be: he finds out by asking, and says so when he knows, on a button that is not the gold one
+    // a beginner sees the few he could be, his own among them, though he says who he is out loud, on a button that is not
+    // the gold one
     expectNoChoices();
+    expect(tileNotes().sort()).toEqual(['hesphorse', 'masîfish', 'pisîkcat']);
+    expect(screen.getByText('masî')).toHaveAttribute('lang', 'ku');
     expect(screen.getByRole('button', { name: 'I know who I am!' })).toHaveClass('btn-secondary');
 
     // the questions worth asking: Kurdish, with the meaning under each without a tap
@@ -359,7 +384,7 @@ describe('Ez kî me? on one phone, a turn', () => {
     expect(screen.queryByRole('region', { name: 'Ask a question' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Skip my turn' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Next player' })).toBeInTheDocument();
-    // and still no words to choose from: to say who he is, is the turn's main button now
+    // and still nothing to tap as a guess: to say who he is, is the turn's main button now
     expectNoChoices();
     // what he knows so far: his question, what it means, and the card's answer
     const known = screen.getByRole('region', { name: 'What you know so far' });
@@ -569,8 +594,10 @@ describe('Ez kî me? on one phone, a turn', () => {
     await start(['Azad', 'Berfîn']);
     await take('Azad');
 
-    // no words to choose from at any level
+    // above beginner, not even the tiles to think with
     expectNoChoices();
+    expect(screen.queryByText('You are one of these')).toBeNull();
+    for (const word of ['masî', 'hesp']) expect(document.body).not.toHaveTextContent(word);
     // a suggested question is picked by what it means, so that is always under it
     const ask = within(screen.getByRole('region', { name: 'Ask a question' }));
     expect(ask.getByRole('button', { name: 'Ew dikare bifire? Can it fly?' })).toBeInTheDocument();
@@ -750,8 +777,8 @@ describe('Ez kî me? on one phone, a game', () => {
     expect(screen.getByText('Points: 11')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    // the end: who everyone was, the points, and the ways on
-    expect(await screen.findByRole('heading', { name: 'Game over' })).toBeInTheDocument();
+    // the end: the winner named, who everyone was, the points, and the ways on
+    expect(await screen.findByRole('heading', { name: 'Berfîn wins!' })).toBeInTheDocument();
     expect(screen.getByText('Every card is off: the game is over.')).toBeInTheDocument();
     const reveal = screen.getByRole('region', { name: 'Who everyone was' });
     expect(within(reveal).getByText('pisîk')).toHaveAttribute('lang', 'ku');

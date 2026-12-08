@@ -143,8 +143,8 @@ export function UnreadProvider({ children }: { children: ReactNode }): React.JSX
   useRealtimeListener(
     useCallback(
       (event, room) => {
-        // A new direct message on your own channel; receipts and typing change no count.
-        if (room.startsWith('user:') && event.type === 'dm') refresh();
+        // A direct message arriving or unsent on your own channel; receipts, typing and reactions change no count.
+        if (room.startsWith('user:') && (event.type === 'dm' || event.type === 'dm_unsent')) refresh();
       },
       [refresh],
     ),

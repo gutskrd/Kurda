@@ -47,17 +47,21 @@ export function WordAnswer({
   word,
   meanings,
   save,
+  dialect = 'kmr',
 }: {
   word: string;
   meanings: WordMeanings | null | undefined;
   save?: { saved: boolean; onSave: () => void; error?: string | null };
+  /** The word's dialect, which it is written in: Soranî reads right to left. */
+  dialect?: GameDialect;
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
   const meaning = shownMeaning(meanings, locale, word);
+  const script = dialectDirection(dialect);
   return (
     <div className="wg-answer">
-      <p className="wg-answer-word" lang="ku" dir="ltr">
+      <p className="wg-answer-word" lang={script.lang} dir={script.dir}>
         {word}
       </p>
       {meaning && (

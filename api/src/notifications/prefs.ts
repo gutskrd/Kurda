@@ -4,7 +4,7 @@
  * dropped in quiet hours but waits for them to end (`minutesToQuietEnd`, push/service.ts), going then if still news.
  */
 
-export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'games', 'events', 'marketing', 'progress', 'letters'] as const;
+export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'games', 'events', 'marketing', 'progress', 'letters', 'messages'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export interface NotificationPrefs {
@@ -17,6 +17,8 @@ export interface NotificationPrefs {
   progress: boolean;
   /** letters by bird: a pen pal's bird at the window, your own home with an answer */
   letters: boolean;
+  /** messages in direct chats and groups */
+  messages: boolean;
   /** Minutes-of-day [0,1440). null/null = no quiet hours. May wrap midnight. */
   quietStartMin: number | null;
   quietEndMin: number | null;
@@ -35,6 +37,7 @@ export function defaultPrefs(opts: { minor?: boolean } = {}): NotificationPrefs 
     marketing: false, // GDPR: explicit opt-in
     progress: !opts.minor,
     letters: true,
+    messages: true,
     quietStartMin: null,
     quietEndMin: null,
   };

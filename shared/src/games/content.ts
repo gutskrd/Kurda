@@ -16,6 +16,7 @@ import { isHttpsUrl } from '../sanitize.js';
 import { GAME_DIALECTS, fitsDialect, foldForDialect, gameWords, type GameDialect } from './dialect.js';
 import type { GamesAvailability } from './solo.js';
 import { WHO_AM_I_MAX_SOMETIMES } from './who-am-i/game.js';
+import { DETECTIVE_SUSPECT_ICONS, type DetectiveSuspectIcon } from './detective/rules.js';
 import {
   LORE_COUNTS,
   LORE_LIMITS,
@@ -142,8 +143,11 @@ function build() {
     .strictObject({
       title: meanings,
       intro: meanings,
-      /** each with the character drawn as their portrait, when one of the app's characters plays them */
-      suspects: z.array(z.strictObject({ id: slug, name: plain(60), about: meanings, portrait: z.enum(SPEAKERS).optional() })).min(2).max(6),
+      /** each with the character drawn as their portrait, when one of the app's characters plays them, or the icon of an animal or a thing */
+      suspects: z
+        .array(z.strictObject({ id: slug, name: plain(60), about: meanings, portrait: z.enum(SPEAKERS).optional(), icon: z.enum(DETECTIVE_SUSPECT_ICONS).optional() }))
+        .min(2)
+        .max(6),
       evidence: z
         .array(
           z.strictObject({
@@ -557,7 +561,8 @@ export interface SpokenAudio {
 export interface DetectiveBoardView {
   title: Meanings;
   intro: Meanings;
-  suspects: Array<{ id: string; name: string; about: Meanings; portrait: SpeakerId | null }>;
+  /** `icon` is the picture of an animal or a thing no character plays; a board opened before icons has none */
+  suspects: Array<{ id: string; name: string; about: Meanings; portrait: SpeakerId | null; icon?: DetectiveSuspectIcon | null }>;
   evidence: Array<{
     id: string;
     kind: EvidenceKind;

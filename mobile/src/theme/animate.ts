@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import { releaseVelocity, type DragSample } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { haptic } from '../feedback/haptics';
 import { QUICK_RELEASE_MS } from './Pressable';
 import {
   CARD_TURN_MS,
@@ -167,6 +168,19 @@ export function useShake(): { translateX: Animated.Value; run: () => void } {
     const step = SHAKE_MS / (SHAKE_STEPS.length - 1);
     Animated.sequence(SHAKE_STEPS.slice(1).map((x) => timing(translateX, x, step, { easing: Easing.inOut(Easing.quad) }))).start();
   }, [reduce, translateX]);
+  return { translateX, run };
+}
+
+/**
+ * A code or password refused: the shake, with the error felt (feedback/haptics.ts), from one place so every refused
+ * field answers the same way. Under Reduce Motion the field's red edge and its words say it, and it is still felt.
+ */
+export function useErrorShake(): { translateX: Animated.Value; run: () => void } {
+  const { translateX, run: shake } = useShake();
+  const run = useCallback(() => {
+    haptic('error');
+    shake();
+  }, [shake]);
   return { translateX, run };
 }
 

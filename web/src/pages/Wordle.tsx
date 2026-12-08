@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DAILY_PLAY_USED, dialectDirection, readDailyPlayDetails, type DailyPlays, type GameDialect } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import { useOptimisticSend } from '../lib/optimistic';
 import type { ApiError, WordleGame } from '../lib/types';
-import { Loading, ErrorState } from '../components/states';
-import { Button } from '../components/Button';
+import { Loading } from '../components/states';
+import { Button, LinkButton } from '../components/Button';
 import { TrophyIcon } from '../components/icons';
-import { WordleBoard, WordleKeyboard, useReveal } from '../components/WordleBoard';
+import { WordleBoard, WordleKeyboard, revealMs, useReveal } from '../components/WordleBoard';
 import { WordAnswer, type WordMeanings } from '../components/WordAnswer';
 import { useWordleKeys } from '../keyboard/wordleKeys';
 import { useLocale, useT } from '../i18n/I18nProvider';
@@ -14,9 +15,16 @@ import { useGameFinished } from '../feedback/gameFinished';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
 import { playLessonSound } from '../lib/sounds';
+import { playsMotion, prefersReducedMotion } from '../lib/motion';
+import { durationInWords } from '../lib/timeWords';
 import { GameHead, stageTone } from '../games/GameHead';
 import { ShareWin } from '../share/ShareWin';
 import { wordGameShare } from '../share/winText';
+import { useCelebrationHold } from '../ranks/Celebration';
+import { useQuietInvites } from '../play/quietInvites';
+import { plusOfferAllowed } from '../gifts/nudges';
+import { PLUS_PAGE_OPEN } from '../plus/open';
+import { courseDialect } from '../stories/prefs';
 
 type Mode = 'daily' | 'practice';
 type Difficulty = 'easy' | 'medium' | 'hard';
@@ -33,34 +41,77 @@ const DIFFICULTY_KEY: Record<Difficulty, MessageKey> = {
   hard: 'games.difficulty.hard',
 };
 
-/** How Peyvok was last played on this device (today's word or practice, and difficulty), so it opens the same way. */
+/**
+ * The difficulty last played on this device, so the same question is not asked before every game. The page always
+ * opens on today's word: a remembered practice would start a game nobody asked for.
+ */
 const CHOICE_KEY = 'hevalo_peyvok_choice';
-const MODES: readonly Mode[] = ['daily', 'practice'];
 const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 
-function readChoice(): { mode: Mode; difficulty: Difficulty } {
-  const first = { mode: 'daily' as Mode, difficulty: 'medium' as Difficulty };
+function readDifficulty(): Difficulty {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? 'null');
-    if (!kept || typeof kept !== 'object') return first;
-    const { mode, difficulty } = kept as { mode?: unknown; difficulty?: unknown };
-    return {
-      mode: MODES.includes(mode as Mode) ? (mode as Mode) : first.mode,
-      difficulty: DIFFICULTIES.includes(difficulty as Difficulty) ? (difficulty as Difficulty) : first.difficulty,
-    };
+    const difficulty = kept && typeof kept === 'object' ? (kept as { difficulty?: unknown }).difficulty : undefined;
+    return DIFFICULTIES.includes(difficulty as Difficulty) ? (difficulty as Difficulty) : 'medium';
   } catch {
-    // Nothing kept, or storage blocked: the default opening.
-    return first;
+    // Nothing kept, or storage blocked: the default.
+    return 'medium';
   }
 }
 
-function writeChoice(choice: { mode: Mode; difficulty: Difficulty }): void {
+function writeDifficulty(difficulty: Difficulty): void {
   try {
-    localStorage.setItem(CHOICE_KEY, JSON.stringify(choice));
+    localStorage.setItem(CHOICE_KEY, JSON.stringify({ difficulty }));
   } catch {
     // Storage blocked: the choice lasts for this visit.
   }
 }
+
+/**
+ * The dialect played last on this device, else the reader's own: their course, else Soranî when the interface is, else
+ * Kurmancî. Each has its own daily word, and either can be switched to.
+ */
+const DIALECT_KEY = 'hevalo_peyvok_dialect';
+const DIALECTS: readonly GameDialect[] = ['kmr', 'ckb'];
+
+function readDialect(locale: string): GameDialect {
+  try {
+    const kept = localStorage.getItem(DIALECT_KEY);
+    if (kept === 'kmr' || kept === 'ckb') return kept;
+  } catch {
+    // Storage blocked: the reader's own variety.
+  }
+  const course = courseDialect();
+  return course === 'sorani' ? 'ckb' : course === 'kurmanci' ? 'kmr' : locale === 'ckb' ? 'ckb' : 'kmr';
+}
+
+function writeDialect(dialect: GameDialect): void {
+  try {
+    localStorage.setItem(DIALECT_KEY, dialect);
+  } catch {
+    // Storage blocked: the choice lasts for this visit.
+  }
+}
+
+/** GET /wordle/today: the games that can be gone back to without a play, and the day's free plays. */
+interface PeyvokToday {
+  daily?: PeyvokGame[];
+  practice?: PeyvokGame | null;
+  plays?: DailyPlays;
+}
+
+/** Where a board is kept on this page: each difficulty has its own daily in each dialect, and practice its own word. */
+function boardKey(mode: Mode, difficulty: Difficulty, dialect: GameDialect): string {
+  return `${mode}:${difficulty}:${dialect}`;
+}
+
+/** A game's dialect; an older server sends none, and its games are Kurmancî. */
+function dialectOf(game: PeyvokGame): GameDialect {
+  return game.dialect === 'ckb' ? 'ckb' : 'kmr';
+}
+
+/** How long a found word has the page to itself after its row turns over, before a badge or the rating box may rise. */
+const WIN_MOMENT_MS = 1600;
 
 /** GET /wordle/stats: the player's games alone, daily and practice together. */
 interface WordleStats {
@@ -126,23 +177,51 @@ function guessError(err: ApiError, t: (key: MessageKey) => string): string {
   }
 }
 
+/** How Peyvok is played, as the phone's start says it, under three tiles in the colours a judged letter takes. */
+function PeyvokRules({ id, dialect }: { id?: string; dialect: GameDialect }): React.JSX.Element {
+  const t = useT();
+  const script = dialectDirection(dialect);
+  const tiles = dialect === 'ckb' ? ['ک', 'و', 'ر'] : ['k', 'u', 'r'];
+  return (
+    <section className="peyvok-rules" id={id} aria-label={t('games.couch.rules')}>
+      <div className="peyvok-rules-tiles" aria-hidden="true" lang={script.lang} dir={script.dir}>
+        <span className="wordle-cell wordle-green">{tiles[0]}</span>
+        <span className="wordle-cell wordle-yellow">{tiles[1]}</span>
+        <span className="wordle-cell wordle-gray">{tiles[2]}</span>
+      </div>
+      <p className="peyvok-rules-text">{t('games.wordle.rules')}</p>
+    </section>
+  );
+}
+
 /**
- * Solo Peyvok, scored by the server with the answer withheld until the end. Played alone it earns no XP, said once. The
- * result names the word, found or not, with its meaning from the word's own card and Save to vocabulary
- * (components/WordAnswer.tsx). A quiet Share sends a line telling how it went, the grid of fruit and the game's address
- * (share/winText.ts), which give nothing of the word away.
+ * Solo Peyvok, scored by the server with the answer withheld until the end. Opening the page, and pressing its chips,
+ * never starts a game: a game the player already began today comes back as it was, and a new one starts only from its
+ * Play button, which says when it uses the day's free game. Once that is used, a calm card says when the next comes.
+ *
+ * Played alone it earns no XP, said once. The result names the word, found or not, with its meaning from the word's own
+ * card and Save to vocabulary (components/WordAnswer.tsx). A quiet Share sends a line telling how it went, the grid of
+ * fruit and the game's address (share/winText.ts), which give nothing of the word away.
  */
 export function Wordle(): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const t = useT();
   const locale = useLocale();
-  // The way it was last played on this device, so the same questions are not asked before every game.
-  const [mode, setMode] = useState<Mode>(() => readChoice().mode);
-  const [difficulty, setDifficulty] = useState<Difficulty>(() => readChoice().difficulty);
-  useEffect(() => writeChoice({ mode, difficulty }), [mode, difficulty]);
-  const [game, setGame] = useState<PeyvokGame | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [emptyPool, setEmptyPool] = useState(false);
+  const [mode, setMode] = useState<Mode>('daily');
+  const [difficulty, setDifficulty] = useState<Difficulty>(readDifficulty);
+  useEffect(() => writeDifficulty(difficulty), [difficulty]);
+  const [dialect, setDialect] = useState<GameDialect>(() => readDialect(locale));
+  useEffect(() => writeDialect(dialect), [dialect]);
+  // Every board this visit knows, by mode and difficulty: today's from the server, then those started here.
+  const [boards, setBoards] = useState<Record<string, PeyvokGame>>({});
+  // The day's free plays; null until the server says, or when it cannot.
+  const [plays, setPlays] = useState<DailyPlays | null>(null);
+  const [looked, setLooked] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  // The difficulties with no word to play, as the server said when asked.
+  const [empty, setEmpty] = useState<ReadonlySet<string>>(() => new Set());
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [current, setCurrent] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -150,12 +229,57 @@ export function Wordle(): React.JSX.Element {
   const [refusals, setRefusals] = useState(0);
   // The last guess's row is still turning over; the result waits for the tiles.
   const { revealing, hold } = useReveal();
+  // A word just found has its moment before anything else may rise over it.
+  const [moment, setMoment] = useState(false);
+  const momentTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (momentTimer.current !== null) window.clearTimeout(momentTimer.current);
+    },
+    [],
+  );
   // Save to vocabulary on the finished word: why it failed.
   const [saveError, setSaveError] = useState<string | null>(null);
   const sendShown = useOptimisticSend();
-  // Each difficulty has its own daily, so only the game asked for last may land; a slow answer for an earlier chip would
-  // otherwise show its word under the later one.
-  const asked = useRef(0);
+  // The result of a game finished on this page comes into view once; one reopened finished is left where it is.
+  const finishedHere = useRef<string | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  const key = boardKey(mode, difficulty, dialect);
+  const game = boards[key] ?? null;
+  const keep = useCallback((g: PeyvokGame) => setBoards((b) => ({ ...b, [boardKey(g.mode, g.difficulty, dialectOf(g))]: g })), []);
+
+  // What can be gone back to today, and the day's plays: read once, and nothing is started by reading it.
+  useEffect(() => {
+    let live = true;
+    void client.get<PeyvokToday>('/wordle/today').then((res) => {
+      if (!live) return;
+      if (res.ok && res.data) {
+        const known: Record<string, PeyvokGame> = {};
+        for (const g of [...(res.data.daily ?? []), ...(res.data.practice ? [res.data.practice] : [])]) known[boardKey(g.mode, g.difficulty, dialectOf(g))] = g;
+        setBoards((b) => ({ ...known, ...b }));
+        if (res.data.plays && typeof res.data.plays.unlimited === 'boolean') setPlays(res.data.plays);
+      }
+      setLooked(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client]);
+
+  // Another board on screen: what was being typed, said or saved belonged to the last one.
+  useEffect(() => {
+    setCurrent('');
+    setNotice(null);
+    setRefusals(0);
+    setSaveError(null);
+    setStartError(null);
+  }, [key]);
+
+  const freeUsed = plays !== null && !plays.unlimited && plays.used.includes('peyvok');
+  // Another game can be started today: always with Hevalo+, else while the day's free game is unplayed.
+  const canStart = plays !== null && (plays.unlimited || !freeUsed);
+  const offerPlus = PLUS_PAGE_OPEN && plusOfferAllowed(user);
 
   const refuse = useCallback((why: string) => {
     setNotice(why);
@@ -163,34 +287,50 @@ export function Wordle(): React.JSX.Element {
     haptic('wrong');
   }, []);
 
-  const start = useCallback(async () => {
-    const ask = ++asked.current;
-    setGame(null);
-    setLoadError(null);
-    setEmptyPool(false);
-    setCurrent('');
-    setNotice(null);
-    setRefusals(0);
-    setSaveError(null);
-    const res = await client.post<PeyvokGame>(`/wordle/${mode}`, { difficulty });
-    if (ask !== asked.current) return;
-    if (res.ok) setGame(res.data);
-    else if (res.error.code === 'EMPTY_POOL') setEmptyPool(true);
-    else setLoadError(describeError(res.error, t));
-  }, [client, mode, difficulty]);
-
-  useEffect(() => {
-    void start();
-  }, [start]);
+  const start = useCallback(
+    async (asked: Mode) => {
+      if (starting) return;
+      setMode(asked);
+      setStarting(true);
+      setStartError(null);
+      const res = await client.post<PeyvokGame>(`/wordle/${asked}`, { difficulty, dialect });
+      setStarting(false);
+      if (res.ok) {
+        keep(res.data);
+        // A game started here used the day's free play, if it is counted.
+        setPlays((p) => (p && !p.unlimited && !p.used.includes('peyvok') ? { ...p, used: [...p.used, 'peyvok'] } : p));
+      } else if (res.error.code === 'EMPTY_POOL') {
+        setEmpty((e) => new Set(e).add(boardKey(asked, difficulty, dialect)));
+      } else if (res.error.code === DAILY_PLAY_USED) {
+        // Played on another device meanwhile: the calm card, with when the next comes.
+        const next = readDailyPlayDetails(res.error.details)?.retryAfterSec;
+        setPlays((p) => ({ unlimited: false, used: [...new Set([...(p?.used ?? []), 'peyvok' as const])], resetsInSec: next ?? p?.resetsInSec ?? 0 }));
+      } else {
+        setStartError(describeError(res.error, t));
+      }
+    },
+    [client, difficulty, dialect, starting, keep, t],
+  );
 
   const playing = game?.status === 'playing';
-  // The rating box hears of a game played to its end here, not a daily reopened.
-  useGameFinished('wordle', game?.id ?? null, game !== null && !playing);
+  const finished = game !== null && !playing;
+  const resultShown = finished && !revealing;
+  // While a word is guessed, turned over and found, a badge waits and an invite stays a chip.
+  useCelebrationHold(playing || revealing || moment);
+  useQuietInvites(playing);
+  // The rating box hears of a game played to its end here, once its moment has passed; never of a daily reopened.
+  useGameFinished('wordle', game?.id ?? null, finished && !revealing && !moment);
+
+  useEffect(() => {
+    if (!resultShown || !game || finishedHere.current !== game.id) return;
+    finishedHere.current = null;
+    resultRef.current?.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [resultShown, game]);
 
   // The figures are read whenever a result shows, so they count the game just finished; those read for an earlier game
   // are not shown under this one.
   const [stats, setStats] = useState<{ gameId: string; figures: WordleStats } | null>(null);
-  const finishedId = game && !playing ? game.id : null;
+  const finishedId = finished ? game.id : null;
   useEffect(() => {
     if (!finishedId) return;
     let live = true;
@@ -216,27 +356,39 @@ export function Wordle(): React.JSX.Element {
     const res = await client.post<PeyvokGame>(`/wordle/games/${game.id}/guesses`, { word: current });
     setSubmitting(false);
     if (res.ok) {
-      setGame(res.data);
+      keep(res.data);
       setCurrent('');
       // Finding the word is a win, celebrated as one; running out a gentle miss; guesses along the way are neither.
       if (res.data.status !== 'playing') {
-        haptic(res.data.status === 'won' ? 'celebrate' : 'wrong');
-        playLessonSound(res.data.status === 'won' ? 'reward' : 'wrong');
-        hold(res.data.targetLength, res.data.status === 'won');
+        const won = res.data.status === 'won';
+        finishedHere.current = res.data.id;
+        haptic(won ? 'celebrate' : 'wrong');
+        playLessonSound(won ? 'reward' : 'wrong');
+        hold(res.data.targetLength, won);
+        if (won && playsMotion()) {
+          setMoment(true);
+          if (momentTimer.current !== null) window.clearTimeout(momentTimer.current);
+          momentTimer.current = window.setTimeout(() => setMoment(false), revealMs(res.data.targetLength, true) + WIN_MOMENT_MS);
+        }
       }
     } else {
       refuse(guessError(res.error, t));
     }
-  }, [client, game, playing, submitting, current, t, refuse, hold]);
+  }, [client, game, playing, submitting, current, t, refuse, hold, keep]);
 
   /**
    * Saves the finished game's word by game, so the server saves exactly that word and counts it once however often
    * pressed. Saved at once; a refusal (a full vocabulary, the network) unsaves it and says why under the button.
    */
   const saveWord = useCallback(async () => {
-    const id = game?.id;
-    if (!id || !game.word?.entryId || game.word.saved) return;
-    const marked = (saved: boolean): void => setGame((g) => (g && g.id === id && g.word ? { ...g, word: { ...g.word, saved } } : g));
+    if (!game?.word?.entryId || game.word.saved) return;
+    const { id } = game;
+    const marked = (saved: boolean): void =>
+      setBoards((b) => {
+        const at = boardKey(game.mode, game.difficulty, dialectOf(game));
+        const g = b[at];
+        return g && g.id === id && g.word ? { ...b, [at]: { ...g, word: { ...g.word, saved } } } : b;
+      });
     setSaveError(null);
     marked(true);
     await sendShown(() => client.post<{ saved: boolean }>(`/wordle/games/${id}/save`), { undo: () => marked(false) }, { onFailed: (e) => setSaveError(describeError(e, t)) });
@@ -255,11 +407,29 @@ export function Wordle(): React.JSX.Element {
   );
 
   // The physical keyboard: any key typing an alphabet letter (AltGr, Option and dead keys included), Backspace and Enter.
-  useWordleKeys(playing, press);
+  useWordleKeys(playing, press, game ? dialectOf(game) : dialect);
+
+  // Today's word as played, to go back to from the card that says the free game is used.
+  const playedDaily =
+    [dialect, ...DIALECTS.filter((d) => d !== dialect)].flatMap((l) => DIFFICULTIES.map((d) => boards[boardKey('daily', d, l)])).find((g) => g !== undefined) ??
+    null;
 
   return (
     <div className="container game-page gs" style={stageTone('peyvok')}>
-      <GameHead game="peyvok" title={t('games.wordle.name')} />
+      <GameHead game="peyvok" title={t('games.wordle.name')}>
+        {game && (
+          <button
+            type="button"
+            className="gs-help"
+            aria-label={t('games.couch.rules')}
+            aria-expanded={rulesOpen}
+            aria-controls="peyvok-rules"
+            onClick={() => setRulesOpen((o) => !o)}
+          >
+            ?
+          </button>
+        )}
+      </GameHead>
 
       <div className="toolbar wordle-toolbar" role="group" aria-label={t('games.options')}>
         <div className="chat-tabs" role="tablist" aria-label={t('games.wordle.mode')}>
@@ -269,8 +439,16 @@ export function Wordle(): React.JSX.Element {
             </button>
           ))}
         </div>
+        <div className="chat-tabs" role="tablist" aria-label={t('games.dialect')}>
+          {/* Each variety in its own spelling, the same in every interface language. */}
+          {DIALECTS.map((d) => (
+            <button key={d} role="tab" aria-selected={dialect === d} className={`chip${dialect === d ? ' active' : ''}`} onClick={() => setDialect(d)}>
+              {d === 'ckb' ? 'Soranî' : 'Kurmancî'}
+            </button>
+          ))}
+        </div>
         <div className="chat-tabs" role="tablist" aria-label={t('games.difficulty')}>
-          {(['easy', 'medium', 'hard'] as const).map((d) => (
+          {DIFFICULTIES.map((d) => (
             <button key={d} role="tab" aria-selected={difficulty === d} className={`chip${difficulty === d ? ' active' : ''}`} onClick={() => setDifficulty(d)}>
               {t(DIFFICULTY_KEY[d])}
             </button>
@@ -278,25 +456,63 @@ export function Wordle(): React.JSX.Element {
         </div>
       </div>
 
-      {emptyPool ? (
-        <div className="wordle-msg">{t('games.wordle.emptyDifficulty')}</div>
-      ) : loadError ? (
-        <ErrorState message={loadError} onRetry={() => void start()} />
-      ) : game === null ? (
+      {!looked ? (
         <Loading />
+      ) : game === null ? (
+        <div className="peyvok-start">
+          <PeyvokRules dialect={dialect} />
+          {empty.has(key) ? (
+            <div className="wordle-msg">{t('games.wordle.emptyDifficulty')}</div>
+          ) : freeUsed && plays ? (
+            // The day's free game is played: when the next comes, the way back to it, and Hevalo+ only to an adult who could join.
+            <div className="peyvok-used" role="status">
+              <p className="peyvok-used-title">{t('games.wordle.playedToday')}</p>
+              <p className="peyvok-used-line">{t('games.daily.note', { duration: durationInWords(plays.resetsInSec, t, locale) })}</p>
+              <div className="peyvok-used-actions">
+                {playedDaily && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setMode('daily');
+                      setDifficulty(playedDaily.difficulty);
+                      setDialect(dialectOf(playedDaily));
+                    }}
+                  >
+                    {t('games.wordle.seeDaily')}
+                  </Button>
+                )}
+                {offerPlus && <LinkButton to="/app/plus">{t('games.daily.plus')}</LinkButton>}
+              </div>
+            </div>
+          ) : (
+            <>
+              <Button size="lg" className="gs-go" disabled={starting} aria-busy={starting || undefined} onClick={() => void start(mode)}>
+                {mode === 'daily' ? t('games.wordle.playDaily') : t('games.wordle.playPractice')}
+              </Button>
+              {plays && !plays.unlimited && <p className="peyvok-uses-play">{t('games.wordle.usesPlay')}</p>}
+              {startError && (
+                <div className="wordle-notice" role="alert">
+                  {startError}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       ) : (
         <>
+          {rulesOpen && <PeyvokRules id="peyvok-rules" dialect={dialectOf(game)} />}
           <WordleBoard
+            dialect={dialectOf(game)}
             targetLength={game.targetLength}
             guesses={game.guesses}
             current={current}
             totalRows={game.guesses.length + game.remainingAttempts}
-            showCurrent={game.status === 'playing'}
+            showCurrent={playing}
             refusals={refusals}
           />
           {notice && <div className="wordle-notice" role="status">{notice}</div>}
-          {game.status !== 'playing' && !revealing && (
-            <div className={`wordle-result is-${game.status}`}>
+          {resultShown && (
+            <div ref={resultRef} className={`wordle-result is-${game.status}`}>
               <p className="wordle-result-title">
                 {game.status === 'won' && <TrophyIcon size={22} className="verdict-icon" />}
                 {game.status === 'won' ? t('games.wordle.solved') : t('games.wordle.outOfTries')}
@@ -306,6 +522,7 @@ export function Wordle(): React.JSX.Element {
               {game.target && (
                 <WordAnswer
                   word={game.target}
+                  dialect={dialectOf(game)}
                   meanings={game.word?.meanings}
                   save={
                     game.word?.entryId
@@ -315,16 +532,26 @@ export function Wordle(): React.JSX.Element {
                 />
               )}
               <p className="gs-alone">{t('games.noXpAlone')}</p>
-              {mode === 'practice' ? (
-                <Button onClick={() => void start()}>{t('games.playAgain')}</Button>
+              {/* Another word only where one can be had: with Hevalo+, or while the day's free game is unplayed. */}
+              {mode === 'daily' && <p className="muted">{t('games.wordle.comeBackTomorrow')}</p>}
+              {canStart ? (
+                <Button disabled={starting} onClick={() => void start('practice')}>
+                  {mode === 'practice' ? t('games.playAgain') : t('games.wordle.playPractice')}
+                </Button>
               ) : (
-                <p className="muted">{t('games.wordle.comeBackTomorrow')}</p>
+                mode === 'practice' && <p className="muted">{t('games.wordle.comeBackTomorrow')}</p>
+              )}
+              {startError && (
+                <div className="wordle-notice" role="alert">
+                  {startError}
+                </div>
               )}
               <ShareWin text={wordGameShare(t, locale, game)} />
               {shownStats && <WordleStatsRow stats={shownStats} />}
             </div>
           )}
-          <WordleKeyboard keyboard={game.keyboard} onPress={press} disabled={!playing} />
+          {/* The keys are for guessing: once the game is over they go, and the result takes their place. */}
+          {playing && <WordleKeyboard keyboard={game.keyboard} onPress={press} disabled={false} dialect={dialectOf(game)} />}
         </>
       )}
     </div>
