@@ -1415,6 +1415,8 @@ export const fr: Catalogue = {
   'settings.sounds.giftChimeHint': 'Sur cet appareil uniquement. Pas de carillon quand ton appareil demande moins d’animations.',
   'settings.sounds.lesson': 'Jouer un doux carillon pour les bonnes réponses et les leçons finies',
   'settings.sounds.lessonHint': 'Sur cet appareil seulement. L’audio de la leçon est toujours lu.',
+  'settings.sounds.messages': 'Jouer un son doux quand tu envoies un message et quand il en arrive un',
+  'settings.sounds.messagesHint': 'Sur cet appareil seulement, dans la conversation ouverte.',
   'settings.sounds.autoplay': 'Lire les prononciations automatiquement',
   'settings.sounds.autoplayHint': 'Écoute chaque phrase en kurde dès qu’elle apparaît, puis de nouveau après ta réponse.',
   'settings.sounds.characterVoices': 'Voix des personnages',

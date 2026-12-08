@@ -3693,6 +3693,8 @@ export const de: Catalog = {
   'settings.sounds.autoplayHint': 'Hör jeden kurdischen Satz, sobald er erscheint, und noch einmal nach deiner Antwort.',
   'settings.sounds.characterVoices': 'Stimmen der Figuren',
   'settings.sounds.characterVoicesHint': 'Hevalo und Xezo sagen in besonderen Momenten ein kurzes Wort auf Kurmancî, nie über den Ton der Lektion hinweg. Still, solange „Töne“ aus ist.',
+  'settings.sounds.messages': 'Nachrichtentöne',
+  'settings.sounds.messagesHint': 'Ein leises Ploppen, wenn du eine Nachricht sendest, und zwei sanfte Töne, wenn eine im geöffneten Chat ankommt. Still, solange „Töne“ aus ist.',
   'reactions.says': '{name} sagt „{line}“',
   'lesson.skipAll.listening': 'Keine Hörübungen mehr in dieser Lektion',
   'lesson.skipAll.speaking': 'Keine Sprechübungen mehr in dieser Lektion',

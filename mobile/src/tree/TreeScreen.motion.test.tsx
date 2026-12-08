@@ -52,7 +52,7 @@ describe('the tree’s screen, moving', () => {
     expect(screen.queryByTestId('tree-was-grow')).toBeNull();
   });
 
-  it('is heard as it grows, and the celebration after adds no chime over it', async () => {
+  it('is heard watered and growing, and the celebration after adds no chime over it', async () => {
     const watered: Watered = { tree: view({ waterings: 18, water: 1 }), poured: 1, grew: 3, harvests: 0, zer: 0, revived: false };
     testAuth.client = fakeClient({ 'GET /me/tree': ok(mine(view({ waterings: 17, water: 2 }))), 'POST /me/tree/water': ok(watered) });
     resetSounds();
@@ -63,7 +63,23 @@ describe('the tree’s screen, moving', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Water the tree' }));
       expect(await screen.findByRole('heading', { name: 'It grew!' }, { timeout: 6000 })).toBeTruthy();
       await new Promise((done) => setTimeout(done, 400));
-      expect(heard).toEqual(['correct-1', 'complete']);
+      expect(heard).toEqual(['tree-water', 'tree-grow']);
+    } finally {
+      stop();
+    }
+  });
+
+  it('rustles when touched, though not with every touch of a quick hand', async () => {
+    testAuth.client = fakeClient({ 'GET /me/tree': ok(mine(view())) });
+    resetSounds();
+    const heard: string[] = [];
+    const stop = onSound((f) => heard.push(f));
+    try {
+      renderWithProviders(<TreeScreen onExit={() => undefined} />);
+      const plot = await screen.findByTestId('tree-plot');
+      fireEvent.click(plot);
+      fireEvent.click(plot);
+      expect(heard).toEqual(['tree-touch']);
     } finally {
       stop();
     }

@@ -3687,6 +3687,8 @@ export const es: Catalog = {
   'settings.sounds.autoplayHint': 'Escucha cada frase en kurdo cuando aparece, y otra vez después de responder.',
   'settings.sounds.characterVoices': 'Voces de los personajes',
   'settings.sounds.characterVoicesHint': 'Hevalo y Xezo dicen una palabra corta en kurmancî en los momentos especiales, nunca encima del audio de la lección. En silencio mientras «Sonidos» esté desactivado.',
+  'settings.sounds.messages': 'Sonidos de mensajes',
+  'settings.sounds.messagesHint': 'Un pop suave al enviar un mensaje y dos notas suaves cuando llega uno al chat que tienes abierto. En silencio mientras «Sonidos» esté desactivado.',
   'reactions.says': '{name} dice «{line}»',
   'lesson.skipAll.listening': 'Sin más ejercicios de escucha en esta lección',
   'lesson.skipAll.speaking': 'Sin más ejercicios de habla en esta lección',

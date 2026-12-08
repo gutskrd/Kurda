@@ -10,6 +10,8 @@ vi.mock('../../theme/Fire', () => import('../../theme/testing/fireProbe'));
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { RUN_MOMENT_MS, fireSizeToFit, runMoment } from '@kurda/shared';
+import { onHaptic, resetHaptics } from '../../feedback/haptics';
+import { onSound, resetSounds } from '../../feedback/sounds';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { RunLabel, RunMoment } from './RunCount';
@@ -87,6 +89,27 @@ describe('a run of right answers', () => {
       expect(fire().dataset.framed).toBe('true');
       expect(Number(fire().dataset.size)).toBeCloseTo(fireSizeToFit('blaze', 200, 200), 9);
       cleanup();
+    }
+  });
+
+  it('is heard as a flourish and felt once as it arrives, however long it stays', async () => {
+    patchReactNativeWeb({ reduceMotion: false });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    listen();
+    resetSounds();
+    resetHaptics();
+    const heard: string[] = [];
+    const felt: string[] = [];
+    const stopSound = onSound((f) => heard.push(f));
+    const stopHaptic = onHaptic((e) => felt.push(e));
+    try {
+      renderWithProviders(<RunMoment count={5} onDone={vi.fn()} />);
+      await act(() => vi.advanceTimersByTimeAsync(runMoment(5).ms + 100));
+      expect(heard).toEqual(['run']);
+      expect(felt).toEqual(['celebrate']);
+    } finally {
+      stopSound();
+      stopHaptic();
     }
   });
 

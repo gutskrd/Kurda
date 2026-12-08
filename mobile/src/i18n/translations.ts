@@ -3621,6 +3621,8 @@ export type TranslationKey =
   | 'settings.sounds.autoplayHint'
   | 'settings.sounds.characterVoices'
   | 'settings.sounds.characterVoicesHint'
+  | 'settings.sounds.messages'
+  | 'settings.sounds.messagesHint'
   | 'reactions.says'
   | 'lesson.skipAll.listening'
   | 'lesson.skipAll.speaking'

@@ -93,15 +93,16 @@ export function useCountUp(to: number, { from = 0, delayMs = 0 }: { from?: numbe
 
 /**
  * A celebration (shared celebration.ts): felt once as the art lands, with `sound` where the moment plays no sound of
- * its own, over when the last fleck falls or when skipped.
+ * its own, over when the last fleck falls or when skipped. Not `felt` when what it tells of was already heard and felt
+ * as it happened, such as a tree seen to grow.
  * The stylesheet keys on `playing`, which starts `delayMs` after mount.
  */
-export function useCelebrationMoment(delayMs = 0, sound: LessonSound | null = null): { playing: boolean; skip: () => void } {
+export function useCelebrationMoment(delayMs = 0, sound: LessonSound | null = null, felt = true): { playing: boolean; skip: () => void } {
   const [playing, setPlaying] = useState(true);
-  const felt = useRef(false);
+  const done = useRef(!felt);
   const feel = useCallback(() => {
-    if (felt.current) return;
-    felt.current = true;
+    if (done.current) return;
+    done.current = true;
     haptic('celebrate');
     if (sound) playLessonSound(sound);
   }, [sound]);

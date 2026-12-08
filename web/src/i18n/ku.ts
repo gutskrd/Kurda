@@ -1423,6 +1423,8 @@ export const ku: Catalogue = {
   'settings.sounds.giftChimeHint': 'Tenê li ser vê amûrê. Dema amûra te tevgera kêm dixwaze, zeng lê nade.',
   'settings.sounds.lesson': 'Ji bo bersivên rast û waneyên qediyayî zengek nerm lê bide',
   'settings.sounds.lessonHint': 'Tenê li ser vê amûrê. Dengê waneyê bi xwe her tim tê lêdan.',
+  'settings.sounds.messages': 'Dema tu peyamekê dişînî û dema yek tê, dengekî nerm lê bide',
+  'settings.sounds.messagesHint': 'Tenê li ser vê amûrê, di axaftina ku vekirî ye de.',
   'settings.sounds.autoplay': 'Bilêvkirinan bixweber lê bide',
   'settings.sounds.autoplayHint': 'Her hevokeke kurdî gava xuya dibe bibihîze, û dîsa piştî bersiva xwe.',
   'settings.sounds.characterVoices': 'Dengên karakteran',

@@ -15,6 +15,7 @@ import { ChatGameButton } from '../play/PlayButtons';
 import { gameCardBody } from '../play/ChatGameCard';
 import { useStickyScroll, useUnseenBelow } from './useStickyScroll';
 import { useOutbox, type Unsent } from './useOutbox';
+import { playMessageSound } from '../lib/sounds';
 import { useTypingSignal, useTypingWatch } from './useTyping';
 import { TypingBubble } from './TypingBubble';
 import { useRealtimeEvent, useRealtimeRoom, useRealtimeTyping } from '../realtime/RealtimeProvider';
@@ -121,11 +122,13 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
   const refuseOut = useRef<() => void>(() => undefined);
   const outbox = useOutbox<GroupMessage>({
     post: (body) => client.post<GroupMessage>(`/groups/${groupId}/chat`, { body }),
-    onDelivered: (message) =>
+    onDelivered: (message) => {
+      playMessageSound('message-sent');
       setMessages((m) => {
         const list = m ?? [];
         return list.some((x) => x.id === message.id) ? list : [...list, message];
-      }),
+      });
+    },
     onRefused: (error, body) => {
       if (isOutOfGroup(error)) {
         refuseOut.current();
@@ -301,9 +304,11 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
         if (list.some((x) => x.id === message.id)) return list;
         return [...list, message];
       });
+      // someone else's words, heard while the tab is in front; the room's echo of our own is not
+      if (message.senderId !== user?.id) playMessageSound('message-received');
       void markRead(); // it is on screen, so it counts as read
     },
-    [gifts.adopt, groupId, markRead],
+    [gifts.adopt, groupId, markRead, user?.id],
   );
   useRealtimeEvent('group_msg', onGroupMsg);
 

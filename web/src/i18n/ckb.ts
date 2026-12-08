@@ -1427,6 +1427,8 @@ export const ckb: Catalogue = {
   'settings.sounds.giftChimeHint': 'تەنها لەسەر ئەم ئامێرە. کاتێک ئامێرەکەت جوڵەی کەم دەخوازێت، زەنگ لێنادرێت.',
   'settings.sounds.lesson': 'زەنگێکی نەرم بۆ وەڵامی دروست و وانەی تەواوبوو لێبدە',
   'settings.sounds.lessonHint': 'تەنها لەسەر ئەم ئامێرە. دەنگی خودی وانەکە هەمیشە لێدەدرێت.',
+  'settings.sounds.messages': 'دەنگێکی نەرم لێبدە کاتێک پەیامێک دەنێریت و کاتێک پەیامێک دەگات',
+  'settings.sounds.messagesHint': 'تەنها لەسەر ئەم ئامێرە، لەو گفتوگۆیەدا کە کراوەتەوە.',
   'settings.sounds.autoplay': 'دەربڕینەکان بە شێوەی خۆکار لێبدە',
   'settings.sounds.autoplayHint': 'هەر ڕستەیەکی کوردی کاتێک دەردەکەوێت ببیستە، و دووبارە دوای وەڵامدانەوەکەت.',
   'settings.sounds.characterVoices': 'دەنگی کارەکتەرەکان',

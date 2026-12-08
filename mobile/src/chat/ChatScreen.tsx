@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import type { ApiError } from '../api/types';
 import { describeError, isMaintenance, notReached } from '../api/errors';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -23,6 +24,7 @@ import { useDirection } from '../reports/direction';
 import { MessageField } from './SendButton';
 import { Avatar } from '../profile/Avatar';
 import { useChatSocket } from './useChatSocket';
+import { useInFront } from './inFront';
 import { useRealtime } from '../realtime/RealtimeProvider';
 import { useI18n } from '../i18n/I18nContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -235,11 +237,13 @@ export function ChatScreen({
     });
   }, [client, userId, messages, exhausted, olderFailed]);
 
+  const inFront = useInFront();
   useChatSocket(
     useCallback(
       (ev) => {
         if (ev.type === 'dm' && ev.from === userId && ev.message) {
           setMessages((prev) => appendOnce(prev, ev.message as ChatMessage));
+          if (inFront.current) playSound('message-received');
           markRead();
         } else if ((ev.type === 'dm_read' || ev.type === 'dm_delivered') && ev.by === userId) {
           const field = ev.type === 'dm_read' ? 'readAt' : 'deliveredAt';
@@ -249,7 +253,7 @@ export function ChatScreen({
           noteTyping(name);
         }
       },
-      [userId, me, markRead, noteTyping, name],
+      [userId, me, markRead, noteTyping, name, inFront],
     ),
   );
 
@@ -308,6 +312,7 @@ export function ChatScreen({
       }
       settle(sending, res.ok ? res.data.id : undefined);
       if (!res.ok) return res.error;
+      playSound('message-sent');
       setMessages((prev) => appendOnce(prev, res.data));
       return null;
     },
@@ -319,6 +324,7 @@ export function ChatScreen({
     async (card: GiftCard): Promise<ApiError | null> => {
       const res = await sendThanks(client, { userId }, t('gift.thanksMessage'), card);
       if (!res.ok) return res.error;
+      playSound('message-sent');
       setMessages((prev) => appendOnce(withCard(prev, { ...card, myThanked: true }), res.data));
       return null;
     },

@@ -3694,6 +3694,8 @@ export const ckb: Catalog = {
   'settings.sounds.autoplayHint': 'هەر ڕستەیەکی کوردی کاتێک دەردەکەوێت ببیستە، و دووبارە دوای وەڵامدانەوەکەت.',
   'settings.sounds.characterVoices': 'دەنگی کارەکتەرەکان',
   'settings.sounds.characterVoicesHint': 'Hevalo و Xezo لە ساتە تایبەتەکاندا وشەیەکی کورتی کورمانجی دەڵێن، هەرگیز بەسەر دەنگی وانەکەدا نا. کاتێک «دەنگەکان» کوژاوەتەوە، بێدەنگن.',
+  'settings.sounds.messages': 'دەنگی پەیامەکان',
+  'settings.sounds.messagesHint': 'دەنگێکی نەرم کاتێک پەیامێک دەنێریت، و دوو دەنگی نەرم کاتێک پەیامێک لەو گفتوگۆیەدا دەگات کە کراوەتەوە. کاتێک «دەنگەکان» کوژاوەتەوە، بێدەنگن.',
   'reactions.says': '{name} دەڵێت: «{line}»',
   'lesson.skipAll.listening': 'لەم وانەیەدا چیتر گوێگرتن نییە',
   'lesson.skipAll.speaking': 'لەم وانەیەدا چیتر ئاخاوتن نییە',

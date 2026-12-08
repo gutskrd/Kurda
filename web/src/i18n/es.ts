@@ -1415,6 +1415,8 @@ export const es: Catalogue = {
   'settings.sounds.giftChimeHint': 'Solo en este dispositivo. No suena si tu dispositivo pide menos movimiento.',
   'settings.sounds.lesson': 'Reproducir un sonido suave en las respuestas correctas y las lecciones terminadas',
   'settings.sounds.lessonHint': 'Solo en este dispositivo. El audio de la lección siempre suena.',
+  'settings.sounds.messages': 'Reproducir un sonido suave al enviar un mensaje y cuando llega uno',
+  'settings.sounds.messagesHint': 'Solo en este dispositivo, en el chat que tienes abierto.',
   'settings.sounds.autoplay': 'Reproducir las pronunciaciones automáticamente',
   'settings.sounds.autoplayHint': 'Escucha cada frase en kurdo cuando aparece, y otra vez después de responder.',
   'settings.sounds.characterVoices': 'Voces de los personajes',

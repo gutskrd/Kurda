@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { birthMonthLabel } from '../auth/birthMonth';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
-import { useSoundPref } from '../feedback/soundPref';
+import { useMessageSoundPref, useSoundPref } from '../feedback/soundPref';
 import { useAutoplayPref } from '../feedback/autoplayPref';
 import { useCharacterVoicesPref } from '../feedback/voicesPref';
 import { useVibrationPref } from '../feedback/vibrationPref';
@@ -180,14 +180,16 @@ function ThemeList(): React.JSX.Element {
 }
 
 /**
- * The app's sounds and haptics. Turning either on plays it once; turning it off does nothing noticeable. Spoken
- * Kurdish in lessons always plays when asked; the third switch sets whether it also plays after each answer, the
- * fourth whether Hevalo and Xezo say their short lines.
+ * The app's sounds and haptics. Turning either on plays it once; turning it off does nothing noticeable. The second
+ * switch keeps a conversation quiet while the other sounds play, and plays its sound when turned on. Spoken Kurdish in
+ * lessons always plays when asked; the fourth switch sets whether it also plays after each answer, the fifth whether
+ * Hevalo and Xezo say their short lines.
  */
 function SoundsList(): React.JSX.Element {
   const { t } = useI18n();
   const [vibration, setVibration] = useVibrationPref();
   const [sounds, setSounds] = useSoundPref();
+  const [messages, setMessages] = useMessageSoundPref();
   const [autoplay, setAutoplay] = useAutoplayPref();
   const [voices, setVoices] = useCharacterVoicesPref();
   return (
@@ -200,6 +202,16 @@ function SoundsList(): React.JSX.Element {
         onValueChange={(on) => {
           setSounds(on);
           if (on) setTimeout(() => playSound('correct'), 0);
+        }}
+      />
+      <SettingsSwitch
+        icon="send"
+        title={t('settings.sounds.messages')}
+        subtitle={t('settings.sounds.messagesHint')}
+        value={messages}
+        onValueChange={(on) => {
+          setMessages(on);
+          if (on) setTimeout(() => playSound('message-received'), 0);
         }}
       />
       <SettingsSwitch

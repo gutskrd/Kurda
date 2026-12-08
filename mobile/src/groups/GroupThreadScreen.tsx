@@ -6,6 +6,7 @@ import { Pressable } from '../theme/Pressable';
 import { canModerateGroup, giftSenderName, type GiftCard, type GiftTier, type GroupChatCleared, type GroupNotifications } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 import { describeError, isMaintenance, notReached } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -25,6 +26,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { RUN_FACE } from '../chat/Bubble';
 import { useArrivals } from '../chat/arrivals';
+import { useInFront } from '../chat/inFront';
 import { MessageRow } from '../chat/MessageRow';
 import { JumpToLatest, UnreadLine, firstUnreadOf, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
 import { TypingBubble } from '../chat/TypingBubble';
@@ -346,6 +348,7 @@ export function GroupThreadScreen({
    * The room's live events. Our own send shows at once as on its way (chat/sending.ts) and takes the server's copy from
    * whichever arrives first, the send's answer or the room's echo; the other is dropped by id.
    */
+  const inFront = useInFront();
   useRoomEvents(
     `group:${groupId}`,
     useCallback(
@@ -360,6 +363,8 @@ export function GroupThreadScreen({
           // place.
           if (message.senderId === me && message.body && !held.current.some((m) => m.id === message.id)) echoed(message.body, message.id);
           setMessages((prev) => (prev.some((m) => m.id === shown.id) ? prev : [...prev, shown]));
+          // Someone else's words, heard while this room is in front; our own echo is not.
+          if (message.senderId !== me && inFront.current) playSound('message-received');
           // It is on screen, so it counts as read.
           void markGroupRead(client, groupId);
           return;
@@ -394,7 +399,7 @@ export function GroupThreadScreen({
           note(ev.username);
         }
       },
-      [groupId, client, me, note, echoed],
+      [groupId, client, me, note, echoed, inFront],
     ),
   );
 
@@ -449,6 +454,7 @@ export function GroupThreadScreen({
       }
       settle(sending, res.ok ? res.data.id : undefined);
       if (!res.ok) return res.error;
+      playSound('message-sent');
       // Once: the room may have echoed it already.
       setMessages((prev) => appendOnce(prev, res.data as Message));
       return null;
@@ -461,6 +467,7 @@ export function GroupThreadScreen({
     async (card: GiftCard): Promise<ApiError | null> => {
       const res = await sendThanks(client, { groupId }, t('gift.thanksMessage'), card);
       if (!res.ok) return res.error;
+      playSound('message-sent');
       setMessages((prev) => appendOnce(withCard(prev, { ...card, myThanked: true }), res.data as Message));
       return null;
     },

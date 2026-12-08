@@ -3683,6 +3683,8 @@ export const en: Catalog = {
   'settings.sounds.autoplayHint': 'Hear each Kurdish line as it appears, and again after you answer.',
   'settings.sounds.characterVoices': 'Character voices',
   'settings.sounds.characterVoicesHint': 'Hevalo and Xezo say a short word in Kurmancî at moments worth marking, never over a lesson’s own audio. Silent while Sounds is off.',
+  'settings.sounds.messages': 'Message sounds',
+  'settings.sounds.messagesHint': 'A soft pop when you send a message, and two soft notes when one arrives in the conversation you have open. Silent while Sounds is off.',
   'reactions.says': '{name} says “{line}”',
   'lesson.skipAll.listening': 'No more listening in this lesson',
   'lesson.skipAll.speaking': 'No more speaking in this lesson',

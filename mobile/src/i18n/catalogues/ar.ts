@@ -3681,6 +3681,8 @@ export const ar: Catalog = {
   'settings.sounds.autoplayHint': 'استمع إلى كل جملة كردية عند ظهورها، ومرة أخرى بعد إجابتك.',
   'settings.sounds.characterVoices': 'أصوات الشخصيات',
   'settings.sounds.characterVoicesHint': 'يقول Hevalo وXezo كلمة قصيرة بالكرمانجية في اللحظات المهمة، ولا يعلو صوتهما أبدًا على صوت الدرس. يصمتان ما دامت «الأصوات» متوقفة.',
+  'settings.sounds.messages': 'أصوات الرسائل',
+  'settings.sounds.messagesHint': 'نقرة خفيفة عند إرسال رسالة، ونغمتان هادئتان عند وصول رسالة في المحادثة المفتوحة. تصمت ما دامت «الأصوات» متوقفة.',
   'reactions.says': '{name}: «{line}»',
   'lesson.skipAll.listening': 'لا مزيد من الاستماع في هذا الدرس',
   'lesson.skipAll.speaking': 'لا مزيد من التحدّث في هذا الدرس',

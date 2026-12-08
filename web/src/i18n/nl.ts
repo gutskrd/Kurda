@@ -1416,6 +1416,8 @@ export const nl: Catalogue = {
   'settings.sounds.giftChimeHint': 'Alleen op dit apparaat. Geen belletje als je apparaat om minder beweging vraagt.',
   'settings.sounds.lesson': 'Een zacht belletje afspelen bij goede antwoorden en afgeronde lessen',
   'settings.sounds.lessonHint': 'Alleen op dit apparaat. Het geluid van de les zelf wordt altijd afgespeeld.',
+  'settings.sounds.messages': 'Een zacht geluid afspelen als je een bericht verstuurt en als er een binnenkomt',
+  'settings.sounds.messagesHint': 'Alleen op dit apparaat, in het gesprek dat je open hebt.',
   'settings.sounds.autoplay': 'Uitspraak automatisch afspelen',
   'settings.sounds.autoplayHint': 'Hoor elke Koerdische zin zodra hij verschijnt, en nog eens na je antwoord.',
   'settings.sounds.characterVoices': 'Stemmen van de personages',

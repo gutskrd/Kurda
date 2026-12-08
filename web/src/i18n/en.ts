@@ -1483,6 +1483,8 @@ export const en = {
   'settings.sounds.giftChimeHint': 'On this device only. There’s no chime when your device asks for reduced motion.',
   'settings.sounds.lesson': 'Play a soft chime for right answers and finished lessons',
   'settings.sounds.lessonHint': 'On this device only. The lesson’s own audio always plays.',
+  'settings.sounds.messages': 'Play a soft sound when you send a message and when one arrives',
+  'settings.sounds.messagesHint': 'On this device only, in the conversation you have open.',
   'settings.sounds.autoplay': 'Play pronunciations automatically',
   'settings.sounds.autoplayHint': 'Hear each Kurdish line as it appears, and again after you answer.',
   'settings.sounds.characterVoices': 'Character voices',

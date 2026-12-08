@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { RUN_SHOWN_FROM, fireSizeToFit, runFireLevel, runMoment } from '@kurda/shared';
 import { Fire } from '../components/Fire';
 import { useT } from '../i18n/I18nProvider';
+import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 
 /**
  * Right answers in a row over the lesson's bar (from `RUN_SHOWN_FROM`): it pops as it grows (the run is its key), goes
@@ -22,9 +24,9 @@ export function RunLabel({ run }: { run: number }): React.JSX.Element | null {
 const RUN_FIRE = fireSizeToFit('blaze', 200, 200);
 
 /**
- * A run milestone (`runMilestone`) named across the screen after Continue: it springs in (fades under reduced motion),
- * grows its fire into a new stage where reached (shared `runMoment`), and any tap or key dismisses it without doing
- * anything else. Decorative; the verdict already said it.
+ * A run milestone (`runMilestone`) named across the screen after Continue: it springs in (fades under reduced motion)
+ * with its own flourish (`run`) and buzz, grows its fire into a new stage where reached (shared `runMoment`), and any
+ * tap or key dismisses it without doing anything else. Decorative; the verdict already said it.
  */
 export function RunMoment({ count, onDone }: { count: number; onDone: () => void }): React.JSX.Element {
   const t = useT();
@@ -38,6 +40,10 @@ export function RunMoment({ count, onDone }: { count: number; onDone: () => void
     over.current = true;
     end.current();
   });
+  useEffect(() => {
+    haptic('celebrate');
+    playLessonSound('run');
+  }, []);
   useEffect(() => {
     const go = finish.current;
     const id = window.setTimeout(go, fire.ms);

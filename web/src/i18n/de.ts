@@ -1420,6 +1420,8 @@ export const de: Catalogue = {
   'settings.sounds.giftChimeHint': 'Nur auf diesem Gerät. Kein Klang, wenn auf deinem Gerät „Bewegung reduzieren“ aktiv ist.',
   'settings.sounds.lesson': 'Einen sanften Klang bei richtigen Antworten und abgeschlossenen Lektionen abspielen',
   'settings.sounds.lessonHint': 'Nur auf diesem Gerät. Der Ton der Lektion selbst wird immer abgespielt.',
+  'settings.sounds.messages': 'Einen leisen Ton abspielen, wenn du eine Nachricht sendest und wenn eine ankommt',
+  'settings.sounds.messagesHint': 'Nur auf diesem Gerät, im geöffneten Chat.',
   'settings.sounds.autoplay': 'Aussprache automatisch abspielen',
   'settings.sounds.autoplayHint': 'Hör jeden kurdischen Satz, sobald er erscheint, und noch einmal nach deiner Antwort.',
   'settings.sounds.characterVoices': 'Stimmen der Figuren',

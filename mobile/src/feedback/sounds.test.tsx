@@ -1,7 +1,26 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
-vi.mock('react-native', () => import('../play/testing/native'));
-import { soundFile } from './sounds';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => import('react-native-web'));
+import { messageSoundsOn, setMessageSounds, setSounds } from './soundPref';
+import { onSound, playSound, resetSounds, soundFile, type SoundEvent } from './sounds';
+
+afterEach(async () => {
+  await setSounds(true);
+  await setMessageSounds(true);
+  resetSounds();
+});
+
+/** What a run of `play` calls is heard as, after the switches and the pacing. */
+function heard(play: () => void): string[] {
+  const out: string[] = [];
+  const stop = onSound((f) => out.push(f));
+  try {
+    play();
+  } finally {
+    stop();
+  }
+  return out;
+}
 
 describe('which chime a moment plays', () => {
   // A run of right answers climbs a step each time, and stays at the top.
@@ -20,5 +39,73 @@ describe('which chime a moment plays', () => {
     expect(soundFile('wrong')).toBe('wrong');
     expect(soundFile('complete')).toBe('complete');
     expect(soundFile('reward')).toBe('reward');
+  });
+
+  it('has its own sounds for a run, the tree and messages', () => {
+    const own: SoundEvent[] = ['run', 'tree-water', 'tree-grow', 'tree-plant', 'tree-touch', 'message-sent', 'message-received'];
+    expect(own.map((event) => soundFile(event))).toEqual(own);
+  });
+});
+
+describe('when a sound is heard', () => {
+  it('keeps two chimes at once to one, but never lets a rustle or a message swallow a chime', () => {
+    expect(
+      heard(() => {
+        playSound('correct');
+        playSound('reward'); // within 90 ms of the last chime: not heard
+        playSound('tree-touch');
+        playSound('message-received');
+      }),
+    ).toEqual(['correct-1', 'tree-touch', 'message-received']);
+    resetSounds();
+    expect(
+      heard(() => {
+        playSound('tree-touch');
+        playSound('tree-water');
+      }),
+    ).toEqual(['tree-touch', 'tree-water']);
+  });
+
+  it('rustles a poked tree at most once in 700 ms, and a busy conversation once a second', () => {
+    const now = vi.spyOn(Date, 'now');
+    try {
+      now.mockReturnValue(10_000);
+      expect(heard(() => [0, 1, 2].forEach(() => playSound('tree-touch')))).toEqual(['tree-touch']);
+      now.mockReturnValue(10_650);
+      expect(heard(() => playSound('tree-touch'))).toEqual([]);
+      now.mockReturnValue(10_750);
+      expect(heard(() => playSound('tree-touch'))).toEqual(['tree-touch']);
+      now.mockReturnValue(20_000);
+      expect(heard(() => playSound('message-received'))).toEqual(['message-received']);
+      now.mockReturnValue(20_500);
+      expect(heard(() => playSound('message-received'))).toEqual([]);
+      now.mockReturnValue(21_100);
+      expect(heard(() => playSound('message-received'))).toEqual(['message-received']);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('keeps messages quiet with Message sounds off, while the other sounds still play', async () => {
+    await setMessageSounds(false);
+    expect(messageSoundsOn()).toBe(false);
+    expect(
+      heard(() => {
+        playSound('message-sent');
+        playSound('message-received');
+        playSound('tree-water');
+      }),
+    ).toEqual(['tree-water']);
+  });
+
+  it('keeps everything quiet with Sounds off, messages too', async () => {
+    await setSounds(false);
+    expect(
+      heard(() => {
+        playSound('run');
+        playSound('message-sent');
+        playSound('tree-touch');
+      }),
+    ).toEqual([]);
   });
 });

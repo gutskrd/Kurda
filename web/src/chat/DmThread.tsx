@@ -9,6 +9,7 @@ import { MessageList } from './MessageList';
 import { Composer } from './Composer';
 import { useStickyScroll, useUnseenBelow } from './useStickyScroll';
 import { useOutbox, type Unsent } from './useOutbox';
+import { playMessageSound } from '../lib/sounds';
 import { useTypingSignal, useTypingWatch } from './useTyping';
 import { TypingBubble } from './TypingBubble';
 import { DmWelcome } from './DmWelcome';
@@ -94,6 +95,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
   const outbox = useOutbox<DmMessage>({
     post: (body) => client.post<DmMessage>(`/chat/${otherId}/messages`, { body }),
     onDelivered: (message) => {
+      playMessageSound('message-sent');
       setMessages((m) => {
         const list = m ?? [];
         return list.some((x) => x.id === message.id) ? list : [...list, message];
@@ -229,6 +231,8 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
         if (list.some((x) => x.id === ev.message!.id)) return list; // dedupe vs. a catch-up read
         return [...list, ev.message!];
       });
+      // heard while the tab is in front (lib/sounds.ts keeps a hidden tab quiet)
+      playMessageSound('message-received');
       // it is on screen, so it is read — clear the badge instead of raising one
       void markRead();
     },

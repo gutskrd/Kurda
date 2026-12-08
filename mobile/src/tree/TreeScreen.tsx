@@ -152,6 +152,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         return false;
       }
       haptic('correct');
+      playSound('tree-plant');
       setData(res.data);
       setNote(null);
       setPlanted((n) => n + 1);
@@ -172,6 +173,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         return false;
       }
       haptic('correct');
+      playSound('tree-plant');
       setData(res.data);
       return true;
     },
@@ -194,7 +196,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         setGrown((n) => n + 1);
         setPhase('grow');
         haptic('celebrate');
-        playSound('complete');
+        playSound('tree-grow');
         after.current = setTimeout(() => say(true), GROW_MS);
         return;
       }
@@ -226,7 +228,7 @@ export function TreeScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         return;
       }
       haptic('tap');
-      playSound('correct');
+      playSound('tree-water');
       if (reduce) {
         settle(data, res.data, true);
         return;
@@ -460,6 +462,7 @@ function Stage({
   const poke = (): void => {
     if (reduce || phase !== 'idle') return;
     haptic('select');
+    playSound('tree-touch');
     run(shake, TREE_SHAKE.ms, Easing.out(Easing.quad));
   };
 

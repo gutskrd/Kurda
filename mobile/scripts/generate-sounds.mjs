@@ -20,7 +20,7 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'sound
 
 /** A note's frequency, from its distance in semitones from A4. */
 const hz = (semitonesFromA4) => 440 * 2 ** (semitonesFromA4 / 12);
-const NOTE = { A3: -12, C4: -9, E4: -5, F4: -4, A4: 0, B4: 2, C5: 3, D5: 5, E5: 7, Fs5: 9, G5: 10, Gs5: 11, A5: 12, B5: 14, C6: 15, Cs6: 16, D6: 17, Ds6: 18, E6: 19, Fs6: 21, G6: 22, B6: 26, D7: 29 };
+const NOTE = { A3: -12, C4: -9, E4: -5, F4: -4, G4: -2, A4: 0, B4: 2, C5: 3, D5: 5, E5: 7, Fs5: 9, G5: 10, Gs5: 11, A5: 12, B5: 14, C6: 15, Cs6: 16, D6: 17, Ds6: 18, E6: 19, Fs6: 21, G6: 22, A6: 24, B6: 26, D7: 29 };
 
 /**
  * One struck note: a soft bell's partials (the fundamental, its octave and a quieter twelfth), a 6 ms rise to
@@ -322,6 +322,89 @@ const TYPEWRITER = {
   }, 0.42),
 };
 
+// ── The tree, a run of right answers, and messages
+
+/**
+ * A droplet: a sine whose pitch springs up by `rise` over its first `glide` seconds and dies away fast, as a drop
+ * landing on water or leaves does.
+ */
+function drop(buffer, start, freq, { gain = 0.5, decay = 0.045, rise = 1.7, glide = 0.03, length = 0.2 } = {}) {
+  const from = Math.round(start * RATE);
+  const n = Math.round(length * RATE);
+  let phase = 0;
+  for (let i = 0; i < n && from + i < buffer.length; i++) {
+    const t = i / RATE;
+    phase += (2 * Math.PI * freq * rise ** Math.min(1, t / glide)) / RATE;
+    buffer[from + i] += gain * Math.min(1, t / 0.002) * Math.exp(-t / decay) * Math.sin(phase);
+  }
+}
+
+/** Noise held at a steady level for `seconds`, faded in over `fadeIn` and out over `fadeOut`, for a trickle or a breeze. */
+function hush(random, seconds, fadeIn, fadeOut) {
+  const out = new Float64Array(Math.round(seconds * RATE));
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RATE;
+    out[i] = random() * Math.min(1, t / fadeIn, (seconds - t) / fadeOut);
+  }
+  return out;
+}
+
+/**
+ * The tree's sounds are of the garden rather than of a bell, so they are told apart from a lesson's chimes: water
+ * falling in drops, a seed settling into soil, leaves brushing. Its growing is the one rung moment, warmer and lower
+ * than a finished lesson. A run of right answers is a bright flourish of its own, and the two message sounds are the
+ * quietest of all, since a conversation can bring many.
+ */
+const MOMENTS = {
+  // The water: a scatter of droplets of differing pitch over a soft trickle, about as long as the can pours.
+  'tree-water': make(1.3, (buf) => {
+    const random = seeded(503);
+    add(buf, peaked(filter(filter(hush(random, 1.15, 0.15, 0.35), 'band', 2600, 0.7), 'high', 900)), 0.02, 0.12);
+    const drops = [[0.04, 1180, 0.5], [0.16, 930, 0.42], [0.25, 1320, 0.36], [0.37, 1050, 0.45], [0.5, 1240, 0.3], [0.61, 880, 0.38], [0.74, 1400, 0.26], [0.86, 990, 0.3], [1.0, 1150, 0.2]];
+    for (const [at, freq, gain] of drops) drop(buf, at, freq, { gain, rise: 1.55 + 0.3 * Math.abs(random()) });
+  }, 0.36),
+  // Growing: five notes climbing slowly and warmly, the last left to bloom, over a breath of leaves.
+  'tree-grow': make(1.8, (buf) => {
+    const random = seeded(607);
+    const warm = [[1, 1], [2, 0.18], [3, 0.05]];
+    [NOTE.G4, NOTE.A4, NOTE.C5, NOTE.D5].forEach((n, i) => bell(buf, i * 0.1, hz(n), { gain: 0.42, decay: 0.28, attack: 0.012, partials: warm }));
+    bell(buf, 0.4, hz(NOTE.G5), { gain: 0.55, decay: 0.7, length: 1.35, attack: 0.02, partials: warm });
+    bell(buf, 0.4, hz(NOTE.D5), { gain: 0.18, decay: 0.6, length: 1.2, attack: 0.03, partials: warm });
+    add(buf, peaked(filter(hush(random, 0.9, 0.35, 0.45), 'band', 4200, 0.6)), 0.05, 0.05);
+  }, 0.5),
+  // Planting: a seed's small tick as it lands, a soft thump of soil, and a little earth settling after.
+  'tree-plant': make(0.6, (buf) => {
+    const random = seeded(709);
+    add(buf, peaked(filter(noise(random, 0.03, { attack: 0.0002, decay: 0.0012 }), 'band', 2400, 1.4)), 0, 0.22);
+    add(buf, knock(random, 0.4, [[96, 0.05, 1], [164, 0.035, 0.7], [251, 0.022, 0.4]], { decay: 0.004, tone: 700 }), 0.012, 1);
+    add(buf, peaked(filter(noise(random, 0.25, { attack: 0.004, decay: 0.05 }), 'low', 1100)), 0.03, 0.18);
+  }, 0.38),
+  // Touched: a few leaves brushing past each other, the quietest sound the app makes.
+  'tree-touch': make(0.5, (buf) => {
+    const random = seeded(811);
+    for (const [at, decay, gain] of [[0, 0.012, 1], [0.045, 0.018, 0.8], [0.1, 0.014, 0.65], [0.16, 0.02, 0.45], [0.24, 0.016, 0.3]]) {
+      add(buf, peaked(filter(filter(noise(random, 0.12, { attack: 0.004, decay }), 'band', 3400 + 600 * random(), 0.7), 'high', 1500)), at, gain);
+    }
+  }, 0.14),
+  // Five, ten, fifteen in a row: three bright notes rising on D, the last ringing with its octave.
+  run: make(1.1, (buf) => {
+    [NOTE.D6, NOTE.Fs6].forEach((n, i) => bell(buf, i * 0.07, hz(n), { gain: 0.42, decay: 0.16 }));
+    bell(buf, 0.14, hz(NOTE.A6), { gain: 0.55, decay: 0.45, length: 0.95, partials: [[1, 1], [2, 0.4], [3, 0.08]] });
+    bell(buf, 0.14, hz(NOTE.D6), { gain: 0.16, decay: 0.35, length: 0.8 });
+  }, 0.5),
+  // A message sent: one soft, round pop rising quickly, gone in a moment.
+  'message-sent': make(0.3, (buf) => {
+    drop(buf, 0, 520, { gain: 0.8, rise: 1.9, glide: 0.035, decay: 0.05 });
+    drop(buf, 0, 1040, { gain: 0.12, rise: 1.9, glide: 0.035, decay: 0.03 });
+  }, 0.24),
+  // A message arriving in the open conversation: two soft, short notes, the second a little higher.
+  'message-received': make(0.55, (buf) => {
+    const round = [[1, 1], [2, 0.15]];
+    bell(buf, 0, hz(NOTE.B5), { gain: 0.5, decay: 0.08, length: 0.3, partials: round });
+    bell(buf, 0.095, hz(NOTE.E6), { gain: 0.55, decay: 0.14, length: 0.4, partials: round });
+  }, 0.24),
+};
+
 /**
  * Encodes a WAV to AAC at 128 kbit/s. The fast coder, because the default one smears the first milliseconds of a note
  * that starts at once, as these do, into a click. Bit-exact, so the same sound always makes the same file.
@@ -333,7 +416,7 @@ function writeM4a(path, wavData) {
 }
 
 mkdirSync(OUT, { recursive: true });
-for (const [name, data] of Object.entries({ ...SOUNDS, ...TYPEWRITER })) {
+for (const [name, data] of Object.entries({ ...SOUNDS, ...MOMENTS, ...TYPEWRITER })) {
   const path = join(OUT, `${name}.m4a`);
   writeM4a(path, data);
   console.log(`${name}.m4a  ${(statSync(path).size / 1024).toFixed(1)} KB`);

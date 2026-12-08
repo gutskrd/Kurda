@@ -1410,6 +1410,8 @@ export const ar: Catalogue = {
   'settings.sounds.giftChimeHint': 'على هذا الجهاز فقط. لا رنين عندما يطلب جهازك تقليل الحركة.',
   'settings.sounds.lesson': 'تشغيل رنين هادئ للإجابات الصحيحة والدروس المكتملة',
   'settings.sounds.lessonHint': 'على هذا الجهاز فقط. صوت الدرس نفسه يعمل دائمًا.',
+  'settings.sounds.messages': 'تشغيل صوت هادئ عند إرسال رسالة وعند وصول رسالة',
+  'settings.sounds.messagesHint': 'على هذا الجهاز فقط، في المحادثة المفتوحة.',
   'settings.sounds.autoplay': 'تشغيل النطق تلقائيًا',
   'settings.sounds.autoplayHint': 'استمع إلى كل جملة كردية عند ظهورها، ومرة أخرى بعد إجابتك.',
   'settings.sounds.characterVoices': 'أصوات الشخصيات',

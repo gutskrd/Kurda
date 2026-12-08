@@ -3689,6 +3689,8 @@ export const nl: Catalog = {
   'settings.sounds.autoplayHint': 'Hoor elke Koerdische zin zodra hij verschijnt, en nog eens na je antwoord.',
   'settings.sounds.characterVoices': 'Stemmen van de personages',
   'settings.sounds.characterVoicesHint': 'Hevalo en Xezo zeggen op mooie momenten een kort woordje Kurmancî, nooit door het geluid van de les heen. Stil zolang Geluiden uit staat.',
+  'settings.sounds.messages': 'Berichtgeluiden',
+  'settings.sounds.messagesHint': 'Een zachte plop als je een bericht verstuurt, en twee zachte tonen als er een binnenkomt in het gesprek dat je open hebt. Stil zolang Geluiden uit staat.',
   'reactions.says': '{name} zegt ‘{line}’',
   'lesson.skipAll.listening': 'Geen luisteroefeningen meer in deze les',
   'lesson.skipAll.speaking': 'Geen spreekoefeningen meer in deze les',

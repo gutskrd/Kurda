@@ -3691,6 +3691,8 @@ export const ku: Catalog = {
   'settings.sounds.autoplayHint': 'Her hevokeke kurdî gava xuya dibe bibihîze, û dîsa piştî bersiva xwe.',
   'settings.sounds.characterVoices': 'Dengên karakteran',
   'settings.sounds.characterVoicesHint': 'Hevalo û Xezo di demên taybet de gotineke kurt a kurmancî dibêjin, qet ne li ser dengê waneyê. Dema Deng girtî be, bêdeng in.',
+  'settings.sounds.messages': 'Dengên peyaman',
+  'settings.sounds.messagesHint': 'Dengekî nerm dema tu peyamekê dişînî, û du dengên nerm dema peyamek di axaftina vekirî de tê. Dema Deng girtî be, bêdeng in.',
   'reactions.says': '{name} dibêje: “{line}”',
   'lesson.skipAll.listening': 'Di vê waneyê de êdî guhdarî tune',
   'lesson.skipAll.speaking': 'Di vê waneyê de êdî axaftin tune',

@@ -3686,6 +3686,8 @@ export const tr: Catalog = {
   'settings.sounds.characterVoices': 'Karakter sesleri',
   'settings.sounds.characterVoicesHint':
     'Hevalo ve Xezo önemli anlarda Kurmancî kısa bir söz söyler, ama dersin kendi sesinin üstüne asla konuşmaz. Sesler kapalıyken onlar da susar.',
+  'settings.sounds.messages': 'Mesaj sesleri',
+  'settings.sounds.messagesHint': 'Mesaj gönderdiğinde yumuşak bir ses, açık olan sohbete mesaj geldiğinde de iki yumuşak nota. Sesler kapalıyken onlar da susar.',
   'reactions.says': '{name} diyor ki: “{line}”',
   'lesson.skipAll.listening': 'Bu derste artık dinleme yok',
   'lesson.skipAll.speaking': 'Bu derste artık konuşma yok',
