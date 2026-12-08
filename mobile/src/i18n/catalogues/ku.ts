@@ -2354,6 +2354,7 @@ export const ku: Catalog = {
   'friends.add': 'Zêde bike',
   'friends.requestSent': 'Daxwaz hat şandin',
   'friends.nowFriends': 'Tu û {name} niha heval in',
+  'friends.sayHi': 'Silav lê bike',
   // ---- age, minors, the daily reward, streaks and leagues ----
   'age.label': 'Meh û sala jidayikbûnê',
   'settings.birthMonth.none': 'Hê nehatiye zêdekirin',

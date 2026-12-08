@@ -2355,6 +2355,7 @@ export const de: Catalog = {
   'friends.add': 'Hinzufügen',
   'friends.requestSent': 'Anfrage gesendet',
   'friends.nowFriends': 'Du und {name} seid jetzt befreundet',
+  'friends.sayHi': 'Sag Hallo',
   // ---- age, minors, the daily reward, streaks and leagues ----
   'age.label': 'Geburtsmonat und -jahr',
   'settings.birthMonth.none': 'Nicht angegeben',

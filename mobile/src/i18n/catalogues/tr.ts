@@ -2348,6 +2348,7 @@ export const tr: Catalog = {
   'friends.add': 'Ekle',
   'friends.requestSent': 'İstek gönderildi',
   'friends.nowFriends': '{name} ile artık arkadaşsınız',
+  'friends.sayHi': 'Merhaba de',
   // ---- age, minors, the daily reward, streaks and leagues ----
   'age.label': 'Doğum ayı ve yılı',
   'settings.birthMonth.none': 'Eklenmedi',

@@ -18,7 +18,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
-import { ACCEPTED_HOLD_MS, DECLINE_FOLD_MS, FriendRequestTicket, type RequestAnswer } from '../social/FriendTicket';
+import { DECLINE_FOLD_MS, FriendRequestTicket, type RequestAnswer } from '../social/FriendTicket';
 import { useAnnouncer } from '../stories/ui';
 import { useUnread } from './unread';
 import { usePullRefresh } from '../net/usePullRefresh';
@@ -38,8 +38,9 @@ interface RequestRow {
 
 /**
  * Friend requests waiting on you, each with Accept and Decline, opened from the row at the top of Messages.
- * Answers show at once, as tickets (social/FriendTicket): Accept tears the stub and stamps "Friends" before the
- * row leaves; Decline folds it away. Tapping the person opens their profile first.
+ * Answers show at once, as tickets (social/FriendTicket): Accept tears the stub and stamps "Friends", and the ticket
+ * stays with Say hi into the new friend's conversation until the list is read again; Decline folds it away. Tapping
+ * the person opens their profile first.
  */
 export function FriendRequestsScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
   const { client } = useAuth();
@@ -137,15 +138,16 @@ export function FriendRequestsScreen({ onExit }: { onExit: () => void }): React.
       asked.current.set(row.userId, { row, at: (requests ?? []).findIndex((r) => r.userId === row.userId) });
       setAnswers((a) => ({ ...a, [row.userId]: accept ? 'accepted' : 'declined' }));
       report((now) => ({ requests: Math.max(0, now.requests - 1) }));
-      // Stamped for a moment, or folded away, and then out of the list.
+      // Folded away and then out of the list; an accepted one stays stamped, offering the first message.
       const drop = (): void => {
         leaving.current.delete(row.userId);
         setRequests((list) => (list ?? []).filter((r) => r.userId !== row.userId));
         unanswer(row.userId);
       };
-      const hold = accept ? ACCEPTED_HOLD_MS : reduce ? 0 : DECLINE_FOLD_MS;
-      if (hold === 0) drop();
-      else leaving.current.set(row.userId, setTimeout(drop, hold));
+      if (!accept) {
+        if (reduce) drop();
+        else leaving.current.set(row.userId, setTimeout(drop, DECLINE_FOLD_MS));
+      }
       answering.want(row.userId, accept ? 'accepted' : 'declined', null);
     },
     [requests, t, reduce, announce, report, answering],
@@ -182,6 +184,7 @@ export function FriendRequestsScreen({ onExit }: { onExit: () => void }): React.
               onDecline={() => respond(r, false)}
               acceptLabel={t('friends.acceptFrom', { username: r.username })}
               declineLabel={t('friends.declineFrom', { username: r.username })}
+              onSayHi={() => navigation.navigate('Chat', { userId: r.userId, username: r.username, displayName: r.displayName ?? null })}
             />
           )
         }

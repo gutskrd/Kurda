@@ -2346,6 +2346,7 @@ export const ar: Catalog = {
   'friends.add': 'إضافة',
   'friends.requestSent': 'أُرسل الطلب',
   'friends.nowFriends': 'أنت و{name} صديقان الآن',
+  'friends.sayHi': 'قل مرحبًا',
   // ---- age, minors, the daily reward, streaks and leagues ----
   'age.label': 'شهر وسنة الميلاد',
   'settings.birthMonth.none': 'لم يُضف بعد',

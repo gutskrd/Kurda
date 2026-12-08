@@ -2348,6 +2348,7 @@ export const nl: Catalog = {
   'friends.add': 'Toevoegen',
   'friends.requestSent': 'Verzoek verstuurd',
   'friends.nowFriends': 'Jij en {name} zijn nu vrienden',
+  'friends.sayHi': 'Zeg hallo',
   // ---- age, minors, the daily reward, streaks and leagues ----
   'age.label': 'Geboortemaand en -jaar',
   'settings.birthMonth.none': 'Niet ingevuld',

@@ -2351,6 +2351,7 @@ export const ckb: Catalog = {
   'friends.add': 'زیادکردن',
   'friends.requestSent': 'داواکاری نێردرا',
   'friends.nowFriends': 'تۆ و {name} ئێستا هاوڕێن',
+  'friends.sayHi': 'سڵاوی لێ بکە',
   // ---- age, minors, the daily reward, streaks and leagues ----
   'age.label': 'مانگ و ساڵی لەدایکبوون',
   'settings.birthMonth.none': 'هێشتا زیاد نەکراوە',

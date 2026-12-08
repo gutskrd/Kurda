@@ -2840,6 +2840,7 @@ export type TranslationKey =
   | 'friends.add'
   | 'friends.requestSent'
   | 'friends.nowFriends'
+  | 'friends.sayHi'
   | 'rail.closePanel'
   | 'rail.waitingOnYou'
   | 'rail.inAGame'

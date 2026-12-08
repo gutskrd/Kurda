@@ -46,6 +46,7 @@ export function FriendRequestTicket({
   onDecline,
   acceptLabel,
   declineLabel,
+  onSayHi,
 }: {
   person: RequestPerson;
   /** Answered on this phone a moment ago: stamped or folding, until the list lets it go. */
@@ -57,6 +58,8 @@ export function FriendRequestTicket({
   onDecline: () => void;
   acceptLabel: string;
   declineLabel: string;
+  /** Once accepted, the way to the new friend's conversation beside the stamp, where the list keeps the ticket. */
+  onSayHi?: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -131,7 +134,12 @@ export function FriendRequestTicket({
         bodyStyle={compact ? [styles.compactBody, { flexDirection: dir.row }] : styles.body}
       >
         {who}
-        {accepted ? (
+        {accepted && onSayHi && !compact ? (
+          <View style={[styles.done, { flexDirection: dir.row }]}>
+            {stamp}
+            <ClayButton label={t('friends.sayHi')} icon="chat" tone="primary" size="compact" onPress={onSayHi} testID="friend-say-hi" />
+          </View>
+        ) : accepted ? (
           stamp
         ) : compact ? (
           <View style={[styles.compactActions, { flexDirection: dir.row }]}>
@@ -247,6 +255,7 @@ const styles = StyleSheet.create({
   accept: { minHeight: ACCEPT_HEIGHT, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.sm },
   acceptText: { fontWeight: typography.weights.bold, fontSize: typography.sizes.text },
   decline: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
+  done: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   stampSpot: { alignItems: 'center', justifyContent: 'center', minHeight: 44, alignSelf: 'flex-start', paddingHorizontal: spacing.xs },
   slipSpot: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   // A ticket in small: the paper edged in the stub's colour, the stub on the side a line starts from.
