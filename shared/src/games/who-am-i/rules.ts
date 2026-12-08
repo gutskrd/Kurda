@@ -9,8 +9,8 @@
  * A question's truth is the card's (`verdictFor`), so a wrong answer only costs its giver the point (`markOf`). A player's
  * own identity is in every view but theirs until they find it, are out or the game ends; their tiles and questions give
  * nothing away, and while a question is answered views show who answered, not what. Nothing is typed: every move is a
- * pick checked here. An `open` table (one room, the phone only) may ask and guess aloud instead, with no tiles and one
- * more miss allowed.
+ * pick checked here. An `open` table (one room, the phone only) may ask and guess aloud instead, with one more miss
+ * allowed; it shows the tiles only to a beginner, to think with.
  *
  * Each turn has three timed waits (`ask`, `answer`, `decide`). Two wrong guesses, or letting a turn run out with every
  * question asked, put a player out; the game ends when nobody is left guessing, time is up or fewer than two remain.
@@ -181,9 +181,9 @@ export interface WhoAmITableBoard {
   turns: number;
   /** the viewer's own game: their identity only once they have it, are out or the game is over */
   mine: {
-    /** the kind of thing it is, when every tile is that kind (`sharedCategory`), and always for a beginner in one room */
+    /** the kind of thing it is, when every tile is that kind (`sharedCategory`) */
     category: string | null;
-    /** the tiles to guess from; none at an open table, where a guess is said aloud */
+    /** the tiles to guess from; at an open table, where a guess is said aloud, only a beginner's, to think with */
     tiles: WhoAmITile[];
     questions: WhoAmIQuestion[];
     /** the questions to ask next, best first: a few unasked ones from `questions` */
@@ -509,6 +509,8 @@ export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoA
       return { ok: true, state: next, outcome: { kind: 'said', correct: move.right } };
     }
 
+    // In one room a guess is said aloud and judged by the room, even where the tiles are shown to think with.
+    if (next.open) return { ok: false, reason: 'not-here' };
     if (!deal.candidates.some((c) => c.id === move.tile)) return { ok: false, reason: 'no-such-tile' };
     if (me.guesses.some((g) => g.tile === move.tile)) return { ok: false, reason: 'guessed' };
     const correct = move.tile === deal.identity.id;
@@ -597,10 +599,10 @@ export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoA
     const showMeanings = state.difficulty === 'beginner';
     // Who may read the cards at all: someone with a card of their own, still at the table.
     const reads = !!me && present(me);
-    // A beginner in one room is always told the kind, since there are no tiles on the phone for it to single the card out
-    // from; elsewhere it is named only when every tile is of that kind.
-    const toldKind = state.open && state.difficulty === 'beginner';
-    const kind = deal ? (toldKind ? deal.identity.category : sharedCategory(deal.identity.category, deal.candidates)) : null;
+    // A beginner in one room sees the tiles too, to think with, though a guess there is still said aloud; above beginner
+    // the room has nothing to pick from. The kind is named only when every tile is of that kind.
+    const tilesShown = !state.open || state.difficulty === 'beginner';
+    const kind = deal ? sharedCategory(deal.identity.category, deal.candidates) : null;
     const question = (owner: number, id: string): WhoAmIQuestion => {
       const q = state.seats.find((s) => s.seat === owner)?.deal?.questions.find((x) => x.id === id);
       return { id, ku: q?.ku ?? '', meanings: q?.meanings ?? { en: '' } };
@@ -621,8 +623,7 @@ export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoA
         me && deal
           ? {
               category: kind,
-              // In one room there is nothing to pick from: who they are is said aloud and the room judges it.
-              tiles: state.open ? [] : deal.candidates.map((c) => ({ id: c.id, word: c.word, meanings: showMeanings ? c.meanings : null })),
+              tiles: tilesShown ? deal.candidates.map((c) => ({ id: c.id, word: c.word, meanings: showMeanings ? c.meanings : null })) : [],
               questions: deal.questions.map((q) => ({ id: q.id, ku: q.ku, meanings: q.meanings })),
               // Only while there is a card left to find, chosen from what this player already sees, never from the card.
               suggested: guessing(me) ? suggestWhoAmIQuestions(deal.questions, me.asked, kind) : [],

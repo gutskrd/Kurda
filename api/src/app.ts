@@ -187,6 +187,7 @@ import { seedRoadLessons } from './content/road-seed.js';
 import { RoadChapterWatch } from './content/road-chapters.js';
 import { seedStarterGameContent } from './games/starters.js';
 import { seedStarterLibrary } from './games/starter-library.js';
+import { supersedeImpostorStarters } from './games/impostor-deck.js';
 import { seedStarterLore } from './lore/starters.js';
 import { seedDetectiveCases } from './games/detective-cases.js';
 import { seedMemoryThiefDeck } from './games/memory-thief-deck.js';
@@ -768,6 +769,8 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
         // game's first rows, made once from the course and published (games/starter-library.ts).
         await seedStarterGameContent(app.db, app.log);
         await seedStarterLibrary(app.db, app.log, app.cache);
+        // The library's Impostor starters give way to the curated deck on this start, not only the next.
+        await supersedeImpostorStarters(app.db, app.log, app.cache);
         // And the Stories' starter riddles and proverbs, published and kept as their files say until changed (lore/starters.ts).
         await seedStarterLore(app.db, app.log);
         // And Detective's cases and the Memory Thief's deck, kept as their files say until a row is changed

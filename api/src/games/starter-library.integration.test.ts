@@ -25,6 +25,11 @@ const GLOSSARY = [
   { term: 'qelema', meanings: { en: 'pen' } },
   { term: 'Hevala', meanings: { en: 'friend' } },
 ];
+// a translation that keeps the paragraphs lines up with them; one that does not is left out
+const TRANSLATIONS = {
+  en: 'Today Rojîn goes to the new school. The teacher says: “Good morning, children!”\n\nRojîn looks for her pen. Her friend says: “Here, this is my pen.”',
+  de: 'Heute geht Rojîn in die neue Schule.',
+};
 
 interface Kept {
   id: string;
@@ -63,8 +68,8 @@ describe.skipIf(!DATABASE_URL)('the games’ starter library (integration)', () 
       await pool.query<{ id: string }>(`INSERT INTO users (email, username, email_verified_at) VALUES ($1, $2, now()) RETURNING id`, [`${tag}ed@it.kurda.app`, `${tag}ed`])
     ).rows[0]!.id;
     const story = await pool.query<{ id: string }>(
-      `INSERT INTO stories (slug, dialect, level, title, body, glossary) VALUES ($1, 'kurmanci', 1, 'Qelema Rojînê', $2, $3::jsonb) RETURNING id`,
-      [`${tag}-story`, BODY, JSON.stringify(GLOSSARY)],
+      `INSERT INTO stories (slug, dialect, level, title, body, glossary, translations) VALUES ($1, 'kurmanci', 1, 'Qelema Rojînê', $2, $3::jsonb, $4::jsonb) RETURNING id`,
+      [`${tag}-story`, BODY, JSON.stringify(GLOSSARY), JSON.stringify(TRANSLATIONS)],
     );
     storyId = story.rows[0]!.id;
   });
@@ -110,6 +115,10 @@ describe.skipIf(!DATABASE_URL)('the games’ starter library (integration)', () 
     const course = (await new TrustedSources(pool, null, Date.now, 'course').storyPassages('kmr')).filter(mine);
     expect(course).toHaveLength(2);
     expect(course[0]!.glossary.map((g) => g.term)).toEqual(['dibistana', 'Mamoste']);
+    expect(course.map((p) => p.meanings)).toEqual([
+      { en: 'Today Rojîn goes to the new school. The teacher says: “Good morning, children!”' },
+      { en: 'Rojîn looks for her pen. Her friend says: “Here, this is my pen.”' },
+    ]);
   });
 
   it('puts the first rows in published, publishes what waited untouched, leaves what a person touched, and does it once', async () => {

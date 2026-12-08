@@ -67,7 +67,8 @@ const caseSchema = z.object({
   retired: z.boolean().optional(),
   title: meanings,
   intro: meanings,
-  suspects: z.array(z.object({ id: z.string(), name: z.string(), about: meanings, portrait: z.string().optional() })),
+  // an animal or thing suspect may name its picture (DETECTIVE_SUSPECT_ICONS); the stored case checks it
+  suspects: z.array(z.object({ id: z.string(), name: z.string(), about: meanings, portrait: z.string().optional(), icon: z.string().optional() })),
   evidence: z.array(
     z.object({
       id: z.string(),

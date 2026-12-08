@@ -26,6 +26,7 @@ import {
   DIFFICULTY_LEVELS,
   GAME_REPEAT_XP_DAYS,
   accusationEvidence,
+  suspectIcon,
   suspectPortrait,
   type DetectiveAnswer,
   type DetectiveBoardView,
@@ -180,7 +181,7 @@ export class DetectiveGame implements SoloEngine<CaseItem, DetectiveItemView, De
       board: {
         title: c.title,
         intro: c.intro,
-        suspects: c.suspects.map((s) => ({ id: s.id, name: s.name, about: s.about, portrait: suspectPortrait(s) })),
+        suspects: c.suspects.map((s) => ({ id: s.id, name: s.name, about: s.about, portrait: suspectPortrait(s), icon: suspectIcon(s) })),
         evidence: c.evidence.map((e, i) => ({
           id: e.id,
           kind: e.kind,

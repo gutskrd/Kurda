@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { COUCH_WAYS, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn, type CouchWay } from '@kurda/shared';
+import { COUCH_MAX_PLAYERS, COUCH_WAYS, IMPOSTOR_MAX_PLAYERS, IMPOSTOR_MIN_PLAYERS, impostorCategoriesInOrder, impostorCategoryTone, impostorWayTone, meaningIn, type CouchWay } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useCourseDialect } from '../learn/courseDialect';
 import { InviteSheet } from '../play/InviteSheet';
@@ -63,7 +63,7 @@ export function ImpostorStart({ onCouch }: { onCouch: (ask?: CouchAsk) => void }
     <>
       <Cloth style={styles.hero}>
         <EmblemArt emblem="cards" size={168} />
-        <Text style={styles.meta}>{t('games.impostor.hero.meta')}</Text>
+        <Text style={styles.meta}>{t('games.impostor.hero.meta', { min: IMPOSTOR_MIN_PLAYERS, max: IMPOSTOR_MAX_PLAYERS, couch: COUCH_MAX_PLAYERS })}</Text>
         <Text accessibilityRole="header" style={styles.tagline}>
           {t('games.impostor.hero.tagline')}
         </Text>

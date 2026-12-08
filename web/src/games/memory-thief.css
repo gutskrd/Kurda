@@ -343,6 +343,28 @@
   font-size: var(--text);
   color: var(--ink-2);
 }
+/* the passage's meaning, folded under the words; a conversation keeps a line per line */
+.mt-passage-meaning {
+  border-top: 1px solid var(--border);
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+.mt-passage-meaning summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 650;
+  cursor: pointer;
+}
+.mt-passage-meaning summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.mt-passage-meaning p {
+  margin: 0 0 var(--space-2);
+  line-height: 1.5;
+  white-space: pre-line;
+}
 .mt-words {
   display: grid;
   gap: var(--space-2);

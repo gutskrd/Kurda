@@ -191,6 +191,23 @@ describe('the setup', () => {
     expect(screen.getAllByRole('textbox')[0]).toHaveValue('Azad');
   });
 
+  it('says when the next free round comes once today’s is played, and offers Hevalo+ only to a known adult', async () => {
+    const used = { status: 429, body: { code: 'DAILY_PLAY_USED', message: 'played', details: { game: 'impostor', retryAfterSec: 2 * 3600 } } };
+    serve(offered(used));
+    const first = renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });
+    await start();
+    expect(await screen.findByRole('status')).toHaveTextContent('Play again in 2 hours');
+    expect(screen.queryByText(/connection/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Play on with Hevalo+' })).toBeNull();
+    first.unmount();
+    localStorage.clear();
+
+    serve({ ...offered(used), '/me': { user: { ...me.user, knownAdult: true } } });
+    renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });
+    await start();
+    expect(await screen.findByRole('link', { name: 'Play on with Hevalo+' })).toHaveAttribute('href', '/app/plus');
+  });
+
   it('remembers the names on this phone for next time', async () => {
     serve(offered());
     const first = renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });

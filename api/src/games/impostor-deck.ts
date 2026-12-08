@@ -144,6 +144,32 @@ async function archiveSuperseded(db: Pick<pg.PoolClient, 'query'>, dialect: Game
   return res.rowCount ?? 0;
 }
 
+/**
+ * Archives the starter cards made after the deck went in, in each variety it is in. On a fresh database the starter
+ * library runs after the deck, and without this its uncurated cards would be dealt beside the deck's until the next start.
+ */
+export async function supersedeImpostorStarters(
+  pool: pg.Pool,
+  log: Pick<FastifyBaseLogger, 'info' | 'warn'>,
+  cache: Cache | null = null,
+  dialects: readonly GameDialect[] = GAME_DIALECTS,
+): Promise<number> {
+  let archived = 0;
+  try {
+    const done = await pool.query<{ name: string }>(`SELECT name FROM content_seeds WHERE name = ANY($1::text[])`, [dialects.map(seedName)]);
+    const marked = new Set(done.rows.map((r) => r.name));
+    for (const dialect of dialects) if (marked.has(seedName(dialect))) archived += await archiveSuperseded(pool, dialect);
+    if (archived > 0) {
+      await bustGamePools(cache);
+      await bustAvailability(cache);
+      log.info({ archived }, 'the Impostor deck superseded the starter cards made after it');
+    }
+  } catch (err) {
+    log.warn({ err }, 'the Impostor deck could not supersede the starter cards');
+  }
+  return archived;
+}
+
 export interface ImpostorDeckResult {
   /** the varieties whose deck went in on this start */
   seeded: GameDialect[];

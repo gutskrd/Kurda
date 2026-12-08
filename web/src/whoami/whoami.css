@@ -978,6 +978,20 @@ p.wa-q-text {
 .wa-tile:disabled:not(.is-crossed) {
   cursor: default;
 }
+/* notes to think with, not keys: a list with no pointer and no list marks */
+.wa-tiles--notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-tiles--notes .wa-tile {
+  align-content: center;
+  min-height: 0;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+}
 .wa-tile-word {
   font-size: var(--text);
   font-weight: 700;
@@ -1024,6 +1038,8 @@ p.wa-q-text {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  /* The results column centres its children, which would shrink the reveal to one card a row. */
+  width: 100%;
   min-width: 0;
 }
 .wa-reveal .wa-title {

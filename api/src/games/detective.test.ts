@@ -4,13 +4,14 @@
  * XP at the finish; the accusation's correction walks back through every deduction, with suspects in a per-round order.
  * Case evidence is filled from the course's lines and stories (detective-cases.ts).
  */
-import { readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DETECTIVE_HINTS, checkGameContent, type CaseFileContent, type SoloItemState } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { DetectiveGame, carriedHints, type CaseItem } from './detective.js';
 import { resolveCase, type CaseConversation, type DetectiveCase } from './detective-cases.js';
 import type { PublishedContent, TrustedSources } from './sources.js';
+import { STARTER_GAME_FILES } from './starters.js';
 
 const en = (text: string) => ({ en: text });
 
@@ -225,9 +226,9 @@ describe('a case file’s evidence', () => {
     expect(moved.ok).toBe(false);
   });
 
-  it('leave the old starter file empty: the cases are kept in api/content/games/detective', () => {
-    const file = JSON.parse(readFileSync(new URL('../../content/games/detective.json', import.meta.url), 'utf8')) as { cases: unknown[] };
-    expect(file.cases).toEqual([]);
+  it('are read from api/content/games/detective only, with no old starter file read beside them', () => {
+    expect(STARTER_GAME_FILES).toEqual([]);
+    expect(existsSync(new URL('../../content/games/detective.json', import.meta.url))).toBe(false);
   });
 });
 

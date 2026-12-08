@@ -3140,6 +3140,17 @@ button.mkp-fact {
 .match-verdict {
   font-size: var(--text-title);
 }
+/* Focused only so a screen reader starts at the result; it is not a control, so it shows no ring. */
+.match-verdict:focus {
+  outline: none;
+}
+/* Marks the end of a game's reveal, so badges wait until the reader is past it. */
+.mp-read-past {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin-top: -18px;
+}
 
 /* ---- Peyvok Battle (opponents) ---------------------------------------- */
 .wordle-battle-play {

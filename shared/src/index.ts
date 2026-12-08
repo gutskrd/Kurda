@@ -1135,6 +1135,8 @@ export {
   WORD_PICTURES,
   WORD_PICTURE_IDS,
   wordPictureSvg,
+  detectiveSuspectSvg,
+  type SuspectArtOptions,
   DICTIONARY_CANVAS,
   DICTIONARY_TILE,
   dictionarySvg,

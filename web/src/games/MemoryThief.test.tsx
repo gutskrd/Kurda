@@ -59,21 +59,39 @@ interface Answer {
   attempt: number;
 }
 
-function server(round: SoloSessionView<MemoryThiefItemView> & { passages: Passage[] }, grade: (a: Answer) => unknown, available = true, finish: unknown = {}) {
+/** What the server says beyond the round: the day's free rounds, whether the reader is a known adult, and a refused start. */
+interface Extra {
+  plays?: unknown;
+  knownAdult?: boolean;
+  refuseStart?: { status: number; body: unknown };
+}
+
+function server(
+  round: SoloSessionView<MemoryThiefItemView> & { passages: Passage[] },
+  grade: (a: Answer) => unknown,
+  available = true,
+  finish: unknown = {},
+  extra: Extra = {},
+) {
   const sent: Answer[] = [];
   const begun: number[] = [];
   localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', displayName: 'Ada', email: 'ada@example.com', emailVerified: true } });
+      if (url.includes('/me/daily-plays')) return extra.plays ? jsonResponse(200, extra.plays) : jsonResponse(404, { code: 'NOT_FOUND', message: 'none' });
+      if (url.includes('/me'))
+        return jsonResponse(200, {
+          user: { id: 'me', username: 'ada', displayName: 'Ada', email: 'ada@example.com', emailVerified: true, knownAdult: extra.knownAdult ?? false },
+        });
       if (url.includes('/games/availability'))
         return jsonResponse(200, {
           dialect: round.dialect,
           games: [{ id: 'memory-thief', available, difficulties: available ? ['beginner'] : [], levels: {}, levelled: true, minimum: 6 }],
         });
       if (url.includes('/games/solo/open')) return jsonResponse(200, { id: null });
-      if (url.endsWith('/games/solo/sessions')) return jsonResponse(201, { ...round, passages: undefined });
+      if (url.endsWith('/games/solo/sessions'))
+        return extra.refuseStart ? jsonResponse(extra.refuseStart.status, extra.refuseStart.body) : jsonResponse(201, { ...round, passages: undefined });
       if (url.includes('/begin')) {
         const { index } = JSON.parse(String(init?.body)) as { index: number };
         begun.push(index);
@@ -113,12 +131,13 @@ describe('Dizê Bîrê', () => {
   });
 
   /** One passage given back right at the first try, and the round finished with what the server says of it. */
-  async function playRound(finish: unknown): Promise<void> {
+  async function playRound(finish: unknown, extra: Extra = {}): Promise<void> {
     server(
       session([item()]),
       () => ({ index: 0, attempt: 1, correct: true, firstTry: true, done: true, hint: null, correction: correction(['right', 'right'], ['gund', 'çiya']), why: 'glossary', xp: 0, repeat: false }),
       true,
       finish,
+      extra,
     );
     renderApp(<MemoryThief />, ['/app/games/memory-thief']);
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
@@ -143,6 +162,14 @@ describe('Dizê Bîrê', () => {
     expect(screen.queryByText('You answered these right recently, so no XP this time')).toBeNull();
   });
 
+  it('offers no second round once the free one is played, saying when the next comes instead', async () => {
+    const finish = { correct: 1, total: 1, firstTry: 1, xp: 0, learningCounted: true, needed: 1, items: [{ index: 0, correct: true, firstTry: true, repeat: false }], streak: 3 };
+    await playRound(finish, { plays: { unlimited: false, used: [], resetsInSec: 5 * 3600 } });
+    expect(screen.getByRole('status')).toHaveTextContent('Play again in 5 hours.');
+    expect(screen.queryByRole('button', { name: 'Play again' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Back to games' })).toBeInTheDocument();
+  });
+
   it('says what would make the day count when a round fell short, without a word on earning XP', async () => {
     await playRound({ correct: 1, total: 1, firstTry: 0, xp: 0, learningCounted: false, needed: 1, items: [{ index: 0, correct: true, firstTry: false, repeat: false }], streak: 3 });
     expect(screen.getByText('Get at least 1 right on the first try for today to count. This time: 0.')).toBeInTheDocument();
@@ -150,6 +177,47 @@ describe('Dizê Bîrê', () => {
     expect(screen.queryByText('Today counts for your streak.')).toBeNull();
     expect(screen.getByText('Played alone, a game earns no XP. Play online with friends to earn it.')).toBeInTheDocument();
     expect(screen.queryByText(/\d+ XP/)).toBeNull();
+  });
+
+  it('says once today’s free round is played when the next comes, and holds Start back until then', async () => {
+    server(session([item()]), () => ({}), true, {}, { plays: { unlimited: false, used: ['memory-thief'], resetsInSec: 3 * 3600 } });
+    renderApp(<MemoryThief />, ['/app/games/memory-thief']);
+    expect(await screen.findByRole('status')).toHaveTextContent('You’ve played today’s free round of this game. Play again in 3 hours.');
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeDisabled();
+    expect(screen.queryByText('Starting uses today’s free round of this game.')).toBeNull();
+    // Hevalo+ is offered only to a reader known to be an adult
+    expect(screen.queryByRole('link', { name: 'Play on with Hevalo+' })).toBeNull();
+  });
+
+  it('offers Hevalo+ beside that notice to a known adult', async () => {
+    server(session([item()]), () => ({}), true, {}, { plays: { unlimited: false, used: ['memory-thief'], resetsInSec: 3 * 3600 }, knownAdult: true });
+    renderApp(<MemoryThief />, ['/app/games/memory-thief']);
+    expect(await screen.findByRole('link', { name: 'Play on with Hevalo+' })).toHaveAttribute('href', '/app/plus');
+  });
+
+  it('says before the start that it uses the day’s free round, and says nothing of it to a member', async () => {
+    server(session([item()]), () => ({}), true, {}, { plays: { unlimited: false, used: ['detective'], resetsInSec: 3600 } });
+    const first = renderApp(<MemoryThief />, ['/app/games/memory-thief']);
+    expect(await screen.findByText('Starting uses today’s free round of this game.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
+    first.unmount();
+
+    server(session([item()]), () => ({}), true, {}, { plays: { unlimited: true, used: [], resetsInSec: 3600 } });
+    renderApp(<MemoryThief />, ['/app/games/memory-thief']);
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled();
+    expect(screen.queryByText('Starting uses today’s free round of this game.')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('turns a start refused for the day into the same calm notice rather than an error', async () => {
+    const refused = { status: 429, body: { code: 'DAILY_PLAY_USED', message: 'played', details: { game: 'memory-thief', retryAfterSec: 2 * 3600 } } };
+    server(session([item()]), () => ({}), true, {}, { plays: { unlimited: false, used: [], resetsInSec: 2 * 3600 }, refuseStart: refused });
+    renderApp(<MemoryThief />, ['/app/games/memory-thief']);
+    await screen.findByText('Starting uses today’s free round of this game.');
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Play again in 2 hours.');
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled();
+    expect(document.querySelector('.field-error')).toBeNull();
   });
 
   it('opens on the games’ stage: its emblem over its name, and one gold way in', async () => {
@@ -169,7 +237,18 @@ describe('Dizê Bîrê', () => {
     const sent = server(session([item()]), (a) =>
       a.attempt === 1
         ? { index: 0, attempt: 1, correct: false, firstTry: false, done: false, hint: { wrong: [1] }, correction: null, why: null, xp: 0, repeat: false }
-        : { index: 0, attempt: 2, correct: true, firstTry: false, done: true, hint: null, correction: correction(['right', 'right'], ['gund', 'çiya']), why: 'glossary', xp: 1, repeat: false },
+        : {
+            index: 0,
+            attempt: 2,
+            correct: true,
+            firstTry: false,
+            done: true,
+            hint: null,
+            correction: { ...correction(['right', 'right'], ['gund', 'çiya']), passage: { en: 'The village is below the mountain.\nA spring is in the village.' } },
+            why: 'glossary',
+            xp: 1,
+            repeat: false,
+          },
     );
     renderApp(<MemoryThief />, ['/app/games/memory-thief']);
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
@@ -210,6 +289,10 @@ describe('Dizê Bîrê', () => {
     expect(within(reveal).getByText('village')).toBeInTheDocument();
     expect(within(reveal).getByText('mountain')).toBeInTheDocument();
     expect(screen.getByText(/glossary words/)).toBeInTheDocument();
+    // and what the whole passage says, folded under the words, a line per line
+    const meaning = within(reveal).getByText('What the passage says').closest('details')!;
+    expect(meaning).not.toHaveAttribute('open');
+    expect(meaning.querySelector('p')!.textContent).toBe('The village is below the mountain.\nA spring is in the village.');
   });
 
   it('empties a filled gap when it is tapped, and gives its tile back', async () => {
@@ -252,6 +335,8 @@ describe('Dizê Bîrê', () => {
     expect(sent[0]).toMatchObject({ answer: { gaps: ['gund', 'ciya'] } });
     expect(await screen.findByText('Accepted, but mind the marks')).toBeInTheDocument();
     expect(screen.getByText(/your lessons teach/)).toBeInTheDocument();
+    // a passage with no translation folds nothing away
+    expect(screen.queryByText('What the passage says')).toBeNull();
   });
 
   it('opens a passage whose words already vanished on its gaps, with no study and nothing to lift', async () => {

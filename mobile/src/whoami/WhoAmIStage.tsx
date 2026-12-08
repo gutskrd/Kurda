@@ -561,7 +561,8 @@ export function QuestionDeck({
 
 /**
  * The words a player may be, as paper tiles to guess from, online only and only once the player says they know: a list
- * in sight all along would make it a quiz. On one phone there are none, and a guess is said aloud.
+ * in sight all along would make it a quiz. On one phone a guess is said aloud, and only a beginner sees the tiles, as
+ * notes (`TileNotes`).
  */
 export function GuessTiles({
   dialect,
@@ -617,6 +618,32 @@ export function GuessTiles({
         })}
       </View>
       <ClayButton label={t('games.whoAmI.guess')} tone="primary" size="large" disabled={!can} onPress={() => (picked ? onGuess(picked) : undefined)} />
+    </View>
+  );
+}
+
+/** The tiles as notes to think with, where a guess is said aloud rather than picked: a beginner's on one phone. */
+export function TileNotes({ dialect, tiles }: { dialect: GameDialect; tiles: readonly WhoAmITile[] }): React.JSX.Element {
+  const { t, locale } = useI18n();
+  const { colors } = useTheme();
+  const dir = useDirection();
+  const heading = t('games.whoAmI.oneOfThese');
+  return (
+    <View style={styles.section} testID="who-am-i-tile-notes">
+      <Text accessibilityRole="header" style={[styles.title, dir.text, { color: colors.textPrimary }]}>
+        {heading}
+      </Text>
+      <View style={[styles.tiles, { flexDirection: dir.row }]} accessibilityRole="list" accessibilityLabel={heading}>
+        {/* flat and dashed, so a note never looks like a key to press */}
+        {tiles.map((tile) => (
+          <View key={tile.id} style={[styles.tileNote, { borderColor: colors.textSecondary }]}>
+            <Text style={[styles.tileWord, kurdish(dialect), { color: colors.textPrimary }]}>{tile.word}</Text>
+            {tile.meanings ? (
+              <Text style={[styles.tileMeaning, { color: colors.textSecondary }]}>{meaningIn(tile.meanings, locale) ?? tile.meanings.en}</Text>
+            ) : null}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -1137,8 +1164,11 @@ const styles = StyleSheet.create({
   // A tile is a paper card on its own edge, and presses down onto it when chosen.
   tileEdge: { minWidth: 120, flexGrow: 1, borderRadius: radii.md, backgroundColor: PAPER_EDGE, paddingBottom: 4 },
   tile: { minHeight: 56, borderWidth: 3, borderRadius: radii.md, padding: spacing.sm, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: PAPER },
-  tileWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: PAPER_INK },
-  tileMeaning: { fontSize: typography.sizes.text, color: PAPER_SOFT },
+  // centred like the tile, so a word or meaning that wraps stays in the middle of it
+  tileWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, color: PAPER_INK, textAlign: 'center' },
+  tileMeaning: { fontSize: typography.sizes.text, color: PAPER_SOFT, textAlign: 'center' },
+  // every note grows from the same base, so the notes in a row share it evenly whatever their words
+  tileNote: { minWidth: 120, flexBasis: 0, flexGrow: 1, borderWidth: 1, borderStyle: 'dashed', borderRadius: radii.md, padding: spacing.sm, alignItems: 'center', gap: 2 },
   down: { transform: [{ translateY: 3 }] },
 
   said: { alignSelf: 'stretch', minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', gap: 4 },

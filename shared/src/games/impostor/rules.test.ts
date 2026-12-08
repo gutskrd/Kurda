@@ -6,7 +6,9 @@ import {
   IMPOSTOR_UNSURE_VOTE,
   impostorClueSlip,
   impostorFirstSpeaker,
+  impostorTieLands,
   impostorTooClose,
+  impostorVerdict,
   impostorRules as R,
   type ImpostorDeal,
   type ImpostorMove,
@@ -179,12 +181,25 @@ describe('the vote and the guess', () => {
     const v = R.viewFor(right, 3);
     expect(v.reveal).toMatchObject({ impostor: 2, word: 'pisîk', caught: true, guessed: 'pisîk', guessedRight: true });
     expect(v.seats.find((x) => x.seat === 2)!.score).toBe(IMPOSTOR_POINTS.guessedWord);
+    // the table that caught them is still paid for it, so naming the word never puts a caught impostor first
+    expect(R.places(right).find((p) => p.seat === 1)).toMatchObject({ place: 1, score: IMPOSTOR_POINTS.rightVote + IMPOSTOR_POINTS.caught });
+    expect(R.places(right).find((p) => p.seat === 2)!.place).toBeGreaterThan(1);
   });
 
-  it('lets the impostor slip away on a tie or a wrong accusation, and refuses a vote for yourself', () => {
+  it('catches the impostor on a tie they share at the top, so a split table still finds them', () => {
+    const s = allClues(start(4, 2));
+    const tie = vote(s, { 1: 2, 2: 1, 3: 1, 4: 2 });
+    expect(tie.phase).toBe('guess');
+    expect(R.viewFor(tie, 1).accused).toEqual({ seat: 2, votes: 2, tied: true });
+    const done = play(tie, 2, { kind: 'guess', option: tie.options.indexOf('hesp') });
+    expect(done.endedBy).toBe('caught');
+    expect(R.places(done).find((p) => p.seat === 2)).toMatchObject({ score: 0 });
+  });
+
+  it('lets the impostor slip away on a tie among the others or a wrong accusation, and refuses a vote for yourself', () => {
     const s = allClues(start(4, 2));
     expect(R.apply(s, 1, { kind: 'vote', seat: 1 }, T0)).toEqual({ ok: false, reason: 'bad-vote' });
-    const tie = vote(s, { 1: 2, 2: 1, 3: 1, 4: 2 });
+    const tie = vote(s, { 1: 3, 2: 4, 3: 4, 4: 3 });
     expect(tie.endedBy).toBe('escaped');
     expect(R.viewFor(tie, 1).reveal!.caught).toBe(false);
     expect(R.places(tie).find((p) => p.seat === 2)).toMatchObject({ place: 1, score: IMPOSTOR_POINTS.escaped });
@@ -196,7 +211,7 @@ describe('the vote and the guess', () => {
 
   it('says why the impostor got away: a shared top, the wrong seat voted out, or nobody named', () => {
     const s = allClues(start(4, 2));
-    expect(R.viewFor(vote(s, { 1: 2, 2: 1, 3: 1, 4: 2 }), 1).reveal!.escape).toBe('tie');
+    expect(R.viewFor(vote(s, { 1: 3, 2: 4, 3: 4, 4: 3 }), 1).reveal!.escape).toBe('tie');
     expect(R.viewFor(vote(s, { 1: 3, 2: 3, 3: 1, 4: 3 }), 1).reveal!.escape).toBe('wrong-out');
     const none = vote(s, { 1: IMPOSTOR_UNSURE_VOTE, 2: IMPOSTOR_UNSURE_VOTE, 3: IMPOSTOR_UNSURE_VOTE, 4: IMPOSTOR_UNSURE_VOTE });
     expect(R.viewFor(none, 1).reveal).toMatchObject({ escape: 'no-votes', caught: false });
@@ -277,5 +292,28 @@ describe('a seat the viewer may not be shown', () => {
     expect(view.clues.filter((c) => c.seat === 3).every((c) => c.text === null)).toBe(true);
     expect(view.clues.filter((c) => c.seat !== 3).every((c) => c.text !== null)).toBe(true);
     expect(R.viewFor(s, 1).clues.every((c) => c.text !== null)).toBe(true);
+  });
+});
+
+describe('a shared top', () => {
+  it('lands on the one impostor among it, and on nobody when it holds none or both', () => {
+    expect(impostorTieLands([1, 2, 3], [2])).toBe(2);
+    expect(impostorTieLands([1, 3], [2])).toBeNull();
+    expect(impostorTieLands([2, 4], [2, 4])).toBeNull();
+    expect(impostorTieLands([], [2])).toBeNull();
+  });
+});
+
+describe('each player’s verdict', () => {
+  it('tells the table it caught the impostor or let them go, and the impostor that they fooled them or were caught', () => {
+    const end = (endedBy: 'escaped' | 'caught' | 'guessed' | 'too-few') => ({ endedBy, reveal: { impostor: 2 } });
+    expect(impostorVerdict(end('caught'), 1)).toBe('caught');
+    expect(impostorVerdict(end('guessed'), 1)).toBe('caught');
+    expect(impostorVerdict(end('guessed'), 2)).toBe('caught-you');
+    expect(impostorVerdict(end('escaped'), 1)).toBe('escaped');
+    expect(impostorVerdict(end('escaped'), 2)).toBe('fooled');
+    expect(impostorVerdict(end('too-few'), 1)).toBeNull();
+    expect(impostorVerdict(end('caught'), null)).toBeNull();
+    expect(impostorVerdict({ endedBy: null, reveal: null }, 1)).toBeNull();
   });
 });

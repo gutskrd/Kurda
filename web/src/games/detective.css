@@ -33,6 +33,17 @@
   gap: var(--space-4);
   align-items: start;
 }
+.dt-ask {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.dt-ask .dt-step-count {
+  margin: 0;
+}
 /* On a wide screen the board takes the left column, with the question, hints and notebook beside it. */
 @media (min-width: 960px) {
   .dt-layout {
@@ -55,6 +66,10 @@
   }
   .dt-layout > .dt-notebook {
     grid-area: notebook;
+  }
+  /* the question sits beside the board here, so it need not be asked twice */
+  .dt-layout > .dt-ask {
+    display: none;
   }
 }
 .dt-muted {
@@ -120,6 +135,22 @@
 }
 .dt-portrait--plain {
   color: var(--ink-3);
+}
+/* an animal or thing suspect, drawn for the page's own scheme: dusk unless the page is light */
+.dt-icon {
+  display: block;
+  width: 88%;
+  height: 88%;
+}
+.dt-icon > svg {
+  display: block;
+}
+.dt-icon.is-light,
+:root[data-theme='light'] .dt-icon.is-dark {
+  display: none;
+}
+:root[data-theme='light'] .dt-icon.is-light {
+  display: block;
 }
 .dt-initial {
   position: absolute;

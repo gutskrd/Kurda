@@ -63,18 +63,24 @@ interface Sent {
   body: unknown;
 }
 
-function server(handlers: { answer?: (body: { index: number; answer: { choice: number }; attempt: number }) => unknown; hint?: (body: { evidence?: string }) => unknown; finish?: unknown }, available = true) {
+function server(
+  handlers: { answer?: (body: { index: number; answer: { choice: number }; attempt: number }) => unknown; hint?: (body: { evidence?: string }) => unknown; finish?: unknown },
+  available = true,
+  plays: unknown = null,
+  opened: DetectiveBoardView = board(),
+) {
   const sent: Sent[] = [];
   localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/me/daily-plays')) return plays ? jsonResponse(200, plays) : jsonResponse(404, { code: 'NOT_FOUND', message: 'none' });
       if (url.includes('/me')) return jsonResponse(200, { user: { id: 'me', username: 'ada', displayName: 'Ada', email: 'ada@example.com', emailVerified: true } });
       if (url.includes('/games/availability'))
         return jsonResponse(200, { dialect: 'kmr', games: [{ id: 'detective', available, difficulties: available ? ['beginner'] : [], levels: {}, levelled: true, minimum: 1 }] });
       if (url.includes('/mp/last-letter/availability')) return jsonResponse(200, { dialects: [] });
       if (url.includes('/games/solo/open')) return jsonResponse(200, { id: null });
-      if (url.endsWith('/games/solo/sessions')) return jsonResponse(201, session());
+      if (url.endsWith('/games/solo/sessions')) return jsonResponse(201, session(opened));
       const body = init?.body ? (JSON.parse(String(init.body)) as never) : null;
       sent.push({ url, body });
       if (url.includes('/hints')) return jsonResponse(200, handlers.hint?.(body ?? {}) ?? {});
@@ -103,10 +109,34 @@ describe('Detektîf', () => {
     expect(boardEl.querySelectorAll('.dt-portrait svg').length).toBeGreaterThan(0);
     expect(boardEl.querySelector('.dt-portrait--plain')).not.toBeNull();
     expect(screen.getByText('Hints left: 3')).toBeInTheDocument();
-    expect(screen.getByText('Question 1 of 1')).toBeInTheDocument();
+    // asked above the board on a phone, and answered under it, where the cards that answer it end
+    expect(screen.getAllByText('Question 1 of 1')).toHaveLength(2);
+    const ask = screen.getByText('Read the case file, then answer just under it.').closest('.dt-ask')!;
+    const board = screen.getByRole('region', { name: 'The case board' });
+    expect(ask.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(board.compareDocumentPosition(screen.getByRole('group', { name: 'Answers to choose from' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // a hint costs nothing but itself: the board says there are only a few, and names no price
     expect(screen.getByText('A case has only a few hints, so use them where they help most.')).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('XP');
+  });
+
+  it('draws an animal suspect as the animal, by day and by dusk, and an icon it cannot draw as a person', async () => {
+    const suspects: DetectiveBoardView['suspects'] = [
+      ...board().suspects,
+      { id: 'mes', name: 'Mêş', about: en('The bees.'), portrait: null, icon: 'bees' },
+      { id: 'ejder', name: 'Ejder', about: en('Something new.'), portrait: null, icon: 'dragon' as never },
+    ];
+    server({}, true, null, board({ suspects }));
+    renderApp(<Detective />, ['/app/games/detective']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    const boardEl = await screen.findByRole('region', { name: 'The case board' });
+    const bees = boardEl.querySelector('.dt-portrait--icon[data-icon="bees"]')!;
+    expect(bees).not.toBeNull();
+    expect(bees.querySelectorAll('.dt-icon svg')).toHaveLength(2);
+    expect(bees.querySelector('.dt-icon.is-dark svg')!.outerHTML).not.toBe(bees.querySelector('.dt-icon.is-light svg')!.outerHTML);
+    // the plain son and the unknown icon both stand as people with their initial
+    expect(boardEl.querySelectorAll('.dt-portrait--icon')).toHaveLength(1);
+    expect([...boardEl.querySelectorAll('.dt-portrait--plain .dt-initial')].map((e) => e.textContent)).toEqual(['B', 'E']);
   });
 
   it('lets the player mark each suspect, one mark at a time, and take a mark back', async () => {
@@ -132,6 +162,14 @@ describe('Detektîf', () => {
     expect(screen.getByText('Every case is solved from Kurdish evidence. Answer each question, then accuse a suspect. Hints help, but a case has only a few.')).toBeInTheDocument();
     expect(await screen.findByRole('radio', { name: 'Beginner' })).toBeChecked();
     expect(document.body).not.toHaveTextContent('XP');
+  });
+
+  it('holds Start back once today’s free case is played, and says when the next comes', async () => {
+    server({}, true, { unlimited: false, used: ['detective'], resetsInSec: 4 * 3600 });
+    renderApp(<Detective />, ['/app/games/detective']);
+    expect(await screen.findByRole('status')).toHaveTextContent('You’ve played today’s free round of this game. Play again in 4 hours.');
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Play on with Hevalo+' })).toBeNull();
   });
 
   it('spends a hint on a card’s meaning, and another on the case’s own hint', async () => {

@@ -1,13 +1,17 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import {
+  DAILY_PLAY_USED,
   DIFFICULTY_LEVELS,
   GAME_DIFFICULTIES,
+  isDailyPlayGame,
   isGameEmblem,
   learnGame,
   paysAlone,
+  readDailyPlayDetails,
   roundXpCeiling,
+  type DailyPlays,
   type GameDialect,
   type GameDifficulty,
   type LearnGameId,
@@ -22,7 +26,7 @@ import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
-import { formatNumber } from '../i18n/format';
+import { formatCountdown, formatNumber } from '../i18n/format';
 import { Cloth, GoldButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -33,6 +37,8 @@ import { PressableScale } from '../theme/MotionParts';
 import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { dailyPlays } from '../play/api';
+import { DailyRoundUsed } from './DealRefused';
 import { GameArt } from './GameArt';
 import { DIFFICULTY_KEY } from './partyChoices';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -174,6 +180,24 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   const [error, setError] = useState<string | null>(null);
   useQuietInvites(phase === 'round');
 
+  // A Games-page game has one free round a day without Hevalo+; a lesson's exercise is never counted.
+  const counted = !exercise && isDailyPlayGame(game) ? game : null;
+  const [plays, setPlays] = useState<DailyPlays | null>(null);
+  useEffect(() => {
+    if (!counted) return;
+    let live = true;
+    void dailyPlays(client).then((res) => {
+      // An answer without the count (an older server) is read as no count rather than taken on trust.
+      if (live && res.ok && typeof res.data.unlimited === 'boolean' && Array.isArray(res.data.used)) setPlays(res.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, counted]);
+  // Today's round is played: a new one waits for tomorrow or Hevalo+, while a round left open can still be finished.
+  const spent = counted !== null && plays !== null && !plays.unlimited && plays.used.includes(counted);
+  const spentNotice = spent && plays ? <DailyRoundUsed text={t('error.code.dailyPlayUsed', { duration: formatCountdown(plays.resetsInSec * 1000, t) })} /> : null;
+
   const offered = difficulties ?? [];
   const chosen = difficulty && offered.includes(difficulty) ? difficulty : suggested && offered.includes(suggested) ? suggested : (offered[0] ?? null);
 
@@ -215,7 +239,16 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     setError(null);
     const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: chosen });
     setBusy(false);
-    if (!res.ok) return fail(res.error.code, describeError(res.error, t));
+    if (!res.ok) {
+      // Played on another device meanwhile: the calm notice with when the next comes, rather than an error.
+      if (res.error.code === DAILY_PLAY_USED && counted) {
+        const next = readDailyPlayDetails(res.error.details)?.retryAfterSec;
+        setPlays((p) => ({ unlimited: false, used: [...new Set([...(p?.used ?? []), counted])], resetsInSec: next ?? p?.resetsInSec ?? 0 }));
+        return;
+      }
+      return fail(res.error.code, describeError(res.error, t));
+    }
+    if (counted) setPlays((p) => (p && !p.unlimited && !p.used.includes(counted) ? { ...p, used: [...p.used, counted] } : p));
     begin(res.data);
   };
 
@@ -311,10 +344,11 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         {pays ? null : <Text style={muted}>{t('games.noXpAlone')}</Text>}
         {resultsExtra}
         {error ? <Text style={[dir.text, { color: colors.danger }]}>{error}</Text> : null}
+        {spentNotice}
         <View style={styles.actions}>
           {exercise ? (
             <TileButton label={t('practice.exercise.again')} onPress={() => void start()} busy={busy} disabled={!chosen} />
-          ) : (
+          ) : spent ? null : (
             <GoldButton label={t('games.solo.playAgain')} onPress={() => void start()} busy={busy} disabled={!chosen} />
           )}
           {/* The quieter way out: green is for a right answer, and this is no answer. */}
@@ -419,11 +453,24 @@ export function SoloGameShell<Item, H, C, B = unknown>({
               })}
             </View>
             {chosen && pays ? <Text style={muted}>{t('games.solo.upToXp', { xp: num(roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems)) })}</Text> : null}
-            {exercise ? (
+            {spentNotice}
+            {/* With a round left open, Continue is the one main button and a new round is the quieter choice beside the levels. */}
+            {open && !exercise ? (
+              <ClayButton
+                label={t('games.solo.startNew')}
+                onPress={() => void start()}
+                busy={busy}
+                disabled={!chosen || spent}
+                tone="neutral"
+                variant="outline"
+                size="large"
+              />
+            ) : exercise ? (
               <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
             ) : (
-              <GoldButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
+              <GoldButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen || spent} />
             )}
+            {plays && !plays.unlimited && !spent ? <Text style={muted}>{t('games.daily.usesRound')}</Text> : null}
           </>
         )}
         {/* None of the three can be chosen: "try another one" would point to a choice that is not there. */}

@@ -338,12 +338,15 @@ export function ImpostorReveal({ view }: { view: ImpostorView }): React.JSX.Elem
   const named = (seat: number): string => (view.players.find((p) => p.seat === seat)?.isMe && mine ? mine : name(seat));
   // a server from before the reasons were kept sends none, and the reveal simply says the impostor got away
   const escape = reveal.escape ?? null;
+  // A shared top that held the impostor caught them, and the room should hear why.
   const why =
     escape === 'tie'
       ? t('games.impostor.end.tie')
       : escape === 'wrong-out' && board.accused
         ? t('games.impostor.end.wrongOut', { name: named(board.accused.seat) })
-        : null;
+        : board.accused?.tied && board.accused.seat === reveal.impostor
+          ? t('games.impostor.end.tieCaught')
+          : null;
   return (
     <div className={`imp-reveal${still ? ' is-still' : ''}`}>
       <ol className="imp-reveal-cards" aria-label={t('games.impostor.table')}>

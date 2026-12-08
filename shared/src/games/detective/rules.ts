@@ -29,6 +29,121 @@ export function suspectPortrait(s: { id: string; portrait?: SpeakerId }): Speake
   return isSpeakerId(s.id) ? s.id : null;
 }
 
+/**
+ * The pictures an animal or a thing can be drawn as on the case board (art/suspects.ts draws each), for a suspect no
+ * character plays; an animal the story gives a colour has the picture in that coat, so the board never contradicts it.
+ */
+export const DETECTIVE_SUSPECT_ICONS = [
+  'dog',
+  'black-dog',
+  'cat',
+  'goat',
+  'white-goat',
+  'sheep',
+  'ram',
+  'lamb',
+  'donkey',
+  'horse',
+  'cow',
+  'black-cow',
+  'hen',
+  'bird',
+  'pigeon',
+  'fish',
+  'wolf',
+  'bear',
+  'fox',
+  'deer',
+  'doe',
+  'gazelle',
+  'snake',
+  'golden-snake',
+  'bees',
+  'tea',
+  'bread',
+  'apple',
+  'car',
+  'taxi',
+  'bus',
+  'fire',
+  'wind',
+  'rain',
+  'snow',
+  'cloud',
+  'fog',
+  'sun',
+  'moon',
+  'river',
+  'mountain',
+  'road',
+  'tree',
+  'bed',
+  'drum',
+  'key',
+  'letter',
+  'book',
+  'phone',
+  'clock',
+  'ball',
+  'money',
+  'medicine',
+] as const;
+export type DetectiveSuspectIcon = (typeof DETECTIVE_SUSPECT_ICONS)[number];
+
+export function isDetectiveSuspectIcon(v: unknown): v is DetectiveSuspectIcon {
+  return (DETECTIVE_SUSPECT_ICONS as readonly unknown[]).includes(v);
+}
+
+/**
+ * Suspects whose id is the plain Kurdish word for an animal or a thing, drawn as it until the case names an icon. Words
+ * that are also given names (Agir, Baran, Roj) are left out, so a person is never drawn as fire or rain.
+ */
+export const DETECTIVE_ICON_BY_WORD: Readonly<Record<string, DetectiveSuspectIcon>> = {
+  kucik: 'dog',
+  sag: 'dog',
+  pisik: 'cat',
+  psile: 'cat',
+  bizin: 'goat',
+  mih: 'sheep',
+  pez: 'sheep',
+  beran: 'ram',
+  berx: 'lamb',
+  ker: 'donkey',
+  hesp: 'horse',
+  celek: 'cow',
+  manga: 'cow',
+  mirisk: 'hen',
+  kevok: 'pigeon',
+  masi: 'fish',
+  gur: 'wolf',
+  hirc: 'bear',
+  rovi: 'fox',
+  rewi: 'fox',
+  ask: 'deer',
+  mar: 'snake',
+  mes: 'bees',
+  cay: 'tea',
+  telefon: 'phone',
+  taksi: 'taxi',
+  otobus: 'bus',
+  ba: 'wind',
+  mij: 'fog',
+  reya: 'road',
+  nivin: 'bed',
+  govend: 'drum',
+  dahol: 'drum',
+};
+
+/**
+ * The picture a suspect no character plays is drawn as: the icon the case names, else the one its id's first word
+ * means (`DETECTIVE_ICON_BY_WORD`), else none, and the apps draw a person with their initial.
+ */
+export function suspectIcon(s: { id: string; icon?: string; portrait?: SpeakerId }): DetectiveSuspectIcon | null {
+  if (suspectPortrait(s)) return null;
+  if (isDetectiveSuspectIcon(s.icon)) return s.icon;
+  return DETECTIVE_ICON_BY_WORD[s.id.split('-')[0]!] ?? null;
+}
+
 // ---------- what travels between the server and the apps ----------
 
 /** An answer: a step's option, or for the accusation a suspect, by its place. */

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import type { GameDialect, ImpostorBoard, ImpostorOutcome } from '@kurda/shared';
+import { IMPOSTOR_VERDICT_WON, impostorVerdict, type ImpostorVerdict } from '@kurda/shared';
 import { leftResults } from '../feedback/gameFinished';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -69,6 +70,14 @@ function LobbyNote({ dialect, settings }: { dialect: GameDialect; settings: Lobb
   );
 }
 
+/** Each player's own word on the end, so the table and the impostor each hear how it went for them. */
+const VERDICT_KEY = {
+  caught: 'games.impostor.verdict.caught',
+  escaped: 'games.impostor.verdict.escaped',
+  fooled: 'games.impostor.verdict.fooled',
+  'caught-you': 'games.impostor.verdict.caughtYou',
+} as const satisfies Record<ImpostorVerdict, string>;
+
 function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (id: string) => void }): React.JSX.Element {
   const { t } = useI18n();
   const room = useGameView<ImpostorBoard | null, ImpostorOutcome>('impostor', id, {
@@ -85,6 +94,10 @@ function Room({ id, onNew, onOpen }: { id: string; onNew: () => void; onOpen: (i
       lobbyNote={(v) => <LobbyNote dialect={v.dialect} settings={v.settings as LobbySettings} />}
       playing={(v) => <ImpostorBoardView view={v} skew={room.skew} move={room.move} />}
       ending={(v) => <ImpostorReveal view={v} />}
+      verdict={(v) => {
+        const mine = v.board ? impostorVerdict(v.board, v.me?.seat ?? null) : null;
+        return mine ? { won: IMPOSTOR_VERDICT_WON[mine], label: t(VERDICT_KEY[mine]) } : null;
+      }}
       scoreOf={(r) => t('games.party.points', { count: r.score })}
     />
   );

@@ -141,7 +141,7 @@ describe('JoinCodeSheet', () => {
   });
 
   it.each([
-    ['nobody’s game', fail({ status: 404, code: 'GAME_NOT_FOUND' }), 'No open game has this code. Check it, or ask your friend for a new one.'],
+    ['nobody’s game', fail({ status: 404, code: 'GAME_NOT_FOUND' }), 'This code doesn’t open a game you can join. Check it, or ask the host for a new one.'],
     ['a full game', fail({ status: 409, code: 'GAME_FULL' }), 'That game is full.'],
     ['a story game already under way', fail({ status: 409, code: 'GAME_STARTED' }), 'That game has already started.'],
     ['ten tries in a minute', fail({ status: 429, kind: 'rate_limited', retryAfterSec: 40 }), 'Too many tries. Wait a minute and try again.'],

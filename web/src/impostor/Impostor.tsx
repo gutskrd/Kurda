@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import type { GameDialect, GameDifficulty, ImpostorBoard, ImpostorOutcome } from '@kurda/shared';
+import { IMPOSTOR_VERDICT_WON, impostorVerdict, type ImpostorVerdict } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import { GameRoom } from '../play/MultiRoom';
 import { useGameView } from '../play/useGameView';
@@ -55,6 +56,14 @@ function LobbyNote({ dialect, settings }: { dialect: GameDialect; settings: Lobb
   );
 }
 
+/** Each player's own word on the end, so the table and the impostor each hear how it went for them. */
+const VERDICT_KEY = {
+  caught: 'games.impostor.verdict.caught',
+  escaped: 'games.impostor.verdict.escaped',
+  fooled: 'games.impostor.verdict.fooled',
+  'caught-you': 'games.impostor.verdict.caughtYou',
+} as const satisfies Record<ImpostorVerdict, string>;
+
 function Room({ id }: { id: string }): React.JSX.Element {
   const t = useT();
   const room = useGameView<ImpostorBoard | null, ImpostorOutcome>('impostor', id, {
@@ -70,6 +79,10 @@ function Room({ id }: { id: string }): React.JSX.Element {
       lobbyNote={(v) => <LobbyNote dialect={v.dialect} settings={v.settings as LobbySettings} />}
       playing={(v) => <ImpostorBoardView view={v} skew={room.skew} move={room.move} />}
       ending={(v) => <ImpostorReveal view={v} />}
+      verdict={(v) => {
+        const mine = v.board ? impostorVerdict(v.board, v.me?.seat ?? null) : null;
+        return mine ? { won: IMPOSTOR_VERDICT_WON[mine], label: t(VERDICT_KEY[mine]) } : null;
+      }}
       scoreOf={(r) => t('games.party.points', { count: r.score })}
     />
   );

@@ -208,6 +208,8 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
 
   const correction = done ? result?.correction : null;
   const words = correction?.words ?? null;
+  // what the whole passage says, kept folded so the words come first; a passage with no translation has none
+  const passageMeaning = meaningIn(correction?.passage, locale);
 
   // `key` is the piece's place: a word that vanished from two places is the same gap twice
   const gap = (n: number, word: string, key: string): React.JSX.Element => {
@@ -396,6 +398,14 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
               );
             })}
           </ol>
+          {passageMeaning && (
+            <details className="mt-passage-meaning">
+              <summary className="mt-passage-toggle">{t('games.memory.passageMeaning')}</summary>
+              <p lang={locale} dir="auto">
+                {passageMeaning}
+              </p>
+            </details>
+          )}
         </section>
       )}
     </div>

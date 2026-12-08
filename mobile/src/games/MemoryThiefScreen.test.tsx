@@ -135,6 +135,60 @@ describe('MemoryThiefScreen', () => {
     expect(screen.queryByText(/XP/)).toBeNull();
   });
 
+  it('offers a round left open as the one main button, and a new round as the quieter choice', async () => {
+    testAuth.client = fakeClient({
+      'GET /games/availability?dialect=kmr': availability('kmr'),
+      'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: ID }),
+    });
+    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+    expect(await screen.findByRole('button', { name: 'Continue your round' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Or start a new round' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+  });
+
+  it('holds Start back once today’s free round is played, and says when the next comes', async () => {
+    testAuth.client = fakeClient({
+      'GET /games/availability?dialect=kmr': availability('kmr'),
+      'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: null }),
+      'GET /me/daily-plays': ok({ unlimited: false, used: ['memory-thief'], resetsInSec: 3 * 3600 }),
+    });
+    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 3h/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-disabled')).toBe('true'));
+    expect(screen.queryByText('Starting uses today’s free round of this game.')).toBeNull();
+    // Hevalo+ is offered only where it can be bought, to a known adult.
+    expect(screen.queryByRole('link', { name: 'Play on with Hevalo+' })).toBeNull();
+  });
+
+  it('says before the start that it uses the day’s free round, and turns a refused start into the same notice', async () => {
+    testAuth.client = fakeClient({
+      'GET /games/availability?dialect=kmr': availability('kmr'),
+      'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: null }),
+      'GET /me/daily-plays': ok({ unlimited: false, used: [], resetsInSec: 2 * 3600 }),
+      'POST /games/solo/sessions': fail({ kind: 'rate_limited', status: 429, code: 'DAILY_PLAY_USED', details: { game: 'memory-thief', retryAfterSec: 2 * 3600 } }),
+    });
+    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+    expect(await screen.findByText('Starting uses today’s free round of this game.')).toBeTruthy();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 2h/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('says nothing of a free round to a member', async () => {
+    const client = fakeClient({
+      'GET /games/availability?dialect=kmr': availability('kmr'),
+      'GET /games/solo/open?game=memory-thief&dialect=kmr': ok({ id: null }),
+      'GET /me/daily-plays': ok({ unlimited: true, used: [], resetsInSec: 3600 }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+    await ready();
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/me/daily-plays')).toBe(true));
+    expect(screen.queryByText('Starting uses today’s free round of this game.')).toBeNull();
+    expect(screen.queryByText(/free round/)).toBeNull();
+  });
+
   it('says what can be played could not be read, in place of the difficulties, and asks again on Try again', async () => {
     let asked = 0;
     testAuth.client = fakeClient({
@@ -202,7 +256,18 @@ describe('MemoryThiefScreen', () => {
   it('shows the passage, takes its words, and lets them be given back from tiles', async () => {
     const client = routes(session([item()]), [
       { index: 0, attempt: 1, correct: false, firstTry: false, done: false, hint: { wrong: [1] }, correction: null, why: null, xp: 0, repeat: false },
-      { index: 0, attempt: 2, correct: true, firstTry: false, done: true, hint: null, correction: correction(['right', 'right'], ['gund', 'çiya']), why: 'glossary', xp: 0, repeat: false },
+      {
+        index: 0,
+        attempt: 2,
+        correct: true,
+        firstTry: false,
+        done: true,
+        hint: null,
+        correction: { ...correction(['right', 'right'], ['gund', 'çiya']), passage: { en: 'The village is below the mountain.\nA spring is in the village.' } },
+        why: 'glossary',
+        xp: 0,
+        repeat: false,
+      },
     ]);
     testAuth.client = client;
     renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
@@ -242,6 +307,12 @@ describe('MemoryThiefScreen', () => {
     expect(screen.getByText('village')).toBeTruthy();
     expect(screen.getByText('mountain')).toBeTruthy();
     expect(screen.getByText(/glossary words/)).toBeTruthy();
+    // What the whole passage says is folded under the words until asked for.
+    const fold = screen.getByRole('button', { name: 'What the passage says' });
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText(/below the mountain/)).toBeNull();
+    fireEvent.click(fold);
+    expect(screen.getByText(/below the mountain/).textContent).toBe('The village is below the mountain.\nA spring is in the village.');
   });
 
   it('is typed at the advanced difficulty, a gap at a time with the key bar', async () => {
@@ -261,6 +332,8 @@ describe('MemoryThiefScreen', () => {
     await waitFor(() => expect(client.calls.filter((c) => c.path.endsWith('/answers'))).toHaveLength(1));
     expect(client.calls.find((c) => c.path.endsWith('/answers'))!.body).toMatchObject({ answer: { gaps: ['gund', 'ciya'] } });
     expect(await screen.findByText('Accepted, but mind the marks')).toBeTruthy();
+    // A passage with no translation folds nothing away.
+    expect(screen.queryByTestId('memory-passage-meaning')).toBeNull();
   });
 
   it('opens a passage whose words already vanished on its gaps, with no study', async () => {

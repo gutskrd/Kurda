@@ -28,7 +28,7 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
-import { CloseIcon, HelpIcon, PlusIcon } from '../components/icons';
+import { CloseIcon, HelpIcon, PlusIcon, TrophyIcon } from '../components/icons';
 import { Modal } from '../components/Modal';
 import { Loading } from '../components/states';
 import { useT } from '../i18n/I18nProvider';
@@ -39,6 +39,7 @@ import { dialectName } from '../learn/map';
 import { haptic } from '../lib/haptics';
 import { useCelebrationMoment } from '../lib/motion';
 import { ChipRadio } from '../play/ChipRadio';
+import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { GameHead } from '../games/GameHead';
 import { DIFFICULTY_KEY } from '../games/partyChoices';
 import { useGameDialect } from '../games/soloRounds';
@@ -54,6 +55,7 @@ import {
   ReportAnswer,
   ScoringNote,
   SuggestedQuestions,
+  TileNotes,
   VerdictCard,
   WHO_AM_I_END_KEY,
   WHO_AM_I_PATH,
@@ -207,7 +209,7 @@ export function Couch(): React.JSX.Element {
   const offers = useCouchOffers();
   const [game, setGame] = useState<Game | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<MessageKey | null>(null);
+  const [failed, setFailed] = useState<DealRefusal | null>(null);
   // where leaving would go, while the room is being asked whether it means it
   const [leaving, setLeaving] = useState<string | null>(null);
 
@@ -221,7 +223,7 @@ export function Couch(): React.JSX.Element {
       const res = await client.post<WhoAmICouchDeals>('/games/who-am-i/couch/deal', { dialect, difficulty, players: names.length, answers: 4 });
       setBusy(false);
       if (!res.ok || !Array.isArray(res.data?.deals) || res.data.deals.length !== names.length) {
-        setFailed(!res.ok && res.error.status === 409 ? 'games.whoAmI.couch.noCards' : 'games.couch.failed');
+        setFailed({ error: res.ok ? null : res.error, otherwise: !res.ok && res.error.status === 409 ? 'games.whoAmI.couch.noCards' : 'games.couch.failed' });
         return;
       }
       try {
@@ -369,7 +371,7 @@ function Play({
 }: {
   game: Game;
   busy: boolean;
-  failed: MessageKey | null;
+  failed: DealRefusal | null;
   setGame: (next: Game | null) => void;
   onJudged: (judged: Judged) => void;
   onPass: () => void;
@@ -497,7 +499,7 @@ function Setup({
 }: {
   offers: readonly WhoAmICouchOffer[];
   busy: boolean;
-  failed: MessageKey | null;
+  failed: DealRefusal | null;
   onStart: (names: string[], dialect: GameDialect, difficulty: GameDifficulty) => void;
 }): React.JSX.Element {
   const t = useT();
@@ -583,11 +585,7 @@ function Setup({
         </div>
       )}
       <div className="wa-setup-go">
-        {failed && (
-          <p className="msg msg-error" role="alert">
-            {t(failed)}
-          </p>
-        )}
+        {failed && <DealRefused refusal={failed} className="msg msg-error" />}
         <Button type="submit" size="lg" block disabled={busy}>
           {busy ? t('games.couch.dealing') : t('games.couch.start')}
         </Button>
@@ -617,9 +615,10 @@ function HandOver({ name, onMine }: { name: string; onMine: () => void }): React
 }
 
 /**
- * The holder's screen, in a beginner's order: say who they are, suggested questions with meanings, the full list
- * folded away, their own question, and what they know so far. After an answer, the verdict is on top and the turn is
- * to guess or pass. Nothing on it reveals any card, so the friends can hand the phone straight back.
+ * The holder's screen, in a beginner's order: say who they are, the few it could be (for a beginner), suggested
+ * questions with meanings, the full list folded away, their own question, and what they know so far. After an answer,
+ * the verdict is on top and the turn is to guess or pass. Nothing on it reveals any card, so the friends can hand the
+ * phone straight back.
  */
 function Board({
   game,
@@ -713,6 +712,8 @@ function Board({
           </Button>
         )}
       </div>
+      {/* A beginner thinks better with the few it could be in sight; the guess is still said to the room. */}
+      {mine.tiles.length > 0 && <TileNotes dialect={board.dialect} tiles={mine.tiles} />}
       {!deciding && (
         <section className="wa-deck" aria-labelledby={asking}>
           <h2 id={asking} className="wa-title">
@@ -938,7 +939,7 @@ function Guessed({ game, seat, judged, onNext }: { game: Game; seat: number; jud
 
 // ---------- the end ----------
 
-function End({ game, busy, failed, onAgain, onChange }: { game: Game; busy: boolean; failed: MessageKey | null; onAgain: () => void; onChange: () => void }): React.JSX.Element {
+function End({ game, busy, failed, onAgain, onChange }: { game: Game; busy: boolean; failed: DealRefusal | null; onAgain: () => void; onChange: () => void }): React.JSX.Element {
   const t = useT();
   const board = viewOf(game, 0);
   const reveal = board.reveal ?? [];
@@ -950,9 +951,13 @@ function End({ game, busy, failed, onAgain, onChange }: { game: Game; busy: bool
     return [{ seat: s.seat, name: game.names[s.seat]!, card: worn, own: false, asked: s.asked, points: s.points, solved: s.solved, out: s.out, left: s.left }];
   });
   const places = [...whoAmITableRules.places(game.state)].sort((a, b) => a.place - b.place || a.seat - b.seat);
+  const firsts = places.filter((p) => p.place === 1);
   return (
     <div className="wa-end">
-      <h2 className="wa-end-title">{t('play.room.over')}</h2>
+      <h2 className="wa-end-title">
+        <TrophyIcon size={26} className="verdict-icon" />
+        {firsts.length === 1 ? t('games.party.winner', { name: game.names[firsts[0]!.seat]! }) : t('games.party.sharedWin')}
+      </h2>
       {board.endedBy && <p className="wa-ended">{t(WHO_AM_I_END_KEY[board.endedBy])}</p>}
       <section className="wa-reveal" aria-labelledby="wa-reveal-title">
         <h3 id="wa-reveal-title" className="wa-title">
@@ -965,11 +970,7 @@ function End({ game, busy, failed, onAgain, onChange }: { game: Game; busy: bool
           <RankRow key={p.seat} rank={p.place} name={game.names[p.seat]!} score={t('games.whoAmI.points', { count: p.score })} />
         ))}
       </RankList>
-      {failed && (
-        <p className="msg msg-error" role="alert">
-          {t(failed)}
-        </p>
-      )}
+      {failed && <DealRefused refusal={failed} className="msg msg-error" />}
       <Button size="lg" block disabled={busy} onClick={onAgain}>
         {busy ? t('games.couch.dealing') : t('games.playAgain')}
       </Button>

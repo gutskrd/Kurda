@@ -624,6 +624,14 @@ input[type='password']::-ms-clear {
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
+/* today's free round already played: the sentence sits flush in its box, the way on below it */
+.deal-refused {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.deal-refused p {
+  margin: 0;
+}
 .msg-error {
   color: var(--danger);
   background: var(--danger-soft);

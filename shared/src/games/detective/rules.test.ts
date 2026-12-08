@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkGameContent, type CaseFileContent } from '../content.js';
-import { accusationEvidence, suspectPortrait, unusedEvidence } from './rules.js';
+import { accusationEvidence, suspectIcon, suspectPortrait, unusedEvidence } from './rules.js';
 
 const en = (text: string) => ({ en: text });
 
@@ -51,5 +51,27 @@ describe('the items of a case', () => {
     expect(suspectPortrait({ id: 'baran' })).toBeNull();
     expect(suspectPortrait({ id: 'hamo' })).toBe('hamo');
     expect(suspectPortrait({ id: 'uncle', portrait: 'hamo' })).toBe('hamo');
+  });
+
+  it('draws an animal or a thing as itself: the case’s own icon first, then the word its id is, and a character never', () => {
+    expect(suspectIcon({ id: 'sero', icon: 'dog' })).toBe('dog');
+    expect(suspectIcon({ id: 'kucik' })).toBe('dog');
+    expect(suspectIcon({ id: 'reya-ciye' })).toBe('road');
+    expect(suspectIcon({ id: 'mes' })).toBe('bees');
+    // a word that is also a name, such as Baran or Agir, waits for the case to say what it is
+    expect(suspectIcon({ id: 'baran' })).toBeNull();
+    expect(suspectIcon({ id: 'baran', icon: 'rain' })).toBe('rain');
+    expect(suspectIcon({ id: 'agir' })).toBeNull();
+    // a person is drawn as themselves, and an icon the apps cannot draw is no icon
+    expect(suspectIcon({ id: 'hamo', icon: 'dog' })).toBeNull();
+    expect(suspectIcon({ id: 'uncle', portrait: 'hamo', icon: 'dog' })).toBeNull();
+    expect(suspectIcon({ id: 'zana', icon: 'dragon' })).toBeNull();
+  });
+
+  it('stores a case’s suspect icon only when it is one the apps can draw', () => {
+    const iconned = { ...file, suspects: [file.suspects[0], file.suspects[1], { ...file.suspects[2], icon: 'rain' }] };
+    expect(checkGameContent('case_file', 'kmr', iconned).ok).toBe(true);
+    const unknown = { ...file, suspects: [file.suspects[0], file.suspects[1], { ...file.suspects[2], icon: 'dragon' }] };
+    expect(checkGameContent('case_file', 'kmr', unknown).ok).toBe(false);
   });
 });

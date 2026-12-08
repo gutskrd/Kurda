@@ -54,6 +54,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenReader } from '../a11y/useScreenReader';
 import { useAuth } from '../auth/AuthContext';
+import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import type { ApiError } from '../api/types';
 import { newDeviceId } from '../auth/deviceId';
 import { haptic } from '../feedback/haptics';
@@ -166,7 +167,7 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
   const [offers, setOffers] = useState<CouchOffer[] | null>(null);
   const [evening, setEvening] = useState<Evening | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<DealRefusal | null>(null);
   const [take, setTake] = useState<Take | null>(null);
   // A vote taken back reopens on the voter's own screen, not on the one that asks for the phone.
   const [resumed, setResumed] = useState(false);
@@ -198,12 +199,12 @@ export function CouchGame({ onLeave, ask }: { onLeave: () => void; ask?: CouchAs
   const fetchDeck = useCallback(
     async (dialect: GameDialect, difficulty: GameDifficulty, category: string | null): Promise<CouchCard[] | null> => {
       setBusy(true);
-      setFailed(false);
+      setFailed(null);
       const exclude = tonight.current.slice(-COUCH_DECK_EXCLUDE_MAX);
       const res = await client.post<CouchDeck>('/games/impostor/couch/deck', { dialect, difficulty, category, ...(exclude.length > 0 ? { exclude } : {}) });
       setBusy(false);
       if (res.ok && Array.isArray(res.data?.cards) && res.data.cards.length > 0) return res.data.cards;
-      setFailed(true);
+      setFailed({ error: res.ok ? null : res.error, otherwise: 'games.couch.failed' });
       return null;
     },
     [client],
@@ -322,7 +323,7 @@ function Setup({
 }: {
   offers: readonly CouchOffer[];
   busy: boolean;
-  failed: boolean;
+  failed: DealRefusal | null;
   /** A way to play or category chosen on the start; it wins over what this phone remembers. */
   ask?: CouchAsk;
   onStart: (names: string[], settings: CouchSettings, dialect: GameDialect, difficulty: GameDifficulty, category: string | null) => void;
@@ -577,7 +578,7 @@ function Setup({
 
       {/* Deal the cards stays under the list, where a thumb is, however the list is scrolled. */}
       <View style={[styles.go, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.separator, backgroundColor: colors.background }]}>
-        {failed ? <Note tone="danger">{t('games.couch.failed')}</Note> : null}
+        {failed ? <DealRefused refusal={failed} /> : null}
         {/* The game starting is felt once it has (`begin`). */}
         <GoldButton label={t('games.couch.start')} busy={busy} felt={false} onPress={start} />
         <Text style={[styles.goNote, { color: colors.textSecondary }]}>{t('games.couch.noPay')}</Text>
@@ -605,7 +606,7 @@ function Round({
   game: CouchState;
   totals: readonly number[];
   busy: boolean;
-  failed: boolean;
+  failed: DealRefusal | null;
   /** A tap waiting out its moment before it is played: said in place of the choice it was made on. */
   held: Take | null;
   /** A vote was just taken back: the voter's own screen opens again at once. */
@@ -1105,7 +1106,7 @@ function Reveal({
   game: CouchState;
   totals: readonly number[];
   busy: boolean;
-  failed: boolean;
+  failed: DealRefusal | null;
   onAnother: () => void;
   onChange: () => void;
   onLeave: () => void;
@@ -1145,7 +1146,9 @@ function Reveal({
       ? t('games.impostor.end.tie')
       : reveal.escape === 'wrong-out' && game.accused !== null
         ? t('games.impostor.end.wrongOut', { name: game.players[game.accused]! })
-        : null;
+        : reveal.tied
+          ? t('games.impostor.end.tieCaught')
+          : null;
   // The second vote, for the impostor the first did not catch: caught as well, or still hidden and paid for it.
   const other = reveal.second ? (reveal.impostors.find((seat) => seat !== game.accused) ?? null) : null;
   const afterSecond: string[] = [];
@@ -1283,7 +1286,7 @@ function Reveal({
         ))}
       </Card>
 
-      {failed ? <Note tone="danger">{t('games.couch.failed')}</Note> : null}
+      {failed ? <DealRefused refusal={failed} /> : null}
       <ClayButton label={t('games.couch.nextRound')} tone="primary" size="large" busy={busy} onPress={onAnother} />
       <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
       <ClayButton label={t('games.couch.finish')} onPress={onLeave} />

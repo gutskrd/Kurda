@@ -2741,7 +2741,8 @@
             "ar": "تعيش على الجبل منذ سنين.",
             "fr": "Elles vivent sur la montagne depuis des années.",
             "nl": "Ze wonen al jaren op de berg."
-          }
+          },
+          "icon": "bees"
         },
         {
           "id": "mar",
@@ -2756,7 +2757,8 @@
             "ar": "صفراء وسوداء وذهبية، تحت كل حجر.",
             "fr": "Jaunes, noirs et dorés, sous chaque pierre.",
             "nl": "Geel, zwart en goud, onder elke steen."
-          }
+          },
+          "icon": "golden-snake"
         },
         {
           "id": "diya",
@@ -4427,7 +4429,8 @@
             "ar": "حيوان من الجبل، كبير وقويّ.",
             "fr": "Un animal de la montagne, grand et fort.",
             "nl": "Een dier van de berg, groot en sterk."
-          }
+          },
+          "icon": "deer"
         },
         {
           "id": "bira",
@@ -4457,7 +4460,8 @@
             "ar": "الضباب الذي يخفي دروب الجبل.",
             "fr": "Le brouillard qui cache les sentiers.",
             "nl": "De mist die de bergpaden verbergt."
-          }
+          },
+          "icon": "fog"
         },
         {
           "id": "beg",
@@ -6695,7 +6699,8 @@
             "ar": "زائر دائم للجبال في الربيع.",
             "fr": "Un visiteur fréquent des montagnes au printemps.",
             "nl": "Een vaste gast in de bergen in het voorjaar."
-          }
+          },
+          "icon": "rain"
         },
         {
           "id": "pir",
@@ -7284,7 +7289,8 @@
             "ar": "الثعلب الذي قطع الوعد.",
             "fr": "Le renard qui a promis.",
             "nl": "De vos die het beloofde."
-          }
+          },
+          "icon": "fox"
         },
         {
           "id": "manga",
@@ -7299,7 +7305,8 @@
             "ar": "بقرة سوداء ترعى على التلّ.",
             "fr": "Une vache noire qui broute sur la colline.",
             "nl": "Een zwarte koe die op de heuvel graast."
-          }
+          },
+          "icon": "black-cow"
         },
         {
           "id": "pirejn",

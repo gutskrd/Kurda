@@ -20,6 +20,7 @@ import {
   isAllowedQuestionCount,
   meaningIn,
   storyTextDirection,
+  type GameAccess,
   type GameDifficulty,
   type ImpostorClueSeconds,
   type LastLetterTurnSeconds,
@@ -44,6 +45,7 @@ import { dialectName } from '../learn/map';
 import { useStoriesAvailable, useStoryList } from '../stories/catalogue';
 import { defaultVariety } from '../stories/prefs';
 import { LENGTH_KEY, MODE_KEY, minutesLabel, type ChosenStory } from '../stories/SetupSheet';
+import { isKnownAdult } from '../gifts/nudges';
 import { ChipRadio } from './ChipRadio';
 import { FriendPicker } from './FriendPicker';
 import { AdmitTray, SENT_MS, TicketsSent, flightMs, type Admit } from './InviteTickets';
@@ -162,7 +164,7 @@ export function InviteForm({
 }): React.JSX.Element {
   const t = useT();
   const locale = useLocale();
-  const { client } = useAuth();
+  const { client, user } = useAuth();
   const navigate = useNavigate();
   const { refresh } = usePlayInvites();
   const title = useTitle(target);
@@ -199,6 +201,8 @@ export function InviteForm({
   const [timer, setTimer] = useState<TimerSeconds>(DEFAULT_TIMER[mode]);
   const [timerTouched, setTimerTouched] = useState(false);
   const [text, setText] = useState<TextDuring>('visible');
+  // A party game may be opened to any adult with its code, by a host the server knows to be an adult (play/access.ts).
+  const [access, setAccess] = useState<GameAccess>('friends');
   const [friends, setFriends] = useState<string[]>(target.kind === 'new' && target.friend ? [target.friend.userId] : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -291,6 +295,10 @@ export function InviteForm({
   const partyReady = target.kind === 'lobby' || game !== 'who-am-i' || partySettings !== null;
   const quizReady = target.kind === 'lobby' || game !== 'quiz' || quizDialects.length > 0;
 
+  // Only a new game for friends may be opened wider; a group's game stays the group's.
+  const mayOpen = target.kind === 'new' && isKnownAdult(user) && (game === 'impostor' || game === 'who-am-i' || game === 'quiz');
+  const accessNow: GameAccess = mayOpen ? access : 'friends';
+
   function settings(): Record<string, unknown> {
     switch (game) {
       case 'wordle-battle':
@@ -300,12 +308,12 @@ export function InviteForm({
       case 'last-letter':
         return { dialect: letterDialect, turnSeconds };
       case 'impostor':
-        return { dialect: partyHere?.dialect ?? wanted, difficulty: difficultyNow ?? 'beginner', clueSeconds, category: categoryNow || null };
+        return { dialect: partyHere?.dialect ?? wanted, difficulty: difficultyNow ?? 'beginner', clueSeconds, category: categoryNow || null, access: accessNow };
       case 'who-am-i':
-        return { ...(partySettings ?? {}) };
+        return { ...(partySettings ?? {}), access: accessNow };
       case 'quiz':
         // the room's size is left to the server, which seats as many as the host's membership allows
-        return { dialect: quizDialect, questions: quizQuestions };
+        return { dialect: quizDialect, questions: quizQuestions, access: accessNow };
       case 'stories':
         return {
           mode,
@@ -592,6 +600,21 @@ export function InviteForm({
             ]}
           />
           {text === 'hidden' && <p className="story-setup-note">{t('stories.setup.textHiddenHint')}</p>}
+        </>
+      )}
+
+      {mayOpen && (
+        <>
+          <ChipRadio
+            label={t('stories.setup.access')}
+            value={access}
+            onChange={setAccess}
+            options={[
+              { value: 'friends' as const, label: t('stories.setup.accessFriends') },
+              { value: 'open' as const, label: t('stories.setup.accessOpen') },
+            ]}
+          />
+          {access === 'open' && <p className="story-setup-note">{t('play.code.hintOpen')}</p>}
         </>
       )}
 

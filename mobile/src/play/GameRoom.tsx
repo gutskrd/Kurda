@@ -22,6 +22,7 @@ import { RematchPanel } from './RematchPanel';
 import { TeamPicker } from './TeamPicker';
 import type { GameViewHandle } from './useGameView';
 import { Verdict } from './Verdict';
+import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
 import { Loading } from '../theme/Loading';
 
 /** How a seat of a multiplayer learning game is named: "You", Hevalo, a friend's name, or "Player 3". */
@@ -46,6 +47,8 @@ interface GameRoomProps<Board> {
   playing: (view: MultiView<Board>) => ReactNode;
   /** The game's own word on how it ended. */
   ending?: (view: MultiView<Board>) => ReactNode;
+  /** The headline for the viewer when the game has its own ("You caught the impostor!"); otherwise won or over by place. */
+  verdict?: (view: MultiView<Board>) => { won: boolean; label: string } | null;
   scoreOf: (result: MultiResult, view: MultiView<Board>) => string;
 }
 
@@ -67,6 +70,7 @@ export function GameRoom<Board>({
   lobbyNote,
   playing,
   ending,
+  verdict,
   scoreOf,
 }: GameRoomProps<Board>): React.JSX.Element {
   const { colors } = useTheme();
@@ -78,6 +82,15 @@ export function GameRoom<Board>({
   const { load } = room;
   const view = load.state === 'ready' ? load.view : null;
   useQuietInvites(view?.status === 'active');
+  // A badge waits while the end of the game is read, so it never covers the reveal.
+  const [dwelt, setDwelt] = useState(false);
+  const finished = view?.status === 'finished';
+  useCelebrationHold(finished && !dwelt);
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(() => setDwelt(true), REVEAL_DWELL_MS);
+    return () => clearTimeout(timer);
+  }, [finished]);
   const navigation = useNavigation();
   // A game in play asks before Android's back leaves it and cannot be swiped away on iOS, as a battle does.
   useGameBack(view?.status === 'active' && view.me ? () => askLeaveGame(t, () => navigation.goBack()) : null);
@@ -89,10 +102,11 @@ export function GameRoom<Board>({
     if (view?.status === 'finished' && played.current) {
       played.current = false;
       const mine = view.results?.find((r) => r.seat === view.me?.seat);
-      reportGameFinished({ moment: mine?.place === 1 ? 'won' : 'other' });
-      AccessibilityInfo.announceForAccessibility?.(mine?.place === 1 ? t('games.youWon') : t('play.room.over'));
+      const own = verdict?.(view) ?? null;
+      reportGameFinished({ moment: (own ? own.won : mine?.place === 1) ? 'won' : 'other' });
+      AccessibilityInfo.announceForAccessibility?.(own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over')));
     }
-  }, [view?.status, view?.me, view?.results, t]);
+  }, [view, verdict, t]);
   useEffect(() => () => leftResults(), [id]);
 
   async function control(path: string, body?: unknown): Promise<void> {
@@ -198,7 +212,9 @@ export function GameRoom<Board>({
     return (
       <>
         {view.canControl && !view.isHost && view.mode === 'group' ? (
-          <Text style={[styles.note, { color: colors.textSecondary }]}>{t('play.room.standIn')}</Text>
+          <Text style={[styles.note, { color: colors.textSecondary }]}>
+            {t(view.players.some((p) => p.isHost && !p.gone) ? 'play.room.standIn' : 'play.room.standInLeft')}
+          </Text>
         ) : null}
         {playing(view)}
         {view.me !== null ? (
@@ -217,23 +233,42 @@ export function GameRoom<Board>({
   // Finished.
   const mine = view.results?.find((r) => r.seat === view.me?.seat);
   const other = view.players.find((p) => !p.isMe && !p.bot);
+  const own = verdict?.(view) ?? null;
+  const reportable = (seat: number): boolean => {
+    const x = view.players.find((y) => y.seat === seat);
+    return !!x && !x.isMe && !x.bot;
+  };
+  const anyFlag = (view.results ?? []).some((r) => reportable(r.seat));
   return (
     <GlassCard>
       <View style={styles.card}>
-        <Verdict won={mine?.place === 1}>{mine?.place === 1 ? t('games.youWon') : t('play.room.over')}</Verdict>
+        <Verdict won={own ? own.won : mine?.place === 1}>{own?.label ?? (mine?.place === 1 ? t('games.youWon') : t('play.room.over'))}</Verdict>
         {ending?.(view)}
         <View style={styles.stretch} accessibilityLabel={t('play.room.results')}>
           {(view.results ?? []).map((r) => {
             const p = view.players.find((x) => x.seat === r.seat);
             return (
-              <View key={r.seat} style={styles.scoreLine}>
+              <View key={r.seat} style={styles.scoreLine} testID={`result-${r.seat}`}>
                 <Text style={[styles.rank, { color: colors.textSecondary }]}>{r.place}</Text>
-                <Text style={[styles.scoreName, { color: p?.isMe ? colors.primary : colors.textPrimary }]} numberOfLines={1}>
-                  {name(r.seat)}
-                </Text>
-                <Text style={[styles.scoreValue, { color: colors.textSecondary }]}>{scoreOf(r, view)}</Text>
-                {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>+{r.xpAwarded} XP</Text> : null}
-                {p && !p.isMe && !p.bot ? <PlayerReportButton game={game} gameId={id} seat={r.seat} name={p.name} /> : null}
+                <View style={styles.scoreWho} testID={`result-${r.seat}-who`}>
+                  <Text style={[styles.scoreName, { color: p?.isMe ? colors.primary : colors.textPrimary }]} numberOfLines={1}>
+                    {name(r.seat)}
+                  </Text>
+                  <Text style={[styles.scoreValue, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {scoreOf(r, view)}
+                  </Text>
+                </View>
+                {r.xpAwarded ? (
+                  <Text style={[styles.xp, { color: colors.goldText }]} numberOfLines={1}>
+                    +{r.xpAwarded} XP
+                  </Text>
+                ) : null}
+                {p && reportable(r.seat) ? (
+                  <PlayerReportButton game={game} gameId={id} seat={r.seat} name={p.name} />
+                ) : anyFlag ? (
+                  // a row without a flag keeps the flag's room, so the XP stays in one column
+                  <View style={styles.flagRoom} />
+                ) : null}
               </View>
             );
           })}
@@ -258,6 +293,9 @@ export function GameRoom<Board>({
   );
 }
 
+/** How long the end of a game is on screen before a badge may cover it. */
+export const REVEAL_DWELL_MS = 6000;
+
 const styles = StyleSheet.create({
   // Content is laid out on an inner View: a GlassCard's own style dresses only its outside.
   card: { alignItems: 'center', gap: spacing.sm },
@@ -270,7 +308,10 @@ const styles = StyleSheet.create({
   error: { fontSize: typography.sizes.text, textAlign: 'center' },
   scoreLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
   rank: { width: 20, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  scoreName: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  // the score sits under the name, as on the website, so the name, the score and the XP each keep one line beside the flag
+  scoreWho: { flex: 1, minWidth: 0 },
+  scoreName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   scoreValue: { fontSize: typography.sizes.text },
-  xp: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  flagRoom: { width: MIN_TOUCH_TARGET },
+  xp: { flexShrink: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });

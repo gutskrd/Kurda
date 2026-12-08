@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { IMPOSTOR_DECK_VERSION, seedImpostorDeck } from './impostor-deck.js';
+import { IMPOSTOR_DECK_VERSION, seedImpostorDeck, supersedeImpostorStarters } from './impostor-deck.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const tag = `deck${Date.now().toString(36).replace(/[^a-z]/g, '')}`;
@@ -100,6 +100,17 @@ describe.skipIf(!DATABASE_URL)('the Impostor deck (integration)', () => {
     expect(again.made).toBe(0);
     expect(await status(later)).toBe('archived');
     expect(await status(edited)).toBe('published');
+
+    // and on the same start, once the starter library has made its cards after the deck
+    const library = (await starter(`${tag}library`, 0)).rows[0]!.id;
+    expect(await supersedeImpostorStarters(pool, quiet, null, ['kmr'])).toBeGreaterThanOrEqual(1);
+    expect(await status(library)).toBe('archived');
+    expect(await status(edited)).toBe('published');
+    // a variety whose deck is not in keeps its starters
+    await pool.query(`DELETE FROM content_seeds WHERE name = $1`, [seedName]);
+    const waiting = (await starter(`${tag}waiting`, 0)).rows[0]!.id;
+    expect(await supersedeImpostorStarters(pool, quiet, null, ['kmr'])).toBe(0);
+    expect(await status(waiting)).toBe('published');
   });
 
   it('seeds nothing from a file it cannot read, and throws nothing', async () => {

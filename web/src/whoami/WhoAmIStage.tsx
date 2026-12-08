@@ -571,6 +571,31 @@ export function GuessTiles({
   );
 }
 
+/** The tiles as notes to think with, where a guess is said aloud rather than picked: a beginner's in one room. */
+export function TileNotes({ dialect, tiles }: { dialect: GameDialect; tiles: readonly WhoAmITile[] }): React.JSX.Element {
+  const t = useT();
+  const { locale } = useI18n();
+  const title = useId();
+  const script = dialectDirection(dialect);
+  return (
+    <section className="wa-guess" aria-labelledby={title}>
+      <h2 id={title} className="wa-title">
+        {t('games.whoAmI.oneOf')}
+      </h2>
+      <ul className="wa-tiles wa-tiles--notes">
+        {tiles.map((tile) => (
+          <li key={tile.id} className="wa-tile">
+            <span className="wa-tile-word" lang={script.lang} dir={script.dir}>
+              {tile.word}
+            </span>
+            {tile.meanings && <span className="wa-tile-meaning">{meaningIn(tile.meanings, locale) ?? tile.meanings.en}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The "could be" wave mark, drawn here on the icon set's 256-unit grid to match the check and cross. */
 function MaybeMark(): React.JSX.Element {
   return (

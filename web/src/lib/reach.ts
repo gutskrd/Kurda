@@ -134,6 +134,8 @@ export const HAND_TUNED = [
 /** Reviewed, and at least 48px each way already. */
 export const LARGE_ENOUGH = [
   '.settings-row',
+  // A memory round's "What the passage says", a row the section wide and 48px tall (games/memory-thief.css).
+  '.mt-passage-toggle',
   // A chat message's options, each a row the menu wide (at least 180px) and 48px tall (styles/social.css).
   '.bubble-menu-item',
   // A post's ⋯ options, each a row the menu wide (at least 176px) and 48px tall (styles/social.css).

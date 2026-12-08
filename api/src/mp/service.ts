@@ -448,7 +448,8 @@ export class MultiplayerService {
     const seated = t.players.filter((p) => !p.removed && p.left_at === null);
     const seats: RulesSeat[] = seated.map((p) => ({ seat: p.seat, team: p.team, bot: p.bot, host: p.user_id !== null && p.user_id === t.lobby.host_id }));
     // what the game is dealt from approved content goes to the rules alone: never into the lobby's stored settings
-    const settings = m.deal ? await m.deal(t.client, t.lobby.settings, { dialect: t.lobby.dialect, seed: t.lobby.seed, seats }) : t.lobby.settings;
+    const players = seated.filter((p) => p.user_id !== null && p.bot === null).map((p) => p.user_id!);
+    const settings = m.deal ? await m.deal(t.client, t.lobby.settings, { dialect: t.lobby.dialect, seed: t.lobby.seed, seats, players }) : t.lobby.settings;
     const state = m.rules.init(settings, seats, { now: t.now.getTime(), seed: t.lobby.seed });
     await this.bump(t, `status = 'active', started_at = $3`, [t.now], { card: true });
     await this.saveState(t, state, { card: true });

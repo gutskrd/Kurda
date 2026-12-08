@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  DAILY_PLAY_USED,
   DIFFICULTY_LEVELS,
   GAME_DIFFICULTIES,
   gameEmblemTone,
+  isDailyPlayGame,
   isGameEmblem,
   learnGame,
   paysAlone,
+  readDailyPlayDetails,
   roundXpCeiling,
+  type DailyPlays,
   type GameDialect,
   type GameDifficulty,
   type LearnGameId,
@@ -20,12 +24,15 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { CheckIcon, CloseIcon } from '../components/icons';
-import { useT } from '../i18n/I18nProvider';
+import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
+import { durationInWords } from '../lib/timeWords';
+import { useApiGet } from '../lib/useApi';
 import { haptic } from '../lib/haptics';
 import { playLessonSound } from '../lib/sounds';
 import { dialectName } from '../learn/map';
+import { DailyRoundUsed } from './DealRefused';
 import { GameArt } from './GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
 // a round wears one of the path's tones (`lp-tone-*`), and the shell's own look is the games' stylesheet
@@ -140,6 +147,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   retryLine,
 }: Props<Item, H, C, B>): React.JSX.Element {
   const t = useT();
+  const locale = useLocale();
   const { client } = useAuth();
   const place = learnGame(game).place;
   const home = HOME[place];
@@ -175,6 +183,16 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     },
     [exercise],
   );
+
+  // A Games-page game has one free round a day without Hevalo+; a lesson's exercise is never counted.
+  const counted = staged && isDailyPlayGame(game) ? game : null;
+  const fetched = useApiGet<DailyPlays>(counted ? '/me/daily-plays' : null, { fresh: true }).data;
+  const [taken, setTaken] = useState<DailyPlays | null>(null);
+  // An answer without the count (an older server) is read as no count rather than taken on trust.
+  const plays = taken ?? (fetched && typeof fetched.unlimited === 'boolean' && Array.isArray(fetched.used) ? fetched : null);
+  // Today's round is played: a new one waits for tomorrow or Hevalo+, while a round left open can still be finished.
+  const spent = counted !== null && plays !== null && !plays.unlimited && plays.used.includes(counted);
+  const spentNotice = spent && plays ? <DailyRoundUsed text={t('error.code.dailyPlayUsed', { duration: durationInWords(plays.resetsInSec, t, locale) })} /> : null;
 
   // the difficulty offered first: the suggested one when it can be played, else the first that can
   const offered = difficulties ?? [];
@@ -224,7 +242,16 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     setError(null);
     const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: chosen });
     setBusy(false);
-    if (!res.ok) return fail(res.error.code, describeError(res.error, t));
+    if (!res.ok) {
+      // Played on another device meanwhile: the calm notice with when the next comes, rather than an error.
+      if (res.error.code === DAILY_PLAY_USED && counted) {
+        const next = readDailyPlayDetails(res.error.details)?.retryAfterSec;
+        setTaken({ unlimited: false, used: [...new Set([...(plays?.used ?? []), counted])], resetsInSec: next ?? plays?.resetsInSec ?? 0 });
+        return;
+      }
+      return fail(res.error.code, describeError(res.error, t));
+    }
+    if (counted && plays && !plays.unlimited && !plays.used.includes(counted)) setTaken({ ...plays, used: [...plays.used, counted] });
     begin(res.data);
   };
 
@@ -329,10 +356,13 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         </ul>
         {resultsExtra}
         {error && <p className="field-error">{error}</p>}
+        {spentNotice}
         <div className="solo-actions">
-          <Button onClick={() => void start()} disabled={busy || !chosen}>
-            {t(home.again)}
-          </Button>
+          {!spent && (
+            <Button onClick={() => void start()} disabled={busy || !chosen}>
+              {t(home.again)}
+            </Button>
+          )}
           <Link to={home.to} className="btn btn-secondary">
             {t(home.back)}
           </Link>
@@ -446,9 +476,11 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         </div>
         {chosen && pays && <p className="solo-muted">{t('games.solo.upToXp', { xp: roundXpCeiling(DIFFICULTY_LEVELS[chosen], roundItems) })}</p>}
       </fieldset>
-      <Button size="lg" className={staged ? 'gs-go' : undefined} onClick={() => void start()} disabled={busy || !chosen}>
+      {spentNotice}
+      <Button size="lg" className={staged ? 'gs-go' : undefined} onClick={() => void start()} disabled={busy || !chosen || spent}>
         {t('games.solo.start')}
       </Button>
+      {counted && plays && !plays.unlimited && !spent && <p className="solo-muted solo-uses-round">{t('games.daily.usesRound')}</p>}
       {difficulties !== null && offered.length === 0 && <p className="solo-muted">{t('games.solo.notEnough')}</p>}
       {error && <p className="field-error">{error}</p>}
     </section>

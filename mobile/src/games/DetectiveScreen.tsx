@@ -4,6 +4,8 @@ import { Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';
 import {
   characterSvg,
+  detectiveSuspectSvg,
+  isDetectiveSuspectIcon,
   learnGame,
   meaningIn,
   type DetectiveBoardView,
@@ -57,22 +59,33 @@ const KIND_KEY: Record<EvidenceKind, TranslationKey> = {
 
 const KIND_ICON: Record<EvidenceKind, IconName> = { message: 'mail', statement: 'statement', overheard: 'ear', note: 'note' };
 
-/** A suspect's portrait: the character who plays them, drawn from the art kit, or a plain silhouette with their initial. */
-export function Portrait({ suspect, size = 60 }: { suspect: Pick<Suspect, 'id' | 'name' | 'portrait'>; size?: number }): React.JSX.Element {
+/**
+ * A suspect's portrait: the character who plays them, the animal or thing they are (drawn for the screen's scheme), or
+ * a plain silhouette with their initial. An icon this build cannot draw is a person.
+ */
+export function Portrait({ suspect, size = 60 }: { suspect: Pick<Suspect, 'id' | 'name' | 'portrait' | 'icon'>; size?: number }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const tone = TONES[scheme][GAME.tone];
-  const xml = useMemo(
-    () => (suspect.portrait ? characterSvg(suspect.portrait, { crop: 'head', width: size, idPrefix: `dt-${suspect.id}`, title: suspect.name }) : null),
-    [suspect.portrait, suspect.id, suspect.name, size],
-  );
+  const { id, name, portrait, icon } = suspect;
+  const drawn = Math.round(size * 0.88);
+  const xml = useMemo(() => {
+    if (portrait) return characterSvg(portrait, { crop: 'head', width: size, idPrefix: `dt-${id}`, title: name });
+    if (isDetectiveSuspectIcon(icon)) return detectiveSuspectSvg({ icon, dark: scheme === 'dark', size: drawn, idPrefix: `dt-${id}-${scheme}` });
+    return null;
+  }, [portrait, icon, id, name, size, drawn, scheme]);
+  const pictured = xml !== null && !portrait;
   return (
-    <View style={[styles.portrait, { width: size, height: size, backgroundColor: xml ? tone.fill : colors.controlTrack }]} aria-hidden>
+    <View
+      style={[styles.portrait, { width: size, height: size, backgroundColor: xml ? tone.fill : colors.controlTrack }]}
+      aria-hidden
+      testID={pictured ? `dt-icon-${icon}` : undefined}
+    >
       {xml ? (
-        <SvgXml xml={xml} width={size} height={size} />
+        <SvgXml xml={xml} width={pictured ? drawn : size} height={pictured ? drawn : size} />
       ) : (
         <>
           <Icon name="person" size={Math.round(size * 0.55)} color={colors.textSecondary} />
-          <Text style={[styles.initial, { color: colors.textSecondary }]}>{[...suspect.name][0] ?? ''}</Text>
+          <Text style={[styles.initial, { color: colors.textSecondary }]}>{[...name][0] ?? ''}</Text>
         </>
       )}
     </View>
@@ -379,8 +392,14 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
         <Text style={muted}>{meaningIn(board.intro, locale) ?? board.intro.en}</Text>
       </View>
 
-      {/* The question first, so the player knows what to look for on the board under it. */}
-      <Question round={round} board={board} />
+      {/* The question is asked above the board and answered just under it, beside the cards that answer it. */}
+      <View style={[styles.ask, { backgroundColor: colors.controlTrack }]} testID="detective-ask">
+        <Text style={[dir.text, styles.count, { color: colors.textSecondary }]}>
+          {round.item.kind === 'accuse' ? t('games.detective.accuse') : t('games.detective.step', { n: round.item.index + 1, total: board.steps })}
+        </Text>
+        {round.item.kind !== 'accuse' ? <Text style={[...text, styles.caseTitle]}>{meaningIn(round.item.prompt, locale) ?? round.item.prompt.en}</Text> : null}
+        <Text style={muted}>{t('games.detective.answerBelow')}</Text>
+      </View>
 
       <View style={[styles.boardField, { backgroundColor: colors.controlTrack }]} accessibilityLabel={t('games.detective.board')}>
         <Text style={[dir.text, styles.section, { color: tone.text }]}>{t('games.detective.suspects')}</Text>
@@ -400,6 +419,8 @@ function CaseRound({ round, dialect }: { round: Round; dialect: GameDialect }): 
           <EvidenceCard key={e.id} card={e} from={name(e.from)} look={look.includes(e.id)} canSpend={canSpend} onTranslate={() => void spend(e.id)} dialect={dialect} />
         ))}
       </View>
+
+      <Question round={round} board={board} />
 
       <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.separator }]}>
         <View style={[styles.titleRow, { flexDirection: dir.row }]}>
@@ -478,12 +499,14 @@ const styles = StyleSheet.create({
   case: { gap: spacing.md },
   file: { borderRadius: radii.lg, borderWidth: 1, padding: spacing.md, gap: spacing.xs },
   caseTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  ask: { gap: spacing.xs, padding: spacing.md, borderRadius: radii.lg },
   muted: { fontSize: typography.sizes.text, lineHeight: 21 },
   boardField: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.md },
   section: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   suspects: { flexWrap: 'wrap', gap: spacing.sm },
   suspect: { flexGrow: 1, flexBasis: 96, alignItems: 'center', gap: 4, padding: spacing.sm, borderRadius: radii.md },
-  suspectName: { fontWeight: typography.weights.semibold },
+  // centred like the line under it, so a name that wraps stays under its picture
+  suspectName: { fontWeight: typography.weights.semibold, textAlign: 'center' },
   suspectAbout: { fontSize: typography.sizes.text, textAlign: 'center' },
   marks: { flexWrap: 'wrap', justifyContent: 'center', gap: 4 },
   mark: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1.5, borderRadius: radii.pill },

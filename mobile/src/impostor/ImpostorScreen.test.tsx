@@ -124,7 +124,9 @@ describe('ImpostorScreen', () => {
     testAuth.client = fakeClient({ ...quiet, ...offered(true) });
     renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
     expect(await screen.findByText('How to play')).toBeTruthy();
-    expect(screen.getByText('Vote for the impostor. If they’re caught, they get one guess at the word.')).toBeTruthy();
+    // the seats each way of playing takes
+    expect(screen.getByText('Party game · 3 to 8 online · up to 10 on one phone')).toBeTruthy();
+    expect(screen.getByText('Vote for the impostor. A tie still catches them if they’re among the most voted. Once caught, they get one guess at the word.')).toBeTruthy();
   });
 
   it('shows the lobby with its settings, and Start waiting for a third player', async () => {
@@ -303,6 +305,32 @@ describe('ImpostorScreen', () => {
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/impostor/g1': escaped(null, 'tie', [{ seat: 1, for: 3 }, { seat: 3, for: 1 }]) });
     renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
     expect(await screen.findByText('The votes were tied.')).toBeTruthy();
+    // the table hears it in its own headline, even without a first place
+    expect(screen.getByRole('heading', { name: 'The impostor got away.' })).toBeTruthy();
+  });
+
+  it('tells the impostor they fooled the table', async () => {
+    testAuth.client = fakeClient({
+      ...quiet,
+      'GET /mp/impostor/g1': ok(
+        room({
+          status: 'finished',
+          code: null,
+          players,
+          results: [1, 2, 3, 4].map((s) => ({ seat: s, place: s === 1 ? 1 : 2, score: s === 1 ? 3 : 0, xpAwarded: 15 })),
+          board: board({
+            phase: 'reveal',
+            turn: null,
+            yourTurn: false,
+            endedBy: 'escaped',
+            accused: null,
+            reveal: { impostor: 1, word: 'pisîk', meanings: { en: 'cat' }, caught: false, guessed: null, guessedRight: false, votes: [], escape: 'no-votes' },
+          }),
+        }),
+      ),
+    });
+    renderWithProviders(<ImpostorScreen id="g1" onExit={() => undefined} />);
+    expect(await screen.findByRole('heading', { name: 'You fooled them!' })).toBeTruthy();
   });
 
   it('shows the categories of the learner’s own Kurdish on the start, where the game is offered in it', async () => {

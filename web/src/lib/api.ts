@@ -381,7 +381,9 @@ export class ApiClient {
       for (const listener of parentalListeners) listener(envelope.code, envelope.details);
     }
     if (res.status === 429) {
-      const retryAfter = Number(res.headers.get('retry-after'));
+      // No header is no countdown, not a wait of none: a refusal such as DAILY_PLAY_USED carries its wait in `details`.
+      const header = res.headers.get('retry-after');
+      const retryAfter = header === null || header.trim() === '' ? NaN : Number(header);
       return {
         ok: false,
         error: {

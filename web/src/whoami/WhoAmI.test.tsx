@@ -109,7 +109,7 @@ describe('Ez kî me?, the start', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/play/lobbies'))?.body).toEqual({
         game: 'who-am-i',
-        settings: { dialect: 'kmr', difficulty: 'beginner', minutes: 15, answers: 4 },
+        settings: { dialect: 'kmr', difficulty: 'beginner', minutes: 15, answers: 4, access: 'friends' },
       }),
     );
     await waitFor(() => expect(where()).toBe('/app/games/who-am-i?id=r9'));
@@ -825,5 +825,19 @@ describe('Ez kî me?, once the table is done', () => {
     left.end();
     open();
     expect(await screen.findByText('Too few players were left at the table, so the game ended.')).toBeInTheDocument();
+  });
+
+  // The results column centres what it holds, so the reveal has to take the full width for its cards to sit in rows.
+  it('lays the cards out across the results column’s full width rather than one to a row', async () => {
+    interface FileSystem {
+      readFileSync(file: URL, encoding: 'utf8'): string;
+    }
+    const fileSystem = 'node:fs';
+    const { readFileSync } = (await import(/* @vite-ignore */ fileSystem)) as FileSystem;
+    const here = import.meta.url;
+    const sheet = readFileSync(new URL('whoami.css', here), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const reveal = /(?:^|\})\s*\.wa-reveal\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+    expect(reveal).toMatch(/width:\s*100%/);
+    expect(sheet).toMatch(/\.wa-table\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit/);
   });
 });

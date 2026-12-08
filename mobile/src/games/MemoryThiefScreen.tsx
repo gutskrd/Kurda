@@ -357,6 +357,8 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   }, [locked, complete, unchanged, given, submit]);
 
   const words = done ? (result?.correction?.words ?? null) : null;
+  // what the whole passage says, folded under the words; a passage with no translation has none
+  const passageMeaning = done ? meaningIn(result?.correction?.passage, locale) : null;
   const text = [dir.text, { color: colors.textPrimary }];
   const wordStyle = [styles.word, { color: colors.textPrimary }, rtl ? styles.rtl : null, null];
   // The page is Kurdish, read by a screen reader as Kurdish rather than spelled out.
@@ -524,8 +526,34 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
               </View>
             );
           })}
+          {passageMeaning ? <PassageMeaning text={passageMeaning} /> : null}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** What the passage says, folded under its title so the words come first; a conversation keeps a line per line. */
+function PassageMeaning({ text }: { text: string }): React.JSX.Element {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  const [open, setOpen] = useState(false);
+  return (
+    <View testID="memory-passage-meaning" style={[styles.meaningFold, { borderTopColor: colors.controlTrack }]}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        style={({ pressed }) => [styles.meaningHead, { flexDirection: dir.row }, pressed && heldDim]}
+      >
+        <Text style={[styles.meaningTitle, dir.text, { color: colors.textPrimary }]}>{t('games.memory.passageMeaning')}</Text>
+        <View style={open ? styles.turned : null}>
+          <Icon name="chevron-down" size={18} color={colors.textSecondary} />
+        </View>
+      </Pressable>
+      {open ? <Text style={[styles.meaningText, dir.text, { color: colors.textSecondary }]}>{text}</Text> : null}
     </View>
   );
 }
@@ -625,6 +653,11 @@ const styles = StyleSheet.create({
   revealTerm: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   revealMeaning: { fontSize: typography.sizes.text },
   note: { fontSize: typography.sizes.text },
+  meaningFold: { borderTopWidth: 1, marginTop: spacing.xs },
+  meaningHead: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  meaningTitle: { flexShrink: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  meaningText: { fontSize: typography.sizes.text, lineHeight: 24 },
+  turned: { transform: [{ rotate: '180deg' }] },
   steps: { flexWrap: 'wrap', gap: spacing.sm },
   step: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
   stepN: { width: 24, height: 24, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

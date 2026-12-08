@@ -56,7 +56,8 @@
             "ar": "الكلب الأسود في الحي.",
             "fr": "Le chien noir de la rue.",
             "nl": "De zwarte hond uit de straat."
-          }
+          },
+          "icon": "black-dog"
         },
         {
           "id": "bizin",
@@ -71,7 +72,8 @@
             "ar": "عنزة الجدة شمسێ البيضاء.",
             "fr": "La chèvre blanche de mamie Şemsê.",
             "nl": "De witte geit van oma Şemsê."
-          }
+          },
+          "icon": "white-goat"
         },
         {
           "id": "hevi",
@@ -498,7 +500,8 @@
             "ar": "كلب حمو.",
             "fr": "Le chien de Hamo.",
             "nl": "De hond van Hamo."
-          }
+          },
+          "icon": "dog"
         },
         {
           "id": "pisik",
@@ -513,7 +516,8 @@
             "ar": "قطة البيت.",
             "fr": "Le chat de la maison.",
             "nl": "De kat van het huis."
-          }
+          },
+          "icon": "cat"
         }
       ],
       "evidence": [
@@ -938,7 +942,8 @@
             "ar": "حمار حمو العجوز البطيء.",
             "fr": "Le vieil âne lent de Hamo.",
             "nl": "Hamo’s oude, trage ezel."
-          }
+          },
+          "icon": "donkey"
         }
       ],
       "evidence": [
@@ -1335,7 +1340,8 @@
             "ar": "مشروب حمو المفضل، الذي يوجد له وقت دائمًا.",
             "fr": "La boisson préférée de Hamo, pour laquelle on a toujours le temps.",
             "nl": "Hamo’s lievelingsdrankje, waar altijd tijd voor is."
-          }
+          },
+          "icon": "tea"
         },
         {
           "id": "hevalo",
@@ -1837,7 +1843,8 @@
             "ar": "طريق الجبل، طريق العودة إلى القرية.",
             "fr": "La route de la montagne, le chemin du retour au village.",
             "nl": "De bergweg, de weg terug naar het dorp."
-          }
+          },
+          "icon": "road"
         },
         {
           "id": "ajovan",
@@ -1867,7 +1874,8 @@
             "ar": "سيارة أجرة من ساحة المدينة.",
             "fr": "Un taxi de la place de la ville.",
             "nl": "Een taxi van het plein."
-          }
+          },
+          "icon": "taxi"
         },
         {
           "id": "hamo",
@@ -2247,7 +2255,8 @@
             "ar": "رقصة الدبكة التي دامت طوال اليوم.",
             "fr": "La ronde qui a duré toute la journée.",
             "nl": "De kringdans die de hele dag duurde."
-          }
+          },
+          "icon": "drum"
         },
         {
           "id": "agir",
@@ -2262,7 +2271,8 @@
             "ar": "نار نوروز على التلّة.",
             "fr": "Le feu de Newroz sur la colline.",
             "nl": "Het Newroz-vuur op de heuvel."
-          }
+          },
+          "icon": "fire"
         },
         {
           "id": "ba",
@@ -2277,7 +2287,8 @@
             "ar": "ريح العاصفة الباردة.",
             "fr": "Le vent froid de la tempête.",
             "nl": "De koude wind van de storm."
-          }
+          },
+          "icon": "wind"
         },
         {
           "id": "nivin",
@@ -2292,7 +2303,8 @@
             "ar": "فراش حمو القديم.",
             "fr": "Le vieux lit de Hamo.",
             "nl": "Hamo’s oude bed."
-          }
+          },
+          "icon": "bed"
         }
       ],
       "evidence": [
@@ -3329,7 +3341,8 @@
             "ar": "قطيع القرية، على التلّ.",
             "fr": "Le troupeau du village, sur la colline.",
             "nl": "De kudde uit het dorp, op de heuvel."
-          }
+          },
+          "icon": "ram"
         },
         {
           "id": "gur",
@@ -3344,7 +3357,8 @@
             "ar": "الذئب في حكايات حمو.",
             "fr": "Le loup des histoires de Hamo.",
             "nl": "De wolf uit Hamo’s verhalen."
-          }
+          },
+          "icon": "wolf"
         },
         {
           "id": "bozo",
@@ -3359,7 +3373,8 @@
             "ar": "حمار حمو العجوز البطيء.",
             "fr": "Le vieil âne lent de Hamo.",
             "nl": "Hamo’s oude, trage ezel."
-          }
+          },
+          "icon": "donkey"
         },
         {
           "id": "hevalo",
@@ -3822,7 +3837,8 @@
             "ar": "ذئبٌ من الجبل.",
             "fr": "Un loup de la montagne.",
             "nl": "Een wolf uit de bergen."
-          }
+          },
+          "icon": "wolf"
         },
         {
           "id": "diz",
@@ -3852,7 +3868,8 @@
             "ar": "ظبيةٌ برّية، صفراء كالشمس.",
             "fr": "Une biche sauvage, dorée comme le soleil.",
             "nl": "Een wilde hinde, goudkleurig als de zon."
-          }
+          },
+          "icon": "doe"
         },
         {
           "id": "bizin",
@@ -3867,7 +3884,8 @@
             "ar": "عنزة بيشار نفسه، التي تتجوّل ليلًا.",
             "fr": "La chèvre de Bişar lui-même, qui se promène la nuit.",
             "nl": "Bişars eigen geit, die ’s nachts rondzwerft."
-          }
+          },
+          "icon": "goat"
         }
       ],
       "evidence": [
@@ -5545,7 +5563,8 @@
             "ar": "تعيش على الجبل منذ سنين.",
             "fr": "Elles vivent sur la montagne depuis des années.",
             "nl": "Ze wonen al jaren op de berg."
-          }
+          },
+          "icon": "bees"
         },
         {
           "id": "mar",
@@ -5560,7 +5579,8 @@
             "ar": "صفراء وسوداء وذهبية، تحت كل حجر.",
             "fr": "Jaunes, noirs et dorés, sous chaque pierre.",
             "nl": "Geel, zwart en goud, onder elke steen."
-          }
+          },
+          "icon": "golden-snake"
         },
         {
           "id": "diya",
@@ -7231,7 +7251,8 @@
             "ar": "حيوان من الجبل، كبير وقويّ.",
             "fr": "Un animal de la montagne, grand et fort.",
             "nl": "Een dier van de berg, groot en sterk."
-          }
+          },
+          "icon": "deer"
         },
         {
           "id": "bira",
@@ -7261,7 +7282,8 @@
             "ar": "الضباب الذي يخفي دروب الجبل.",
             "fr": "Le brouillard qui cache les sentiers.",
             "nl": "De mist die de bergpaden verbergt."
-          }
+          },
+          "icon": "fog"
         },
         {
           "id": "beg",
@@ -9069,7 +9091,8 @@
             "ar": "قطة البيت.",
             "fr": "Le chat de la maison.",
             "nl": "De kat van het huis."
-          }
+          },
+          "icon": "cat"
         }
       ],
       "evidence": [
@@ -10170,7 +10193,8 @@
             "ar": "عنزة الجدة شمسة البيضاء.",
             "fr": "La chèvre blanche de mamie Şemsê.",
             "nl": "De witte geit van oma Şemsê."
-          }
+          },
+          "icon": "white-goat"
         },
         {
           "id": "kucik",
@@ -10185,7 +10209,8 @@
             "ar": "الكلب الأسود في الحي.",
             "fr": "Le chien noir de la rue.",
             "nl": "De zwarte hond uit de straat."
-          }
+          },
+          "icon": "black-dog"
         }
       ],
       "evidence": [
@@ -10759,7 +10784,8 @@
             "ar": "دائمًا في جيب حمو.",
             "fr": "Toujours dans la poche de Hamo.",
             "nl": "Altijd in Hamo’s zak."
-          }
+          },
+          "icon": "phone"
         }
       ],
       "evidence": [
@@ -12726,7 +12752,8 @@
             "ar": "ظبيةٌ برّية، صفراء كالشمس.",
             "fr": "Une biche sauvage, dorée comme le soleil.",
             "nl": "Een wilde hinde, goudkleurig als de zon."
-          }
+          },
+          "icon": "doe"
         }
       ],
       "evidence": [
@@ -13717,7 +13744,8 @@
             "ar": "الذئب في حكايات حمو.",
             "fr": "Le loup des histoires de Hamo.",
             "nl": "De wolf uit Hamo’s verhalen."
-          }
+          },
+          "icon": "wolf"
         },
         {
           "id": "diya",
@@ -13732,7 +13760,8 @@
             "ar": "لها جديان صغيران، شنكي وبنكي.",
             "fr": "Elle a deux petits chevreaux, Şengê et Pengê.",
             "nl": "Ze heeft twee kleine geitjes, Şengê en Pengê."
-          }
+          },
+          "icon": "white-goat"
         },
         {
           "id": "baran",
@@ -14251,7 +14280,8 @@
             "ar": "يشتعل عاليًا على الجبال.",
             "fr": "Il brûle haut sur les montagnes.",
             "nl": "Het brandt hoog op de bergen."
-          }
+          },
+          "icon": "fire"
         },
         {
           "id": "siwar",
@@ -14281,7 +14311,8 @@
             "ar": "حمامة تحمل الرسائل.",
             "fr": "Un pigeon qui porte les lettres.",
             "nl": "Een duif die brieven brengt."
-          }
+          },
+          "icon": "pigeon"
         },
         {
           "id": "sivan",

@@ -270,6 +270,20 @@ describe('the setup', () => {
   });
 });
 
+describe('today’s free round', () => {
+  it('says when the next free round comes once today’s is played, rather than blaming the connection', async () => {
+    const used = fail({ kind: 'rate_limited', status: 429, code: 'DAILY_PLAY_USED', details: { game: 'impostor', retryAfterSec: 2 * 3600 } });
+    testAuth.client = fakeClient(offered(used));
+    renderWithProviders(<CouchGame onLeave={() => undefined} />);
+    await start();
+    expect(await screen.findByText(/^You’ve played today’s free round of this game\. Play again in 2h/)).toBeTruthy();
+    expect(screen.queryByText(/connection/)).toBeNull();
+    // Hevalo+ is offered only where it can be bought, to a known adult.
+    expect(screen.queryByRole('link', { name: 'Play on with Hevalo+' })).toBeNull();
+    expect(screen.queryByText(/Pass the phone/)).toBeNull();
+  });
+});
+
 describe('the phone going round', () => {
   it('shows a card only while it is pressed, the word to everyone but the impostor', async () => {
     testAuth.client = fakeClient(offered());

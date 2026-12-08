@@ -317,11 +317,35 @@ export const quizRules: GameRules<QuizState, QuizMove, QuizSettings, QuizBoard, 
 // ---------------------------------------------------------------------------
 // the deck
 
-/** An approved word with its meanings, as the server reads published lessons and story glossaries. */
+/** An approved word with its meanings, as the server reads published lessons, story glossaries and word cards. */
 export interface QuizWord {
   key: string;
   ku: string;
   meanings: Partial<Meanings>;
+  /** what sort of thing it names where a source says (a word card's category), so its wrong options can be the same sort */
+  kind?: string | null;
+}
+
+/** A word's sort for drawing its wrong options: its source's category, else whether its meaning is a verb's. */
+function sortOf(w: QuizWord): { kind: string | null; verb: boolean } {
+  return { kind: w.kind ?? null, verb: /^to\s/iu.test((w.meanings.en ?? '').trim()) };
+}
+
+/** Every language a meaning is given in. */
+function localesOf(m: Partial<Meanings>): string[] {
+  return Object.entries(m)
+    .filter(([, text]) => typeof text === 'string' && text.trim() !== '')
+    .map(([locale]) => locale);
+}
+
+/**
+ * The four options of a question as one reader sees them: all in the reader's language where every option has it, else
+ * all in English, so one option in another language never stands out as the answer or as plainly wrong.
+ */
+export function quizOptionTexts(options: ReadonlyArray<Partial<Meanings>>, locale: string): string[] {
+  const own = options.map((o) => (o as Record<string, string | undefined>)[locale]?.trim() ?? '');
+  if (own.every((text) => text !== '')) return own;
+  return options.map((o) => o.en?.trim() ?? '');
 }
 
 /** A meaning as two are told apart: its English, without case or closing punctuation. */
@@ -343,26 +367,44 @@ function clash(a: Partial<Meanings>, b: Partial<Meanings>): boolean {
   return false;
 }
 
-/** Tries at drawing a wrong option before a word is given up as a question. */
-const DECOY_TRIES = 200;
+/**
+ * How well a word stands as a wrong option for a target, best first: the same category, then the same part of speech
+ * (verb or not), then anything; within each, one given in every language the target is, so the four options can be
+ * read in one language.
+ */
+function decoyRank(target: QuizWord, pick: QuizWord, targetLocales: readonly string[]): number {
+  const a = sortOf(target);
+  const b = sortOf(pick);
+  const sort = a.kind !== null && a.kind === b.kind ? 0 : a.verb === b.verb ? 1 : 2;
+  const pickLocales = new Set(localesOf(pick.meanings));
+  return sort * 2 + (targetLocales.every((l) => pickLocales.has(l)) ? 0 : 1);
+}
 
 /**
  * `count` questions drawn with the seed from approved words (pure, for tests): each a different word, with three
- * meanings of other words that read differently from its own in every language they share, the right one at a drawn
- * place. Null when the words cannot make that many.
+ * meanings of other words that read differently from its own in every language they share, of the same sort as the
+ * word where there are enough (`decoyRank`), the right one at a drawn place. `seenAt` says when the room last met a
+ * word (by key, in ms): words nobody met come first, then those met longest ago. Null when the words cannot make that many.
  */
-export function quizDeck(words: readonly QuizWord[], count: number, seed: string): QuizQuestion[] | null {
+export function quizDeck(words: readonly QuizWord[], count: number, seed: string, seenAt: ReadonlyMap<string, number> = new Map()): QuizQuestion[] | null {
   const usable = words.filter(quizWordUsable);
   if (usable.length < QUIZ_OPTIONS) return null;
   const deck: QuizQuestion[] = [];
   const asked = new Set<string>();
-  for (const target of seededOrder(seed, 'quiz-words', usable)) {
+  // a stable sort keeps the seed's order among the words nobody met, and among words met at the same moment
+  const order = seededOrder(seed, 'quiz-words', usable).sort((a, b) => (seenAt.get(a.key) ?? -Infinity) - (seenAt.get(b.key) ?? -Infinity));
+  for (const target of order) {
     if (deck.length >= count) break;
     const own = meaningKey(target.meanings);
     if (asked.has(own)) continue;
+    const targetLocales = localesOf(target.meanings);
+    const ranked = seededOrder(seed, `decoys:${deck.length}`, usable)
+      .map((pick) => ({ pick, rank: decoyRank(target, pick, targetLocales) }))
+      .sort((x, y) => x.rank - y.rank)
+      .map((r) => r.pick);
     const decoys: Array<Partial<Meanings>> = [];
-    for (let k = 0; k < DECOY_TRIES && decoys.length < QUIZ_OPTIONS - 1; k++) {
-      const pick = usable[Math.floor(seededUnit(seed, `decoy:${deck.length}:${k}`) * usable.length)]!;
+    for (const pick of ranked) {
+      if (decoys.length >= QUIZ_OPTIONS - 1) break;
       const m = pick.meanings;
       if (pick.ku === target.ku || meaningKey(m) === own || clash(m, target.meanings)) continue;
       if (decoys.some((d) => meaningKey(d) === meaningKey(m) || clash(d, m))) continue;

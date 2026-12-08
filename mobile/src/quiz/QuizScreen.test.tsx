@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { quizRules, type QuizQuestion, type QuizState } from '@kurda/shared';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
 import { CLOSED } from '../checkout/checkout';
 import { forgetMpAvailability } from '../games/mpAvailability';
@@ -271,11 +272,46 @@ describe('QuizScreen, the end', () => {
     renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
     const first = await screen.findByTestId('quiz-step-1');
     expect(first.textContent).toContain('You');
+    // the reader won, which the headline says, so the podium names no one again
+    expect(screen.getAllByText('You won!')).toHaveLength(1);
     expect(screen.getByTestId('quiz-step-2').textContent).toContain('Dilan');
     expect(screen.getByTestId('quiz-step-3').textContent).toContain('Baran');
     // second, first and third from the start of the row
     expect(screen.getByTestId('quiz-step-2').compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(first.compareDocumentPosition(screen.getByTestId('quiz-step-3')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps each standing’s name, score and XP on one line, the score under the name and the flag beside them', async () => {
+    const state = tick(answer(tick(night({ 2: 1, 3: 2, 4: 0 })), { 2: 0, 3: 2, 4: 0 }));
+    const results = quizRules.places(state).map((p) => ({ seat: p.seat, place: p.place, score: p.score, xpAwarded: 60 - 15 * (p.place - 1) }));
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(state, 2, { results })) });
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+    const row = await screen.findByTestId('result-3');
+    const who = screen.getByTestId('result-3-who');
+    expect(getComputedStyle(who).flexDirection).toBe('column');
+    const [name, score] = Array.from(who.children) as [HTMLElement, HTMLElement];
+    expect(name.textContent).toBe('Baran');
+    expect(score.textContent).toMatch(/^Points: \d+$/);
+    const xp = Array.from(row.children).find((el) => /XP$/.test(el.textContent ?? '')) as HTMLElement;
+    expect(xp.textContent).toMatch(/^\+\d+ XP$/);
+    for (const line of [name, score, xp]) expect(getComputedStyle(line).whiteSpace).toBe('nowrap');
+    // the XP and the flag stand beside the name and score, not under them
+    expect(who.contains(xp)).toBe(false);
+    const flag = screen.getByRole('button', { name: /Baran/ });
+    expect(row.contains(flag) && !who.contains(flag)).toBe(true);
+    // my own row has no flag but keeps its room, so every XP stands in one column
+    const mine = screen.getByTestId('result-2');
+    expect(mine.lastElementChild?.textContent).toBe('');
+    expect(getComputedStyle(mine.lastElementChild as HTMLElement).width).toBe(`${MIN_TOUCH_TARGET}px`);
+    expect(getComputedStyle(flag).width).toBe(`${MIN_TOUCH_TARGET}px`);
+  });
+
+  it('names the winner to everyone else at the table', async () => {
+    const state = tick(answer(tick(night({ 2: 1, 3: 2, 4: 0 })), { 2: 0, 3: 2, 4: 0 }));
+    testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(state, 4)) });
+    renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+    expect(await screen.findByText(/^\S.* wins!$/)).toBeTruthy();
+    expect(screen.queryByText('You won!')).toBeNull();
   });
 });
 

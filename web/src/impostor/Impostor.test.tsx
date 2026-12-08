@@ -6,6 +6,8 @@ import { renderPlay } from '../play/testing';
 import { forgetPartyOffers } from '../party/offer';
 import { forgetImpostorCategories } from './categories';
 import { Impostor } from './Impostor';
+import { REVEAL_DWELL_MS } from '../play/MultiRoom';
+import { useCelebrationsHeld } from '../ranks/Celebration';
 
 /** Xapînok on the website phase by phase: the start, lobby, clue turns, the impostor’s card, vote, guess and reveal. */
 
@@ -356,6 +358,65 @@ describe('Xapînok, the room', () => {
     serve({ '/mp/impostor/g1': escaped(null, 'tie', [{ seat: 1, for: 3 }, { seat: 3, for: 1 }]) });
     renderPlay(<Impostor />, { route: '/app/games/impostor?id=g1' });
     expect(await screen.findByText('The votes were tied.')).toBeInTheDocument();
+    // the table hears it in its own headline, even without a first place
+    expect(screen.getByRole('heading', { name: 'The impostor got away.' })).toBeInTheDocument();
+  });
+
+  it('says how many each way of playing seats', async () => {
+    serve({ ...offered(true), ...categories });
+    renderPlay(<Impostor />, { route: '/app/games/impostor' });
+    expect(await screen.findByText('Party game · 3 to 8 online · up to 10 on one phone')).toBeInTheDocument();
+  });
+
+  it('says the host is away while they are, and that they left once they have', async () => {
+    const standing = (hostGone: boolean) =>
+      active({}, {
+        isHost: false,
+        canControl: true,
+        players: [seat(1, { userId: 'me', isMe: true }), seat(2, { name: 'Rojda', isHost: true, gone: hostGone, away: !hostGone }), seat(3, { name: 'Baran' })],
+      });
+    serve({ '/mp/impostor/g1': standing(false) });
+    const first = renderPlay(<Impostor />, { route: '/app/games/impostor?id=g1' });
+    expect(await screen.findByText('The host is away, so you have the host’s controls for now.')).toBeInTheDocument();
+    first.unmount();
+    serve({ '/mp/impostor/g1': standing(true) });
+    renderPlay(<Impostor />, { route: '/app/games/impostor?id=g1' });
+    expect(await screen.findByText('The host left the game, so you have the host’s controls.')).toBeInTheDocument();
+  });
+
+  it('tells the table it caught the impostor, and why a tied vote caught them', async () => {
+    serve({
+      '/mp/impostor/g1': room({
+        status: 'finished',
+        code: null,
+        players,
+        results: [1, 2, 3, 4].map((s) => ({ seat: s, place: s === 2 ? 4 : 1, score: s === 2 ? 0 : 3, xpAwarded: 15 })),
+        board: board({
+          phase: 'reveal',
+          turn: null,
+          yourTurn: false,
+          endedBy: 'caught',
+          accused: { seat: 2, votes: 2, tied: true },
+          reveal: { impostor: 2, word: 'pisîk', meanings: { en: 'cat' }, caught: true, guessed: 'hesp', guessedRight: false, votes: [], escape: null },
+        }),
+      }),
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const Held = () => <p>{useCelebrationsHeld() ? 'badges wait' : 'badges may show'}</p>;
+    renderPlay(
+      <>
+        <Impostor />
+        <Held />
+      </>,
+      { route: '/app/games/impostor?id=g1' },
+    );
+    expect(await screen.findByRole('heading', { name: 'You caught the impostor!' })).toBeInTheDocument();
+    // a badge earned in the game waits until the reveal has had its moment
+    expect(screen.getByText('badges wait')).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(REVEAL_DWELL_MS);
+    expect(await screen.findByText('badges may show')).toBeInTheDocument();
+    vi.useRealTimers();
+    expect(screen.getByText('The votes were tied, and the impostor was among the most voted, so they were caught.')).toBeInTheDocument();
   });
 });
 
