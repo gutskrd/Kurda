@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { renderApp, jsonResponse } from '../test/utils';
@@ -317,7 +317,8 @@ describe('DmThread, reactions and unsending', () => {
 
   it('shows what the other side changes as it happens, and nothing from another chat', async () => {
     const { rt } = open([line('m1', 'me', 'Ez hatim'), line('m2', 'u-rojda', 'Baş e')]);
-    await screen.findByText('Baş e');
+    // Live changes count only once the thread knows who is reading, which can come after the messages.
+    await waitFor(() => expect(screen.getByText('Ez hatim').closest('.chat-run')).toHaveClass('mine'));
     rt.emit({ room: 'user:me', event: { type: 'dm_reaction', from: 'u-rojda', to: 'me', messageId: 'm1', emoji: '❤️', was: null } });
     expect(screen.getByRole('button', { name: '❤️ 1' })).toHaveAttribute('aria-pressed', 'false');
     rt.emit({ room: 'user:me', event: { type: 'dm_reaction', from: 'u-azad', to: 'me', messageId: 'm1', emoji: '😂', was: null } });
