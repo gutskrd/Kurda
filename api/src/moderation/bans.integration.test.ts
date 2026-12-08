@@ -5,6 +5,7 @@
  * superadmin's trusted networks.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { MODERATED_MESSAGE_BODY } from '@kurda/shared';
@@ -240,6 +241,9 @@ describe.skipIf(!DATABASE_URL)('bans that hold (integration)', () => {
     expect(post.json().code).toBe('ACCOUNT_HELD');
     const group = await call('POST', '/groups', heldToken, { name: 'Koma nû' });
     expect(group.json().code).toBe('ACCOUNT_HELD');
+    // a reaction in a group chat waits too, refused before the group is looked up
+    const reaction = await call('PUT', `/groups/${randomUUID()}/chat/${randomUUID()}/reaction`, heldToken, { emoji: '❤️' });
+    expect(reaction.json().code).toBe('ACCOUNT_HELD');
 
     // in the queue, with what matched
     const queue = await call('GET', '/admin/moderation/possible-returns', mod.token);

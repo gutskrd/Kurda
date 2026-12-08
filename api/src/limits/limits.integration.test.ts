@@ -168,6 +168,7 @@ describe.skipIf(!DATABASE_URL)('limits (integration)', () => {
     }
   });
 
+  // Deleting the thousands of people these tests make checks every table that names a person, which takes seconds.
   afterAll(async () => {
     const mine = `SELECT id FROM users WHERE email LIKE '%_${suffix}@it.kurda.app'`;
     await pool.query(`DELETE FROM groups WHERE owner_id IN (${mine}) OR id IN (SELECT group_id FROM group_members WHERE user_id IN (${mine}))`);
@@ -183,7 +184,7 @@ describe.skipIf(!DATABASE_URL)('limits (integration)', () => {
     if (entryIds.length) await pool.query(`DELETE FROM dict_entries WHERE id = ANY($1)`, [entryIds]);
     await pool.end();
     await app.close();
-  });
+  }, 60_000);
 
   describe('groups', () => {
     it(`a person owns at most ${MAX_GROUPS_OWNED} groups; one under it still makes one, and archived ones do not count`, async () => {

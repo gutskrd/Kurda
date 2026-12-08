@@ -264,7 +264,8 @@ describe.skipIf(!DATABASE_URL)('query budgets (integration)', { timeout: 60_000 
       const long = await steady('GET', `/chat/${ids.f3}/messages`, 'me');
       expect(long.body.messages).toHaveLength(20);
       expect(long.count, long.statements.join('\n')).toBe(short.count);
-      expect(long.count, long.statements.join('\n')).toBeLessThanOrEqual(2);
+      // the session, the page of messages, and all their reactions in one read
+      expect(long.count, long.statements.join('\n')).toBeLessThanOrEqual(3);
     });
 
     it('the badges’ unread counts cost the same for one conversation as for six, and read no conversation list', async () => {
@@ -287,7 +288,8 @@ describe.skipIf(!DATABASE_URL)('query budgets (integration)', { timeout: 60_000 
 
     it('sending a direct message stays within its budget', async () => {
       const sent = await steady('POST', `/chat/${ids.f4}/messages`, 'me', { body: 'hello there' });
-      expect(sent.count, sent.statements.join('\n')).toBeLessThanOrEqual(6);
+      // the checks before sending, the message itself, and the sender's name for the reader's phone
+      expect(sent.count, sent.statements.join('\n')).toBeLessThanOrEqual(7);
     });
 
     it('a group thread costs the same for two messages as for twelve, within its budget', async () => {
@@ -303,7 +305,8 @@ describe.skipIf(!DATABASE_URL)('query budgets (integration)', { timeout: 60_000 
       const b = await steady('GET', `/groups/${many.id}/chat`, 'me');
       expect(b.body.messages).toHaveLength(12);
       expect(b.count, b.statements.join('\n')).toBe(a.count);
-      expect(b.count, b.statements.join('\n')).toBeLessThanOrEqual(3);
+      // the session, the membership, the page of messages, and all their reactions in one read
+      expect(b.count, b.statements.join('\n')).toBeLessThanOrEqual(4);
     });
 
     /** A group of `me`'s with `members` friends in it and `banned` others banned, each asking to come back. */

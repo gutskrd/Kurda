@@ -106,6 +106,8 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('parental switches at every write (
     ['POST', '/groups', { name: 'Koma me' }, 'chat'],
     ['POST', `/groups/${someId}/requests`, { note: null }, 'chat'],
     ['POST', `/groups/${someId}/chat`, { body: 'Silav' }, 'chat'],
+    ['PUT', `/chat/${friend.id}/messages/${someId}/reaction`, { emoji: '❤️' }, 'chat'],
+    ['PUT', `/groups/${someId}/chat/${someId}/reaction`, { emoji: '❤️' }, 'chat'],
     ['POST', '/gifts', { sku: 'gift-tea', toUserIds: [friend.id], chat: { kind: 'dm', userId: friend.id }, idempotencyKey: `gift-${randomUUID()}` }, 'chat'],
     ['POST', '/shop/gift', { sku: 'gift-tea', toUserId: friend.id, idempotencyKey: `gift-${randomUUID()}` }, 'chat'],
     // letters by bird
