@@ -437,6 +437,7 @@ export {
 export {
   GROUP_BAN_DURATIONS,
   GROUP_BAN_REASON_MAX,
+  GROUP_NOTIFY_MUTES,
   GROUP_REQUEST_NOTE_MAX,
   GROUP_REQUEST_COOLDOWN_DAYS,
   banEndsAt,
@@ -445,6 +446,8 @@ export {
   type GroupBan,
   type GroupBanDuration,
   type GroupChatCleared,
+  type GroupNotifications,
+  type GroupNotifyMute,
   type GroupRejoinRequest,
   type GroupRequestState,
   type GroupStanding,

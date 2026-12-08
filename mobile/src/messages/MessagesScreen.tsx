@@ -139,6 +139,7 @@ export function MessagesScreen(): React.JSX.Element {
             lastAt: x.lastAt ?? null,
             lastFromMe: x.lastFromMe === true,
             lastSender: x.lastSender ?? null,
+            muted: x.notificationsMuted === true,
           }))
       : [];
     setFailed(!c.ok);
@@ -461,7 +462,8 @@ function ConversationRow({
   const mark = previewIcon((row.kind === 'direct' ? row.chat.lastKind : row.group.lastKind) ?? undefined);
   const when = listTime(row.at, locale);
   const named = unread ? t('messages.unreadLabel', { name: row.name, count: unreadLabel(row.unread) }) : row.name;
-  const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : named;
+  const muted = row.kind === 'group' && row.group.muted === true;
+  const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : muted ? `${named}, ${t('groups.notify.muted')}` : named;
   return (
     <Pressable
       onPress={onPress}
@@ -499,9 +501,11 @@ function ConversationRow({
           >
             {line}
           </Text>
+          {/* a muted group: its bell crossed out, and its count in grey, as it will not buzz the phone */}
+          {muted ? <Icon name="bell-slash" size={16} color={colors.textSecondary} /> : null}
           {unread ? (
-            <View style={[styles.count, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+            <View style={[styles.count, { backgroundColor: muted ? colors.textSecondary : colors.primary }]} testID={muted ? `muted-count-${row.key}` : undefined}>
+              <Text style={[styles.countText, { color: muted ? colors.background : colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
                 {unreadLabel(row.unread)}
               </Text>
             </View>

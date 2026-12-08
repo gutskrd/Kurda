@@ -78,6 +78,7 @@ const NEEDS_NO_GUARD: Record<string, string> = {
   'POST /chat/:userId/read': 'a read receipt',
   'POST /chat/:userId/typing': 'a typing indicator',
   'POST /groups/:id/chat/read': 'a read receipt',
+  'PUT /groups/:id/notifications': 'quieting or waking one’s own phone for a group, which reaches nobody',
   'POST /groups/:id/chat/typing': 'a typing indicator',
   'POST /letters/landed': 'a letter seen landing',
   'POST /letters/bird': 'choosing one’s bird',

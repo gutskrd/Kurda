@@ -79,3 +79,12 @@ export function isConversationOnScreen(data: Record<string, unknown> | null | un
   if (link?.screen === 'GroupThread') return route.name === 'GroupThread' && params.groupId === link.params.groupId;
   return false;
 }
+
+/**
+ * A message push the open app already shows its own way: a gift lands with its banner (gifts/GiftArrivals.tsx), and
+ * an invite to play in a direct chat with the invite's, so neither is shown a second time.
+ */
+export function isShownInAppAnyway(data: Record<string, unknown> | null | undefined): boolean {
+  if (data?.kind !== 'dm' && data?.kind !== 'group_message') return false;
+  return data.what === 'gift' || (data.kind === 'dm' && data.what === 'game');
+}

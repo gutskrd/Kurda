@@ -14,6 +14,7 @@ const patchBody = z
     marketing: z.boolean().optional(),
     progress: z.boolean().optional(),
     letters: z.boolean().optional(),
+    messages: z.boolean().optional(),
     quietStartMin: minute.nullable().optional(),
     quietEndMin: minute.nullable().optional(),
   })

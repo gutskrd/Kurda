@@ -9,6 +9,7 @@ import { GROUP_TYPING_ROUTE, TYPING_RATE_LIMIT } from '../chat/typing.js';
 import type { TrustService } from '../trust/service.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
 import { parentalAllows, requireSwitchOn } from '../parental/supervision.js';
+import { GROUP_NOTIFY_MUTES, type GroupNotifyMute } from '@kurda/shared';
 
 const idParam = z.object({ id: lowerUuid() });
 
@@ -139,6 +140,17 @@ export function registerGroupChatRoutes(app: FastifyInstance, chat: GroupChatSer
       await chat.unmute(req.user!.id, id, userId);
       return { ok: true };
     },
+  );
+
+  /** Quiets the group's notifications on the caller's phones for a while or until turned back on; null turns them back on. */
+  app.put(
+    '/groups/:id/notifications',
+    {
+      schema: { params: idParam, body: z.object({ mutedFor: z.enum(GROUP_NOTIFY_MUTES).nullable() }) },
+      config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } },
+      preHandler: requireAccount,
+    },
+    async (req) => chat.muteNotifications(req.user!.id, (req.params as { id: string }).id, (req.body as { mutedFor: GroupNotifyMute | null }).mutedFor),
   );
 
   /** Unread counts across the caller's groups. */

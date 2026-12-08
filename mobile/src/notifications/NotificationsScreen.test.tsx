@@ -29,6 +29,7 @@ const PREFS: NotificationPrefs = {
   streak: true,
   friends: true,
   letters: true,
+  messages: true,
   games: true,
   events: true,
   progress: true,
@@ -65,6 +66,18 @@ describe('notification settings', () => {
       fireEvent.click(letters);
     });
     expect(client.calls.find((c) => c.method === 'PUT')?.body).toEqual({ letters: true });
+  });
+
+  it('gives messages a switch of their own, apart from friends’ news', async () => {
+    const client = fakeClient({ 'GET /me/notification-prefs': ok({ ...PREFS, friends: false }), 'PUT /me/notification-prefs': (body) => ok({ ...PREFS, ...(body as object) }) });
+    testAuth.client = client;
+    renderWithProviders(<NotificationsScreen onExit={() => undefined} />);
+    const messages = await screen.findByRole('switch', { name: 'Messages' });
+    expect(messages.getAttribute('aria-checked')).toBe('true');
+    await act(async () => {
+      fireEvent.click(messages);
+    });
+    expect(client.calls.find((c) => c.method === 'PUT')?.body).toEqual({ messages: false });
   });
 
   /*

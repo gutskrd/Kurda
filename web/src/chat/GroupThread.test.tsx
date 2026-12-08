@@ -339,6 +339,58 @@ describe('clearing a group chat', () => {
   });
 });
 
+describe('muting a group’s notifications', () => {
+  const said = [message('m1', 'u-rojda', 'rojda', 'Silav hevalno')];
+  const quiet = (muted: boolean, mutedUntil: string | null = null) => ({ notifications: { muted, mutedUntil } });
+  const options = async () => userEvent.click(await screen.findByRole('button', { name: 'Chat options' }));
+
+  it('offers how long, saves the choice, and then offers to turn them back on', async () => {
+    const calls = stubApi([
+      history(said),
+      group(quiet(false)),
+      ['PUT', /\/groups\/g1\/notifications$/, () => jsonResponse(200, { muted: true, mutedUntil: '2026-10-29T17:00:00.000Z' })],
+    ]);
+    mount();
+    await screen.findByText('Silav hevalno');
+    await options();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mute notifications' }));
+
+    const choices = screen.getByRole('group', { name: 'How long should this group stay quiet?' });
+    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual(['For 1 hour', 'For 8 hours', 'For a week', 'Until I turn it back on']);
+    await userEvent.click(within(choices).getByRole('button', { name: 'For 8 hours' }));
+
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'How long should this group stay quiet?' })).not.toBeInTheDocument());
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ mutedFor: '8h' });
+    expect(screen.getByText('Notifications muted')).toBeInTheDocument();
+    await options();
+    expect(screen.getByRole('menuitem', { name: 'Unmute notifications' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Mute notifications' })).not.toBeInTheDocument();
+  });
+
+  it('turns a muted group’s notifications back on from the menu at once', async () => {
+    const calls = stubApi([history(said), group(quiet(true)), ['PUT', /\/groups\/g1\/notifications$/, () => jsonResponse(200, { muted: false, mutedUntil: null })]]);
+    mount();
+    await screen.findByText('Silav hevalno');
+    await options();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Unmute notifications' }));
+
+    expect(await screen.findByText('Notifications are back on')).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ mutedFor: null });
+  });
+
+  it('says why a mute did not happen, and keeps the choices open', async () => {
+    stubApi([history(said), group(quiet(false)), ['PUT', /\/groups\/g1\/notifications$/, () => jsonResponse(500, { code: 'INTERNAL', message: 'boom' })]]);
+    mount();
+    await screen.findByText('Silav hevalno');
+    await options();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mute notifications' }));
+    await userEvent.click(screen.getByRole('button', { name: 'For a week' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'How long should this group stay quiet?' })).toBeInTheDocument();
+  });
+});
+
 describe('a group chat as it changes elsewhere', () => {
   it('empties every open view at once when an admin clears it for everyone', async () => {
     stubApi([history([message('m1', 'u-rojda', 'rojda', 'Silav hevalno', '2026-10-29T09:00:00.000Z')]), group()]);

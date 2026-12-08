@@ -7,7 +7,7 @@ import { useUnread } from '../messages/unread';
 import { announceArrival, arrivalsShown, toastsInApp } from '../notifications/arrivals';
 import type { RootNavigation } from '../navigation/rootStack';
 import { pushSupported } from './device';
-import { isConversationOnScreen, openPushTarget, pushTarget, type RouteLike } from './routing';
+import { isConversationOnScreen, isShownInAppAnyway, openPushTarget, pushTarget, type RouteLike } from './routing';
 
 /** Taps already followed, so the one that opened the app is not followed twice (it can arrive both ways). */
 const followed = new Set<string>();
@@ -21,8 +21,8 @@ const READY_POLLS = 100;
  * screens.
  *
  * - With the app open, a push shows as Hevalo's own toast at the top (notifications/ArrivalToasts.tsx), or as the
- *   system's banner for a kind with an in-app moment of its own; never one about the conversation on screen
- *   (routing.ts). Either way the bell's count is read again.
+ *   system's banner for a kind with an in-app moment of its own; never one about the conversation on screen, nor a
+ *   message the app shows another way (routing.ts). Either way the bell's count is read again.
  * - A tap opens what it is about, whether the app was open, backgrounded or launched by the tap.
  * - The app icon badge clears when the app opens.
  */
@@ -37,7 +37,7 @@ export function PushHost(): null {
       handleNotification: async (notification) => {
         const { content } = notification.request;
         const route = nav?.isReady() ? (nav.getCurrentRoute() as RouteLike | undefined) : undefined;
-        const show = !isConversationOnScreen(content.data, route);
+        const show = !isConversationOnScreen(content.data, route) && !isShownInAppAnyway(content.data);
         refresh({ soon: true });
         if (show && arrivalsShown() && toastsInApp(content.data)) {
           announceArrival({ id: notification.request.identifier, title: content.title ?? '', body: content.body ?? '', data: content.data ?? {} });

@@ -4,7 +4,7 @@
  */
 import type { MessageKey } from '../i18n/en';
 
-export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'games', 'progress', 'events', 'marketing'] as const;
+export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'progress', 'events', 'marketing'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /**
@@ -16,6 +16,8 @@ export const CATEGORY_LABEL: Record<NotificationCategory, MessageKey> = {
   friends: 'notifications.pref.friends',
   // Letters have their own switch, separate from friends' news.
   letters: 'notifications.pref.letters',
+  // Messages in chats and groups, which only ever reach the phone.
+  messages: 'notifications.pref.messages',
   games: 'notifications.pref.games',
   // League and badge news; the server turns it off by default for a teen.
   progress: 'notifications.pref.progress',
@@ -28,6 +30,8 @@ export interface NotificationPrefs {
   friends: boolean;
   /** Letters from pen pals; until chosen, the server makes it match `friends`. */
   letters: boolean;
+  /** Messages in chats and groups; until chosen, the server makes it match `friends`. */
+  messages: boolean;
   games: boolean;
   /** League and badge news. */
   progress: boolean;

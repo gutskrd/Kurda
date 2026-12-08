@@ -9,11 +9,15 @@ import { giftCards } from '../gifts/cards.js';
 import { claimThanks, thanksRefs } from '../gifts/thanks.js';
 import { inTransaction } from '../moderation/tx.js';
 import type { GroupService } from './service.js';
-import { canManage, canModerateGroup, isRole, type GroupChatCleared, type Role } from '@kurda/shared';
+import { canManage, canModerateGroup, isRole, type GroupChatCleared, type GroupNotifications, type GroupNotifyMute, type Role } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import type { MessagePushes } from '../chat/message-push.js';
 
 export const MAX_GROUP_MESSAGE_LEN = 2000;
+
+/** Each timed notification mute as a Postgres interval; `always` lasts until the member turns them back on. */
+const NOTIFY_MUTE_FOR: Readonly<Record<Exclude<GroupNotifyMute, 'always'>, string>> = { '1h': '1 hour', '8h': '8 hours', '1w': '7 days' };
 export type MuteDuration = '1h' | '24h' | 'perm';
 
 /** Room fan-out over the Redis pub/sub bus, and room invites. */
@@ -74,6 +78,8 @@ export class GroupChatService {
     private readonly groups: GroupService,
     private readonly hub: RoomHub,
     private readonly moderation?: ChatModeration,
+    /** pushes to the members' phones once a message is live (chat/message-push.ts) */
+    private readonly pushes?: Pick<MessagePushes, 'group'>,
   ) {}
 
   /** Membership is all the chat asks of a reader: every member was put there by somebody they chose. */
@@ -236,6 +242,7 @@ export class GroupChatService {
       thanks,
     };
     await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message }).catch(() => undefined);
+    void this.pushes?.group(groupId, userId, message);
     return message;
   }
 
@@ -277,6 +284,7 @@ export class GroupChatService {
       game: card,
     };
     await this.publishFrom(groupId, userId, { type: 'group_msg', groupId, message }).catch(() => undefined);
+    void this.pushes?.group(groupId, userId, message);
     return message;
   }
 
@@ -408,6 +416,25 @@ export class GroupChatService {
     const role = await this.requireMember(groupId, actorId);
     if (role !== 'owner' && role !== 'moderator') throw new AppError('FORBIDDEN', 403, 'only staff can unmute');
     await this.pool.query(`DELETE FROM group_mutes WHERE group_id = $1 AND user_id = $2`, [groupId, targetId]);
+  }
+
+  /**
+   * Quiets the group's notifications on this member's phones for a while, until they turn them back on (`always`), or
+   * turns them back on (null). Only pushes stop: the chat and its unread count still show everything.
+   */
+  async muteNotifications(userId: string, groupId: string, mutedFor: GroupNotifyMute | null): Promise<GroupNotifications> {
+    await this.requireMember(groupId, userId);
+    const r = await this.pool.query<{ muted: boolean; until: Date | null }>(
+      `UPDATE group_members
+          SET notify_muted_until = CASE WHEN $3::text IS NULL THEN NULL
+                                        WHEN $3 = 'always' THEN 'infinity'::timestamptz
+                                        ELSE now() + $4::interval END
+        WHERE group_id = $1 AND user_id = $2
+        RETURNING notify_muted_until IS NOT NULL AS muted, CASE WHEN isfinite(notify_muted_until) THEN notify_muted_until END AS until`,
+      [groupId, userId, mutedFor, mutedFor && mutedFor !== 'always' ? NOTIFY_MUTE_FOR[mutedFor] : null],
+    );
+    const row = r.rows[0];
+    return { muted: row?.muted ?? false, mutedUntil: row?.until ? row.until.toISOString() : null };
   }
 
   /** Marks a group's messages read up to now. */

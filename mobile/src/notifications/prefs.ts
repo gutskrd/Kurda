@@ -2,7 +2,7 @@
 
 import type { TranslationKey } from '../i18n/translations.js';
 
-export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'games', 'events', 'progress', 'marketing'] as const;
+export const NOTIFICATION_CATEGORIES = ['streak', 'friends', 'letters', 'messages', 'games', 'events', 'progress', 'marketing'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** Typed as TranslationKey, not string, so a key cannot be printed untranslated. */
@@ -11,6 +11,8 @@ export const CATEGORY_LABEL: Record<NotificationCategory, TranslationKey> = {
   friends: 'notifications.pref.friends',
   // Letters by bird have their own switch: somebody writing to you is not a friend's news.
   letters: 'notifications.pref.letters',
+  // Messages in chats and groups: a person talking to you, which a friend's news is not either.
+  messages: 'notifications.pref.messages',
   games: 'notifications.pref.games',
   events: 'notifications.pref.events',
   progress: 'notifications.pref.progress',
@@ -25,6 +27,8 @@ export interface NotificationPrefs {
    * rule).
    */
   letters: boolean;
+  /** Messages in chats and groups; follows `friends` until chosen (the server's rule). */
+  messages: boolean;
   games: boolean;
   events: boolean;
   /** Leagues and badges: a promotion, safe this week, a badge earned (off by default for a minor). */

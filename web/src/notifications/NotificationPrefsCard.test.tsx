@@ -15,6 +15,7 @@ const stored = (over: Partial<NotificationPrefs> = {}): NotificationPrefs => ({
   streak: true,
   friends: true,
   letters: true,
+  messages: true,
   games: true,
   progress: true,
   events: true,
@@ -71,6 +72,18 @@ describe('NotificationPrefsCard', () => {
     await userEvent.click(letters);
     await waitFor(() => expect(s.puts).toHaveLength(1));
     expect(s.puts[0]).toEqual({ letters: true });
+  });
+
+  it('gives messages a switch of their own, apart from friends’ news', async () => {
+    const s = server(stored({ friends: false }));
+    vi.stubGlobal('fetch', s.fetch);
+    renderApp(<NotificationPrefsCard />);
+
+    const messages = await screen.findByRole('checkbox', { name: 'Messages' });
+    expect(messages).toBeChecked();
+    await userEvent.click(messages);
+    await waitFor(() => expect(s.puts).toHaveLength(1));
+    expect(s.puts[0]).toEqual({ messages: false });
   });
 
   it('patches only the category that was touched', async () => {

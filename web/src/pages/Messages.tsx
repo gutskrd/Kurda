@@ -17,7 +17,7 @@ import { useCatchUp } from '../realtime/useCatchUp';
 import { ErrorState, EmptyState } from '../components/states';
 import { ConversationsSkeleton } from '../components/skeletons';
 import { Button, LinkButton } from '../components/Button';
-import { ChatsIcon, ChevronIcon, InviteIcon, NewMessageIcon, UsersIcon } from '../components/icons';
+import { BellSlashIcon, ChatsIcon, ChevronIcon, InviteIcon, NewMessageIcon, UsersIcon } from '../components/icons';
 import { SearchField } from '../components/SearchField';
 import { Modal } from '../components/Modal';
 import { Avatar } from '../components/Avatar';
@@ -296,6 +296,7 @@ function ConvoRow({
   preview,
   when,
   unread,
+  muted = false,
 }: {
   to: string;
   active: boolean;
@@ -304,6 +305,8 @@ function ConvoRow({
   preview: React.ReactNode;
   when?: string;
   unread: number;
+  /** the reader muted this conversation's notifications */
+  muted?: boolean;
 }): React.JSX.Element {
   const t = useT();
   return (
@@ -317,8 +320,13 @@ function ConvoRow({
         </span>
         <span className="chat-convo-bottom">
           <span className="chat-convo-last" dir="auto">{preview}</span>
+          {muted && (
+            <span className="chat-convo-muted" role="img" aria-label={t('groups.notify.muted')} title={t('groups.notify.muted')}>
+              <BellSlashIcon size={16} />
+            </span>
+          )}
           {unread > 0 && (
-            <span className="chat-unread" aria-label={t('nav.unreadCount', { count: unreadLabel(unread) })}>
+            <span className={`chat-unread${muted ? ' is-muted' : ''}`} aria-label={t('nav.unreadCount', { count: unreadLabel(unread) })}>
               {unreadLabel(unread)}
             </span>
           )}
@@ -488,6 +496,7 @@ function Conversations({
           preview={<GroupLine group={g} />}
           when={g.lastAt ? convoTime(g.lastAt, t, locale) : undefined}
           unread={groupUnread[g.id] ?? 0}
+          muted={g.notificationsMuted === true}
         />
       ),
     })),

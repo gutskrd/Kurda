@@ -3,7 +3,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { canModerateGroup, giftSenderName, type GiftCard, type GiftTier, type GroupChatCleared } from '@kurda/shared';
+import { canModerateGroup, giftSenderName, type GiftCard, type GiftTier, type GroupChatCleared, type GroupNotifications } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { describeError, isMaintenance, notReached } from '../api/errors';
@@ -48,6 +48,7 @@ import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from '../chat/sending';
 import { afterClear, clearedSince, clearedView, useClearChat, useClearedHere } from './clearing';
+import { useGroupMute } from './muting';
 import { ClearedLine, WelcomeCard } from './Welcome';
 import { StandingCard, type Banned } from './Standing';
 import { AddFriendsSheet } from './AddFriendsSheet';
@@ -296,6 +297,8 @@ export function GroupThreadScreen({
   }, []);
   useClearedHere(groupId, applyCleared);
   const clearChat = useClearChat(groupId, detail?.memberCount ?? 0, setError);
+  const mutedHere = useCallback((notifications: GroupNotifications) => setDetail((d) => (d ? { ...d, notifications } : d)), []);
+  const muting = useGroupMute(groupId, detail?.notifications, mutedHere, setError);
 
   /**
    * Who here can be given a gift: your friends among the members. Asked when the picker opens, since most visits give
@@ -549,11 +552,12 @@ export function GroupThreadScreen({
   const role = detail?.myRole ?? null;
   const member = role !== null && !outside && !missing;
   /**
-   * The ⋯ in the header, a member's: report the group (not its owner), and clear the chat (for everyone: owner and
-   * admins).
+   * The ⋯ in the header, a member's: mute the group's notifications or turn them back on, report the group (not its
+   * owner), and clear the chat (for everyone: owner and admins).
    */
   const menu = member
     ? [
+        ...(muting ? [muting] : []),
         ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
         { label: t('groups.clear.forMe'), symbol: 'trash', destructive: true, onPress: () => clearChat('me') },
         ...(canModerateGroup(role) ? [{ label: t('groups.clear.forEveryone'), symbol: 'trash', destructive: true, onPress: () => clearChat('everyone') }] : []),

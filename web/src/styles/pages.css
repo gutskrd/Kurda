@@ -1389,6 +1389,17 @@ button.feature {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+/* a group muted by the reader: its bell crossed out, and its count in grey, as it will not buzz the phone */
+.chat-convo-muted {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+.chat-unread.is-muted {
+  background: var(--ink-3);
+  color: var(--bg);
+}
 .chat-convo-last {
   display: block;
   color: var(--ink-3);

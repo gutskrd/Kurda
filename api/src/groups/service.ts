@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { stripHiddenChars, type ChatMessageKind } from '@kurda/shared';
+import { stripHiddenChars, type ChatMessageKind, type GroupNotifications } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { weekStart } from '../leagues/league-logic.js';
 import {
@@ -183,6 +183,8 @@ export interface GroupDetail extends Group {
   standing: GroupStanding;
   /** requests to come back waiting for an answer: for the owner and admins only */
   pendingRequests?: number;
+  /** whether the viewer's phones are told of its messages: for a member only */
+  notifications?: GroupNotifications;
 }
 
 /**
@@ -815,7 +817,7 @@ export class GroupService {
       id: string; name: string; description: string | null; owner_id: string | null; archived_at: Date | null;
       n: number; photo_key: string | null; my_role: string | null; pending_photo_key: string | null;
       banned: boolean; until: Date | null; reason: string | null; waiting: boolean; request_after: Date | null; requests_closed: boolean | null;
-      request_sent_at: Date | null; pending_requests: number | null;
+      request_sent_at: Date | null; pending_requests: number | null; notify_muted: boolean | null; notify_until: Date | null;
     }>(
       `SELECT g.id, g.name, g.description, g.owner_id, g.archived_at, g.photo_key,
               CASE WHEN me.role IN ('owner', 'moderator') OR (me.role IS NOT NULL AND g.pending_photo_set_by = $2)
@@ -826,7 +828,9 @@ export class GroupService {
               COALESCE(b.request_after > now(), false) AS waiting,
               (SELECT r.created_at FROM group_rejoin_requests r
                 WHERE r.group_id = g.id AND r.user_id = $2 AND r.status = 'pending') AS request_sent_at,
-              CASE WHEN me.role IN ('owner', 'moderator') THEN (${waitingRequestsSql('g.id', '$2::uuid')}) END AS pending_requests
+              CASE WHEN me.role IN ('owner', 'moderator') THEN (${waitingRequestsSql('g.id', '$2::uuid')}) END AS pending_requests,
+              me.notify_muted_until > now() AS notify_muted,
+              CASE WHEN isfinite(me.notify_muted_until) AND me.notify_muted_until > now() THEN me.notify_muted_until END AS notify_until
          FROM groups g
          LEFT JOIN group_members me ON me.group_id = g.id AND me.user_id = $2
          LEFT JOIN group_bans b ON b.group_id = g.id AND b.user_id = $2 AND ${inForce('b')}
@@ -873,6 +877,7 @@ export class GroupService {
       myRole,
       standing: standingOf(myRole, grp),
       ...(canModerateGroup(myRole) ? { pendingRequests: grp.pending_requests ?? 0 } : {}),
+      notifications: { muted: grp.notify_muted === true, mutedUntil: grp.notify_until ? grp.notify_until.toISOString() : null },
       ...(pendingLink && (canEditGroup(myRole) || grp.pending_photo_key)
         ? { photoPending: grp.pending_photo_key ? await pendingLink(grp.pending_photo_key) : null }
         : {}),
@@ -883,13 +888,16 @@ export class GroupService {
    * Groups the user belongs to: the only list of groups there is. Each carries the newest message the member can read
    * there (not removed, not across a block, not before a clear), so the Messages list can show and sort it as a chat.
    */
-  async myGroups(userId: string, publicUrl: PublicUrl = () => null): Promise<Array<Group & { myRole: Role } & GroupLastMessage>> {
+  async myGroups(
+    userId: string,
+    publicUrl: PublicUrl = () => null,
+  ): Promise<Array<Group & { myRole: Role; notificationsMuted: boolean } & GroupLastMessage>> {
     const rows = await this.pool.query<{
       id: string; name: string; description: string | null; owner_id: string | null; archived_at: Date | null; role: string; n: number;
-      photo_key: string | null;
+      photo_key: string | null; notify_muted: boolean | null;
       last_body: string | null; last_kind: ChatMessageKind | null; last_at: Date | null; last_sender_id: string | null; last_sender: string | null;
     }>(
-      `SELECT g.id, g.name, g.description, g.owner_id, g.archived_at, me.role, g.photo_key,
+      `SELECT g.id, g.name, g.description, g.owner_id, g.archived_at, me.role, g.photo_key, me.notify_muted_until > now() AS notify_muted,
               (SELECT count(*)::int FROM group_members x WHERE x.group_id = g.id) AS n,
               last.body AS last_body, last.kind AS last_kind, last.created_at AS last_at, last.sender_id AS last_sender_id,
               last.sender AS last_sender
@@ -909,6 +917,7 @@ export class GroupService {
       archivedAt: r.archived_at ? r.archived_at.toISOString() : null, memberCount: r.n,
       photoUrl: r.photo_key ? publicUrl(r.photo_key) : null,
       myRole: isRole(r.role) ? r.role : 'member',
+      notificationsMuted: r.notify_muted === true,
       lastMessage: r.last_kind ? previewText(r.last_kind, r.last_body) : null,
       lastKind: r.last_kind,
       lastAt: r.last_at ? r.last_at.toISOString() : null,

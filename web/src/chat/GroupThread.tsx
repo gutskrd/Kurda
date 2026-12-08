@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { canModerateGroup, type GroupChatCleared } from '@kurda/shared';
+import { canModerateGroup, type GroupChatCleared, type GroupNotifications, type GroupNotifyMute } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
 import type { ApiError, GroupDetail, GroupMessage } from '../lib/types';
@@ -25,7 +25,7 @@ import { useCatchUp, type CatchUpReason } from '../realtime/useCatchUp';
 import { ParentalOffPlace, useParentalOff } from '../parental/ParentalNote';
 import { ThreadSkeleton } from '../components/skeletons';
 import { Modal } from '../components/Modal';
-import { ArrowIcon, ChevronIcon, TrashIcon } from '../components/icons';
+import { ArrowIcon, BellIcon, BellSlashIcon, ChevronIcon, TrashIcon } from '../components/icons';
 import { CloseButton } from '../components/CloseButton';
 import { SendError } from '../reports/SendError';
 import { ReportSheet } from '../reports/ReportSheet';
@@ -40,6 +40,7 @@ import { GroupMissing, GroupOutside } from '../groups/GroupOutside';
 import { ClearedLine, GroupWelcome, clearedWords } from '../groups/GroupWelcome';
 import { AddFriendsSheet } from '../groups/AddFriendsSheet';
 import { OptionsMenu } from '../groups/OptionsMenu';
+import { MuteChoices } from '../groups/MuteChoices';
 import { announceGroupsChanged } from '../groups/groupsChanged';
 import { isGroupMissing, isOutOfGroup, shownClear, sinceCleared, standingOf } from '../groups/standing';
 
@@ -48,8 +49,9 @@ type Shown = GroupMessage & { pending?: Unsent['pending'] };
 
 /**
  * A group conversation, as a page or (with `onClose`) a dock beside the social rail. An empty chat shows
- * groups/GroupWelcome. The header's ⋯ clears the chat for the reader, or for everyone for owners and admins, after a
- * confirmation; clears and removed messages reach every open thread at once.
+ * groups/GroupWelcome. The header's ⋯ mutes the group's notifications for a while or turns them back on, and clears the
+ * chat for the reader, or for everyone for owners and admins, after a confirmation; clears and removed messages reach
+ * every open thread at once.
  *
  * Groups are private: a banned reader sees the ban and may appeal, a reader removed while it is open sees that at the
  * next read or send, and anyone else is told there is no such group.
@@ -99,6 +101,10 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
   const [clearing, setClearing] = useState<'me' | 'everyone' | null>(null);
   const [clearBusy, setClearBusy] = useState(false);
   const [clearErr, setClearErr] = useState<string | null>(null);
+  /** the choice of how long to mute the group is open */
+  const [muting, setMuting] = useState(false);
+  const [muteBusy, setMuteBusy] = useState(false);
+  const [muteErr, setMuteErr] = useState<string | null>(null);
   const [addingFriends, setAddingFriends] = useState(addFriends);
   /** what just happened here, for a screen reader */
   const [said, setSaid] = useState<string | null>(null);
@@ -368,6 +374,31 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
     rootRef.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
   }
 
+  function openMute(): void {
+    setMuteErr(null);
+    setMuting(true);
+  }
+
+  /** Mutes the group's notifications for a while or until turned back on, or with null turns them on again. */
+  async function setMute(mutedFor: GroupNotifyMute | null): Promise<void> {
+    setMuteBusy(true);
+    setMuteErr(null);
+    const res = await client.put<GroupNotifications>(`/groups/${groupId}/notifications`, { mutedFor });
+    setMuteBusy(false);
+    if (!res.ok) {
+      if (isOutOfGroup(res.error)) {
+        setMuting(false);
+        refusedOut();
+      } else setMuteErr(describeError(res.error, t));
+      return;
+    }
+    setMuting(false);
+    setDetail((d) => (d ? { ...d, notifications: res.data } : d));
+    setSaid(res.data.muted ? t('groups.notify.muted') : t('groups.notify.on'));
+    // the list's muted bell follows
+    announceGroupsChanged();
+  }
+
   async function clear(scope: 'me' | 'everyone'): Promise<void> {
     setClearBusy(true);
     setClearErr(null);
@@ -437,6 +468,12 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
             className="ghead-menu"
             label={t('groups.chatOptions')}
             items={[
+              // only once the server says how the group buzzes this reader
+              ...(detail.notifications?.muted
+                ? [{ key: 'unmute', label: t('groups.notify.unmute'), icon: <BellIcon size={18} />, run: () => void setMute(null) }]
+                : detail.notifications
+                  ? [{ key: 'mute', label: t('groups.notify.mute'), icon: <BellSlashIcon size={18} />, run: openMute }]
+                  : []),
               { key: 'me', label: t('groups.clear.forMe'), icon: <TrashIcon size={18} />, run: () => setClearing('me') },
               ...(moderates
                 ? [{ key: 'everyone', label: t('groups.clear.forEveryone'), icon: <TrashIcon size={18} />, danger: true, run: () => setClearing('everyone') }]
@@ -462,6 +499,10 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
             }}
           />
         )}
+      </Modal>
+
+      <Modal open={muting && !outside} onClose={() => setMuting(false)} label={t('groups.notify.mute')}>
+        {muting && <MuteChoices busy={muteBusy} error={muteErr} onPick={(mutedFor) => void setMute(mutedFor)} onCancel={() => setMuting(false)} />}
       </Modal>
 
       <Modal open={clearing !== null} onClose={() => setClearing(null)} label={clearing === 'everyone' ? t('groups.clear.forEveryone') : t('groups.clear.forMe')}>
@@ -549,6 +590,12 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
       </p>
 
       {!outside && gifts.notice}
+      {/* turning notifications back on happens from the menu, so a failure to do it is said here */}
+      {!outside && !muting && muteErr && (
+        <div className="msg msg-error chat-senderr" role="alert">
+          {muteErr}
+        </div>
+      )}
       {!outside && <SendError error={sendErr} describe={(e) => sendError(e, t)} className="chat-senderr" heldShownBeside />}
       <ReportSheet
         open={reporting !== null}

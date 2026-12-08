@@ -16,6 +16,7 @@ import { isOnline } from '../social/presence.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { accountUnavailable, availableSql } from '../moderation/availability.js';
 import type { FlaggedMessage } from '../moderation/service.js';
+import type { MessagePushes } from './message-push.js';
 
 export const MAX_MESSAGE_LEN = 2000;
 
@@ -79,6 +80,8 @@ export class ChatService {
     private readonly notifier: Notifier,
     private readonly moderation?: ChatModeration,
     private readonly badges?: ChatBadges,
+    /** pushes to the reader's phones once a message is live (chat/message-push.ts) */
+    private readonly pushes?: Pick<MessagePushes, 'direct'>,
   ) {}
 
   /**
@@ -258,11 +261,12 @@ export class ChatService {
   /**
    * A new message to `to`'s open apps, unless a parent switched their messages off (`muted`, read with the insert): it
    * is kept, and shows when they are on again, but nothing arrives live meanwhile. A lost event only means the thread
-   * catches up on its next read.
+   * catches up on its next read. Their phones are told too, since no app of theirs may be open.
    */
-  private async liveTo(to: string, muted: boolean, event: Record<string, unknown>): Promise<void> {
+  private async liveTo(to: string, muted: boolean, event: { type: 'dm'; from: string; fromUsername: string; message: DmMessage }): Promise<void> {
     if (muted) return;
     await this.notifier.notifyUser(to, event).catch(() => undefined);
+    void this.pushes?.direct(event.from, to, event.message);
   }
 
   /** Paginated history, newest first before `before`; marks incoming messages delivered. */

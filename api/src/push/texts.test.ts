@@ -235,3 +235,34 @@ describe('pushText keeps back in every language what the notice keeps back', () 
     }
   });
 });
+
+describe('pushText for messages', () => {
+  const inGroup = (what: string): Notification => ({
+    category: 'messages',
+    title: 'Koma Newrozê',
+    body: 'Rojda: Silav!',
+    data: { kind: 'group_message', groupId: 'g1', groupName: 'Koma Newrozê', fromUserId: someone, fromName: 'Rojda', what },
+  });
+  const direct = (what: string): Notification => ({
+    category: 'messages',
+    title: 'Rojda',
+    body: 'Silav!',
+    data: { kind: 'dm', fromUserId: someone, fromName: 'Rojda', username: 'rojda', what },
+  });
+
+  it('words a gift or a game in the reader’s language, titled by the group or the writer', () => {
+    expect(pushText(inGroup('gift'), { userId: someone, locale: 'ku' })).toEqual({ title: 'Koma Newrozê', body: 'Rojda diyariyek şand 🎁' });
+    expect(pushText(inGroup('game'), { userId: someone, locale: 'en' })).toEqual({ title: 'Koma Newrozê', body: 'Rojda invited everyone to play 🎮' });
+    expect(pushText(direct('game'), { userId: someone, locale: 'ku' })).toEqual({ title: 'Rojda', body: 'Tu vexwendî lîstikê 🎮' });
+    // in Soranî and Arabic the Latin names are set apart, as every other name is
+    expect(pushText(inGroup('gift'), { userId: someone, locale: 'ckb' })).toEqual({ title: '⁨Koma Newrozê⁩', body: '⁨Rojda⁩ دیارییەکی نارد 🎁' });
+    expect(pushText(direct('gift'), { userId: someone, locale: 'ar' })).toEqual({ title: '⁨Rojda⁩', body: 'هدية لك 🎁' });
+  });
+
+  it('never translates what a person wrote', () => {
+    for (const locale of APP_LOCALE_CODES) {
+      expect(pushText(inGroup('text'), { userId: someone, locale }), locale).toBeNull();
+      expect(pushText(direct('text'), { userId: someone, locale }), locale).toBeNull();
+    }
+  });
+});

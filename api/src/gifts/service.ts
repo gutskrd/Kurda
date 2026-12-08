@@ -36,6 +36,7 @@ import { InsufficientFundsError, type WalletService } from '../wallet/service.js
 import type { DmMessage } from '../chat/service.js';
 import { groupRoom, type GroupChatService, type GroupMessage } from '../groups/chat-service.js';
 import type { Notification } from '../push/service.js';
+import type { MessagePushes } from '../chat/message-push.js';
 import { isKnownAdultAccount, notKnownAdultSql } from '../users/age.js';
 import { childrenAmong } from '../users/kind.js';
 import { childRefused } from '../family/child-gate.js';
@@ -98,6 +99,8 @@ export interface GiftDeps {
   /** The badges, told a gift was given (Diyarî). */
   badges?: { onGiftSent(fromUserId: string): Promise<void> };
   log?: { warn: (obj: unknown, msg: string) => void };
+  /** Pushes to phones for a gift posted in a chat, as for any message there (chat/message-push.ts). */
+  messagePushes?: Pick<MessagePushes, 'direct' | 'group'>;
   /** The key big gifts' confirmations are signed with (safety.ts `confirmSecretFrom`); a fresh one each start without it. */
   confirmSecret?: Buffer;
 }
@@ -691,6 +694,7 @@ export class GiftService {
           }),
         )
         .catch(warn('gift message not published to the group'));
+      void this.deps.messagePushes?.group(chat.groupId, fromId, { kind: 'gift', body: null });
     }
 
     const where: GiftChatRef = chat?.kind === 'group' ? chat : { kind: 'dm', userId: fromId };
@@ -707,6 +711,7 @@ export class GiftService {
           await realtime
             .notifyUser(toId, { type: 'dm', from: fromId, fromUsername: sender.username, message })
             .catch(warn('gift message not pushed'));
+          void this.deps.messagePushes?.direct(fromId, toId, { kind: 'gift', body: null });
         }
         const landing = settled.plus.get(toId);
         const event: GiftUserEvent = {

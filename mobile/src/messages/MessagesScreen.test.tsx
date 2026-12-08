@@ -139,6 +139,15 @@ describe('Messages', () => {
     expect(screen.getByText('6 members')).toBeTruthy();
   });
 
+  it('says a group is muted, and greys its count, as it will not buzz the phone', async () => {
+    const muted = { ...GROUPS[0]!, notificationsMuted: true };
+    open({ groups: [muted, GROUPS[1]!] });
+    const row = await screen.findByTestId('conversation-group:g1');
+    expect(row.getAttribute('aria-label')).toBe('Hevalên Kurmancî, 3 unread, Notifications muted. Zîlan: Silav hemû');
+    expect(screen.getByTestId('muted-count-group:g1')).toBeTruthy();
+    expect(screen.getByTestId('conversation-group:g2').getAttribute('aria-label')).not.toContain('Notifications muted');
+  });
+
   it('marks a friend who is in the app now with the header’s green dot, and says so', async () => {
     open({ chats: [{ ...CHATS[0]!, online: true }, CHATS[1]!] });
     await screen.findByTestId('conversation-dm:u-azad');

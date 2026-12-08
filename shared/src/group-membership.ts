@@ -14,6 +14,20 @@ import type { Role } from './group-roles.js';
 export const GROUP_BAN_DURATIONS = ['1d', '7d', 'perm'] as const;
 export type GroupBanDuration = (typeof GROUP_BAN_DURATIONS)[number];
 
+/**
+ * How long a member can quiet a group's notifications: their phones hear nothing pushed from its chat for that long, or
+ * until they turn it back on (`always`). The chat itself still shows everything, unread counts included.
+ */
+export const GROUP_NOTIFY_MUTES = ['1h', '8h', '1w', 'always'] as const;
+export type GroupNotifyMute = (typeof GROUP_NOTIFY_MUTES)[number];
+
+/** A member's notifications for a group: on, or muted until a moment or (with no moment) until they turn them on. */
+export interface GroupNotifications {
+  muted: boolean;
+  /** when they come back on by themselves; null while on, or while muted until turned back on */
+  mutedUntil: string | null;
+}
+
 /** The longest a ban reason or a request note may be, in characters once trimmed. */
 export const GROUP_BAN_REASON_MAX = 200;
 export const GROUP_REQUEST_NOTE_MAX = 200;

@@ -10,6 +10,7 @@ import { bornYearsAgo } from '../test/age.js';
 import { befriend, block } from '../test/social.js';
 import { queriesDuring } from '../test/query-count.js';
 import { deleteStories, insertStory } from '../test/story-fixtures.js';
+import { MessagePushes } from '../chat/message-push.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const REDIS_URL = process.env.REDIS_URL;
@@ -330,6 +331,8 @@ describe.skipIf(!DATABASE_URL)('play: invites, cards and playing again (integrat
     const blockedByMember = await register('blocked12');
     for (const u of [adult, minor, member, blockedByMember]) await befriend(pool, host.id, u.id);
     const typesFor = (userId: string) => told.filter((t) => t.userId === userId).map((t) => t.event.type);
+    const pushed = vi.spyOn(MessagePushes.prototype, 'direct');
+    const pushedTo = (userId: string) => pushed.mock.calls.filter(([, to]) => to === userId);
 
     // An open game and a minor friend: counted, listed and carded like an adult friend, so `invited` reveals nothing about
     // which friends are children.
@@ -344,7 +347,9 @@ describe.skipIf(!DATABASE_URL)('play: invites, cards and playing again (integrat
 
     // the adult is asked; the minor gets only the card, which reads as a game that does not exist
     expect(eventsFor(adult.id, 'play_invite')).toHaveLength(1);
+    expect(pushedTo(adult.id)).toEqual([[host.id, adult.id, { kind: 'game', body: null }]]);
     expect(typesFor(minor.id)).toEqual(['dm']);
+    expect(pushedTo(minor.id)).toEqual([]);
     expect((await pool.query(`SELECT 1 FROM notifications WHERE user_id = $1`, [minor.id])).rowCount).toBe(0);
     expect((await call(minor, 'GET', '/play/invites')).body.incoming).toEqual([]);
     expect((await call(minor, 'GET', `/play/cards/wordle-battle/${open.lobbyId}`)).body.status).toBe('unavailable');
@@ -364,6 +369,7 @@ describe.skipIf(!DATABASE_URL)('play: invites, cards and playing again (integrat
     // the lobby's changes reach its players, never the friend the invite is held from
     await eventually(async () => eventsFor(host.id, 'play_changed').length > hostChanges);
     expect(typesFor(blockedByMember.id)).toEqual(['dm']);
+    expect(pushedTo(blockedByMember.id)).toEqual([]);
 
     // taken back like anyone's: the host hears it, the friend does not
     const back = (await inviteOf(made.lobbyId, blockedByMember.id))!;

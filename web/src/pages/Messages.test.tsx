@@ -672,6 +672,15 @@ describe('Messages', () => {
       expect(screen.getAllByText('just now').length).toBeGreaterThan(0);
     });
 
+    it('marks a group whose notifications the reader muted with a crossed-out bell, and its count in grey', async () => {
+      serve({ '/me/groups/unread': { unread: [{ groupId: 'g1', unread: 3 }] }, '/me/groups': { groups: [{ ...groups[0], notificationsMuted: true }] } });
+      renderApp(<Messages />, ['/app/messages']);
+      const row = (await screen.findByText('Kurmancî club')).closest('a')!;
+      expect(within(row).getByRole('img', { name: 'Notifications muted' })).toBeInTheDocument();
+      expect(within(row).getByText('3')).toHaveClass('is-muted');
+      expect(within(screen.getByText('zana').closest('a')!).queryByRole('img', { name: 'Notifications muted' })).not.toBeInTheDocument();
+    });
+
     it('narrows to unread, and by name as you type', async () => {
       serve();
       renderApp(<Messages />, ['/app/messages']);

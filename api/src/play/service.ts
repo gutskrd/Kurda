@@ -25,6 +25,7 @@ import { AppError } from '../plugins/errors.js';
 import { limitReached, lockPersonFor } from '../limits/limits.js';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import type { FriendService } from '../friends/service.js';
+import type { MessagePushes } from '../chat/message-push.js';
 import type { Notification } from '../push/service.js';
 import { areFriendsSql } from '../users/age.js';
 import { canJoinEach } from './access.js';
@@ -52,6 +53,8 @@ export interface PlayDeps {
   publicUrl?: PublicUrl;
   /** The day's free play of each game (plus/daily-play.ts): hosting, a next round and a first rematch offer use it. */
   dailyPlay?: Pick<DailyPlayService, 'take'>;
+  /** The friend's phones, told of an invite that reaches them as a message from the host would be. */
+  pushes?: Pick<MessagePushes, 'direct'>;
 }
 
 /** How a game is named in an inbox entry's English fallback text; clients write their own from `data`. */
@@ -341,9 +344,10 @@ export class PlayService {
   }
 
   /**
-   * The three ways an invite reaches the friend, none of which may fail it: a card in their direct messages, the live
-   * banner, and the inbox (English fallback text; the apps write their own from `data`). A held invite gets only the
-   * card, because the host's copy of the conversation shows it too; to the friend it reads 'unavailable'.
+   * The ways an invite reaches the friend, none of which may fail it: a card in their direct messages, the live
+   * banner, a push to their phones, and the inbox (English fallback text; the apps write their own from `data`). A held
+   * invite gets only the card, because the host's copy of the conversation shows it too; to the friend it reads
+   * 'unavailable'.
    */
   private async deliver(row: InviteRow, host: { name: string; avatarUrl: string | null }, summary: InviteSummary): Promise<void> {
     const card: ChatGameRef = { game: row.game, lobbyId: row.lobby_id };
@@ -352,6 +356,7 @@ export class PlayService {
     });
     if (row.held) return;
     await this.deps.events.tell(row.invitee_id, { type: 'play_invite', invite: toIncoming(row, host, summary) });
+    void this.deps.pushes?.direct(row.host_id, row.invitee_id, { kind: 'game', body: null });
     await this.deps.inbox
       .record(row.invitee_id, {
         category: 'games',
