@@ -1,30 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
-import { Text, AnimatedText } from '../theme/Text';
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../theme/Text';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { LOCALES, LOCALE_LABEL, type Locale, type TranslationKey } from '../i18n/translations';
-import { useReducedMotion } from '../a11y/useReducedMotion';
-import { Drift } from '../auth/guide/Drift';
-import { useScreenFocus } from '../auth/guide/focus';
-import { SpeechBubble } from '../auth/guide/HevaloGuide';
-import { useSpokenLine } from '../auth/guide/speech';
+import { LOCALES, LOCALE_LABEL, type Locale } from '../i18n/translations';
 import type { FlowStep } from '../auth/guide/StepFlow';
-import { HevaloPeek } from '../characters/HevaloPeek';
 import { useDirection } from '../reports/direction';
-import { timing } from '../theme/animate';
+import { ClayButton } from '../theme/glass';
 import { BreathingIcon, Icon } from '../theme/Icon';
-import { ENTRANCE, duration } from '../theme/motion';
-import { PressableScale } from '../theme/MotionParts';
+import { PressableScale, heldDim } from '../theme/MotionParts';
+import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { display } from '../theme/fonts';
+import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { AppPreview } from './AppPreview';
 import { createOnboardingStorage, type PersistedOnboarding } from './storage';
 
 const storage = createOnboardingStorage();
 
 /**
- * The first-launch record: read once, so the root knows whether the first-run flow opens on the language or on the
+ * The first-launch record: read once, so the root knows whether the first-run flow opens on the welcome or on the
  * sign-in choice, and `complete()` once the learner is past the intro. Follows the AuthProvider restore pattern.
  */
 export function useOnboarding(): {
@@ -56,31 +52,15 @@ export function useOnboarding(): {
 }
 
 /** The intro's steps, in order; past the last of them the intro counts as seen. */
-export const INTRO_KEYS = ['language', 'welcome', 'notifications'] as const;
-
-/** What the app is, one line at a time, as keys so the intro uses the language chosen the step before. */
-const VALUE_PROPS: readonly TranslationKey[] = [
-  'onboarding.prop.learn',
-  'onboarding.prop.play',
-  'onboarding.prop.read',
-  'onboarding.prop.streak',
-];
-
-/** How tall Hevalo stands on the welcome step, head to the tops of his legs. */
-const HERO_HEIGHT = 200;
-
-/** The height of one line under his name. */
-const PROP_LINE = 24;
-
-/** How long each line under his name stays before the next takes its place: long enough to read it twice. */
-const LINE_HOLD_MS = 3400;
+export const INTRO_KEYS = ['welcome', 'language', 'notifications'] as const;
 
 /**
- * The intro as the first steps of the first-run flow: the language (tapping one changes the app's language at once,
- * so every word after it, Hevalo's included, is in it), Hevalo's welcome, and what reminders are for. Skip on each
- * goes on to building the road.
+ * The intro as the first steps of the first-run flow: the welcome, which shows the app playing in a phone and leads on
+ * with one button (Get started) or to signing in, the language (tapping one changes the app's language at once, so
+ * every word after it, Hevalo's included, is in it), and what reminders are for. Skip on the last two goes on to
+ * building the road.
  */
-export function useIntroSteps({ skipTo }: { skipTo: string }): FlowStep[] {
+export function useIntroSteps({ skipTo, onHaveAccount }: { skipTo: string; onHaveAccount: () => void }): FlowStep[] {
   const { t, locale, setLocale } = useI18n();
   const choose = (next: Locale): void => {
     if (next !== locale) haptic('select');
@@ -88,20 +68,19 @@ export function useIntroSteps({ skipTo }: { skipTo: string }): FlowStep[] {
   };
   return [
     {
+      key: 'welcome',
+      question: t('welcome.hero.title'),
+      says: t('guide.intro.welcome.says'),
+      alone: true,
+      render: (tools) => <Welcome onStart={tools.submit} onHaveAccount={onHaveAccount} />,
+    },
+    {
       key: 'language',
       question: t('onboarding.language.title'),
       subtitle: t('onboarding.language.help'),
       says: t('guide.intro.language.says'),
       skipTo,
       render: () => <LanguageList selected={locale} onSelect={choose} />,
-    },
-    {
-      key: 'welcome',
-      question: 'Hevalo',
-      says: t('guide.intro.welcome.says'),
-      bare: true,
-      skipTo,
-      render: (tools) => <Welcome arriving={tools.arriving} />,
     },
     {
       key: 'notifications',
@@ -145,80 +124,29 @@ function LanguageList({ selected, onSelect }: { selected: string; onSelect: (l: 
   );
 }
 
-/** The greeting is the whole answer to a tap on Hevalo here: there is nothing to say again. */
-const greeted = (): void => undefined;
-
 /**
- * Hevalo with his name and what the app is in one line that changes every few seconds. He breathes, blinks, glances,
- * greets a tap and says hello with lip-sync while floating; under Reduce Motion he stands still.
+ * The first screen: the app itself playing in a phone (AppPreview), one plain line on what it is for, Get started, and
+ * a quieter way in for someone who already has an account. The phone takes whatever height the words leave it.
  */
-function Welcome({ arriving }: { arriving: 'forward' | 'back' | null }): React.JSX.Element {
+function Welcome({ onStart, onHaveAccount }: { onStart: () => void; onHaveAccount: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const dir = useDirection();
-  const reduce = useReducedMotion();
-  const focused = useScreenFocus();
-  const hello = t('guide.intro.welcome.says');
-  const speech = useSpokenLine(hello, !reduce && focused);
+  const window = useWindowDimensions();
+  // Until the room is measured, about half the window, so the phone is there from the first frame.
+  const [room, setRoom] = useState(() => ({ width: window.width - 2 * spacing.lg, height: window.height * 0.5 }));
   return (
-    <View style={styles.welcome}>
-      <SpeechBubble text={hello} tail="bottom" style={styles.heroBubble} />
-      <Drift direction={arriving} mirrored={dir.rtl}>
-        {/* Through a tear in the page, rather than cut off at the legs and floating. */}
-        <HevaloPeek size={HERO_HEIGHT} speech={speech} text={hello} onPress={greeted} style={styles.hero} />
-      </Drift>
-      <Text style={[styles.brand, { color: colors.primary }]} accessibilityRole="header">
-        Hevalo
+    <View style={styles.welcome} testID="welcome">
+      <View style={styles.stage} onLayout={(e) => setRoom({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+        <AppPreview room={room} />
+      </View>
+      <Text style={[styles.heroTitle, { color: colors.textPrimary }]} accessibilityRole="header">
+        {t('welcome.hero.title')}
       </Text>
-      <Text style={[styles.tagline, { color: colors.textSecondary }]}>Jiyan bi kurdî xweştire</Text>
-      <TurningLine lines={VALUE_PROPS.map((p) => t(p))} running={focused} />
-    </View>
-  );
-}
-
-/**
- * One line at a time from `lines`, each giving way to the next after `LINE_HOLD_MS`: the old one lifts away as the new
- * one rises in, or under Reduce Motion they only cross-fade. A screen reader hears all of them once, as one label,
- * rather than a change every few seconds. The line rests while its screen is not in front.
- */
-function TurningLine({ lines, running }: { lines: readonly string[]; running: boolean }): React.JSX.Element {
-  const { colors } = useTheme();
-  const reduce = useReducedMotion();
-  const [index, setIndex] = useState(0);
-  // 0 below and unseen, 1 in place, 2 lifted away and unseen.
-  const phase = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!running || lines.length < 2) return;
-    let swap: Animated.CompositeAnimation | null = null;
-    const wait = setTimeout(() => {
-      swap = timing(phase, 2, duration.base);
-      swap.start(({ finished }) => {
-        if (!finished) return;
-        setIndex((i) => (i + 1) % lines.length);
-        phase.setValue(0);
-        swap = timing(phase, 1, duration.slow);
-        swap.start();
-      });
-    }, LINE_HOLD_MS);
-    return () => {
-      clearTimeout(wait);
-      swap?.stop();
-      phase.setValue(1);
-    };
-  }, [index, running, lines.length, phase]);
-  const rise = reduce ? 0 : ENTRANCE.distance;
-  const opacity = phase.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] });
-  const translateY = phase.interpolate({ inputRange: [0, 1, 2], outputRange: [rise, 0, -rise] });
-  return (
-    <View style={styles.turning} accessible accessibilityLabel={lines.join('. ')}>
-      <AnimatedText
-        style={[styles.prop, { color: colors.textSecondary, opacity, transform: [{ translateY }] }]}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        testID="welcome-line"
-      >
-        {lines[index % lines.length]}
-      </AnimatedText>
+      <Text style={[styles.heroLead, { color: colors.textSecondary }]}>{t('welcome.hero.lead')}</Text>
+      <ClayButton label={t('welcome.start')} tone="primary" size="large" onPress={onStart} style={styles.start} testID="welcome-start" />
+      <Pressable onPress={onHaveAccount} accessibilityRole="button" style={({ pressed }) => [styles.signIn, pressed && heldDim]} testID="welcome-sign-in">
+        <Text style={[styles.signInText, { color: colors.textSecondary }]}>{t('welcome.haveAccount')}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -254,14 +182,14 @@ const styles = StyleSheet.create({
   },
   langLabel: { flexShrink: 1, fontSize: typography.sizes.text },
   langLabelActive: { fontWeight: typography.weights.bold },
-  welcome: { alignItems: 'center' },
-  heroBubble: { marginBottom: spacing.md, maxWidth: 300 },
-  hero: { marginBottom: spacing.sm },
-  brand: { ...display(typography.sizes.title) },
-  tagline: { fontSize: typography.sizes.text, marginTop: spacing.xs, fontStyle: 'italic', marginBottom: spacing.lg },
-  // Room for a line that wraps to two in the longer languages, so nothing below moves as the lines change.
-  turning: { minHeight: 2 * PROP_LINE, justifyContent: 'center', alignSelf: 'stretch', paddingHorizontal: spacing.lg },
-  prop: { fontSize: typography.sizes.text, lineHeight: PROP_LINE, textAlign: 'center' },
+  // The welcome fills the page: the phone takes the room the words below it leave.
+  welcome: { flex: 1, alignItems: 'stretch' },
+  stage: { flex: 1, minHeight: 200, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.lg },
+  heroTitle: { ...display(typography.sizes.title), textAlign: 'center' },
+  heroLead: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center', marginTop: spacing.sm, paddingHorizontal: spacing.sm },
+  start: { marginTop: spacing.lg },
+  signIn: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', marginTop: spacing.xs },
+  signInText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center' },
   bell: { alignItems: 'center', marginBottom: spacing.lg },
   later: { fontSize: typography.sizes.text, textAlign: 'center', fontStyle: 'italic' },
 });

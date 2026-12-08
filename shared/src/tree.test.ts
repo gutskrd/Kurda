@@ -17,6 +17,7 @@ import {
   treeDaysBetween,
   treeGlimpse,
   treeHealth,
+  treeLessonsTo,
   treeStage,
   treeView,
   waterTree,
@@ -54,6 +55,10 @@ describe('a tree growing', () => {
     expect(TREE_GROWTH.map((n) => treeStage(n))).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(TREE_GROWTH.slice(1).map((n) => treeStage(n - 1))).toEqual([0, 1, 2, 3, 4, 5]);
     expect(treeStage(10_000)).toBe(TREE_FULL);
+  });
+
+  it('takes no lessons to come up, two to reach the seedling and about sixty to the great tree', () => {
+    expect(([0, 1, 2, 3, 4, 5, 6] as const).map((s) => treeLessonsTo(s))).toEqual([0, 0, 2, 8, 19, 37, 63]);
   });
 
   it('comes up on the water it is planted with', () => {

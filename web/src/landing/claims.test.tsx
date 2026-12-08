@@ -4,8 +4,7 @@ import { renderApp } from '../test/utils';
 import { Landing } from '../pages/Landing';
 import { Faq } from '../pages/Faq';
 import { en } from '../i18n/en';
-import { TREE_HEALTHS } from '@kurda/shared';
-import { lessonsFor } from './TreeGrowth';
+import { TREE_HEALTHS, treeLessonsTo } from '@kurda/shared';
 
 /**
  * The front page's and the FAQ's promises, held to what the product does. The front page: the tree takes about sixty
@@ -17,8 +16,8 @@ describe('what the front page promises', () => {
   it('says the tree takes about sixty lessons, as the shared growth rules make it', () => {
     renderApp(<Landing />);
     expect(screen.getByText(/in about sixty lessons/)).toBeInTheDocument();
-    expect(lessonsFor(6)).toBeGreaterThanOrEqual(55);
-    expect(lessonsFor(6)).toBeLessThanOrEqual(65);
+    expect(treeLessonsTo(6)).toBeGreaterThanOrEqual(55);
+    expect(treeLessonsTo(6)).toBeLessThanOrEqual(65);
   });
 
   it('says a tree left alone wilts but is never lost, as the shared tree does', () => {

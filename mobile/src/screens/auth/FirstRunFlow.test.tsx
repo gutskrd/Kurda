@@ -121,7 +121,7 @@ describe('the first launch', () => {
     expect(dots().getAttribute('aria-valuenow')).toBe('1');
     await tap(screen.getByTestId('step-skip'));
     expect(await screen.findByText(en['landing.who.title'])).toBeTruthy();
-    expect(dots().getAttribute('aria-valuenow')).toBe('4');
+    expect(dots().getAttribute('aria-valuenow')).toBe('3');
     expect(onIntroSeen).toHaveBeenCalledTimes(1);
     // The road has no Skip: what it asks shapes the lessons.
     expect(screen.queryByTestId('step-skip')).toBeNull();
@@ -132,8 +132,19 @@ describe('the first launch', () => {
 
   it('counts every step from the language to the last of signing up on one row of dots', async () => {
     renderFlow({ opensOn: 'language' });
-    // Three intro steps, four road questions, the choice and six sign-up questions.
-    expect(dots().getAttribute('aria-valuemax')).toBe('14');
+    // Two intro steps, four road questions, the choice and six sign-up questions: the welcome itself is not a question.
+    expect(dots().getAttribute('aria-valuemax')).toBe('13');
+  });
+
+  it('opens on the welcome, where Get started goes on to the language and the quiet link opens signing in', async () => {
+    const { navigation } = renderFlow({ opensOn: 'welcome' });
+    expect(screen.getByText(en['welcome.hero.title'])).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    await tap(screen.getByRole('button', { name: en['welcome.haveAccount'] }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Login');
+    await tap(screen.getByRole('button', { name: en['welcome.start'] }));
+    expect(await screen.findByText(en['onboarding.language.title'])).toBeTruthy();
+    expect(dots().getAttribute('aria-valuenow')).toBe('1');
   });
 });
 
@@ -143,7 +154,7 @@ describe('the sign-in choice', () => {
     expect(screen.getByText(en['welcome.title'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.welcome.says']);
     expect(screen.queryByTestId('step-continue')).toBeNull();
-    expect(dots().getAttribute('aria-valuenow')).toBe('8');
+    expect(dots().getAttribute('aria-valuenow')).toBe('7');
   });
 
   it('says what Apple or Google hands over, and who sees it, under their buttons', async () => {
@@ -156,7 +167,7 @@ describe('the sign-in choice', () => {
     renderFlow();
     await tap(screen.getByRole('button', { name: en['welcome.email'] }));
     expect(await screen.findByText(en['guide.register.name.question'])).toBeTruthy();
-    expect(dots().getAttribute('aria-valuenow')).toBe('9');
+    expect(dots().getAttribute('aria-valuenow')).toBe('8');
     await press(en['common.back']);
     expect(await screen.findByText(en['welcome.title'])).toBeTruthy();
   });
@@ -265,7 +276,7 @@ describe('signing up in the flow', () => {
     renderFlow();
     await signUp();
     await waitFor(() => expect(auth.register).toHaveBeenCalledTimes(1));
-    expect(heldJourney('code')).toEqual({ before: 14, count: 15, carriedOn: true });
+    expect(heldJourney('code')).toEqual({ before: 13, count: 14, carriedOn: true });
     // Only the code carries it on, not the birth month asked after Apple or Google.
     expect(heldJourney('birth')).toBeUndefined();
   });
@@ -312,7 +323,7 @@ describe('continuing with Apple', () => {
       fullName: 'Rojda Amed',
     });
     // A new account asks the birth month next, as the following dots.
-    expect(heldJourney('birth')).toEqual({ before: 8, count: 10, carriedOn: true });
+    expect(heldJourney('birth')).toEqual({ before: 7, count: 9, carriedOn: true });
   });
 
   it('still sends the code on a later sign-in, when Apple shares no name', async () => {

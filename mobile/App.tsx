@@ -993,9 +993,9 @@ function Root() {
         // Each form once, and a way to sign-up goes back to its step of the first-run flow.
         UNSTABLE_router={firstRunRouter}
       >
-        {/* The first launch opens on the language; after the intro, on the sign-in choice, with Back into the rest. */}
+        {/* The first launch opens on the welcome; after the intro, on the sign-in choice, with Back into the rest. */}
         <AuthStack.Screen name="Welcome">
-          {(props) => <FirstRunFlow {...props} opensOn={onboarding.needsOnboarding ? 'language' : 'choice'} onIntroSeen={introSeen} />}
+          {(props) => <FirstRunFlow {...props} opensOn={onboarding.needsOnboarding ? 'welcome' : 'choice'} onIntroSeen={introSeen} />}
         </AuthStack.Screen>
         <AuthStack.Screen name="Login" component={LoginScreen} />
         <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
