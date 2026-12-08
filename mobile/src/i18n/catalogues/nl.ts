@@ -3426,7 +3426,7 @@ export const nl: Catalog = {
   'coursemap.path.storyRead': 'Lees het verhaal',
   'coursemap.path.storyLabel': 'Het verhaal van Hamo: {title}',
   'coursemap.path.storyLabelShut': 'Het verhaal van Hamo: {title}, gaat open als het hoofdstuk klaar is',
-  'coursemap.path.upcomingRecording': 'Komt eraan: Hamo neemt het nu op.',
+  'coursemap.path.upcomingGuarded': 'Komt eraan. Hamo laat niemand door tot het klaar is.',
   'coursemap.path.upcomingSoon': 'Komt eraan.',
   'coursemap.path.jump': 'Terug naar je les',
   'coursemap.path.jumpEnd': 'Terug naar waar je bent',

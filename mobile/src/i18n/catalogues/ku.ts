@@ -3433,7 +3433,7 @@ export const ku: Catalog = {
   'coursemap.path.storyRead': 'Çîrokê bixwîne',
   'coursemap.path.storyLabel': 'Çîroka Hamo: {title}',
   'coursemap.path.storyLabelShut': 'Çîroka Hamo: {title}, dema beş biqede vedibe',
-  'coursemap.path.upcomingRecording': 'Di rê de ye: Hamo niha wê tomar dike.',
+  'coursemap.path.upcomingGuarded': 'Di rê de ye. Heta ku amade nebe, Hamo nahêle kes derbas bibe.',
   'coursemap.path.upcomingSoon': 'Di rê de ye.',
   'coursemap.path.jump': 'Vegere waneya xwe',
   'coursemap.path.jumpEnd': 'Vegere cihê xwe',

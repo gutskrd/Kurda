@@ -1986,7 +1986,7 @@ export const fr: Catalogue = {
   'coursemap.story.read': 'Lire l’histoire',
   'coursemap.story.label': 'L’histoire de Hamo : {title}',
   'coursemap.story.labelShut': 'L’histoire de Hamo : {title}, s’ouvre quand le chapitre est terminé',
-  'coursemap.upcoming.recording': 'Bientôt là : Hamo est en train de l’enregistrer.',
+  'coursemap.upcoming.guarded': 'Bientôt là. Hamo ne laisse passer personne tant que ce n’est pas prêt.',
   'coursemap.upcoming.soon': 'Bientôt là.',
   'coursemap.jump': 'Revenir à ta leçon',
   'coursemap.jumpEnd': 'Revenir là où tu en es',

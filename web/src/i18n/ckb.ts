@@ -1998,7 +1998,7 @@ export const ckb: Catalogue = {
   'coursemap.story.read': 'چیرۆکەکە بخوێنەوە',
   'coursemap.story.label': 'چیرۆکی حەمۆ: {title}',
   'coursemap.story.labelShut': 'چیرۆکی حەمۆ: {title}، کاتێک بەشەکە تەواو بوو دەکرێتەوە',
-  'coursemap.upcoming.recording': 'لە ڕێگادایە: حەمۆ ئێستا تۆماری دەکات.',
+  'coursemap.upcoming.guarded': 'لە ڕێگادایە. تا ئامادە نەبێت، حەمۆ ناهێڵێت کەس تێپەڕێت.',
   'coursemap.upcoming.soon': 'لە ڕێگادایە.',
   'coursemap.jump': 'گەڕانەوە بۆ وانەکەت',
   'coursemap.jumpEnd': 'گەڕانەوە بۆ شوێنەکەت',

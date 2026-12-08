@@ -1984,7 +1984,7 @@ export const tr: Catalogue = {
   'coursemap.story.read': 'Hikâyeyi oku',
   'coursemap.story.label': 'Hamo’nun hikâyesi: {title}',
   'coursemap.story.labelShut': 'Hamo’nun hikâyesi: {title}, bölüm bitince açılır',
-  'coursemap.upcoming.recording': 'Yolda: Hamo şu an seslendiriyor.',
+  'coursemap.upcoming.guarded': 'Yolda. Hazır olana kadar Hamo kimseyi geçirmiyor.',
   'coursemap.upcoming.soon': 'Yolda.',
   'coursemap.jump': 'Dersine dön',
   'coursemap.jumpEnd': 'Kaldığın yere dön',

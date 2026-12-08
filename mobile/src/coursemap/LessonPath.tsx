@@ -736,7 +736,7 @@ export const LessonPath = memo(function LessonPath({
           </View>
         ),
       )}
-      {map.upcoming ? <UpcomingSign upcoming={map.upcoming} live={live} /> : null}
+      {map.upcoming ? <UpcomingSign upcoming={map.upcoming} /> : null}
       {opened ? (
         <>
           {/* A tap anywhere else on the road closes the card. */}

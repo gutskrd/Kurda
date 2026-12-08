@@ -1981,7 +1981,7 @@ export const ar: Catalogue = {
   'coursemap.story.read': 'اقرأ الحكاية',
   'coursemap.story.label': 'حكاية حمو: {title}',
   'coursemap.story.labelShut': 'حكاية حمو: {title}، تُفتح عند إنهاء الفصل',
-  'coursemap.upcoming.recording': 'في الطريق: حمو يسجّله الآن.',
+  'coursemap.upcoming.guarded': 'في الطريق. لن يسمح حمو لأحد بالمرور قبل أن يجهز.',
   'coursemap.upcoming.soon': 'في الطريق.',
   'coursemap.jump': 'العودة إلى درسك',
   'coursemap.jumpEnd': 'العودة إلى مكانك',

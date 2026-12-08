@@ -3435,7 +3435,7 @@ export const de: Catalog = {
   'coursemap.path.storyRead': 'Geschichte lesen',
   'coursemap.path.storyLabel': 'Hamos Geschichte: {title}',
   'coursemap.path.storyLabelShut': 'Hamos Geschichte: {title}, öffnet sich, wenn das Kapitel geschafft ist',
-  'coursemap.path.upcomingRecording': 'Kommt bald: Hamo nimmt es gerade auf.',
+  'coursemap.path.upcomingGuarded': 'Kommt bald. Bis es fertig ist, lässt Hamo niemanden vorbei.',
   'coursemap.path.upcomingSoon': 'Kommt bald.',
   'coursemap.path.jump': 'Zurück zu deiner Lektion',
   'coursemap.path.jumpEnd': 'Zurück zu deiner Stelle',

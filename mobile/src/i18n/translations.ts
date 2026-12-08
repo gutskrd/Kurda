@@ -3378,7 +3378,7 @@ export type TranslationKey =
   | 'coursemap.path.storyRead'
   | 'coursemap.path.storyLabel'
   | 'coursemap.path.storyLabelShut'
-  | 'coursemap.path.upcomingRecording'
+  | 'coursemap.path.upcomingGuarded'
   | 'coursemap.path.upcomingSoon'
   | 'coursemap.path.jump'
   | 'coursemap.path.jumpEnd'

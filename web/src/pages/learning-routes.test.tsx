@@ -462,10 +462,10 @@ describe('a course map', () => {
     expect(within(open).getByText('Mêvanê bê simbêl')).toHaveAttribute('lang', 'ku');
     expect(within(open).getByRole('link', { name: 'Read the story' })).toHaveAttribute('href', '/app/learn/stories/road-02-mevane-be-simbel');
 
-    // The path stops at the last chapter online, and says the next is on its way, Hamo recording it.
+    // The path stops at the last chapter online, and says the next is on its way, Hamo guarding it.
     const next = screen.getByRole('region', { name: 'House and village' });
     expect(within(next).getByText('Chapter 3')).toBeInTheDocument();
-    expect(within(next).getByText('On its way: Hamo is recording it now.')).toBeInTheDocument();
+    expect(within(next).getByText('On its way. Nobody gets past Hamo until it’s ready.')).toBeInTheDocument();
   });
 
   it('opens a card on a stop: the one to do now in its unit’s colour with one button, a locked one saying what opens it', async () => {

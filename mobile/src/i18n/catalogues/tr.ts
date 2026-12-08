@@ -3427,7 +3427,7 @@ export const tr: Catalog = {
   'coursemap.path.storyRead': 'Hikâyeyi oku',
   'coursemap.path.storyLabel': 'Hamo’nun hikâyesi: {title}',
   'coursemap.path.storyLabelShut': 'Hamo’nun hikâyesi: {title}, bölüm bitince açılır',
-  'coursemap.path.upcomingRecording': 'Yolda: Hamo şu an seslendiriyor.',
+  'coursemap.path.upcomingGuarded': 'Yolda. Hazır olana kadar Hamo kimseyi geçirmiyor.',
   'coursemap.path.upcomingSoon': 'Yolda.',
   'coursemap.path.jump': 'Dersine dön',
   'coursemap.path.jumpEnd': 'Kaldığın yere dön',

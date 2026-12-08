@@ -3429,7 +3429,7 @@ export const es: Catalog = {
   'coursemap.path.storyRead': 'Leer el cuento',
   'coursemap.path.storyLabel': 'El cuento de Hamo: {title}',
   'coursemap.path.storyLabelShut': 'El cuento de Hamo: {title}, se abre al terminar el capítulo',
-  'coursemap.path.upcomingRecording': 'Ya viene: Hamo lo está grabando ahora.',
+  'coursemap.path.upcomingGuarded': 'Ya viene. Hamo no deja pasar a nadie hasta que esté listo.',
   'coursemap.path.upcomingSoon': 'Ya viene.',
   'coursemap.path.jump': 'Volver a tu lección',
   'coursemap.path.jumpEnd': 'Volver a donde estás',

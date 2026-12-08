@@ -1996,7 +1996,7 @@ export const ku: Catalogue = {
   'coursemap.story.read': 'Çîrokê bixwîne',
   'coursemap.story.label': 'Çîroka Hamo: {title}',
   'coursemap.story.labelShut': 'Çîroka Hamo: {title}, dema beş biqede vedibe',
-  'coursemap.upcoming.recording': 'Di rê de ye: Hamo niha wê tomar dike.',
+  'coursemap.upcoming.guarded': 'Di rê de ye. Heta ku amade nebe, Hamo nahêle kes derbas bibe.',
   'coursemap.upcoming.soon': 'Di rê de ye.',
   'coursemap.jump': 'Vegere waneya xwe',
   'coursemap.jumpEnd': 'Vegere cihê xwe',

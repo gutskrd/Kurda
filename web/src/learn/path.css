@@ -571,29 +571,8 @@ button.lp-scard:focus-visible {
   font-size: var(--text);
 }
 .lp-next-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   margin: 4px 0 0;
   color: var(--ink-2);
-}
-.lp-next-rec {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #d6493a;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #d6493a 22%, transparent);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lp-next-rec {
-    animation: lp-rec 1.8s ease-in-out infinite;
-  }
-}
-@keyframes lp-rec {
-  50% {
-    opacity: 0.35;
-  }
 }
 @media (max-width: 480px) {
   .lp-next {

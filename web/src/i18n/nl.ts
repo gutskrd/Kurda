@@ -1989,7 +1989,7 @@ export const nl: Catalogue = {
   'coursemap.story.read': 'Lees het verhaal',
   'coursemap.story.label': 'Het verhaal van Hamo: {title}',
   'coursemap.story.labelShut': 'Het verhaal van Hamo: {title}, gaat open als het hoofdstuk klaar is',
-  'coursemap.upcoming.recording': 'Komt eraan: Hamo neemt het nu op.',
+  'coursemap.upcoming.guarded': 'Komt eraan. Hamo laat niemand door tot het klaar is.',
   'coursemap.upcoming.soon': 'Komt eraan.',
   'coursemap.jump': 'Terug naar je les',
   'coursemap.jumpEnd': 'Terug naar waar je bent',

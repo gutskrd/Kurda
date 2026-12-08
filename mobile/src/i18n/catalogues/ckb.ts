@@ -3431,7 +3431,7 @@ export const ckb: Catalog = {
   'coursemap.path.storyRead': 'چیرۆکەکە بخوێنەوە',
   'coursemap.path.storyLabel': 'چیرۆکی حەمۆ: {title}',
   'coursemap.path.storyLabelShut': 'چیرۆکی حەمۆ: {title}، کاتێک بەشەکە تەواو بوو دەکرێتەوە',
-  'coursemap.path.upcomingRecording': 'لە ڕێگادایە: حەمۆ ئێستا تۆماری دەکات.',
+  'coursemap.path.upcomingGuarded': 'لە ڕێگادایە. تا ئامادە نەبێت، حەمۆ ناهێڵێت کەس تێپەڕێت.',
   'coursemap.path.upcomingSoon': 'لە ڕێگادایە.',
   'coursemap.path.jump': 'گەڕانەوە بۆ وانەکەت',
   'coursemap.path.jumpEnd': 'گەڕانەوە بۆ شوێنەکەت',

@@ -2077,7 +2077,7 @@ export const en = {
   'coursemap.story.read': 'Read the story',
   'coursemap.story.label': 'Hamo’s story: {title}',
   'coursemap.story.labelShut': 'Hamo’s story: {title}, opens when the chapter is done',
-  'coursemap.upcoming.recording': 'On its way: Hamo is recording it now.',
+  'coursemap.upcoming.guarded': 'On its way. Nobody gets past Hamo until it’s ready.',
   'coursemap.upcoming.soon': 'On its way.',
   'coursemap.jump': 'Back to your lesson',
   'coursemap.jumpEnd': 'Back to where you are',

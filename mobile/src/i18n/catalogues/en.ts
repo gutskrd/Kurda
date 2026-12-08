@@ -3425,7 +3425,7 @@ export const en: Catalog = {
   'coursemap.path.storyRead': 'Read the story',
   'coursemap.path.storyLabel': 'Hamo’s story: {title}',
   'coursemap.path.storyLabelShut': 'Hamo’s story: {title}, opens when the chapter is done',
-  'coursemap.path.upcomingRecording': 'On its way: Hamo is recording it now.',
+  'coursemap.path.upcomingGuarded': 'On its way. Nobody gets past Hamo until it’s ready.',
   'coursemap.path.upcomingSoon': 'On its way.',
   'coursemap.path.jump': 'Back to your lesson',
   'coursemap.path.jumpEnd': 'Back to where you are',

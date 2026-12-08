@@ -238,7 +238,7 @@ describe('the lesson path', () => {
     expect(screen.getByText('0 of 2 done')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Read the story' })).toBeNull();
     // The path ends at the last published chapter and says the next is being recorded.
-    expect(screen.getByTestId('lp-upcoming').getAttribute('aria-label')).toBe('Chapter 3, House and village. On its way: Hamo is recording it now.');
+    expect(screen.getByTestId('lp-upcoming').getAttribute('aria-label')).toBe('Chapter 3, House and village. On its way. Nobody gets past Hamo until it’s ready.');
   });
 
   it('promises a replay its smaller share', () => {

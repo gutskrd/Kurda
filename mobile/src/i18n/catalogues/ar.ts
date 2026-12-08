@@ -3423,7 +3423,7 @@ export const ar: Catalog = {
   'coursemap.path.storyRead': 'اقرأ الحكاية',
   'coursemap.path.storyLabel': 'حكاية حمو: {title}',
   'coursemap.path.storyLabelShut': 'حكاية حمو: {title}، تُفتح عند إنهاء الفصل',
-  'coursemap.path.upcomingRecording': 'في الطريق: حمو يسجّله الآن.',
+  'coursemap.path.upcomingGuarded': 'في الطريق. لن يسمح حمو لأحد بالمرور قبل أن يجهز.',
   'coursemap.path.upcomingSoon': 'في الطريق.',
   'coursemap.path.jump': 'العودة إلى درسك',
   'coursemap.path.jumpEnd': 'العودة إلى مكانك',

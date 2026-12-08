@@ -1994,7 +1994,7 @@ export const de: Catalogue = {
   'coursemap.story.read': 'Geschichte lesen',
   'coursemap.story.label': 'Hamos Geschichte: {title}',
   'coursemap.story.labelShut': 'Hamos Geschichte: {title}, öffnet sich, wenn das Kapitel geschafft ist',
-  'coursemap.upcoming.recording': 'Kommt bald: Hamo nimmt es gerade auf.',
+  'coursemap.upcoming.guarded': 'Kommt bald. Bis es fertig ist, lässt Hamo niemanden vorbei.',
   'coursemap.upcoming.soon': 'Kommt bald.',
   'coursemap.jump': 'Zurück zu deiner Lektion',
   'coursemap.jumpEnd': 'Zurück zu deiner Stelle',
