@@ -5,7 +5,7 @@ import { forgetAnswers, remember } from '../lib/apiMemory';
 import { forgetDrafts } from '../letters/drafts';
 import { thisDeviceName } from '../lib/deviceName';
 import { pollWhileVisible } from '../lib/pollWhileVisible';
-import type { AuthPayload, SessionUser } from '../lib/types';
+import type { ApiError, AuthPayload, SessionUser } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
 import type { MaintenanceNotice, SuspendedErrorDetails } from '@kurda/shared';
 import { suspensionOf } from '../reports/restriction';
@@ -13,6 +13,12 @@ import { sameNotice } from '../maintenance/notice';
 import { authErrorField, type AuthField } from './fieldProblem';
 
 type AuthStatus = 'restoring' | 'signedOut' | 'signedIn';
+
+/** The failures that mean the server gave no answer about the session, as opposed to refusing it. */
+const UNANSWERED: ReadonlySet<ApiError['kind']> = new Set(['network', 'server', 'rate_limited']);
+/** How soon an unanswered session check is tried again, doubling up to the most. */
+const RETRY_FIRST_MS = 4_000;
+const RETRY_MAX_MS = 60_000;
 
 interface RegisterInput {
   email: string;
@@ -47,6 +53,12 @@ interface AuthContextValue {
   /** Re-fetches the profile, such as after editing it elsewhere. */
   refreshUser(): Promise<void>;
   /**
+   * True while a saved session cannot be checked because Hevalo cannot be reached: it is kept, not signed out, and
+   * checked again by itself, at once when the connection returns, or now with `retryRestore`.
+   */
+  unreachable: boolean;
+  retryRestore(): void;
+  /**
    * Set when the account is suspended, at sign-in or mid-session, with the reasons and appeal token; the suspension
    * screen (reports/SuspensionGate.tsx) replaces the app until dismissed.
    */
@@ -68,6 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   const [user, setUser] = useState<SessionUser | null>(null);
   const [suspension, setSuspension] = useState<SuspendedErrorDetails | null>(null);
   const [maintenance, setMaintenanceState] = useState<MaintenanceNotice | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // The same, synchronously, for requests still running when they find out.
   const offline = useRef(false);
   const setMaintenance = useCallback((notice: MaintenanceNotice | null) => {
@@ -113,16 +127,35 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       if (me.ok) {
         // Kept as the account's own answer, so a screen asking for /me straight after draws at once (lib/apiMemory.ts).
         if (me.data.user?.id) remember(me.data.user.id, '/me', me.data);
+        setUnreachable(false);
         setUser(me.data.user);
         setStatus('signedIn');
-      } else if (!offline.current) {
+      } else if (offline.current) {
+        // Hevalo is offline: the maintenance screen says so, and the check waits for it.
+      } else if (UNANSWERED.has(me.error.kind) && storage.get()) {
+        // No answer is not a refusal: the session is kept rather than shown as signed out, and checked again.
+        setUnreachable(true);
+      } else {
+        setUnreachable(false);
         setStatus('signedOut');
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [client, storage, status, maintenance]);
+  }, [client, storage, status, maintenance, attempt]);
+
+  // An unanswered check is tried again: soon, then less often, and at once when the browser says it is back online.
+  useEffect(() => {
+    if (!unreachable || status !== 'restoring') return;
+    const again = (): void => setAttempt((n) => n + 1);
+    const timer = window.setTimeout(again, Math.min(RETRY_MAX_MS, RETRY_FIRST_MS * 2 ** Math.min(attempt, 4)));
+    window.addEventListener('online', again);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [unreachable, status, attempt]);
 
   // Presence heartbeat while signed in and the tab is in view: at once, then every two minutes, well inside the
   // server's five-minute online window (social/presence.ts). Coming back to the tab beats at once.
@@ -181,6 +214,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       setUser(null);
       setStatus('signedOut');
     },
+    unreachable,
+    retryRestore: () => setAttempt((n) => n + 1),
     refreshUser: async () => {
       const me = await client.get<{ user: SessionUser }>('/me');
       if (me.ok) setUser(me.data.user);

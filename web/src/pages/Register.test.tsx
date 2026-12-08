@@ -67,6 +67,28 @@ describe('Register', () => {
     expect(within(birth).getByText('Your age decides who can find and message you, and who your letters go to. Only the month and year are kept.')).toHaveClass('field-hint');
   });
 
+  // Everything wrong is said at once, each under its own field, rather than one refusal per press.
+  it('says every field at fault at once, sends nothing, and puts the caret in the first', async () => {
+    const fetchMock = vi.fn(async (_url: string) => jsonResponse(200, {}));
+    vi.stubGlobal('fetch', fetchMock);
+    renderRegister();
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example');
+    await userEvent.type(screen.getByLabelText('Password'), 'short1');
+    await userEvent.click(screen.getByRole('button', { name: /create/i }));
+
+    expect(await screen.findByText(en['error.code.badEmail'])).toBeInTheDocument();
+    expect(screen.getByText(en['error.code.passwordTooShort'].replace('{count}', '8'))).toBeInTheDocument();
+    expect(screen.getByText(en['age.required'])).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/auth/register'))).toBe(false);
+
+    // Mending one field clears that one alone.
+    await userEvent.type(screen.getByLabelText('Email'), '.com');
+    expect(screen.queryByText(en['error.code.badEmail'])).not.toBeInTheDocument();
+    expect(screen.getByText(en['age.required'])).toBeInTheDocument();
+  });
+
   it('will not send the form until the month and year are chosen', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(201, {}));
     vi.stubGlobal('fetch', fetchMock);

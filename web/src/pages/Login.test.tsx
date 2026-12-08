@@ -26,7 +26,8 @@ function renderLogin() {
 describe('Login', () => {
   it('renders accessible email and password fields', () => {
     renderLogin();
-    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    // An address reads left to right on a right-to-left page too.
+    expect(screen.getByLabelText('Email')).toHaveAttribute('dir', 'ltr');
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
   });
@@ -78,6 +79,17 @@ describe('Login', () => {
     await userEvent.type(password, 'x');
     expect(password.closest('.field')).not.toHaveClass('has-problem');
     expect(screen.queryByText(en['error.code.invalidCredentials'])).not.toBeInTheDocument();
+  });
+
+  it('says an empty email and password under each, together, and sends nothing', async () => {
+    const fetchMock = vi.fn(async (_url: string) => jsonResponse(200, {}));
+    vi.stubGlobal('fetch', fetchMock);
+    renderLogin();
+    await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    expect(await screen.findByText(en['auth.emailRequired'])).toBeInTheDocument();
+    expect(screen.getByText(en['auth.passwordMissing'])).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/auth/login'))).toBe(false);
   });
 
   it('keeps what is not about a field above the form', async () => {

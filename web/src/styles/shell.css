@@ -85,6 +85,10 @@
 .state-action {
   margin-top: var(--space-4);
 }
+/* While a saved session cannot be checked, the notice sits where the page would start. */
+.restoring-unreachable {
+  padding-top: var(--space-8);
+}
 /* Trying again and leaving, side by side and wrapping on a narrow screen. */
 .state-actions {
   display: flex;
@@ -1983,6 +1987,9 @@
 @media (min-width: 641px) {
   .places-bar {
     --places-side: var(--space-6);
+    /* On a tablet the bar keeps a phone's width, centred, rather than stretching its places apart. */
+    max-width: 440px;
+    margin-inline: auto;
   }
 }
 .places-row {
@@ -2439,4 +2446,42 @@
 .list-row-sub,
 .invite-friend-handle {
   unicode-bidi: plaintext;
+}
+
+/* The offline pill (net/OfflinePill.tsx): under the top bar, centred, over the page; quiet, as being offline is no error. */
+.offline-pill-wrap {
+  position: fixed;
+  top: calc(var(--nav-h) + var(--space-2));
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.offline-pill {
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: var(--shadow-raised);
+  animation: offline-pill-in var(--dur) var(--ease-out);
+}
+@keyframes offline-pill-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offline-pill {
+    animation-name: offline-pill-fade;
+  }
+  @keyframes offline-pill-fade {
+    from {
+      opacity: 0;
+    }
+  }
 }

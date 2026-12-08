@@ -15,6 +15,7 @@ import { useTrail } from './trail';
 import { useT } from '../i18n/I18nProvider';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { FeedbackHost } from '../feedback/FeedbackHost';
+import { OfflinePill } from '../net/OfflinePill';
 
 /**
  * The app shell; pages set their own container and header. One list of places (`useNavLinks`, shared with the landing
@@ -42,6 +43,8 @@ export function AppLayout(): React.JSX.Element {
       </a>
       {/* a visitor keeps "Get started" in a phone's bar here, where most pages have no other way in */}
       <TopNav links={links} joinOnPhone placesBelow />
+      {/* under the top bar while there is no connection; says so to a screen reader as it changes */}
+      <OfflinePill />
       <main id="main" className="app-main">
         {/* Lazy routes suspend inside `main`, so the bars stay put while only the page loads. */}
         <ErrorBoundary>

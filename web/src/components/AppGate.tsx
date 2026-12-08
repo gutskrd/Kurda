@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { BirthDatePrompt } from '../auth/BirthDatePrompt';
-import { Loading } from './states';
+import { Restoring } from './Restoring';
 import { VERIFY_PATH } from './ProtectedRoute';
 import { useT } from '../i18n/I18nProvider';
 
@@ -15,7 +15,7 @@ export function AppGate({ children }: { children: React.ReactNode }): React.JSX.
   const { status, user } = useAuth();
   const location = useLocation();
 
-  if (status === 'restoring') return <Loading label={t('auth.restoring')} />;
+  if (status === 'restoring') return <Restoring label={t('auth.restoring')} />;
   if (status === 'signedIn' && user && !user.emailVerified && location.pathname !== VERIFY_PATH) {
     return <Navigate to={VERIFY_PATH} replace />;
   }

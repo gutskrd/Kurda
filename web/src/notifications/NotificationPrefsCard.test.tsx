@@ -137,6 +137,21 @@ describe('NotificationPrefsCard', () => {
   });
 
   /** A refused change must not leave the control claiming a setting the server does not have. */
+  it('says why the switches did not come, and fetches them again on Try again', async () => {
+    let fail = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => (fail ? jsonResponse(500, { code: 'INTERNAL', message: 'boom' }) : jsonResponse(200, stored()))),
+    );
+    renderApp(<NotificationPrefsCard />);
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByRole('checkbox', { name: 'Streak reminders' })).not.toBeInTheDocument();
+    fail = false;
+    await userEvent.click(retry);
+    expect(await screen.findByRole('checkbox', { name: 'Streak reminders' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('puts the switch back when the server refuses', async () => {
     const s = server(stored(), { rejectPut: true });
     vi.stubGlobal('fetch', s.fetch);

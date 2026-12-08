@@ -122,3 +122,55 @@ describe('AppGate and the one-time birth month question', () => {
     expect(localStorage.getItem('hevalo_tokens')).toBeNull();
   });
 });
+
+describe('AppGate without a connection', () => {
+  // A saved session that cannot be checked is kept: the reader is told Hevalo cannot be reached, not shown signed out.
+  it('keeps the session while Hevalo cannot be reached, and opens the app once it answers', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    let online = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (!online) throw new TypeError('Failed to fetch');
+        if (url.includes('/me')) return jsonResponse(200, { user: account({ birthDateRequired: false }) });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderGate();
+    expect(await screen.findByText(en['error.offline'])).toBeInTheDocument();
+    expect(screen.queryByText('the app')).not.toBeInTheDocument();
+    expect(localStorage.getItem('hevalo_tokens')).not.toBeNull();
+
+    online = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('the app')).toBeInTheDocument();
+  });
+
+  it('tries again by itself when the browser says the connection is back', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    let online = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (!online) throw new TypeError('Failed to fetch');
+        if (url.includes('/me')) return jsonResponse(200, { user: account({ birthDateRequired: false }) });
+        return jsonResponse(200, {});
+      }),
+    );
+    renderGate();
+    await screen.findByText(en['error.offline']);
+    online = true;
+    window.dispatchEvent(new Event('online'));
+    expect(await screen.findByText('the app')).toBeInTheDocument();
+  });
+
+  it('still signs out a session the server refuses', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(401, { code: 'UNAUTHORIZED', message: 'no' })));
+    renderGate();
+    await waitFor(() => expect(localStorage.getItem('hevalo_tokens')).toBeNull());
+    expect(await screen.findByText('the app')).toBeInTheDocument();
+    expect(screen.queryByText(en['error.offline'])).not.toBeInTheDocument();
+  });
+});
+

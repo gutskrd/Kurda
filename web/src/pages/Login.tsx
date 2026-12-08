@@ -6,6 +6,7 @@ import { AuthCard } from '../auth/AuthCard';
 import { inAppPath } from '../auth/afterSignup';
 import { arrivalPause, holdArrival } from '../auth/arrival';
 import { useFieldProblem, type AuthField } from '../auth/fieldProblem';
+import { cleanEmail } from '../auth/validators';
 import { Button } from '../components/Button';
 import { PasswordInput } from '../components/PasswordInput';
 import { useT } from '../i18n/I18nProvider';
@@ -40,14 +41,22 @@ export function Login(): React.JSX.Element {
 
   async function submit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
-    setBusy(true);
     setError(null);
     setErrorCode(null);
     problems.clear();
+    // An empty field is said under it at once, both together, rather than sent to be refused.
+    const found: Array<readonly [AuthField, string]> = [];
+    if (!cleanEmail(email)) found.push(['email', t('auth.emailRequired')]);
+    if (!password) found.push(['password', t('auth.passwordMissing')]);
+    if (found.length > 0) {
+      problems.showAll(found);
+      return;
+    }
+    setBusy(true);
     // Signed in, the page stays a moment for Hevalo, then leaves by itself.
     const release = holdArrival();
     held.current = release;
-    const err = await login(email, password, remember);
+    const err = await login(cleanEmail(email), password, remember);
     if (err) {
       release?.();
       setBusy(false);
@@ -107,6 +116,7 @@ export function Login(): React.JSX.Element {
               id="email"
               className="input"
               type="email"
+              dir="ltr"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
