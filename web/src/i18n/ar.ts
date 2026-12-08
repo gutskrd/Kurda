@@ -3613,6 +3613,7 @@ export const ar: Catalogue = {
   'landing.hero.title': 'تعلّم الكردية مع صديق.',
   'landing.hero.lead': 'دروس قصيرة تقودك إلى ألعاب ورسائل وأحاديث مع من تحب.',
   'landing.join.start': 'ابدأ التعلّم مجانًا',
+  'landing.join.continue': 'تابع التعلم',
   'landing.hero.start': 'ابدأ تعلّم الكردية',
   'landing.hero.play': 'تصفّح الألعاب',
   'landing.hero.ios': 'نزّل لنظام iOS',

@@ -3638,6 +3638,7 @@ export const ckb: Catalogue = {
   'landing.hero.title': 'لەگەڵ هاوڕێیەک کوردی فێر ببە.',
   'landing.hero.lead': 'وانەی کورت کە دەتگەیەننە یاری و نامە و گفتوگۆ لەگەڵ ئەو کەسانەی خۆشت دەوێن.',
   'landing.join.start': 'دەست بە فێربوون بکە، بەخۆڕاییە',
+  'landing.join.continue': 'بەردەوام بە لە فێربوون',
   'landing.hero.start': 'دەست بە فێربوونی کوردی بکە',
   'landing.hero.play': 'یارییەکان ببینە',
   'landing.hero.ios': 'بۆ iOS دایبگرە',

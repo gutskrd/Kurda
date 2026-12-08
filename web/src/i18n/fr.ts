@@ -3623,6 +3623,7 @@ export const fr: Catalogue = {
   'landing.hero.title': 'Apprends le kurde avec un ami.',
   'landing.hero.lead': 'Des leçons courtes qui mènent à des jeux, des lettres et des conversations avec ceux que tu aimes.',
   'landing.join.start': 'Commencer, c’est gratuit',
+  'landing.join.continue': 'Continuer d’apprendre',
   'landing.hero.start': 'Commencer à apprendre le kurde',
   'landing.hero.play': 'Voir les jeux',
   'landing.hero.ios': 'Télécharger pour iOS',

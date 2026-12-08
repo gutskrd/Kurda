@@ -3621,6 +3621,7 @@ export const tr: Catalogue = {
   'landing.hero.title': 'Kürtçeyi bir arkadaşla öğren.',
   'landing.hero.lead': 'Sevdiğin insanlarla oyunlara, mektuplara ve sohbetlere açılan kısa dersler.',
   'landing.join.start': 'Ücretsiz öğrenmeye başla',
+  'landing.join.continue': 'Öğrenmeye devam et',
   'landing.hero.start': 'Kürtçe öğrenmeye başla',
   'landing.hero.play': 'Oyunlara göz at',
   'landing.hero.ios': 'iOS için indir',

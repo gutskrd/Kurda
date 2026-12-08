@@ -3626,6 +3626,7 @@ export const es: Catalogue = {
   'landing.hero.title': 'Aprende kurdo con un amigo.',
   'landing.hero.lead': 'Lecciones cortas que llevan a juegos, cartas y conversaciones con la gente que quieres.',
   'landing.join.start': 'Empezar gratis',
+  'landing.join.continue': 'Seguir aprendiendo',
   'landing.hero.start': 'Empezar a aprender kurdo',
   'landing.hero.play': 'Ver los juegos',
   'landing.hero.ios': 'Descargar para iOS',

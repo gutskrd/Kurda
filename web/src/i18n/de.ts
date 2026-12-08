@@ -3638,6 +3638,7 @@ export const de: Catalogue = {
   'landing.hero.title': 'Lerne Kurdisch mit einem Freund.',
   'landing.hero.lead': 'Kurze Lektionen, die zu Spielen, Briefen und Gesprächen mit den Menschen führen, die du liebst.',
   'landing.join.start': 'Kostenlos loslegen',
+  'landing.join.continue': 'Weiterlernen',
   'landing.hero.start': 'Kurdisch lernen',
   'landing.hero.play': 'Die Spiele ansehen',
   'landing.hero.ios': 'Für iOS herunterladen',

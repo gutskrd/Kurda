@@ -3626,6 +3626,7 @@ export const nl: Catalogue = {
   'landing.hero.title': 'Leer Koerdisch met een vriend.',
   'landing.hero.lead': 'Korte lessen die leiden tot spellen, brieven en gesprekken met de mensen van wie je houdt.',
   'landing.join.start': 'Begin gratis met leren',
+  'landing.join.continue': 'Verder leren',
   'landing.hero.start': 'Begin met Koerdisch',
   'landing.hero.play': 'Bekijk de spellen',
   'landing.hero.ios': 'Download voor iOS',

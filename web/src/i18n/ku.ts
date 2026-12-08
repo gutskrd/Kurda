@@ -3636,6 +3636,7 @@ export const ku: Catalogue = {
   'landing.hero.title': 'Bi hevalekî re kurdî hîn bibe.',
   'landing.hero.lead': 'Waneyên kurt ên ku digihin lîstik, name û axaftinên bi kesên ku tu ji wan hez dikî re.',
   'landing.join.start': 'Dest bi hînbûnê bike, bêpere ye',
+  'landing.join.continue': 'Hînbûnê bidomîne',
   'landing.hero.start': 'Dest bi fêrbûna kurdî bike',
   'landing.hero.play': 'Li lîstikan binêre',
   'landing.hero.ios': 'Ji bo iOS daxe',

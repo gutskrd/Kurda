@@ -3730,6 +3730,7 @@ export const en = {
   'landing.hero.title': 'Learn Kurdish with a friend.',
   'landing.hero.lead': 'Short lessons that lead to games, letters and conversations with the people you love.',
   'landing.join.start': 'Start learning, it’s free',
+  'landing.join.continue': 'Keep learning',
   'landing.hero.start': 'Start learning Kurdish',
   'landing.hero.play': 'See the games',
   'landing.hero.ios': 'Download for iOS',
