@@ -101,8 +101,8 @@ export function ArrivalCard({ arrival, onClose }: { arrival: Arrival; onClose: (
     [drag, away],
   );
 
+  // Opening is a way somewhere, which phones do not mark with a tap of the motor.
   const open = (): void => {
-    haptic('tap');
     onClose();
     if (nav?.isReady()) openPushTarget(pushTarget(arrival.data), nav as unknown as RootNavigation, client);
   };

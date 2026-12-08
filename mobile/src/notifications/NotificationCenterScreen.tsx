@@ -288,10 +288,7 @@ export function NotificationCenterScreen({ onExit }: { onExit: () => void }) {
           open={openId === item.id}
           leaving={leaving.has(item.id)}
           enter={entering(order.get(item.id) ?? 0)}
-          onOpen={(on) => {
-            if (on) haptic('tap');
-            setOpenId(on ? item.id : null);
-          }}
+          onOpen={(on) => setOpenId(on ? item.id : null)}
           onRemove={() => remove(item)}
           onGone={() => gone(item.id)}
           onTouch={() => setOpenId((was) => (was === item.id ? was : null))}

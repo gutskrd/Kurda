@@ -257,8 +257,8 @@ describe('a notification row pulled aside', () => {
     expect(report).toHaveBeenLastCalledWith({ notifications: 1 });
     // Nothing was opened on the way.
     expect(navigate).not.toHaveBeenCalled();
-    // A light knock as it opened, and another as it went.
-    expect(felt).toEqual(['tap', 'tap']);
+    // One knock for the one thing done, the delete; opening the row is only a reveal.
+    expect(felt).toEqual(['tap']);
     stop();
   });
 
