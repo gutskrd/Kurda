@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TRANSLATIONS } from '../../i18n/translations';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { resetPrefsCache } from '../prefs';
@@ -34,6 +35,16 @@ describe('ExtraTimeSwitch', () => {
     fireEvent.click(screen.getByText('Twice as long on timed questions. Nobody else is told.'));
     await waitFor(() => expect(apply).toHaveBeenCalled());
     expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ on: true });
+  });
+
+  it('lines its words up on the right in Soranî', async () => {
+    testAuth.client = fakeClient();
+    localStorage.setItem('kurda_locale_v1', 'ckb');
+    renderWithProviders(<ExtraTimeSwitch view={gameView({ status: 'lobby' }, { timerSeconds: 30 })} apply={() => null} />);
+    await act(async () => undefined);
+    expect(getComputedStyle(screen.getByRole('switch')).flexDirection).toBe('row-reverse');
+    expect(getComputedStyle(screen.getByText(TRANSLATIONS.ckb['stories.extraTime'])).textAlign).toBe('right');
+    expect(getComputedStyle(screen.getByText(TRANSLATIONS.ckb['stories.extraTimeHint'])).textAlign).toBe('right');
   });
 
   it('is not there in a game without a timer', () => {

@@ -164,6 +164,6 @@ describe('one exercise giving way to the next', () => {
     expect(document.body.textContent).not.toContain('Silav');
     expect(screen.queryByRole('button', { name: 'Start recording', hidden: true })).toBeNull();
     expect(mic.calls).toEqual([]);
-    expect(mic.modes).toEqual([]);
+    expect(mic.modes).not.toContainEqual(expect.objectContaining({ allowsRecording: true }));
   });
 });

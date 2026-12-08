@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { Text } from '../theme/Text';
 import { Pressable, ReachReset } from '../theme/Pressable';
 import { DarkScheme } from '../theme/ThemeProvider';
@@ -84,6 +85,8 @@ export function Celebration({
       {/* Drawn over the page, not beside its controls: their groups' caps stop here. */}
       <ReachReset>
         <DarkScheme>
+          {/* Light at the top over the dark stage, whatever the app's own scheme. */}
+          <StatusBar style="light" />
           <View style={[styles.backdrop, { backgroundColor: STAGE }]} accessibilityViewIsModal>
             <View style={[styles.column, { maxWidth: 420 }]}>
               <Pressable

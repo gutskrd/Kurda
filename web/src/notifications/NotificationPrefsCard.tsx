@@ -5,6 +5,7 @@ import type { ApiError } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
 import { useOptimistic } from '../lib/optimistic';
 import { Skeleton, SkeletonRegion } from '../components/Skeleton';
+import { Button } from '../components/Button';
 import {
   CATEGORY_LABEL,
   NOTIFICATION_CATEGORIES,
@@ -31,13 +32,14 @@ export function NotificationPrefsCard(): React.JSX.Element {
    * language change), and a message on screen follows a language change.
    */
   const [failure, setFailure] = useState<ApiError | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     void client.get<NotificationPrefs>('/me/notification-prefs').then((res) => {
       if (res.ok) setLoaded(res.data);
       else setFailure(res.error);
     });
-  }, [client]);
+  }, [client, attempt]);
 
   const [prefs, want] = useOptimistic<NotificationPrefs | null, NotificationPrefs>(
     loaded,
@@ -59,9 +61,26 @@ export function NotificationPrefsCard(): React.JSX.Element {
     <section className="card" style={{ marginTop: 20 }}>
       <h2 className="friend-heading" style={{ marginTop: 0 }}>{t('notifications.title')}</h2>
 
-      {failure && <div className="msg msg-error" role="status">{describeError(failure, t)}</div>}
+      {failure && prefs !== null && <div className="msg msg-error" role="status">{describeError(failure, t)}</div>}
 
-      {prefs === null ? (
+      {prefs === null && failure ? (
+        // Nothing to show the switches with: why, and the way to ask again, in place of switches that never come.
+        <div className="msg msg-error" role="alert">
+          {describeError(failure, t)}
+          <span className="msg-actions">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setFailure(null);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          </span>
+        </div>
+      ) : prefs === null ? (
         // The card with its words in place and only the switches waiting, so nothing below moves on arrival.
         <SkeletonRegion label={t('common.loading')}>
           <div aria-hidden="true">

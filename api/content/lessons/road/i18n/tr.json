@@ -609,6 +609,7 @@
   "Oh no! The goat is eating the flowers!": "Eyvah! Keçi çiçekleri yiyor!",
   "She’s so white!": "Ne kadar da beyaz!",
   "Yes, she’s an old goat, and a very good one.": "Evet, yaşlı bir keçi, hem de çok iyi bir keçi.",
+  "Yes, she’s a big goat, and a very good one.": "Evet, büyük bir keçi, hem de çok iyi bir keçi.",
   "Look! What is the goat eating?": "Bak! Keçi ne yiyor?",
   "No! Those are Grandma’s flowers!": "Hayır! Onlar ninenin çiçekleri!",
   "Here you are, this bread is for you!": "Buyur, bu ekmek senin için!",
@@ -622,9 +623,9 @@
   "Yellow, red, blue!": "Sarı, kırmızı, mavi!",
   "Look! There’s some yellow on the window.": "Bak! Pencerede sarı bir boya var.",
   "That paint is fresh!": "Bu boya daha yaş!",
-  "It isn’t Hevalo. Hevalo wants apples, not paint.": "Hevalo yapmadı. Hevalo boya değil, elma ister.",
+  "It isn’t Hevalo. He eats apples, not paint!": "Hevalo yapmadı. O boya değil, elma yer!",
   "The black dog? Or the white goat?": "Kara köpek mi? Yoksa beyaz keçi mi?",
-  "No. The goat wants flowers, not paint!": "Hayır. Keçi boya değil, çiçek ister!",
+  "No. The goat eats flowers!": "Hayır. Keçi çiçek yer!",
   "Look, Baran’s sister is in the yard.": "Bak, Baran’ın kız kardeşi avluda.",
   "Hêvî? Yes, and there’s yellow on her too!": "Hêvî mi? Evet, onun da üstü başı sarı boya!",
   "Well done, Hêvî! It’s a lovely colour.": "Aferin, Hêvî! Çok güzel bir renk.",
@@ -9378,6 +9379,10 @@
   ],
   "reng": [
    "renk",
+   "boya"
+  ],
+  "rengan": [
+   "renkler",
    "boya"
   ],
   "rengekî": [

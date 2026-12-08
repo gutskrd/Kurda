@@ -795,9 +795,9 @@ const styles = StyleSheet.create({
   weekBody: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: layout.gutter, paddingVertical: spacing.md, maxWidth: layout.column, width: '100%', alignSelf: 'center' },
   weekTap: { gap: spacing.md },
   // The panel leaves the medal room above the card.
-  panel: { borderRadius: radii.xl, paddingTop: spacing.md + 4, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
+  panel: { borderRadius: radii.xl, paddingTop: spacing.ml, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
   panelName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center', marginBottom: MEDAL / 2 + spacing.sm },
-  card: { alignItems: 'center', borderRadius: radii.lg, paddingTop: MEDAL / 2 + spacing.sm, paddingBottom: spacing.md + 4, paddingHorizontal: spacing.sm },
+  card: { alignItems: 'center', borderRadius: radii.lg, paddingTop: MEDAL / 2 + spacing.sm, paddingBottom: spacing.ml, paddingHorizontal: spacing.sm },
   cardWords: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.xs + 2 },
   // Half over the card's top edge.
   medal: { position: 'absolute', top: -MEDAL / 2, alignSelf: 'center', width: MEDAL, height: MEDAL },

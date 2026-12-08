@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { ClayButton, ErrorRetry, GlassCard, GradientBackground, Segmented } from '../theme/glass';
@@ -262,7 +263,7 @@ function BattleRoom({
       setDraft([]);
       // This guess finished your board (solved or out of tries), so it is felt now; the battle ends when every board has.
       const after = res.data.me;
-      if (after && (after.solved || after.status !== 'playing')) haptic(after.solved ? 'correct' : 'wrong');
+      if (after && (after.solved || after.status !== 'playing')) feelVerdict(after.solved);
     } else {
       // A rejected guess costs no attempt — the draft stays put, with a reason.
       setNotice(guessMessage(res.error, t));

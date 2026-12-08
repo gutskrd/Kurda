@@ -25,6 +25,7 @@ import { CLOSED, type CheckoutState } from '../checkout/checkout';
 import type { StoreProduct } from '../checkout/store';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
+import { watchDialogs } from '../testing/dialogs';
 
 patchReactNativeWeb({ reduceMotion: true });
 beforeEach(() => vi.spyOn(Alert, 'alert').mockImplementation(() => undefined));
@@ -204,19 +205,20 @@ describe('the Shop, by kind', () => {
   });
 
   it('puts each kind in price order, either way, or by name', async () => {
+    const dialogs = watchDialogs();
     open();
     await screen.findByRole('heading', { name: 'Backgrounds, 4 items' });
     fireEvent.click(screen.getByRole('button', { name: 'Sort: Featured' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Price: low to high' }));
+    dialogs.press(0, 'Price: low to high');
     expect(screen.getByRole('button', { name: 'Sort: Price: low to high' })).toBeTruthy();
     expect(rowNames()).toEqual(['Hevalo', 'Berbang', 'Gola Şîn', 'Şeva Zozanan', 'Mohra Rojê', 'Roj', 'Îstîkan', 'Kurdish Tag', 'Streak freeze']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sort: Price: low to high' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Price: high to low' }));
+    dialogs.press(1, 'Price: high to low');
     expect(rowNames().slice(0, 4)).toEqual(['Şeva Zozanan', 'Gola Şîn', 'Berbang', 'Hevalo']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sort: Price: high to low' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Name A–Z' }));
+    dialogs.press(2, 'Name A–Z');
     expect(rowNames().slice(0, 4)).toEqual(['Berbang', 'Gola Şîn', 'Hevalo', 'Şeva Zozanan']);
   });
 

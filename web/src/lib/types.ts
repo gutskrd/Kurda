@@ -349,6 +349,8 @@ export interface DmMessage extends ChatExtras {
 export interface Conversation {
   userId: string;
   username: string;
+  /** The name they chose to be shown by; null when they have none. */
+  displayName?: string | null;
   avatarUrl?: string | null;
   online?: boolean;
   lastMessage: string;
@@ -428,6 +430,13 @@ export interface Group {
 /** A group in the caller's own list (GET /me/groups), with their role. */
 export interface MyGroup extends Group {
   myRole: GroupRole;
+  /** The newest message the reader can see there, all null while there is none; the time sorts it among the chats. */
+  lastMessage?: string | null;
+  lastKind?: ChatMessageKind | null;
+  lastAt?: string | null;
+  lastFromMe?: boolean;
+  /** Who wrote it: the name they chose, else their username. */
+  lastSender?: string | null;
 }
 
 /** A member of a group (GET /groups/:id → members[]). */

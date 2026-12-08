@@ -736,7 +736,7 @@ export const LessonPath = memo(function LessonPath({
           </View>
         ),
       )}
-      {map.upcoming ? <UpcomingSign upcoming={map.upcoming} live={live} /> : null}
+      {map.upcoming ? <UpcomingSign upcoming={map.upcoming} /> : null}
       {opened ? (
         <>
           {/* A tap anywhere else on the road closes the card. */}
@@ -1212,7 +1212,7 @@ const styles = StyleSheet.create({
   stopSkeleton: { position: 'absolute' },
   units: { gap: spacing.sm },
   unit: { gap: 0 },
-  divider: { alignItems: 'center', gap: spacing.sm + 4, paddingHorizontal: spacing.xs, paddingVertical: spacing.md },
+  divider: { alignItems: 'center', gap: spacing.ms, paddingHorizontal: spacing.xs, paddingVertical: spacing.md },
   hairline: { flex: 1, height: StyleSheet.hairlineWidth },
   // The words wrap within their share of the line rather than pushing the hairlines off it.
   dividerWords: { flexShrink: 1, maxWidth: '72%', alignItems: 'center', gap: 2 },
@@ -1248,8 +1248,8 @@ const styles = StyleSheet.create({
   pinWords: { flex: 1, gap: 2 },
   pinTitle: { ...display(typography.sizes.title) },
   pinButton: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center' },
-  card: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.sm + 4 },
-  cardRow: { alignItems: 'center', gap: spacing.sm + 4 },
+  card: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.ms },
+  cardRow: { alignItems: 'center', gap: spacing.ms },
   cardBadge: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   cardBadgeNumber: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   cardWords: { flex: 1, gap: 2 },

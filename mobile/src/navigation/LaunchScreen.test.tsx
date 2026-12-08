@@ -5,6 +5,34 @@ vi.mock('react-native', () => import('react-native-web'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
+/** The connection, online unless a test says otherwise. */
+const net = vi.hoisted(() => {
+  const listeners = new Set<(state: { isConnected: boolean | null }) => void>();
+  let connected = true;
+  return {
+    set(next: boolean) {
+      connected = next;
+      listeners.forEach((l) => l({ isConnected: next }));
+    },
+    reset() {
+      connected = true;
+      listeners.clear();
+    },
+    module: {
+      default: {
+        addEventListener(listener: (state: { isConnected: boolean | null }) => void) {
+          listeners.add(listener);
+          listener({ isConnected: connected });
+          return () => listeners.delete(listener);
+        },
+        async fetch() {
+          return { isConnected: connected };
+        },
+      },
+    },
+  };
+});
+vi.mock('@react-native-community/netinfo', () => net.module);
 /*
  * The springs and timings things arrive on, held where they start: under test every animation otherwise ends the moment
  * it begins, and the first frame would never be seen.
@@ -51,6 +79,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  net.reset();
 });
 
 async function settle(): Promise<void> {
@@ -143,6 +172,21 @@ describe('LaunchScreen', () => {
     expect(shown(screen.getByTestId('launch-loader'))).toBe(0);
     expect(asked.timings).toContainEqual({ to: 1, ms: duration.slow, delay: LAUNCH.loaderMs });
     expect(within(screen.getByTestId('launch-loader')).getByTestId('deer-loader')).toBeTruthy();
+  });
+
+  it('says the phone is offline in place of the loader, and goes back to waiting once the connection returns', async () => {
+    net.set(false);
+    renderWithProviders(<LaunchScreen />);
+    await settle();
+    expect(screen.queryByTestId('launch-loader')).toBeNull();
+    const offline = screen.getByTestId('launch-offline');
+    expect(offline.textContent).toContain('You’re offline');
+    expect(offline.textContent).toContain('Everything will load again when you’re back online.');
+    // As late as the loader would have come, so a launch that is only slow to hear from the network never shows it.
+    expect(shown(offline)).toBe(0);
+    act(() => net.set(true));
+    expect(screen.queryByTestId('launch-offline')).toBeNull();
+    expect(screen.getByTestId('launch-loader')).toBeTruthy();
   });
 
   it('is still under Reduce Motion: no light, no spring, Hevalo and the words simply fading in, the loader only breathing', async () => {

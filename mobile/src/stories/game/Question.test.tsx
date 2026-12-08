@@ -110,6 +110,29 @@ describe('Question', () => {
     expect(lit[0]).not.toBe(lit[2]);
   });
 
+  it('starts the head, the steps and the time left on the right in Soranî, and only there', async () => {
+    testAuth.client = fakeClient();
+    const timed = () => gameView({ phaseEndsAt: new Date(Date.now() + 45_000).toISOString() }, { timerSeconds: 60 });
+    localStorage.setItem('kurda_locale_v1', 'ckb');
+    renderQuestion(timed());
+    await act(async () => undefined);
+    const heading = screen.getByRole('heading');
+    expect(getComputedStyle(heading.parentElement!).flexDirection).toBe('row-reverse');
+    expect(getComputedStyle(heading).textAlign).toBe('right');
+    expect(getComputedStyle(screen.getByTestId('question-steps')).flexDirection).toBe('row-reverse');
+    // The bar of time left hangs from the right edge, so it shrinks towards where a reader starts.
+    expect(getComputedStyle(screen.getByRole('progressbar').firstElementChild!).alignSelf).toBe('flex-end');
+    // An option keeps the story’s own direction, whatever the app’s: this one is in Kurmancî.
+    expect(getComputedStyle(screen.getByText('Sar').parentElement!.parentElement!).flexDirection).toBe('row');
+    cleanup();
+    localStorage.setItem('kurda_locale_v1', 'en');
+    renderQuestion(timed());
+    await act(async () => undefined);
+    expect(getComputedStyle(screen.getByRole('heading').parentElement!).flexDirection).toBe('row');
+    expect(getComputedStyle(screen.getByTestId('question-steps')).flexDirection).toBe('row');
+    expect(getComputedStyle(screen.getByRole('progressbar').firstElementChild!).alignSelf).not.toBe('flex-end');
+  });
+
   it('heads the question with where it is, and numbers every option', () => {
     testAuth.client = fakeClient();
     renderQuestion(gameView());

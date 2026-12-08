@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
 import { useT } from '../i18n/I18nProvider';
 
 /** Pieces the front page's sections share. */
@@ -13,9 +14,19 @@ export function Ku({ children, className }: { children: ReactNode; className?: s
   );
 }
 
-/** The ways in: start on the web, or sign in. The phone apps are offered once, under the phone further down. */
+/** The ways in: start on the web, or sign in; someone already signed in is taken back to their lessons instead. */
 export function JoinButtons(): React.JSX.Element {
   const t = useT();
+  const { status } = useAuth();
+  if (status === 'signedIn') {
+    return (
+      <div className="fp-join-buttons">
+        <Link to="/app/learn" className="btn btn-primary btn-lg btn-block fp-start">
+          {t('landing.join.continue')}
+        </Link>
+      </div>
+    );
+  }
   return (
     <div className="fp-join-buttons">
       <Link to="/start" className="btn btn-primary btn-lg btn-block fp-start">

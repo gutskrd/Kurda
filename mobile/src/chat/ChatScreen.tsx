@@ -15,8 +15,8 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, lineOf } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { HeaderButton } from '../navigation/HeaderButton';
-import { showActions } from '../theme/actionSheet';
+import { HeaderMenu } from '../navigation/HeaderButton';
+import type { SheetAction } from '../theme/actionSheet';
 import { useBlock } from '../social/blocks';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
@@ -29,7 +29,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { DmWelcome } from './DmWelcome';
 import { useArrivals } from './arrivals';
 import { MessageRow, type RowMessage } from './MessageRow';
-import { JumpToLatest, useAwayFromLatest, useUnseenBelow } from './ThreadParts';
+import { JumpToLatest, UnreadLine, firstUnreadDm, useAwayFromLatest, useUnseenBelow } from './ThreadParts';
 import { TypingBubble } from './TypingBubble';
 import { useTypingSignal, useTypingWatch } from './typing';
 import { placeMessages } from './thread';
@@ -46,9 +46,10 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from './sending';
+import { dmDraft, useChatDraft } from './drafts';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
-import { Loading } from '../theme/Loading';
+import { PageFoot } from '../theme/PageFoot';
 
 const MAX_LEN = 2000;
 /** The messages the server sends a page (api/src/chat/routes.ts); a shorter page reaches the conversation's start. */
@@ -71,12 +72,15 @@ const ONLINE_DOT = 10;
 export function ChatScreen({
   userId,
   username,
+  displayName = null,
   openGift,
   onExit,
 }: {
   userId: string;
   /** '' when the way in only knew the id: the thread names them from the messages. */
   username: string;
+  /** The name they chose, when the way in knew it; else it comes with the conversation list. */
+  displayName?: string | null;
   openGift?: string;
   onExit: () => void;
 }) {
@@ -94,7 +98,10 @@ export function ChatScreen({
   const held = useAccountHeld();
   const me = user?.id ?? '';
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState('');
+  // The first message not read before the thread opened, under a line; gone once the reader writes back.
+  const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
+  // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
+  const [draft, setDraft] = useChatDraft(me || null, dmDraft(userId));
   const [loading, setLoading] = useState(true);
   // The conversation failed to load: say so with a retry rather than looking like one nobody has written in.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
@@ -102,6 +109,7 @@ export function ChatScreen({
   // Older pages, read as the thread is scrolled back; the ref keeps two scroll events from asking for one page twice.
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [exhausted, setExhausted] = useState(false);
+  const [olderFailed, setOlderFailed] = useState(false);
   const pagingOlder = useRef(false);
   const [sendError, setSendError] = useState<ApiError | null>(null);
   const [picking, setPicking] = useState(false);
@@ -111,7 +119,7 @@ export function ChatScreen({
   // The header's report: about the person, not one message.
   const [reportingPerson, setReportingPerson] = useState(false);
   // Their picture and presence: the conversation list knows both, the thread's own messages neither.
-  const [other, setOther] = useState<{ avatarUrl: string | null; online: boolean } | null>(null);
+  const [other, setOther] = useState<{ avatarUrl: string | null; online: boolean; displayName: string | null } | null>(null);
   const list = useRef<FlatList<ShownMessage>>(null);
   // Which rows are in view, so only the gifts on screen play their loops.
   const viewport = useGiftLoopViewport();
@@ -129,8 +137,8 @@ export function ChatScreen({
   const autoOpened = useRef<string | null>(null);
   useOpenChat({ kind: 'dm', userId });
 
-  // Their name from the conversation when the way in did not bring it.
-  const name = username || messages.find((m) => m.senderId === userId)?.username || '';
+  // The name they chose, else their username; from the conversation when the way in did not bring it.
+  const name = displayName?.trim() || other?.displayName?.trim() || username || messages.find((m) => m.senderId === userId)?.username || '';
   // The gift picker's one friend, the same array until the friend changes.
   const giftFriends = useMemo(() => [{ userId, name }], [userId, name]);
   // The messages sent from here that the server has not answered for yet.
@@ -145,6 +153,8 @@ export function ChatScreen({
   );
   // Newest first, for the inverted list below — once per change to the thread, not per keystroke.
   const newestFirst = useMemo<ShownMessage[]>(() => [...thread].reverse(), [thread]);
+  // A receipt only under the newest message sent: what the other side has read stands for everything before it.
+  const receiptOn = useMemo(() => newestFirst.find((m) => m.senderId === me && !m.pending)?.id, [newestFirst, me]);
   // Messages sent or received while the thread is open rise in (chat/arrivals.ts).
   const isArriving = useArrivals(newestFirst, me, keyOf);
   // Where each message sits: its day, its place in its run, whether it says the time.
@@ -164,6 +174,7 @@ export function ChatScreen({
       if (!active) return;
       if (res.ok) {
         setMessages(res.data.messages);
+        setUnreadFrom(firstUnreadDm(res.data.messages, me));
         setExhausted(res.data.messages.length < HISTORY_PAGE);
         setLoadError(null);
         markRead();
@@ -176,15 +187,17 @@ export function ChatScreen({
       active = false;
     };
     // A retry reads the conversation again.
-  }, [client, userId, markRead, attempt]);
+  }, [client, userId, me, markRead, attempt]);
 
   useEffect(() => {
     let active = true;
-    void client.get<{ conversations: { userId: string; avatarUrl?: string | null; online?: boolean }[] }>('/chat/conversations').then((res) => {
-      if (!active || !res.ok) return;
-      const found = res.data.conversations.find((c) => c.userId === userId);
-      if (found) setOther({ avatarUrl: found.avatarUrl ?? null, online: found.online === true });
-    });
+    void client
+      .get<{ conversations: { userId: string; displayName?: string | null; avatarUrl?: string | null; online?: boolean }[] }>('/chat/conversations')
+      .then((res) => {
+        if (!active || !res.ok) return;
+        const found = res.data.conversations.find((c) => c.userId === userId);
+        if (found) setOther({ avatarUrl: found.avatarUrl ?? null, online: found.online === true, displayName: found.displayName ?? null });
+      });
     return () => {
       active = false;
     };
@@ -201,22 +214,26 @@ export function ChatScreen({
     }, [client, userId, markRead]),
   );
 
-  /** Older messages, from the top: the list is inverted, so its end is the past. */
-  const loadOlder = useCallback(async () => {
+  /** Older messages, from the top: the list is inverted, so its end is the past. One that did not come waits for Try again. */
+  const loadOlder = useCallback(async (again = false) => {
     const oldest = messages[0];
-    if (pagingOlder.current || exhausted || !oldest) return;
+    if (pagingOlder.current || exhausted || !oldest || (olderFailed && !again)) return;
     pagingOlder.current = true;
     setLoadingOlder(true);
+    setOlderFailed(false);
     const res = await client.get<{ messages: ChatMessage[] }>(`/chat/${userId}/messages?before=${encodeURIComponent(oldest.createdAt)}`);
     pagingOlder.current = false;
     setLoadingOlder(false);
-    if (!res.ok) return;
+    if (!res.ok) {
+      setOlderFailed(true);
+      return;
+    }
     if (res.data.messages.length < HISTORY_PAGE) setExhausted(true);
     setMessages((prev) => {
       const held = new Set(prev.map((m) => m.id));
       return [...res.data.messages.filter((m) => !held.has(m.id)), ...prev];
     });
-  }, [client, userId, messages, exhausted]);
+  }, [client, userId, messages, exhausted, olderFailed]);
 
   useChatSocket(
     useCallback(
@@ -282,6 +299,7 @@ export function ChatScreen({
     async (body: string, again?: string): Promise<ApiError | null> => {
       // In the thread at once, as one on its way; the server's copy takes its place, or it is taken out.
       const sending = again ?? begin(body);
+      setUnreadFrom(null);
       const res = await client.post<ChatMessage>(`/chat/${userId}/messages`, { body });
       if (!res.ok && notReached(res.error)) {
         hold(sending);
@@ -308,33 +326,31 @@ export function ChatScreen({
   );
 
   // The person, not one message: their profile, a report, or a block.
-  const personMenu = useCallback(() => {
-    showActions({
-      title: name,
-      cancel: t('common.cancel'),
-      actions: [
-        { label: t('chat.viewProfile'), onPress: () => navigation.navigate('UserProfile', { userId }) },
-        { label: t('report.title.named', { name }), onPress: () => setReportingPerson(true) },
-        {
-          label: t('report.done.block', { name }),
-          destructive: true,
-          onPress: () =>
-            Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [
-              { text: t('common.cancel'), style: 'cancel' },
-              {
-                text: t('moderation.block'),
-                style: 'destructive',
-                // Blocked: the conversation is over for you at once; a refusal is said wherever you are.
-                onPress: () => {
-                  blockNow(userId);
-                  onExit();
-                },
+  const personActions = useMemo<SheetAction[]>(
+    () => [
+      { label: t('chat.viewProfile'), symbol: 'person.crop.circle', onPress: () => navigation.navigate('UserProfile', { userId }) },
+      { label: t('report.title.named', { name }), symbol: 'exclamationmark.bubble', onPress: () => setReportingPerson(true) },
+      {
+        label: t('report.done.block', { name }),
+        symbol: 'hand.raised',
+        destructive: true,
+        onPress: () =>
+          Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+              text: t('moderation.block'),
+              style: 'destructive',
+              // Blocked: the conversation is over for you at once; a refusal is said wherever you are.
+              onPress: () => {
+                blockNow(userId);
+                onExit();
               },
-            ]),
-        },
-      ],
-    });
-  }, [blockNow, name, navigation, onExit, t, userId]);
+            },
+          ]),
+      },
+    ],
+    [blockNow, name, navigation, onExit, t, userId],
+  );
 
   const send = useCallback(async () => {
     const body = draft.trim();
@@ -410,9 +426,7 @@ export function ChatScreen({
           titleHint={t('chat.viewProfile')}
           onBack={onExit}
           hairline
-          right={
-            <HeaderButton icon="more" label={t('chat.moreAbout', { name })} onPress={personMenu} />
-          }
+          right={<HeaderMenu label={t('chat.moreAbout', { name })} title={name} actions={personActions} cancel={t('common.cancel')} />}
         />
 
         {loading ? (
@@ -446,17 +460,18 @@ export function ChatScreen({
                 // Under the newest message, where theirs is about to land (an inverted list's header is its foot).
                 ListHeaderComponent={<TypingBubble names={typing} face={{ id: userId, name, photoUrl: face }} />}
                 // Above the oldest message held: the older ones on their way.
-                ListFooterComponent={loadingOlder ? <Loading style={styles.older} /> : null}
+                ListFooterComponent={<PageFoot state={loadingOlder ? 'loading' : olderFailed ? 'failed' : 'more'} onRetry={() => void loadOlder(true)} />}
                 renderItem={({ item }) => {
                   const mine = item.senderId === me;
                   return (
                     <GiftLoopRow id={keyOf(item.id)}>
+                      {item.id === unreadFrom ? <UnreadLine /> : null}
                       <MessageRow
                         message={item}
                         mine={mine}
                         place={places.get(item.id) ?? LONE}
-                        senderName={item.username || name}
-                        receipt={mine && !item.pending ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
+                        senderName={mine ? item.username || name : name}
+                        receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
                         onOpenGift={startUnwrap}
                         // The controls inside a message (a gift, an invite link) report it too.
                         onReport={mine ? undefined : () => setReporting(item.id)}
@@ -590,9 +605,8 @@ const styles = StyleSheet.create({
   skeletonRow: { maxWidth: '86%' },
   screen: { flex: 1 },
   // The runs keep their own distance (chat/MessageRow.tsx); the tails reach a little into the margin.
-  list: { paddingHorizontal: spacing.md - 4, paddingVertical: spacing.md },
+  list: { paddingHorizontal: spacing.ms, paddingVertical: spacing.md },
   welcome: { flexGrow: 1 },
-  older: { marginVertical: spacing.md },
   // The error in the middle of what the thread would fill.
   failed: { flexGrow: 1, justifyContent: 'center' },
   // Your own words at the end of the line and theirs at its start, whichever side that is.

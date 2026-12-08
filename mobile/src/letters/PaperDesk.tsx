@@ -1092,7 +1092,7 @@ const styles = StyleSheet.create({
   sizeA: { fontWeight: typography.weights.semibold },
   tiltLeft: { transform: [{ rotate: '-15deg' }] },
   tiltRight: { transform: [{ rotate: '15deg' }] },
-  noteField: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.md - 4, fontSize: typography.sizes.text },
+  noteField: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.ms, fontSize: typography.sizes.text },
   // Barely rounded corners, and a hairline where the paper meets the screen.
   sheetHolder: { alignSelf: 'stretch' },
   sheet: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth },

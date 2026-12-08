@@ -58,7 +58,7 @@ describe('practice', () => {
 
   // A full-screen modal with no header: the lesson it suggests is never the only way out of it.
   it('offers the next lesson when nothing is due, and a way back beside it', async () => {
-    testAuth.client = fakeClient({ 'POST /practice/session': ok({ empty: true, suggestion: { lessonId: 'l1', title: 'Food' } }) });
+    testAuth.client = fakeClient({ 'POST /practice/session': ok({ empty: true, suggestion: { lessonId: 'l1', title: 'Food', courseId: 'c1' } }) });
     const onExit = vi.fn();
     const replace = vi.fn();
     renderWithProviders(<PracticeScreen navigation={{ ...navigation, replace } as unknown as RootNavigation} onExit={onExit} />);
@@ -66,7 +66,8 @@ describe('practice', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onExit).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Start: Food' }));
-    expect(replace).toHaveBeenCalledWith('Lesson', { lessonId: 'l1' });
+    // With its course, so the lesson’s results can offer the one after it.
+    expect(replace).toHaveBeenCalledWith('Lesson', { lessonId: 'l1', courseId: 'c1' });
   });
 
   it('says when practice would not start, with another try and a way back', async () => {

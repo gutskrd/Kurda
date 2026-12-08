@@ -122,11 +122,13 @@ describe.skipIf(!DATABASE_URL)('direct messages (integration)', () => {
     expect(letters).toEqual([[id.a, id.b]]);
   });
 
-  it('lists conversations with last message + unread counts', async () => {
+  it('lists conversations with last message + unread counts, and the name each person chose', async () => {
+    await pool.query(`UPDATE users SET display_name = 'Bêrîvan' WHERE id = $1`, [id.b]);
     await chat.send(id.b!, id.a!, 'baş im, spas!'); // B → A, unread for A
     const convosForA = await chat.conversations(id.a!);
     const withB = convosForA.find((c) => c.userId === id.b);
     expect(withB).toBeTruthy();
+    expect(withB!.displayName).toBe('Bêrîvan');
     expect(withB!.lastMessage).toBe('baş im, spas!');
     expect(withB!.unread).toBeGreaterThanOrEqual(1);
     expect(withB!.lastFromMe).toBe(false);

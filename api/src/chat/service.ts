@@ -54,6 +54,8 @@ export interface DmMessage extends ChatMessageExtras {
 export interface Conversation {
   userId: string;
   username: string;
+  /** The name they chose to be shown by; null when they have none. */
+  displayName: string | null;
   avatarUrl: string | null;
   online: boolean;
   /** the text of the last message; for a gift or a game card, an English stand-in (chat/kinds.ts) */
@@ -394,6 +396,7 @@ export class ChatService {
     const rows = await this.pool.query<{
       other: string;
       username: string;
+      display_name: string | null;
       profile_photo_key: string | null;
       selected_avatar_key: string | null;
       last_seen_at: Date | null;
@@ -408,7 +411,7 @@ export class ChatService {
            FROM dm_messages WHERE user_lo = $1 OR user_hi = $1
        )
        SELECT CASE WHEN c.user_lo = $1 THEN c.user_hi ELSE c.user_lo END AS other,
-              u.username, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at, c.body, c.kind, c.created_at, c.sender_id,
+              u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.last_seen_at, c.body, c.kind, c.created_at, c.sender_id,
               (SELECT count(*)::int FROM dm_messages m
                 WHERE m.user_lo = c.user_lo AND m.user_hi = c.user_hi
                   AND m.sender_id <> $1 AND m.read_at IS NULL) AS unread
@@ -426,6 +429,7 @@ export class ChatService {
     return rows.rows.map((r) => ({
       userId: r.other,
       username: r.username,
+      displayName: r.display_name,
       avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
       online: isOnline(r.last_seen_at, now),
       lastMessage: previewText(r.kind, r.body),

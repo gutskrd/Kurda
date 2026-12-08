@@ -301,7 +301,7 @@ function SceneLife({ sky, width, top }: { sky: TreeSky; width: number; top: numb
 
 const styles = StyleSheet.create({
   lift: { borderRadius: radii.xl },
-  card: { overflow: 'hidden', borderRadius: radii.xl, paddingTop: spacing.md, paddingBottom: spacing.md, paddingHorizontal: spacing.sm + 4 },
+  card: { overflow: 'hidden', borderRadius: radii.xl, paddingTop: spacing.md, paddingBottom: spacing.md, paddingHorizontal: spacing.ms },
   rim: { position: 'absolute', top: 0, left: spacing.lg, right: spacing.lg, height: StyleSheet.hairlineWidth },
   // Quiet beside the drawings and numbers: the base size, the secondary ink, a lighter weight.
   hello: { paddingHorizontal: spacing.xs, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
@@ -313,12 +313,12 @@ const styles = StyleSheet.create({
   next: {
     flexWrap: 'wrap',
     alignItems: 'center',
-    columnGap: spacing.sm + 4,
+    columnGap: spacing.ms,
     rowGap: spacing.sm,
     minHeight: 52,
     marginTop: spacing.sm,
     marginHorizontal: spacing.xs,
-    paddingTop: spacing.sm + 4,
+    paddingTop: spacing.ms,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   nextText: {

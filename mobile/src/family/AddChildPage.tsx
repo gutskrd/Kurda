@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   avatars: { flexWrap: 'wrap', gap: spacing.sm },
   avatarTile: { width: 56, height: 56, borderRadius: radii.md, borderWidth: 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   notice: {
-    gap: spacing.sm + 4,
+    gap: spacing.ms,
     padding: spacing.md,
     borderRadius: radii.lg,
     shadowOffset: { width: 0, height: 2 },
@@ -243,8 +243,8 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 1,
   },
-  point: { alignItems: 'flex-start', gap: spacing.sm + 4 },
+  point: { alignItems: 'flex-start', gap: spacing.ms },
   pointText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
-  consent: { alignItems: 'center', gap: spacing.sm + 4, minHeight: MIN_TOUCH_TARGET },
+  consent: { alignItems: 'center', gap: spacing.ms, minHeight: MIN_TOUCH_TARGET },
   box: { width: 28, height: 28, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center' },
 });

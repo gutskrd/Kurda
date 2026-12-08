@@ -256,6 +256,7 @@ export function VerifyEmail(): React.JSX.Element {
                 id="verify-new-address"
                 className="input"
                 type="email"
+                dir="ltr"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 autoComplete="email"

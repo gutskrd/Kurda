@@ -1,7 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Image,
-  Modal,
   ScrollView,
   StyleSheet,
   View,
@@ -9,7 +8,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Text } from '../theme/Text';
-import { Pressable, ReachReset } from '../theme/Pressable';
+import { Pressable } from '../theme/Pressable';
+import { ActionMenu } from '../theme/ActionMenu';
+import type { SheetAction } from '../theme/actionSheet';
 import { haptic } from '../feedback/haptics';
 import { ITEM_SORTS, itemCategory, type ItemCategory, type ItemSort } from '@kurda/shared';
 import { assetUrl } from '../api/env';
@@ -190,84 +191,43 @@ export function ToggleChip({
 }
 
 /**
- * The list's order as a chip that says it ("Featured") and opens a short menu of the four: chosen once and left, so not
- * worth a row of chips.
+ * The list's order as a chip that says it ("Featured") and opens the system's menu of the four, the chosen one ticked:
+ * chosen once and left, so not worth a row of chips.
  */
 export function SortChip({ value, onChange }: { value: ItemSort; onChange: (sort: ItemSort) => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const [open, setOpen] = useState(false);
   const current = t(SORT_LABEL[value]);
+  const sorts = useMemo<SheetAction[]>(
+    () =>
+      ITEM_SORTS.map((s) => ({
+        label: t(SORT_LABEL[s]),
+        checked: s === value,
+        onPress: () => {
+          if (s !== value) haptic('select');
+          onChange(s);
+        },
+      })),
+    [value, onChange, t],
+  );
   return (
-    <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={t('shop.sort.label', { sort: current })}
-        style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
-      >
-        <Icon name="sort" size={16} color={colors.textPrimary} />
-        <Text style={[styles.chipText, { color: colors.textPrimary }]} numberOfLines={1}>
-          {current}
-        </Text>
-        <Icon name="chevron-down" size={12} color={colors.textSecondary} />
-      </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        {/* The menu is drawn over the screen, not beside the chips, so their row's caps stay behind. */}
-        <ReachReset>
-          <View style={styles.menuWrap}>
-            {/* A sibling of the menu, not its parent: a pressable wrapping the options would read as one button. */}
-            <Pressable
-              style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
-              onPress={() => setOpen(false)}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.cancel')}
-            />
-            <View
-              style={[styles.menu, { backgroundColor: colors.background }]}
-              accessibilityViewIsModal
-              onAccessibilityEscape={() => setOpen(false)}
-            >
-              <Text style={[styles.menuTitle, dir.text, { color: colors.textSecondary }]} accessibilityRole="header">
-                {t('shop.sort.title')}
-              </Text>
-              <View accessibilityRole="radiogroup" accessibilityLabel={t('shop.sort.title')}>
-                {ITEM_SORTS.map((s) => {
-                  const on = s === value;
-                  return (
-                    <Pressable
-                      key={s}
-                      onPress={() => {
-                        if (!on) haptic('select');
-                        onChange(s);
-                        setOpen(false);
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
-                      aria-checked={on}
-                      accessibilityLabel={t(SORT_LABEL[s])}
-                      style={({ pressed }) => [styles.menuOption, { flexDirection: dir.row, opacity: pressed ? pressedDim : 1 }]}
-                    >
-                      <Text
-                        style={[
-                          styles.menuText,
-                          dir.text,
-                          { color: on ? colors.primary : colors.textPrimary, fontWeight: on ? typography.weights.semibold : typography.weights.regular },
-                        ]}
-                      >
-                        {t(SORT_LABEL[s])}
-                      </Text>
-                      {on ? <Icon name="check" size={18} color={colors.primary} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          </View>
-        </ReachReset>
-      </Modal>
-    </>
+    <ActionMenu title={t('shop.sort.title')} actions={sorts} cancel={t('common.cancel')}>
+      {(open) => (
+        <Pressable
+          onPress={open}
+          accessibilityRole="button"
+          accessibilityLabel={t('shop.sort.label', { sort: current })}
+          style={({ pressed }) => [styles.chip, { flexDirection: dir.row, backgroundColor: colors.controlTrack, opacity: pressed ? pressedDim : 1 }]}
+        >
+          <Icon name="sort" size={16} color={colors.textPrimary} />
+          <Text style={[styles.chipText, { color: colors.textPrimary }]} numberOfLines={1}>
+            {current}
+          </Text>
+          <Icon name="chevron-down" size={12} color={colors.textSecondary} />
+        </Pressable>
+      )}
+    </ActionMenu>
   );
 }
 
@@ -393,11 +353,6 @@ const styles = StyleSheet.create({
   chipCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, fontVariant: ['tabular-nums'] },
   chipCountOn: { opacity: 0.8 },
   box: { width: 16, height: 16, borderRadius: radii.xs, borderWidth: 1.5 },
-  menuWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  menu: { width: '100%', maxWidth: 360, borderRadius: radii.lg, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
-  menuTitle: { ...sectionLabel, paddingTop: spacing.sm, paddingBottom: spacing.xs },
-  menuOption: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, minHeight: 48 },
-  menuText: { flex: 1, fontSize: typography.sizes.text },
   results: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, minHeight: MIN_TOUCH_TARGET },
   resultsText: { flexShrink: 1, fontSize: typography.sizes.text, fontVariant: ['tabular-nums'] },
   clearFilters: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.xs },

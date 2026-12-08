@@ -64,6 +64,8 @@ const ROWS_GAP = 2;
 interface LessonRow {
   /** The lesson a tap opens; a skill with none is not offered. */
   lessonId: string;
+  /** Its course, so the lesson's results offer the next one on its path. */
+  courseId: string;
   title: string;
 }
 
@@ -169,7 +171,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       for (const row of flattenMap(map.data)) {
         // A locked skill has no first lesson to open, so it is not offered.
         if (row.kind === 'node' && row.node.firstLessonId) {
-          rows.push({ lessonId: row.node.firstLessonId, title: row.node.title });
+          rows.push({ lessonId: row.node.firstLessonId, courseId: map.data.course.id, title: row.node.title });
         }
       }
       setAllLessons(rows);
@@ -450,7 +452,7 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
               glyph('book'),
               l.title,
               null,
-              () => navigation.navigate('Lesson', { lessonId: l.lessonId }),
+              () => navigation.navigate('Lesson', { lessonId: l.lessonId, courseId: l.courseId }),
               l.title,
             ),
           ),
@@ -522,7 +524,7 @@ function RowsSkeleton({ rows, testID }: { rows: number; testID: string }): React
 }
 
 const styles = StyleSheet.create({
-  controls: { paddingHorizontal: layout.gutter, gap: spacing.md - 4, paddingBottom: spacing.xs },
+  controls: { paddingHorizontal: layout.gutter, gap: spacing.ms, paddingBottom: spacing.xs },
   bar: { alignItems: 'center', gap: spacing.sm },
   fieldWrap: { flex: 1 },
   content: { paddingHorizontal: spacing.sm, paddingTop: spacing.md, gap: spacing.lg },
@@ -537,13 +539,13 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   row: {
     alignItems: 'center',
-    gap: spacing.md - 4,
+    gap: spacing.ms,
     minHeight: 56,
     borderRadius: radii.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
   },
-  recent: { alignItems: 'center', gap: spacing.md - 4, minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.sm + 2 },
+  recent: { alignItems: 'center', gap: spacing.ms, minHeight: MIN_TOUCH_TARGET, borderRadius: radii.md, paddingHorizontal: spacing.sm + 2 },
   glyph: { width: 40, height: 40, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   rowMain: { flex: 1, gap: 2 },
   rowTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },

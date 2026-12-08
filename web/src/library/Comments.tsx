@@ -370,7 +370,7 @@ function CommentNode({
       {replying && (
         <CommentForm
           box={replyBox}
-          placeholder={t('comments.replyTo', { name: comment.author.username })}
+          placeholder={t('comments.replyTo', { name: comment.author.displayName?.trim() || comment.author.username })}
           onSent={() => {
             setReplying(false);
             // Open the branch the reply just joined.

@@ -1,10 +1,15 @@
-import { lazy, Suspense } from 'react';
-import { Button } from './Button';
+import { lazy, Suspense, type ComponentType } from 'react';
+import { Button, LinkButton } from './Button';
 import { DeerLoader } from './DeerLoader';
 import { useT } from '../i18n/I18nProvider';
 
-/** Hevalo over an empty or failed state, as on the phone; loaded apart so the pages that never show one stay light. */
-const EmptyPicture = lazy(() => import('../characters/EmptyPicture'));
+/**
+ * Hevalo over an empty or failed state, as on the phone; loaded apart so the pages that never show one stay light. A
+ * failed state is often a lost connection, so a picture that cannot arrive is left out rather than failing the page.
+ */
+const EmptyPicture = lazy(
+  (): Promise<{ default: ComponentType<{ puzzled?: boolean }> }> => import('../characters/EmptyPicture').catch(() => ({ default: () => null })),
+);
 
 /** The picture, or until it loads a space of its size, so the words under it never move; also for pages of their own (NotFound). */
 export function StateArt({ puzzled = false }: { puzzled?: boolean }): React.JSX.Element {
@@ -31,10 +36,13 @@ export function ErrorState({
   title,
   message,
   onRetry,
+  back,
 }: {
   title?: string;
   message: string;
   onRetry?: () => void;
+  /** The way out, for a page that has no bar around it to leave by. */
+  back?: { to: string; label: string };
 }): React.JSX.Element {
   const t = useT();
   // Not a default argument, which is evaluated before any hook has run. A page that can be loaded again says that it
@@ -45,11 +53,18 @@ export function ErrorState({
       <StateArt puzzled />
       <h2 className="state-title">{heading}</h2>
       <p>{message}</p>
-      {onRetry && (
-        <div className="state-action">
-          <Button variant="secondary" size="sm" onClick={onRetry}>
-            {t('common.retry')}
-          </Button>
+      {(onRetry || back) && (
+        <div className="state-action state-actions">
+          {onRetry && (
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              {t('common.retry')}
+            </Button>
+          )}
+          {back && (
+            <LinkButton to={back.to} variant="ghost" size="sm">
+              {back.label}
+            </LinkButton>
+          )}
         </div>
       )}
     </div>

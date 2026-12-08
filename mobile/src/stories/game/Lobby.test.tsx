@@ -181,6 +181,22 @@ describe('Lobby', () => {
     expect(screen.queryByRole('radio', { name: 'Surprise me' })).toBeNull();
   });
 
+  it('starts each player’s row on the right in Soranî, and only there', async () => {
+    testAuth.client = fakeClient(routes());
+    localStorage.setItem('kurda_locale_v1', 'ckb');
+    renderWithProviders(<Lobby view={lobby()} apply={() => null} onLeft={() => undefined} />);
+    await act(async () => undefined);
+    // The name sits in the player's main column, inside the row.
+    const name = screen.getByText('Azad');
+    expect(getComputedStyle(name.parentElement!.parentElement!).flexDirection).toBe('row-reverse');
+    expect(getComputedStyle(name).textAlign).toBe('right');
+    cleanup();
+    localStorage.setItem('kurda_locale_v1', 'en');
+    renderWithProviders(<Lobby view={lobby()} apply={() => null} onLeft={() => undefined} />);
+    await act(async () => undefined);
+    expect(getComputedStyle(screen.getByText('Azad').parentElement!.parentElement!).flexDirection).toBe('row');
+  });
+
   it('warns before a game played from memory', () => {
     testAuth.client = fakeClient(routes());
     renderWithProviders(<Lobby view={gameView({ status: 'lobby', code: 'ABC234' }, { textDuring: 'hidden' })} apply={() => null} onLeft={() => undefined} />);

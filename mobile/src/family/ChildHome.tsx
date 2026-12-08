@@ -191,7 +191,7 @@ export function ChildHome(): React.JSX.Element {
 }
 
 /** The room between two tiles, across and down. */
-const TILE_GAP = spacing.sm + 4;
+const TILE_GAP = spacing.ms;
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.gutter, gap: spacing.md },
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    padding: spacing.sm + 4,
+    padding: spacing.ms,
     borderRadius: radii.lg,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   },
   tileName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   ask: {
-    gap: spacing.sm + 4,
+    gap: spacing.ms,
     padding: spacing.md,
     marginTop: spacing.sm,
     borderRadius: radii.lg,

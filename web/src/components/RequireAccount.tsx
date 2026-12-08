@@ -1,6 +1,6 @@
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { Loading } from './states';
+import { Restoring } from './Restoring';
 import { VERIFY_PATH } from './ProtectedRoute';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -21,7 +21,7 @@ export function RequireAccount({
   const t = useT();
   const location = useLocation();
 
-  if (status === 'restoring') return <Loading label={t('gate.restoring')} />;
+  if (status === 'restoring') return <Restoring label={t('gate.restoring')} />;
 
   // Signed in but unverified: the app stays closed until the emailed code is in.
   if (status === 'signedIn' && user && !user.emailVerified && location.pathname !== VERIFY_PATH) {

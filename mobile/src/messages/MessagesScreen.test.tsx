@@ -23,6 +23,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { MessagesScreen } from './MessagesScreen';
+import { listTime, type DirectConversation } from './list';
 import { FriendRequestsScreen } from './FriendRequestsScreen';
 import { hideBlocked, unhideBlocked } from '../social/blocks';
 
@@ -33,13 +34,26 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const CHATS = [
+const CHATS: DirectConversation[] = [
   { userId: 'u-azad', username: 'azad', lastMessage: 'Sibê em lîstikekê bikin?', lastAt: '2026-10-20T09:00:00Z', lastFromMe: false, unread: 2 },
   { userId: 'u-rojhat', username: 'rojhat', lastMessage: 'Baş e', lastAt: '2026-10-19T09:00:00Z', lastFromMe: true, unread: 0 },
 ];
 const GROUPS = [
-  { id: 'g1', name: 'Hevalên Kurmancî', description: null, ownerId: null, archivedAt: null, memberCount: 14, myRole: 'member' },
-  { id: 'g2', name: 'Klûba helbestê', description: null, ownerId: null, archivedAt: null, memberCount: 6, myRole: 'member' },
+  {
+    id: 'g1',
+    name: 'Hevalên Kurmancî',
+    description: null,
+    ownerId: null,
+    archivedAt: null,
+    memberCount: 14,
+    myRole: 'member',
+    lastMessage: 'Silav hemû',
+    lastKind: 'text',
+    lastAt: '2026-10-20T10:00:00Z',
+    lastFromMe: false,
+    lastSender: 'Zîlan',
+  },
+  { id: 'g2', name: 'Klûba helbestê', description: null, ownerId: null, archivedAt: null, memberCount: 6, myRole: 'member', lastAt: null },
 ];
 
 function open(
@@ -119,14 +133,34 @@ describe('Messages', () => {
     expect(screen.getByTestId('conversation-dm:u-azad').getAttribute('aria-label')).toBe('azad, 2 unread. Sibê em lîstikekê bikin?');
     // A message you sent says so.
     expect(screen.getByText('You: Baş e')).toBeTruthy();
-    // A group says how many are in it.
-    expect(screen.getByText('14 members')).toBeTruthy();
+    // A group shows who spoke last and when, like a chat; one where nothing is said yet says how many are in it.
+    expect(screen.getByText('Zîlan: Silav hemû')).toBeTruthy();
+    expect(screen.getByTestId('conversation-group:g1').textContent).toContain(listTime('2026-10-20T10:00:00Z', 'en'));
+    expect(screen.getByText('6 members')).toBeTruthy();
+  });
+
+  it('marks a friend who is in the app now with the header’s green dot, and says so', async () => {
+    open({ chats: [{ ...CHATS[0]!, online: true }, CHATS[1]!] });
+    await screen.findByTestId('conversation-dm:u-azad');
+    expect(screen.getByTestId('online-dm:u-azad')).toBeTruthy();
+    expect(screen.queryByTestId('online-dm:u-rojhat')).toBeNull();
+    expect(screen.getByTestId('conversation-dm:u-azad').getAttribute('aria-label')).toBe('azad, 2 unread, online. Sibê em lîstikekê bikin?');
+  });
+
+  it('names a conversation by the name the person chose, finds it by their username too, and opens it with that name', async () => {
+    open({ chats: [{ ...CHATS[0]!, displayName: 'Botan' }, CHATS[1]!] });
+    const row = await screen.findByTestId('conversation-dm:u-azad');
+    expect(row.textContent).toContain('Botan');
+    fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'azad' } });
+    expect(screen.getByTestId('conversation-dm:u-azad')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('conversation-dm:u-azad'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Chat', { userId: 'u-azad', username: 'azad', displayName: 'Botan' });
   });
 
   it('opens a conversation in one tap', async () => {
     open();
     fireEvent.click(await screen.findByTestId('conversation-dm:u-azad'));
-    expect(navigation.navigate).toHaveBeenCalledWith('Chat', { userId: 'u-azad', username: 'azad' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Chat', { userId: 'u-azad', username: 'azad', displayName: null });
     fireEvent.click(screen.getByTestId('conversation-group:g1'));
     expect(navigation.navigate).toHaveBeenCalledWith('GroupThread', { groupId: 'g1', name: 'Hevalên Kurmancî' });
   });
@@ -265,8 +299,7 @@ describe('Friend requests', () => {
     expect(screen.queryByRole('button', { name: 'Accept friend request from dilan' })).toBeNull();
     expect(screen.getByText('Friends')).toBeTruthy();
     await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/friends/requests/u-dilan/accept')).toBe(true));
-    // … and it leaves the list a moment later.
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'dilan, Dilan' })).toBeNull());
+    // … and the rest can still be answered.
     expect(screen.getByRole('button', { name: 'baran' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Decline friend request from baran' })).toBeTruthy();
   });

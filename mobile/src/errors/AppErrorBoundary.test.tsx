@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../reports/testing/harness';
+import { Text } from 'react-native';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { reportRenderError } from './crashReporting';
 
@@ -43,5 +44,23 @@ describe('the error boundary round the screens', () => {
     const [error, componentStack] = vi.mocked(reportRenderError).mock.calls[0]!;
     expect((error as Error).message).toBe('lesson is undefined');
     expect(componentStack).toContain('BrokenCard');
+    // Round the whole app there is nowhere to go back to.
+    expect(screen.queryByTestId('crash-back')).toBeNull();
+  });
+
+  it('keeps a page’s trouble to that page, with the way back it came beside another try', async () => {
+    const back = vi.fn();
+    renderWithProviders(
+      <>
+        <AppErrorBoundary onBack={back}>
+          <BrokenCard />
+        </AppErrorBoundary>
+        <Text>The rest of the app</Text>
+      </>,
+    );
+    expect(await screen.findByTestId('crash-retry')).toBeTruthy();
+    expect(screen.getByText('The rest of the app')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('crash-back'));
+    expect(back).toHaveBeenCalledTimes(1);
   });
 });

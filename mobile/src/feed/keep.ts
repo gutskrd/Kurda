@@ -1,12 +1,13 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
 /**
  * Keeps a list's place when its screen is returned to (the wall, the library, pictures, saved posts), refreshing
  * it silently from a re-read first page: shown posts are updated in place, nothing is removed unless the read was
- * the whole list, and new posts go on top only while the list is at its top (otherwise they wait). A failed
- * silent read shows nothing. First loads, and loads for another filter or order, stay the screen's own.
+ * the whole list, and new posts go on top only while the list is at its top; otherwise they wait, and the screen can
+ * offer them. A failed silent read shows nothing. First loads, and loads for another filter or order, stay the
+ * screen's own.
  */
 
 /**
@@ -36,6 +37,8 @@ export function withOnTop<T>(shown: readonly T[], arrived: readonly T[], keyOf: 
 export function useQuietRefocus<T>(opts: {
   /** The list has had its first answer; until then the screen's own first load is under way. */
   loaded: boolean;
+  /** What the list shows now, to tell which posts of a re-read are new to it. */
+  shown: readonly T[] | null;
   /** The first page, read again; null when it could not be read. */
   readFirst: () => Promise<readonly T[] | null>;
   /** Which list this is (its filter, its order): an answer to the one before is let go. */
@@ -51,11 +54,20 @@ export function useQuietRefocus<T>(opts: {
   onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   /** The list was read afresh (a pull, another filter), so nothing is held back for it any more. */
   forget: () => void;
+  /** How many new posts are held back until the list is at its top. */
+  waiting: number;
+  /** Puts the held-back posts on top now, for the screen to scroll up to them. */
+  showWaiting: () => void;
 } {
   const latest = useRef(opts);
   latest.current = opts;
   const atTop = useRef(true);
   const waiting = useRef<T[]>([]);
+  const [held, setHeld] = useState(0);
+  const hold = useCallback((posts: T[]) => {
+    waiting.current = posts;
+    setHeld(posts.length);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -69,30 +81,33 @@ export function useQuietRefocus<T>(opts: {
       void now.readFirst().then((fresh) => {
         // Left again, not read, or answered after the reader chose another list: not this list's posts.
         if (!active || fresh === null || latest.current.list !== asked) return;
-        const { keyOf, pageSize } = latest.current;
-        latest.current.apply((shown) => {
-          const merged = mergeFresh(shown, fresh, { keyOf, pageSize, onTop: atTop.current });
-          waiting.current = merged.waiting;
-          return merged.items;
-        });
+        const { keyOf, pageSize, shown } = latest.current;
+        const how = { keyOf, pageSize, onTop: atTop.current };
+        latest.current.apply((now) => mergeFresh(now, fresh, how).items);
+        if (shown) hold(mergeFresh(shown, fresh, how).waiting);
       });
       return () => {
         active = false;
       };
-    }, []),
+    }, [hold]),
   );
 
-  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    atTop.current = e.nativeEvent.contentOffset.y <= 0;
-    if (!atTop.current || waiting.current.length === 0) return;
+  const showWaiting = useCallback(() => {
+    if (waiting.current.length === 0) return;
     const arrived = waiting.current;
-    waiting.current = [];
+    hold([]);
     latest.current.apply((shown) => withOnTop(shown, arrived, latest.current.keyOf));
-  }, []);
+  }, [hold]);
 
-  const forget = useCallback(() => {
-    waiting.current = [];
-  }, []);
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      atTop.current = e.nativeEvent.contentOffset.y <= 0;
+      if (atTop.current) showWaiting();
+    },
+    [showWaiting],
+  );
 
-  return { onScroll, forget };
+  const forget = useCallback(() => hold([]), [hold]);
+
+  return { onScroll, forget, waiting: held, showWaiting };
 }

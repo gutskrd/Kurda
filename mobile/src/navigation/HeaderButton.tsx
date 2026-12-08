@@ -1,7 +1,9 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Pressable, ReachGroup } from '../theme/Pressable';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { MIN_TOUCH_TARGET, REACH_OPEN } from '../a11y/a11y';
+import { ActionMenu } from '../theme/ActionMenu';
+import type { SheetAction } from '../theme/actionSheet';
 import { Icon, type IconName } from '../theme/Icon';
 import { useRing } from '../theme/animate';
 import { PressableScale } from '../theme/MotionParts';
@@ -101,6 +103,32 @@ export function HeaderButton({
       <GlassFill interactive />
       {marks}
     </PressableScale>
+  );
+}
+
+/**
+ * A header "⋯" and its actions, in the system's own menu on a phone (theme/ActionMenu). In a pill it reaches up and down
+ * only, since its neighbours meet it at the sides.
+ */
+export function HeaderMenu({
+  label,
+  title,
+  actions,
+  cancel,
+  testID,
+}: {
+  label: string;
+  title?: string;
+  actions: readonly SheetAction[];
+  cancel: string;
+  testID?: string;
+}): React.JSX.Element {
+  const grouped = useContext(InPill);
+  const reach = grouped ? { top: REACH_OPEN, bottom: REACH_OPEN } : { top: REACH_OPEN, bottom: REACH_OPEN, left: REACH_OPEN, right: REACH_OPEN };
+  return (
+    <ActionMenu title={title} actions={actions} cancel={cancel} hitSlop={reach}>
+      {(open) => <HeaderButton icon="more" label={label} onPress={open} testID={testID} />}
+    </ActionMenu>
   );
 }
 

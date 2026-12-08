@@ -213,6 +213,6 @@ const styles = StyleSheet.create({
   chip: { alignItems: 'center', gap: 5, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill },
   chipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   held: { gap: spacing.xs },
-  pending: { alignItems: 'center', gap: spacing.md, padding: spacing.md - 4, borderRadius: radii.md },
+  pending: { alignItems: 'center', gap: spacing.md, padding: spacing.ms, borderRadius: radii.md },
   pendingPhoto: { width: PENDING, height: PENDING, borderRadius: radii.sm },
 });

@@ -28,8 +28,7 @@ import { useIntents } from '../api/optimistic';
 import type { ApiError } from '../api/types';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
-import { DarkScheme, useTheme } from '../theme/ThemeProvider';
-import { PALETTES } from '../theme/palette';
+import { DarkScheme, useDarkColors, useTheme } from '../theme/ThemeProvider';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { display } from '../theme/fonts';
@@ -112,7 +111,7 @@ export function GiftUnwrap({
   const art = ART[card.tier];
   const box = Math.round(art * 1.05);
   // The moment is night in either scheme.
-  const colors = PALETTES.dark;
+  const colors = useDarkColors();
   const details = useRef(new Animated.Value(0)).current;
   const [revealed, setRevealed] = useState(false);
   const [equippable, setEquippable] = useState<EquippableCategory | null>(card.equippable);

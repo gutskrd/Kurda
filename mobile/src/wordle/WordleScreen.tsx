@@ -9,6 +9,7 @@ import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import { useIntents } from '../api/optimistic';
 import { spacing, typography } from '../theme/tokens';
@@ -167,7 +168,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         // A found word gets its moment as it lands (ResultPanel); running out of tries is a gentle miss, and
         // guesses along the way are neither.
         if (res.data.status === 'won') setWonNow(true);
-        else haptic('wrong');
+        else feelVerdict(false);
         loadStats();
         // This guess ended it; a daily reopened after it was played is not a finish.
         reportGameFinished({ moment: res.data.status === 'won' ? 'won' : 'other' });

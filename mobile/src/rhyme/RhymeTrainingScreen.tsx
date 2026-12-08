@@ -3,6 +3,7 @@ import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import { spacing, radii, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -185,7 +186,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
     }
     sync(res.data.game);
     const r = res.data.result;
-    haptic(r.accepted ? 'correct' : 'wrong');
+    feelVerdict(r.accepted);
     if (r.accepted) {
       setFound((f) => [{ word, quality: r.quality, points: r.points }, ...f]);
       setInput('');

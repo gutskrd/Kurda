@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
   // Over the road and the closing layer under it; Android orders raised views by elevation, so both carry it.
   place: { position: 'absolute', zIndex: 11, elevation: 8 },
   card: {
-    gap: spacing.sm + 4,
+    gap: spacing.ms,
     padding: spacing.lg,
     borderWidth: 1,
     borderRadius: radii.xl,
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   waxIcon: { width: 30, height: 31, overflow: 'hidden' },
   waxDrawing: { position: 'absolute', left: -6, top: -8 },
   lessons: { gap: 2 },
-  lessonRow: { alignItems: 'center', gap: spacing.sm + 4, minHeight: MIN_TOUCH_TARGET },
+  lessonRow: { alignItems: 'center', gap: spacing.ms, minHeight: MIN_TOUCH_TARGET },
   lessonTitle: { flex: 1, fontSize: typography.sizes.text },
   mark: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   markNext: { borderWidth: 2 },

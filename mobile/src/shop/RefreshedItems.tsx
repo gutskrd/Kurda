@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { shouldShowRefreshNotice, type RefreshedInventory } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -7,7 +7,8 @@ import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { InventoryItem } from '../profile/cosmetics';
 import { ClayButton } from '../theme/glass';
-import { ReachReset } from '../theme/Pressable';
+import { BottomSheet } from '../theme/BottomSheet';
+import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
 import { Icon } from '../theme/Icon';
 import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
@@ -25,8 +26,8 @@ const markSeen = (client: ApiClient): Promise<ApiResult<{ seen: boolean }>> => c
 
 /**
  * "We refreshed some backgrounds and icons; they're still yours", once. Mounted beside the screens, it asks the
- * inventory when the app opens and shows a small sheet when there is something unseen; closing it marks it seen on
- * every device.
+ * inventory when the app opens and raises a small sheet when there is something unseen; closing it, however it is
+ * closed, marks it seen on every device.
  */
 export function RefreshedNotice(): React.JSX.Element | null {
   const { client, user, isGuest } = useAuth();
@@ -46,7 +47,7 @@ export function RefreshedNotice(): React.JSX.Element | null {
     };
   }, [client, user, isGuest]);
 
-  if (!open) return null;
+  const turn = useSheetTurn(SHEET_RANK.refreshed, open);
 
   const close = () => {
     setOpen(false);
@@ -54,37 +55,23 @@ export function RefreshedNotice(): React.JSX.Element | null {
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <ReachReset>
-        <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
-          <View style={[styles.sheet, { backgroundColor: colors.background }]} accessibilityViewIsModal>
-            <View style={[styles.badge, { backgroundColor: colors.controlTrack }]}>
-              <Icon name="palette" size={28} tone="primary" />
-            </View>
-            <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
-              {t('shop.refreshed.title')}
-            </Text>
-            <Text style={[styles.body, { color: colors.textSecondary }]}>{t('shop.refreshed.bodyKeep')}</Text>
-            <ClayButton label={t('shop.refreshed.ok')} tone="primary" onPress={close} />
-          </View>
+    <BottomSheet visible={turn} onClose={close} testID="refreshed-notice">
+      <View style={styles.sheet}>
+        <View style={[styles.badge, { backgroundColor: colors.controlTrack }]}>
+          <Icon name="palette" size={28} tone="primary" />
         </View>
-      </ReachReset>
-    </Modal>
+        <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
+          {t('shop.refreshed.title')}
+        </Text>
+        <Text style={[styles.body, { color: colors.textSecondary }]}>{t('shop.refreshed.bodyKeep')}</Text>
+        <ClayButton label={t('shop.refreshed.ok')} tone="primary" onPress={close} />
+      </View>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    margin: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    gap: spacing.sm,
-    alignItems: 'stretch',
-    maxWidth: 520,
-    width: '100%',
-    alignSelf: 'center',
-  },
+  sheet: { gap: spacing.sm, alignItems: 'stretch', paddingBottom: spacing.sm },
   badge: { width: 56, height: 56, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   body: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },

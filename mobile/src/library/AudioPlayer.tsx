@@ -1,4 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useListening } from '../recording/audioSession';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
@@ -13,6 +14,7 @@ import { IconSwap } from '../theme/IconSwap';
  * bar and elapsed/total time. Rendered only when a post has audio, so its hooks always run while mounted.
  */
 export function AudioPlayer({ url }: { url: string }): React.JSX.Element {
+  useListening();
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
   const { colors } = useTheme();

@@ -70,7 +70,7 @@ export function ParentalWall({
 }
 
 const styles = StyleSheet.create({
-  note: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.md, borderRadius: radii.md },
+  note: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.ms, paddingHorizontal: spacing.md, borderRadius: radii.md },
   text: { flex: 1, fontSize: typography.sizes.text, lineHeight: 21 },
   wall: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingHorizontal: layout.gutter, paddingBottom: spacing.xxl },
   mark: { width: 88, height: 88, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },

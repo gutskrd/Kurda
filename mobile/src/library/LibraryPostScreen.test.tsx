@@ -36,6 +36,7 @@ import type { LibraryComment, LibraryPost } from './types';
 import { DEFAULT_PAPER, paperColors, writingFace } from '@kurda/shared';
 import { LibraryPostScreen } from './LibraryPostScreen';
 import { watchNotices } from '../testing/notices';
+import { watchDialogs } from '../testing/dialogs';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -203,8 +204,36 @@ describe('the post’s own row', () => {
     expect(screen.getByRole('button', { name: 'Share…' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Message azad' }));
-    expect(await screen.findByText('Sent to azad.')).toBeTruthy();
+    // Marked Sent where it was sent from, and not sent twice.
+    const sent = await screen.findByRole('button', { name: 'Sent to azad.' });
+    expect(within(sent).getByTestId('share-sent').textContent).toContain('Sent');
+    fireEvent.click(sent);
+    expect(client.calls.filter((c) => c.path === '/chat/u-azad/messages')).toHaveLength(1);
     expect(client.calls.find((c) => c.path === '/chat/u-azad/messages')?.body).toEqual({ body: 'Rovî û Gur\nhttps://hevalo.app/app/library/p1' });
+  });
+
+  it('sends to several friends one after another, each by the name their friends know them by', async () => {
+    const { client } = open({
+      [ENGAGEMENT]: ok({ engagement: counts }),
+      'GET /friends?limit=500': ok({
+        total: 2,
+        friends: [
+          { userId: 'u-azad', username: 'azad', displayName: 'Azad Şêx', avatarUrl: null, online: false, lastSeenAt: null },
+          { userId: 'u-roj', username: 'roj', displayName: null, avatarUrl: null, online: false, lastSeenAt: null },
+        ],
+      }),
+      'POST /chat/u-azad/messages': ok({ id: 'm1' }),
+      'POST /chat/u-roj/messages': ok({ id: 'm2' }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Share this post' }));
+    const azad = await screen.findByRole('button', { name: 'Message Azad Şêx' });
+    expect(azad.textContent).toContain('@azad');
+    fireEvent.click(azad);
+    expect(await screen.findByRole('button', { name: 'Sent to Azad Şêx.' })).toBeTruthy();
+    // The sheet stays for the next one.
+    fireEvent.click(screen.getByRole('button', { name: 'Message roj' }));
+    expect(await screen.findByRole('button', { name: 'Sent to roj.' })).toBeTruthy();
+    expect(client.calls.filter((c) => c.path.startsWith('/chat/') && c.method === 'POST')).toHaveLength(2);
   });
 
   it('brings the friends back with why, when the message did not go', async () => {
@@ -216,7 +245,7 @@ describe('the post’s own row', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Share this post' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Message azad' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.queryByText('Sent to azad.')).toBeNull();
+    expect(screen.queryByTestId('share-sent')).toBeNull();
     expect(screen.getByRole('button', { name: 'Message azad' })).toBeTruthy();
   });
 });
@@ -464,15 +493,16 @@ describe('deleting your own post', () => {
   it('is in the post’s menu with Edit, says it can’t be undone, and goes back once it is gone', async () => {
     const heard: DeletedPost[] = [];
     const stop = onPostDeleted((p) => heard.push(p));
+    const dialogs = watchDialogs();
     const { client, onExit } = open({ 'DELETE /library/posts/p1': ok({ ...POST, status: 'removed' }) });
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    expect(screen.getByRole('button', { name: 'Edit post' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete post' }));
-    expect(screen.getByRole('heading', { name: 'Delete this post?' })).toBeTruthy();
-    expect(screen.getByText('This can’t be undone.')).toBeTruthy();
+    expect(dialogs.choices(0)).toEqual(['Edit post', 'Delete post', 'Cancel']);
+    dialogs.press(0, 'Delete post');
+    expect(dialogs.title(1)).toBe('Delete this post?');
+    expect(dialogs.message(1)).toBe('This can’t be undone.');
     expect(client.calls.some((c) => c.method === 'DELETE')).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    dialogs.press(1, 'Delete');
     await waitFor(() => expect(onExit).toHaveBeenCalled());
     expect(client.calls.find((c) => c.method === 'DELETE')?.path).toBe('/library/posts/p1');
     expect(heard).toEqual([{ targetType: 'library', id: 'p1' }]);
@@ -484,10 +514,11 @@ describe('deleting your own post', () => {
     const heard: DeletedPost[] = [];
     const stop = onPostDeleted((p) => heard.push(p));
     let answer: (r: unknown) => void = () => undefined;
+    const dialogs = watchDialogs();
     const { onExit } = open({ 'DELETE /library/posts/p1': () => new Promise((resolve) => (answer = resolve)) } as never);
     fireEvent.click(await screen.findByRole('button', { name: 'Post options' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete post' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    dialogs.press(0, 'Delete post');
+    dialogs.press(1, 'Delete');
     // Gone before the server has answered.
     expect(onExit).toHaveBeenCalledTimes(1);
     await act(async () => answer(fail({ status: 500, kind: 'server', message: 'boom' })));

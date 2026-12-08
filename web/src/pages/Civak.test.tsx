@@ -241,9 +241,31 @@ describe('Civak', () => {
   });
 
   it('says so plainly when the wall is empty', async () => {
+    signIn();
     feedFetch([]);
     renderApp(<Civak />, ['/app/civak']);
     expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument();
+    expect(screen.getByText(/with the \+ button/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Find people' })).toHaveAttribute('href', '/app/search');
+  });
+
+  // A visitor has no + to post with, so the empty wall asks them in rather than pointing at it.
+  it('asks a visitor in on an empty wall, without the advice meant for members', async () => {
+    feedFetch([]);
+    renderApp(<Civak />, ['/app/civak']);
+    expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument();
+    expect(screen.queryByText(/with the \+ button/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
+  });
+
+  it('says only that the wall could not be read when it could not, not also that it is empty', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => (url.includes('/feed') ? jsonResponse(500, { code: 'INTERNAL', message: 'boom' }) : jsonResponse(200, {}))),
+    );
+    renderApp(<Civak />, ['/app/civak']);
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText('Nothing here yet.')).not.toBeInTheDocument();
   });
 
   it('badges a gotin, which has no title of its own', async () => {

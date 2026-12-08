@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { canModerateGroup, giftSenderName, type GiftCard, type GiftTier, type GroupChatCleared } from '@kurda/shared';
@@ -16,7 +16,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText, lineOf } from '../theme/Skeleton';
 import { EmptyState } from '../theme/EmptyState';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
+import { ActionPill, HeaderButton, HeaderMenu } from '../navigation/HeaderButton';
 import { GroupAvatar } from './GroupAvatar';
 import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
@@ -26,10 +26,10 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { RUN_FACE } from '../chat/Bubble';
 import { useArrivals } from '../chat/arrivals';
 import { MessageRow } from '../chat/MessageRow';
-import { JumpToLatest, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
+import { JumpToLatest, UnreadLine, firstUnreadOf, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
 import { TypingBubble } from '../chat/TypingBubble';
 import { placeMessages } from '../chat/thread';
-import { groupDetail, groupHistory, markGroupRead, sendGroupTyping, sendToGroup, type GroupDetail, type GroupMessage } from './api';
+import { groupDetail, groupHistory, groupsUnread, markGroupRead, sendGroupTyping, sendToGroup, type GroupDetail, type GroupMessage } from './api';
 import { useRoomEvents } from '../realtime/useRoomEvents';
 import { useRealtime } from '../realtime/RealtimeProvider';
 import { useTypingSignal, useTypingWatch } from '../chat/typing';
@@ -47,12 +47,13 @@ import { restrictionOf } from '../reports/sendErrors';
 import { ChatGameButton } from '../play/ChatGameButton';
 import { appendOnce, mergeLatest, useCatchUp } from '../realtime/catchUp';
 import { restoredDraft, useOutgoing } from '../chat/sending';
-import { showActions } from '../theme/actionSheet';
 import { afterClear, clearedSince, clearedView, useClearChat, useClearedHere } from './clearing';
 import { ClearedLine, WelcomeCard } from './Welcome';
 import { StandingCard, type Banned } from './Standing';
 import { AddFriendsSheet } from './AddFriendsSheet';
 import { Loading } from '../theme/Loading';
+import { groupDraft, useChatDraft } from '../chat/drafts';
+import { PageFoot } from '../theme/PageFoot';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 
@@ -119,6 +120,8 @@ export function GroupThreadScreen({
   const me = user?.id ?? '';
 
   const [messages, setMessages] = useState<Message[]>([]);
+  // The first message not read before the room opened, under a line; gone once the reader writes.
+  const [unreadFrom, setUnreadFrom] = useState<string | null>(null);
   // What the room's listener (made once) reads: the messages held now.
   const held = useRef<Message[]>([]);
   held.current = messages;
@@ -158,10 +161,12 @@ export function GroupThreadScreen({
   const { away, onScroll } = useAwayFromLatest();
   const unseen = useUnseenBelow(messages, away, me);
   const toLatest = useCallback(() => list.current?.scrollToOffset({ offset: 0, animated: !reduce }), [reduce]);
-  const [draft, setDraft] = useState('');
+  // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
+  const [draft, setDraft] = useChatDraft(me || null, groupDraft(groupId));
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [exhausted, setExhausted] = useState(false);
+  const [olderFailed, setOlderFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The history could not be read at all: said, with the way to ask again, rather than passing for an empty group.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
@@ -241,7 +246,9 @@ export function GroupThreadScreen({
 
   useEffect(() => {
     let active = true;
-    void groupHistory(client, groupId).then((res) => {
+    // How many wait unread, asked with the history and before the room is marked read, to put the line over the first.
+    const counted = groupsUnread(client).then((res) => (res.ok ? (res.data.unread.find((u) => u.groupId === groupId)?.unread ?? 0) : 0));
+    void groupHistory(client, groupId).then(async (res) => {
       if (!active) return;
       setLoading(false);
       if (!res.ok) {
@@ -253,12 +260,15 @@ export function GroupThreadScreen({
       readOnce.current = true;
       setCleared(res.data.cleared ?? null);
       setMessages(res.data.messages as Message[]);
+      const unread = await counted;
+      if (!active) return;
+      setUnreadFrom(firstUnreadOf(res.data.messages, me, unread));
       void markGroupRead(client, groupId);
     });
     return () => {
       active = false;
     };
-  }, [client, groupId, t, goOutside, reloadKey]);
+  }, [client, groupId, me, t, goOutside, reloadKey]);
 
   // What was said while the connection was away, and the card of a game started from here.
   useCatchUp(
@@ -309,15 +319,17 @@ export function GroupThreadScreen({
     );
   }, [client, groupId, me, nameParam]);
 
-  /** Older messages, from the top. The list is inverted, so "end" is the past. */
-  const loadOlder = useCallback(async () => {
+  /** Older messages, from the top. The list is inverted, so "end" is the past. One that did not come waits for Try again. */
+  const loadOlder = useCallback(async (again = false) => {
     const oldest = messages[0];
-    if (loadingOlder || exhausted || !oldest) return;
+    if (loadingOlder || exhausted || !oldest || (olderFailed && !again)) return;
     setLoadingOlder(true);
+    setOlderFailed(false);
     const res = await groupHistory(client, groupId, oldest.createdAt);
     setLoadingOlder(false);
     if (!res.ok) {
       if (isOutside(res.error)) goOutside(res.error);
+      else setOlderFailed(true);
       return;
     }
     if (res.data.messages.length === 0) {
@@ -325,7 +337,7 @@ export function GroupThreadScreen({
       return;
     }
     setMessages((prev) => [...(res.data.messages as Message[]), ...prev]);
-  }, [client, groupId, messages, loadingOlder, exhausted, goOutside]);
+  }, [client, groupId, messages, loadingOlder, exhausted, olderFailed, goOutside]);
 
   /**
    * The room's live events. Our own send shows at once as on its way (chat/sending.ts) and takes the server's copy from
@@ -425,6 +437,7 @@ export function GroupThreadScreen({
     async (body: string, again?: string): Promise<ApiError | null> => {
       // In the thread at once as on its way; the server's copy takes its place, or it is taken out.
       const sending = again ?? begin(body);
+      setUnreadFrom(null);
       const res = await sendToGroup(client, groupId, body);
       if (!res.ok && notReached(res.error)) {
         hold(sending);
@@ -541,9 +554,9 @@ export function GroupThreadScreen({
    */
   const menu = member
     ? [
-        ...(role !== 'owner' ? [{ label: t('groups.report'), onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
-        { label: t('groups.clear.forMe'), destructive: true, onPress: () => clearChat('me') },
-        ...(canModerateGroup(role) ? [{ label: t('groups.clear.forEveryone'), destructive: true, onPress: () => clearChat('everyone') }] : []),
+        ...(role !== 'owner' ? [{ label: t('groups.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting({ target: { type: 'group' as const, groupId } }) }] : []),
+        { label: t('groups.clear.forMe'), symbol: 'trash', destructive: true, onPress: () => clearChat('me') },
+        ...(canModerateGroup(role) ? [{ label: t('groups.clear.forEveryone'), symbol: 'trash', destructive: true, onPress: () => clearChat('everyone') }] : []),
       ]
     : [];
   const view = clearedView(cleared);
@@ -572,12 +585,12 @@ export function GroupThreadScreen({
             member && menu.length > 0 ? (
               <ActionPill>
                 <HeaderButton icon="people" label={t('groups.info')} onPress={onOpenMembers} />
-                <HeaderButton icon="more" label={t('groups.chatOptions')} onPress={() => showActions({ title: name, actions: menu, cancel: t('common.cancel') })} />
+                <HeaderMenu label={t('groups.chatOptions')} title={name} actions={menu} cancel={t('common.cancel')} />
               </ActionPill>
             ) : member ? (
               <HeaderButton icon="people" label={t('groups.info')} onPress={onOpenMembers} />
             ) : menu.length > 0 ? (
-              <HeaderButton icon="more" label={t('groups.chatOptions')} onPress={() => showActions({ title: name, actions: menu, cancel: t('common.cancel') })} />
+              <HeaderMenu label={t('groups.chatOptions')} title={name} actions={menu} cancel={t('common.cancel')} />
             ) : undefined
           }
         />
@@ -637,26 +650,27 @@ export function GroupThreadScreen({
                 contentContainerStyle={styles.list}
                 onScroll={onScroll}
                 scrollEventThrottle={64}
-                onEndReached={loadOlder}
+                onEndReached={() => void loadOlder()}
                 onEndReachedThreshold={0.4}
                 // Under the newest message, where theirs is about to land (an inverted list's head is its foot).
                 ListHeaderComponent={<TypingBubble names={typing} named />}
                 // The top of the history: older messages on their way, or above everything held, who cleared the chat.
                 ListFooterComponent={
-                  loadingOlder ? (
-                    <Loading style={{ marginVertical: spacing.md }} />
+                  loadingOlder || olderFailed ? (
+                    <PageFoot state={loadingOlder ? 'loading' : 'failed'} onRetry={() => void loadOlder(true)} />
                   ) : view.kind === 'everyone' ? (
                     <ClearedLine by={view.by} at={view.at} me={user?.username ?? ''} />
                   ) : null
                 }
                 renderItem={({ item }) => (
                   <GiftLoopRow id={keyOf(item.id)}>
+                    {item.id === unreadFrom ? <UnreadLine /> : null}
                     <MessageRow
                       message={item}
                       mine={item.senderId === me}
                       place={places.get(item.id) ?? LONE}
                       named
-                      senderName={item.username}
+                      senderName={item.displayName?.trim() || item.username}
                       onOpenGift={startUnwrap}
                       onReport={() => setReporting({ target: { type: 'group_message', messageId: item.id }, senderId: item.senderId, sender: item.username })}
                       onRetry={() => void retry(item.id)}
@@ -723,9 +737,9 @@ export function GroupThreadScreen({
       ) : null}
 
       <GiftPickerSheet
-        visible={picking && friends !== null}
+        visible={picking}
         chat={{ kind: 'group', groupId }}
-        friends={friends ?? []}
+        friends={friends}
         initialChosen={backTo}
         onClose={() => setPicking(false)}
         onSent={(result, item, to) => {
@@ -736,11 +750,6 @@ export function GroupThreadScreen({
           setGiftNote(result.skipped.length > 0 ? skippedText(result.skipped, friends ?? [], t) : null);
         }}
       />
-      {picking && friends === null ? (
-        <View style={[styles.picking, { backgroundColor: colors.scrim }]}>
-          <ActivityIndicator color={colors.textOnPrimary} />
-        </View>
-      ) : null}
 
       {unwrapping ? (
         <GiftUnwrap
@@ -824,7 +833,7 @@ const styles = StyleSheet.create({
   senderSkeleton: { marginBottom: 2, marginHorizontal: spacing.xs },
   screen: { flex: 1 },
   // The runs keep their own distance (chat/MessageRow.tsx); the tails reach a little into the margin.
-  list: { paddingHorizontal: spacing.md - 4, paddingVertical: spacing.md },
+  list: { paddingHorizontal: spacing.ms, paddingVertical: spacing.md },
   rowEnd: { alignSelf: 'flex-end' },
   rowStart: { alignSelf: 'flex-start' },
   // A card in the middle of what the chat would fill.
@@ -845,5 +854,4 @@ const styles = StyleSheet.create({
   heldRow: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   // A plain glyph beside the field, as the tools by a message field are; the touch target is still 44pt.
   giftBtn: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  picking: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
 });

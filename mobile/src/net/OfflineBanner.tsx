@@ -14,7 +14,8 @@ import { useI18n } from '../i18n/I18nContext';
 /**
  * A slim banner that drops in at the top while the device is offline, just under the row where every screen has its
  * title, so it never covers one. Mounted once over the whole app and informational only; screens handle their own
- * retries. It moves in `duration.base` on the shared out-curve, and fades in place under Reduce Motion.
+ * retries. It moves in `duration.base` on the shared out-curve, and fades in place under Reduce Motion. Being offline
+ * is not a failure, so it wears the notices' quiet raised surface rather than an error's red.
  */
 export function OfflineBanner(): React.JSX.Element {
   const online = useIsOnline();
@@ -38,8 +39,8 @@ export function OfflineBanner(): React.JSX.Element {
       accessibilityLiveRegion="polite"
       style={[styles.wrap, { top: insets.top + HEADER_ROW, opacity: anim, transform: [{ translateY }] }]}
     >
-      <View style={[styles.banner, { backgroundColor: colors.danger }]}>
-        <Text style={[styles.text, { color: colors.textOnPrimary }]}>{t('net.offline.banner')}</Text>
+      <View style={[styles.banner, { backgroundColor: colors.surfaceRaised, borderColor: colors.separator, shadowColor: colors.softShadow }]}>
+        <Text style={[styles.text, { color: colors.textPrimary }]}>{t('net.offline.banner')}</Text>
       </View>
     </Animated.View>
   );
@@ -57,10 +58,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs + 2,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.pill,
-    shadowColor: '#000',
+    borderWidth: StyleSheet.hairlineWidth,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
     elevation: 6,
   },
   text: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },

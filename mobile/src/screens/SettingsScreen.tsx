@@ -224,7 +224,7 @@ function SearchResults({
 }
 
 const styles = StyleSheet.create({
-  tiles: { gap: spacing.sm + 4, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
+  tiles: { gap: spacing.ms, paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   list: { paddingTop: spacing.md },
   search: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm },
   // The one line on the home: what changes settings above it, leaving below.

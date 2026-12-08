@@ -48,6 +48,7 @@ import { ZerValue, useZerValue } from '../shop/value';
 import { giftCatalog, newGiftKey, sendGift, type GiftCatalog, type PostTarget, type SentGift } from './api';
 import { countedName } from './quantity';
 import { Loading } from '../theme/Loading';
+import { Skeleton } from '../theme/Skeleton';
 import { pressedDim } from '../theme/motion';
 import { useCanBuy, useCheckout } from '../checkout/CheckoutProvider';
 import { CheckoutNote, statusWords } from '../checkout/CheckoutNote';
@@ -85,6 +86,9 @@ export interface GiftFriend {
  * in the bag with the sheet as it was, Send one tap away and never sent by itself. Nobody else sees anything to buy.
  * A Hevalo+ gift that cannot go says why in words that blame nobody and never say how old a friend is.
  */
+/** No one, the same list each time, so the sheet's effects do not run again for it. */
+const NONE: GiftFriend[] = [];
+
 export function GiftPickerSheet({
   visible,
   chat,
@@ -99,8 +103,8 @@ export function GiftPickerSheet({
   chat?: GiftChatRef;
   /** a post the gift is given onto, with its author's name for the title */
   post?: PostTarget;
-  /** DM: the one friend. Group: your friends among the members (may be empty). A post: its author. */
-  friends: GiftFriend[];
+  /** DM: the one friend. Group: your friends among the members (may be empty; null while they are being read). A post: its author. */
+  friends: GiftFriend[] | null;
   onClose: () => void;
   onSent: (result: SentGift, item: GiftCatalogItem, to: GiftFriend[]) => void;
   /** In a group, the friend a gift is being sent back to, chosen already. */
@@ -108,20 +112,21 @@ export function GiftPickerSheet({
 }): React.JSX.Element {
   const { t } = useI18n();
   const group = chat?.kind === 'group';
-  const preset = group ? (initialChosen ?? []).filter((id) => friends.some((f) => f.userId === id)) : [];
+  const known = friends ?? NONE;
+  const preset = group ? (initialChosen ?? []).filter((id) => known.some((f) => f.userId === id)) : [];
   const presetKey = preset.join(',');
   const [step, setStep] = useState<'who' | 'what'>(group && preset.length === 0 ? 'who' : 'what');
-  const [chosen, setChosen] = useState<string[]>(group ? preset : friends.map((f) => f.userId));
+  const [chosen, setChosen] = useState<string[]>(group ? preset : known.map((f) => f.userId));
 
   useEffect(() => {
     if (!visible) return;
     const back = presetKey ? presetKey.split(',') : [];
     setStep(group && back.length === 0 ? 'who' : 'what');
-    setChosen(group ? back : friends.map((f) => f.userId));
-  }, [visible, group, friends, presetKey]);
+    setChosen(group ? back : known.map((f) => f.userId));
+  }, [visible, group, known, presetKey]);
 
-  const recipients = friends.filter((f) => chosen.includes(f.userId));
-  const name = friends[0]?.name ?? '';
+  const recipients = known.filter((f) => chosen.includes(f.userId));
+  const name = known[0]?.name ?? '';
   const title = group ? t('gift.button') : post ? t('gift.post.titleFor', { name }) : t('gift.picker.titleFor', { name });
 
   return (
@@ -148,7 +153,7 @@ function WhoStep({
   onChange,
   onNext,
 }: {
-  friends: GiftFriend[];
+  friends: GiftFriend[] | null;
   chosen: string[];
   onChange: (ids: string[]) => void;
   onNext: () => void;
@@ -156,6 +161,19 @@ function WhoStep({
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
+  // Risen at once, with the people still being read: rows in their shape rather than a screen held dark.
+  if (friends === null) {
+    return (
+      <View style={styles.body} accessibilityLabel={t('common.loading')} testID="gift-who-loading">
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={[styles.whoSkeleton, { flexDirection: dir.row }]}>
+            <Skeleton width={32} height={32} radius={radii.pill} />
+            <Skeleton width={i === 1 ? '40%' : '55%'} height={14} radius={radii.xs} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   if (friends.length === 0) {
     return (
       <View style={styles.body}>
@@ -1240,6 +1258,7 @@ export function giftErrorText(error: ApiError, t: (key: TranslationKey, vars?: R
 }
 
 const styles = StyleSheet.create({
+  whoSkeleton: { alignItems: 'center', gap: spacing.md, minHeight: 44 },
   // The steps lay out their own gutters: the chips and the gifts scroll edge to edge, under the sheet's header.
   edge: { paddingHorizontal: 0, gap: 0 },
   body: { paddingHorizontal: layout.gutter, paddingBottom: spacing.md, gap: spacing.sm },

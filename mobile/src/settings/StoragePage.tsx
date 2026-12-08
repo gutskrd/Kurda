@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -7,7 +7,9 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { formatDay } from '../i18n/format';
+import { formatDay, formatSize } from '../i18n/format';
+import type { RootNavigation } from '../navigation/rootStack';
+import { useOffline } from '../offline/OfflineContext';
 import { useDirection } from '../reports/direction';
 import { timing, useCountUp } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
@@ -27,8 +29,9 @@ import { SettingsRow, SettingsSection } from './list';
 const CLEARED_MS = 2600;
 
 /**
- * Storage and data: what Hevalo keeps on this phone to be quick, and the way to clear it; then a copy of everything
- * the account holds, to save. A guest has no copy to make, so sees only the first.
+ * Storage and data: what Hevalo keeps on this phone to be quick, and the way to clear it, with the chapters kept for
+ * offline beside it; then a copy of everything the account holds, to save. A guest has no copy to make, so sees only
+ * the first.
  */
 export function StoragePage(): React.JSX.Element {
   const { isGuest } = useAuth();
@@ -43,6 +46,10 @@ export function StoragePage(): React.JSX.Element {
 /** The cache's size, measured whenever the page comes into view, and Clear cache behind a confirming sheet. */
 function CacheSection(): React.JSX.Element {
   const { client } = useAuth();
+  const navigation = useNavigation<RootNavigation>();
+  const offline = useOffline();
+  // Only for someone who can download chapters or still has some: the page behind it is theirs to manage.
+  const downloads = offline && (offline.member || offline.units.length > 0) ? offline.units.reduce((sum, u) => sum + u.bytes, 0) : null;
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -104,6 +111,15 @@ function CacheSection(): React.JSX.Element {
           trailing={clearing ? <Loading label={t('storage.clearing')} /> : undefined}
           testID="storage-clear"
         />
+        {downloads !== null ? (
+          <SettingsRow
+            icon="download"
+            title={t('offline.downloads')}
+            value={offline?.units.length ? formatSize(downloads, locale) : undefined}
+            onPress={() => navigation.navigate('Downloads')}
+            testID="storage-downloads"
+          />
+        ) : null}
       </SettingsSection>
       {cleared ? (
         <Animated.View style={[styles.cleared, { flexDirection: dir.row, opacity: note }]} accessibilityLiveRegion="polite" testID="storage-cleared">
@@ -191,7 +207,7 @@ function ExportSection(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  cleared: { alignItems: 'center', gap: spacing.xs + 2, paddingHorizontal: spacing.md + 4, paddingTop: spacing.sm },
+  cleared: { alignItems: 'center', gap: spacing.xs + 2, paddingHorizontal: spacing.ml, paddingTop: spacing.sm },
   clearedText: { fontSize: typography.sizes.text },
   sheetBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
@@ -200,7 +216,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   again: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   againText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  preparing: { alignItems: 'center', gap: spacing.sm + 4, minHeight: 64, paddingHorizontal: spacing.sm + 4, paddingVertical: spacing.sm + 2 },
+  preparing: { alignItems: 'center', gap: spacing.ms, minHeight: 64, paddingHorizontal: spacing.ms, paddingVertical: spacing.sm + 2 },
   words: { flex: 1, gap: 2 },
   title: { fontSize: typography.sizes.text },
   failed: { alignItems: 'flex-start', gap: spacing.sm, margin: spacing.sm, marginTop: 0, padding: spacing.sm, borderRadius: radii.sm },

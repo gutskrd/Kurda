@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import type { PlaybackClock } from '../characters/voice';
+import { useListening } from '../recording/audioSession';
 
 /**
  * Minimal audio playback for listening exercises, model recordings and dictionary pronunciations. Uses the DOM
@@ -67,6 +68,8 @@ export interface AudioControls {
   /** The URL `clock` has loaded; null until one is. */
   source: string | null;
   play: (rate?: number) => void;
+  /** Loads the recording again, after `error`. */
+  reload: () => void;
 }
 
 interface Loaded {
@@ -138,6 +141,8 @@ async function phonePlayback(url: string, on: Events): Promise<Loaded> {
 }
 
 export function useAudio(url: string | undefined): AudioControls {
+  // A recording someone came to hear plays with the ring switch on silent.
+  useListening();
   const Ctor = audioCtor();
   const phone = !Ctor && Platform.OS !== 'web';
   const supported = (Ctor !== null || phone) && !!url;
@@ -145,6 +150,7 @@ export function useAudio(url: string | undefined): AudioControls {
   const [error, setError] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState<{ url: string; clock: PlaybackClock } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!url || (!Ctor && !phone)) return;
@@ -183,11 +189,12 @@ export function useAudio(url: string | undefined): AudioControls {
       setPlaying(false);
       setCurrent(null);
     };
-  }, [Ctor, phone, url]);
+  }, [Ctor, phone, url, attempt]);
 
   const play = useCallback((rate = 1) => {
     loadedRef.current?.play(rate);
   }, []);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { supported, error, playing, clock: current?.clock ?? null, source: current?.url ?? null, play };
+  return { supported, error, playing, clock: current?.clock ?? null, source: current?.url ?? null, play, reload };
 }

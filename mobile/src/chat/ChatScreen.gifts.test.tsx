@@ -19,10 +19,14 @@ import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import type { ChatMessage } from '../gifts/api';
 import { ChatScreen } from './ChatScreen';
 import { hasControls } from './MessageContent';
+import { resetChatDrafts } from './drafts';
 
 patchReactNativeWeb();
 beforeEach(() => navigate.mockReset());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetChatDrafts();
+});
 
 const gift: GiftCard = {
   batchId: 'b1',

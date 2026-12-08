@@ -16,9 +16,11 @@ import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { memoryStore } from '../keyboard/deviceStore';
 import { rememberCourseDialect, resetCourseDialect } from '../learn/courseDialect';
 import { GroupThreadScreen } from './GroupThreadScreen';
+import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
+  resetChatDrafts();
   cleanup();
   resetCourseDialect();
   vi.restoreAllMocks();

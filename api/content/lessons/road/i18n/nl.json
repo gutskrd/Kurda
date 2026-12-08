@@ -609,6 +609,7 @@
   "Oh no! The goat is eating the flowers!": "O nee! De geit eet de bloemen op!",
   "She’s so white!": "Wat is ze wit!",
   "Yes, she’s an old goat, and a very good one.": "Ja, het is een oude geit, en ze is heel lief.",
+  "Yes, she’s a big goat, and a very good one.": "Ja, het is een grote geit, en ze is heel lief.",
   "Look! What is the goat eating?": "Kijk! Wat eet de geit?",
   "No! Those are Grandma’s flowers!": "Nee! Dat zijn de bloemen van Oma!",
   "Here you are, this bread is for you!": "Alsjeblieft, dit brood is voor jou!",
@@ -622,9 +623,9 @@
   "Yellow, red, blue!": "Geel, rood, blauw!",
   "Look! There’s some yellow on the window.": "Kijk! Er zit geel op het raam.",
   "That paint is fresh!": "Die verf is nog nat!",
-  "It isn’t Hevalo. Hevalo wants apples, not paint.": "Het is Hevalo niet. Hevalo wil appels, geen verf.",
+  "It isn’t Hevalo. He eats apples, not paint!": "Het is Hevalo niet. Hij eet appels, geen verf!",
   "The black dog? Or the white goat?": "De zwarte hond? Of de witte geit?",
-  "No. The goat wants flowers, not paint!": "Nee. De geit wil bloemen, geen verf!",
+  "No. The goat eats flowers!": "Nee. De geit eet bloemen!",
   "Look, Baran’s sister is in the yard.": "Kijk, de zus van Baran is op de binnenplaats.",
   "Hêvî? Yes, and there’s yellow on her too!": "Hêvî? Ja, en er zit ook geel op haar!",
   "Well done, Hêvî! It’s a lovely colour.": "Goed zo, Hêvî! Het is een mooie kleur.",
@@ -9735,6 +9736,10 @@
   ],
   "reng": [
    "kleur",
+   "verf"
+  ],
+  "rengan": [
+   "kleuren",
    "verf"
   ],
   "rengekî": [

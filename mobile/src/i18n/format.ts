@@ -11,11 +11,27 @@ export function isRTL(locale: Locale): boolean {
 }
 
 /** Interpolate `{name}` placeholders from a vars map. */
-export function interpolate(template: string, vars?: Record<string, string | number>): string {
+/** Fills a catalogue string's `{name}` placeholders; a number is written by `digits` where given. */
+export function interpolate(template: string, vars?: Record<string, string | number>, digits?: (n: number) => string): string {
   if (!vars) return template;
-  return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
-    key in vars ? String(vars[key]) : whole,
-  );
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) => {
+    if (!(key in vars)) return whole;
+    const value = vars[key];
+    return typeof value === 'number' && digits ? digits(value) : String(value);
+  });
+}
+
+/**
+ * A number inside a sentence as its reader writes it: Soranî's own digits, a German decimal comma. Not grouped, so a
+ * year or a count reads as before; amounts that want grouping pass `formatNumber` themselves.
+ */
+export function plainDigits(locale: Locale): (n: number) => string {
+  try {
+    const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    return (n) => format.format(n);
+  } catch {
+    return String;
+  }
 }
 
 export function formatNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {

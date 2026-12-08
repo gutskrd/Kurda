@@ -78,7 +78,7 @@ export function ProfileTree({ tree, onOpen }: { tree: TreeGlimpse | null | undef
 
 const styles = StyleSheet.create({
   block: { alignSelf: 'stretch', gap: spacing.sm },
-  card: { alignItems: 'center', gap: spacing.sm + 4, borderRadius: radii.lg, padding: spacing.sm + 2 },
+  card: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.lg, padding: spacing.sm + 2 },
   text: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   meaning: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

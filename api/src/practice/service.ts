@@ -61,8 +61,8 @@ export interface PracticeSessionView extends PracticeSession {
 
 export interface EmptyPractice {
   empty: true;
-  /** the next new lesson to try, if any is available */
-  suggestion: { lessonId: string; title: string } | null;
+  /** the next new lesson to try, if any is available, with its course so its results can offer the lesson after it */
+  suggestion: { lessonId: string; title: string; courseId: string | null } | null;
 }
 
 export interface PracticeAnswerResult {
@@ -497,11 +497,13 @@ export class PracticeService {
     return ids.map((id) => byId.get(id)).filter((r): r is ExerciseRow => r !== undefined);
   }
 
-  private async nextLesson(userId: string, lang: LessonLang): Promise<{ lessonId: string; title: string } | null> {
-    const res = await this.pool.query<{ id: string; title_en: string; dialect: string | null }>(
-      `SELECT l.id, l.title_en,
-              (SELECT c.dialect FROM skills s JOIN units u ON u.id = s.unit_id JOIN courses c ON c.id = u.course_id WHERE s.id = l.skill_id) AS dialect
+  private async nextLesson(userId: string, lang: LessonLang): Promise<EmptyPractice['suggestion']> {
+    const res = await this.pool.query<{ id: string; title_en: string; dialect: string | null; course_id: string | null }>(
+      `SELECT l.id, l.title_en, c.dialect, c.id AS course_id
          FROM lessons l
+         LEFT JOIN skills s ON s.id = l.skill_id
+         LEFT JOIN units u ON u.id = s.unit_id
+         LEFT JOIN courses c ON c.id = u.course_id
        WHERE l.status = 'published'
          AND EXISTS (SELECT 1 FROM exercises e WHERE e.lesson_id = l.id)
          AND NOT EXISTS (
@@ -512,7 +514,7 @@ export class PracticeService {
       [userId],
     );
     const row = res.rows[0];
-    return row ? { lessonId: row.id, title: titleIn(lang, row.title_en, row.dialect) } : null;
+    return row ? { lessonId: row.id, title: titleIn(lang, row.title_en, row.dialect), courseId: row.course_id } : null;
   }
 
   /** The session, and what it opens when it is a test to jump ahead (`jump_*`, null otherwise). */

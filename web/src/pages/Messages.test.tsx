@@ -744,10 +744,34 @@ describe('Messages', () => {
         room: 'group:g1',
         event: { type: 'group_msg', groupId: 'g1', message: { id: 'gm2', senderId: 'u9', username: 'zana', body: 'Silav!', createdAt: new Date().toISOString(), deleted: false } },
       });
+      // A group's message moves its row and its line, so the groups are read with their counts; the people are not.
       await waitFor(() => expect(reads('/me/groups/unread')).toBe(counts + 1));
+      await waitFor(() => expect(reads('/me/groups')).toBe(mine + 1));
       await new Promise((r) => setTimeout(r, 30));
       expect(reads('/chat/conversations')).toBe(people + 1);
-      expect(reads('/me/groups')).toBe(mine);
+    });
+
+    it('shows who spoke last in a group and when, and sorts groups among the chats by it', async () => {
+      const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+      const dayAgo = new Date(Date.now() - 26 * 3_600_000).toISOString();
+      serve({
+        '/chat/conversations': { conversations: [{ ...convos[0], lastAt: dayAgo }] },
+        '/me/groups': {
+          groups: [
+            { ...groups[0], lastMessage: 'Dersa sibê', lastKind: 'text', lastAt: hourAgo, lastFromMe: false, lastSender: 'Zîlan' },
+            { id: 'g2', name: 'Agirî', description: null, ownerId: 'me', archivedAt: null, memberCount: 3, myRole: 'owner', lastAt: null },
+          ],
+        },
+      });
+      renderApp(<Messages />, ['/app/messages']);
+      const club = (await screen.findByText('Kurmancî club')).closest('a')!;
+      expect(club.textContent).toContain('Zîlan: Dersa sibê');
+      expect(club.textContent).toContain('1h');
+      // Nothing said yet: the group says how many are in it, below the conversations that have moved.
+      const quiet = screen.getByText('Agirî').closest('a')!;
+      expect(quiet.textContent).toContain('3 members');
+      const order = Array.from(document.querySelectorAll('a.chat-convo')).map((a) => a.querySelector('.chat-convo-name')?.textContent);
+      expect(order).toEqual(['Kurmancî club', 'zana', 'Agirî']);
     });
 
     it('starts a new conversation with a friend', async () => {

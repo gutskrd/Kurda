@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { renderApp } from '../test/utils';
+import { jsonResponse, renderApp } from '../test/utils';
 import { Landing } from './Landing';
 import { forgetVisitor } from '../landing/visitor';
 
@@ -9,6 +9,7 @@ const show = () => renderApp(<Landing />);
 afterEach(() => {
   forgetVisitor();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe('the front page', () => {
@@ -19,6 +20,20 @@ describe('the front page', () => {
     expect(within(hero).getByRole('link', { name: 'Start learning, it’s free' })).toHaveAttribute('href', '/start');
     expect(within(hero).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(within(hero).queryByRole('button', { name: /^Download/ })).toBeNull();
+  });
+
+  // Someone signed in has an account already, so the way in is back to their lessons rather than a sign-up.
+  it('takes someone signed in back to their lessons instead of asking them to join', async () => {
+    localStorage.setItem('hevalo_tokens', JSON.stringify({ accessToken: 'a', refreshToken: 'r' }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => (url.includes('/me') ? jsonResponse(200, { user: { id: 'me', username: 'ada', emailVerified: true } }) : jsonResponse(200, {}))),
+    );
+    show();
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
+    expect(await within(hero).findByRole('link', { name: 'Keep learning' })).toHaveAttribute('href', '/app/learn');
+    expect(within(hero).queryByRole('link', { name: 'Start learning, it’s free' })).toBeNull();
+    expect(within(hero).queryByRole('link', { name: 'Sign in' })).toBeNull();
   });
 
   it('says only what is new and real, each pointing at the part of the page that shows it', () => {

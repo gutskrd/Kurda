@@ -14,6 +14,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { Linking } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { fadeOut } from '../testing/sheets';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { ReconsentPrompt } from './ReconsentPrompt';
 
@@ -35,13 +36,6 @@ afterEach(() => {
 });
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-
-/** react-native-web takes a closed sheet away once its fade has played, which jsdom never plays: play it out. */
-function fadeOut(testID: string): void {
-  let el: HTMLElement | null = screen.getByTestId(testID);
-  while (el && el.parentElement?.parentElement !== document.body) el = el.parentElement;
-  fireEvent.animationEnd(el!);
-}
 
 describe('agreeing again after the terms changed', () => {
   it('asks a member whose agreement is out of date, and agreeing records it and reads the account again', async () => {

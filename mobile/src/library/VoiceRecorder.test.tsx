@@ -19,7 +19,8 @@ import { forgetReach, reachOf } from '../testing/reach';
 import { VoiceRecorder } from './VoiceRecorder';
 
 const RECORDING = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
-const PLAYBACK = { allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
+// Away from listening, the session follows the ring switch again (recording/audioSession).
+const AMBIENT = { allowsRecording: false, playsInSilentMode: false, interruptionMode: 'mixWithOthers' };
 
 beforeEach(() => {
   patchReactNativeWeb({ reduceMotion: true });
@@ -43,7 +44,7 @@ function noting(maxSeconds?: number) {
 }
 
 describe('a voice note', () => {
-  it('is recorded, and handed over only once the session is back on playback', async () => {
+  it('is recorded, and handed over only once the session is off the microphone again', async () => {
     const handed = noting();
     fireEvent.click(screen.getByRole('button', { name: 'Record a voice note' }));
     await settle();
@@ -52,7 +53,7 @@ describe('a voice note', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
     await settle();
-    expect(handed).toEqual([{ uri: 'file:///cache/Audio/take-1.m4a', session: [RECORDING, PLAYBACK] }]);
+    expect(handed).toEqual([{ uri: 'file:///cache/Audio/take-1.m4a', session: [RECORDING, AMBIENT] }]);
     // The note is the parent's to upload, not deleted from under it.
     expect(mic.deleted).toEqual([]);
   });

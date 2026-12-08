@@ -17,9 +17,13 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { clipboardStub } from '../reports/testing/stubs';
 import { ChatScreen } from './ChatScreen';
+import { resetChatDrafts } from './drafts';
 
 patchReactNativeWeb();
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetChatDrafts();
+});
 
 describe('reporting from the top of a conversation', () => {
   /* Holding a message offers a report of that message; the "⋯" at the top is about the person: their profile, a report, a block. */

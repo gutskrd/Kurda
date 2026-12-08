@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     marginHorizontal: layout.gutter,
     marginTop: spacing.lg,
     padding: spacing.md,
-    gap: spacing.sm + 4,
+    gap: spacing.ms,
     alignItems: 'flex-start',
     borderRadius: radii.lg,
     shadowOffset: { width: 0, height: 2 },

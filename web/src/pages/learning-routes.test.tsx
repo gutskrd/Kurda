@@ -462,10 +462,10 @@ describe('a course map', () => {
     expect(within(open).getByText('Mêvanê bê simbêl')).toHaveAttribute('lang', 'ku');
     expect(within(open).getByRole('link', { name: 'Read the story' })).toHaveAttribute('href', '/app/learn/stories/road-02-mevane-be-simbel');
 
-    // The path stops at the last chapter online, and says the next is on its way, Hamo recording it.
+    // The path stops at the last chapter online, and says the next is on its way, Hamo guarding it.
     const next = screen.getByRole('region', { name: 'House and village' });
     expect(within(next).getByText('Chapter 3')).toBeInTheDocument();
-    expect(within(next).getByText('On its way: Hamo is recording it now.')).toBeInTheDocument();
+    expect(within(next).getByText('On its way. Nobody gets past Hamo until it’s ready.')).toBeInTheDocument();
   });
 
   it('opens a card on a stop: the one to do now in its unit’s colour with one button, a locked one saying what opens it', async () => {
@@ -906,8 +906,17 @@ describe('a lesson', () => {
     serve({ 'GET /lessons/l9/session': jsonResponse(409, { code: 'LESSON_NOT_PUBLISHED', message: 'lesson is not published' }) });
     routes('/app/learn/lesson/l9');
     expect(await screen.findByText('This lesson could not be opened')).toBeInTheDocument();
+    // A lesson has no bar around it, so the error carries its own way out.
+    expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveAttribute('href', '/app/learn');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(calls.filter((c) => c.path === '/lessons/l9/session')).toHaveLength(2);
+  });
+
+  it('leads back to its course when one from a course cannot be opened', async () => {
+    serve({ 'GET /lessons/l9/session': jsonResponse(500, { code: 'INTERNAL', message: 'boom' }) });
+    routes('/app/learn/lesson/l9?course=c1');
+    await screen.findByText('This lesson could not be opened');
+    expect(screen.getByRole('link', { name: 'Back to the course' })).toHaveAttribute('href', '/app/learn/course/c1');
   });
 });
 
@@ -916,6 +925,13 @@ describe('review', () => {
     sessionId: 'p1',
     exercises: [{ id: 'x', type: 'translate', prompt: 'apple', dialect: 'kurmanji' }],
   };
+
+  it('offers to try again or go back to practice when a review cannot start', async () => {
+    serve({ 'POST /practice/session': jsonResponse(500, { code: 'INTERNAL', message: 'boom' }) });
+    routes({ pathname: '/app/learn/review', state: { exerciseIds: ['x'] } });
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to practice' })).toHaveAttribute('href', '/app/learn/practice');
+  });
 
   it('starts a review of exactly the mistakes it is given, at an address of its own', async () => {
     serve({ 'POST /practice/session': session });

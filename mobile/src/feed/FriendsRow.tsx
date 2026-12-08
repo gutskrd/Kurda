@@ -170,7 +170,7 @@ function Face({
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.sm + 4, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
+  row: { gap: spacing.ms, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
   face: { width: CIRCLE, alignItems: 'center', gap: 4 },
   pressed: { opacity: pressedDim },
   ring: {

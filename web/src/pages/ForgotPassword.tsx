@@ -48,6 +48,7 @@ export function ForgotPassword(): React.JSX.Element {
                 id="email"
                 className="input"
                 type="email"
+                dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"

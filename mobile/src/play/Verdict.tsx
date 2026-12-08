@@ -1,19 +1,44 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
+import { springTo, timing } from '../theme/animate';
+import { duration } from '../theme/motion';
+import { useReducedMotion } from '../a11y/useReducedMotion';
+import { haptic } from '../feedback/haptics';
+import { playSound } from '../feedback/sounds';
 
 /**
  * How a game ended for you, at the top of its scoreboard: the words as a heading, with a gold trophy icon above
  * them when you won. The icon is drawn rather than an emoji in the text, so it uses the app's colours and screen
- * readers hear only the words.
+ * readers hear only the words. A win is a moment: the trophy springs in with the reward chime and a celebrating
+ * buzz, once, when the win is known (it fades in under Reduce Motion).
  */
 export function Verdict({ won, children }: { won: boolean; children: string }): React.JSX.Element {
   const { colors } = useTheme();
+  const reduce = useReducedMotion();
+  const shown = useRef(new Animated.Value(won ? 0 : 1)).current;
+  const felt = useRef(false);
+  useEffect(() => {
+    if (!won || felt.current) return;
+    felt.current = true;
+    haptic('celebrate');
+    playSound('reward');
+    shown.setValue(0);
+    const run = reduce ? timing(shown, 1, duration.base) : springTo(shown, 1, 'bouncy');
+    run.start();
+    return () => run.stop();
+  }, [won, reduce, shown]);
+  const scale = reduce ? 1 : shown.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] });
   return (
     <View style={styles.verdict}>
-      {won ? <Icon name="trophy" size={TROPHY} color={colors.goldText} /> : null}
+      {won ? (
+        <Animated.View style={{ opacity: shown, transform: [{ scale }] }} testID="verdict-trophy">
+          <Icon name="trophy" size={TROPHY} color={colors.goldText} />
+        </Animated.View>
+      ) : null}
       <Text accessibilityRole="header" style={[styles.words, { color: colors.primary }]}>
         {children}
       </Text>

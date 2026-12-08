@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   bird: { alignItems: 'center', paddingTop: spacing.sm },
   how: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.sm },
   howTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  step: { alignItems: 'flex-start', gap: spacing.sm + 4 },
+  step: { alignItems: 'flex-start', gap: spacing.ms },
   stepNumber: { width: 26, height: 26, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   stepNumberText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   stepText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 22, paddingTop: 2 },

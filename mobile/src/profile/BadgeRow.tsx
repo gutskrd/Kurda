@@ -96,7 +96,7 @@ export function BadgePillSkeleton(): React.JSX.Element {
 const styles = StyleSheet.create({
   pill: { alignSelf: 'flex-start', alignItems: 'center', gap: spacing.xs, height: PILL, paddingHorizontal: 5, borderWidth: 1, borderRadius: radii.md },
   withMore: { paddingEnd: spacing.sm + 2 },
-  quiet: { gap: 6, paddingStart: spacing.sm + 4, paddingEnd: spacing.sm + 6 },
+  quiet: { gap: 6, paddingStart: spacing.ms, paddingEnd: spacing.sm + 6 },
   icon: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   word: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   // "+7" reads the same way round in every direction.

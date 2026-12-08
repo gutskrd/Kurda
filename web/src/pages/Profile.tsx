@@ -83,7 +83,15 @@ export function Profile(): React.JSX.Element {
   }, [client, reloadKey, t, selfId]);
 
   if (loading) return <FullProfileSkeleton label="profile.loadingYours" own />;
-  if (error || !me) return <ErrorState title={t('profile.loadFailedYours')} message={error ?? t('profile.unavailable')} onRetry={() => setReloadKey((n) => n + 1)} />;
+  // A failure sits in the profile's own column, not across the whole page.
+  if (error || !me)
+    return (
+      <div className="mkp-page">
+        <div className="mkp-wrap">
+          <ErrorState title={t('profile.loadFailedYours')} message={error ?? t('profile.unavailable')} onRetry={() => setReloadKey((n) => n + 1)} />
+        </div>
+      </div>
+    );
 
   const joined = new Date(me.createdAt);
   const view: FullProfileView = {

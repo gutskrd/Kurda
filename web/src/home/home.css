@@ -108,6 +108,17 @@
   pointer-events: none;
 }
 
+/*
+ * On a light page the card's quiet words take the second ink, which the painting would otherwise wash under 4.5:1, and a
+ * dusk or night painting, darker than the page, sits under a thicker veil.
+ */
+:root[data-theme='light'] .today {
+  --ink-3: var(--ink-2);
+}
+:root[data-theme='light'] .today:is([data-sky='dusk'], [data-sky='night'])::before {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--surface) 55%, transparent), color-mix(in srgb, var(--surface) 35%, transparent) 70%);
+}
+
 /* Quiet beside the drawings and numbers: the base size, the third ink, a lighter weight. */
 .today-hello {
   margin: 0;

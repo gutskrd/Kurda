@@ -426,12 +426,12 @@ const styles = StyleSheet.create({
   banner: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-    gap: spacing.md - 4,
+    gap: spacing.ms,
     borderTopWidth: EDGE,
   },
   withFace: { alignItems: 'flex-end', gap: spacing.md },
   verdict: { flex: 1, gap: spacing.sm },
-  titleRow: { alignItems: 'center', gap: spacing.sm + 4 },
+  titleRow: { alignItems: 'center', gap: spacing.ms },
   badge: { borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   portraitWrap: { width: PORTRAIT, height: PORTRAIT },
   // A cream rim, ringed outside in the verdict's colour.

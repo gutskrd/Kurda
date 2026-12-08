@@ -20,7 +20,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { forgetReach, reachLimitOf, reachOf } from '../testing/reach';
 import { usePressScale } from './animate';
 import { PRESS_SCALE } from './motion';
-import { PRESS_DELAY_MS, Pressable, QUICK_RELEASE_MS, ReachGroup, ReachReset, TAP_FLASH_MS, resolveReach } from './Pressable';
+import { PRESS_DELAY_MS, PressAtOnce, Pressable, QUICK_RELEASE_MS, ReachGroup, ReachReset, TAP_FLASH_MS, resolveReach } from './Pressable';
 
 // How far past its drawing a control answers, how neighbours share the gap, and how a too-quick press is still seen.
 
@@ -217,6 +217,46 @@ describe('a press too quick to see', () => {
     const lit = vi.getTimerCount();
     unmount();
     expect(vi.getTimerCount()).toBe(lit - 1);
+  });
+});
+
+describe('a bar with nothing under it that scrolls', () => {
+  function Held(): React.JSX.Element {
+    return (
+      <Pressable testID="bar" onPress={press} style={styles.chip}>
+        {({ pressed }) => <View testID={pressed ? 'held' : 'resting'} />}
+      </Pressable>
+    );
+  }
+
+  it('shows a press the moment it lands, where a list waits out a scroll first', async () => {
+    vi.useFakeTimers();
+    render(<Held />);
+    fireEvent.mouseDown(screen.getByTestId('bar'), { button: 0, buttons: 1 });
+    await act(async () => vi.advanceTimersByTimeAsync(10));
+    expect(screen.getByTestId('resting')).toBeTruthy();
+    fireEvent.mouseUp(screen.getByTestId('bar'), { button: 0 });
+    cleanup();
+
+    render(
+      <PressAtOnce>
+        <Held />
+      </PressAtOnce>,
+    );
+    fireEvent.mouseDown(screen.getByTestId('bar'), { button: 0, buttons: 1 });
+    await act(async () => vi.advanceTimersByTimeAsync(10));
+    expect(screen.getByTestId('held')).toBeTruthy();
+  });
+
+  it('keeps its controls’ reach', () => {
+    render(
+      <PressAtOnce>
+        <Pressable testID="at-once" onPress={press} style={styles.icon} />
+      </PressAtOnce>,
+    );
+    const outside = resolveReach({ onPress: press, style: styles.icon }, null);
+    expect(outside).toBeDefined();
+    expect(native.given.get('at-once')).toEqual(outside);
   });
 });
 

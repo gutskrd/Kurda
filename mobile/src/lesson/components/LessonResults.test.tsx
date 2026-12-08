@@ -24,6 +24,7 @@ vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/n
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 // A badge earned meanwhile waits on the celebration (badges/BadgeCelebrationHost.tsx).
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
+vi.mock('../../navigation/hardwareBack', () => import('../../navigation/testing/hardwareBack'));
 import type { ComponentProps } from 'react';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { Share } from 'react-native';
@@ -40,9 +41,13 @@ import { FakeAudio } from '../../characters/testing/audio';
 import { NO_MOMENTS } from '../moments';
 import type { SessionResults } from '../types';
 import { LessonResults } from './LessonResults';
+import { pressBack, resetHardwareBack } from '../../navigation/testing/hardwareBack';
 
 patchReactNativeWeb({ reduceMotion: true });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetHardwareBack();
+});
 
 const results: SessionResults = {
   correct: 9,
@@ -114,10 +119,16 @@ describe('the title', () => {
     expect(screen.getByText('Your Soranî is getting stronger')).toBeTruthy();
     cleanup();
 
-    // Practice has no course of its own; a lesson that went badly is still a lesson done.
-    show({ dialect: null, results: { ...results, accuracy: 0.5, correct: 5 } });
+    // A lesson that went badly is still a lesson done.
+    show({ dialect: null, lesson: { title: null }, results: { ...results, accuracy: 0.5, correct: 5 } });
     expect(await screen.findByRole('heading', { name: 'Lesson complete!' })).toBeTruthy();
     expect(screen.getByText('Your Kurdish is getting stronger')).toBeTruthy();
+    cleanup();
+
+    // Practice has no course of its own, and finishes as the review it was.
+    show({ dialect: null, results: { ...results, accuracy: 0.5, correct: 5 } });
+    expect(await screen.findByRole('heading', { name: 'Review finished!' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Lesson complete!' })).toBeNull();
   });
 });
 
@@ -165,6 +176,17 @@ describe('the way on', () => {
     expect(onNext).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onNext).toHaveBeenCalledWith('l2');
+  });
+
+  it('leaves by the phone’s back as Done does, by way of the streak’s moment', async () => {
+    const onDone = vi.fn();
+    show({ moments: { ...NO_MOMENTS, streakKept: true }, onDone });
+    await screen.findByRole('button', { name: 'Done' });
+    act(() => void pressBack());
+    expect(await screen.findByRole('heading', { name: '6 day streak' })).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => void pressBack());
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it('goes straight on when the lesson kept no streak and moved no quest', async () => {

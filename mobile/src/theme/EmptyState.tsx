@@ -53,7 +53,9 @@ export function EmptyState({
     <View style={styles.wrap}>
       <EmptyPicture art={art} style={styles.art} />
 
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
+        {title}
+      </Text>
       {body ? <Text style={[styles.body, { color: colors.textSecondary }]}>{body}</Text> : null}
 
       {/* The way out stands alone, so it reaches 8 past its edges; two ways out share the gap between them half each. */}

@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { APP_LOCALES, GAME_NAMES, STORY_LEVELS, WIN_LEAGUES, levelHintKey, levelNameKey, winLeagueName, winWords, type AppLocale } from '@kurda/shared';
-import { I18nProvider, useI18n, useT } from './I18nProvider';
+import { I18nProvider, translator, useI18n, useT } from './I18nProvider';
 import { preloadCatalogue } from './catalogues';
 import { LanguagePicker } from './LanguagePicker';
 import { en } from './en';
@@ -66,6 +66,15 @@ describe('reading a message without a provider', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() => render(<NeedsContext />)).toThrow(/I18nProvider/);
     quiet.mockRestore();
+  });
+});
+
+describe('a number inside a message', () => {
+  it('is written in the reader’s own digits, ungrouped, while a code stays as typed', () => {
+    const soranî = translator({ 'x.count': '{n} لە {total}', 'x.code': '{code}' } as never, 'ckb');
+    expect(soranî('x.count' as never, { n: 3, total: 12 })).toBe('٣ لە ١٢');
+    expect(soranî('x.code' as never, { code: '1234' })).toBe('1234');
+    expect(translator({ 'x.year': 'Since {year}' } as never, 'en')('x.year' as never, { year: 2026 })).toBe('Since 2026');
   });
 });
 

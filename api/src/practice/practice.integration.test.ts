@@ -86,6 +86,8 @@ describe.skipIf(!DATABASE_URL)('practice mode (integration)', () => {
     // assert a suggestion.
     expect(res.json().suggestion).not.toBeNull();
     expect(typeof res.json().suggestion.lessonId).toBe('string');
+    // With its course, so the lesson's results can offer the one after it.
+    expect(typeof res.json().suggestion.courseId).toBe('string');
   });
 
   let sessionId: string;

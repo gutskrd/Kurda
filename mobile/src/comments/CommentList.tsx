@@ -14,8 +14,9 @@ import { useScreenBottomInset } from '../navigation/tabBarLayout';
 import { noticeTime } from '../notifications/inbox';
 import { Avatar } from '../profile/Avatar';
 import { EmptyState } from '../theme/EmptyState';
-import { ErrorRetry } from '../theme/glass';
+import { ClayButton, ErrorRetry } from '../theme/glass';
 import { Icon } from '../theme/Icon';
+import { PageFoot } from '../theme/PageFoot';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -28,6 +29,7 @@ import { UnsentNote } from '../chat/UnsentNote';
 import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote } from '../parental/ParentalNote';
 import { useParentalOff } from '../parental/supervision';
+import { shownName } from '../social/format';
 
 /**
  * A post's comments with one level of replies and the composer for both, matching the web thread
@@ -66,6 +68,12 @@ export function CommentList({
           {replies[c.id] ? <View style={dir.row === 'row-reverse' ? styles.repliesRight : styles.replies}>{branch(c.id)}</View> : null}
         </View>
       ))}
+      {/* Older comments a page at a time, asked for rather than loaded under a reader who has stopped. */}
+      {thread.older === 'more' ? (
+        <ClayButton label={t('comments.more')} variant="outline" onPress={() => void thread.loadOlder()} style={styles.olderComments} testID="comments-more" />
+      ) : (
+        <PageFoot state={thread.older} onRetry={() => void thread.loadOlder()} />
+      )}
     </View>
   );
 }
@@ -136,7 +144,7 @@ function CommentRow({
           testID={`comment-face-${c.id}`}
           style={({ pressed }) => pressed && heldDim}
         >
-          <Avatar name={author.username} size={size} photoUrl={author.avatarUrl} />
+          <Avatar name={shownName(author)} size={size} photoUrl={author.avatarUrl} />
         </Pressable>
       )}
       <View style={styles.main}>
@@ -151,11 +159,11 @@ function CommentRow({
               disabled={c.pending}
               hitSlop={BYLINE_SLOP}
               accessibilityRole="button"
-              accessibilityLabel={t('friends.openProfile', { username: author.username })}
+              accessibilityLabel={t('friends.openProfile', { username: shownName(author) })}
               style={({ pressed }) => [styles.who, pressed && heldDim]}
             >
               <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-                {author.username}
+                {shownName(author)}
               </Text>
             </Pressable>
           )}
@@ -380,7 +388,8 @@ const BYLINE_SLOP = { top: SEAM, bottom: 12, left: SEAM, right: SEAM };
 const MORE_SLOP = { top: 8, bottom: 8 };
 
 const styles = StyleSheet.create({
-  comment: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.sm + 4 },
+  olderComments: { alignSelf: 'center', marginTop: spacing.md },
+  comment: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.ms },
   pending: { opacity: 0.6 },
   main: { flex: 1, gap: 2 },
   byline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

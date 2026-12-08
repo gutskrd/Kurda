@@ -9,7 +9,8 @@ import { useAccountGate } from '../auth/AccountGate';
 import { haptic } from '../feedback/haptics';
 import { HeartBurst, heldDim } from '../theme/MotionParts';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
+import { MIN_TOUCH_TARGET, REACH_OPEN, reachSlop } from '../a11y/a11y';
+import { ActionMenu } from '../theme/ActionMenu';
 import type { RootNavigation } from '../navigation/rootStack';
 import { Avatar } from '../profile/Avatar';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
@@ -102,7 +103,11 @@ export function usePostEngagement(item: FeedItem, onChanged?: (next: FeedItem) =
 
   const act = useCallback(
     (kind: EngagementKind) => {
-      if (may(kind)) wishes.want(kind, !now.current[FLAG[kind]], told[FLAG[kind]]);
+      if (!may(kind)) return;
+      const on = !now.current[FLAG[kind]];
+      // Felt as a like is when it goes on; taking it back is quiet.
+      if (on) haptic('tap');
+      wishes.want(kind, on, told[FLAG[kind]]);
     },
     [may, wishes, told],
   );
@@ -164,7 +169,7 @@ export function PostActions({
         />
         <Action
           icon="chat"
-          label={t('feed.comments', { count: formatNumber(item.commentCount, locale) })}
+          label={item.commentCount === 1 ? t('composer.commentOne') : t('feed.comments', { count: formatNumber(item.commentCount, locale) })}
           counted
           count={count(item.commentCount)}
           onPress={onComment}
@@ -209,6 +214,7 @@ export const FeedCard = memo(function FeedCard({
   onChanged,
   standalone = false,
   onDeleted,
+  onComment,
 }: {
   item: FeedItem;
   /** Told the fresh totals, so a like does not reload the wall. */
@@ -217,6 +223,8 @@ export const FeedCard = memo(function FeedCard({
   standalone?: boolean;
   /** Told when its author deletes it from its menu, so a page showing it can close. */
   onDeleted?: () => void;
+  /** On the post's own page, where its comments already are: the comments pill goes to them. */
+  onComment?: () => void;
 }): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   // A guest reads the wall; liking, reposting and saving are the account's (auth/AccountGate).
@@ -325,15 +333,14 @@ export const FeedCard = memo(function FeedCard({
               {`${badge} · ${when}`}
             </Text>
           </View>
-          <Pressable
-            onPress={menu.open ?? (() => setReporting(true))}
-            accessibilityRole="button"
-            accessibilityLabel={menu.open ? t('post.menu') : t('moderation.reportPost')}
-            reach="open"
-            style={({ pressed }) => [styles.more, pressed && heldDim]}
-          >
-            <Icon name="more" size={22} color={colors.textPrimary} />
-          </Pressable>
+          {/* Your own post's menu hangs from the "⋯"; on anybody else's it reports the post. */}
+          {menu.actions ? (
+            <ActionMenu actions={menu.actions} cancel={t('common.cancel')} hitSlop={MORE_REACH}>
+              {(openMenu) => <MoreButton label={t('post.menu')} onPress={openMenu} />}
+            </ActionMenu>
+          ) : (
+            <MoreButton label={t('moderation.reportPost')} onPress={() => setReporting(true)} />
+          )}
         </ReachGroup>
       </View>
 
@@ -379,9 +386,8 @@ export const FeedCard = memo(function FeedCard({
         ) : null}
       </Bloom>
 
-      <PostActions item={item} engage={engage} onComment={open} />
+      <PostActions item={item} engage={engage} onComment={standalone && onComment ? onComment : open} />
 
-      {menu.sheet}
       {reporting ? (
         <ReportSheet
           visible
@@ -398,6 +404,19 @@ export const FeedCard = memo(function FeedCard({
  * A post written on paper (PostPaper.tsx): the title in its face over the sheet, or, over pictures, title and words on
  * a strip of the paper's colour.
  */
+/** The "⋯" at a post's top corner. */
+/** On iOS the system menu's own button lies over the ⋯ and takes its taps, so it answers as far as the ⋯ would: up and down, not into the byline. */
+const MORE_REACH = reachSlop(MIN_TOUCH_TARGET, MIN_TOUCH_TARGET, { edge: REACH_OPEN, axis: 'y' });
+
+function MoreButton({ label, onPress }: { label: string; onPress: () => void }): React.JSX.Element {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} reach="open" style={({ pressed }) => [styles.more, pressed && heldDim]}>
+      <Icon name="more" size={22} color={colors.textPrimary} />
+    </Pressable>
+  );
+}
+
 function WrittenWords({
   decor,
   title,
@@ -541,7 +560,7 @@ const PILL = 36;
  * row's own 6, which their reach takes. Inside the text's box, the later-drawn pills would steal the bottom of
  * its presses.
  */
-const ACTIONS_ABOVE = spacing.sm + 4;
+const ACTIONS_ABOVE = spacing.ms;
 /** The author's name: one line of the small size. */
 const NAME_LINE = 18;
 
@@ -670,7 +689,7 @@ const COUNT_FIT = 0.5;
 
 const styles = StyleSheet.create({
   // No box: a hairline across the page under each post, the same room above and below it.
-  post: { paddingTop: spacing.sm + 4, paddingBottom: spacing.sm + 4 },
+  post: { paddingTop: spacing.ms, paddingBottom: spacing.ms },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, marginBottom: spacing.sm },
   /* Author, kind and time on one line where they fit; otherwise kind and time wrap under the name rather than truncating it. */
   byline: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },

@@ -16,6 +16,7 @@ import { display } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
 import { useI18n } from '../../i18n/I18nContext';
 import type { Translate } from '../../api/errors';
+import { useDirection } from '../../reports/direction';
 import { continueAfter } from '../api';
 import { useStoryPrefs } from '../prefs';
 import { evidenceText } from '../segments';
@@ -50,6 +51,7 @@ export function Reveal({
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const ui = useDirection();
   const { prefs, update } = useStoryPrefs();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,10 +97,11 @@ export function Reveal({
 
   const verdictIcon = r.myCorrect === true ? 'check' : r.myCorrect === false ? 'close' : 'timer';
   const verdictColor = r.myCorrect === true ? colors.success : r.myCorrect === false ? colors.danger : colors.textSecondary;
+  const verdictFill = r.myCorrect === true ? colors.successFill : r.myCorrect === false ? colors.dangerFill : colors.controlTrack;
 
   return (
     <>
-      <Text style={[styles.index, { color: colors.textSecondary }]}>
+      <Text style={[styles.index, ui.text, { color: colors.textSecondary }]}>
         {t('stories.questionOf', { index: r.index + 1, total: q?.total ?? view.settings.questionCount })}
       </Text>
       <QuestionSteps index={r.index} total={q?.total ?? view.settings.questionCount} />
@@ -106,10 +109,10 @@ export function Reveal({
         key={r.index}
         onMount
         verdict={r.myCorrect === true ? 'right' : r.myCorrect === false ? 'wrong' : null}
-        style={[styles.verdict, { backgroundColor: r.myCorrect === true ? colors.successFill : r.myCorrect === false ? colors.dangerFill : colors.controlTrack }]}
+        style={[styles.verdict, { flexDirection: ui.row, backgroundColor: verdictFill }]}
       >
         {r.myCorrect === true ? <DrawnCheck size={24} color={verdictColor} /> : <Icon name={verdictIcon} size={24} color={verdictColor} />}
-        <Text style={[styles.verdictText, { color: verdictColor }]} accessibilityRole="header">
+        <Text style={[styles.verdictText, ui.text, { color: verdictColor }]} accessibilityRole="header">
           {r.myCorrect === true ? t('stories.reveal.right') : r.myCorrect === false ? t('stories.reveal.wrong') : t('stories.reveal.noAnswer')}
         </Text>
       </AnswerMotion>
@@ -170,20 +173,21 @@ export function Reveal({
             <Pressable
               onPress={() => update({ englishUnder: !english })}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.toggle, pressed && heldDim]}
+              style={({ pressed }) => [styles.toggle, ui.rtl && styles.toggleEnd, pressed && heldDim]}
               hitSlop={8}
             >
-              <Text style={[styles.toggleText, { color: colors.primary }]}>{translationToggle(tr.lang, english, t)}</Text>
+              <Text style={[styles.toggleText, ui.text, { color: colors.primary }]}>{translationToggle(tr.lang, english, t)}</Text>
             </Pressable>
           ) : null}
         </View>
       ) : null}
 
       {quote ? (
-        <View style={[styles.quote, { backgroundColor: colors.controlTrack }]}>
+        // The bar marks the quoted sentence, so it stands where the story's text starts, and the label lines up with it.
+        <View style={[styles.quote, { flexDirection: storyRowDirection(dialect), backgroundColor: colors.controlTrack }]}>
           <View style={[styles.quoteBar, { backgroundColor: colors.primary }]} />
           <View style={styles.quoteMain}>
-            <Text style={[styles.quoteLabel, { color: colors.textSecondary }]}>{t('stories.reveal.fromStory')}</Text>
+            <Text style={[styles.quoteLabel, { color: colors.textSecondary, textAlign: dir.textAlign }]}>{t('stories.reveal.fromStory')}</Text>
             <Text {...props} style={[styles.quoteText, { color: colors.textPrimary }, dir]}>
               {quote}
             </Text>
@@ -238,6 +242,7 @@ const styles = StyleSheet.create({
   explanation: { fontSize: typography.sizes.text, lineHeight: 24 },
   english: { fontSize: typography.sizes.text, lineHeight: 21 },
   toggle: { alignSelf: 'flex-start', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+  toggleEnd: { alignSelf: 'flex-end' },
   toggleText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   quote: { flexDirection: 'row', borderRadius: radii.md, padding: spacing.md, gap: spacing.md },
   quoteBar: { width: 3, borderRadius: radii.pill },

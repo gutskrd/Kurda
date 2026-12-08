@@ -6,6 +6,8 @@ import { unavailableSql } from '../moderation/availability.js';
 export interface Author {
   id: string;
   username: string;
+  /** The name they chose to be shown by, public as on their profile; null when they have none. */
+  displayName: string | null;
   /** already resolved (uploaded photo -> chosen avatar) */
   avatarUrl: string | null;
   /**
@@ -26,11 +28,12 @@ export async function loadAuthors(
   const rows = await pool.query<{
     id: string;
     username: string;
+    display_name: string | null;
     profile_photo_key: string | null;
     selected_avatar_key: string | null;
     unavailable: boolean;
   }>(
-    `SELECT id, username, profile_photo_key, selected_avatar_key, ${unavailableSql('users')} AS unavailable FROM users WHERE id = ANY($1)`,
+    `SELECT id, username, display_name, profile_photo_key, selected_avatar_key, ${unavailableSql('users')} AS unavailable FROM users WHERE id = ANY($1)`,
     [unique],
   );
   return new Map(
@@ -39,6 +42,7 @@ export async function loadAuthors(
       {
         id: r.id,
         username: r.username,
+        displayName: r.display_name,
         avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
         ...(r.unavailable ? { unavailable: true as const } : {}),
       },
@@ -48,5 +52,5 @@ export async function loadAuthors(
 
 /** A stand-in for an author whose account was deleted; the post survives, so it still needs a name. */
 export function unknownAuthor(id: string): Author {
-  return { id, username: 'Deleted account', avatarUrl: null };
+  return { id, username: 'Deleted account', displayName: null, avatarUrl: null };
 }

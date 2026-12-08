@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { formatCompact, formatNumber } from '../i18n/format';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
+import { useAccountGate } from '../auth/AccountGate';
+import { useReducedMotion } from '../a11y/useReducedMotion';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { EmptyState } from '../theme/EmptyState';
@@ -45,6 +47,15 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
     [],
   );
   const thread = useCommentThread('images', postId, countBy, (back) => setDraft((now) => now || back.body || ''));
+  const { require } = useAccountGate();
+  const reduceMotion = useReducedMotion();
+  const scroll = useRef<ScrollView>(null);
+  const commentsAt = useRef(0);
+  // The post's comments pill: to the thread, with the box ready to write in, or an account offered to a guest.
+  const toComments = useCallback(() => {
+    scroll.current?.scrollTo({ y: commentsAt.current, animated: !reduceMotion });
+    if (require('comment')) thread.inputRef.current?.focus();
+  }, [require, reduceMotion, thread.inputRef]);
   const loadComments = thread.load;
 
   const loadAll = useCallback(async () => {
@@ -105,9 +116,9 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
           {post === null || item === null ? (
             <MemeSkeleton />
           ) : (
-            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-              <FeedCard item={item} standalone onDeleted={onExit} onChanged={(next) => setEngagement(next.engagement)} />
-              <View style={styles.comments}>
+            <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+              <FeedCard item={item} standalone onDeleted={onExit} onChanged={(next) => setEngagement(next.engagement)} onComment={toComments} />
+              <View style={styles.comments} onLayout={(e) => (commentsAt.current = e.nativeEvent.layout.y)}>
                 {/* Short ("3.4K comments"), and whole for a screen reader. */}
                 <Text
                   style={[styles.commentsTitle, { color: colors.textSecondary }]}

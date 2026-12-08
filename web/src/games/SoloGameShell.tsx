@@ -24,6 +24,7 @@ import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { describeError } from '../lib/api';
 import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 import { dialectName } from '../learn/map';
 import { GameArt } from './GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
@@ -205,7 +206,10 @@ export function SoloGameShell<Item, H, C, B = unknown>({
       if (!res.ok) return fail(res.error.code, describeError(res.error, t));
       setResults(res.data);
       setPhase('results');
-      if (res.data.learningCounted) haptic('celebrate');
+      if (res.data.learningCounted) {
+        haptic('celebrate');
+        playLessonSound('reward');
+      }
       onFinished?.(res.data);
     },
     [client, fail, onFinished, t],

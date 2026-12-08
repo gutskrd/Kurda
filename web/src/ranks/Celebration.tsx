@@ -98,7 +98,7 @@ function CelebrationBody({
   seed: number;
   colours?: readonly [string, string];
 }): React.JSX.Element {
-  const moment = useCelebrationMoment();
+  const moment = useCelebrationMoment(0, 'reward');
   const style = colours ? ({ '--t-hi': colours[0], '--t-mid': colours[1] } as CSSProperties) : undefined;
   return (
     // A click anywhere while it plays skips to the end; the button is always there for the keyboard.

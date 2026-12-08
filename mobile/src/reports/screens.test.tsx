@@ -16,6 +16,7 @@ import { Alert, AppState, Linking } from 'react-native';
 import type { AccountStanding, MyReport, StandingSanction } from '@kurda/shared';
 import { renderWithProviders } from './testing/harness';
 import { patchReactNativeWeb } from './testing/rnWebPatches';
+import { fadeOut } from '../testing/sheets';
 import { fail, fakeClient, ok, testAuth } from './testing/auth';
 import { MyReportsScreen } from './MyReportsScreen';
 import { AccountStandingScreen } from './AccountStandingScreen';
@@ -23,7 +24,7 @@ import { WarningDialog } from './WarningDialog';
 import { SendErrorNotice } from './SendError';
 import { SuspensionScreen, accountSanction, scheduledDeletion } from './SuspensionScreen';
 
-patchReactNativeWeb();
+patchReactNativeWeb({ reduceMotion: true });
 
 beforeEach(() => navigate.mockReset());
 afterEach(() => {
@@ -223,6 +224,7 @@ describe('WarningDialog', () => {
     expect(screen.getByText('This is a warning about one of our rules: Scam or spam. A warning doesn’t limit anything on your account.')).toBeTruthy();
     expect(screen.getByText('Please stop posting links.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'I understand' }));
+    fadeOut('warning-sheet');
     await waitFor(() => expect(screen.queryByText('A warning about your account')).toBeNull());
     expect(client.calls.find((c) => c.path === '/me/standing/ack')?.body).toEqual({ ids: ['w1'] });
   });

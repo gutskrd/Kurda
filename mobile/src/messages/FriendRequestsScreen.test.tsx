@@ -110,7 +110,7 @@ describe('friend requests, as friendship tickets', () => {
     expect(document.querySelector('img[src="https://hevalo.app/cosmetics/avatars/default-01.png"]')).toBeTruthy();
   });
 
-  it('shows who wants to be friends, and stamps an accepted one "Friends" before it leaves', async () => {
+  it('shows who wants to be friends, stamps an accepted one "Friends", and offers the first message', async () => {
     let posted = '';
     open({
       'GET /friends/requests': ok({ requests: [{ userId: 'u3', username: 'rojin', displayName: 'Rojîn' }] }),
@@ -126,7 +126,9 @@ describe('friend requests, as friendship tickets', () => {
     await waitFor(() => expect(posted).toBe('accept'));
     // A screen reader hears it.
     expect(await screen.findByText('You and Rojîn are friends now')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Rojîn wants to be friends')).toBeNull());
+    // The ticket stays, with the way into their conversation.
+    fireEvent.click(screen.getByRole('button', { name: 'Say hi' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Chat', { userId: 'u3', username: 'rojin', displayName: 'Rojîn' });
   });
 
   it('declines through the same route, and under Reduce Motion the ticket is gone at once', async () => {

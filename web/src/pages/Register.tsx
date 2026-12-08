@@ -13,6 +13,7 @@ import { BirthMonthFields, EMPTY_BIRTH_MONTH, birthMonthOf } from '../auth/Birth
 import { AgeStop, ageStopRemembered, rememberAgeStop, type AgeStopKind } from '../auth/AgeStop';
 import { rememberAfterSignup } from '../auth/afterSignup';
 import { UsernameField } from '../auth/UsernameField';
+import { cleanEmail, emailFault, newPasswordFault } from '../auth/validators';
 import { usernameRefusalText } from '../lib/usernameText';
 import { peekRoadDraft } from '../road/draft';
 import { RoadCard } from '../road/RoadCard';
@@ -55,15 +56,18 @@ export function Register(): React.JSX.Element {
     setError(null);
     setErrorCode(null);
     problems.clear();
-    // The rule the server would refuse by, said under the field up front (shared/src/username.ts).
+    // The rules the server would refuse by, every field at fault said at once, in the form's order.
     const name = checkUsername(username);
-    if (!name.ok) {
-      problems.show('username', usernameRefusalText(name.reason, name.reason === 'invalid-chars' ? name.chars : undefined, t));
-      return;
-    }
     const chosen = birthMonthOf(birth);
-    if (!chosen) {
-      problems.show('birth', t('age.required'));
+    const found: Array<readonly [Field, string]> = [];
+    const emailWrong = emailFault(email, t);
+    if (emailWrong) found.push(['email', emailWrong]);
+    if (!name.ok) found.push(['username', usernameRefusalText(name.reason, name.reason === 'invalid-chars' ? name.chars : undefined, t)]);
+    const passwordWrong = newPasswordFault(password, t);
+    if (passwordWrong) found.push(['password', passwordWrong]);
+    if (!chosen) found.push(['birth', t('age.required')]);
+    if (!name.ok || !chosen || found.length > 0) {
+      problems.showAll(found);
       return;
     }
     setBusy(true);
@@ -71,7 +75,7 @@ export function Register(): React.JSX.Element {
     const release = holdArrival();
     held.current = release;
     // The chosen language is the account's from the start, so the confirmation email uses it.
-    const err = await register({ email, username: name.value, password, locale, ...chosen });
+    const err = await register({ email: cleanEmail(email), username: name.value, password, locale, ...chosen });
     if (err) release?.();
     setBusy(false);
     if (err?.code === 'UNDER_MINIMUM_AGE') {
@@ -143,6 +147,7 @@ export function Register(): React.JSX.Element {
               id="email"
               className="input"
               type="email"
+              dir="ltr"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);

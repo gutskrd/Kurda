@@ -122,6 +122,10 @@ describe('Search while it is looking', () => {
     // One letter is not asked of the server at all, and the lesson is there in the same breath.
     expect(screen.getByRole('button', { name: 'Silavkirin' })).toBeTruthy();
     expect(screen.queryByTestId('search-looking')).toBeNull();
+    // Opened with its course, so the lesson’s results can offer the next one on the path.
+    navigation.navigate.mockReset();
+    fireEvent.click(screen.getByRole('button', { name: 'Silavkirin' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Lesson', { lessonId: 'l1', courseId: 'c1' });
   });
 
   it('lets go of an answer that comes back after a later search was asked', async () => {

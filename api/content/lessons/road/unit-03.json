@@ -1889,8 +1889,8 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Erê, ew bizineke kevn e, û gelek baş e.",
-                        "en": "Yes, she’s an old goat, and a very good one."
+                        "text": "Erê, ew bizineke mezin e, û gelek baş e.",
+                        "en": "Yes, she’s a big goat, and a very good one."
                       },
                       {
                         "speaker": 1,
@@ -2139,8 +2139,8 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Ne Hevalo ye. Hevalo sêv dixwaze, ne reng.",
-                        "en": "It isn’t Hevalo. Hevalo wants apples, not paint."
+                        "text": "Ne Hevalo ye. Ew sêvan dixwe, ne rengan!",
+                        "en": "It isn’t Hevalo. He eats apples, not paint!"
                       },
                       {
                         "speaker": 1,
@@ -2149,8 +2149,8 @@
                       },
                       {
                         "speaker": 0,
-                        "text": "Na. Bizin kulîlk dixwaze, ne reng!",
-                        "en": "No. The goat wants flowers, not paint!"
+                        "text": "Na. Bizin kulîlkan dixwe!",
+                        "en": "No. The goat eats flowers!"
                       },
                       {
                         "speaker": 1,

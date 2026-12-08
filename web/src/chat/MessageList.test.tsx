@@ -75,6 +75,17 @@ describe('MessageList', () => {
     expect(screen.getByText('third')).toBeInTheDocument();
   });
 
+  it('prints the name a sender chose over their run, and opens their profile by their username', async () => {
+    const onOpenProfile = vi.fn();
+    show(
+      <MessageList messages={[msg('1', 'u2', 'hi', at(10, 0), { username: 'zana', displayName: 'Zana Amed' })]} myId="me" named onOpenProfile={onOpenProfile} />,
+    );
+    expect(screen.getByText('Zana Amed').className).not.toContain('sr-only');
+    expect(screen.queryByText('zana')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Zana Amed.s profile/i }));
+    expect(onOpenProfile).toHaveBeenCalledWith('u2', 'zana');
+  });
+
   it('says who wrote a run in a conversation of two, to a screen reader only', () => {
     // their side and colour say it to the eye; a reader who cannot see those still hears the name
     show(<MessageList messages={[msg('1', 'u2', 'hello', at(10, 0), { username: 'zana' })]} myId="me" />);

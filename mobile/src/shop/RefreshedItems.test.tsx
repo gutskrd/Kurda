@@ -10,6 +10,7 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { fadeOut } from '../testing/sheets';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { RefreshedNotice } from './RefreshedItems';
@@ -32,10 +33,11 @@ describe('the one-time notice', () => {
     renderWithProviders(<RefreshedNotice />);
     expect(await screen.findByText('We refreshed some backgrounds and icons, and yours have new art. They’re still yours.')).toBeTruthy();
 
-    // One button, and all it does is close the notice.
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Got it']);
+    // One button of its own, and all it does is close the notice, as the sheet's ✕ and the dimmed page do.
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') || b.textContent)).toEqual(['Close', 'Close', 'Got it']);
     expect(screen.queryByRole('button', { name: /return|shop/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    fadeOut('refreshed-notice');
 
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(client.calls.map((c) => `${c.method} ${c.path}`)).toContain(SEEN);

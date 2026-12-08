@@ -12,6 +12,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, ReachReset } from '../theme/Pressable';
@@ -74,6 +75,8 @@ export function PictureViewer({
   return (
     <Modal visible animationType={reduced ? 'none' : 'fade'} onRequestClose={() => onClose(index)} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
       <ReachReset>
+        {/* Light at the top over the black, whatever the app's own scheme. */}
+        <StatusBar style="light" />
         <View style={styles.backdrop} accessibilityViewIsModal>
           <FlatList
             data={images}

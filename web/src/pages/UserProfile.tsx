@@ -67,8 +67,19 @@ export function UserProfile(): React.JSX.Element {
   }, [client, id, attempt, t]);
 
   if (loading) return <FullProfileSkeleton />;
-  if (unavailable) return <EmptyState title={t('account.unavailable')} />;
-  if (error || !profile) return <ErrorState title={t('profile.loadFailed')} message={error ?? t('profile.unavailable')} onRetry={() => setAttempt((n) => n + 1)} />;
+  // Either way the answer sits in the profile's own column, not across the whole page.
+  if (unavailable || error || !profile)
+    return (
+      <div className="mkp-page">
+        <div className="mkp-wrap">
+          {unavailable ? (
+            <EmptyState title={t('account.unavailable')} />
+          ) : (
+            <ErrorState title={t('profile.loadFailed')} message={error ?? t('profile.unavailable')} onRetry={() => setAttempt((n) => n + 1)} />
+          )}
+        </div>
+      </div>
+    );
 
   const name = profile.displayName || profile.username;
   /*

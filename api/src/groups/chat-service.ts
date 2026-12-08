@@ -34,6 +34,8 @@ export interface GroupMessage extends ChatMessageExtras {
   id: string;
   senderId: string;
   username: string;
+  /** The name the sender chose to be shown by; null when they have none. */
+  displayName: string | null;
   /** already resolved (uploaded photo -> chosen avatar); null when unknown */
   avatarUrl: string | null;
   /** null for a gift or a game card; '' once deleted */
@@ -196,14 +198,14 @@ export class GroupChatService {
     const body = filtered.masked;
     const insert = (executor: Pick<pg.Pool, 'query'>) =>
       executor.query<{
-        id: string; created_at: Date; username: string;
+        id: string; created_at: Date; username: string; display_name: string | null;
         profile_photo_key: string | null; selected_avatar_key: string | null;
       }>(
         `WITH ins AS (
            INSERT INTO group_messages (group_id, sender_id, body, kind, gift_batch_id) VALUES ($1, $2, $3, $4::text, $5::uuid)
            RETURNING id, sender_id, created_at
          )
-         SELECT ins.id, ins.created_at, u.username, u.profile_photo_key, u.selected_avatar_key
+         SELECT ins.id, ins.created_at, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
            FROM ins JOIN users u ON u.id = ins.sender_id`,
         [groupId, userId, body, kind, thanksFor ?? null],
       );
@@ -223,6 +225,7 @@ export class GroupChatService {
       id: row.rows[0]!.id,
       senderId: userId,
       username: row.rows[0]!.username,
+      displayName: row.rows[0]!.display_name,
       avatarUrl: resolveAvatarUrl(row.rows[0]!.profile_photo_key, row.rows[0]!.selected_avatar_key, publicUrl),
       body,
       createdAt: row.rows[0]!.created_at.toISOString(),
@@ -248,7 +251,7 @@ export class GroupChatService {
   ): Promise<GroupMessage> {
     await this.assertCanPost(groupId, userId);
     const row = await this.pool.query<{
-      id: string; created_at: Date; username: string;
+      id: string; created_at: Date; username: string; display_name: string | null;
       profile_photo_key: string | null; selected_avatar_key: string | null;
     }>(
       `WITH ins AS (
@@ -256,7 +259,7 @@ export class GroupChatService {
          VALUES ($1, $2, 'game', $3, $4)
          RETURNING id, sender_id, created_at
        )
-       SELECT ins.id, ins.created_at, u.username, u.profile_photo_key, u.selected_avatar_key
+       SELECT ins.id, ins.created_at, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
          FROM ins JOIN users u ON u.id = ins.sender_id`,
       [groupId, userId, card.game, card.lobbyId],
     );
@@ -264,6 +267,7 @@ export class GroupChatService {
       id: row.rows[0]!.id,
       senderId: userId,
       username: row.rows[0]!.username,
+      displayName: row.rows[0]!.display_name,
       avatarUrl: resolveAvatarUrl(row.rows[0]!.profile_photo_key, row.rows[0]!.selected_avatar_key, publicUrl),
       body: null,
       createdAt: row.rows[0]!.created_at.toISOString(),
@@ -293,11 +297,11 @@ export class GroupChatService {
     // Every member reads what every other member wrote, whatever their ages, except across a block (friends/blocked.ts).
     const rows = await this.pool.query<
       KindColumns & {
-        id: string; sender_id: string; username: string; profile_photo_key: string | null;
+        id: string; sender_id: string; username: string; display_name: string | null; profile_photo_key: string | null;
         selected_avatar_key: string | null; body: string | null; created_at: Date; deleted_at: Date | null;
       }
     >(
-      `SELECT m.id, m.sender_id, u.username, u.profile_photo_key, u.selected_avatar_key,
+      `SELECT m.id, m.sender_id, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key,
               m.body, m.created_at, m.deleted_at, m.kind, m.gift_batch_id, m.game, m.game_lobby_id
          FROM group_messages m JOIN users u ON u.id = m.sender_id JOIN groups g ON g.id = m.group_id
          LEFT JOIN group_members me ON me.group_id = m.group_id AND me.user_id = $3
@@ -325,6 +329,7 @@ export class GroupChatService {
           id: r.id,
           senderId: r.sender_id,
           username: r.username,
+          displayName: r.display_name,
           avatarUrl: resolveAvatarUrl(r.profile_photo_key, r.selected_avatar_key, publicUrl),
           body: live ? r.body : '',
           createdAt: r.created_at.toISOString(),

@@ -10,7 +10,7 @@ import { refreshFelt } from '../feedback/haptics';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import type { TabNavigation } from '../navigation/rootStack';
-import { layout, radii, spacing, typography } from '../theme/tokens';
+import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { display } from '../theme/fonts';
 import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
@@ -33,6 +33,7 @@ import { GroupAvatar } from '../groups/GroupAvatar';
 import { NewGroupSheet } from '../groups/NewGroupSheet';
 import { resolveDeepLink, type InboxItem } from '../notifications/inbox';
 import { messagePreview, previewIcon } from '../chat/preview';
+import type { Translate } from '../api/errors';
 import { CaringMessageDialog, type CaringMessage } from '../reports/CaringMessage';
 import { useLeftGroups, type Group } from '../groups/api';
 import { membersLine } from '../groups/memberCount';
@@ -127,7 +128,18 @@ export function MessagesScreen(): React.JSX.Element {
     const nextGroups: GroupConversation[] = g.ok
       ? g.data.groups
           .filter((x) => x.archivedAt === null)
-          .map((x) => ({ id: x.id, name: x.name, memberCount: x.memberCount, photoUrl: x.photoUrl ?? null, unread: unreadByGroup.get(x.id) ?? 0 }))
+          .map((x) => ({
+            id: x.id,
+            name: x.name,
+            memberCount: x.memberCount,
+            photoUrl: x.photoUrl ?? null,
+            unread: unreadByGroup.get(x.id) ?? 0,
+            lastMessage: x.lastMessage ?? null,
+            lastKind: x.lastKind ?? null,
+            lastAt: x.lastAt ?? null,
+            lastFromMe: x.lastFromMe === true,
+            lastSender: x.lastSender ?? null,
+          }))
       : [];
     setFailed(!c.ok);
     if (c.ok) setChats(c.data.conversations);
@@ -222,7 +234,7 @@ export function MessagesScreen(): React.JSX.Element {
         setChats((list) => list && list.map((c) => (c.userId === userId ? { ...c, unread: 0 } : c)));
         report((now) => ({ chats: Math.max(0, now.chats - unread) }));
       }
-      navigation.navigate('Chat', { userId, username: row.chat.username });
+      navigation.navigate('Chat', { userId, username: row.chat.username, displayName: row.chat.displayName ?? null });
       return;
     }
     const { id, unread } = row.group;
@@ -444,11 +456,12 @@ function ConversationRow({
   const { t } = useI18n();
   const dir = useDirection();
   const unread = row.unread > 0;
-  const line = row.kind === 'direct' ? preview(row.chat) : membersLine(t, row.group.memberCount);
+  const line = row.kind === 'direct' ? preview(row.chat) : groupLine(row.group, t);
   // A gift or a game has no words of its own: its mark goes before the line that stands in for them.
-  const mark = row.kind === 'direct' ? previewIcon(row.chat.lastKind) : null;
-  const when = row.kind === 'direct' ? listTime(row.at, locale) : '';
-  const label = unread ? t('messages.unreadLabel', { name: row.name, count: unreadLabel(row.unread) }) : row.name;
+  const mark = previewIcon((row.kind === 'direct' ? row.chat.lastKind : row.group.lastKind) ?? undefined);
+  const when = listTime(row.at, locale);
+  const named = unread ? t('messages.unreadLabel', { name: row.name, count: unreadLabel(row.unread) }) : row.name;
+  const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : named;
   return (
     <Pressable
       onPress={onPress}
@@ -458,7 +471,12 @@ function ConversationRow({
       style={({ pressed }) => [styles.row, { flexDirection: dir.row }, pressed && { backgroundColor: colors.controlTrack }]}
     >
       {row.kind === 'direct' ? (
-        <Avatar name={row.name} size={52} photoUrl={row.chat.avatarUrl ?? undefined} />
+        <View>
+          <Avatar name={row.name} size={52} photoUrl={row.chat.avatarUrl ?? undefined} />
+          {row.chat.online ? (
+            <View style={[styles.online, { backgroundColor: colors.success, borderColor: colors.background }]} testID={`online-${row.key}`} />
+          ) : null}
+        </View>
       ) : (
         // A group in its rounded square, so it is never mistaken for a person with that name.
         <GroupAvatar name={row.name} size={52} photoUrl={row.group.photoUrl} />
@@ -483,13 +501,23 @@ function ConversationRow({
           </Text>
           {unread ? (
             <View style={[styles.count, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.countText, { color: colors.textOnPrimary }]}>{unreadLabel(row.unread)}</Text>
+              <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+                {unreadLabel(row.unread)}
+              </Text>
             </View>
           ) : null}
         </View>
       </View>
     </Pressable>
   );
+}
+
+/** A group's last line: who wrote its newest message and what, or how many are in it while nothing has been said. */
+function groupLine(group: GroupConversation, t: Translate): string {
+  if (!group.lastKind) return membersLine(t, group.memberCount);
+  const said = messagePreview({ lastMessage: group.lastMessage ?? '', lastKind: group.lastKind }, t);
+  if (group.lastFromMe) return t('chat.lastFromYou', { preview: said });
+  return group.lastSender ? t('chat.lastFrom', { name: group.lastSender, preview: said }) : said;
 }
 
 /** The loading placeholder: grey conversation rows at the real size (52 pt picture, name and time, last message), as many as fit. */
@@ -559,7 +587,9 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
       </View>
       {unread > 0 ? (
         <View style={[styles.count, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.countText, { color: colors.textOnPrimary }]}>{unread > 99 ? '99+' : unread}</Text>
+          <Text style={[styles.countText, { color: colors.textOnPrimary }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+            {unreadLabel(unread)}
+          </Text>
         </View>
       ) : null}
       <Icon name="chevron-right" size={16} color={colors.textSecondary} style={dir.flip ?? undefined} />
@@ -570,14 +600,14 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // The page's gutter, inside the list's own narrower one.
-  head: { paddingHorizontal: layout.gutter - spacing.sm, gap: spacing.md - 4, paddingBottom: spacing.sm },
+  head: { paddingHorizontal: layout.gutter - spacing.sm, gap: spacing.ms, paddingBottom: spacing.sm },
   list: { paddingHorizontal: spacing.sm, paddingTop: spacing.xs },
   listHead: { gap: spacing.sm, paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   error: { paddingTop: spacing.xxl },
   note: { textAlign: 'center', fontSize: typography.sizes.text, marginTop: spacing.xl, paddingHorizontal: layout.gutter },
 
-  pinned: { alignItems: 'center', gap: spacing.md - 4, borderRadius: radii.md, padding: spacing.md - 4 },
-  requests: { alignItems: 'center', gap: spacing.md - 4, borderRadius: radii.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.md - 4, minHeight: MIN_TOUCH_TARGET + 12 },
+  pinned: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, padding: spacing.ms },
+  requests: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.ms, minHeight: MIN_TOUCH_TARGET + 12 },
   faces: { flexDirection: 'row', width: 52, justifyContent: 'center' },
   face: { borderRadius: radii.pill, borderWidth: 2 },
   faceBehind: { marginLeft: -14 },
@@ -587,7 +617,7 @@ const styles = StyleSheet.create({
 
   row: {
     alignItems: 'center',
-    gap: spacing.md - 4,
+    gap: spacing.ms,
     minHeight: 72,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
@@ -599,6 +629,8 @@ const styles = StyleSheet.create({
   unreadName: { fontWeight: typography.weights.bold },
   rowPreview: { flex: 1, fontSize: typography.sizes.text },
   when: { fontSize: typography.sizes.text },
+  // The same dot as on the conversation's header face, scaled to the row's larger face.
+  online: { position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: radii.pill, borderWidth: 2 },
   count: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   // "New group": a row shaped like the requests row above it, its mark where the faces are.

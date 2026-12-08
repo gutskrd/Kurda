@@ -272,8 +272,8 @@ export interface Upcoming {
 }
 
 /**
- * Where the path stops for now: a signpost with the next unit's number and name, on its way. On the road, whose chapters
- * go online as Hamo records them, Hamo stands by the sign with a small red recording light, still under reduced motion.
+ * Where the path stops for now: a signpost with the next unit's number and name, on its way. On the road Hamo stands
+ * guard by the sign; the line promises no recording, only that the chapter is coming.
  */
 export function UpcomingUnit({ upcoming, dark }: { upcoming: Upcoming; dark: boolean }): React.JSX.Element {
   const t = useT();
@@ -295,10 +295,7 @@ export function UpcomingUnit({ upcoming, dark }: { upcoming: Upcoming; dark: boo
         <h2 className="lp-next-title" id={titleId}>
           {upcoming.title}
         </h2>
-        <p className="lp-next-line">
-          {upcoming.recordedBy && <span className="lp-next-rec" aria-hidden="true" />}
-          {t(upcoming.recordedBy ? 'coursemap.upcoming.recording' : 'coursemap.upcoming.soon')}
-        </p>
+        <p className="lp-next-line">{t(upcoming.recordedBy ? 'coursemap.upcoming.guarded' : 'coursemap.upcoming.soon')}</p>
       </div>
     </section>
   );

@@ -10,32 +10,48 @@ const chat = (userId: string, lastAt: string | null, unread = 0, lastMessage = '
   lastFromMe: false,
   unread,
 });
-const group = (id: string, name: string, unread = 0): GroupConversation => ({ id, name, memberCount: 3, unread });
+const group = (id: string, name: string, unread = 0, lastAt: string | null = null): GroupConversation => ({ id, name, memberCount: 3, unread, lastAt });
 
 const CHATS = [chat('azad', '2026-10-20T09:00:00Z', 2), chat('rojhat', '2026-10-19T09:00:00Z'), chat('berfin', '2026-10-20T10:00:00Z', 1)];
-const GROUPS = [group('g1', 'Zozan', 0), group('g2', 'Ava', 4), group('g3', 'Berf', 0)];
+const GROUPS = [
+  group('g1', 'Zozan', 0, '2026-10-20T09:30:00Z'),
+  group('g2', 'Ava', 4, '2026-10-20T08:00:00Z'),
+  group('g3', 'Berf', 0),
+  group('g4', 'Agirî', 0),
+];
 
 const keys = (rows: ReturnType<typeof messageRows>) => rows.map((r) => r.key);
 
 describe('the Messages list', () => {
-  /* Groups carry no time, so unread ones go first (they are recent by definition) and quiet ones follow the chats, by name. */
-  it('puts busy groups first, then chats newest first, then the quiet groups by name', () => {
+  /* One list of conversations, as people read it: whoever spoke last is on top, whether a person or a group. */
+  it('sorts chats and groups together by their newest message, then groups with none yet by name', () => {
     expect(keys(messageRows({ chats: CHATS, groups: GROUPS, filter: 'all' }))).toEqual([
-      'group:g2',
       'dm:berfin',
-      'dm:azad',
-      'dm:rojhat',
-      'group:g3',
       'group:g1',
+      'dm:azad',
+      'group:g2',
+      'dm:rojhat',
+      'group:g4',
+      'group:g3',
     ]);
   });
 
+  it('puts a group waiting with unread messages but no readable one ahead of the quiet ones', () => {
+    const groups = [group('g3', 'Berf', 0), group('g5', 'Dilan', 2)];
+    expect(keys(messageRows({ chats: [], groups, filter: 'all' }))).toEqual(['group:g5', 'group:g3']);
+  });
+
   it('narrows to what is unread, groups included', () => {
-    expect(keys(messageRows({ chats: CHATS, groups: GROUPS, filter: 'unread' }))).toEqual(['group:g2', 'dm:berfin', 'dm:azad']);
+    expect(keys(messageRows({ chats: CHATS, groups: GROUPS, filter: 'unread' }))).toEqual(['dm:berfin', 'dm:azad', 'group:g2']);
   });
 
   it('narrows to groups', () => {
-    expect(keys(messageRows({ chats: CHATS, groups: GROUPS, filter: 'groups' }))).toEqual(['group:g2', 'group:g3', 'group:g1']);
+    expect(keys(messageRows({ chats: CHATS, groups: GROUPS, filter: 'groups' }))).toEqual(['group:g1', 'group:g2', 'group:g4', 'group:g3']);
+  });
+
+  it('finds a group by its newest message', () => {
+    const groups = [{ ...group('g1', 'Zozan', 0, '2026-10-20T09:30:00Z'), lastMessage: 'Dersa sibê', lastKind: 'text' as const }];
+    expect(keys(messageRows({ chats: [], groups, filter: 'all', query: 'ders' }))).toEqual(['group:g1']);
   });
 
   it('filters by name and by the last line, without minding case or diacritics', () => {

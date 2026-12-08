@@ -61,6 +61,11 @@ export class FakeAudio {
     this.emit('ended');
   }
 
+  /** The recording could not be fetched or decoded. */
+  fail(): void {
+    this.emit('error');
+  }
+
   private emit(type: string): void {
     for (const cb of this.listeners.get(type) ?? []) cb();
   }

@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   loading: { marginTop: spacing.xl },
   save: { minWidth: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs },
   saveText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  photo: { alignItems: 'center', gap: spacing.sm + 4, paddingTop: spacing.md },
+  photo: { alignItems: 'center', gap: spacing.ms, paddingTop: spacing.md },
   uploading: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: Math.round(PHOTO * 0.22), alignItems: 'center', justifyContent: 'center' },
   // A small camera badge at the picture's corner: the picture is the button.
   camera: {

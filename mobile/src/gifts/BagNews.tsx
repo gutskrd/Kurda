@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { StackActions, useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PLUS_GIFTS, giftMeaning, type BagArrival } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenReaderAnswer } from '../a11y/useScreenReader';
@@ -12,7 +11,7 @@ import { formatNumber } from '../i18n/format';
 import { useCurrentRoute } from '../navigation/currentRoute';
 import { useFootRoomTaken } from '../navigation/footRoom';
 import type { RootNavigation } from '../navigation/rootStack';
-import { TAB_BAR_HEIGHT, TAB_BAR_SIDE, tabBarLift } from '../navigation/tabBarLayout';
+import { TAB_BAR_SIDE, useTabBarRoom } from '../navigation/tabBarLayout';
 import { TABS } from '../navigation/tabs';
 import { useInvitesQuieted } from '../play/quietInvites';
 import { useDirection } from '../reports/direction';
@@ -126,7 +125,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
-  const insets = useSafeAreaInsets();
+  const barRoom = useTabBarRoom();
   const reduce = useReducedMotion();
   const reader = useScreenReaderAnswer();
   const footRoom = useFootRoomTaken();
@@ -167,7 +166,7 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
     return () => clearTimeout(id);
   }, [reader, touching, leave]);
 
-  const bottom = tabBarLift(insets.bottom) + TAB_BAR_HEIGHT + footRoom + GAP;
+  const bottom = barRoom + footRoom + GAP;
   const rise = reduce ? 0 : shown.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
   const mirrored = dir.row === 'row-reverse';
   return (

@@ -222,35 +222,20 @@ export const MilestoneArt = memo(function MilestoneArt({ won, part, near }: { wo
 export const STOP_FACE = { x: 36, y: 30 } as const;
 
 /**
- * The end of the path for now: a signpost with the next unit's number and name. On a course still being recorded,
- * its narrator stands by the sign beside a pulsing red light (still under Reduce Motion). Read as one element.
+ * The end of the path for now: a signpost with the next unit's number and name, and on a road course its narrator
+ * standing guard by the sign. It promises no recording, only that the chapter is coming. Read as one element.
  *
  * The description runs under both picture and title, the card's full width, since beside the picture it broke into
  * many short lines on a narrow phone. The dashed outline uses the locked grey so it shows in both themes.
  */
-export function UpcomingSign({ upcoming, live }: { upcoming: UpcomingUnit; live: boolean }): React.JSX.Element {
+export function UpcomingSign({ upcoming }: { upcoming: UpcomingUnit }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const dark = scheme === 'dark';
   const sign = useMemo(() => pathSignpostSvg({ dark, size: SIGN, idPrefix: 'lp-next' }), [dark]);
-  const pulse = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!live || !upcoming.recordedBy) {
-      pulse.setValue(1);
-      return;
-    }
-    const run = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.35, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-      ]),
-    );
-    run.start();
-    return () => run.stop();
-  }, [live, upcoming.recordedBy, pulse]);
   const number = t('coursemap.path.unit', { n: formatNumber(upcoming.number, locale) });
-  const line = t(upcoming.recordedBy ? 'coursemap.path.upcomingRecording' : 'coursemap.path.upcomingSoon');
+  const line = t(upcoming.recordedBy ? 'coursemap.path.upcomingGuarded' : 'coursemap.path.upcomingSoon');
   return (
     <View
       style={[styles.next, { borderColor: colors.lockedMark, backgroundColor: colors.surface }]}
@@ -275,10 +260,7 @@ export function UpcomingSign({ upcoming, live }: { upcoming: UpcomingUnit; live:
           <Text style={[styles.nextTitle, dir.free, { color: colors.textPrimary }]}>{upcoming.title}</Text>
         </View>
       </View>
-      <View style={[styles.nextLine, { flexDirection: dir.row }]}>
-        {upcoming.recordedBy ? <Animated.View style={[styles.rec, { opacity: pulse }]} /> : null}
-        <Text style={[styles.nextLineText, dir.text, { color: colors.textSecondary }]}>{line}</Text>
-      </View>
+      <Text style={[styles.nextLineText, dir.text, { color: colors.textSecondary }]}>{line}</Text>
     </View>
   );
 }
@@ -286,9 +268,6 @@ export function UpcomingSign({ upcoming, live }: { upcoming: UpcomingUnit; live:
 /** The signpost size and Hamo's height beside it, a little smaller than beside a unit since he is further up the road. */
 const SIGN = 96;
 const NEXT_HOST = 104;
-/** The recording light, and the line height of the text beside it. */
-const REC = 10;
-const REC_LINE = 20;
 
 /** A unit as the rail lists it. */
 interface RailUnit {
@@ -376,7 +355,7 @@ export function UnitRailSheet({ sections, open, onClose, onPick }: { sections: R
 
 const styles = StyleSheet.create({
   next: {
-    gap: spacing.sm + 4,
+    gap: spacing.ms,
     marginTop: spacing.xl,
     padding: spacing.md,
     borderWidth: 2,
@@ -392,17 +371,14 @@ const styles = StyleSheet.create({
   nextText: { flex: 1, gap: 2, paddingBottom: spacing.xs },
   nextEyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, letterSpacing: 0.8, textTransform: 'uppercase' },
   nextTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  nextLine: { alignItems: 'flex-start', gap: spacing.sm },
-  nextLineText: { flex: 1, fontSize: typography.sizes.text, lineHeight: REC_LINE },
-  // Level with the first line of text, however many lines it wraps to.
-  rec: { width: REC, height: REC, borderRadius: radii.pill, backgroundColor: '#d6493a', marginTop: (REC_LINE - REC) / 2 },
+  nextLineText: { fontSize: typography.sizes.text },
   landmark: { position: 'absolute' },
   loop: { position: 'absolute' },
   art: { position: 'absolute' },
   rail: { paddingBottom: spacing.lg, gap: spacing.md },
   railSection: { gap: 0 },
   railSectionName: { ...sectionLabel, paddingHorizontal: spacing.xs, marginBottom: spacing.xs },
-  railRow: { alignItems: 'center', gap: spacing.sm + 4, minHeight: MIN_TOUCH_TARGET + 12, paddingHorizontal: spacing.xs },
+  railRow: { alignItems: 'center', gap: spacing.ms, minHeight: MIN_TOUCH_TARGET + 12, paddingHorizontal: spacing.xs },
   railMark: { width: 28, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   railLine: { position: 'absolute', width: 3, left: 12.5 },
   railLineUp: { top: 0, bottom: '50%' },

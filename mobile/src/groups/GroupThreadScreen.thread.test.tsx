@@ -19,9 +19,13 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { GroupThreadScreen } from './GroupThreadScreen';
+import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetChatDrafts();
+});
 
 /** A message so many minutes before now, so "Today" is today whenever the test runs. */
 const minutesAgo = (n: number): string => new Date(Date.now() - n * 60_000).toISOString();
@@ -39,9 +43,10 @@ const said = (id: string, senderId: string, username: string, body: string, ago:
   ...more,
 });
 
-function open(messages: unknown[], history?: () => unknown, send?: () => unknown) {
+function open(messages: unknown[], history?: () => unknown, send?: () => unknown, unread?: number) {
   testAuth.client = fakeClient({
     ...(send ? { 'POST /groups/g1/chat': send } : {}),
+    ...(unread === undefined ? {} : { 'GET /me/groups/unread': ok({ unread: [{ groupId: 'g2', unread: 9 }, { groupId: 'g1', unread }] }) }),
     'POST /groups/g1/chat/read': ok({ ok: true }),
     'GET /groups/g1': ok({
       id: 'g1',
@@ -79,6 +84,32 @@ describe('a group’s thread as it is read', () => {
     // A face for each of the two runs of other people's messages, none for yours.
     expect(screen.getAllByTestId('run-face')).toHaveLength(2);
     expect(screen.getAllByRole('heading', { name: 'Today' })).toHaveLength(1);
+  });
+
+  it('names a member by the name they chose, where they chose one', async () => {
+    open([said('m1', 'u2', 'azad', 'Silav', 5, { displayName: 'Azad Botî' }), said('m2', 'u3', 'şêrîn', 'Erê!', 3)]);
+    await screen.findByText('Silav');
+    expect(screen.getByText('Azad Botî')).toBeTruthy();
+    expect(screen.queryByText('azad')).toBeNull();
+    expect(screen.getByText('şêrîn')).toBeTruthy();
+  });
+
+  it('draws a line over the first of the messages the group counted as unread, past your own', async () => {
+    open(
+      [
+        said('m1', 'u2', 'baran', 'Rojbaş', 9),
+        said('m2', 'u3', 'zinar', 'Sibê em li ku ne?', 5),
+        said('m3', 'me', 'rojda', 'Li parkê', 4),
+        said('m4', 'u2', 'baran', 'Baş e', 2),
+      ],
+      undefined,
+      undefined,
+      2,
+    );
+    await screen.findByText('Rojbaş');
+    const line = await screen.findByTestId('unread-line');
+    // Two unread from others, zinar’s and baran’s last, with yours between them not counted: the line is over zinar’s.
+    expect(line.nextElementSibling?.textContent).toContain('Sibê em li ku ne?');
   });
 
   it('keeps a removed message in its place, saying it was removed', async () => {

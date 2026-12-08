@@ -452,10 +452,10 @@ const styles = StyleSheet.create({
   // As the join card (play/JoinByCode.tsx), so the two read as a pair.
   entry: {
     alignItems: 'center',
-    gap: spacing.md - 4,
+    gap: spacing.ms,
     minHeight: MIN_TOUCH_TARGET + 28,
     paddingHorizontal: layout.gutter,
-    paddingVertical: spacing.md - 4,
+    paddingVertical: spacing.ms,
     borderRadius: radii.lg,
   },
   entryText: { flex: 1, gap: 2 },
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
 
   section: { gap: spacing.sm },
   heading: { ...sectionLabel },
-  invite: { alignItems: 'center', gap: spacing.md - 4, borderRadius: radii.md, padding: spacing.md - 4 },
+  invite: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, padding: spacing.ms },
   inviteText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   joinButton: { minHeight: JOIN_HEIGHT, paddingHorizontal: spacing.md, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   joinText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

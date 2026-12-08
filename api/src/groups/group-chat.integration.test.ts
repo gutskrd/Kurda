@@ -79,13 +79,17 @@ describe.skipIf(!DATABASE_URL)('group chat (integration)', () => {
   });
 
   it('members send + read history; non-members are refused on fetch', async () => {
+    await pool.query(`UPDATE users SET display_name = 'Azad' WHERE id = $1`, [id.a]);
     const msg = await chat.send(id.a!, gid, '  Silav hemû!  ');
     expect(msg.body).toBe('Silav hemû!');
+    // The name each member chose rides with what they write, live and in history alike.
+    expect(msg.displayName).toBe('Azad');
     expect(hub.published.some((p) => p.room === `group:${gid}` && p.ev.type === 'group_msg')).toBe(true);
 
     const hist = (await chat.history(id.b!, gid)).messages;
     expect(hist.map((m) => m.body)).toContain('Silav hemû!');
     expect(hist[0]!.username).toContain('gc_a');
+    expect(hist[0]!.displayName).toBe('Azad');
 
     await expect(chat.history(id.d!, gid)).rejects.toThrow(/not in this group/i);
     await expect(chat.send(id.d!, gid, 'sneaking in')).rejects.toThrow(/not in this group/i);
@@ -120,6 +124,18 @@ describe.skipIf(!DATABASE_URL)('group chat (integration)', () => {
     const hist = (await chat.history(id.a!, gid)).messages;
     expect(hist.find((m) => m.id === bMsg.id)!.deleted).toBe(true);
     expect(hist.find((m) => m.id === bMsg.id)!.body).toBe('');
+  });
+
+  it('lists each group with the newest message its member can read, by the name its writer chose', async () => {
+    await pool.query(`UPDATE users SET display_name = 'Azad' WHERE id = $1`, [id.a]);
+    await chat.send(id.b!, gid, 'earlier words');
+    const last = await chat.send(id.a!, gid, 'newest words');
+    const forB = (await groups.myGroups(id.b!)).find((g) => g.id === gid);
+    expect(forB).toMatchObject({ lastMessage: 'newest words', lastKind: 'text', lastAt: last.createdAt, lastFromMe: false, lastSender: 'Azad' });
+    expect((await groups.myGroups(id.a!)).find((g) => g.id === gid)?.lastFromMe).toBe(true);
+    // A removed message gives way to the one before it.
+    await chat.deleteMessage(id.a!, gid, last.id);
+    expect((await groups.myGroups(id.b!)).find((g) => g.id === gid)).toMatchObject({ lastMessage: 'earlier words', lastFromMe: true });
   });
 
   it('tracks per-group unread and clears on read', async () => {

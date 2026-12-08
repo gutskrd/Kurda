@@ -58,6 +58,8 @@ const TIMEOUT_MS = 30_000; // Render's free tier can take 20–40 s to cold-star
 /** How long a tab that lost a refresh race waits for the winner's tokens, and how often it looks. */
 const RACE_WAIT_MS = 2_000;
 const RACE_POLL_MS = 100;
+/** What asking for a new access token came to: a new one, a refusal that ends the session, or no answer at all. */
+type Refresh = 'renewed' | 'refused' | 'unanswered';
 
 /** The answer for a path that would reach another endpoint than it names (shared `isPlainPath`); nothing is sent. */
 const OFF_PATH = { ok: false, error: { kind: 'client', status: 404, code: 'NOT_FOUND', message: 'not found' } } as const satisfies ApiResult<never>;
@@ -81,7 +83,7 @@ interface RequestOptions {
 }
 
 export class ApiClient {
-  private refreshInFlight: Promise<boolean> | null = null;
+  private refreshInFlight: Promise<Refresh> | null = null;
   private readonly writeListeners = new Set<(path: string) => void>();
 
   constructor(
@@ -243,7 +245,7 @@ export class ApiClient {
     if (!first.ok && first.error.code === 'ACCOUNT_DISABLED' && this.storage.get()) {
       // Suspended mid-session: the refresh answers ACCOUNT_SUSPENDED with the reasons for onSuspended, or a fresh token
       // when the suspension has just ended.
-      if (await this.refreshOnce()) return attempt();
+      if ((await this.refreshOnce()) === 'renewed') return attempt();
       return first;
     }
     if (first.ok || first.error.status !== 401 || options.signal?.aborted) return first;
@@ -252,7 +254,9 @@ export class ApiClient {
     if (!this.storage.get()) return first;
 
     const refreshed = await this.refreshOnce();
-    if (!refreshed) return this.loggedOut();
+    // No answer is not a refusal: the session is kept, and this request fails as one that could not be sent.
+    if (refreshed === 'unanswered') return { ok: false, error: { kind: 'network', message: 'network request failed' } };
+    if (refreshed === 'refused') return this.loggedOut();
 
     const second = await attempt();
     if (second.ok || second.error.status !== 401) return second;
@@ -282,7 +286,7 @@ export class ApiClient {
     persistTokens({ accessToken, refreshToken: tokens.refreshToken }, remembered);
   }
 
-  private refreshOnce(): Promise<boolean> {
+  private refreshOnce(): Promise<Refresh> {
     this.refreshInFlight ??= this.doRefresh().finally(() => {
       this.refreshInFlight = null;
     });
@@ -290,19 +294,19 @@ export class ApiClient {
   }
 
   /** Tabs share the stored session, so they refresh one at a time and a tab that waited uses what the one before it got. */
-  private async doRefresh(): Promise<boolean> {
+  private async doRefresh(): Promise<Refresh> {
     const before = this.storage.get()?.refreshToken;
-    if (!before) return false;
+    if (!before) return 'refused';
     const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
     if (!locks) return this.refreshWith(before);
     return (await locks.request('hevalo-refresh', () => {
       const now = this.storage.get()?.refreshToken;
-      if (!now) return false;
-      return now !== before ? true : this.refreshWith(now);
-    })) as boolean;
+      if (!now) return 'refused';
+      return now !== before ? 'renewed' : this.refreshWith(now);
+    })) as Refresh;
   }
 
-  private async refreshWith(refreshToken: string): Promise<boolean> {
+  private async refreshWith(refreshToken: string): Promise<Refresh> {
     let res: Response;
     try {
       res = await this.timedFetch(`${this.baseUrl}/auth/refresh`, {
@@ -311,12 +315,14 @@ export class ApiClient {
         body: JSON.stringify({ refreshToken }),
       });
     } catch {
-      return false;
+      return 'unanswered';
     }
     if (!res.ok) {
+      // A server error or a busy server says nothing about the session, which may well still be good.
+      if (res.status >= 500 || res.status === 429) return 'unanswered';
       if (res.status === 401) {
         const body = (await res.json().catch(() => ({}))) as { code?: string };
-        if (body.code === 'REFRESH_RACED') return this.rotatedElsewhere(refreshToken);
+        if (body.code === 'REFRESH_RACED') return (await this.rotatedElsewhere(refreshToken)) ? 'renewed' : 'refused';
       }
       if (res.status === 403) {
         const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string; details?: unknown };
@@ -327,13 +333,13 @@ export class ApiClient {
           this.onSuspended(suspended);
         }
       }
-      return false;
+      return 'refused';
     }
     const next = (await res.json()) as TokenPair;
     // Keep the tokens in whichever storage they already live in.
     const remembered = localStorage.getItem('hevalo_tokens') !== null;
     persistTokens(next, remembered);
-    return true;
+    return 'renewed';
   }
 
   /** A tab without the lock (an older page) won the race: its new tokens reach the shared storage a moment later. */

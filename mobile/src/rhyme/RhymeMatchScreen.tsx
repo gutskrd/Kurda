@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
@@ -325,7 +326,7 @@ function MatchRoom({
     take(res.data.match);
     setWord('');
     const { result } = res.data;
-    haptic(result.accepted ? 'correct' : 'wrong');
+    feelVerdict(result.accepted);
     if (result.accepted) {
       setFound((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
     } else {

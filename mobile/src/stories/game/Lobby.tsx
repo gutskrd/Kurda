@@ -24,6 +24,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { LobbyShare } from '../../play/CodeTicket';
 import { LobbyInvites } from '../../play/LobbyInvites';
 import { PlayerReportButton } from '../../reports/PlayerReportButton';
+import { useDirection } from '../../reports/direction';
 import { leaveGame, listStories, removePlayer, startGame, updateSettings } from '../api';
 import { ACCESS_KEY, LENGTH_KEY, TEXT_DURING_KEY, timerLabel } from '../labels';
 import { StoryPresetFields, useCanHostOpen } from '../SetupSheet';
@@ -56,6 +57,7 @@ export function Lobby({
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
+  const ui = useDirection();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +107,7 @@ export function Lobby({
         <Text {...storyTextProps(s.dialect)} style={[styles.title, { color: colors.textPrimary }, storyTextStyle(s.dialect)]} accessibilityRole="header">
           {s.storyTitle}
         </Text>
-        <Text style={[styles.settings, { color: colors.textSecondary }]}>
+        <Text style={[styles.settings, ui.text, { color: colors.textSecondary }]}>
           {[
             t(LENGTH_KEY[s.length]),
             t('stories.questionsCount', { count: s.questionCount }),
@@ -138,21 +140,21 @@ export function Lobby({
           .map((p) => {
             const name = playerName(p, t);
             return (
-              <View key={p.seat} style={styles.player}>
+              <View key={p.seat} style={[styles.player, { flexDirection: ui.row }]}>
                 <Avatar name={p.name ?? String(p.seat)} size={36} photoUrl={p.avatarUrl} />
                 <View style={styles.playerMain}>
-                  <Text style={[styles.playerName, { color: colors.textPrimary }]} numberOfLines={1}>
+                  <Text style={[styles.playerName, ui.free, { color: colors.textPrimary }]} numberOfLines={1}>
                     {name}
                   </Text>
-                  <View style={styles.playerFacts}>
+                  <View style={[styles.playerFacts, { flexDirection: ui.row }]}>
                     {p.isHost ? (
-                      <View style={styles.fact}>
+                      <View style={[styles.fact, { flexDirection: ui.row }]}>
                         {/* Hosting is a fact, not a prize: the crown in the line's quiet ink. */}
                         <Icon name="crown" size={12} color={colors.textSecondary} />
-                        <Text style={[styles.factText, { color: colors.textSecondary }]}>{t('stories.lobby.host')}</Text>
+                        <Text style={[styles.factText, ui.text, { color: colors.textSecondary }]}>{t('stories.lobby.host')}</Text>
                       </View>
                     ) : null}
-                    {p.away ? <Text style={[styles.factText, { color: colors.textSecondary }]}>{t('stories.lobby.away')}</Text> : null}
+                    {p.away ? <Text style={[styles.factText, ui.text, { color: colors.textSecondary }]}>{t('stories.lobby.away')}</Text> : null}
                   </View>
                 </View>
                 {/* Anyone else in the lobby can be reported, by seat. */}

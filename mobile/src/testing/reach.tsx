@@ -16,7 +16,7 @@ import type { AppPressableProps, ReachLimit } from '../theme/Pressable';
 const real = await vi.importActual<typeof Real>('../theme/Pressable');
 
 // Everything else from the module, unchanged; Pressable.test.tsx checks nothing is missing.
-export const { PRESS_DELAY_MS, TAP_FLASH_MS, QUICK_RELEASE_MS, ReachGroup, ReachReset, useReachLimit, resolveReach } = real;
+export const { PRESS_DELAY_MS, TAP_FLASH_MS, QUICK_RELEASE_MS, PressAtOnce, ReachGroup, ReachReset, useReachLimit, resolveReach } = real;
 export type { AppPressableProps, Reach, ReachLimit, ReachSize } from '../theme/Pressable';
 
 interface Drawn {

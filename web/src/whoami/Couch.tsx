@@ -881,7 +881,7 @@ function Friends({
 
 /** A found card comes off inside the app's celebration (ranks/Celebration.tsx); a tap skips to the end. */
 function Cheer({ seed, children }: { seed: number; children: React.ReactNode }): React.JSX.Element {
-  const moment = useCelebrationMoment();
+  const moment = useCelebrationMoment(0, 'reward');
   return (
     <div className={`celebrate celebrate-inline tone-zer wa-cheer ${moment.playing ? 'is-playing' : 'is-done'}`} onClick={moment.playing ? moment.skip : undefined}>
       <CelebrationArt flecks={BURST.lesson} seed={seed} reach={150}>

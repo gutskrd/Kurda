@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 export type { Role } from '@kurda/shared';
 import type {
   ChatMessageExtras,
+  ChatMessageKind,
   GroupBan,
   GroupBanDuration,
   GroupChatCleared,
@@ -32,6 +33,12 @@ export interface Group {
   /** The group's own picture, or null for its initials. */
   photoUrl?: string | null;
   myRole: Role;
+  /** In the reader's list of groups: the newest message they can see there, all null while there is none. */
+  lastMessage?: string | null;
+  lastKind?: ChatMessageKind | null;
+  lastAt?: string | null;
+  lastFromMe?: boolean;
+  lastSender?: string | null;
 }
 
 /**
@@ -42,6 +49,8 @@ export interface GroupMessage extends Partial<ChatMessageExtras> {
   id: string;
   senderId: string;
   username: string;
+  /** The name the sender chose to be shown by; an older server leaves it out. */
+  displayName?: string | null;
   avatarUrl: string | null;
   /** Null for a gift or a game card; '' once deleted. */
   body: string | null;
@@ -73,6 +82,11 @@ export function clearGroupChat(client: ApiClient, groupId: string, scope: 'me' |
 
 export function sendToGroup(client: ApiClient, groupId: string, body: string): Promise<ApiResult<GroupMessage>> {
   return client.post<GroupMessage>(`/groups/${groupId}/chat`, { body });
+}
+
+/** How many messages from others wait unread in each of the reader's groups. */
+export function groupsUnread(client: ApiClient): Promise<ApiResult<{ unread: { groupId: string; unread: number }[] }>> {
+  return client.get<{ unread: { groupId: string; unread: number }[] }>('/me/groups/unread');
 }
 
 export function markGroupRead(client: ApiClient, groupId: string): Promise<ApiResult<{ ok: true }>> {

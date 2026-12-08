@@ -66,6 +66,8 @@ function thread(state: ThreadState, failed: string | null = null): CommentThread
     state,
     failed,
     loadingReplies: [],
+    older: 'end',
+    loadOlder: vi.fn(async () => undefined),
     replyingTo: null,
     inputRef: { current: null },
     load: vi.fn(async () => undefined),
@@ -137,6 +139,11 @@ describe('a comment’s controls', () => {
     expect(slop('comment-reply-r1').bottom + slop('azad, open profile').top).toBe(COMMENT_TOP);
     // A reply's open branch has no “Show replies” of its own.
     expect(() => reachOf('comment-more-c1')).toThrow();
+  });
+
+  it('names a commenter by the name they chose, and opens their profile under it', () => {
+    show({ top: [comment({ author: { id: 'u2', username: 'rojda', displayName: 'Rojda Amed', avatarUrl: null } })], replies: {} });
+    expect(screen.getByRole('button', { name: 'Rojda Amed, open profile' }).textContent).toBe('Rojda Amed');
   });
 
   it('gives your own Delete the same reach as Report', () => {

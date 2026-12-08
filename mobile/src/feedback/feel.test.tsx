@@ -40,6 +40,7 @@ import { openMessageOptions } from '../chat/messageOptions';
 import { ChoiceChips } from '../stories/ui';
 import type { SessionResults, SessionView } from '../lesson/types';
 import type { FeedItem } from '../feed/types';
+import { resetChatDrafts } from '../chat/drafts';
 
 patchReactNativeWeb();
 
@@ -55,6 +56,7 @@ beforeEach(() => {
   stop = onHaptic((e) => felt.push(e));
 });
 afterEach(() => {
+  resetChatDrafts();
   stop();
   cleanup();
   vi.useRealTimers();

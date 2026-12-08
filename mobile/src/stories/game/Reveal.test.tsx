@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoryGameReveal, StoryGameView } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
@@ -91,6 +91,29 @@ describe('Reveal', () => {
     view.rerender(<Reveal view={revealView({ meContinued: true, continuedCount: 1 })} story={NANE_GERM} apply={apply} announce={() => undefined} />);
     expect(screen.getByText('Waiting for the others · 1 of 4 ready')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+
+  it('starts the verdict on the right in Soranî, and only there, while the quote keeps the story’s side', async () => {
+    testAuth.client = fakeClient();
+    localStorage.setItem('kurda_locale_v1', 'ckb');
+    renderWithProviders(<Reveal view={revealView()} story={NANE_GERM} apply={() => null} announce={() => undefined} />);
+    await act(async () => undefined);
+    expect(getComputedStyle(screen.getByRole('heading').parentElement!).flexDirection).toBe('row-reverse');
+    expect(getComputedStyle(screen.getByTestId('question-steps')).flexDirection).toBe('row-reverse');
+    // The bar beside the quoted sentence stands where the story starts, and this story is in Kurmancî.
+    expect(getComputedStyle(screen.getByText('Nan germ e.').parentElement!.parentElement!).flexDirection).toBe('row');
+    cleanup();
+    localStorage.setItem('kurda_locale_v1', 'en');
+    renderWithProviders(<Reveal view={revealView()} story={NANE_GERM} apply={() => null} announce={() => undefined} />);
+    await act(async () => undefined);
+    expect(getComputedStyle(screen.getByRole('heading').parentElement!).flexDirection).toBe('row');
+  });
+
+  it('puts the bar beside a Soranî story’s quote on the right, even in English', () => {
+    testAuth.client = fakeClient();
+    const view = revealView({ settings: { ...revealView().settings, dialect: 'sorani' } });
+    renderWithProviders(<Reveal view={view} story={{ ...NANE_GERM, dialect: 'sorani' }} apply={() => null} announce={() => undefined} />);
+    expect(getComputedStyle(screen.getByText('Nan germ e.').parentElement!.parentElement!).flexDirection).toBe('row-reverse');
   });
 
   it('alone, goes on with Next, and the last one leads to the results', () => {

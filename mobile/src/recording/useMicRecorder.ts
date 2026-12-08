@@ -5,16 +5,16 @@ import {
   RecordingPresets,
   getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
-  setAudioModeAsync,
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
+import { recordingSession } from './audioSession';
 
 /**
  * The microphone, for voice notes (library/VoiceRecorder) and speaking exercises (lesson/useRecorder.native).
  *
  * Permission is asked and the audio session switched to recording only when record is pressed. A take ends on
- * `stop()`, at `maxMs`, or when the app leaves the foreground. The session is always back on playback before the
+ * `stop()`, at `maxMs`, or when the app leaves the foreground. The session is always back off recording before the
  * take is handed over, and a take nobody is left to receive is deleted. HIGH_QUALITY records .m4a (audio/mp4),
  * which the voice-note upload declares.
  */
@@ -40,28 +40,6 @@ export interface MicRecorder {
   durationMs: number;
   start: () => Promise<StartOutcome>;
   stop: () => Promise<void>;
-}
-
-/** While a take runs: the microphone on, and sound still heard with the ring switch on silent. */
-const RECORDING_MODE = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' } as const;
-
-/**
- * The playback mode restored after a take. It is set in full rather than as `allowsRecording: false`, because on
- * iOS an omitted field reverts to its default and `playsInSilentMode` defaults to off, which would mute lessons.
- * Mixing with others keeps a chime from pausing music already playing, as Android otherwise would.
- */
-export const PLAYBACK_MODE = { allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' } as const;
-
-/**
- * Set the playback mode at startup so lessons play with the silent switch on. A failure is ignored; the default
- * still plays except behind the silent switch.
- */
-export async function prepareAudioSession(): Promise<void> {
-  try {
-    await setAudioModeAsync(PLAYBACK_MODE);
-  } catch {
-    // The platform's default mode stays.
-  }
 }
 
 /**
@@ -121,11 +99,7 @@ export function useMicRecorder({
   const restore = useCallback(async () => {
     if (!switched.current) return;
     switched.current = false;
-    try {
-      await setAudioModeAsync(PLAYBACK_MODE);
-    } catch {
-      // Nothing else to put back.
-    }
+    await recordingSession(false);
   }, []);
 
   /** Give up on a take that never properly started: the session back, its file gone. */
@@ -173,7 +147,7 @@ export function useMicRecorder({
         denied.current = !answer.granted;
         setPermission(answer.granted ? 'granted' : 'denied');
         if (!answer.granted) return 'denied';
-        await setAudioModeAsync(RECORDING_MODE);
+        await recordingSession(true);
         switched.current = true;
         // Pass the preset again so each take gets its own file; without it iOS overwrites the previous take.
         await recorder.prepareToRecordAsync(RecordingPresets.HIGH_QUALITY);

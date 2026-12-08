@@ -79,7 +79,7 @@ export interface PracticeSessionView {
 /** POST /practice/session when there is nothing to practise. */
 export interface EmptyPractice {
   empty: true;
-  suggestion: { lessonId: string; title: string } | null;
+  suggestion: { lessonId: string; title: string; courseId?: string | null } | null;
 }
 
 /** GET /practice/due. */

@@ -170,7 +170,8 @@ describe('between events', () => {
       'GET /events/newroz/quests': ok(view('newroz', 'Newroz')),
     });
     renderWithProviders(<EventQuestsScreen onExit={() => undefined} />);
-    const countdown = await screen.findByText(/^دوای \d+ ڕۆژ و \d+ کاتژمێر کۆتایی دێت$/);
+    // In Soranî’s own digits.
+    const countdown = await screen.findByText(/^دوای [٠-٩]+ ڕۆژ و [٠-٩]+ کاتژمێر کۆتایی دێت$/);
     const name = screen.getByText('Newroz');
     expect(getComputedStyle(countdown.parentElement!).flexWrap).toBe('wrap');
     expect(getComputedStyle(name).flexShrink).toBe('1');

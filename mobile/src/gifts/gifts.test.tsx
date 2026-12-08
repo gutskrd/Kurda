@@ -43,6 +43,7 @@ import {
 } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
+import { fadeOut } from '../testing/sheets';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { GiftBubble } from './GiftBubble';
 import { GiftPickerSheet } from './GiftPickerSheet';
@@ -253,13 +254,6 @@ function packsOnSale() {
     act(() => move({ balance, status: { phase: 'done', productId, answer: { kind: 'zer', granted: true, duplicate: false, held: false, zer, balance } } }));
   };
   return { actions, Checkout, land };
-}
-
-/** react-native-web takes a closed sheet away once its fade has played, which jsdom never plays: play it out. */
-function fadeOut(testID: string): void {
-  let el: HTMLElement | null = screen.getByTestId(testID);
-  while (el && el.parentElement?.parentElement !== document.body) el = el.parentElement;
-  fireEvent.animationEnd(el!);
 }
 
 describe('GiftBox', () => {
@@ -569,6 +563,18 @@ describe('GiftPickerSheet', () => {
     );
     expect(await screen.findByRole('radio', { name: /^Gul/ })).toBeTruthy();
     expect(screen.queryByText('Who is it for?')).toBeNull();
+  });
+
+  it('rises at once in a group while the friends here are still being read, then opens on the one being thanked', async () => {
+    testAuth.client = fakeClient({ 'GET /gifts/catalog?to=u3': shelfOf() });
+    const sheet = (friends: { userId: string; name: string }[] | null) => (
+      <GiftPickerSheet visible chat={{ kind: 'group', groupId: 'g1' }} friends={friends} initialChosen={['u3']} onClose={() => undefined} onSent={() => undefined} />
+    );
+    const { rerender } = renderWithProviders(sheet(null));
+    expect(screen.getByTestId('gift-who-loading')).toBeTruthy();
+    rerender(sheet([{ userId: 'u2', name: 'Rojda' }, { userId: 'u3', name: 'Azad' }]));
+    expect(await screen.findByRole('radio', { name: /^Gul/ })).toBeTruthy();
+    expect(screen.queryByTestId('gift-who-loading')).toBeNull();
   });
 
   it('says so when friends cannot be given anything here', () => {

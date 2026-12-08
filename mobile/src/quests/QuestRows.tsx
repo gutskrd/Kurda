@@ -146,7 +146,7 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
 }
 
 const styles = StyleSheet.create({
-  list: { alignSelf: 'stretch', gap: spacing.sm + 4 },
+  list: { alignSelf: 'stretch', gap: spacing.ms },
   row: { borderRadius: radii.lg, paddingTop: spacing.md, paddingBottom: spacing.sm + 2, paddingHorizontal: spacing.md, gap: spacing.sm },
   glow: {
     ...StyleSheet.absoluteFill,

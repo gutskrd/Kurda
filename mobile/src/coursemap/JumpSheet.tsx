@@ -71,7 +71,7 @@ function Offer({ unit, tone, onStart }: { unit: PathUnit<SkillNode>; tone: ToneC
 const BADGE = 52;
 
 const styles = StyleSheet.create({
-  body: { gap: spacing.sm + 4, paddingBottom: spacing.sm },
+  body: { gap: spacing.ms, paddingBottom: spacing.sm },
   head: { alignItems: 'center', gap: spacing.md },
   badge: { width: BADGE, height: BADGE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, gap: 2 },

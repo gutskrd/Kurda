@@ -90,11 +90,13 @@ export function ProfileEdit(): React.JSX.Element {
         <ProfileEditSkeleton label="profile.loadingYours" />
       </div>
     );
-  if (error || !me) return <ErrorState
-          title={t('profile.loadFailedYours')}
-          message={error ?? t('profile.unavailable')}
-          onRetry={() => setReloadKey((n) => n + 1)}
-        />;
+  if (error || !me)
+    return (
+      <div className="container container-narrow">
+        {header}
+        <ErrorState title={t('profile.loadFailedYours')} message={error ?? t('profile.unavailable')} onRetry={() => setReloadKey((n) => n + 1)} />
+      </div>
+    );
 
   return (
     <div className="container container-narrow">

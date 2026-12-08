@@ -155,7 +155,7 @@ export function ThinBar({ share }: { share: number }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  person: { alignItems: 'center', gap: spacing.sm + 4, minHeight: 64, paddingHorizontal: spacing.sm + 4, paddingVertical: spacing.sm },
+  person: { alignItems: 'center', gap: spacing.ms, minHeight: 64, paddingHorizontal: spacing.ms, paddingVertical: spacing.sm },
   words: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   detail: { fontSize: typography.sizes.text, lineHeight: 21 },

@@ -90,7 +90,8 @@ function Today(): React.JSX.Element {
 
   return (
     <>
-      <section className="today" aria-labelledby={heading}>
+      {/* The sky names the painting under the words, so a light page can lift the words off a dusk or night scene. */}
+      <section className="today" data-sky={treeSkyAt(hour)} aria-labelledby={heading}>
         <TodayScene hour={hour} />
         <h2 className="today-hello" id={heading}>
           {user?.road ? t(GREETING_NAMED[homeGreetingAt(hour)], { name: user.road.name }) : t(GREETING[homeGreetingAt(hour)])}

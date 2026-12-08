@@ -21,8 +21,6 @@ interface ExerciseDraft {
   selfRating: SelfRating | null;
   onRate: (rating: SelfRating | null) => void;
   onRecorded: (recorded: boolean) => void;
-  /** Puts this one off: a clip that will not play, reported by the exercise. */
-  onSkip: () => void;
 }
 
 const nothing = (): void => undefined;
@@ -32,7 +30,7 @@ const nothing = (): void => undefined;
  * exercise a fresh start: audio, tiles, microphone and flashing pairs never carry over to the next.
  *
  * A leaving slide stays mounted briefly as it was, but the player's state has already moved on, so it is disabled
- * and its callbacks do nothing; otherwise a late clip failure or recording would apply to the next exercise.
+ * and its callbacks do nothing; otherwise a late recording would apply to the next exercise.
  */
 export function ExerciseSlide({
   exercise,
@@ -72,7 +70,6 @@ export function ExerciseSlide({
           onChangeText={onText}
           dialect={dialect}
           verdict={verdict}
-          onSkip={leaving ? nothing : draft.onSkip}
           disabled={disabled}
         />
       );

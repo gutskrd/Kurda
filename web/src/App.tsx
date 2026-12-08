@@ -385,6 +385,8 @@ export function AppRoutes(): React.JSX.Element {
         <Route path="settings/:page/*" element={<RequireAccount what="gate.what.settings"><Settings /></RequireAccount>} />
         <Route path="settings/reports" element={<RequireAccount what="gate.what.settings"><MyReports /></RequireAccount>} />
         <Route path="settings/standing" element={<RequireAccount what="gate.what.settings"><AccountStanding /></RequireAccount>} />
+        {/* An address in the app that leads nowhere keeps the app around it, and its way back goes to the app. */}
+        <Route path="*" element={<NotFound home="/app" />} />
       </Route>
     </Routes>
   );

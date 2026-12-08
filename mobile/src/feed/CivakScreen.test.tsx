@@ -191,6 +191,28 @@ describe('Home', () => {
     expect(screen.getByRole('button', { name: 'Unlike (3)' })).toBeTruthy();
   });
 
+  it('offers new posts that came while the wall was read further down, and goes up to them on a tap', async () => {
+    const page = Array.from({ length: 20 }, (_, i) => post(`p${i}`));
+    let reads = 0;
+    open({
+      extra: {
+        // A full page each time, the second with a post that is new.
+        'GET /feed?section=all&limit=20&offset=0': (() => ok({ items: reads++ === 0 ? page : [post('n'), ...page.slice(0, 19)] })) as never,
+      },
+    });
+    expect(await screen.findByText('Post p0')).toBeTruthy();
+    const list = screen.getByTestId('civak-list');
+    list.scrollTop = 900;
+    fireEvent.scroll(list);
+    act(() => refocus());
+    // Not slipped in above what is being read: a pill says it is there.
+    const pill = await screen.findByRole('button', { name: 'New posts' });
+    expect(screen.queryByText('Post n')).toBeNull();
+    fireEvent.click(pill);
+    expect(await screen.findByText('Post n')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'New posts' })).toBeNull());
+  });
+
   it('says nothing when a quiet read fails: what was shown stays', async () => {
     let reads = 0;
     open({
@@ -244,3 +266,38 @@ describe('Home', () => {
     );
   });
 });
+
+describe('the wall’s far end', () => {
+  /** Scrolls the wall to its bottom, as a thumb would, so it asks for the next page. */
+  function toBottom(): void {
+    const list = screen.getByTestId('civak-list');
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 4000 });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 800 });
+    Object.defineProperty(list, 'offsetHeight', { configurable: true, value: 800 });
+    list.scrollTop = 3200;
+    fireEvent.scroll(list);
+  }
+
+  it('says when the next page did not come, and brings it on Try again', async () => {
+    const page = Array.from({ length: 20 }, (_, i) => post(`p${i}`));
+    let tries = 0;
+    const client = open({
+      items: page,
+      extra: { 'GET /feed?section=all&limit=20&offset=20': (() => (tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ items: [post('last')] }))) as never },
+    });
+    await screen.findByText('Post p0');
+    toBottom();
+    expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
+    // Not asked for again by itself as the list settles.
+    toBottom();
+    expect(client.calls.filter((c) => c.path.endsWith('offset=20'))).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(await screen.findByText('Post last')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load more.')).toBeNull();
+    // A short page is the end of the wall, and it says so.
+    expect(screen.getByText('You’re all caught up.')).toBeTruthy();
+  });
+});
+

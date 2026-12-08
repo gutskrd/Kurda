@@ -353,18 +353,18 @@ const BUTTON_POP_AT_MS = 520;
 const styles = StyleSheet.create({
   content: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.xxl, gap: spacing.sm },
 
-  hero: { borderRadius: radii.lg, padding: spacing.md + 4, gap: spacing.md },
+  hero: { borderRadius: radii.lg, padding: spacing.ml, gap: spacing.md },
   heroTop: { alignItems: 'flex-end', gap: spacing.sm },
   heroWords: { flex: 1, gap: spacing.xs, alignSelf: 'center' },
   eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   heroTitle: { ...display(typography.sizes.text) },
   heroBody: { fontSize: typography.sizes.text, lineHeight: 21, opacity: 0.82 },
   // He stands at the card's foot, waist at its padding, so the button sits under his hands.
-  heroCharacter: { marginBottom: -(spacing.md + 4) + spacing.xs },
+  heroCharacter: { marginBottom: -(spacing.ml) + spacing.xs },
 
   section: { marginTop: spacing.lg, marginBottom: spacing.xs },
   rows: { gap: spacing.sm },
-  row: { minHeight: ROW_HEIGHT, borderRadius: radii.lg, paddingStart: spacing.md + 4, paddingEnd: spacing.sm + 2, paddingVertical: spacing.sm + 2, alignItems: 'center', gap: spacing.md },
+  row: { minHeight: ROW_HEIGHT, borderRadius: radii.lg, paddingStart: spacing.ml, paddingEnd: spacing.sm + 2, paddingVertical: spacing.sm + 2, alignItems: 'center', gap: spacing.md },
   // The row's corner less its padding, as the badge fills the row's end.
   rowBadge: { borderRadius: radii.lg - 10, alignItems: 'center', justifyContent: 'center' },
   rowWords: { flex: 1, gap: 2 },
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   rowDetail: { fontSize: typography.sizes.text },
 
   picker: { gap: spacing.sm, paddingBottom: spacing.md },
-  unit: { minHeight: MIN_TOUCH_TARGET + spacing.md, borderRadius: radii.lg, padding: spacing.sm + 4, alignItems: 'center', gap: spacing.md },
+  unit: { minHeight: MIN_TOUCH_TARGET + spacing.md, borderRadius: radii.lg, padding: spacing.ms, alignItems: 'center', gap: spacing.md },
   unitDisc: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, borderRadius: radii.pill, borderBottomWidth: 3, alignItems: 'center', justifyContent: 'center' },
   unitNumber: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
 });

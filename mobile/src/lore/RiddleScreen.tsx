@@ -8,6 +8,7 @@ import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
+import { feelVerdict } from '../feedback/verdict';
 import { useI18n } from '../i18n/I18nContext';
 import { KurdishAnswerInput } from '../lesson/components/KurdishAnswerInput';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -121,12 +122,12 @@ export function RiddleScreen({ slug, onExit }: { slug: string; onExit: () => voi
       rememberAnswer(slug, res.data.answer, true, res.data.xp);
       setVerdict('right');
       setSolved({ answer: res.data.answer, xp: res.data.xp });
-      haptic('correct');
+      feelVerdict(true);
       announce(t('lore.riddle.right'));
     } else {
       setVerdict('wrong');
       setNear(res.data.near ?? null);
-      haptic('wrong');
+      feelVerdict(false);
       announce(t(res.data.near ? NEAR_KEY[res.data.near] : 'lore.riddle.wrong'));
     }
   };

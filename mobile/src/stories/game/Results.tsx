@@ -23,6 +23,7 @@ import { questionIn } from '../legend';
 import { translatedText } from './translated';
 import { bySeat, duoTotals, reviewOrder, standingsLayout } from './results';
 import { PlayerReportButton } from '../../reports/PlayerReportButton';
+import { useDirection } from '../../reports/direction';
 
 /** The mark of a game that counted as a day of learning: a campfire, a kept week's fire, not anybody's count. */
 const COUNTED_FIRE = fireLevel(FIRE_STAGE_DAYS.campfire);
@@ -56,6 +57,7 @@ export function Results({
   const { client } = useAuth();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
+  const ui = useDirection();
   const { prefs } = useStoryPrefs();
   const headRef = useRef<Text>(null);
   const [again, setAgain] = useState(false);
@@ -116,7 +118,7 @@ export function Results({
 
       {me ? (
         <Card style={styles.meCard}>
-          <View style={styles.stats}>
+          <View style={[styles.stats, { flexDirection: ui.row }]}>
             <View style={styles.stat} accessible accessibilityLabel={t('stories.results.rightOf', { correct: me.correct, total })}>
               <Text style={[statValue, { color: colors.textPrimary }]}>
                 {me.correct}/{total}
@@ -129,9 +131,9 @@ export function Results({
             </View>
           </View>
           {me.learningCounted ? (
-            <View style={styles.counted}>
+            <View style={[styles.counted, { flexDirection: ui.row }]}>
               <Fire size={18} level={COUNTED_FIRE} />
-              <Text style={[styles.countedText, { color: colors.success }]}>{t('stories.results.counted')}</Text>
+              <Text style={[styles.countedText, ui.text, { color: colors.success }]}>{t('stories.results.counted')}</Text>
             </View>
           ) : (
             <Text style={[styles.notCounted, { color: colors.textSecondary }]}>{t('stories.results.notCounted')}</Text>
@@ -161,11 +163,11 @@ export function Results({
       ) : layout === 'seats' ? (
         <Card style={styles.card}>
           {bySeat(results.standings).map((s) => (
-            <View key={s.seat} style={styles.standing}>
-              <Text style={[styles.standingName, { color: colors.textPrimary }]} numberOfLines={1}>
+            <View key={s.seat} style={[styles.standing, { flexDirection: ui.row }]}>
+              <Text style={[styles.standingName, ui.free, { color: colors.textPrimary }]} numberOfLines={1}>
                 {nameOf(s, t)}
               </Text>
-              <Text style={[styles.standingScore, { color: colors.textSecondary }]}>
+              <Text style={[styles.standingScore, ui.text, { color: colors.textSecondary }]}>
                 {s.correct}/{total}
                 {s.isMe ? ` · ${t('stories.results.place', { place: s.place })}` : ''}
               </Text>
@@ -175,14 +177,14 @@ export function Results({
       ) : layout === 'podium' ? (
         <Card style={styles.card}>
           {results.standings.map((s) => (
-            <View key={s.seat} style={styles.standing}>
+            <View key={s.seat} style={[styles.standing, { flexDirection: ui.row }]}>
               <View style={[styles.place, { backgroundColor: s.place <= 3 ? colors.gold : colors.controlTrack }]}>
                 <Text style={[styles.placeText, { color: s.place <= 3 ? colors.textOnGold : colors.textPrimary }]}>{s.place}</Text>
               </View>
-              <Text style={[styles.standingName, { color: colors.textPrimary }, s.isMe && styles.bold]} numberOfLines={1}>
+              <Text style={[styles.standingName, ui.free, { color: colors.textPrimary }, s.isMe && styles.bold]} numberOfLines={1}>
                 {nameOf(s, t)}
               </Text>
-              <Text style={[styles.standingScore, { color: colors.textSecondary }]}>
+              <Text style={[styles.standingScore, ui.text, { color: colors.textSecondary }]}>
                 {s.correct}/{total}
               </Text>
             </View>
@@ -195,8 +197,8 @@ export function Results({
         <Card style={styles.card}>
           <SectionLabel>{t('stories.results.players')}</SectionLabel>
           {bySeat(view.players.filter((p) => !p.isMe)).map((p) => (
-            <View key={p.seat} style={styles.standing}>
-              <Text style={[styles.standingName, { color: colors.textPrimary }]} numberOfLines={1}>
+            <View key={p.seat} style={[styles.standing, { flexDirection: ui.row }]}>
+              <Text style={[styles.standingName, ui.free, { color: colors.textPrimary }]} numberOfLines={1}>
                 {p.name ?? t('stories.player', { seat: p.seat })}
               </Text>
               <PlayerReportButton game="stories" gameId={view.id} seat={p.seat} name={p.name} />
@@ -237,9 +239,9 @@ export function Results({
             const quote = story ? evidenceText(story.paragraphs, item.evidenceParagraph, item.evidenceSentence) : null;
             return (
               <Card key={item.index} style={styles.card} padding="tight">
-                <View style={styles.reviewHead}>
+                <View style={[styles.reviewHead, { flexDirection: ui.row }]}>
                   <Icon name={right ? 'check' : 'close'} size={16} color={right ? colors.success : colors.danger} />
-                  <Text style={[styles.reviewIndex, { color: right ? colors.success : colors.danger }]}>
+                  <Text style={[styles.reviewIndex, ui.text, { color: right ? colors.success : colors.danger }]}>
                     {t('stories.questionOf', { index: item.index + 1, total })} · {right ? t('stories.reveal.right') : item.myChoice === null ? t('stories.reveal.noAnswer') : t('stories.reveal.wrong')}
                   </Text>
                 </View>
@@ -251,13 +253,13 @@ export function Results({
                     {tr.prompt}
                   </Text>
                 ) : null}
-                <Text style={[styles.reviewLabel, { color: colors.success }]}>{t('stories.reveal.rightAnswer')}</Text>
+                <Text style={[styles.reviewLabel, ui.text, { color: colors.success }]}>{t('stories.reveal.rightAnswer')}</Text>
                 <Text {...props} style={[styles.reviewText, { color: colors.textPrimary }, dir]}>
                   {item.options[item.correctIndex]}
                 </Text>
                 {!right && item.myChoice !== null ? (
                   <>
-                    <Text style={[styles.reviewLabel, { color: colors.danger }]}>{t('stories.reveal.yourAnswer')}</Text>
+                    <Text style={[styles.reviewLabel, ui.text, { color: colors.danger }]}>{t('stories.reveal.yourAnswer')}</Text>
                     <Text {...props} style={[styles.reviewText, { color: colors.textPrimary }, dir]}>
                       {item.options[item.myChoice]}
                     </Text>

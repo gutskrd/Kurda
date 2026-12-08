@@ -101,8 +101,8 @@ export function ArrivalCard({ arrival, onClose }: { arrival: Arrival; onClose: (
     [drag, away],
   );
 
+  // Opening is a way somewhere, which phones do not mark with a tap of the motor.
   const open = (): void => {
-    haptic('tap');
     onClose();
     if (nav?.isReady()) openPushTarget(pushTarget(arrival.data), nav as unknown as RootNavigation, client);
   };
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   row: { alignItems: 'center' },
-  main: { flex: 1, alignItems: 'center', gap: spacing.sm + 4, paddingVertical: spacing.sm + 2, paddingStart: spacing.sm + 2 },
+  main: { flex: 1, alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.sm + 2, paddingStart: spacing.sm + 2 },
   art: { width: ART, height: ART, alignItems: 'center', justifyContent: 'center' },
   glyph: { width: ART, height: ART, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   spark: { position: 'absolute' },

@@ -12,6 +12,8 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
+import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
@@ -181,6 +183,11 @@ export function Race(): React.JSX.Element {
       setFinishing(false);
       if (res.ok) {
         setResult(res.data);
+        // A personal best is a win of its own, heard and felt as the result lands.
+        if (res.data.personalBest && !res.data.implausible) {
+          haptic('celebrate');
+          playLessonSound('reward');
+        }
         // An unscored run is no happy ending, and a result offering the keyboard guide asks enough for one race.
         reportGameFinished({
           game: 'race',

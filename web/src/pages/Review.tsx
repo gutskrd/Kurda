@@ -128,7 +128,12 @@ function ReviewPage({ sessionId }: { sessionId: string | undefined }): React.JSX
   if (error) {
     return (
       <div className="container">
-        <ErrorState title={t('review.startFailed')} message={error} onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorState
+          title={t('review.startFailed')}
+          message={error}
+          onRetry={() => setAttempt((n) => n + 1)}
+          back={{ to: PRACTICE_PAGE, label: t('practice.back') }}
+        />
       </div>
     );
   }
@@ -157,7 +162,9 @@ function ReviewPage({ sessionId }: { sessionId: string | undefined }): React.JSX
           action={
             <div className="learn-empty-action">
               {empty.suggestion ? (
-                <LinkButton to={`/app/learn/lesson/${empty.suggestion.lessonId}`}>{t('review.empty.lesson')}</LinkButton>
+                <LinkButton to={suggestedLesson(empty.suggestion)}>
+                  {t('review.empty.lesson')}
+                </LinkButton>
               ) : (
                 <LinkButton to="/app/learn">{t('review.backToLearn')}</LinkButton>
               )}
@@ -183,4 +190,9 @@ function ReviewPage({ sessionId }: { sessionId: string | undefined }): React.JSX
       onRestart={() => navigate(kind && kind !== 'unit' ? practiceHref(kind) : kind ? PRACTICE_PAGE : '/app/learn/review')}
     />
   );
+}
+
+/** The suggested lesson's page, with its course when known, so its results can offer the lesson after it. */
+function suggestedLesson({ lessonId, courseId }: NonNullable<EmptyPractice['suggestion']>): string {
+  return `/app/learn/lesson/${lessonId}${courseId ? `?course=${encodeURIComponent(courseId)}` : ''}`;
 }

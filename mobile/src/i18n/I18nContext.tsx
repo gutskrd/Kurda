@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { interpolate, isRTL } from './format.js';
+import { interpolate, isRTL, plainDigits } from './format.js';
 import { deviceLocale, getSavedLocale, setSavedLocale } from './localePref.js';
 import { catalogue, type Locale, type TranslationKey } from './translations.js';
 import { ArabicScript } from '../theme/Text';
@@ -40,7 +40,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const t = useMemo(() => {
     const own = catalogue(locale);
     const english = catalogue('en');
-    return (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(own[key] ?? english[key] ?? key, vars);
+    const digits = plainDigits(locale);
+    return (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(own[key] ?? english[key] ?? key, vars, digits);
   }, [locale]);
 
   const value = useMemo<I18nValue>(() => ({ locale, setLocale, rtl: isRTL(locale), t }), [locale, setLocale, t]);

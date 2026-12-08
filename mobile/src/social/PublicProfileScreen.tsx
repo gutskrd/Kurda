@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Alert, ScrollView, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../theme/Text';
@@ -16,8 +16,8 @@ import { ClayButton, GradientBackground } from '../theme/glass';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { HeaderButton } from '../navigation/HeaderButton';
-import { showActions } from '../theme/actionSheet';
+import { HeaderMenu } from '../navigation/HeaderButton';
+import type { SheetAction } from '../theme/actionSheet';
 import { SITE_ORIGIN } from '../feed/api';
 import { friendActionLabel, isActionable, isUndo, undoAction, type FriendStatus } from './format';
 import { knownTier } from '../leagues/format';
@@ -241,22 +241,21 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
   }, [profile, name, t]);
 
   /** The menu about them: everything but the one thing most people came to do. */
-  const more = useCallback(() => {
-    if (!profile) return;
-    showActions({
-      title: name,
-      cancel: t('common.cancel'),
-      actions: [
-        { label: t('profile.share'), onPress: share },
-        // A friendship is ended from here, confirmed first (act), not by a button beside "Message".
-        ...(status === 'friends' ? [{ label: t('friends.removeFriend'), destructive: true, onPress: () => act('friends') }] : []),
-        { label: t('moderation.report'), onPress: () => setReporting(true) },
-        { label: t('moderation.block'), destructive: true, onPress: block },
-      ],
-    });
-  }, [profile, name, share, act, block, t]);
+  const moreActions = useMemo<SheetAction[]>(
+    () => [
+      { label: t('profile.share'), symbol: 'square.and.arrow.up', onPress: share },
+      // A friendship is ended from here, confirmed first (act), not by a button beside "Message".
+      ...(status === 'friends' ? [{ label: t('friends.removeFriend'), symbol: 'person.badge.minus', destructive: true, onPress: () => act('friends') }] : []),
+      { label: t('moderation.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting(true) },
+      { label: t('moderation.block'), symbol: 'hand.raised', destructive: true, onPress: block },
+    ],
+    [status, share, act, block, t],
+  );
   // Nothing to end, report or block about yourself.
-  const menu = profile && profile.friendStatus !== 'self' ? <HeaderButton icon="more" label={t('moderation.moreAbout', { name })} onPress={more} testID="profile-more" /> : null;
+  const menu =
+    profile && profile.friendStatus !== 'self' ? (
+      <HeaderMenu label={t('moderation.moreAbout', { name })} title={name} actions={moreActions} cancel={t('common.cancel')} testID="profile-more" />
+    ) : null;
 
   // What they posted and played, for a profile you may see; the tabs stay under the top bar while the grid scrolls.
   const activity = useProfileActivity({ userId: profile && !profile.private ? profile.userId : null, sections: profile?.sections });
@@ -337,7 +336,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
                                     icon="send"
                                     tone="primary"
                                     size="large"
-                                    onPress={() => require('message') && navigation.navigate('Chat', { userId: profile.userId, username: profile.username })}
+                                    onPress={() => require('message') && navigation.navigate('Chat', { userId: profile.userId, username: profile.username, displayName: profile.displayName ?? null })}
                                   />
                                 </View>
                                 {/* A challenge is any game, through the invite sheet. */}

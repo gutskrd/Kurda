@@ -204,7 +204,7 @@ export function RoadInvite({ onBuild, store = deviceStore }: { onBuild: () => vo
 
 const styles = StyleSheet.create({
   wrap: { position: 'relative' },
-  card: { alignItems: 'center', gap: spacing.sm + 4, borderRadius: radii.lg, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.sm + 4 },
+  card: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.lg, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.ms },
   ring: { ...StyleSheet.absoluteFill, borderRadius: radii.lg, borderWidth: 2, opacity: 0 },
   text: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 22 },

@@ -20,8 +20,7 @@ import type { Translate } from '../api/errors';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { Pressable } from '../theme/Pressable';
-import { DarkScheme } from '../theme/ThemeProvider';
-import { PALETTES } from '../theme/palette';
+import { DarkScheme, useDarkColors } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { GiftBox } from './art';
 import { GiftLight } from './GiftLight';
@@ -82,7 +81,7 @@ export function GiftSendAnimation({
   onDone: () => void;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const colors = PALETTES.dark;
+  const colors = useDarkColors();
   const shown = useRef(new Animated.Value(0)).current;
   // the play's own clock, 0 to 1, which the box, the gift, the trail and the line all move on
   const clock = useRef(new Animated.Value(0)).current;

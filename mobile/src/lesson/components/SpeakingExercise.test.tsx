@@ -29,6 +29,7 @@ import { SpeakingExercise } from './SpeakingExercise';
 
 const exercise: Exercise = { id: 's1', type: 'speaking', prompt: 'Silav', modelAudioUrl: 'https://media.test/silav.wav' };
 const RECORDING = { allowsRecording: true, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
+// A lesson is listened to, so its session plays with the ring switch on silent from the start (recording/audioSession).
 const PLAYBACK = { allowsRecording: false, playsInSilentMode: true, interruptionMode: 'mixWithOthers' };
 
 let felt: HapticEvent[] = [];
@@ -111,7 +112,7 @@ describe('speaking on a phone', () => {
     expect(screen.getByText(/The microphone is off for Hevalo/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start recording' })).toBeNull();
     // Nothing switched to recording, so nothing to restore.
-    expect(mic.modes).toEqual([]);
+    expect(mic.modes).toEqual([PLAYBACK]);
     expect(mic.calls).toEqual(['ask']);
     expect(said.recorded).not.toContain(true);
 
@@ -146,7 +147,7 @@ describe('speaking on a phone', () => {
     const record = screen.getByRole('button', { name: 'Start recording' });
     expect(record.getAttribute('aria-busy')).not.toBe('true');
     expect(record.getAttribute('aria-disabled')).not.toBe('true');
-    expect(mic.modes).toEqual([]);
+    expect(mic.modes).toEqual([PLAYBACK]);
     expect(said.recorded).not.toContain(true);
 
     // The next press asks again, and records.
@@ -207,14 +208,14 @@ describe('speaking on a phone', () => {
     );
     speaking();
     await press('Start recording');
-    expect(mic.modes).toEqual([RECORDING]);
+    expect(mic.modes).toEqual([PLAYBACK, RECORDING]);
 
     act(() => mic.recorder!.run(2000));
     await press('Stop recording');
     await screen.findByRole('button', { name: 'Hear yourself' });
     expect(mic.calls).toEqual(['ask', 'prepare', 'record', 'stop']);
-    expect(mic.modes).toEqual([RECORDING, PLAYBACK]);
-    expect(sessionAt.get('file:///cache/Audio/take-1.m4a')).toEqual([RECORDING, PLAYBACK]);
+    expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK]);
+    expect(sessionAt.get('file:///cache/Audio/take-1.m4a')).toEqual([PLAYBACK, RECORDING, PLAYBACK]);
     // The model still plays afterwards.
     await press('Hear a native speaker');
     expect(FakeAudio.of(exercise.modelAudioUrl!)?.paused).toBe(false);
@@ -231,7 +232,7 @@ describe('speaking on a phone', () => {
     expect(screen.getByRole('button', { name: 'Start recording' })).toBeTruthy();
     expect(said.recorded).not.toContain(true);
     expect(mic.deleted).toEqual(['file:///cache/Audio/take-1.m4a']);
-    expect(mic.modes).toEqual([RECORDING, PLAYBACK]);
+    expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK]);
   });
 
   it('turns away a silent take', async () => {
@@ -260,7 +261,7 @@ describe('speaking on a phone', () => {
     await screen.findByRole('button', { name: 'Hear yourself' });
     await press('Hear yourself');
     expect(FakeAudio.of('file:///cache/Audio/take-2.m4a')?.paused).toBe(false);
-    expect(mic.modes).toEqual([RECORDING, PLAYBACK, RECORDING, PLAYBACK]);
+    expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK, RECORDING, PLAYBACK]);
     // Each take is prepared with the named preset, which on iOS gives it its own file.
     expect(mic.prepared).toEqual([RecordingPresets.HIGH_QUALITY, RecordingPresets.HIGH_QUALITY]);
   });
@@ -272,7 +273,7 @@ describe('speaking on a phone', () => {
     await settle();
     expect(await screen.findByRole('button', { name: 'Hear yourself' })).toBeTruthy();
     expect(mic.calls.at(-1)).toBe('stop');
-    expect(mic.modes).toEqual([RECORDING, PLAYBACK]);
+    expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK]);
     expect(felt).toEqual([]);
   });
 
@@ -283,7 +284,7 @@ describe('speaking on a phone', () => {
     await leaveTheFront();
 
     expect(mic.calls.at(-1)).toBe('stop');
-    expect(mic.modes).toEqual([RECORDING, PLAYBACK]);
+    expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK]);
     await comeBack();
     expect(await screen.findByRole('button', { name: 'Hear yourself' })).toBeTruthy();
   });
@@ -294,7 +295,7 @@ describe('speaking on a phone', () => {
     await press('Start recording');
     expect(screen.getByText('Could not start recording. Please try again.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start recording' })).toBeTruthy();
-    expect(mic.modes).toEqual([RECORDING, PLAYBACK]);
+    expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK]);
     expect(felt).toEqual(['error']);
   });
 
@@ -305,7 +306,7 @@ describe('speaking on a phone', () => {
     view.unmount();
     await settle();
     expect(mic.calls.at(-1)).toBe('stop');
-    expect(mic.modes).toEqual([RECORDING, PLAYBACK]);
+    expect(mic.modes).toEqual([PLAYBACK, RECORDING, PLAYBACK]);
     expect(mic.deleted).toEqual(['file:///cache/Audio/take-1.m4a']);
   });
 
@@ -382,7 +383,7 @@ describe('speaking in a browser', () => {
     await press('Hear yourself');
     expect(FakeAudio.of('blob:take-1')?.paused).toBe(false);
     // The phone's audio session is not the browser's concern.
-    expect(mic.modes).toEqual([]);
+    expect(mic.modes).toEqual([PLAYBACK]);
 
     view.unmount();
     expect(urls.revoked).toEqual(['blob:take-1']);

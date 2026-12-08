@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
   // The course's name at the reading edge and the pill at the far end, under the bell's.
   top: { alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH_TARGET },
 
-  course: { gap: spacing.sm + 4, marginTop: spacing.xs },
+  course: { gap: spacing.ms, marginTop: spacing.xs },
   courseTitle: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   flex: { flex: 1 },
   switcher: { flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.md + 4,
+    paddingHorizontal: spacing.ml,
     borderRadius: radii.pill,
   },
   jumpText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

@@ -60,7 +60,7 @@ function Shelf({ icon, kurmanci, localized, onPress, testID }: { icon: IconName;
 
 const styles = StyleSheet.create({
   row: { gap: layout.rowGap },
-  shelf: { flex: 1, borderRadius: radii.lg, padding: spacing.md - 4, gap: 2, minHeight: 92 },
+  shelf: { flex: 1, borderRadius: radii.lg, padding: spacing.ms, gap: 2, minHeight: 92 },
   head: { alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs },
   icon: { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   name: { ...display(typography.sizes.text), lineHeight: Math.round(typography.sizes.text * 1.25) },

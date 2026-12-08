@@ -3,6 +3,11 @@
 import type { TranslationKey } from '../i18n/translations';
 import type { Translate } from '../api/errors';
 
+/** The name a person is shown by: the one they chose, else their username. */
+export function shownName(person: { username: string; displayName?: string | null }): string {
+  return person.displayName?.trim() || person.username;
+}
+
 export type FriendStatus = 'none' | 'pending_out' | 'pending_in' | 'friends' | 'blocked' | 'self';
 /** Who can see your profile. Four rungs, since the column's default is 'members' and every account starts there. */
 export type Visibility = 'everyone' | 'members' | 'friends' | 'nobody';

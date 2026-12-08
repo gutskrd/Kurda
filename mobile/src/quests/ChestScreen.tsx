@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   name: { ...display(typography.sizes.title), textAlign: 'center' },
   stage: { alignItems: 'center', justifyContent: 'center' },
   // The tile sits over the open lid, its foot a little above the lid's top.
-  tile: { position: 'absolute', alignItems: 'center', gap: spacing.xs, borderRadius: radii.lg, paddingHorizontal: spacing.md + 4, paddingVertical: spacing.sm + 4, minWidth: 96 },
+  tile: { position: 'absolute', alignItems: 'center', gap: spacing.xs, borderRadius: radii.lg, paddingHorizontal: spacing.ml, paddingVertical: spacing.ms, minWidth: 96 },
   // What is said under the chest ("Tap to open", a problem, or the contents), in one slot tall enough for the largest.
   words: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   gone: { opacity: 0 },
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   tap: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   problem: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', maxWidth: 340 },
   corner: { paddingHorizontal: spacing.lg, minHeight: 36 },
-  balance: { alignItems: 'center', gap: spacing.xs, borderRadius: radii.pill, paddingHorizontal: spacing.sm + 4, paddingVertical: spacing.xs + 2 },
+  balance: { alignItems: 'center', gap: spacing.xs, borderRadius: radii.pill, paddingHorizontal: spacing.ms, paddingVertical: spacing.xs + 2 },
   balanceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   amount: { ...display(44), textAlign: 'center', fontVariant: ['tabular-nums'] },
   members: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center', maxWidth: 320 },

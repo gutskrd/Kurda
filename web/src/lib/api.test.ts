@@ -153,6 +153,29 @@ describe('ApiClient', () => {
     expect(storage.get()).toBeNull();
   });
 
+  // An expired token whose renewal gets no answer is not a refused session: going through a tunnel signs no one out.
+  it('keeps the session when renewing it gets no answer, and ends it only when the server refuses', async () => {
+    for (const [refresh, kept] of [
+      [() => Promise.reject(new TypeError('Failed to fetch')), true],
+      [async () => jsonResponse(502, { code: 'BAD_GATEWAY', message: 'bad gateway' }), true],
+      [async () => jsonResponse(401, { code: 'INVALID_REFRESH', message: 'expired' }), false],
+    ] as const) {
+      persistTokens({ accessToken: 'a', refreshToken: 'r' }, true);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => (url.endsWith('/auth/refresh') ? refresh() : jsonResponse(401, { code: 'UNAUTHORIZED', message: 'expired' }))),
+      );
+      const onLogout = vi.fn();
+      const storage = createTokenStorage();
+      const res = await new ApiClient('https://api.test', storage, onLogout).get('/me');
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.error.kind).toBe(kept ? 'network' : 'unauthorized');
+      expect(storage.get() !== null).toBe(kept);
+      expect(onLogout).toHaveBeenCalledTimes(kept ? 0 : 1);
+      localStorage.clear();
+    }
+  });
+
   // A child's profile is the phone app's: the website drops such a session and says why, in the reader's words.
   it('signs a child’s profile out of the website at once', async () => {
     persistTokens({ accessToken: 'a', refreshToken: 'r' }, true);

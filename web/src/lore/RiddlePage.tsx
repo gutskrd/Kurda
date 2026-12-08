@@ -22,6 +22,7 @@ import type { MessageKey } from '../i18n/en';
 import { KeyBar } from '../keyboard/KeyBar';
 import { describeError } from '../lib/api';
 import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 import { RIDDLES, answerPath, inReaderLanguage, inVariety, rememberVisitorRiddle, riddlePath, useReaderLanguage, visitorRiddle } from './api';
 import { CATEGORY_KEY, DIFFICULTY_KEY } from './labels';
 import { ChallengeButton, GuestNote, Translated } from './LoreParts';
@@ -248,6 +249,7 @@ function GuessForm({ riddle, hintsTaken, onWrong }: { riddle: RiddleDetail; hint
     }
     if (res.data.correct) {
       haptic('celebrate');
+      playLessonSound('reward');
       if (!signedIn) rememberVisitorRiddle(riddle.slug, { state: 'solved' });
       const arrival: AnswerArrival = { solved: res.data };
       navigate(answerPath(riddle.slug), { state: arrival });

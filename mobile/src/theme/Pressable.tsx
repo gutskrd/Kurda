@@ -18,7 +18,7 @@ import { REACH_OPEN, reachSlop, type HitSlop } from '../a11y/a11y';
  *
  * Like system lists, a touch shows as pressed only after staying put for `PRESS_DELAY_MS`, so scrolling does not
  * flicker the controls under the finger; a quick tap still flashes as it lands. Controls outside anything that
- * scrolls (the tab bar) that must answer at once pass `pressDelay={0}`.
+ * scrolls answer at once: the tab bar passes `pressDelay={0}`, and a bar of buttons sits in a `PressAtOnce`.
  *
  * Every control answers over at least `MIN_REACH` (a11y.ts), computed from the size its style declares
  * (`resolveReach`) and fixed from the first render, since React Native counts a child's hitSlop into its parent's
@@ -60,6 +60,15 @@ export type AppPressableProps = PressableProps & {
 };
 
 const ReachContext = createContext<ReachLimit>(null);
+const PressDelayContext = createContext(PRESS_DELAY_MS);
+
+/**
+ * Controls with nothing under them that scrolls (a lesson's Check bar, a sheet's footer): they show a press the moment
+ * it lands, since there is no scroll for the delay to wait out. Their reach is unchanged.
+ */
+export function PressAtOnce({ children }: { children: ReactNode }): React.JSX.Element {
+  return <PressDelayContext.Provider value={0}>{children}</PressDelayContext.Provider>;
+}
 
 /** The tighter of two caps, side by side; a side neither caps stays uncapped. */
 function tighter(outer: ReachLimit, inner: ReachLimit): ReachLimit {
@@ -146,7 +155,7 @@ function showReach(): boolean {
 
 export function Pressable({
   ref,
-  pressDelay = PRESS_DELAY_MS,
+  pressDelay: asked,
   reach,
   reachSize,
   hitSlop,
@@ -157,7 +166,10 @@ export function Pressable({
   ...props
 }: AppPressableProps): React.JSX.Element {
   const limit = useReachLimit();
-  const resolved = resolveReach({ hitSlop, reach, reachSize, pressDelay, onPress: props.onPress, style }, limit);
+  const inherited = useContext(PressDelayContext);
+  const pressDelay = asked ?? inherited;
+  // Only a delay the control itself asks for says anything of its reach (the tab bar lays out its own).
+  const resolved = resolveReach({ hitSlop, reach, reachSize, pressDelay: asked, onPress: props.onPress, style }, limit);
   const [top, bottom, left, right] = sides(resolved);
   // The same four numbers keep the same object, so the reach is not re-sent to the native view every render.
   const slop = useMemo(() => resolved, [typeof resolved, top, bottom, left, right]);

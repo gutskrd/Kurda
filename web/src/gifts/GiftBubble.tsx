@@ -7,6 +7,7 @@ import { GiftBox, GiftCount, GiftItemArt, GiftName, useGiftName } from './GiftAr
 import { GiftMoment, type GiftActions } from './GiftMoment';
 import { playChime, plusUnwrapMs, unwrapMs } from './motion';
 import { haptic } from '../lib/haptics';
+import { playLessonSound } from '../lib/sounds';
 
 type Phase = 'idle' | 'unwrapping' | 'revealed';
 
@@ -69,8 +70,9 @@ export function GiftBubble({
     }
     setOpened(result);
     setPhase('revealed');
-    // The item is seen: one haptic, where supported (lib/haptics.ts).
+    // The item is seen: one haptic, where supported (lib/haptics.ts), and the reward chime.
     haptic('celebrate');
+    playLessonSound('reward');
   }, []);
 
   const unwrap = useCallback(() => {

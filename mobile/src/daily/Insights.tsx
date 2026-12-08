@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   chart: { gap: spacing.sm },
   head: { flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.xs },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  legend: { gap: spacing.sm + 4 },
+  legend: { gap: spacing.ms },
   key: { alignItems: 'center', gap: 6 },
   keyLine: { width: 14, height: 2, borderRadius: radii.xs },
   keyText: { fontSize: typography.sizes.text },

@@ -1,5 +1,6 @@
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { configure } from '@testing-library/dom';
+import { resetSheetTurns } from '../theme/sheetTurns';
 
 /* Tests never reach the network: any fetch a test has not stubbed fails here as a network error. */
 globalThis.fetch = (() => Promise.reject(new TypeError('tests do not reach the network'))) as typeof fetch;
@@ -18,3 +19,6 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 
 /* The phone requires each language's strings by name, which only the bundler resolves; tests import all nine instead. */
 vi.mock('../i18n/catalogueFiles', () => import('../i18n/testing/catalogueFiles'));
+
+/* Each test starts with no sheet up or just gone: sheets that open by themselves take turns (theme/sheetTurns). */
+afterEach(() => resetSheetTurns());

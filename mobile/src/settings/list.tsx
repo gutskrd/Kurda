@@ -98,7 +98,7 @@ export function titleRoom(title: string, fontScale: number, rowWidth: number): n
 }
 
 /** A row's inset inside its card, and the room between its icon, words and end: a little under the page's gutter, so names keep their line. */
-const ROW_INSET = spacing.sm + 4;
+const ROW_INSET = spacing.ms;
 
 /** The inside of a row: icon, name and what is under it, then whatever ends the row. */
 function RowBody({ icon, title, subtitle, value, destructive, attention, end }: RowLook & { end?: ReactNode }): React.JSX.Element {

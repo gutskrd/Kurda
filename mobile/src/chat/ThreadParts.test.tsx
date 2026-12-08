@@ -9,7 +9,7 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 import { cleanup, fireEvent, renderHook, screen } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { JumpToLatest, useUnseenBelow } from './ThreadParts';
+import { JumpToLatest, firstUnreadDm, firstUnreadOf, useUnseenBelow } from './ThreadParts';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(cleanup);
@@ -52,5 +52,23 @@ describe('the way back down', () => {
   it('is only the way down when nothing new is waiting', () => {
     renderWithProviders(<JumpToLatest unseen={0} onPress={() => undefined} />);
     expect(screen.getByRole('button', { name: 'Jump to latest' }).textContent).toBe('');
+  });
+});
+
+describe('the first message not read', () => {
+  const m = (id: string, senderId: string, more: Record<string, unknown> = {}) => ({ id, senderId, ...more });
+
+  it('is, in a DM, the first of theirs with no read time, never one of yours or one removed', () => {
+    const thread = [m('a', 'u2', { readAt: 'x' }), m('b', 'me'), m('c', 'u2', { deleted: true }), m('d', 'u2'), m('e', 'u2')];
+    expect(firstUnreadDm(thread, 'me')).toBe('d');
+    expect(firstUnreadDm([m('a', 'u2', { readAt: 'x' }), m('b', 'me')], 'me')).toBeNull();
+  });
+
+  it('is, in a group, the oldest of the counted ones from others, and nothing when the count reaches past the page', () => {
+    const thread = [m('a', 'u2'), m('b', 'u3'), m('c', 'me'), m('d', 'u2', { deleted: true }), m('e', 'u3')];
+    expect(firstUnreadOf(thread, 'me', 1)).toBe('e');
+    expect(firstUnreadOf(thread, 'me', 2)).toBe('b');
+    expect(firstUnreadOf(thread, 'me', 0)).toBeNull();
+    expect(firstUnreadOf(thread, 'me', 4)).toBeNull();
   });
 });

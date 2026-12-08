@@ -26,6 +26,7 @@ import { ErrorRetry } from '../theme/glass';
 import { describeError } from '../api/errors';
 import { useDirection } from '../reports/direction';
 import { pageWidth } from '../theme/pageWidth';
+import { shownName } from './format';
 
 const WIDTH_RATIO = 0.86;
 
@@ -100,14 +101,14 @@ export function SocialSlide({ open, onClose }: { open: boolean; onClose: () => v
     <PressableScale
       key={f.userId}
       style={[styles.row, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}
-      onPress={() => go(() => navigation.navigate('Chat', { userId: f.userId, username: f.username }))}
+      onPress={() => go(() => navigation.navigate('Chat', { userId: f.userId, username: f.username, displayName: f.displayName ?? null }))}
       accessibilityRole="button"
       accessibilityLabel={t('rail.messageWho', { name: f.displayName ?? f.username })}
     >
-      <Avatar name={f.username} size={34} photoUrl={f.avatarUrl ?? undefined} />
+      <Avatar name={shownName(f)} size={34} photoUrl={f.avatarUrl ?? undefined} />
       <View style={styles.rowMain}>
         <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} numberOfLines={1}>
-          {f.username}
+          {shownName(f)}
         </Text>
         {detail ? (
           <Text style={[styles.detail, dir.text, { color: colors.textSecondary }]} numberOfLines={1}>

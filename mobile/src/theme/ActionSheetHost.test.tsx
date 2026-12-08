@@ -43,6 +43,19 @@ describe('the app’s action sheet', () => {
     expect(screen.getByText('Rojda')).toBeTruthy();
   });
 
+  it('ticks the one chosen now where the list picks one of a few, and says so to a screen reader', async () => {
+    renderWithProviders(<ActionSheetHost />);
+    const pick = (label: string, checked: boolean) => ({ label, checked, onPress: () => undefined });
+    act(() => showActions({ title: 'Sort by', actions: [pick('Featured', false), pick('Newest', true), pick('Price', false)], cancel: 'Cancel' }));
+    await screen.findByTestId('action-sheet');
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map((r) => [r.getAttribute('aria-label'), r.getAttribute('aria-checked')])).toEqual([
+      ['Featured', 'false'],
+      ['Newest', 'true'],
+      ['Price', 'false'],
+    ]);
+  });
+
   it('runs the chosen action once the sheet has gone, and only that one', async () => {
     vi.useFakeTimers();
     renderWithProviders(<ActionSheetHost />);

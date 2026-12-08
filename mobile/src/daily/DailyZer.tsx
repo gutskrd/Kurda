@@ -158,7 +158,7 @@ function ClaimedCoin(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radii.lg, paddingVertical: spacing.sm + 6, paddingHorizontal: spacing.md, gap: spacing.sm },
-  top: { alignItems: 'center', gap: spacing.sm + 4 },
+  top: { alignItems: 'center', gap: spacing.ms },
   coin: { width: COIN_STAGE, height: COIN_STAGE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   stage: { width: COIN_STAGE, height: COIN_STAGE, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, gap: 3 },
@@ -167,5 +167,5 @@ const styles = StyleSheet.create({
   cycle: { gap: 5, marginTop: 4 },
   cycleDay: { width: 8, height: 8, borderRadius: radii.pill },
   done: { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  under: { paddingStart: COIN_STAGE + spacing.sm + 4 },
+  under: { paddingStart: COIN_STAGE + spacing.ms },
 });

@@ -20,9 +20,11 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { resetCourseDialect } from '../learn/courseDialect';
 import { ChatScreen } from './ChatScreen';
+import { resetChatDrafts } from './drafts';
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {
+  resetChatDrafts();
   cleanup();
   resetCourseDialect();
   localStorage.removeItem('kurda_locale_v1');
@@ -64,10 +66,60 @@ describe('a conversation as it is read', () => {
     expect(screen.getAllByTestId('bubble-tail')).toHaveLength(2);
   });
 
+  it('keeps words typed and not sent for when the conversation is opened again', async () => {
+    const routes = { 'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3)] }) };
+    open(routes);
+    await screen.findByText('Silav');
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Ez ê sibê werim' } });
+    cleanup();
+    open(routes);
+    await screen.findByText('Silav');
+    expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Ez ê sibê werim');
+  });
+
+  it('draws a line over the first of their messages not read before it opened, gone once you write back', async () => {
+    open({
+      'GET /chat/u2/messages': ok({
+        messages: [
+          from('m1', 'u2', 'Silav', 9, { readAt: minutesAgo(8) }),
+          from('m2', 'me', 'Silav, çawa yî?', 7),
+          from('m3', 'u2', 'Baş im', 3),
+          from('m4', 'u2', 'Tu?', 2),
+        ],
+      }),
+      'POST /chat/u2/messages': ok(from('m5', 'me', 'Ez jî', 0)),
+    });
+    await screen.findByText('Silav');
+    const line = screen.getByTestId('unread-line');
+    expect(line.textContent).toBe('New messages');
+    // Right over the first unread one, once.
+    expect(screen.getAllByTestId('unread-line')).toHaveLength(1);
+    expect(line.nextElementSibling?.textContent).toContain('Baş im');
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Ez jî' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(screen.queryByTestId('unread-line')).toBeNull());
+  });
+
+  it('draws no line when everything had been read', async () => {
+    open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 3, { readAt: minutesAgo(2) }), from('m2', 'me', 'Baş im', 1)] }) });
+    await screen.findByText('Silav');
+    expect(screen.queryByTestId('unread-line')).toBeNull();
+  });
+
   it('says "Read" beside the time of your own message once they have read it', async () => {
     open({ 'GET /chat/u2/messages': ok({ messages: [from('m1', 'me', 'Silav', 1, { readAt: minutesAgo(0) })] }) });
     await screen.findByText('Silav');
     expect(screen.getByText(/· Read$/)).toBeTruthy();
+  });
+
+  it('says it once, under your newest message, rather than under every run of yours', async () => {
+    open({
+      'GET /chat/u2/messages': ok({
+        messages: [from('m1', 'me', 'Silav', 5, { readAt: minutesAgo(0) }), from('m2', 'u2', 'Çawa yî?', 4), from('m3', 'me', 'Baş im', 1, { readAt: minutesAgo(0) })],
+      }),
+    });
+    await screen.findByText('Baş im');
+    expect(screen.getAllByText(/· Read$/)).toHaveLength(1);
   });
 
   /* As on the website: sent, then delivered when it reaches their phone, then read. */
@@ -229,6 +281,25 @@ describe('a long conversation', () => {
     // That page was short, so it held the first message: scrolling back again asks for nothing.
     await scrollBack();
     expect(olderReads(client.calls)).toHaveLength(1);
+  });
+
+  it('says when the older messages did not come, asks no more by itself, and brings them on Try again', async () => {
+    const page = Array.from({ length: 30 }, (_, i) => from(`m${i}`, 'u2', `new ${i}`, 30 - i));
+    let tries = 0;
+    const client = open({
+      'GET /chat/u2/messages': ok({ messages: page }),
+      [`GET /chat/u2/messages?before=${encodeURIComponent(page[0]!.createdAt)}`]: () =>
+        tries++ === 0 ? fail({ kind: 'network', message: 'offline' }) : ok({ messages: [from('o1', 'u2', 'Silav', 120)] }),
+    });
+    await screen.findByText('new 29');
+    await scrollBack();
+    expect(await screen.findByText('Couldn’t load more.')).toBeTruthy();
+    expect(olderReads(client.calls)).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(await screen.findByText('Silav')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load more.')).toBeNull();
   });
 
   it('asks for nothing older when the first page already holds the whole conversation', async () => {

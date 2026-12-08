@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Alert, AppState, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -14,8 +14,8 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { useUserEvents, type UserEvent } from '../realtime/useUserEvents';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { HeaderButton } from '../navigation/HeaderButton';
-import { showActions } from '../theme/actionSheet';
+import { HeaderMenu } from '../navigation/HeaderButton';
+import type { SheetAction } from '../theme/actionSheet';
 import { ClayButton, ErrorRetry, GradientBackground } from '../theme/glass';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
@@ -180,18 +180,17 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
   }, [client, threadId, name, onExit, t]);
 
   /** The menu about them, each action plainly named. */
-  const more = useCallback(() => {
-    if (!thread) return;
-    showActions({
-      title: name,
-      cancel: t('common.cancel'),
-      actions: [
-        ...(thread.closed ? [] : [{ label: t('letters.goodbye'), destructive: true, onPress: goodbye }]),
-        { label: t('moderation.report'), onPress: () => setReporting({ type: 'user', userId: thread.person.id }) },
-        { label: t('moderation.block'), destructive: true, onPress: block },
-      ],
-    });
-  }, [thread, name, goodbye, block, t]);
+  const moreActions = useMemo<SheetAction[]>(
+    () =>
+      thread
+        ? [
+            ...(thread.closed ? [] : [{ label: t('letters.goodbye'), symbol: 'hand.wave', destructive: true, onPress: goodbye }]),
+            { label: t('moderation.report'), symbol: 'exclamationmark.bubble', onPress: () => setReporting({ type: 'user', userId: thread.person.id }) },
+            { label: t('moderation.block'), symbol: 'hand.raised', destructive: true, onPress: block },
+          ]
+        : [],
+    [thread, goodbye, block, t],
+  );
 
   // A just-sent letter shows until a read includes it; from then on the server says whose turn it is.
   const pending = thread && sent && !thread.letters.some((l) => l.id === sent.id) ? sent : null;
@@ -208,7 +207,11 @@ export function LetterThreadScreen({ threadId, onExit }: { threadId: string; onE
         title={name}
         onBack={onExit}
         hairline
-        right={thread ? <HeaderButton icon="more" label={t('moderation.moreAbout', { name })} onPress={more} testID="letters-more" /> : undefined}
+        right={
+          thread ? (
+            <HeaderMenu label={t('moderation.moreAbout', { name })} title={name} actions={moreActions} cancel={t('common.cancel')} testID="letters-more" />
+          ) : undefined
+        }
       />
       <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
         <ScrollView {...page.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -336,7 +339,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   skeleton: { gap: spacing.lg },
   content: { padding: layout.gutter, paddingBottom: spacing.xxl, gap: spacing.lg },
-  who: { alignItems: 'center', gap: spacing.md - 4 },
+  who: { alignItems: 'center', gap: spacing.ms },
   name: { flex: 1, ...display(typography.sizes.title) },
   list: { gap: spacing.md },
   earlier: { alignItems: 'center', gap: spacing.sm },
