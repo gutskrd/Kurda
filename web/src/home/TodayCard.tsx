@@ -74,6 +74,7 @@ function Today(): React.JSX.Element {
   const stats = useRef<HTMLDivElement>(null);
   useLabelFit(stats);
   const hour = new Date().getHours();
+  const sky = treeSkyAt(hour);
 
   const view = today.view;
   const step: HomeStep | null =
@@ -90,8 +91,11 @@ function Today(): React.JSX.Element {
 
   return (
     <>
-      {/* The sky names the painting under the words, so a light page can lift the words off a dusk or night scene. */}
-      <section className="today" data-sky={treeSkyAt(hour)} aria-labelledby={heading}>
+      {/*
+        The sky names the painting under the words, so a light page can lift the words off a dusk scene. At night the card
+        is the night's in either scheme: the moon over a dark field, with the night's words and buttons.
+      */}
+      <section className={`today${sky === 'night' ? ' scheme-night' : ''}`} data-sky={sky} aria-labelledby={heading}>
         <TodayScene hour={hour} />
         <h2 className="today-hello" id={heading}>
           {user?.road ? t(GREETING_NAMED[homeGreetingAt(hour)], { name: user.road.name }) : t(GREETING[homeGreetingAt(hour)])}
@@ -180,13 +184,13 @@ function NextStep({ step, onChest, onZer }: { step: HomeStep; onChest: () => voi
 }
 
 /**
- * The painting behind the card, under the sky of the reader's hour and in the page's own light: its land dimmed under
- * the card's words, and its sun or moon over that, lit. Decorative.
+ * The painting behind the card, under the sky of the reader's hour and in the page's own light (at night always the
+ * dark one, as the card is): its land dimmed under the card's words, and its sun or moon over that, lit. Decorative.
  */
 function TodayScene({ hour }: { hour: number }): React.JSX.Element {
-  const dark = useDarkPage();
-  const id = `td${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const sky = treeSkyAt(hour);
+  const dark = useDarkPage() || sky === 'night';
+  const id = `td${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const land = useMemo(() => ({ __html: todaySceneSvg({ sky, dark, layer: 'land', size: 480, idPrefix: `${id}l` }) }), [sky, dark, id]);
   const light = useMemo(() => ({ __html: todaySceneSvg({ sky, dark, layer: 'light', size: 480, idPrefix: `${id}s` }) }), [sky, dark, id]);
   return (

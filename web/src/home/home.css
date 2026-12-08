@@ -110,12 +110,12 @@
 
 /*
  * On a light page the card's quiet words take the second ink, which the painting would otherwise wash under 4.5:1, and a
- * dusk or night painting, darker than the page, sits under a thicker veil.
+ * dusk painting, darker than the page, sits under a thicker veil. The night card (`scheme-night`) keeps the night's own.
  */
-:root[data-theme='light'] .today {
+:root[data-theme='light'] .today:not(.scheme-night) {
   --ink-3: var(--ink-2);
 }
-:root[data-theme='light'] .today:is([data-sky='dusk'], [data-sky='night'])::before {
+:root[data-theme='light'] .today[data-sky='dusk']::before {
   background: linear-gradient(to bottom, color-mix(in srgb, var(--surface) 55%, transparent), color-mix(in srgb, var(--surface) 35%, transparent) 70%);
 }
 
@@ -207,7 +207,7 @@
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.36), transparent);
   pointer-events: none;
 }
-:root[data-theme='light'] .today-stat-shadow {
+:root[data-theme='light'] .today:not(.scheme-night) .today-stat-shadow {
   background: radial-gradient(closest-side, rgba(23, 36, 43, 0.22), transparent);
 }
 /* Every layer of a drawing sits in the same square: the glow, the ring, the chest. */
