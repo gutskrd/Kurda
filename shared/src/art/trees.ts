@@ -6,6 +6,7 @@
  * Drawn in layers an app can move apart (ground, plant, crown, swing, front), with variation seeded by the kind.
  */
 import type { TreeHealth, TreeSeason, TreeSpecies, TreeStage } from '../tree.js';
+import { along as sample, roundish } from './gift-paint.js';
 import { leaf } from './paint.js';
 import { CANVAS, Drawing, checkSize, linearAt, mix, n, prefixFor, pt, radialBox, seeded, tint, type Pt } from './svg.js';
 
@@ -58,40 +59,40 @@ const KINDS: Record<TreeSpecies, Kind> = {
   beru: {
     edge: 'round',
     build: { girth: 1.16 },
-    hues: [['#26492a', '#365f31', '#4e7a3c', '#6f954a', '#9cb66a', '#cddb9e']],
+    hues: [['#345833', '#496c3e', '#608449', '#7e9c57', '#a3b57a', '#cfd9a9']],
     habit: 'dome',
-    leaves: ['#1b4232', '#28583c', '#3a7246', '#568d52', '#86ae6c', '#c0d8a2'],
-    wood: ['#4a2618', '#6f3a22', '#96532c', '#c47a3d'],
+    leaves: ['#28533b', '#356642', '#477d4b', '#69955f', '#94af7b', '#c6d7ad'],
+    wood: ['#5b3324', '#7b472f', '#9e5f3a', '#be8455'],
     bears: 'acorns',
     fruit: ['#b9803a', '#7c4f22', '#e6b563'],
     seed: 'acorn',
     seedColour: '#b9803a',
-    grass: ['#4f9258', '#93c47a'],
+    grass: ['#5d995c', '#a2c389'],
   },
   // The pomegranate: a round bush of a tree, hung with red fruit.
   hinar: {
     edge: 'point',
     habit: 'shrub',
-    leaves: ['#163d2c', '#215436', '#326d40', '#4d894c', '#7aaa62', '#b8d496'],
-    wood: ['#4b2a20', '#74432d', '#9c6038', '#c98a4c'],
+    leaves: ['#224f35', '#2e633c', '#3f7844', '#629159', '#8bab72', '#bfd2a2'],
+    wood: ['#5a372d', '#7f503a', '#a36b46', '#c39262'],
     bears: 'pomegranates',
     fruit: ['#e23a36', '#a81f2c', '#ff8a6b'],
     seed: 'drop',
     seedColour: '#d6303a',
-    grass: ['#4e955a', '#99c97e'],
+    grass: ['#5b9c5c', '#a7c78d'],
   },
   // The almond: a cloud of blossom before its leaves.
   behiv: {
     edge: 'round',
-    hues: [['#c06e90', '#d98aa7', '#eaa7bd', '#f5c4d3', '#fbdde6', '#fff6f8'], ['#a8577a', '#c46e91', '#dc8ba9', '#eda9c0', '#f8c9d7', '#fde8ee']],
+    hues: [['#be7e99', '#d698af', '#e6b2c3', '#f2ccd7', '#f9e2e9', '#fef1f4'], ['#a86984', '#c27f9a', '#d899b1', '#e9b4c6', '#f5d0db', '#fcebf0']],
     habit: 'cloud',
-    leaves: ['#b4607f', '#ce7c99', '#e29ab2', '#efb9ca', '#f8d6e0', '#fdf0f3'],
-    wood: ['#3a2428', '#573238', '#77454a', '#a26764'],
+    leaves: ['#b3718a', '#cb8ba2', '#dfa6b9', '#ecc2cf', '#f6dbe3', '#fcf2f4'],
+    wood: ['#4a3136', '#643f45', '#815256', '#a47673'],
     bears: 'blossom',
     fruit: ['#fff4f7', '#f6a9c2', '#ffd76a'],
     seed: 'almond',
     seedColour: '#c79a63',
-    grass: ['#5a9d66', '#a3cf8a'],
+    grass: ['#69a16b', '#b0cd97'],
     sprig: '#6cc24c',
     turns: ['#d8c2b4', '#a58a72'],
   },
@@ -99,64 +100,64 @@ const KINDS: Record<TreeSpecies, Kind> = {
   bi: {
     edge: 'point',
     habit: 'weeping',
-    leaves: ['#304e2a', '#436a33', '#5c873f', '#7ca24e', '#a8c272', '#d8e4a6'],
-    wood: ['#3a2d22', '#57432f', '#77603f', '#a48958'],
+    leaves: ['#425c37', '#557640', '#6d8f4c', '#89a65d', '#aec082', '#d8e1b1'],
+    wood: ['#4a3c2f', '#64503c', '#816b4c', '#a59069'],
     bears: 'catkins',
     fruit: ['#e9f7b0', '#b7d877', '#ffffff'],
     seed: 'round',
     seedColour: '#b9a36a',
-    grass: ['#4a9168', '#93c78c'],
+    grass: ['#579869', '#a4c798'],
   },
   // The mulberry: wide and low, with dark, red and white berries.
   tu: {
     edge: 'point',
     build: { spread: 0.95, lift: 0.9 },
     habit: 'dome',
-    leaves: ['#1f4a2b', '#2d6434', '#447f3f', '#649b4d', '#93bb68', '#c9dd9c'],
-    wood: ['#3d2a1c', '#5f4229', '#856037', '#b3874d'],
+    leaves: ['#2c5a32', '#3b703a', '#59884c', '#77a15a', '#9fba79', '#ccdba8'],
+    wood: ['#4e3829', '#6c4f36', '#8e6b45', '#b18e61'],
     bears: 'berries',
     fruit: ['#5a2470', '#33123f', '#c84b6e'],
     seed: 'round',
     seedColour: '#7a4a86',
-    grass: ['#4f9254', '#97c679'],
+    grass: ['#60995c', '#a5c488'],
   },
   // The valley poplar: tall and narrow.
   spindar: {
     edge: 'point',
     habit: 'column',
-    leaves: ['#2b5238', '#3c6b44', '#56874f', '#7aa45e', '#a9c47e', '#dae6b6'],
-    wood: ['#6f6a5e', '#928c7c', '#b9b39f', '#dedac8'],
+    leaves: ['#38603f', '#49764a', '#698f5c', '#89a56e', '#b0c38c', '#dbe4bf'],
+    wood: ['#797469', '#989387', '#bcb7a8', '#dfdccd'],
     bears: 'none',
     fruit: ['#ffffff', '#dddddd', '#ffffff'],
     seed: 'round',
     seedColour: '#c9bf9d',
-    grass: ['#4f9259', '#98c67d'],
+    grass: ['#5c995c', '#a6c58c'],
   },
   // The mountain pine: tiers of dark needles.
   kaj: {
     edge: 'point',
     habit: 'tiers',
-    leaves: ['#173f3d', '#20554f', '#2c6b60', '#3f8574', '#6aa792', '#a9cfb7'],
-    wood: ['#42261a', '#653a24', '#8a5330', '#b47841'],
+    leaves: ['#23504b', '#2d6459', '#397766', '#4c8e77', '#79a992', '#b2d0b8'],
+    wood: ['#533426', '#724731', '#935f3e', '#b48253'],
     bears: 'cones',
     fruit: ['#9a6238', '#6b3f22', '#c88f55'],
     seed: 'cone',
     seedColour: '#8a5330',
-    grass: ['#468a63', '#8cc49a'],
+    grass: ['#539265', '#98c49d'],
   },
   // A tree in autumn: gold, amber and red.
   payiz: {
     edge: 'point',
     build: { spread: 0.96, lift: 1 },
-    hues: [['#8f2418', '#b53a1c', '#d9541d', '#f07a26', '#ffa63a', '#ffd27a'], ['#b5651a', '#d98a1c', '#f2ad22', '#ffcb3a', '#ffe169', '#fff3a8']],
+    hues: [['#993226', '#ba482c', '#d36435', '#e28644', '#f0ab56', '#f5d28d'], ['#ba702a', '#d49134', '#e3ae41', '#f0c856', '#f4dc7f', '#f9efb5']],
     habit: 'dome',
-    leaves: ['#a5341f', '#cb4f1e', '#ea7a1c', '#f9a424', '#ffc93f', '#ffe98a'],
-    wood: ['#3c2219', '#5c3524', '#804c2f', '#ab6f40'],
+    leaves: ['#ac422e', '#cd5c2f', '#dc853b', '#eaa743', '#f1c75b', '#f6e59b'],
+    wood: ['#4d3026', '#6a4231', '#8a583d', '#b0794f'],
     bears: 'leaves',
     fruit: ['#f9a424', '#cb4f1e', '#ffe98a'],
     seed: 'round',
     seedColour: '#b56a2c',
-    grass: ['#8f9a4a', '#c2c26a'],
+    grass: ['#96a057', '#c0c07b'],
     turns: ['#c39a55', '#8f6a42'],
   },
   // The wish tree: an old tree tied with ribbons, a wish to each.
@@ -164,26 +165,26 @@ const KINDS: Record<TreeSpecies, Kind> = {
     edge: 'round',
     build: { spread: 1.04, lift: 0.94, girth: 1.3 },
     habit: 'dome',
-    leaves: ['#284f44', '#386853', '#518467', '#73a283', '#a2c4a4', '#d3e5cd'],
-    wood: ['#4a3a30', '#6c5645', '#917560', '#bd9d83'],
+    leaves: ['#355d4d', '#457359', '#5d8c6b', '#80a587', '#adc6ab', '#d9e5d2'],
+    wood: ['#58473d', '#776252', '#977f6d', '#bda490'],
     bears: 'ribbons',
     fruit: ['#e8443a', '#f7c531', '#3aa3e8'],
     seed: 'round',
     seedColour: '#a8876a',
-    grass: ['#58976a', '#a0cc8e'],
+    grass: ['#659d6d', '#aecb9b'],
   },
-  // The night tree: dark as the sky, hung with small lights.
+  // The night tree: the dusk's violets and blues, hung with small warm lights.
   sev: {
     edge: 'round',
-    hues: [['#2a1650', '#41237a', '#5c3aa6', '#7d5cd0', '#a58bee', '#d9c9ff']],
+    hues: [['#3a2b52', '#4f3d6d', '#69548b', '#866fa9', '#ab95c6', '#d6c8e5']],
     habit: 'cloud',
-    leaves: ['#1c1a52', '#2a2a7a', '#3a43a6', '#4f6bd0', '#74a2ee', '#b9dcff'],
-    wood: ['#2a2540', '#40395e', '#5d5482', '#8b82b3'],
+    leaves: ['#2c2b50', '#3c3f6c', '#52598a', '#6d77a7', '#959dc5', '#c7cce4'],
+    wood: ['#302b3f', '#463f5a', '#615977', '#8c84a5'],
     bears: 'lights',
-    fruit: ['#fff6c2', '#ffd76a', '#ffffff'],
+    fruit: ['#fff1c9', '#ffcf7a', '#fffaf0'],
     seed: 'drop',
-    seedColour: '#6f7fe0',
-    grass: ['#2f6f72', '#4fa39a'],
+    seedColour: '#7d80c0',
+    grass: ['#3f6b69', '#6c9b8d'],
     turns: ['#9a9ab8', '#6f6a78'],
   },
 };
@@ -321,22 +322,47 @@ function smooth(points: readonly Pt[]): string {
 }
 
 /**
+ * A curve from the first point to the last that rounds every corner between, bending toward each point rather than
+ * through it: softer than `smooth` and lighter to write, as the many limbs of a grown tree's wood need.
+ */
+function soft(points: readonly Pt[]): string {
+  let d = '';
+  for (let i = 1; i < points.length - 1; i++) {
+    const [b, c] = [points[i] as Pt, points[i + 1] as Pt];
+    d += `Q${pt(b)} ${i === points.length - 2 ? pt(c) : pt([(b[0] + c[0]) / 2, (b[1] + c[1]) / 2])}`;
+  }
+  return points.length === 2 ? `L${pt(points[1] as Pt)}` : d;
+}
+
+/**
  * A limb: a tapered piece of wood along `line`, `widths` thick at each point, with a round end. Every limb is wound the
  * same way, so several written as one path form one piece of wood.
  */
-function limb(line: readonly Pt[], widths: readonly number[]): string {
-  const side = (s: number): Pt[] =>
-    line.map(([x, y], i) => {
-      const [px, py] = line[Math.max(0, i - 1)] as Pt;
-      const [qx, qy] = line[Math.min(line.length - 1, i + 1)] as Pt;
-      const len = Math.hypot(qx - px, qy - py) || 1;
-      const w = ((widths[i] ?? 1) / 2) * s;
-      return [x + ((qy - py) / len) * w, y - ((qx - px) / len) * w];
-    });
-  const left = side(1);
-  const right = side(-1).reverse();
+function limb(line: readonly Pt[], widths: readonly number[], curve = smooth): string {
+  const [left, right] = [sides(line, widths, 1), sides(line, widths, -1).reverse()];
   const tip = (widths[widths.length - 1] ?? 1) / 2;
-  return `M${pt(left[0] as Pt)}${smooth(left)}A${n(tip)} ${n(tip)} 0 0 1 ${pt(right[0] as Pt)}${smooth(right)}Z`;
+  return `M${pt(left[0] as Pt)}${curve(left)}A${n(tip)} ${n(tip)} 0 0 1 ${pt(right[0] as Pt)}${curve(right)}Z`;
+}
+
+/** The points one edge of a limb is drawn through, from its start: its left edge (as `beside` shifts) at 1, its right at -1. */
+function sides(line: readonly Pt[], widths: readonly number[], s: number): Pt[] {
+  return beside(line, line.map((_, i) => ((widths[i] ?? 1) / 2) * s));
+}
+
+/** Points along the curve `soft` draws through `points`, `per` to each bend, for finding where an edge runs. */
+function softAlong(points: readonly Pt[], per = 6): Pt[] {
+  const out: Pt[] = [points[0] as Pt];
+  let from = points[0] as Pt;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [b, c] = [points[i] as Pt, points[i + 1] as Pt];
+    const to: Pt = i === points.length - 2 ? c : [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2];
+    for (let s = 1; s <= per; s++) {
+      const [t, u] = [s / per, 1 - s / per];
+      out.push([u * u * from[0] + 2 * u * t * b[0] + t * t * to[0], u * u * from[1] + 2 * u * t * b[1] + t * t * to[1]]);
+    }
+    from = to;
+  }
+  return points.length === 2 ? [...out, points[1] as Pt] : out;
 }
 
 /** A limb's line shifted sideways by `by` (to its left when positive), for the light and shade along it. */
@@ -434,11 +460,12 @@ interface Brush {
 type Tone = 0 | 1 | 2 | 3;
 
 /**
- * One pad of a crown, painted as the owner's reference paints foliage: a dark body, then leaves laid over it one by one,
- * each at its own angle and size and seeded with the pad, so the tree is the same each time it is drawn. Leaves to the
- * lower right are in shade, those in the middle are its face and those to the upper left are lit, with a few pale tips
- * along its top; its rim is all leaves, some standing out. Without water the leaves hang and fewer are left; in winter
- * snow lies along its top.
+ * One pad of a crown, painted as the owner's reference paints foliage: a body in the pad's own shade with a soft wash of
+ * light laid over its upper left, so the pad reads as one mass in three values before a leaf is on it, then leaves laid
+ * over it one by one, each at its own angle, size and fullness and seeded with the pad, so the tree is the same each
+ * time it is drawn. Leaves to the lower right are in shade, those in the middle are its face and those to the upper left
+ * are lit, with a few pale tips along its top; its rim is all leaves, some standing out. Without water the leaves hang
+ * and fewer are left; in winter snow lies along its top.
  */
 function drawPad(pad: Puff, ramp: Ramp, rand: Rand, fol: Foliage, brush: Brush): string {
   const near = pad.near;
@@ -467,11 +494,16 @@ function drawPad(pad: Puff, ramp: Ramp, rand: Rand, fol: Foliage, brush: Brush):
     return 0;
   };
   const lay = (x: number, y: number, deg: number, size: number, lean: number, tone: Tone, keep: number): void => {
+    // No two leaves alike: each a little fuller or slimmer than the brush's own.
+    const full = 0.78 + rand() * 0.44;
     if (keep > brush.keep) return;
-    tones[tone] += dab([x, y], hung(deg, brush.droop), size, brush.plump, lean);
+    tones[tone] += dab([x, y], hung(deg, brush.droop), size, brush.plump * full, lean);
   };
-  // The body the leaves lie on, a step deeper than the deepest of them, inside the rim so the rim is all leaves.
-  const body = path(puffPath(p.x, p.y + ry * 0.08, rx * 0.78, ry * 0.74, rand, 9, 0.8), tint(colours[0], near === 0 ? -0.06 : -0.14));
+  // The body the leaves lie on, in the pad's own shade, inside the rim so the rim is all leaves; then, on a nearer pad,
+  // the wash of light over its upper left, which the face's leaves lie on.
+  let body = path(puffPath(p.x, p.y + ry * 0.08, rx * 0.78, ry * 0.74, rand, 9, 0.8), mix(colours[0], colours[1], near === 0 ? 0.1 : 0.22));
+  const wash = loop(roundish(p.x - rx * 0.16, p.y - ry * 0.2, rx * 0.56, ry * 0.5, rand, { wobble: 0.08, tremor: 0.4, count: 9, rot: -24 }));
+  if (!brush.dull && near !== 0) body += path(wash, mix(colours[1], colours[2], 0.45));
   // The rim: leaves round the edge pointing outward, a few standing out past it.
   const rim = Math.max(8, Math.round((Math.PI * (rx + ry)) / (len * (near === 0 ? 1.15 : 0.85))));
   for (let i = 0; i < rim; i++) {
@@ -481,9 +513,9 @@ function drawPad(pad: Puff, ramp: Ramp, rand: Rand, fol: Foliage, brush: Brush):
     const [x, y] = [p.x + ux * rx * reach, p.y + uy * ry * reach];
     const out = (Math.atan2(uy * rx, ux * ry) * 180) / Math.PI;
     const turn = (rand() - 0.5) * 56;
-    const size = len * (0.8 + rand() * 0.45);
-    const lean = (rand() - 0.5) * 0.6;
-    const tone = toneAt(ux, uy, (rand() - 0.5) * 0.5);
+    const size = len * (0.72 + rand() * 0.6);
+    const lean = (rand() - 0.5) * 0.7;
+    const tone = toneAt(ux, uy, (rand() - 0.5) * 0.36);
     lay(x, y, brush.lie === 'fan' ? out + turn : lie(x, y, out) + turn * 0.6, size, lean, tone, rand());
   }
   // The face: leaves scattered over it by the golden angle, so they cover it evenly without lying in rows.
@@ -494,10 +526,10 @@ function drawPad(pad: Puff, ramp: Ramp, rand: Rand, fol: Foliage, brush: Brush):
     const a = i * 2.39996 + (rand() - 0.5) * 0.6;
     const [ux, uy] = [Math.cos(a) * t, Math.sin(a) * t];
     const [x, y] = [p.x + ux * rx + (rand() - 0.5) * len * 0.5, p.y + uy * ry + (rand() - 0.5) * len * 0.5];
-    const turn = (rand() - 0.5) * 70;
-    const size = len * (0.75 + rand() * 0.45);
-    const lean = (rand() - 0.5) * 0.6;
-    const tone = toneAt(ux, uy, (rand() - 0.5) * 0.6);
+    const turn = (rand() - 0.5) * 80;
+    const size = len * (0.66 + rand() * 0.66);
+    const lean = (rand() - 0.5) * 0.7;
+    const tone = toneAt(ux, uy, (rand() - 0.5) * 0.42);
     const sparse = rand();
     if (tone === 0 && sparse < 0.45) continue;
     lay(x, y, lie(x, y, 0) + turn, size, lean, tone, rand());
@@ -555,17 +587,20 @@ function drawPad(pad: Puff, ramp: Ramp, rand: Rand, fol: Foliage, brush: Brush):
 // ────────────────────────────────────────────────────────────────── wood
 
 /**
- * A tree's wood: its limbs, each with its line and role (the trunk, a limb, the arm a swing hangs from, or a stub where
- * a branch broke off); its root buttresses, which lie on the ground and do not sway; where each branch ends inside a
- * pad of the crown, so where that pad is gone the twigs show instead; a hollow where a limb once grew; and, on a tree
- * with a swing, where the ropes are tied.
+ * A tree's wood: its limbs, each with its line and role (the trunk, a bough, or the arm a swing hangs from); the outlines
+ * of its root buttresses, which lie on the ground and do not sway; where each branch ends inside a pad of the crown, so
+ * where that pad is gone the twigs show instead; and, on a tree with a swing, where the ropes are tied.
  */
 interface Timber {
-  limbs: { line: Pt[]; widths: number[]; part: 'trunk' | 'bough' | 'arm' | 'stub' }[];
-  roots: { line: Pt[]; widths: number[] }[];
+  /**
+   * A limb, or the `web` of wood filling a fork between two of them (its line and widths then empty), with its `core`:
+   * the same web drawn to the lit cores of the two branches, which the wood's face is painted with.
+   */
+  limbs: { line: Pt[]; widths: number[]; part: 'trunk' | 'bough' | 'arm'; web?: Pt[]; core?: Pt[] }[];
+  /** The root flares at the foot: which side, how far each reaches and how high it starts, for a trunk `girth` thick. */
+  roots: { side: -1 | 1; reach: number; k: number; girth: number }[];
   /** Each branch's end: where, which way it was growing, how thick, and the pad it ends in (its index in the stand). */
   tips: { at: Pt; deg: number; w: number; pad: number }[];
-  hollow?: { at: Pt; r: number };
   /** The swing's ropes: where each is tied on the arm, and how low the seat hangs. */
   swing?: { ties: readonly [Pt, Pt]; seat: number };
 }
@@ -573,109 +608,283 @@ interface Timber {
 /** A limb's line shifted bodily, for the light and shade along it. */
 const moved = (line: readonly Pt[], dx: readonly number[], dy: readonly number[]): Pt[] => line.map(([x, y], i) => [x + (dx[i] ?? 0), y + (dy[i] ?? 0)]);
 
-/**
- * A branch as straight runs between elbows, `widths` thick at each point, with a round end: what `limb` is for wood that
- * bends at elbows rather than in one smooth curve. Wound the same way as `limb`, so the two make one piece in one path.
- */
-function stick(line: readonly Pt[], widths: readonly number[]): string {
-  const side = (s: number): Pt[] =>
-    line.map(([x, y], i) => {
-      const [px, py] = line[Math.max(0, i - 1)] as Pt;
-      const [qx, qy] = line[Math.min(line.length - 1, i + 1)] as Pt;
-      const len = Math.hypot(qx - px, qy - py) || 1;
-      const w = ((widths[i] ?? 1) / 2) * s;
-      return [x + ((qy - py) / len) * w, y - ((qx - px) / len) * w];
-    });
-  const left = side(1);
-  const right = side(-1).reverse();
-  const tip = (widths[widths.length - 1] ?? 1) / 2;
-  const run = (points: readonly Pt[]): string => points.map((p) => `L${pt(p)}`).join('');
-  return `M${pt(left[0] as Pt)}${run(left.slice(1))}A${n(tip)} ${n(tip)} 0 0 1 ${pt(right[0] as Pt)}${run(right.slice(1))}Z`;
-}
-
-/** Which way a limb's line runs, from its first point to its last, in degrees. */
-const heading = (line: readonly Pt[]): number => {
-  const [a, b] = [line[0] as Pt, line[line.length - 1] as Pt];
+/** Which way a line runs over its last stretch, in degrees: the way a limb is growing where another leaves its end. */
+const ending = (line: readonly Pt[]): number => {
+  const [a, b] = [line[line.length - 2] as Pt, line[line.length - 1] as Pt];
   return (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
 };
 
-/** A point `u` of the way along a line, counting its points as evenly spaced. */
-function along(line: readonly Pt[], u: number): Pt {
-  const t = Math.max(0, Math.min(0.999, u)) * (line.length - 1);
-  const i = Math.min(line.length - 2, Math.floor(t));
-  const [a, b] = [line[i] as Pt, line[i + 1] as Pt];
-  return [a[0] + (b[0] - a[0]) * (t - i), a[1] + (b[1] - a[1]) * (t - i)];
+/** How thick a limb is in its own right, past where it swells out of the wood it grows from. */
+const girthOf = (l: Timber['limbs'][number]): number => l.widths[Math.min(2, l.widths.length - 1)] ?? 0;
+
+/**
+ * How far a limb's lit core leans toward the light: to its left (as `beside` shifts) when positive, fully to one side
+ * once the limb lies across the light and centred where it points into it. Taken over the limb's whole run, so its
+ * shaded side never changes over at a bend.
+ */
+function leaning(line: readonly Pt[]): number {
+  const [a, b] = [line[0] as Pt, line[line.length - 1] as Pt];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return Math.max(-1, Math.min(1, (((b[1] - a[1]) / len) * LIGHT[0] - ((b[0] - a[0]) / len) * LIGHT[1]) * 1.6));
 }
 
 /**
- * The wood as one piece lit from the upper left, every limb in two flat planes: a warm light along the side facing the
- * light and a broad shade along the other. Long bark strokes follow the grain of the trunk and the main limbs, a stub
- * shows its pale cut end, an old trunk has a knot and a great one the dark hollow where a limb once grew.
+ * All the wood as one outline, each limb narrowed to `share` of its width and pushed toward the light until its lit
+ * edge lies `inset` of its width inside the limb's own, so the rest of every limb is left on its shaded side. At 1 it
+ * is the wood's whole outline. Every limb is wound the same way, so they make one piece with no seam at any fork. Limbs
+ * starting thinner than `thick` are left out. A limb in `roots` turns at its root's join and runs on out along the root.
+ */
+function woodCore(timber: Timber, share: number, inset = 0, webs: 'web' | 'core' | 'none' = 'web', thick = 0, roots?: ReadonlyMap<Timber['limbs'][number], ReturnType<typeof rootLead>>): string {
+  const { limbs } = timber;
+  const leans = limbs.map((l) => (l.web ? 0 : leaning(l.line)));
+  // The wood a branch grows from: the limb ending where it starts, or else the trunk.
+  const parent = (l: Timber['limbs'][number], k: number): number => {
+    const start = l.line[1] ?? l.line[0];
+    let best = 0;
+    let near = Infinity;
+    for (let j = 0; j < k; j++) {
+      const p = limbs[j] as Timber['limbs'][number];
+      if (p.web) continue;
+      const [x, y] = p.line[p.line.length - 1] as Pt;
+      const d = Math.hypot(x - (start as Pt)[0], y - (start as Pt)[1]);
+      if (d < near && d < (p.widths[p.widths.length - 1] ?? 1) * 2) [best, near] = [j, d];
+    }
+    return leans[best] as number;
+  };
+  return limbs
+    .map((l, k) => {
+      if (l.web) return webs === 'none' ? '' : webPath(webs === 'core' ? (l.core ?? l.web) : l.web);
+      if (girthOf(l) < thick) return '';
+      const { line, widths, extra } = drawn(l);
+      if (share === 1) return limb(line, widths, soft);
+      // Where a branch is still inside the wood it grows from, its core leans as that wood's does, so the two are one;
+      // at a rooted foot it leans right over to the light, so the lit root carries on the face of the wood above it.
+      const own = leans[k] as number;
+      const from = timber.roots.length > 0 && grounded(l) ? 1 : l.part === 'trunk' ? own : parent(l, k);
+      const by = widths.map((w, i) => (i <= 1 + extra ? from : own) * (((1 - share) * w) / 2 - inset * w));
+      // A stem's core stands straight on its foot as the stem does, so it never pokes out below the wood at a slant.
+      let core = beside(line, by);
+      if (grounded(l)) core[0] = [(core[1] as Pt)[0], (core[0] as Pt)[1]];
+      // A lit band starts only where the branch has left that wood, so it never crosses the wood's own face.
+      let wide = widths.map((w, i) => (inset > 0 && i <= 1 + extra && l.part !== 'trunk' ? 0 : w * share));
+      // Below its root's join the band leaves the limb and bends out along the root, so the two are one stroke of light.
+      const root = roots?.get(l);
+      const j = root ? core.findIndex(([, y], i) => i > 0 && y < root.y) : -1;
+      if (root && j > 0) {
+        const [a, b] = [core[j - 1] as Pt, core[j] as Pt];
+        const t = (root.y - a[1]) / (b[1] - a[1] || 1);
+        core = [...root.lead, [a[0] + (b[0] - a[0]) * t, root.y], ...core.slice(j)];
+        wide = [...root.wide, (wide[j - 1] as number) + ((wide[j] as number) - (wide[j - 1] as number)) * t, ...wide.slice(j)];
+      }
+      return limb(core, wide, soft);
+    })
+    .join('');
+}
+
+/** How far to either side of the trunk the grass along the hill's near edge reaches, for a trunk `girth` thick. */
+const fringeOf = (girth: number): number => girth * 0.86 + 1.4;
+
+/** How high up the wood a root leaves it: low, so the flare never climbs the trunk, and lower in the shade. */
+const riseOf = (root: Timber['roots'][number]): number => root.girth * root.k * (root.side < 0 ? 0.46 : 0.4);
+
+/** Whether a limb rises from the ground: the trunk, or one of a bush's stems. */
+const grounded = (l: Timber['limbs'][number]): boolean => !l.web && (l.line[0] as Pt)[1] >= GROUND - 2;
+
+/**
+ * A limb's line and widths as its wood is drawn. A stem leaning as it leaves the ground first rises straight up out of
+ * it, so its foot is cut level rather than to a point below the grass; `extra` is how many points that puts before the
+ * line's second.
+ */
+function drawn(l: Timber['limbs'][number]): { line: Pt[]; widths: number[]; extra: number } {
+  const [a, b] = [l.line[0] as Pt, l.line[1]];
+  if (!b || !grounded(l) || Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1]) * 0.08) return { line: l.line, widths: l.widths, extra: 0 };
+  const w = l.widths[0] as number;
+  return { line: [a, [a[0], a[1] - w * 0.3], ...l.line.slice(1)], widths: [w, w, ...l.widths.slice(1)], extra: 1 };
+}
+
+/**
+ * Where the wood rising from the ground has its outer edge at height `y` on `side` (-1 the left), which way that edge
+ * runs downward there, and the limb it belongs to with that limb's thickness there.
+ */
+function footEdge(timber: Timber, side: number, y: number): { at: Pt; down: Pt; w: number; l: Timber['limbs'][number] } | undefined {
+  let best: ReturnType<typeof footEdge>;
+  for (const l of timber.limbs) {
+    if (!grounded(l)) continue;
+    const { line, widths } = drawn(l);
+    const edge = softAlong(sides(line, widths, side < 0 ? 1 : -1));
+    const i = edge.findIndex((q, j) => j > 0 && q[1] <= y);
+    if (i < 1) continue;
+    const [p, q] = [edge[i - 1] as Pt, edge[i] as Pt];
+    const x = p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1] || 1);
+    if (best && side * (x - best.at[0]) <= 0) continue;
+    const len = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
+    const k = Math.max(1, line.findIndex((m, j) => j > 0 && m[1] <= y));
+    const [a, b] = [line[k - 1] as Pt, line[k] as Pt];
+    const t = Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1] || 1)));
+    const w = (widths[k - 1] as number) + ((widths[k] as number) - (widths[k - 1] as number)) * t;
+    best = { at: [x, y], down: [(p[0] - q[0]) / len, (p[1] - q[1]) / len], w, l };
+  }
+  return best;
+}
+
+/** A point on a cubic curve, and the way it runs there. */
+function cubic(c: readonly [Pt, Pt, Pt, Pt], t: number): { at: Pt; dir: Pt } {
+  const u = 1 - t;
+  const [a, b, d, e] = c;
+  const on = (j: 0 | 1): number => u * u * u * a[j] + 3 * u * u * t * b[j] + 3 * u * t * t * d[j] + t * t * t * e[j];
+  const way = (j: 0 | 1): number => u * u * (b[j] - a[j]) + 2 * u * t * (d[j] - b[j]) + t * t * (e[j] - d[j]);
+  const len = Math.hypot(way(0), way(1)) || 1;
+  return { at: [on(0), on(1)], dir: [way(0) / len, way(1) / len] };
+}
+
+/**
+ * A root flare on its side of the wood's foot, wound as the limbs are so it joins them as one piece. Its top leaves the
+ * edge of the wood low down and runs on down along it before sweeping out over the ground to a rounded end, so the join
+ * is a soft filled curve; its underside comes back along the ground and up inside the wood. `top` is its upper edge.
+ */
+function flare(timber: Timber, root: Timber['roots'][number]): { d: string; top: [Pt, Pt, Pt, Pt]; w: number; l: Timber['limbs'][number] } | undefined {
+  const { side, reach, k, girth: g } = root;
+  const rise = riseOf(root);
+  const edge = footEdge(timber, side, GROUND - rise);
+  if (!edge) return undefined;
+  const { at, down, w } = edge;
+  // Its end lies among the grass along the hill's edge, which hides where it goes into the ground.
+  const len = Math.max(rise * 0.55, Math.min(g * reach * 0.62 * (0.6 + 0.4 * k), fringeOf(g) - 1.8 - Math.abs(at[0] - MID)));
+  const r = Math.max(0.4, g * 0.03);
+  const end: Pt = [at[0] + side * len, GROUND + 1.3 + r];
+  const top: [Pt, Pt, Pt, Pt] = [at, [at[0] + down[0] * rise * 0.55, at[1] + down[1] * rise * 0.55], [end[0] - side * len * 0.4, end[1] - r - 1], [end[0], end[1] - r]];
+  const under: Pt = [end[0], end[1] + r];
+  const ctrl: Pt = [end[0] - side * len * 0.4, GROUND + 2.1];
+  const foot: Pt = [at[0] - side * w * 0.3, GROUND + 1.6];
+  const inner: Pt = [foot[0], at[1] + rise * 0.2];
+  const d =
+    side > 0
+      ? `M${pt(at)}C${pt(top[1])} ${pt(top[2])} ${pt(top[3])}A${n(r)} ${n(r)} 0 0 1 ${pt(under)}Q${pt(ctrl)} ${pt(foot)}L${pt(inner)}Z`
+      : `M${pt(at)}L${pt(inner)}L${pt(foot)}Q${pt(ctrl)} ${pt(under)}A${n(r)} ${n(r)} 0 0 1 ${pt(top[3])}C${pt(top[2])} ${pt(top[1])} ${pt(at)}Z`;
+  return { d, top, w, l: edge.l };
+}
+
+/**
+ * The way the lit band of the wood above a lit root runs on out along it: points down the root's top, inside its edge,
+ * from near its end back to where it leaves the wood, with the band's width at each, thinning to nothing at the end.
+ */
+function rootLead(f: NonNullable<ReturnType<typeof flare>>, side: number): { y: number; lead: Pt[]; wide: number[] } {
+  const [lead, wide]: [Pt[], number[]] = [[], []];
+  for (const t of [0.86, 0.66, 0.46, 0.28, 0.12]) {
+    const { at, dir } = cubic(f.top, t);
+    const nrm: Pt = side > 0 ? [-dir[1], dir[0]] : [dir[1], -dir[0]];
+    const w = f.w * 0.2 * Math.pow(1 - t / 0.9, 0.8);
+    const off = f.w * 0.05 + w / 2;
+    lead.push([at[0] + nrm[0] * off, at[1] + nrm[1] * off]);
+    wide.push(w);
+  }
+  return { y: f.top[0][1], lead, wide };
+}
+
+/** A fork's web as path data: straight from its base out to each branch's edge, and a soft curve between the two edges. */
+function webPath(points: readonly Pt[]): string {
+  const [base, a, dip, b] = points as [Pt, Pt, Pt, Pt];
+  // The curve's control point is set so that it passes through the dip.
+  const ctrl: Pt = [2 * dip[0] - (a[0] + b[0]) / 2, 2 * dip[1] - (a[1] + b[1]) / 2];
+  return `M${pt(base)}L${pt(a)}Q${pt(ctrl)} ${pt(b)}Z`;
+}
+
+/** `count` + 1 points along a limb's smooth middle line, with its thickness at each. */
+function spine(l: Timber['limbs'][number], count: number): { at: Pt[]; w: number[] } {
+  const at = sample(l.line, count);
+  const last = l.widths.length - 1;
+  const w = at.map((_, k) => {
+    const t = (k / count) * last;
+    const i = Math.min(last - 1, Math.floor(t));
+    return (l.widths[i] as number) + ((l.widths[i + 1] as number) - (l.widths[i] as number)) * (t - i);
+  });
+  return { at, w };
+}
+
+/** Every other point of a line, keeping both ends: a brush mark's curve needs no more, and the picture stays light. */
+const sparse = (line: readonly Pt[]): Pt[] => line.filter((_, i) => i % 2 === 0 || i === line.length - 1);
+
+/** A brush mark along `line`: fine where the brush touches down, fullest past the middle, lifting off to a point. */
+function mark(line: readonly Pt[], width: number, rand: Rand): string {
+  const m = line.length - 1;
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  line.forEach(([x, y], i) => {
+    const [px, py] = line[Math.max(0, i - 1)] as Pt;
+    const [qx, qy] = line[Math.min(m, i + 1)] as Pt;
+    const len = Math.hypot(qx - px, qy - py) || 1;
+    const w = (width / 2) * Math.sin(Math.PI * (0.06 + (i / m) * 0.86)) * (0.85 + rand() * 0.3);
+    left.push([x + ((qy - py) / len) * w, y - ((qx - px) / len) * w]);
+    right.push([x - ((qy - py) / len) * w, y + ((qx - px) / len) * w]);
+  });
+  return loop([...left, ...right.reverse()]);
+}
+
+/**
+ * The wood painted as one piece under a light from the upper left, the same light on every limb so no fork has a seam.
+ * The whole outline is laid in its shade, then each limb's core, narrowed and leaning toward the light, in the face,
+ * which leaves a band of shade along every edge turned from the light; a thin lit band runs inside every edge of the
+ * thicker limbs turned to it. Over that a few loose strokes along the grain, light on the lit side and
+ * dark in the shade, and on an old trunk one knot.
  */
 function drawWood(timber: Timber, wood: Wood, rand: Rand, stage: Grown): string {
   const [deep, shade, base, light] = wood;
-  // Heavy limbs bend at elbows; slender ones curve.
-  const outline = (l: Timber['limbs'][number]): typeof limb => (l.part === 'trunk' || (l.widths[0] ?? 0) < 3.2 ? limb : stick);
-  const shape = (l: Timber['limbs'][number]): string => outline(l)(l.line, l.widths);
-  const whole = timber.limbs.map(shape).join('');
-  const face = mix(base, light, 0.55);
-  let dark = '';
-  let lit = '';
-  for (const l of timber.limbs) {
-    if (l.part === 'trunk') {
-      dark += limb(beside(l.line, l.widths.map((w) => -w * 0.24)), l.widths.map((w) => w * 0.46));
-      lit += limb(beside(l.line, l.widths.map((w) => w * 0.22)), l.widths.map((w, i) => w * (i === l.widths.length - 1 ? 0.14 : 0.26)));
-      continue;
-    }
-    // The side of the limb's line that faces the light is lit; the other is in shade.
-    const [ux, uy] = dir(heading(l.line));
-    const toward = uy * LIGHT[0] - ux * LIGHT[1] >= 0 ? 1 : -1;
-    dark += outline(l)(beside(l.line, l.widths.map((w) => -toward * w * 0.22)), l.widths.map((w) => w * 0.5));
-    lit += outline(l)(beside(l.line, l.widths.map((w) => toward * w * 0.26)), l.widths.map((w) => w * 0.24));
-  }
-  let inside = path(dark, shade) + path(lit, face);
-  // Bark: long strokes along the grain, dark in the shade and a few pale in the light, on the trunk and the main limbs.
+  // The roots are part of the wood's outline; the lit one is in the face as well, the other left in shade.
+  const roots = timber.roots.flatMap((r) => {
+    const f = flare(timber, r);
+    return f ? [{ ...f, side: r.side }] : [];
+  });
+  const sunny = roots.filter((f) => f.side < 0);
+  const out =
+    path(woodCore(timber, 1) + roots.map((f) => f.d).join(''), mix(deep, shade, 0.6)) +
+    path(woodCore(timber, WOOD_FACE, 0, 'core', 1.6) + sunny.map((f) => f.d).join(''), base);
+  let lit = woodCore(timber, 0.2, 0.05, 'none', 3.4, new Map(sunny.map((f) => [f.l, rootLead(f, f.side)])));
   let grain = '';
-  let gleam = '';
+  const steps = 18;
   for (const l of timber.limbs) {
-    const w = l.widths[0] ?? 1;
-    if (l.part === 'stub' || w < 2.4) continue;
-    const strokes = l.part === 'trunk' ? stage + 2 : 1;
-    for (let i = 0; i < strokes; i++) {
-      const u = 0.24 + ((i + rand() * 0.5) / strokes) * 0.56;
-      const [x, y] = along(l.line, u);
-      const [x2, y2] = along(l.line, u + 0.05);
-      const deg = (Math.atan2(y2 - y, x2 - x) * 180) / Math.PI + (rand() - 0.5) * 8;
-      const wide = (l.widths[Math.min(l.widths.length - 1, Math.round(u * (l.widths.length - 1)))] ?? w) / 2;
-      const pale = l.part === 'trunk' && i % 3 === 1;
-      const [ox, oy] = dir(deg + 90);
-      const off = (pale ? -0.45 : 0.1 + rand() * 0.45) * wide;
-      const stroke = dab([x + ox * off, y + oy * off], deg, wide * (l.part === 'trunk' ? 0.9 + rand() * 0.6 : 1.4 + rand() * 0.8), 0.1, (rand() - 0.5) * 0.4);
-      if (pale) gleam += stroke;
-      else grain += stroke;
+    const w0 = girthOf(l);
+    if (l.web || w0 < 2.4) continue;
+    const { at, w } = spine(l, steps);
+    // The side of the limb toward the light, taken over its whole length so a stroke never changes sides.
+    const [a, b] = [at[0] as Pt, at[steps] as Pt];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const side = ((b[1] - a[1]) / len) * LIGHT[0] - ((b[0] - a[0]) / len) * LIGHT[1] >= 0 ? 1 : -1;
+    const across = (k: number, share: number): Pt => {
+      const [px, py] = at[Math.max(0, k - 1)] as Pt;
+      const [qx, qy] = at[Math.min(steps, k + 1)] as Pt;
+      const d = Math.hypot(qx - px, qy - py) || 1;
+      const off = side * share * ((w[k] as number) / 2);
+      return [(at[k] as Pt)[0] + ((qy - py) / d) * off, (at[k] as Pt)[1] - ((qx - px) / d) * off];
+    };
+    const strokes = l.part === 'trunk' ? 2 : w0 > 5.4 ? 1 : 0;
+    // On a rooted foot the strokes start above where the roots leave, so none ends down among them like a crack.
+    const clear = grounded(l) ? Math.max(0, ...timber.roots.map((r) => at.findIndex(([, y]) => y < GROUND - riseOf(r) - 1))) : 0;
+    for (let s = 0; s < strokes; s++) {
+      const k0 = Math.max(clear, Math.floor((0.04 + rand() * 0.34) * steps));
+      const k1 = Math.min(steps, k0 + 4 + Math.floor(rand() * steps * 0.5));
+      const share = 0.2 + rand() * 0.3;
+      const run = Array.from({ length: k1 - k0 + 1 }, (_, j) => across(k0 + j, share + (rand() - 0.5) * 0.08));
+      lit += mark(sparse(run), (w[Math.round((k0 + k1) / 2)] as number) * (0.1 + rand() * 0.08), rand);
     }
-  }
-  inside += (grain ? path(grain, deep, ' opacity="0.5"') : '') + (gleam ? path(gleam, light, ' opacity="0.55"') : '');
-  // Where a branch broke off: its cut end, pale wood in a ring of bark.
-  for (const l of timber.limbs) {
-    if (l.part !== 'stub') continue;
-    const end = l.line[l.line.length - 1] as Pt;
-    const r = (l.widths[l.widths.length - 1] ?? 1) / 2;
-    inside += ellipse(end[0], end[1], r * 0.8, r * 0.5, mix(face, '#e9cfa4', 0.25), turned(heading(l.line) + 90, end[0], end[1])) + ellipse(end[0], end[1], r * 0.28, r * 0.16, mix(shade, face, 0.4));
+    for (let s = 0; s < strokes - 1; s++) {
+      const k0 = Math.max(clear, Math.floor((0.1 + rand() * 0.4) * steps));
+      const k1 = Math.min(steps, k0 + 3 + Math.floor(rand() * steps * 0.36));
+      const share = -(0.1 + rand() * 0.42);
+      const run = Array.from({ length: k1 - k0 + 1 }, (_, j) => across(k0 + j, share + (rand() - 0.5) * 0.1));
+      grain += mark(sparse(run), (w[Math.round((k0 + k1) / 2)] as number) * (0.08 + rand() * 0.06), rand);
+    }
   }
   const trunk = timber.limbs[0];
   if (trunk && stage >= 4) {
-    // A knot on the trunk's shaded side.
-    const [kx, ky] = along(trunk.line, 0.34);
-    const w = trunk.widths[2] ?? 6;
-    inside += ellipse(kx + w * 0.16, ky, w * 0.1, w * 0.14, deep, ' opacity="0.7"') + ellipse(kx + w * 0.14, ky - w * 0.03, w * 0.05, w * 0.07, shade);
+    // One knot, low on the trunk's shaded side: a dark eye with the light on its lower lip.
+    const { at, w } = spine(trunk, 10);
+    const [x, y] = at[4] as Pt;
+    const r = (w[4] as number) * (stage >= 5 ? 0.15 : 0.12);
+    const [kx, ky] = [x + r * 0.9, y];
+    grain += dab([kx, ky], -84, r * 2.2, 0.36, 0.1);
+    lit += dab([kx + r * 0.12, ky + r * 0.72], -8, r * 1.6, 0.18, 0);
   }
-  if (timber.hollow) {
-    // The hollow where a limb once grew: dark inside, its lower lip catching the light.
-    const { at, r } = timber.hollow;
-    inside += ellipse(at[0], at[1], r * 0.78, r, tint(deep, -0.3)) + path(`M${n(at[0] - r * 0.8)} ${n(at[1] + r * 0.2)}Q${n(at[0])} ${n(at[1] + r * 1.5)} ${n(at[0] + r * 0.8)} ${n(at[1] + r * 0.2)}Q${n(at[0])} ${n(at[1] + r * 1.05)} ${n(at[0] - r * 0.8)} ${n(at[1] + r * 0.2)}Z`, face);
-  }
-  return path(whole, base) + inside;
+  return out + (lit ? path(lit, mix(base, light, 0.5), ' opacity="0.78"') : '') + (grain ? path(grain, deep, ' opacity="0.4"') : '');
 }
 
 // ───────────────────────────────────────────────────────────────── ground
@@ -688,7 +897,7 @@ function tuft(x: number, y: number, h: number, lean: number, g0: string, g1: str
 /** Earth in a state: dark and moist while watered, paler as it dries. */
 function soilOf(health: TreeHealth): readonly [string, string, string] {
   const dry = Math.min(1, STATE[health].dry + STATE[health].dead);
-  return [mix('#4f2c1f', '#8f6a4b', dry * 0.7), mix('#74452e', '#b0875f', dry * 0.7), mix('#9a6240', '#cfa77c', dry * 0.7)];
+  return [mix('#5a3527', '#8f6a4b', dry * 0.7), mix('#80523a', '#b0875f', dry * 0.7), mix('#a77452', '#cfa77c', dry * 0.7)];
 }
 
 /** Grass in a state: green while watered, straw as it dries. */
@@ -725,11 +934,10 @@ function drawIsland(dr: Drawing, kind: Kind, health: TreeHealth, half: number, d
     inside += ellipse(x, y, r * 1.3, r, i % 2 === 0 ? soil[2] : soil[0], ' opacity="0.9"');
   }
   out += `<g clip-path="url(#${clip})">${inside}</g>`;
-  // The grass over it: its rim hanging over the earth in soft drips, and the lighter top.
+  // The grass over it: its rim hanging over the earth in uneven brushed tips, and the lighter top laid on toward the light.
   const ry = half * 0.15;
-  out += path(puffPath(MID, top + ry * 0.34, half, ry * 1.12, rand, Math.round(half * 0.36) + 7, 0.62), g0);
-  out += ellipse(MID, top - ry * 0.06, half * 0.95, ry * 0.84, g0);
-  out += path(puffPath(MID - half * 0.04, top - ry * 0.16, half * 0.82, ry * 0.6, rand, Math.round(half * 0.3) + 5, 0.5), g1, ' opacity="0.62"');
+  out += path(fringe(MID, top - ry * 0.06, half, ry, rand), g0);
+  out += path(loop(roundish(MID - half * 0.1, top - ry * 0.2, half * 0.74, ry * 0.56, rand, { wobble: 0.05, tremor: 0.5, count: 14 })), g1, ' opacity="0.62"');
   // The tree's own shade on the grass at its foot.
   out += ellipse(MID + half * 0.05, top, half * 0.46, ry * 0.44, tint(g0, -0.34), ' opacity="0.3"');
   for (let i = 0; i < tufts; i++) {
@@ -750,6 +958,29 @@ function drawIsland(dr: Drawing, kind: Kind, health: TreeHealth, half: number, d
     }
   }
   return out;
+}
+
+/**
+ * A round of grass seen from a little above, `half` wide and `ry` deep about (cx, cy): its far edge a smooth curve and
+ * its near edge hanging over the earth in tips of uneven length and spacing, as a brush lays grass over an edge. `hang`
+ * scales how far the tips fall.
+ */
+function fringe(cx: number, cy: number, half: number, ry: number, rand: Rand, hang = 1): string {
+  const points: Pt[] = [];
+  const far = 9;
+  for (let i = 0; i < far; i++) {
+    const a = Math.PI + (i / far) * Math.PI;
+    points.push([cx + Math.cos(a) * half * 0.95, cy + Math.sin(a) * ry * 0.84]);
+  }
+  const tips = Math.round(half * 0.34) + 6;
+  for (let i = 0; i <= tips * 2; i++) {
+    const a = Math.min(Math.PI, Math.max(0, (i / (tips * 2)) * Math.PI + (rand() - 0.5) * (0.5 / tips)));
+    const tip = i % 2 === 1;
+    const k = tip ? 1 + rand() * 0.05 : 0.95 - rand() * 0.03;
+    const drop = (tip ? ry * (0.7 + rand() * 0.6) : ry * (0.2 + rand() * 0.2)) * hang;
+    points.push([cx + Math.cos(a) * half * k, cy + Math.sin(a) * ry * 0.84 + drop * Math.sin(a) ** 0.6]);
+  }
+  return closed(points);
 }
 
 /** A matte pale stone on a scene's floor, as in the reference: its body, the light on top, and the shade under it. */
@@ -781,9 +1012,9 @@ function drawRound(dr: Drawing, kind: Kind, health: TreeHealth, half: number, tu
   const reach = MID - far;
   let out = `<path d="M${n(MID + half * 0.3)} ${n(top + ry * 0.7)}C${n(MID - reach * 0.3)} ${n(top + ry * 1.5)} ${n(MID - reach * 0.76)} ${n(top + ry * 1.2)} ${n(far)} ${n(top + ry * 0.3)}C${n(MID - reach * 0.76)} ${n(top - ry * 1.6)} ${n(MID - reach * 0.3)} ${n(top - ry * 2.2)} ${n(MID)} ${n(top - ry * 1.4)}Z" fill="url(#${fade})"/>`;
   out += ellipse(MID + 1, top + ry * 0.9, half * 1.02, ry * 0.6, '#1e2a4a', ' opacity="0.12"');
-  // The round: its rim, its top, then the lighter grass on it.
-  out += ellipse(MID, top + ry * 0.32, half, ry, tint(g0, -0.18));
-  out += ellipse(MID, top, half, ry, g0);
+  // The round: its rim brushed down in short uneven tips, its top laid by hand, then the lighter grass on it.
+  out += path(fringe(MID, top + ry * 0.1, half, ry, rand, 0.36), tint(g0, -0.18));
+  out += path(loop(roundish(MID, top, half, ry, rand, { wobble: 0.025, tremor: 0.5, count: 26 })), g0);
   out += path(puffPath(MID - half * 0.06, top - ry * 0.12, half * 0.84, ry * 0.66, rand, Math.round(half * 0.3) + 5, 0.4), g1, ' opacity="0.7"');
   // The dappled shade of a crown above, laid by hand in a few soft patches toward the back of the round.
   if (tall > 40 && !studio.snow) {
@@ -893,10 +1124,10 @@ function drawDressing(dr: Drawing, kind: Kind, species: TreeSpecies, stage: Grow
   if (species === 'kaj') {
     out += mushroom(x, y, 3.1, '#d8413a', '#fff3e0') + mushroom(x + 5.8, y + 1, 2, '#e2574c', '#fff3e0') + mushroom(MID + half * 0.44, y + 0.6, 2.4, '#d8413a', '#fff3e0');
   } else if (species === 'sev') {
-    // Mushrooms giving off their own light, like everything under this tree.
+    // Mushrooms giving off a warm light of their own, like the lights in the tree.
     const glow = dr.id('m');
-    dr.def(radialBox(glow, [[0, '#9cf0ff', 0.7], [1, '#9cf0ff', 0]]));
-    for (const [mx, my, r] of [[x, y, 3], [x + 5.8, y + 1, 2], [MID + half * 0.44, y + 0.6, 2.4]] as const) out += ellipse(mx, my - r * 1.4, r * 3.2, r * 2.6, `url(#${glow})`) + mushroom(mx, my, r, '#6fe0f5', '#e8fdff');
+    dr.def(radialBox(glow, [[0, '#ffd98a', 0.6], [1, '#ffd98a', 0]]));
+    for (const [mx, my, r] of [[x, y, 3], [x + 5.8, y + 1, 2], [MID + half * 0.44, y + 0.6, 2.4]] as const) out += ellipse(mx, my - r * 1.4, r * 3.2, r * 2.6, `url(#${glow})`) + mushroom(mx, my, r, '#f0c472', '#fff4d6');
   } else if (species === 'bi') {
     // The pool it grows by: still water with the sky's light on it, and a lily.
     const [px, py] = [MID - half * 0.3, GROUND + 3.6];
@@ -958,8 +1189,25 @@ function closed(points: readonly Pt[]): string {
   return `${d}Z`;
 }
 
+/**
+ * A closed shape rounded through the points, bending toward each rather than through it: softer than `closed`, and
+ * lighter to write, for the many brushed shapes of a grown tree.
+ */
+function loop(points: readonly Pt[]): string {
+  const m = points.length;
+  const mid = (i: number): Pt => {
+    const [a, b] = [points[i % m] as Pt, points[(i + 1) % m] as Pt];
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  };
+  let d = `M${pt(mid(m - 1))}`;
+  for (let i = 0; i < m; i++) d += `Q${pt(points[i] as Pt)} ${pt(mid(i))}`;
+  return `${d}Z`;
+}
+
 /** Where the light comes from: the upper left. */
 const LIGHT: Pt = [-0.6, -0.8];
+/** How much of each limb's width its lit face takes; the rest is its shaded side. */
+const WOOD_FACE = 0.7;
 
 /** The seeds' upright outlines, one unit being half their height. */
 const SEED_SHAPES: Record<Kind['seed'], readonly Pt[]> = {
@@ -1274,7 +1522,7 @@ function drawSeed(drs: Drawings, kind: Kind, health: TreeHealth, rand: Rand): La
 }
 
 /** A young shoot's green, the same for every kind; the kind's own colour arrives with its first real leaves. */
-const SHOOT: Ramp = ['#1d6b3a', '#2a8a3e', '#3fae45', '#62c94a', '#9fe05a', '#dcf79a'];
+const SHOOT: Ramp = ['#327040', '#428946', '#60a759', '#83b96b', '#abcd7b', '#dae9b0'];
 
 /**
  * The sprout, traced from the owner's reference: the seed's coat split in two where it lay, one half lying open in the
@@ -1712,13 +1960,32 @@ interface Target {
 /** A limb along `line` tapering evenly from `from` to `to`. */
 const tapered = (line: Pt[], from: number, to: number): { line: Pt[]; widths: number[] } => ({ line, widths: line.map((_, i) => from + (to - from) * (i / (line.length - 1))) });
 
+/** The limb a branch leaves: which way it grows where the branch leaves it, and how thick it is there. */
+interface Parent {
+  deg: number;
+  w: number;
+}
+
+/**
+ * A branch grown out of its parent rather than stuck on: it starts a little way back inside the parent, along the
+ * parent's own direction and as thick as the parent there, and swells out of it before it tapers, so the two make one
+ * piece of wood with a full, rounded crotch.
+ */
+function grownFrom(parent: Parent, line: Pt[], from: number, to: number): { line: Pt[]; widths: number[] } {
+  const [ux, uy] = dir(parent.deg);
+  const start = line[0] as Pt;
+  const back: Pt = [start[0] - ux * parent.w * 0.7, start[1] - uy * parent.w * 0.7];
+  const own = tapered(line, from, to);
+  return { line: [back, ...own.line], widths: [parent.w * 0.96, (parent.w + from) / 2, ...own.widths.slice(1)] };
+}
+
 /**
  * Wood grown from `from`, `w` thick, out to every pad in `targets`. One pad is reached by a limb ending inside it; more
  * are split in two by the direction they lie in, unevenly, and a limb goes part of the way toward them all to fork
  * there. So every fork is at its own height and turns the wood a new way, and the two branches leaving it are together
- * about as thick as the limb they leave, each thinner than it.
+ * about as thick as the limb they leave, each thinner than it and each growing out of it.
  */
-function branchOut(timber: Timber, from: Pt, w: number, targets: readonly Target[], rand: Rand, growth: Growth, depth: number): void {
+function branchOut(timber: Timber, from: Pt, w: number, targets: readonly Target[], rand: Rand, growth: Growth, depth: number, parent: Parent): void {
   const weight = (t: Target): number => t.r * t.r;
   if (targets.length === 1) {
     const t = targets[0] as Target;
@@ -1726,8 +1993,8 @@ function branchOut(timber: Timber, from: Pt, w: number, targets: readonly Target
     // It ends past the pad's middle, well inside it.
     const end: Pt = [t.x - ((from[0] - t.x) / d) * t.r * 0.25, t.y - ((from[1] - t.y) / d) * t.r * 0.25];
     const line = kinked(from, end, rand, growth.bend, d > 16 ? 2 : 1, growth.arch ? 'arch' : growth.out && depth === 0 ? 'out' : 'straight');
-    const thin = Math.max(0.5, w * 0.3);
-    timber.limbs.push({ part: 'bough', ...tapered(line, w, thin) });
+    const thin = Math.max(0.5, w * 0.26);
+    timber.limbs.push({ part: 'bough', ...grownFrom(parent, line, w, thin) });
     const p = line[line.length - 2] as Pt;
     timber.tips.push({ at: end, deg: (Math.atan2(end[1] - p[1], end[0] - p[0]) * 180) / Math.PI, w: thin, pad: t.pad });
     return;
@@ -1740,19 +2007,60 @@ function branchOut(timber: Timber, from: Pt, w: number, targets: readonly Target
   const f = 0.3 + rand() * 0.24;
   const fork: Pt = [from[0] + (cx - from[0]) * f, from[1] + (cy - from[1]) * f];
   const at = w * 0.9;
-  timber.limbs.push({ part: 'bough', ...tapered(kinked(from, fork, rand, growth.bend * 0.7, 1, growth.out && depth === 0 ? 'out' : 'straight'), w, at) });
+  const line = kinked(from, fork, rand, growth.bend * 0.7, 1, growth.out && depth === 0 ? 'out' : 'straight');
+  timber.limbs.push({ part: 'bough', ...grownFrom(parent, line, w, at) });
+  const children: Timber['limbs'][number][] = [];
   for (const group of [sorted.slice(0, k), sorted.slice(k)]) {
     const share = group.reduce((a, t) => a + weight(t), 0) / total;
-    branchOut(timber, fork, Math.min(at * 0.86, at * Math.sqrt(share)), group, rand, growth, depth + 1);
+    // A branch's own limb is the first one it adds.
+    const first = timber.limbs.length;
+    branchOut(timber, fork, Math.min(at * 0.86, at * Math.sqrt(share)), group, rand, growth, depth + 1, { deg: ending(line), w: at });
+    children.push(timber.limbs[first]!);
   }
+  const [a, b] = children as [Timber['limbs'][number], Timber['limbs'][number]];
+  timber.limbs.push({ part: 'bough', line: [], widths: [], web: crotch(fork, ending(line), at, a, b), core: crotch(fork, ending(line), at, a, b, WOOD_FACE) });
+}
+
+/**
+ * The wood filling the angle between two branches where they part, its edge a soft curve: what makes a fork look grown
+ * rather than two sticks crossing. Wound as the limbs are, so it joins them as one piece.
+ */
+function crotch(fork: Pt, deg: number, w: number, a: Timber['limbs'][number], b: Timber['limbs'][number], share = 1): Pt[] {
+  const away = (l: Timber['limbs'][number]): { u: Pt; w: number } => {
+    const p = l.line[Math.min(l.line.length - 1, 2)] as Pt;
+    const d = Math.hypot(p[0] - fork[0], p[1] - fork[1]) || 1;
+    return { u: [(p[0] - fork[0]) / d, (p[1] - fork[1]) / d], w: Math.min(d * 0.7, w * 1.3) };
+  };
+  const [ea, eb] = [away(a), away(b)];
+  // Each branch's inner edge a little way out from the fork: its side that faces the other branch, or that side of its
+  // lit core, which leans toward the light as `woodCore` draws it.
+  const inner = (e: { u: Pt; w: number }, other: { u: Pt }, half: number, line: readonly Pt[]): Pt => {
+    const [nx, ny] = [-e.u[1], e.u[0]];
+    const s = nx * other.u[0] + ny * other.u[1] >= 0 ? 1 : -1;
+    const lean = leaning(line) * (1 - share) * half;
+    return [fork[0] + e.u[0] * e.w + nx * s * half * share - nx * lean, fork[1] + e.u[1] * e.w + ny * s * half * share - ny * lean];
+  };
+  const pa = inner(ea, eb, ((a.widths[2] ?? w) / 2) * 0.92, a.line);
+  const pb = inner(eb, ea, ((b.widths[2] ?? w) / 2) * 0.92, b.line);
+  const [ux, uy] = dir(deg);
+  const mid: Pt = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
+  // The curve dips from one branch's edge to the other's, its lowest point well above the fork, rounding the angle.
+  const dip: Pt = [fork[0] + (mid[0] - fork[0]) * 0.55 * share, fork[1] + (mid[1] - fork[1]) * 0.55 * share];
+  const base: Pt = [fork[0] - ux * w * 0.3, fork[1] - uy * w * 0.3];
+  const points: Pt[] = [base, pa, dip, pb];
+  const area = points.reduce((sum, [x, y], i) => {
+    const [x2, y2] = points[(i + 1) % points.length] as Pt;
+    return sum + x * y2 - x2 * y;
+  }, 0);
+  return area >= 0 ? points : [base, pb, dip, pa];
 }
 
 /**
  * A grown tree's wood by habit, seeded by its kind and stage so it is the same each time. A broad tree's trunk winds up
- * out of its root buttresses and forks, and forks again, out to every pad of its crown; the pomegranate rises in
+ * out of its root flares and forks, and forks again, out to every pad of its crown; the pomegranate rises in
  * twisting stems from the ground; the willow's limbs arch; the poplar is one upright stem and the pine one leaning
- * trunk, with a bough to each pad. An old tree has a stub or two where a branch broke off, a great one a hollow, and a
- * great broad-crowned tree the long, thick, nearly level arm a swing hangs from, as in the owner's reference.
+ * trunk, with a bough to each pad. Every branch grows out of the wood it leaves (`grownFrom`), and a great broad-crowned
+ * tree has the long, thick, nearly level arm a swing hangs from, as in the owner's reference.
  */
 function timberFor(habit: Habit, stand: Stand, stage: Grown, rand: Rand): Timber {
   const g = stand.girth;
@@ -1760,14 +2068,12 @@ function timberFor(habit: Habit, stand: Stand, stage: Grown, rand: Rand): Timber
   const cy = GROUND - stand.crownY;
   const timber: Timber = { limbs: [], roots: [], tips: [] };
   const { limbs, roots } = timber;
-  // Root buttresses: short flares gripping the ground to either side, and on an old tree one more toward the front.
-  const flare = (side: number, reach: number, k: number): void => {
-    roots.push({ line: [[MID + side * g * 0.22, GROUND - g * 0.6 * k], [MID + side * g * (0.42 + reach * 0.4), GROUND - g * 0.16 * k], [MID + side * g * (0.5 + reach), GROUND + 1.8]], widths: [g * 0.6 * k, g * 0.32 * k, g * 0.08] });
-  };
+  // Root flares gripping the ground to either side, drawn with the wood once it is grown (`flare`).
   if (stage >= 4) {
-    flare(-1, 0.7 + rand() * 0.2, 1);
-    flare(1, 0.85 + rand() * 0.25, 0.9);
-    if (stage >= 5) flare(0.35, 0.3, 0.8);
+    // A bush of a tree's stems part at the ground, so its roots stay low between them.
+    const k = habit === 'shrub' ? 0.45 : 1;
+    roots.push({ side: -1, reach: 0.7 + rand() * 0.2, k, girth: g });
+    roots.push({ side: 1, reach: 0.85 + rand() * 0.25, k: 0.9 * k, girth: g });
   }
   const pads: Target[] = stand.puffs.map(([x, y, r], pad) => ({ x: MID + x * h, y: cy + y * h * 0.94, r: r * h, pad }));
   if (habit === 'column') {
@@ -1780,8 +2086,9 @@ function timberFor(habit: Habit, stand: Stand, stage: Grown, rand: Rand): Timber
       const reach = r * h * 0.74;
       const rise = reach * (squash === undefined ? 0.5 : 0.16);
       for (const side of i % 2 === 0 ? [-1, 1] : [1, -1]) {
-        const line: Pt[] = [[MID, at + 1], [MID + side * reach * 0.5, at - rise * 0.4 + (rand() - 0.5)], [MID + side * reach, at - rise]];
-        limbs.push({ part: 'bough', line, widths: [g * 0.3, g * 0.2, g * 0.1] });
+        // Each rises out of the stem from a little below where it leaves it.
+        const line: Pt[] = [[MID, at + 1 + g * 0.7], [MID + side * 0.3, at + 1], [MID + side * reach * 0.5, at - rise * 0.4 + (rand() - 0.5)], [MID + side * reach, at - rise]];
+        limbs.push({ part: 'bough', line, widths: [g * 0.42, g * 0.32, g * 0.18, g * 0.08] });
         timber.tips.push({ at: line[2] as Pt, deg: side < 0 ? 200 : -20, w: g * 0.1, pad: i });
       }
     });
@@ -1808,7 +2115,7 @@ function timberFor(habit: Habit, stand: Stand, stage: Grown, rand: Rand): Timber
       const end: Pt = [MID + x * h * 0.8, cy + y * h * 0.94 + 1];
       const from: Pt = [on(end[1] + 4), end[1] + 4];
       const bough = kinked(from, end, rand, 0.1, 1, 'out');
-      limbs.push({ part: 'bough', ...tapered(bough, g * 0.42, g * 0.14) });
+      limbs.push({ part: 'bough', ...grownFrom({ deg: -90, w: g * 0.6 }, bough, g * 0.42, g * 0.12) });
       timber.tips.push({ at: end, deg: x < 0 ? 190 - r * 10 : -10 + r * 10, w: g * 0.14, pad: i });
     });
     return timber;
@@ -1831,8 +2138,9 @@ function timberFor(habit: Habit, stand: Stand, stage: Grown, rand: Rand): Timber
       const rise = side === 0 ? 0.62 : 0.36 + rand() * 0.14;
       const fork: Pt = [foot[0] + (gx - foot[0]) * (rise + 0.12), foot[1] + (gy - foot[1]) * rise];
       const w = g * (side === 0 ? 0.56 : 0.46);
-      limbs.push({ part: j === 0 ? 'trunk' : 'bough', ...tapered(kinked(foot, fork, rand, growth.bend * 0.7, 2, 'straight'), w, w * 0.86) });
-      branchOut(timber, fork, w * 0.86, group, rand, growth, 1);
+      const stem = kinked(foot, fork, rand, growth.bend * 0.7, 2, 'straight');
+      limbs.push({ part: j === 0 ? 'trunk' : 'bough', ...tapered(stem, w, w * 0.86) });
+      branchOut(timber, fork, w * 0.86, group, rand, growth, 1, { deg: ending(stem), w: w * 0.86 });
     }
     // The trunk drawn first is the one the knot and grain are on.
     limbs.sort((a, b) => (a.part === 'trunk' ? -1 : b.part === 'trunk' ? 1 : 0));
@@ -1841,7 +2149,14 @@ function timberFor(habit: Habit, stand: Stand, stage: Grown, rand: Rand): Timber
     const lean = (rand() > 0.5 ? 1 : -1) * g * (habit === 'cloud' ? 0.55 : 0.3);
     const t = stand.trunk;
     const top: Pt = [MID + lean * 0.35, GROUND - t];
-    limbs.push({ part: 'trunk', line: [[MID, GROUND + 1.6], [MID, GROUND - t * 0.12], [MID + lean, GROUND - t * 0.42], [MID - lean * 0.4, GROUND - t * 0.76], top], widths: [g * 1.08, g * 0.86, g * 0.76, g * 0.7, g * 0.66] });
+    const trunk: Pt[] = [[MID, GROUND + 1.6], [MID, GROUND - t * 0.12], [MID + lean, GROUND - t * 0.42], [MID - lean * 0.4, GROUND - t * 0.76], top];
+    // A bend that close to the top would kink the trunk's outline, so the trunk runs straight on to it instead.
+    const [bx, by] = trunk[3] as Pt;
+    const bends = Math.hypot(top[0] - bx, top[1] - by) > g * 0.9;
+    const stem: Timber['limbs'][number] = bends
+      ? { part: 'trunk', line: trunk, widths: [g * 1.08, g * 0.86, g * 0.76, g * 0.7, g * 0.66] }
+      : { part: 'trunk', line: [...trunk.slice(0, -2), top], widths: [g * 1.08, g * 0.86, g * 0.76, g * 0.66] };
+    limbs.push(stem);
     // A willow's limbs go to the places under its cap where its sprays leave, as well as to its cap.
     const targets: Target[] =
       habit === 'weeping'
@@ -1850,60 +2165,39 @@ function timberFor(habit: Habit, stand: Stand, stage: Grown, rand: Rand): Timber
             ...[-0.85, -0.5, 0.45, 0.82].map((u) => ({ x: MID + u * h * 0.44, y: cy - h * 0.3 * (1 - u * u) + h * 0.06, r: h * 0.08, pad: -1 })),
           ]
         : pads;
-    branchOut(timber, top, g * 0.66, targets, rand, growth, 0);
-    if (stage >= 5) {
-      // The hollow where a limb once grew, on the trunk's shaded side.
-      const [x, y] = along(limbs[0]!.line, 0.5);
-      timber.hollow = { at: [x + g * 0.16, y], r: g * 0.16 };
+    const first = limbs.length;
+    branchOut(timber, top, g * 0.66, targets, rand, growth, 0, { deg: ending(trunk), w: g * 0.66 });
+    // The trunk runs on into the limb it first grows, as one piece of wood with no join to show.
+    const on = limbs[first];
+    if (on) {
+      stem.line = [...stem.line, ...on.line.slice(2)];
+      stem.widths = [...stem.widths, ...on.widths.slice(2)];
+      limbs.splice(first, 1);
     }
-  }
-  // A stub or two where a branch broke off a main limb, pointing away from the middle.
-  const main = limbs.filter((l) => l.part === 'bough' && (l.widths[0] ?? 0) > 2.2);
-  for (let i = 0; i < (stage >= 6 ? 2 : stage >= 4 ? 1 : 0) && i < main.length; i++) {
-    const l = main[i * 2] ?? main[i];
-    if (!l) break;
-    const [x, y] = along(l.line, 0.5);
-    const w = (l.widths[1] ?? 2) * 0.5;
-    const away = x < MID ? -1 : 1;
-    const base = heading(l.line);
-    const deg = [base - 58, base + 58].find((d) => Math.sign(Math.cos((d * Math.PI) / 180)) === away) ?? base - 58;
-    const [ux, uy] = dir(deg);
-    const len = w * 0.8 + 0.6;
-    limbs.push({ part: 'stub', line: [[x, y], [x + ux * len, y + uy * len]], widths: [w, w * 0.86] });
   }
   if (!swingsAt(habit, stage)) return timber;
   // The swing arm: thick, out of the trunk's right side low under the crown, nearly level past the crown's edge.
   const y0 = GROUND - stand.trunk * 0.6;
   // Its ropes are tied where it runs level, a seat's width apart.
   const level = (x: number): Pt => [x, y0 - 6 - ((x - (MID + h * 0.62)) / (h * 0.24)) * 0.6 + 0.2];
-  const arm: Pt[] = [[MID + g * 0.2, y0 + g * 0.1], [MID + h * 0.3, level(MID + h * 0.3)[1] + 1.4], [MID + h * 0.62, level(MID + h * 0.62)[1] + 0.2], [MID + h * 0.86, level(MID + h * 0.86)[1] + 0.2], [MID + h * 0.98, level(MID + h * 0.98)[1] - 1.6]];
-  limbs.push({ part: 'arm', line: arm, widths: [g * 0.46, g * 0.36, g * 0.3, g * 0.24, g * 0.14] });
-  timber.tips.push({ at: arm[4] as Pt, deg: -20, w: g * 0.14, pad: -2 });
+  // It rises out of the middle of the trunk from a little below, as thick as the trunk there, and swells out of it.
+  const foot = y0 + g * 0.55;
+  const trunk = limbs[0]!.line;
+  const k = trunk.findIndex(([, y], i) => i > 0 && y <= foot);
+  const [a, b] = [trunk[Math.max(0, k - 1)] as Pt, trunk[Math.max(1, k)] as Pt];
+  const inTrunk: Pt = [a[0] + ((b[0] - a[0]) * (foot - a[1])) / (b[1] - a[1] || 1), foot];
+  const arm: Pt[] = [inTrunk, [MID + g * 0.26, y0 + g * 0.04], [MID + h * 0.3, level(MID + h * 0.3)[1] + 1.4], [MID + h * 0.62, level(MID + h * 0.62)[1] + 0.2], [MID + h * 0.86, level(MID + h * 0.86)[1] + 0.2], [MID + h * 0.98, level(MID + h * 0.98)[1] - 1.6]];
+  limbs.push({ part: 'arm', line: arm, widths: [g * 0.6, g * 0.5, g * 0.36, g * 0.3, g * 0.24, g * 0.14] });
+  timber.tips.push({ at: arm[5] as Pt, deg: -20, w: g * 0.14, pad: -2 });
   timber.swing = { ties: [level(MID + h * 0.5), level(MID + h * 0.74)], seat: GROUND - 11.5 };
   return timber;
 }
 
 /**
- * A tree's roots on the ground layer, spreading from under the mound at the trunk's foot, shaded below and lit on top.
- * They are separate from the trunk because they do not move; the trunk sways above them and the mound hides the join.
- */
-function drawRoots(roots: Timber['roots'], wood: Wood): string {
-  if (roots.length === 0) return '';
-  const [, shade, base, light] = wood;
-  // One path per colour for all the roots, as one piece of wood: back roots first, then the side ones.
-  const each = (d: (r: Timber['roots'][number]) => string): string => roots.map(d).join('');
-  return (
-    path(each((r) => limb(r.line, r.widths)), base) +
-    path(each((r) => limb(moved(r.line, [], r.widths.map((w) => w * 0.2)), r.widths.map((w) => w * 0.42))), shade) +
-    path(each((r) => limb(moved(r.line, [], r.widths.map((w) => -w * 0.22)), r.widths.map((w) => w * 0.16))), mix(base, light, 0.5))
-  );
-}
-
-/**
- * The small grassy hill a grown tree stands on, as in the owner's reference: a soft hump lit on its upper left with the
- * roots over it (`back`, on the ground layer), and its near slope with blades along the edge (`near`, the front layer),
- * which covers the foot of the trunk and roots so the trunk rises out of the hill and sways behind its edge. Under snow
- * it is a drift without blades.
+ * The small grassy hill a grown tree stands on, as in the owner's reference: a soft hump lit on its upper left (`back`,
+ * on the ground layer), and its near slope with blades along the edge (`near`, the front layer), which covers the foot
+ * of the trunk and roots so the trunk rises out of the hill and sways behind its edge. Under snow it is a drift
+ * without blades.
  */
 function footHill(kind: Kind, health: TreeHealth, girth: number, rand: Rand): { back: string; near: string } {
   const [g0, g1] = grassOf(kind, health);
@@ -1916,7 +2210,7 @@ function footHill(kind: Kind, health: TreeHealth, girth: number, rand: Rand): { 
   back += path(`M${n(x - w * 0.82)} ${n(g + 2.4)}C${n(x - w * 0.66)} ${n(g - h * 0.6)} ${n(x - w * 0.3)} ${n(g - h * 0.94)} ${n(x - w * 0.02)} ${n(g - h * 0.95)}C${n(x + w * 0.2)} ${n(g - h * 0.95)} ${n(x - w * 0.06)} ${n(g - h * 0.3)} ${n(x - w * 0.34)} ${n(g - h * 0.1)}C${n(x - w * 0.56)} ${n(g + h * 0.1)} ${n(x - w * 0.72)} ${n(g + 1.4)} ${n(x - w * 0.82)} ${n(g + 2.4)}Z`, g1, ' opacity="0.7"');
   back += path(`M${n(x + w * 0.2)} ${n(g + 5.8)}C${n(x + w * 0.54)} ${n(g + 5.6)} ${n(x + w * 0.86)} ${n(g + 4.6)} ${n(x + w * 0.97)} ${n(g + 4)}C${n(x + w * 0.84)} ${n(g + 1.4)} ${n(x + w * 0.56)} ${n(g + 3.4)} ${n(x + w * 0.2)} ${n(g + 5.8)}Z`, g0, ' opacity="0.6"');
   // The near slope: a fringe of grass across the trunk's foot, thick enough to hide where wood meets ground.
-  const v = girth * 0.86 + 1.4;
+  const v = fringeOf(girth);
   const snow = kind.studio?.snow === true;
   let near = snow ? ellipse(x, g + 1.6, v, 2.2, body) : '';
   if (snow) return { back, near };
@@ -1993,10 +2287,10 @@ function drawTwigs(timber: Timber, shown: ReadonlySet<number>, bare: boolean, wo
       const [vx, vy] = dir(bend);
       const mid: Pt = [tip.at[0] + ux * len * 0.5, tip.at[1] + uy * len * 0.5];
       const end: Pt = [mid[0] + vx * len * 0.55, mid[1] + vy * len * 0.55];
-      twigs += stick([tip.at, mid, end], [Math.max(0.5, tip.w * 0.8), 0.5, 0.26]);
+      twigs += limb([tip.at, mid, end], [Math.max(0.5, tip.w * 0.8), 0.5, 0.2]);
       // A finer one leaves it halfway, to the other side.
       const [sx, sy] = dir(hung(bend + (k % 2 === 0 ? -1 : 1) * (30 + rand() * 16), hang));
-      twigs += stick([mid, [mid[0] + sx * len * 0.42, mid[1] + sy * len * 0.42]], [0.4, 0.22]);
+      twigs += limb([mid, [mid[0] + sx * len * 0.42, mid[1] + sy * len * 0.42]], [0.4, 0.16]);
       if (bare && k === 0 && i % 3 === 0) leaves += dabFrom(end, 70 + rand() * 50, 2.6 + rand(), 1.1);
     }
   });
@@ -2105,6 +2399,27 @@ function drawBears(dr: Drawing, kind: Kind, stage: Grown, puffs: readonly Puff[]
     for (const [x, y] of spots(more ? 5 : 3, false)) out += path(sparkle(x + 3, y - 3, 2.2), kind.fruit[0]);
   }
   return { on: out, down };
+}
+
+/**
+ * A few leaves come loose from a grown crown and drift beside it and under it, so its edge is not a cut-out line. Their
+ * own seed keeps them where they are, whatever else the tree draws.
+ */
+function drawLoose(stand: Stand, cy: number, ramp: Ramp, stage: Grown, species: TreeSpecies, brush: Brush): string {
+  const rand = seeded(`loose:${species}:${stage}`);
+  const h = stand.half;
+  let lit = '';
+  let face = '';
+  for (let i = 0; i < stage; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const under = i >= 4;
+    const x = MID + side * h * (under ? 0.3 + rand() * 0.3 : 0.78 + rand() * 0.22);
+    const y = cy + h * (under ? 0.56 + rand() * 0.2 : 0.12 + rand() * 0.4);
+    const leafy = dab([x, y], hung(side < 0 ? 200 + rand() * 60 : -20 - rand() * 60, 0.3 + brush.droop), brush.len * (0.8 + rand() * 0.3), brush.plump * (0.8 + rand() * 0.3), (rand() - 0.5) * 0.6);
+    if (side < 0) lit += leafy;
+    else face += leafy;
+  }
+  return path(lit, ramp[4]) + path(face, ramp[3]);
 }
 
 /** A bead of a mulberry, a little darker on its right. */
@@ -2272,7 +2587,7 @@ function drawGrown(drs: Drawings, kind: Kind, species: TreeSpecies, stage: Grown
   const wood = kind.wood.map((c) => mix(c, '#8a8078', s.dead * 0.45)) as unknown as Wood;
   const timber = timberFor(kind.habit, stand, stage, seeded(`wood:${species}:${stage}`));
   const hill = footHill(kind, health, stand.girth, rand);
-  ground += hill.back + drawRoots(timber.roots, wood);
+  ground += hill.back;
   const blossom = kind.bears === 'blossom';
   const fol: Foliage = {
     mark: blossom ? 'petal' : kind.habit === 'tiers' ? 'needle' : 'leaf',
@@ -2312,7 +2627,8 @@ function drawGrown(drs: Drawings, kind: Kind, species: TreeSpecies, stage: Grown
   const weeping = kind.habit === 'weeping';
   const forked = !stem && !weeping;
   const bare = health === 'withered';
-  const dark = tint(ramp[0], -0.08);
+  // The crown's inside is a dark of its own colour, never a hole in it.
+  const dark = mix(ramp[0], ramp[1], 0.62);
   // The crown's nearer pads, and what hangs in them, are a layer of their own over the wood, to stir in the breeze.
   let crown = '';
   // Far pads lie behind the wood, so trunk and boughs show against them; the rest over it.
@@ -2323,7 +2639,7 @@ function drawGrown(drs: Drawings, kind: Kind, species: TreeSpecies, stage: Grown
   if (forked && (health === 'fresh' || health === 'thirsty')) {
     // The crown's dark inside, which the fork shows against; a thinned crown has none left to show.
     const h = stand.half * s.full;
-    plant += path(puffPath(MID, cy + h * 0.08, h * 0.76, h * 0.4, rand, 13, 0.7, kind.edge === 'point' ? 0.5 : 0), dark);
+    plant += path(puffPath(MID, cy - h * 0.06, h * 0.62, h * 0.3, rand, 17, 0.7, 0.5), dark);
   }
   plant += drawWood(timber, wood, rand, stage);
   if (timber.swing) plant += swingKnots(timber.swing, stand.girth);
@@ -2352,6 +2668,7 @@ function drawGrown(drs: Drawings, kind: Kind, species: TreeSpecies, stage: Grown
       }
       for (const p of near) crown += pad(p);
     }
+    if (!weeping && stage >= 4 && (health === 'fresh' || health === 'thirsty')) crown += drawLoose(stand, cy, ramp, stage, species, brush);
     if (health === 'fresh' || health === 'thirsty') {
       const bears = drawBears(drs.crown, kind, stage, puffs, stand, cy, rand);
       crown += bears.on;

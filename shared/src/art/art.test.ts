@@ -2259,8 +2259,8 @@ describe('the learner’s tree', () => {
     expect(sapling('behiv')).toContain('#ffd76a');
     expect(sapling('beru')).not.toContain('#ffd76a');
     // the autumn tree and the night tree are green below and their own colour on top
-    expect(sapling('payiz')).toContain('#f9a424');
-    expect(sapling('sev')).toContain('#4f6bd0');
+    expect(sapling('payiz')).toContain('#eaa743');
+    expect(sapling('sev')).toContain('#6d77a7');
     // and a tree in blossom is in flower from its first crown
     expect(treeSvg({ species: 'behiv', stage: 3, title: 'x' })).toContain('#ffd76a');
   });
@@ -2334,8 +2334,8 @@ describe('the learner’s tree', () => {
     for (const stage of [4, 5, 6] as const) expect(count(treeSvg({ species: 'bi', stage, title: 'x' }), 'path')).toBeGreaterThan(count(treeSvg({ species: 'bi', stage: (stage - 1) as 3 | 4 | 5, title: 'x' }), 'path'));
     // withered, its twigs are bare: the wood's colours only, none of its greens
     const bare = treeSvg({ species: 'bi', stage: 6, health: 'withered', title: 'x' });
-    expect(bare).not.toContain('#7ca24e');
-    expect(treeSvg({ species: 'bi', stage: 6, title: 'x' })).toContain('#7ca24e');
+    expect(bare).not.toContain('#89a65d');
+    expect(treeSvg({ species: 'bi', stage: 6, title: 'x' })).toContain('#89a65d');
   });
 
   it('knows the sky of an hour: dawn, day, dusk and night, round the clock', () => {
