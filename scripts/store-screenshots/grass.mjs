@@ -13,7 +13,8 @@
  * gusts running through, warm yellow-green in the sun and cool blue-green in the shade, the lit ones caught along their
  * edge. White flowers sit among the blades. Over the ribbon: the same light and shade laid on it as a glaze, the blades
  * that lean over its edges, and a few petals blowing past. `spec.flowers` and `spec.petals` set how many flower clusters
- * and blown petals each picture gets, 12 and 8 unless asked.
+ * and blown petals each picture gets, 12 and 8 unless asked; `spec.lift` keeps the light between two levels, `spec.dim`
+ * is the share of blades that stand in their own shade and `spec.patches` the sunny patches beside each fall.
  */
 export function paintField(ground, over, spec) {
   const { width: W, height: H, u, panel, heads, holes, ribbon } = spec;
@@ -91,7 +92,7 @@ export function paintField(ground, over, spec) {
   });
   soft(46 * u, (c) => {
     for (let p = 0; p < panels; p++) {
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < (spec.patches ?? 3); k++) {
         c.fillStyle = grey(190 + rand() * 40);
         wobbly(c, p * panel + rand() * panel, H * (0.3 + rand() * 0.7), (200 + rand() * 260) * u, (70 + rand() * 70) * u, SUN + (rand() - 0.5) * 0.2, 0.15);
         c.fill();
@@ -158,6 +159,8 @@ export function paintField(ground, over, spec) {
   });
   lc.filter = 'none';
   const lit = lc.getImageData(0, 0, lw, lh).data;
+  // A calmer meadow keeps its light within `lift`, so no part of it falls into deep shade.
+  if (spec.lift) for (let i = 0; i < lit.length; i += 4) lit[i] = spec.lift[0] * 255 + (spec.lift[1] - spec.lift[0]) * lit[i];
   const L = (x, y) => {
     const fx = Math.min(lw - 1.001, Math.max(0, x / K - 0.5));
     const fy = Math.min(lh - 1.001, Math.max(0, y / K - 0.5));
@@ -318,7 +321,7 @@ export function paintField(ground, over, spec) {
       const tx = x + Math.sin(lean) * len * 0.75;
       const ty = y - Math.cos(lean) * len * 0.75;
       let tone = L((x + tx) / 2, (y + ty) / 2) + (rand() - 0.5) * 0.12 + g * 0.035;
-      if (rand() < 0.16) tone -= 0.2;
+      if (rand() < (spec.dim ?? 0.16)) tone -= 0.2;
       const pick = rand();
       const b = { x, y, len, lean, bend, w, tone, lut: pick < 0.7 ? 0 : pick < 0.88 ? 1 : 2 };
       if (pressed && pressed(tx, ty)) front.push(b);

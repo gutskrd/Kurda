@@ -6,9 +6,9 @@
  *
  * The deer is Hevalo's portrait in scripts/brand/hevalo.png, cut from its white page with his edges unmixed from the
  * white, so no halo shows round him. His neck runs down out of every frame as it is drawn. He stands in a meadow
- * painted the way the store pictures' grass is (scripts/store-screenshots/grass.mjs): a warm fall of sun behind his
- * head, cool shade in the corners, and small clusters of white flowers beside him, so the script needs a headless
- * browser to paint in. The browser tab icons keep the apps' two accent greens (shared/src/themes.ts), since grass at
+ * painted the way the store pictures' grass is (scripts/store-screenshots/grass.mjs), but all in the sun: a warm fall of
+ * light behind his head, no shade anywhere, so from afar it reads as a bright field rather than a dark mottle, and
+ * small clusters of white flowers beside him, so the script needs a headless browser to paint in. The browser tab icons keep the apps' two accent greens (shared/src/themes.ts), since grass at
  * 16 to 48 pixels is only noise. `hevalo-without-pupils.png` is the same drawing for the admin mark, whose pupils the
  * page draws to follow the pointer.
  */
@@ -48,17 +48,15 @@ const deerNoPupils = path.join(BRAND, 'hevalo-without-pupils.png');
 
 /**
  * The meadow at 1024 pixels square, with the deer as the icon places him: blades `u` times the store pictures' size,
- * the sun falling behind his head, shade lobes from out past the corners, and flower clusters beside him as
- * { x, y, n, spread, size }. `seed` fixes every stroke, so the logo is the same each time it is drawn.
+ * the sun falling behind his head, the light kept within `lift` and few blades in their own shade, and flower clusters
+ * beside him as { x, y, n, spread, size }. `seed` fixes every stroke, so the logo is the same each time it is drawn.
  */
 const MEADOW = {
   seed: 'icon-meadow-3',
   u: 1.45,
   sun: [0.5, 0.42],
-  shade: [
-    { x: -200, y: -140, w: 240, h: 180 }, { x: 980, y: -140, w: 240, h: 180 },
-    { x: -240, y: 900, w: 240, h: 180 }, { x: 1000, y: 920, w: 240, h: 180 },
-  ],
+  lift: [0.38, 1],
+  dim: 0.08,
   blooms: [
     { x: 118, y: 862, n: 6, spread: 78, size: 33 }, { x: 52, y: 640, n: 2, spread: 26, size: 24 }, { x: 238, y: 985, n: 3, spread: 40, size: 27 },
     { x: 908, y: 858, n: 6, spread: 78, size: 33 }, { x: 975, y: 655, n: 2, spread: 26, size: 24 }, { x: 800, y: 990, n: 3, spread: 40, size: 27 },
@@ -79,7 +77,6 @@ const ANDROID_MEADOW = {
 const CARD_MEADOW = {
   ...MEADOW,
   u: 0.89,
-  shade: MEADOW.shade.map((b) => ({ x: (b.x * 1200) / 1024, y: (b.y * 630) / 1024, w: b.w, h: b.h })),
   blooms: [
     { x: 200, y: 515, n: 6, spread: 60, size: 24 }, { x: 92, y: 365, n: 2, spread: 20, size: 18 }, { x: 255, y: 598, n: 3, spread: 30, size: 20 },
     { x: 1000, y: 515, n: 6, spread: 60, size: 24 }, { x: 1108, y: 365, n: 2, spread: 20, size: 18 }, { x: 945, y: 598, n: 3, spread: 30, size: 20 },
@@ -149,8 +146,8 @@ async function meadow(width, height, look, under = null) {
     }
   }
   const spec = {
-    width, height, panel: width, ribbon: null, holes, u: look.u, seed: look.seed, masses: 0, heads: look.shade,
-    fallAt: [[width * look.sun[0], height * look.sun[1]]], flowers: 0, petals: 2,
+    width, height, panel: width, ribbon: null, holes, u: look.u, seed: look.seed, masses: 0, heads: [],
+    fallAt: [[width * look.sun[0], height * look.sun[1]]], flowers: 0, petals: 2, lift: look.lift, dim: look.dim,
   };
   browser ??= await createRequire(import.meta.url)('playwright').chromium.launch();
   const tab = await browser.newPage({ viewport: { width, height } });
@@ -168,16 +165,9 @@ async function meadow(width, height, look, under = null) {
   return shot;
 }
 
-/** The deer's soft shadow on the meadow, cast down and to the right, `reach` as the deer's width over 1024's icon. */
-async function shadowOf(art, width, height, reach) {
-  const alpha = await sharp(art).extractChannel('alpha').blur(20 * reach).linear(0.5, 0).toBuffer();
-  const ink = await sharp({ create: { width, height, channels: 3, background: { r: 8, g: 30, b: 26 } } }).joinChannel(alpha).png().toBuffer();
-  return { input: ink, left: Math.round(12 * reach), top: Math.round(22 * reach) };
-}
-
-/** The deer standing in the meadow, his shadow under him, `width` × `height`. */
-async function inMeadow(ground, art, width, height, reach) {
-  return sharp(ground).composite([await shadowOf(art, width, height, reach), { input: art }]).png().toBuffer();
+/** The deer standing in the meadow, `width` × `height`: no shadow under him, which from afar only darkens the grass. */
+async function inMeadow(ground, art) {
+  return sharp(ground).composite([{ input: art }]).png().toBuffer();
 }
 
 /** The icon's art, square: the deer in the meadow, or on the green for a tab icon. */
@@ -188,7 +178,7 @@ async function iconArt(size, source = deer, ground = 'meadow') {
   }
   const art = await placed(source, 1024, 1024, ICON.span, ICON.top);
   iconMeadow ??= await meadow(1024, 1024, MEADOW, await placed(deer, 1024, 1024, ICON.span, ICON.top));
-  const square = await inMeadow(iconMeadow, art, 1024, 1024, 1);
+  const square = await inMeadow(iconMeadow, art);
   return size === 1024 ? square : sharp(square).resize(size, size, { kernel: 'lanczos3' }).png().toBuffer();
 }
 
@@ -232,14 +222,9 @@ await write('mobile/assets/favicon.png', await square(await iconArt(1024, deer, 
     .toBuffer();
   await write('mobile/assets/splash-icon.png', splash);
 }
-// an adaptive icon is masked to whatever shape the launcher likes: the meadow is its own layer, the deer and his
-// shadow the other
+// an adaptive icon is masked to whatever shape the launcher likes: the meadow is its own layer, the deer the other
 {
-  const art = await placed(deer, 1024, 1024, ANDROID.span, ANDROID.top, 0.86);
-  const layer = await sharp({ create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite([await shadowOf(art, 1024, 1024, ANDROID.span / ICON.span), { input: art }])
-    .png()
-    .toBuffer();
+  const layer = await placed(deer, 1024, 1024, ANDROID.span, ANDROID.top, 0.86);
   await write('mobile/assets/android-icon-foreground.png', await sharp(layer).resize(512, 512, { kernel: 'lanczos3' }).png(PNG).toBuffer());
   const ground = await meadow(1024, 1024, ANDROID_MEADOW);
   await write('mobile/assets/android-icon-background.png', await sharp(ground).resize(512, 512, { kernel: 'lanczos3' }).png(PNG).toBuffer());
@@ -260,7 +245,7 @@ await write('web/public/apple-touch-icon.png', await square(icon, 180));
 {
   // a link's preview: the deer rising from the bottom of the meadow, nothing else
   const art = await placed(deer, 1200, 630, ICON.span, ICON.top);
-  const card = await sharp(await inMeadow(await meadow(1200, 630, CARD_MEADOW), art, 1200, 630, 630 / 1024))
+  const card = await sharp(await inMeadow(await meadow(1200, 630, CARD_MEADOW), art))
     .flatten({ background: DEEP })
     .png(PNG)
     .toBuffer();
