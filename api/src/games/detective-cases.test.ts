@@ -179,10 +179,11 @@ describe.each(['kmr', 'ckb'] as GameDialect[])('the %s cases', (dialect) => {
   }
 
   if (dialect === 'kmr') {
-    it('offer each difficulty enough cases for the game to open at it', () => {
+    // Ten a difficulty, well above what the game needs to open, so regular players do not run out of new cases.
+    it('offer each difficulty at least ten cases', () => {
       for (const [difficulty, levels] of Object.entries(DIFFICULTY_LEVELS)) {
         const n = cases.filter((c) => (levels as readonly number[]).includes(c.level)).length;
-        expect(n, difficulty).toBeGreaterThanOrEqual(learnGame('detective').minimum);
+        expect(n, difficulty).toBeGreaterThanOrEqual(Math.max(10, learnGame('detective').minimum));
       }
     });
   }
