@@ -29,12 +29,19 @@ export interface GroupConversation {
   unread: number;
   /** The group's own picture, or none for its initials. */
   photoUrl?: string | null;
+  /** The newest message the reader can see there, all null while there is none; the time sorts it among the chats. */
+  lastMessage?: string | null;
+  lastKind?: ChatMessageKind | null;
+  lastAt?: string | null;
+  lastFromMe?: boolean;
+  /** Who wrote it: the name they chose, else their username. */
+  lastSender?: string | null;
 }
 
 /** One row of the list: a person, or a group. */
 export type MessageRow =
   | { kind: 'direct'; key: string; name: string; unread: number; at: string | null; chat: DirectConversation }
-  | { kind: 'group'; key: string; name: string; unread: number; at: null; group: GroupConversation };
+  | { kind: 'group'; key: string; name: string; unread: number; at: string | null; group: GroupConversation };
 
 export type MessageFilter = 'all' | 'unread' | 'groups';
 
@@ -60,11 +67,11 @@ export function newestFirst<T>(rows: readonly T[], at: (row: T) => string | null
 }
 
 /**
- * The list for a chip and the typed filter. Groups have no time yet (`/me/groups` sends none): unread groups go
- * first, since unread means recent, then chats by time, then quiet groups by name. Once the server sends a
- * group's last message time this becomes one sort by time.
+ * The list for a chip and the typed filter: chats and groups together, newest message first, as one list of
+ * conversations. Groups where nothing can be read yet follow, any unread first, then by name.
  *
- * The filter matches loaded names and last lines, folded so "rojhat" finds "Rojhat" and "se" finds "sê".
+ * The filter matches loaded names and last lines, folded so "rojhat" finds "Rojhat" and "se" finds "sê"; a chat is
+ * found by its username too.
  */
 export function messageRows(input: {
   chats: readonly DirectConversation[];
@@ -74,7 +81,7 @@ export function messageRows(input: {
   /** The last line of a chat as the reader sees it (a gift says so in their language). */
   preview?: (chat: DirectConversation) => string;
 }): MessageRow[] {
-  const direct: MessageRow[] = newestFirst(input.chats, (c) => c.lastAt).map((chat) => ({
+  const direct: MessageRow[] = input.chats.map((chat) => ({
     kind: 'direct',
     key: `dm:${chat.userId}`,
     name: chat.displayName?.trim() || chat.username,
@@ -82,29 +89,28 @@ export function messageRows(input: {
     at: chat.lastAt ?? null,
     chat,
   }));
-  const byName = (a: GroupConversation, b: GroupConversation) => a.name.localeCompare(b.name);
-  const group = (g: GroupConversation): MessageRow => ({ kind: 'group', key: `group:${g.id}`, name: g.name, unread: g.unread, at: null, group: g });
-  const busyGroups = input.groups.filter((g) => g.unread > 0).sort(byName).map(group);
-  const quietGroups = input.groups.filter((g) => g.unread === 0).sort(byName).map(group);
-
-  let rows: MessageRow[];
-  switch (input.filter) {
-    case 'groups':
-      rows = [...busyGroups, ...quietGroups];
-      break;
-    case 'unread':
-      rows = [...busyGroups, ...direct.filter((r) => r.unread > 0)];
-      break;
-    default:
-      rows = [...busyGroups, ...direct, ...quietGroups];
-  }
+  const groups: MessageRow[] = input.groups.map((g) => ({ kind: 'group', key: `group:${g.id}`, name: g.name, unread: g.unread, at: g.lastAt ?? null, group: g }));
+  const chosen =
+    input.filter === 'groups' ? groups : input.filter === 'unread' ? [...direct, ...groups].filter((r) => r.unread > 0) : [...direct, ...groups];
+  const rows = byTime(chosen);
 
   const q = fold(input.query ?? '');
   if (!q) return rows;
   return rows.filter((row) => {
-    if (fold(row.name).includes(q) || (row.kind === 'direct' && fold(row.chat.username).includes(q))) return true;
-    return row.kind === 'direct' && fold(input.preview ? input.preview(row.chat) : row.chat.lastMessage).includes(q);
+    if (fold(row.name).includes(q)) return true;
+    if (row.kind === 'group') return fold(row.group.lastMessage ?? '').includes(q);
+    return fold(row.chat.username).includes(q) || fold(input.preview ? input.preview(row.chat) : row.chat.lastMessage).includes(q);
   });
+}
+
+/** Newest first; rows with no message yet after them, any unread first, then by name. */
+function byTime(rows: readonly MessageRow[]): MessageRow[] {
+  const dated = newestFirst(
+    rows.filter((r) => r.at),
+    (r) => r.at,
+  );
+  const quiet = rows.filter((r) => !r.at).sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0) || a.name.localeCompare(b.name));
+  return [...dated, ...quiet];
 }
 
 function fold(text: string): string {

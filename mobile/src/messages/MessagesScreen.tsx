@@ -33,6 +33,7 @@ import { GroupAvatar } from '../groups/GroupAvatar';
 import { NewGroupSheet } from '../groups/NewGroupSheet';
 import { resolveDeepLink, type InboxItem } from '../notifications/inbox';
 import { messagePreview, previewIcon } from '../chat/preview';
+import type { Translate } from '../api/errors';
 import { CaringMessageDialog, type CaringMessage } from '../reports/CaringMessage';
 import { useLeftGroups, type Group } from '../groups/api';
 import { membersLine } from '../groups/memberCount';
@@ -127,7 +128,18 @@ export function MessagesScreen(): React.JSX.Element {
     const nextGroups: GroupConversation[] = g.ok
       ? g.data.groups
           .filter((x) => x.archivedAt === null)
-          .map((x) => ({ id: x.id, name: x.name, memberCount: x.memberCount, photoUrl: x.photoUrl ?? null, unread: unreadByGroup.get(x.id) ?? 0 }))
+          .map((x) => ({
+            id: x.id,
+            name: x.name,
+            memberCount: x.memberCount,
+            photoUrl: x.photoUrl ?? null,
+            unread: unreadByGroup.get(x.id) ?? 0,
+            lastMessage: x.lastMessage ?? null,
+            lastKind: x.lastKind ?? null,
+            lastAt: x.lastAt ?? null,
+            lastFromMe: x.lastFromMe === true,
+            lastSender: x.lastSender ?? null,
+          }))
       : [];
     setFailed(!c.ok);
     if (c.ok) setChats(c.data.conversations);
@@ -444,10 +456,10 @@ function ConversationRow({
   const { t } = useI18n();
   const dir = useDirection();
   const unread = row.unread > 0;
-  const line = row.kind === 'direct' ? preview(row.chat) : membersLine(t, row.group.memberCount);
+  const line = row.kind === 'direct' ? preview(row.chat) : groupLine(row.group, t);
   // A gift or a game has no words of its own: its mark goes before the line that stands in for them.
-  const mark = row.kind === 'direct' ? previewIcon(row.chat.lastKind) : null;
-  const when = row.kind === 'direct' ? listTime(row.at, locale) : '';
+  const mark = previewIcon((row.kind === 'direct' ? row.chat.lastKind : row.group.lastKind) ?? undefined);
+  const when = listTime(row.at, locale);
   const named = unread ? t('messages.unreadLabel', { name: row.name, count: unreadLabel(row.unread) }) : row.name;
   const label = row.kind === 'direct' && row.chat.online ? t('feed.friends.online', { name: named }) : named;
   return (
@@ -498,6 +510,14 @@ function ConversationRow({
       </View>
     </Pressable>
   );
+}
+
+/** A group's last line: who wrote its newest message and what, or how many are in it while nothing has been said. */
+function groupLine(group: GroupConversation, t: Translate): string {
+  if (!group.lastKind) return membersLine(t, group.memberCount);
+  const said = messagePreview({ lastMessage: group.lastMessage ?? '', lastKind: group.lastKind }, t);
+  if (group.lastFromMe) return t('chat.lastFromYou', { preview: said });
+  return group.lastSender ? t('chat.lastFrom', { name: group.lastSender, preview: said }) : said;
 }
 
 /** The loading placeholder: grey conversation rows at the real size (52 pt picture, name and time, last message), as many as fit. */

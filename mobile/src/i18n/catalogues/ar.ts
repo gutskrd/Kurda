@@ -1588,6 +1588,7 @@ export const ar: Catalog = {
   'time.hoursAgo': 'قبل {count} س',
   'time.daysAgo': 'قبل {count} يوم',
   'chat.lastFromYou': 'أنت: {preview}',
+  'chat.lastFrom': '{name}: {preview}',
   'groups.new': 'مجموعة جديدة',
   'groups.name': 'الاسم',
   'groups.namePlaceholder': 'مثلًا: متعلمو الكرمانجية',

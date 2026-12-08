@@ -1590,6 +1590,7 @@ export const ckb: Catalog = {
   'time.hoursAgo': '{count}ک لەمەوپێش',
   'time.daysAgo': '{count} ڕۆژ لەمەوپێش',
   'chat.lastFromYou': 'تۆ: {preview}',
+  'chat.lastFrom': '{name}: {preview}',
   'groups.new': 'گرووپی نوێ',
   'groups.name': 'ناو',
   'groups.namePlaceholder': 'بۆ نموونە: فێرخوازانی کورمانجی',

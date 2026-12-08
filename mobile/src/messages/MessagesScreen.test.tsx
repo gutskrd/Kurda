@@ -23,7 +23,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation } from '../play/testing/navigation';
 import { MessagesScreen } from './MessagesScreen';
-import type { DirectConversation } from './list';
+import { listTime, type DirectConversation } from './list';
 import { FriendRequestsScreen } from './FriendRequestsScreen';
 import { hideBlocked, unhideBlocked } from '../social/blocks';
 
@@ -39,8 +39,21 @@ const CHATS: DirectConversation[] = [
   { userId: 'u-rojhat', username: 'rojhat', lastMessage: 'Baş e', lastAt: '2026-10-19T09:00:00Z', lastFromMe: true, unread: 0 },
 ];
 const GROUPS = [
-  { id: 'g1', name: 'Hevalên Kurmancî', description: null, ownerId: null, archivedAt: null, memberCount: 14, myRole: 'member' },
-  { id: 'g2', name: 'Klûba helbestê', description: null, ownerId: null, archivedAt: null, memberCount: 6, myRole: 'member' },
+  {
+    id: 'g1',
+    name: 'Hevalên Kurmancî',
+    description: null,
+    ownerId: null,
+    archivedAt: null,
+    memberCount: 14,
+    myRole: 'member',
+    lastMessage: 'Silav hemû',
+    lastKind: 'text',
+    lastAt: '2026-10-20T10:00:00Z',
+    lastFromMe: false,
+    lastSender: 'Zîlan',
+  },
+  { id: 'g2', name: 'Klûba helbestê', description: null, ownerId: null, archivedAt: null, memberCount: 6, myRole: 'member', lastAt: null },
 ];
 
 function open(
@@ -120,8 +133,10 @@ describe('Messages', () => {
     expect(screen.getByTestId('conversation-dm:u-azad').getAttribute('aria-label')).toBe('azad, 2 unread. Sibê em lîstikekê bikin?');
     // A message you sent says so.
     expect(screen.getByText('You: Baş e')).toBeTruthy();
-    // A group says how many are in it.
-    expect(screen.getByText('14 members')).toBeTruthy();
+    // A group shows who spoke last and when, like a chat; one where nothing is said yet says how many are in it.
+    expect(screen.getByText('Zîlan: Silav hemû')).toBeTruthy();
+    expect(screen.getByTestId('conversation-group:g1').textContent).toContain(listTime('2026-10-20T10:00:00Z', 'en'));
+    expect(screen.getByText('6 members')).toBeTruthy();
   });
 
   it('marks a friend who is in the app now with the header’s green dot, and says so', async () => {

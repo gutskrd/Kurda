@@ -1484,6 +1484,7 @@ export const ku: Catalogue = {
   'chat.noMessagesBody': 'Ji profîla hevalekî peyamekê bişîne da ku axaftinek dest pê bike.',
   'chat.you': 'Tu',
   'chat.youPrefix': 'Tu: ',
+  'chat.fromPrefix': '{name}: ',
   'chat.someone': 'Kesek',
   'chat.they': 'Ew',
   'chat.thisPerson': 'vî kesî',

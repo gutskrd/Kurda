@@ -1474,6 +1474,7 @@ export const tr: Catalogue = {
   'chat.noMessagesBody': 'Sohbet başlatmak için bir arkadaşına profilinden mesaj gönder.',
   'chat.you': 'Sen',
   'chat.youPrefix': 'Sen: ',
+  'chat.fromPrefix': '{name}: ',
   'chat.someone': 'Biri',
   'chat.they': 'O',
   'chat.thisPerson': 'bu kişi',

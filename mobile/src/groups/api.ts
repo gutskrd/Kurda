@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 export type { Role } from '@kurda/shared';
 import type {
   ChatMessageExtras,
+  ChatMessageKind,
   GroupBan,
   GroupBanDuration,
   GroupChatCleared,
@@ -32,6 +33,12 @@ export interface Group {
   /** The group's own picture, or null for its initials. */
   photoUrl?: string | null;
   myRole: Role;
+  /** In the reader's list of groups: the newest message they can see there, all null while there is none. */
+  lastMessage?: string | null;
+  lastKind?: ChatMessageKind | null;
+  lastAt?: string | null;
+  lastFromMe?: boolean;
+  lastSender?: string | null;
 }
 
 /**

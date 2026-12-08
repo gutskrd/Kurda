@@ -332,7 +332,7 @@ function ConvoRow({
 const matches = (needle: string, ...names: Array<string | null | undefined>): boolean =>
   !needle || names.some((n) => (n ?? '').toLocaleLowerCase().includes(needle));
 
-/** People first, newest on top, then your groups; filtered by name and unread. */
+/** Chats and groups in one list, whoever spoke last on top; filtered by name and unread. */
 function Conversations({
   activeId,
   activeGroup,
@@ -374,12 +374,15 @@ function Conversations({
     const res = await client.get<{ unread: Array<{ groupId: string; unread: number }> }>('/me/groups/unread');
     if (res.ok) setGroupUnread(Object.fromEntries((res.data.unread ?? []).map((g) => [g.groupId, g.unread])));
   }, [client]);
-  const loadConvos = useCallback(async () => {
+  const loadRooms = useCallback(async () => {
     const mine = client.get<{ groups: MyGroup[] }>('/me/groups').then((res) => {
       if (res.ok) setGroups(res.data.groups ?? []);
     });
-    await Promise.all([loadPeople(), mine, loadRoomCounts()]);
-  }, [client, loadPeople, loadRoomCounts]);
+    await Promise.all([mine, loadRoomCounts()]);
+  }, [client, loadRoomCounts]);
+  const loadConvos = useCallback(async () => {
+    await Promise.all([loadPeople(), loadRooms()]);
+  }, [loadPeople, loadRooms]);
 
   useEffect(() => {
     void loadConvos();
@@ -392,9 +395,9 @@ function Conversations({
     void loadPeople();
   }, [refreshKey, loadPeople]);
   const reload = useCallback(() => void loadConvos(), [loadConvos]);
-  // A message changes one side of the list: a person's reads the conversations, a group's its unread counts.
+  // A message changes one side of the list: a person's reads the conversations, a group's the groups and their counts.
   const reloadPeople = useCallback(() => void loadPeople(), [loadPeople]);
-  const reloadRoomCounts = useCallback(() => void loadRoomCounts(), [loadRoomCounts]);
+  const reloadRooms = useCallback(() => void loadRooms(), [loadRooms]);
   useCatchUp(reload, CONVO_POLL_FALLBACK);
   const [, redraw] = useState(0);
   useEffect(() => {
@@ -412,9 +415,9 @@ function Conversations({
   const arriving = useArrival(convos !== null, 'messages');
   useRealtimeEvent('dm', reloadPeople);
   useRealtimeEvent('dm_read', reloadPeople);
-  useRealtimeEvent('group_msg', reloadRoomCounts);
-  // A chat cleared for everyone has nothing unread left.
-  useRealtimeEvent('group_chat_cleared', reloadRoomCounts);
+  useRealtimeEvent('group_msg', reloadRooms);
+  // A chat cleared for everyone has nothing unread, and nothing to show, left.
+  useRealtimeEvent('group_chat_cleared', reloadRooms);
 
   if (error && convos === null) return <ErrorState message={error} onRetry={() => void loadConvos()} />;
   if (convos === null) return <ConversationsSkeleton />;
@@ -443,12 +446,15 @@ function Conversations({
   if (people.length === 0 && rooms.length === 0)
     return <p className="muted chat-list-none">{unreadOnly && !needle ? t('chat.allRead') : t('chat.noMatch')}</p>;
 
-  return (
-    // The first screenful rises in once as the list arrives (styles/motion.css).
-    <div className={arriving ? 'list-arrival rise-in' : 'list-arrival'}>
-      {people.map((c) => (
+  const rows = byTime([
+    ...people.map((c) => ({
+      key: `dm:${c.userId}`,
+      name: c.displayName?.trim() || c.username,
+      at: c.lastAt,
+      unread: c.unread,
+      row: (
         <ConvoRow
-          key={c.userId}
+          key={`dm:${c.userId}`}
           to={`/app/messages?to=${c.userId}&name=${encodeURIComponent(c.username)}`}
           active={c.userId === activeId}
           avatar={<Avatar url={c.avatarUrl} online={c.online} />}
@@ -465,20 +471,52 @@ function Conversations({
           when={convoTime(c.lastAt, t, locale)}
           unread={c.unread}
         />
-      ))}
-      {rooms.map((g) => (
+      ),
+    })),
+    ...rooms.map((g) => ({
+      key: `group:${g.id}`,
+      name: g.name,
+      at: g.lastAt ?? null,
+      unread: groupUnread[g.id] ?? 0,
+      row: (
         <ConvoRow
-          key={g.id}
+          key={`group:${g.id}`}
           to={`/app/messages?group=${g.id}`}
           active={g.id === activeGroup}
           avatar={<GroupAvatar name={g.name} photoUrl={g.photoUrl} size={48} />}
           name={g.name}
-          preview={membersLine(t, g.memberCount)}
+          preview={<GroupLine group={g} />}
+          when={g.lastAt ? convoTime(g.lastAt, t, locale) : undefined}
           unread={groupUnread[g.id] ?? 0}
         />
-      ))}
-    </div>
+      ),
+    })),
+  ]);
+
+  return (
+    // The first screenful rises in once as the list arrives (styles/motion.css).
+    <div className={arriving ? 'list-arrival rise-in' : 'list-arrival'}>{rows.map((r) => r.row)}</div>
   );
+}
+
+/** A group's line in the list: who said the newest thing and what, or how many are in it while nothing is said yet. */
+function GroupLine({ group }: { group: MyGroup }): React.JSX.Element {
+  const t = useT();
+  if (!group.lastKind) return <>{membersLine(t, group.memberCount)}</>;
+  return (
+    <>
+      {group.lastFromMe ? t('chat.youPrefix') : group.lastSender ? t('chat.fromPrefix', { name: group.lastSender }) : null}
+      <PreviewIcon kind={group.lastKind} />
+      <bdi>{messagePreview({ body: group.lastMessage ?? '', kind: group.lastKind }, t)}</bdi>
+    </>
+  );
+}
+
+/** Newest message first, people and groups alike; groups where nothing is said yet follow, any unread first, then by name. */
+function byTime<T extends { name: string; at: string | null; unread: number }>(rows: readonly T[]): T[] {
+  const dated = rows.filter((r) => r.at).sort((a, b) => (a.at! < b.at! ? 1 : a.at! > b.at! ? -1 : 0));
+  const quiet = rows.filter((r) => !r.at).sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0) || a.name.localeCompare(b.name));
+  return [...dated, ...quiet];
 }
 
 /** Starting a conversation with a friend found by name; only friends, as the server requires, else the way to find people. */

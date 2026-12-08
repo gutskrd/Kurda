@@ -126,6 +126,18 @@ describe.skipIf(!DATABASE_URL)('group chat (integration)', () => {
     expect(hist.find((m) => m.id === bMsg.id)!.body).toBe('');
   });
 
+  it('lists each group with the newest message its member can read, by the name its writer chose', async () => {
+    await pool.query(`UPDATE users SET display_name = 'Azad' WHERE id = $1`, [id.a]);
+    await chat.send(id.b!, gid, 'earlier words');
+    const last = await chat.send(id.a!, gid, 'newest words');
+    const forB = (await groups.myGroups(id.b!)).find((g) => g.id === gid);
+    expect(forB).toMatchObject({ lastMessage: 'newest words', lastKind: 'text', lastAt: last.createdAt, lastFromMe: false, lastSender: 'Azad' });
+    expect((await groups.myGroups(id.a!)).find((g) => g.id === gid)?.lastFromMe).toBe(true);
+    // A removed message gives way to the one before it.
+    await chat.deleteMessage(id.a!, gid, last.id);
+    expect((await groups.myGroups(id.b!)).find((g) => g.id === gid)).toMatchObject({ lastMessage: 'earlier words', lastFromMe: true });
+  });
+
   it('tracks per-group unread and clears on read', async () => {
     await chat.markRead(id.b!, gid);
     await chat.send(id.a!, gid, 'new message for B');

@@ -1548,6 +1548,7 @@ export const en = {
   'chat.noMessagesBody': 'Message a friend from their profile to start a conversation.',
   'chat.you': 'You',
   'chat.youPrefix': 'You: ',
+  'chat.fromPrefix': '{name}: ',
   'chat.someone': 'Someone',
   'chat.they': 'They',
   'chat.thisPerson': 'this person',

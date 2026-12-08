@@ -1476,6 +1476,7 @@ export const fr: Catalogue = {
   'chat.noMessagesBody': 'Écris à un ami depuis son profil pour lancer une conversation.',
   'chat.you': 'Toi',
   'chat.youPrefix': 'Toi : ',
+  'chat.fromPrefix': '{name} : ',
   'chat.someone': 'Quelqu’un',
   'chat.they': 'Cette personne',
   'chat.thisPerson': 'cette personne',

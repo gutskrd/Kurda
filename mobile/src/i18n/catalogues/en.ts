@@ -1589,6 +1589,7 @@ export const en: Catalog = {
   'time.hoursAgo': '{count}h ago',
   'time.daysAgo': '{count}d ago',
   'chat.lastFromYou': 'You: {preview}',
+  'chat.lastFrom': '{name}: {preview}',
   'groups.new': 'New group',
   'groups.name': 'Name',
   'groups.namePlaceholder': 'e.g. Kurmancî learners',

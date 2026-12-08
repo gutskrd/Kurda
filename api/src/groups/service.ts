@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { stripHiddenChars } from '@kurda/shared';
+import { stripHiddenChars, type ChatMessageKind } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { weekStart } from '../leagues/league-logic.js';
 import {
@@ -34,6 +34,8 @@ import { recordNotifications } from '../notifications/inbox-service.js';
 import { parentalAllows } from '../parental/supervision.js';
 import type { Notification } from '../push/service.js';
 import { notBlockedSql } from '../friends/blocked.js';
+import { previewText } from '../chat/kinds.js';
+import { CLEARED_BEFORE } from './chat-service.js';
 import { isNotKnownAdultUser } from '../users/age.js';
 import { accountUnavailable, availableSql } from '../moderation/availability.js';
 import { approvedNotice, bannedNotice, declinedNotice, ownerChangedNotice, removedNotice, requestNotice, type NoticeGroup, type PushNotice } from './notices.js';
@@ -149,6 +151,17 @@ export interface Group {
   memberCount: number;
   /** the group's own picture on the CDN, or null for its initials */
   photoUrl: string | null;
+}
+
+/** A group's newest message as the member's list of conversations shows it; all null while nothing can be read. */
+export interface GroupLastMessage {
+  /** the text, or for a gift or a game card an English stand-in (chat/kinds.ts) */
+  lastMessage: string | null;
+  lastKind: ChatMessageKind | null;
+  lastAt: string | null;
+  lastFromMe: boolean;
+  /** who wrote it: the name they chose, else their username */
+  lastSender: string | null;
 }
 
 export interface GroupMember {
@@ -866,16 +879,29 @@ export class GroupService {
     };
   }
 
-  /** Groups the user belongs to: the only list of groups there is. */
-  async myGroups(userId: string, publicUrl: PublicUrl = () => null): Promise<Array<Group & { myRole: Role }>> {
+  /**
+   * Groups the user belongs to: the only list of groups there is. Each carries the newest message the member can read
+   * there (not removed, not across a block, not before a clear), so the Messages list can show and sort it as a chat.
+   */
+  async myGroups(userId: string, publicUrl: PublicUrl = () => null): Promise<Array<Group & { myRole: Role } & GroupLastMessage>> {
     const rows = await this.pool.query<{
       id: string; name: string; description: string | null; owner_id: string | null; archived_at: Date | null; role: string; n: number;
       photo_key: string | null;
+      last_body: string | null; last_kind: ChatMessageKind | null; last_at: Date | null; last_sender_id: string | null; last_sender: string | null;
     }>(
-      `SELECT g.id, g.name, g.description, g.owner_id, g.archived_at, m.role, g.photo_key,
-              (SELECT count(*)::int FROM group_members x WHERE x.group_id = g.id) AS n
-         FROM group_members m JOIN groups g ON g.id = m.group_id
-        WHERE m.user_id = $1 ORDER BY g.name`,
+      `SELECT g.id, g.name, g.description, g.owner_id, g.archived_at, me.role, g.photo_key,
+              (SELECT count(*)::int FROM group_members x WHERE x.group_id = g.id) AS n,
+              last.body AS last_body, last.kind AS last_kind, last.created_at AS last_at, last.sender_id AS last_sender_id,
+              last.sender AS last_sender
+         FROM group_members me JOIN groups g ON g.id = me.group_id
+         LEFT JOIN LATERAL (
+           SELECT gm.body, gm.kind, gm.created_at, gm.sender_id, COALESCE(NULLIF(btrim(u.display_name), ''), u.username) AS sender
+             FROM group_messages gm JOIN users u ON u.id = gm.sender_id
+            WHERE gm.group_id = g.id AND gm.created_at > ${CLEARED_BEFORE} AND gm.deleted_at IS NULL
+              AND ${notBlockedSql('gm.sender_id', '$1::uuid')}
+            ORDER BY gm.created_at DESC LIMIT 1
+         ) last ON true
+        WHERE me.user_id = $1 ORDER BY g.name`,
       [userId],
     );
     return rows.rows.map((r) => ({
@@ -883,6 +909,11 @@ export class GroupService {
       archivedAt: r.archived_at ? r.archived_at.toISOString() : null, memberCount: r.n,
       photoUrl: r.photo_key ? publicUrl(r.photo_key) : null,
       myRole: isRole(r.role) ? r.role : 'member',
+      lastMessage: r.last_kind ? previewText(r.last_kind, r.last_body) : null,
+      lastKind: r.last_kind,
+      lastAt: r.last_at ? r.last_at.toISOString() : null,
+      lastFromMe: r.last_sender_id === userId,
+      lastSender: r.last_sender,
     }));
   }
 

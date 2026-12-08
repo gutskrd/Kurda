@@ -1477,6 +1477,7 @@ export const nl: Catalogue = {
   'chat.noMessagesBody': 'Open het profiel van een vriend en stuur een bericht om een gesprek te beginnen.',
   'chat.you': 'Jij',
   'chat.youPrefix': 'Jij: ',
+  'chat.fromPrefix': '{name}: ',
   'chat.someone': 'Iemand',
   'chat.they': 'Zij',
   'chat.thisPerson': 'deze persoon',

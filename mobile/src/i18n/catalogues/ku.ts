@@ -1591,6 +1591,7 @@ export const ku: Catalog = {
   'time.hoursAgo': 'berî {count}dj',
   'time.daysAgo': 'berî {count} rojan',
   'chat.lastFromYou': 'Tu: {preview}',
+  'chat.lastFrom': '{name}: {preview}',
   'groups.new': 'Komeke nû',
   'groups.name': 'Nav',
   'groups.namePlaceholder': 'wek: Fêrxwazên Kurmancî',

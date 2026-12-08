@@ -2062,6 +2062,7 @@ export type TranslationKey =
   | 'chat.typing.two'
   | 'chat.typing.many'
   | 'chat.lastFromYou'
+  | 'chat.lastFrom'
   | 'groups.new'
   | 'groups.name'
   | 'groups.namePlaceholder'

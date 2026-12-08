@@ -1488,6 +1488,7 @@ export const ckb: Catalogue = {
   'chat.noMessagesBody': 'لە پرۆفایلی هاوڕێیەکەوە پەیامێکی بۆ بنێرە بۆ دەستپێکردنی گفتوگۆ.',
   'chat.you': 'تۆ',
   'chat.youPrefix': 'تۆ: ',
+  'chat.fromPrefix': '{name}: ',
   'chat.someone': 'کەسێک',
   'chat.they': 'ئەو',
   'chat.thisPerson': 'ئەم کەسە',

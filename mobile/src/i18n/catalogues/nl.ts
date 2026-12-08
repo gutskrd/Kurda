@@ -1588,6 +1588,7 @@ export const nl: Catalog = {
   'time.hoursAgo': '{count}u geleden',
   'time.daysAgo': '{count}d geleden',
   'chat.lastFromYou': 'Jij: {preview}',
+  'chat.lastFrom': '{name}: {preview}',
   'groups.new': 'Nieuwe groep',
   'groups.name': 'Naam',
   'groups.namePlaceholder': 'bijv. Kurmancî-leerlingen',

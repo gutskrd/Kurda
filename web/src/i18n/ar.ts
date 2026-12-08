@@ -1471,6 +1471,7 @@ export const ar: Catalogue = {
   'chat.noMessagesBody': 'راسل صديقًا من ملفه الشخصي لبدء محادثة.',
   'chat.you': 'أنت',
   'chat.youPrefix': 'أنت: ',
+  'chat.fromPrefix': '{name}: ',
   'chat.someone': 'شخص ما',
   'chat.they': 'هذا الشخص',
   'chat.thisPerson': 'هذا الشخص',

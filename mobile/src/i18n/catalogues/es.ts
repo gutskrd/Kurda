@@ -1592,6 +1592,7 @@ export const es: Catalog = {
   'time.hoursAgo': 'hace {count} h',
   'time.daysAgo': 'hace {count} d',
   'chat.lastFromYou': 'Tú: {preview}',
+  'chat.lastFrom': '{name}: {preview}',
   'groups.new': 'Grupo nuevo',
   'groups.name': 'Nombre',
   'groups.namePlaceholder': 'p. ej. Estudiantes de kurmancî',

@@ -1481,6 +1481,7 @@ export const de: Catalogue = {
   'chat.noMessagesBody': 'Schreib einem Freund von seinem Profil aus, um eine Unterhaltung zu beginnen.',
   'chat.you': 'Du',
   'chat.youPrefix': 'Du: ',
+  'chat.fromPrefix': '{name}: ',
   'chat.someone': 'Jemand',
   'chat.they': 'Jemand',
   'chat.thisPerson': 'diese Person',

@@ -1589,6 +1589,7 @@ export const tr: Catalog = {
   'time.hoursAgo': '{count} sa önce',
   'time.daysAgo': '{count} gün önce',
   'chat.lastFromYou': 'Sen: {preview}',
+  'chat.lastFrom': '{name}: {preview}',
   'groups.new': 'Yeni grup',
   'groups.name': 'Ad',
   'groups.namePlaceholder': 'ör. Kurmancî öğrenenler',
