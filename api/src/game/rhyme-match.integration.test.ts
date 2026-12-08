@@ -4,6 +4,7 @@ import { dictionaryKey, letterKey } from '@kurda/shared';
 import pg from 'pg';
 import { RhymeMatchService } from './rhyme-match-service.js';
 import { befriend } from '../test/social.js';
+import { borrowDictionary } from '../test/dictionary.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -13,6 +14,7 @@ const RHYMES = ['gul', 'kul', 'pul', 'bul'];
 
 describe.skipIf(!DATABASE_URL)('rhyme match (integration)', () => {
   let pool: pg.Pool;
+  let giveBackDictionary = async (): Promise<void> => undefined;
   const entryIds: string[] = [];
   const userIds: string[] = [];
   const suffix = Math.random().toString(36).slice(2, 8);
@@ -35,9 +37,9 @@ describe.skipIf(!DATABASE_URL)('rhyme match (integration)', () => {
 
   beforeAll(async () => {
     pool = new pg.Pool({ connectionString: DATABASE_URL });
-    // The match prompt is drawn from the WHOLE dictionary, so every word present must rhyme with these fixtures. Own the
-    // table rather than assume it empty (a seed migration ships a word pool); integration files run serially.
-    await pool.query(`DELETE FROM dict_entries`);
+    // The match prompt is drawn from the WHOLE dictionary, so every word present must rhyme with these fixtures. Borrow
+    // the table and give its words back afterwards, since files run later read the migrated dictionary.
+    giveBackDictionary = await borrowDictionary(pool);
     for (const w of RHYMES) {
       const r = await pool.query<{ id: string }>(
         `INSERT INTO dict_entries (headword, headword_normalized, headword_folded, dialect, in_games)
@@ -59,6 +61,7 @@ describe.skipIf(!DATABASE_URL)('rhyme match (integration)', () => {
       client.release();
     }
     if (entryIds.length) await pool.query(`DELETE FROM dict_entries WHERE id = ANY($1)`, [entryIds]);
+    await giveBackDictionary();
     await pool.end();
   });
 

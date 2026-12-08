@@ -3,11 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dictionaryKey, letterKey } from '@kurda/shared';
 import pg from 'pg';
 import { RhymeService } from './rhyme-service.js';
+import { borrowDictionary } from '../test/dictionary.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
 describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
   let pool: pg.Pool;
+  let giveBackDictionary = async (): Promise<void> => undefined;
   const entryIds: string[] = [];
   const userIds: string[] = [];
   const suffix = Math.random().toString(36).slice(2, 8);
@@ -48,9 +50,9 @@ describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
 
   beforeAll(async () => {
     pool = new pg.Pool({ connectionString: DATABASE_URL });
-    // The service picks its prompt from the WHOLE dictionary, so this suite owns that table rather than assume it empty
-    // (a seed migration ships a word pool). Integration files run serially, and each suite seeds the words it needs.
-    await pool.query(`DELETE FROM dict_entries`);
+    // The service picks its prompt from the WHOLE dictionary, so this suite borrows that table and gives its words back
+    // afterwards for the files run later. Integration files run serially, and each suite seeds the words it needs.
+    giveBackDictionary = await borrowDictionary(pool);
     await Promise.all(['kul', 'roj'].map((w) => seedWord(w))); // 'kul' rhymes with 'gul'; 'roj' does not
   });
 
@@ -65,6 +67,7 @@ describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
       client.release();
     }
     if (entryIds.length) await pool.query(`DELETE FROM dict_entries WHERE id = ANY($1)`, [entryIds]);
+    await giveBackDictionary();
     await pool.end();
   });
 
