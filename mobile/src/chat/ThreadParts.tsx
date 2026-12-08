@@ -145,14 +145,14 @@ const styles = StyleSheet.create({
     fontWeight: typography.weights.semibold,
     overflow: 'hidden',
     borderRadius: radii.pill,
-    paddingHorizontal: spacing.md - 4,
+    paddingHorizontal: spacing.ms,
     paddingVertical: 3,
   },
   // The touch is 44; the disc drawn in it is a little smaller, as the send button's is.
   jump: { position: 'absolute', bottom: spacing.sm, width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
-  jumpRight: { right: spacing.md - 4 },
+  jumpRight: { right: spacing.ms },
   fill: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
-  jumpLeft: { left: spacing.md - 4 },
+  jumpLeft: { left: spacing.ms },
   jumpDisc: {
     width: DISC,
     height: DISC,

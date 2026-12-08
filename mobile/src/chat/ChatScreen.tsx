@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
   skeletonRow: { maxWidth: '86%' },
   screen: { flex: 1 },
   // The runs keep their own distance (chat/MessageRow.tsx); the tails reach a little into the margin.
-  list: { paddingHorizontal: spacing.md - 4, paddingVertical: spacing.md },
+  list: { paddingHorizontal: spacing.ms, paddingVertical: spacing.md },
   welcome: { flexGrow: 1 },
   // The error in the middle of what the thread would fill.
   failed: { flexGrow: 1, justifyContent: 'center' },

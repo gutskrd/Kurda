@@ -14,9 +14,9 @@ export const NOTICE = {
   badge: 20,
   /** The dot at the start of an unread one, in the gutter before the face. */
   dot: 7,
-  padV: spacing.md - 4,
+  padV: spacing.ms,
   padH: layout.gutter,
-  gap: spacing.md - 4,
+  gap: spacing.ms,
   titleLine: 22,
   bodyLine: 20,
   lineGap: 2,

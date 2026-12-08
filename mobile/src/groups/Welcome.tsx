@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   // Snug enough that the three greetings share one line on a phone.
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs },
-  chip: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.sm + 4, borderRadius: radii.pill },
+  chip: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.ms, borderRadius: radii.pill },
   chipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   pressed: { opacity: pressedDim },
   add: { marginTop: spacing.md, alignSelf: 'stretch' },

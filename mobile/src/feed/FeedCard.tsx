@@ -560,7 +560,7 @@ const PILL = 36;
  * row's own 6, which their reach takes. Inside the text's box, the later-drawn pills would steal the bottom of
  * its presses.
  */
-const ACTIONS_ABOVE = spacing.sm + 4;
+const ACTIONS_ABOVE = spacing.ms;
 /** The author's name: one line of the small size. */
 const NAME_LINE = 18;
 
@@ -689,7 +689,7 @@ const COUNT_FIT = 0.5;
 
 const styles = StyleSheet.create({
   // No box: a hairline across the page under each post, the same room above and below it.
-  post: { paddingTop: spacing.sm + 4, paddingBottom: spacing.sm + 4 },
+  post: { paddingTop: spacing.ms, paddingBottom: spacing.ms },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: layout.gutter, marginBottom: spacing.sm },
   /* Author, kind and time on one line where they fit; otherwise kind and time wrap under the name rather than truncating it. */
   byline: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },

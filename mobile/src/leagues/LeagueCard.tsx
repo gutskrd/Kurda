@@ -92,7 +92,7 @@ function zoneLines(t: ReturnType<typeof useI18n>['t'], league: LeagueView): Zone
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center', gap: spacing.md - 2, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 4 },
+  card: { alignItems: 'center', gap: spacing.md - 2, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.ms },
   text: { flex: 1, gap: 3 },
   title: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   meta: { fontSize: typography.sizes.text, lineHeight: 23, fontVariant: ['tabular-nums'] },

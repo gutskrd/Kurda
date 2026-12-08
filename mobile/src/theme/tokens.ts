@@ -3,10 +3,13 @@
  * these rather than hardcoding values. Colours live in `palette.ts`, one set per scheme, read through ThemeProvider.
  */
 
+/** The website's spacing scale (its --space-* tokens) plus the phone's 48: ms and ml are the steps between sm, md and lg. */
 export const spacing = {
   xs: 4,
   sm: 8,
+  ms: 12,
   md: 16,
+  ml: 20,
   lg: 24,
   xl: 32,
   xxl: 48,

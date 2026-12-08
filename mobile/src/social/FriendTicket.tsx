@@ -243,9 +243,9 @@ export function TicketSlip({ sent, children }: { sent: boolean; children: ReactN
 }
 
 const styles = StyleSheet.create({
-  body: { gap: spacing.md - 4 },
+  body: { gap: spacing.ms },
   compactBody: { alignItems: 'center', gap: spacing.sm, minHeight: 52 },
-  who: { flex: 1, alignItems: 'center', gap: spacing.md - 4 },
+  who: { flex: 1, alignItems: 'center', gap: spacing.ms },
   names: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   wants: { fontSize: typography.sizes.text },

@@ -389,7 +389,7 @@ const MORE_SLOP = { top: 8, bottom: 8 };
 
 const styles = StyleSheet.create({
   olderComments: { alignSelf: 'center', marginTop: spacing.md },
-  comment: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.sm + 4 },
+  comment: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.ms },
   pending: { opacity: 0.6 },
   main: { flex: 1, gap: 2 },
   byline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

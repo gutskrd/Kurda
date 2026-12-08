@@ -185,7 +185,7 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.sm + 4 },
+  page: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.ms },
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   lead: { fontSize: typography.sizes.text, lineHeight: 23 },
   fieldWrap: { alignSelf: 'stretch' },
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   handle: { fontSize: typography.sizes.text },
   center: { textAlign: 'center' },
   promises: { alignSelf: 'stretch', gap: spacing.sm + 2 },
-  promise: { alignItems: 'flex-start', gap: spacing.sm + 4 },
+  promise: { alignItems: 'flex-start', gap: spacing.ms },
   promiseText: { flex: 1, fontSize: typography.sizes.text, lineHeight: 23 },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
 });

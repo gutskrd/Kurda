@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   mark: { textDecorationLine: 'underline' },
   latin: { fontSize: typography.sizes.text, writingDirection: 'ltr' },
 
-  progress: { alignItems: 'center', gap: spacing.sm + 4, marginTop: spacing.xs },
+  progress: { alignItems: 'center', gap: spacing.ms, marginTop: spacing.xs },
   track: { width: 120, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   fill: { height: 6, borderRadius: radii.pill },
   fillEnd: { alignSelf: 'flex-end' },

@@ -105,7 +105,7 @@ export function RoadChoices<T extends string | number>({
 
 const styles = StyleSheet.create({
   list: { borderRadius: radii.lg, overflow: 'hidden' },
-  row: { minHeight: 56, alignItems: 'center', gap: spacing.sm + 4, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.md },
+  row: { minHeight: 56, alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.ms, paddingHorizontal: spacing.md },
   // Inset from both edges so it never touches the rounded corners.
   hairline: { position: 'absolute', top: 0, start: spacing.md, end: spacing.md, height: StyleSheet.hairlineWidth },
   words: { flex: 1, minWidth: 0, gap: 2 },

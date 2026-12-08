@@ -449,15 +449,15 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
     fontSize: typography.sizes.text,
   },
-  message: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, paddingHorizontal: spacing.md - 4, paddingVertical: spacing.sm + 2 },
+  message: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, paddingHorizontal: spacing.ms, paddingVertical: spacing.sm + 2 },
   messageText: { flex: 1, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, lineHeight: 21 },
 
   card: {
     alignItems: 'center',
-    gap: spacing.md - 4,
+    gap: spacing.ms,
     minHeight: MIN_TOUCH_TARGET + 28,
     borderRadius: radii.lg,
-    paddingVertical: spacing.md - 4,
+    paddingVertical: spacing.ms,
     paddingHorizontal: layout.gutter,
   },
   cardText: { flex: 1, gap: 2 },

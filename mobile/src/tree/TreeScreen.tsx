@@ -1007,7 +1007,7 @@ const styles = StyleSheet.create({
   failed: { alignItems: 'center', gap: spacing.sm, borderRadius: radii.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.md },
   failedText: { flex: 1, fontSize: typography.sizes.text },
   kind: { gap: spacing.sm, borderRadius: radii.lg, padding: spacing.sm + 2 },
-  kindMain: { alignItems: 'center', gap: spacing.sm + 4 },
+  kindMain: { alignItems: 'center', gap: spacing.ms },
   kindText: { flex: 1, gap: 2 },
   kindName: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   kindMeaning: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

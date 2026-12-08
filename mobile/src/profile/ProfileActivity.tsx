@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 4, paddingTop: 28, paddingBottom: 6, paddingHorizontal: spacing.sm },
   footText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   footDate: { fontSize: typography.sizes.text, opacity: 0.85 },
-  empty: { alignItems: 'center', gap: spacing.md - 4, paddingTop: spacing.xl + 8, paddingBottom: spacing.lg, paddingHorizontal: spacing.md },
+  empty: { alignItems: 'center', gap: spacing.ms, paddingTop: spacing.xl + 8, paddingBottom: spacing.lg, paddingHorizontal: spacing.md },
   emptyMark: { width: 72, height: 72, borderWidth: 2, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, textAlign: 'center' },
   failed: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },

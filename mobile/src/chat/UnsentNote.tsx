@@ -43,7 +43,7 @@ export function UnsentNote({ onRetry, onDiscard, style }: { onRetry: () => void;
 
 /** One line of the small words. */
 const LINE = 18;
-const GAP = spacing.md - 4;
+const GAP = spacing.ms;
 
 const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: GAP, marginTop: 4 },

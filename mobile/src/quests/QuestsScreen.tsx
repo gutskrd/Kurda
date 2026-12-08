@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   kicker: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
   title: { ...display(typography.sizes.title), textAlign: 'center', marginBottom: spacing.sm },
   earlier: { ...sectionLabel, marginTop: spacing.sm },
-  skeletons: { gap: spacing.sm + 4 },
+  skeletons: { gap: spacing.ms },
   bar: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, gap: spacing.xs },
   later: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   laterText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

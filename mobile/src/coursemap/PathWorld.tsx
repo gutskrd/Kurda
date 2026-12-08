@@ -376,7 +376,7 @@ export function UnitRailSheet({ sections, open, onClose, onPick }: { sections: R
 
 const styles = StyleSheet.create({
   next: {
-    gap: spacing.sm + 4,
+    gap: spacing.ms,
     marginTop: spacing.xl,
     padding: spacing.md,
     borderWidth: 2,
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
   rail: { paddingBottom: spacing.lg, gap: spacing.md },
   railSection: { gap: 0 },
   railSectionName: { ...sectionLabel, paddingHorizontal: spacing.xs, marginBottom: spacing.xs },
-  railRow: { alignItems: 'center', gap: spacing.sm + 4, minHeight: MIN_TOUCH_TARGET + 12, paddingHorizontal: spacing.xs },
+  railRow: { alignItems: 'center', gap: spacing.ms, minHeight: MIN_TOUCH_TARGET + 12, paddingHorizontal: spacing.xs },
   railMark: { width: 28, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   railLine: { position: 'absolute', width: 3, left: 12.5 },
   railLineUp: { top: 0, bottom: '50%' },

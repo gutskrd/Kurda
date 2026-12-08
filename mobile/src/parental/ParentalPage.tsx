@@ -295,6 +295,6 @@ const styles = StyleSheet.create({
   sheetBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
   // A row's inset (12), its icon (24) and the gap after it (12): the bar starts where the row's words do.
-  used: { paddingLeft: 48, paddingRight: spacing.sm + 4, paddingBottom: spacing.sm + 4, marginTop: -spacing.xs },
-  usedRtl: { paddingLeft: spacing.sm + 4, paddingRight: 48 },
+  used: { paddingLeft: 48, paddingRight: spacing.ms, paddingBottom: spacing.ms, marginTop: -spacing.xs },
+  usedRtl: { paddingLeft: spacing.ms, paddingRight: 48 },
 });

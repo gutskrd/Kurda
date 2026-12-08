@@ -151,6 +151,6 @@ const styles = StyleSheet.create({
   ask: { alignSelf: 'center', minHeight: 30, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radii.pill },
   askText: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium },
   offers: { alignSelf: 'stretch', borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.sm, paddingVertical: spacing.xs },
-  offer: { paddingHorizontal: spacing.md - 4, paddingVertical: spacing.xs + 2, gap: 2 },
+  offer: { paddingHorizontal: spacing.ms, paddingVertical: spacing.xs + 2, gap: 2 },
   gloss: { fontSize: typography.sizes.text },
 });

@@ -197,6 +197,6 @@ const styles = StyleSheet.create({
   handle: { fontSize: typography.sizes.text },
   note: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
   error: { marginHorizontal: 0 },
-  friend: { alignItems: 'center', gap: spacing.md - 4, minHeight: FACE + spacing.md, paddingVertical: spacing.xs },
+  friend: { alignItems: 'center', gap: spacing.ms, minHeight: FACE + spacing.md, paddingVertical: spacing.xs },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
 });

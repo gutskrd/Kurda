@@ -363,7 +363,7 @@ function Explain({ word, dialect, audio, player }: { word: SetWord; dialect: Alp
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radii.lg, padding: spacing.md + 4, gap: spacing.sm + 4 },
+  card: { borderRadius: radii.lg, padding: spacing.ml, gap: spacing.ms },
   title: { ...display(typography.sizes.text) },
   body: { fontSize: typography.sizes.text, lineHeight: 22 },
   // At the reading side: the right, in Soranî and Arabic.
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   centre: { textAlign: 'center' },
 
-  question: { gap: spacing.sm + 4 },
+  question: { gap: spacing.ms },
   top: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 22 },
   pill: { borderRadius: radii.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 3 },
   pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
@@ -393,13 +393,13 @@ const styles = StyleSheet.create({
   },
   choiceMark: { position: 'absolute', top: 6, right: 6 },
 
-  feedback: { gap: spacing.sm + 4 },
+  feedback: { gap: spacing.ms },
   verdict: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   comeback: { fontWeight: typography.weights.regular },
-  explain: { alignItems: 'center', borderRadius: radii.md, padding: spacing.sm + 4, gap: spacing.sm + 4 },
+  explain: { alignItems: 'center', borderRadius: radii.md, padding: spacing.ms, gap: spacing.ms },
   explainNote: { fontSize: typography.sizes.text },
 
-  done: { gap: spacing.sm + 4 },
+  done: { gap: spacing.ms },
   score: { ...display(typography.sizes.title) },
   review: { flexWrap: 'wrap', gap: spacing.sm },
   reviewTile: { minWidth: 56, minHeight: 56, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },

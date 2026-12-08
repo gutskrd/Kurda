@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     height: 36,
     paddingStart: spacing.sm + 2,
-    paddingEnd: spacing.sm + 4,
+    paddingEnd: spacing.ms,
     borderWidth: 1,
     borderRadius: radii.md,
   },

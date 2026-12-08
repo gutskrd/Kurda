@@ -119,5 +119,5 @@ export function LearnScreen({
 }
 
 const styles = StyleSheet.create({
-  head: { paddingHorizontal: layout.gutter, gap: spacing.md - 4, paddingBottom: spacing.xs },
+  head: { paddingHorizontal: layout.gutter, gap: spacing.ms, paddingBottom: spacing.xs },
 });

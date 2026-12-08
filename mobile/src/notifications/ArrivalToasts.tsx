@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   row: { alignItems: 'center' },
-  main: { flex: 1, alignItems: 'center', gap: spacing.sm + 4, paddingVertical: spacing.sm + 2, paddingStart: spacing.sm + 2 },
+  main: { flex: 1, alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.sm + 2, paddingStart: spacing.sm + 2 },
   art: { width: ART, height: ART, alignItems: 'center', justifyContent: 'center' },
   glyph: { width: ART, height: ART, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   spark: { position: 'absolute' },

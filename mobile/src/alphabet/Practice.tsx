@@ -467,7 +467,7 @@ function Explain({ q, audio, player }: { q: AlphabetQuestion; audio: AlphabetAud
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radii.lg, padding: spacing.md + 4, gap: spacing.sm + 4 },
+  card: { borderRadius: radii.lg, padding: spacing.ml, gap: spacing.ms },
   title: { ...display(typography.sizes.text) },
   body: { fontSize: typography.sizes.text, lineHeight: 22 },
   // At the reading side: the right, in Soranî and Arabic.
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   actionEnd: { alignSelf: 'flex-end' },
   flex: { flex: 1 },
 
-  question: { gap: spacing.sm + 4 },
+  question: { gap: spacing.ms },
   top: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 22 },
   pill: { borderRadius: radii.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 3 },
   pillText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
@@ -500,11 +500,11 @@ const styles = StyleSheet.create({
   },
   choiceMark: { position: 'absolute', top: 6, right: 6 },
 
-  feedback: { gap: spacing.sm + 4 },
+  feedback: { gap: spacing.ms },
   verdict: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   comeback: { fontWeight: typography.weights.regular },
-  explain: { borderRadius: radii.md, padding: spacing.sm + 4, gap: spacing.sm },
-  explainLine: { alignItems: 'center', gap: spacing.sm + 4 },
+  explain: { borderRadius: radii.md, padding: spacing.ms, gap: spacing.sm },
+  explainLine: { alignItems: 'center', gap: spacing.ms },
   explainLike: { fontSize: typography.sizes.text, lineHeight: 23 },
   explainNote: { fontSize: typography.sizes.text },
 
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   // Still to come: the grey of the words, faint, so it shows on the card in either theme.
   dotOpen: { opacity: 0.3 },
 
-  done: { gap: spacing.sm + 4 },
+  done: { gap: spacing.ms },
   score: { ...display(typography.sizes.title) },
   review: { flexWrap: 'wrap', gap: spacing.sm },
   reviewTile: { minWidth: 56, minHeight: 56, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },

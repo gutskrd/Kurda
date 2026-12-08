@@ -207,7 +207,7 @@ function ExportSection(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  cleared: { alignItems: 'center', gap: spacing.xs + 2, paddingHorizontal: spacing.md + 4, paddingTop: spacing.sm },
+  cleared: { alignItems: 'center', gap: spacing.xs + 2, paddingHorizontal: spacing.ml, paddingTop: spacing.sm },
   clearedText: { fontSize: typography.sizes.text },
   sheetBody: { fontSize: typography.sizes.text, lineHeight: 23 },
   sheetActions: { gap: spacing.sm, marginTop: spacing.sm },
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   again: { minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   againText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
-  preparing: { alignItems: 'center', gap: spacing.sm + 4, minHeight: 64, paddingHorizontal: spacing.sm + 4, paddingVertical: spacing.sm + 2 },
+  preparing: { alignItems: 'center', gap: spacing.ms, minHeight: 64, paddingHorizontal: spacing.ms, paddingVertical: spacing.sm + 2 },
   words: { flex: 1, gap: 2 },
   title: { fontSize: typography.sizes.text },
   failed: { alignItems: 'flex-start', gap: spacing.sm, margin: spacing.sm, marginTop: 0, padding: spacing.sm, borderRadius: radii.sm },

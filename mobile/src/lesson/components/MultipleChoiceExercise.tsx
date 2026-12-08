@@ -156,9 +156,9 @@ const styles = StyleSheet.create({
   // The lesson's cards, the words starting beside the chip.
   option: {
     justifyContent: 'flex-start',
-    gap: spacing.sm + 4,
+    gap: spacing.ms,
     minHeight: 56,
-    paddingVertical: spacing.sm + 4,
+    paddingVertical: spacing.ms,
     paddingHorizontal: spacing.md - 2,
     borderRadius: CARD.radius,
   },

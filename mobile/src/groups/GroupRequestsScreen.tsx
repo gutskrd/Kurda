@@ -225,8 +225,8 @@ function DeclineSheet({
 const styles = StyleSheet.create({
   list: { padding: layout.gutter, gap: layout.rowGap },
   failed: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center', paddingBottom: spacing.sm },
-  card: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.md - 4 },
-  who: { alignItems: 'center', gap: spacing.md - 4 },
+  card: { borderRadius: radii.lg, padding: spacing.md, gap: spacing.ms },
+  who: { alignItems: 'center', gap: spacing.ms },
   names: { flex: 1, gap: 2 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   sub: { fontSize: typography.sizes.text },

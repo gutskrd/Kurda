@@ -794,7 +794,7 @@ function GiftGrid({
 function ItemArt({ url, sku, size, lifted = false }: { url: string | null; sku?: string; size: number; lifted?: boolean }): React.JSX.Element {
   const art = assetUrl(url);
   const side = size * (lifted ? 0.56 : 0.66);
-  const lift = lifted ? { marginBottom: spacing.md - 4 } : null;
+  const lift = lifted ? { marginBottom: spacing.ms } : null;
   const term = plusTermOf(sku);
   if (term) return <PlusGiftArt term={term} path={url} size={Math.round(side)} play={false} style={lift} />;
   return art ? (
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
   countRtl: { right: undefined, left: COUNT_INSET },
   countText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   cards: { gap: GAP, flexWrap: 'wrap' },
-  card: { flexGrow: 1, flexBasis: 140, minHeight: 64, gap: spacing.xs + 2, padding: spacing.md - 4, borderRadius: radii.lg },
+  card: { flexGrow: 1, flexBasis: 140, minHeight: 64, gap: spacing.xs + 2, padding: spacing.ms, borderRadius: radii.lg },
   cardName: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   cardLine: { fontSize: typography.sizes.text, lineHeight: 22 },
   detail: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
@@ -932,7 +932,7 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
   factText: { fontSize: typography.sizes.text },
   people: { alignSelf: 'stretch', marginTop: spacing.sm },
-  person: { alignItems: 'center', gap: spacing.md - 4, minHeight: 52 },
+  person: { alignItems: 'center', gap: spacing.ms, minHeight: 52 },
   personName: { flex: 1, minWidth: 0, fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   member: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
 });

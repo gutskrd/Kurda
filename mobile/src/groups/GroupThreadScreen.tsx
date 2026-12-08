@@ -833,7 +833,7 @@ const styles = StyleSheet.create({
   senderSkeleton: { marginBottom: 2, marginHorizontal: spacing.xs },
   screen: { flex: 1 },
   // The runs keep their own distance (chat/MessageRow.tsx); the tails reach a little into the margin.
-  list: { paddingHorizontal: spacing.md - 4, paddingVertical: spacing.md },
+  list: { paddingHorizontal: spacing.ms, paddingVertical: spacing.md },
   rowEnd: { alignSelf: 'flex-end' },
   rowStart: { alignSelf: 'flex-start' },
   // A card in the middle of what the chat would fill.

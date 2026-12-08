@@ -35,9 +35,9 @@ import { pressedDim } from '../theme/motion';
 /** Measurements a device row and its placeholder share: the 44 pt sign-out button is the tallest thing, beside lines of 22 and 20. */
 const ROW = {
   padV: spacing.sm + 2,
-  padH: spacing.md - 4,
+  padH: spacing.ms,
   tile: 40,
-  gap: spacing.md - 4,
+  gap: spacing.ms,
   nameLine: 22,
   metaLine: 20,
   rowGap: spacing.sm,

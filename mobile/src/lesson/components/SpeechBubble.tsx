@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     minHeight: BUBBLE,
     borderWidth: CARD.edge,
     borderRadius: radii.lg,
-    paddingVertical: spacing.sm + 4,
+    paddingVertical: spacing.ms,
     paddingHorizontal: spacing.md - 2,
     justifyContent: 'center',
   },

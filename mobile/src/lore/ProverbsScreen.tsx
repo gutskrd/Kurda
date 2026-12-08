@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   roundLine: { fontSize: typography.sizes.text, lineHeight: 21 },
   group: { gap: spacing.sm, marginBottom: -spacing.sm },
   rows: { borderRadius: radii.lg, paddingHorizontal: spacing.md },
-  row: { alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH_TARGET + 16, paddingVertical: spacing.md - 4 },
+  row: { alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH_TARGET + 16, paddingVertical: spacing.ms },
   rowMain: { flex: 1, gap: 3 },
   rowText: { fontSize: typography.sizes.text, lineHeight: 26, fontWeight: typography.weights.medium },
   rowTranslation: { fontSize: typography.sizes.text, lineHeight: 21 },

@@ -46,7 +46,7 @@ export const SearchField = forwardRef<TextInput, {
   const clearable = value.length > 0;
   // The magnifier side always has its inset; the other side has the clear button's 44 points, or its own inset when
   // there is nothing to clear.
-  const lead = spacing.md - 4;
+  const lead = spacing.ms;
   const inset = dir.row === 'row-reverse'
     ? { paddingRight: lead, paddingLeft: clearable ? 0 : lead }
     : { paddingLeft: lead, paddingRight: clearable ? 0 : lead };

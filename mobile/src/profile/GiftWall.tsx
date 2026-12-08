@@ -221,7 +221,7 @@ function GiftTile({ gift, size, big = false, on, onPress }: { gift: GiftWallItem
       {xml ? (
         <SvgXml xml={xml} width={art} height={art} />
       ) : url ? (
-        <Image source={{ uri: url }} style={{ width: art, height: art, marginBottom: !big && gift.count > 1 ? spacing.md - 4 : 0 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Image source={{ uri: url }} style={{ width: art, height: art, marginBottom: !big && gift.count > 1 ? spacing.ms : 0 }} resizeMode="contain" accessibilityIgnoresInvertColors />
       ) : (
         <Icon name="gift" size={28} tone="secondary" />
       )}
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   text: { fontSize: typography.sizes.text, lineHeight: 23 },
   strong: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   centre: { textAlign: 'center', maxWidth: '100%', paddingHorizontal: spacing.xs },
-  ribbon: { alignItems: 'center', gap: spacing.md - 4, minHeight: 56, paddingHorizontal: spacing.md - 2, paddingVertical: spacing.sm + 2, borderWidth: 1, borderRadius: radii.lg, overflow: 'hidden' },
+  ribbon: { alignItems: 'center', gap: spacing.ms, minHeight: 56, paddingHorizontal: spacing.md - 2, paddingVertical: spacing.sm + 2, borderWidth: 1, borderRadius: radii.lg, overflow: 'hidden' },
   ribbonText: { flex: 1, minWidth: 0 },
   tally: { alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.sm + 2 },
   tallyCount: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold },
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
   count: { position: 'absolute', bottom: 5, end: 5, paddingHorizontal: spacing.xs + 2, borderRadius: radii.pill },
   countTop: { bottom: undefined, top: 6 },
   people: { gap: spacing.xs },
-  person: { alignItems: 'center', gap: spacing.md - 4, minHeight: 48 },
+  person: { alignItems: 'center', gap: spacing.ms, minHeight: 48 },
   personName: { flex: 1, minWidth: 0 },
   member: { width: 32, height: 32, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   card: { gap: spacing.sm + 2, padding: spacing.md - 2, borderRadius: radii.lg, borderWidth: 1 },
@@ -344,6 +344,6 @@ const styles = StyleSheet.create({
   face: { borderWidth: 2, borderRadius: radii.pill },
   faceOverlap: { marginStart: -10 },
   faceOverlapRtl: { marginEnd: -10 },
-  seal: { alignItems: 'center', gap: spacing.md - 4 },
+  seal: { alignItems: 'center', gap: spacing.ms },
   sealText: { flex: 1, minWidth: 0, gap: 2 },
 });

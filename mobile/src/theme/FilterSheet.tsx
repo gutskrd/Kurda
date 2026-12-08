@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   pillCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
   pressed: { opacity: pressedDim },
   toggle: { alignItems: 'center', gap: spacing.sm + 2, minHeight: MIN_TOUCH_TARGET + 4, paddingHorizontal: spacing.sm, marginTop: spacing.sm, borderRadius: radii.md },
-  footer: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingTop: spacing.sm + 4, borderTopWidth: StyleSheet.hairlineWidth, marginHorizontal: -layout.gutter, paddingHorizontal: layout.gutter },
+  footer: { alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingTop: spacing.ms, borderTopWidth: StyleSheet.hairlineWidth, marginHorizontal: -layout.gutter, paddingHorizontal: layout.gutter },
   reset: { minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.xs },
   resetText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   apply: { flexGrow: 1, maxWidth: 260 },

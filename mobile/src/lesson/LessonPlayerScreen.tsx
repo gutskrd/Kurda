@@ -1082,7 +1082,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     // Over a run milestone, which covers the rest of the lesson.
     zIndex: 2,
-    gap: spacing.sm + 4,
+    gap: spacing.ms,
     paddingHorizontal: layout.gutter,
     paddingTop: spacing.xl,
     paddingBottom: spacing.sm,
@@ -1090,7 +1090,7 @@ const styles = StyleSheet.create({
   // A fingertip's reach round the 36-point circle or pill; the row's own gap does the spacing.
   headerButton: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', marginHorizontal: -spacing.xs },
   round: { width: 36, height: 36, borderRadius: radii.pill, borderWidth: CARD.edge, alignItems: 'center', justifyContent: 'center' },
-  pill: { height: 36, paddingHorizontal: spacing.sm + 4, borderRadius: radii.pill, borderWidth: CARD.edge, alignItems: 'center', justifyContent: 'center' },
+  pill: { height: 36, paddingHorizontal: spacing.ms, borderRadius: radii.pill, borderWidth: CARD.edge, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: pressedDim },
   reask: { fontSize: typography.sizes.text, paddingHorizontal: layout.gutter },
   progressWrap: { flex: 1 },

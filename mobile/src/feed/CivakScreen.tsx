@@ -368,7 +368,7 @@ const feedKey = (item: FeedItem): string => item.key;
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   // The way into sorting and narrowing: a fingertip tall, as wide as its words.
-  sortChip: { alignItems: 'center', gap: spacing.xs + 2, minHeight: CHIP, paddingHorizontal: spacing.md - 4, borderRadius: radii.pill },
+  sortChip: { alignItems: 'center', gap: spacing.xs + 2, minHeight: CHIP, paddingHorizontal: spacing.ms, borderRadius: radii.pill },
   sortChipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   waiting: { paddingHorizontal: layout.gutter },
   // The page's line, today's reward and the week, inside the gutter above the faces.

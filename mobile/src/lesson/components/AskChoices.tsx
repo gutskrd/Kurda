@@ -44,7 +44,7 @@ function stateOf(i: number, { choice, isRight, graded }: Pick<ChoiceProps, 'choi
 }
 
 /** The gap between picture cards, across and between rows. */
-const GRID_GAP = spacing.sm + 4;
+const GRID_GAP = spacing.ms;
 
 /** A picture card's minimum width for three to a row. */
 const MIN_CARD = 100;

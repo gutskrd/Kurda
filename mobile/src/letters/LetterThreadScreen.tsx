@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   skeleton: { gap: spacing.lg },
   content: { padding: layout.gutter, paddingBottom: spacing.xxl, gap: spacing.lg },
-  who: { alignItems: 'center', gap: spacing.md - 4 },
+  who: { alignItems: 'center', gap: spacing.ms },
   name: { flex: 1, ...display(typography.sizes.title) },
   list: { gap: spacing.md },
   earlier: { alignItems: 'center', gap: spacing.sm },

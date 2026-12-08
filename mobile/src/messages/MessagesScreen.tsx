@@ -600,14 +600,14 @@ function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // The page's gutter, inside the list's own narrower one.
-  head: { paddingHorizontal: layout.gutter - spacing.sm, gap: spacing.md - 4, paddingBottom: spacing.sm },
+  head: { paddingHorizontal: layout.gutter - spacing.sm, gap: spacing.ms, paddingBottom: spacing.sm },
   list: { paddingHorizontal: spacing.sm, paddingTop: spacing.xs },
   listHead: { gap: spacing.sm, paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   error: { paddingTop: spacing.xxl },
   note: { textAlign: 'center', fontSize: typography.sizes.text, marginTop: spacing.xl, paddingHorizontal: layout.gutter },
 
-  pinned: { alignItems: 'center', gap: spacing.md - 4, borderRadius: radii.md, padding: spacing.md - 4 },
-  requests: { alignItems: 'center', gap: spacing.md - 4, borderRadius: radii.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.md - 4, minHeight: MIN_TOUCH_TARGET + 12 },
+  pinned: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, padding: spacing.ms },
+  requests: { alignItems: 'center', gap: spacing.ms, borderRadius: radii.md, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.ms, minHeight: MIN_TOUCH_TARGET + 12 },
   faces: { flexDirection: 'row', width: 52, justifyContent: 'center' },
   face: { borderRadius: radii.pill, borderWidth: 2 },
   faceBehind: { marginLeft: -14 },
@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
 
   row: {
     alignItems: 'center',
-    gap: spacing.md - 4,
+    gap: spacing.ms,
     minHeight: 72,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,

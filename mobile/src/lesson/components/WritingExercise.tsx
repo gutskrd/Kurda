@@ -75,6 +75,6 @@ const styles = StyleSheet.create({
   // The field's card, edge and face match the answer box (KurdishAnswerInput).
   input: { minHeight: 96, paddingVertical: spacing.md, paddingHorizontal: spacing.md, textAlignVertical: 'top' },
   // One word for a gap: one line, a fingertip tall.
-  word: { minHeight: MIN_TOUCH_TARGET + 8, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.md },
+  word: { minHeight: MIN_TOUCH_TARGET + 8, paddingVertical: spacing.ms, paddingHorizontal: spacing.md },
   dim: { opacity: 0.6 },
 });

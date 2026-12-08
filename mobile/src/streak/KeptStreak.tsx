@@ -153,7 +153,7 @@ const FIRE = 64;
 const SLOT = 52;
 
 const styles = StyleSheet.create({
-  body: { alignItems: 'center', gap: spacing.sm + 4, paddingBottom: spacing.sm },
+  body: { alignItems: 'center', gap: spacing.ms, paddingBottom: spacing.sm },
   art: { width: ART, height: ART, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', marginTop: spacing.xs },
   flake: {
     position: 'absolute',
