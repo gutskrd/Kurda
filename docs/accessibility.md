@@ -1,8 +1,9 @@
 # Accessibility checklist
 
 Run through this when adding or reviewing a mobile screen. The goal is that
-every primary flow is fully operable with VoiceOver, scales with Dynamic Type,
-respects Reduce Motion, and meets WCAG AA contrast in light **and** dark.
+every primary flow is fully operable with VoiceOver and TalkBack, scales with
+Dynamic Type, respects Reduce Motion, Reduce Transparency and Increase Contrast,
+and meets WCAG AA contrast in light **and** dark.
 
 ## VoiceOver / labels
 - [ ] Every tappable control is a `Pressable`/button with `accessibilityRole="button"`.
@@ -15,9 +16,13 @@ respects Reduce Motion, and meets WCAG AA contrast in light **and** dark.
 - [ ] Focus order reads top-to-bottom, left-to-right (matches layout order).
 
 ## Colour & contrast
-- [ ] Text meets **AA 4.5:1** (large text / muted 3:1) on its surface, in both
-      schemes. The palette itself is guarded by `palette.contrast.test.ts` —
-      re-run it after any palette change.
+- [ ] Text meets **AA 4.5:1** (secondary text included; large text and
+      controls 3:1) on its surface, in both schemes. The palette itself is
+      guarded by `palette.contrast.test.ts`; re-run it after any palette change.
+- [ ] Colours come from `useTheme().colors`, never from `PALETTES` or a
+      literal, so Increase Contrast reaches them: under that setting secondary
+      text is held to 7:1 and hairlines, field edges and tracks are drawn in the
+      page's ink (`theme/heightened.ts`).
 - [ ] State is **never colour-only**: pair it with text/icon (e.g. Peyvok tiles
       announce `"s, correct"`; the tab bar shows the active label, not just a hue).
 
@@ -27,10 +32,12 @@ respects Reduce Motion, and meets WCAG AA contrast in light **and** dark.
 - [ ] Verify the largest accessibility size doesn't clip or overlap.
       (`a11y/dynamicType.ts` + `useFontScale` help components react to scale.)
 
-## Reduce Motion
+## Reduce Motion and Reduce Transparency
 - [ ] Every decorative animation is gated by `useReducedMotion()` and snaps to
       its end state when reduce-motion is on (breathing icons, the tab-bar
-      highlight slide, board/shake animations all do this).
+      highlight slide, board/shake animations all do this); a sheet or page
+      fades in rather than sliding (`useModalSlide`).
+- [ ] Glass is drawn solid under Reduce Transparency (`useReduceTransparency`).
 
 ## Touch targets
 - [ ] Interactive targets are drawn ≥ 44×44 pt and answer over ≥ 48×48 pt. The app's
@@ -40,13 +47,12 @@ respects Reduce Motion, and meets WCAG AA contrast in light **and** dark.
 ## Helpers in this repo
 - `a11y/contrast.ts` — `contrastRatio`, `checkContrast`, `AA_NORMAL`/`AA_LARGE`.
 - `a11y/ensureContrast.ts` — nudge a colour until it passes.
-- `a11y/useReducedMotion.ts`, `a11y/motion.ts` — motion gating.
+- `a11y/useReducedMotion.ts`, `a11y/useMotionAlive.ts` — motion gating.
+- `a11y/useReduceTransparency.ts` — solid glass.
+- `a11y/useIncreasedContrast.ts`, `theme/heightened.ts` — the stronger palette.
+- `a11y/useScreenReader.ts` — whether VoiceOver or TalkBack is on.
 - `a11y/dynamicType.ts`, `a11y/useFontScale.ts` — font-scale support.
 
-## Known limitation
-React Native exposes no OS "High Contrast" reader
-(`AccessibilityInfo.isDarkerSystemColorsEnabled` is unavailable), so an explicit
-high-contrast theme toggle isn't wired. The palette already runs high contrast
-by design (indigo ink at 16.8:1 on the page, every text pair held to AA by
-`palette.contrast.test.ts`); revisit if RN adds the API. The full on-device VoiceOver +
-largest-Dynamic-Type sweep of every screen is a manual QA pass.
+## Manual pass
+The full on-device VoiceOver, TalkBack and largest-Dynamic-Type sweep of every
+screen is a manual QA pass.

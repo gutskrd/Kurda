@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import { DEFAULT_PREFERENCE, normalizePreference, resolveScheme, type ColorScheme, type ThemePreference } from './appearance';
+import { useIncreasedContrast } from '../a11y/useIncreasedContrast';
+import { heightened } from './heightened';
 import { PALETTES, type Palette } from './palette';
 import { createThemeModeStore } from './themeModeStore';
 
@@ -9,11 +11,17 @@ const store = createThemeModeStore();
 interface ThemeValue {
   scheme: ColorScheme;
   colors: Palette;
+  /** The system asks for stronger contrast, so every palette drawn below is heightened (heightened.ts). */
+  contrast: boolean;
   preference: ThemePreference;
   setPreference: (p: ThemePreference) => void;
 }
 
 const ThemeContext = createContext<ThemeValue | null>(null);
+
+function drawn(palette: Palette, contrast: boolean): Palette {
+  return contrast ? heightened(palette) : palette;
+}
 
 /**
  * App-wide light and dark theming: resolves the stored preference against the OS scheme (appearance.ts) and provides
@@ -21,6 +29,7 @@ const ThemeContext = createContext<ThemeValue | null>(null);
  */
 export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const os = useColorScheme();
+  const contrast = useIncreasedContrast();
   const systemScheme: ColorScheme | null = os === 'dark' || os === 'light' ? os : null;
   const [preference, setPref] = useState<ThemePreference>(DEFAULT_PREFERENCE);
 
@@ -41,8 +50,8 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
 
   const scheme = resolveScheme(preference, systemScheme);
   const value = useMemo<ThemeValue>(
-    () => ({ scheme, colors: PALETTES[scheme], preference, setPreference }),
-    [scheme, preference, setPreference],
+    () => ({ scheme, colors: drawn(PALETTES[scheme], contrast), contrast, preference, setPreference }),
+    [scheme, contrast, preference, setPreference],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -51,8 +60,13 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
 /** Draws its children with the dark palette whatever the app's scheme, for a moment staged on its own dark backdrop (a legendary gift's unwrap). */
 export function DarkScheme({ children }: { children: ReactNode }): React.JSX.Element {
   const outer = useTheme();
-  const value = useMemo<ThemeValue>(() => ({ ...outer, scheme: 'dark', colors: PALETTES.dark }), [outer]);
+  const value = useMemo<ThemeValue>(() => ({ ...outer, scheme: 'dark', colors: drawn(PALETTES.dark, outer.contrast) }), [outer]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/** The dark palette as DarkScheme gives it, for the component that sets up the dark stage itself. */
+export function useDarkColors(): Palette {
+  return drawn(PALETTES.dark, useTheme().contrast);
 }
 
 /**
@@ -61,7 +75,7 @@ export function DarkScheme({ children }: { children: ReactNode }): React.JSX.Ele
  */
 export function PaletteScope({ palettes, children }: { palettes: Record<ColorScheme, Palette>; children: ReactNode }): React.JSX.Element {
   const outer = useTheme();
-  const value = useMemo<ThemeValue>(() => ({ ...outer, colors: palettes[outer.scheme] }), [outer, palettes]);
+  const value = useMemo<ThemeValue>(() => ({ ...outer, colors: drawn(palettes[outer.scheme], outer.contrast) }), [outer, palettes]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

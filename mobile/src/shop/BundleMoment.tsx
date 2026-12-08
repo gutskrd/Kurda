@@ -17,9 +17,8 @@ import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { display } from '../theme/fonts';
-import { PALETTES } from '../theme/palette';
 import { ReachReset } from '../theme/Pressable';
-import { DarkScheme } from '../theme/ThemeProvider';
+import { DarkScheme, useDarkColors } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { WornFace, partOf } from './Bundles';
 
@@ -41,7 +40,7 @@ export function BundleMoment({
   const dir = useDirection();
   const reduce = useReducedMotion();
   // The moment is night in either scheme.
-  const colors = PALETTES.dark;
+  const colors = useDarkColors();
   const [worn, setWorn] = useState<'no' | 'busy' | 'yes' | 'failed'>('no');
   const pop = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   const background = assetUrl(partOf(bundle, 'background')?.assetUrl);
