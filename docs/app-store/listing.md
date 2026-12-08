@@ -10,11 +10,12 @@ stops being true (a Soranî course arrives, something is sold) changes here in
 the same change that makes it so. `node scripts/check-listing.mjs` checks every
 field against the store's limits.
 
-The screenshots are made from the app's own screens at 1320 × 2868, the
-6.9-inch iPhone size the store scales down for every smaller iPhone. They need
-no iPad set: the build is iPhone-only (`supportsTablet: false`), so an iPad
-runs it in its iPhone window and the store asks for iPad screenshots only from
-apps built for iPad.
+The screenshots are made from the app's own screens (see Screenshots at the
+end): 1320 × 2868 for the App Store, the 6.9-inch iPhone size the store scales
+down for every smaller iPhone, and 1080 × 1920 for Google Play's phones. They
+need no iPad set: the build is iPhone-only (`supportsTablet: false`), so an
+iPad runs it in its iPhone window and the store asks for iPad screenshots only
+from apps built for iPad.
 
 ## English (U.S.), the primary language
 
@@ -326,14 +327,54 @@ Hevalo مجاني ولا يعرض إعلانات. يمكنك تجربته دون
 
 ## Screenshots
 
-Six, in this order, with these words over each (English; the same pictures
-serve every language until each has its own):
+Six pictures, in this order, one headline each (English; the same pictures
+serve every language until each has its own). They are in
+`docs/app-store/screenshots/`, a set per store:
 
-| # | Screen | Headline | Line under it |
-|---|---|---|---|
-| 1 | a lesson's question, Hevalo asking | Kurdish, a few minutes a day | Short Kurmancî lessons with Hevalo |
-| 2 | Learn | One road, one step at a time | Lessons, review, quests and your tree |
-| 3 | Games | Word games with friends | Alone, online, or on one phone round the room |
-| 4 | My tree | Grow a tree as you learn | Every lesson you finish waters it |
-| 5 | Alphabet | Every letter, every sound | The Kurmancî and Soranî alphabets |
-| 6 | a friend’s profile | Learn together | Friends, messages and games in Kurdish |
+| # | Headline | What it shows | App Store, 1320 × 2868 | Google Play, 1080 × 1920 |
+|---|---|---|---|---|
+| 1 | Speak Kurdish with your family | a lesson's question answered ("Tu baş î?", "Are you well?"); Hevalo comes in from the edge under the apple bough and bites the apple, as on the lesson road; the badge "Free · No ads" | `ios-01-lesson.jpg` | `play-01-lesson.jpg` |
+| 2 | Chat with friends, in Kurdish | a chat with a friend in Kurdish, one message lifted out with the friend's ❤️; the road's pigeon comes down on its twig with a letter in its beak | `ios-02-chat.jpg` | `play-02-chat.jpg` |
+| 3 | A few minutes a day | Learn at chapter 3, with the streak, today's XP and the Zêr lifted out; Hamo comes in with his tea tray, one sugar cube too many in the air over the glass | `ios-03-road.jpg` | `play-03-road.jpg` |
+| 4 | Word games with friends | Games, with the Peyvok stamp lifted out, perforated edges and all | `ios-04-games.jpg` | `play-04-games.jpg` |
+| 5 | Grow a tree as you learn | My tree: a grown pomegranate in summer, painted as the app now paints its trees | `ios-05-tree.jpg` | `play-05-tree.jpg` |
+| 6 | Kurmancî and Soranî alphabets | both alphabets, two phones crossed; Xezo peeks up from the corner with a wink and her slate of ê, ç and ş | `ios-06-alphabet.jpg` | `play-06-alphabet.jpg` |
+
+Google Play also takes the feature graphic, `play-feature-graphic.jpg`
+(1024 × 500): Hevalo with the apple, "Hevalo" and "Learn Kurdish,
+together" beside him in the sun, the ribbon, and the lesson and chat screens.
+
+- Each set is cut from one long picture of grass, so its light and the kilim
+  ribbon lying in it (madder, ivory, saffron and indigo, woven in stepped
+  lozenges) run on from one picture into the next as the store shows them
+  side by side. The grass is painted blade by blade, all bent one way by the
+  wind, with cool shade from trees out of sight, flecks of sun inside it,
+  warm sun falling across from the upper left, and small white flowers and
+  petals. The headlines sit in shade so they stay easy to read. Upload the
+  pictures in their numbered order.
+- The characters are the lesson road's own little scenes, drawn as the app
+  draws them, each coming in from its picture's edge and cut off by it as on
+  the road. They say nothing, so the pictures add no Kurdish of their own.
+- The badge says only what is true of every build: free, with no ads. No
+  rating or award appears on them.
+- The learner in the screens (Rojîn), her friends, their chat and her numbers
+  are made up for the pictures; no real account is shown.
+- Play's pictures are 9:16, inside its 2:1 limit and the shape it can feature;
+  all of them are JPEG without transparency, as both stores ask.
+
+To change a headline, edit `scripts/store-screenshots/copy.mjs`; to retake a
+screen, replace its file in `scripts/store-screenshots/screens/en/` with the
+app in light mode at 1320 × 2868, without the status bar (the phone frame
+draws it at 9:41). Then, from the repo root, on a machine with a headless
+browser for the script to draw the pictures in:
+
+```bash
+node scripts/store-screenshots/generate.mjs --locale en
+```
+
+`--no-ribbon` draws the grass without the kilim, `--only ios|play|feature`
+draws one set, and `--sheet <dir>` also writes each set's whole strip.
+
+A language with its own words in `copy.mjs` and its own screens in
+`screens/<locale>/` gets its own set with `--locale` and `--out`; a screen it
+lacks falls back to the English one.

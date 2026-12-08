@@ -69,8 +69,8 @@ by the account holder.
       Information and the version page: name, subtitle, promotional text,
       description, keywords, what's new. `node scripts/check-listing.mjs`
       first, so nothing is refused for its length.
-- [ ] Screenshots: the six in `docs/app-store/screenshots/` into the
-      **6.9-inch iPhone** slot, in their numbered order. The store makes every
+- [ ] Screenshots: the six `ios-*.jpg` in `docs/app-store/screenshots/` into
+      the **6.9-inch iPhone** slot, in their numbered order. The store makes every
       smaller iPhone's from them. No iPad set: the build is iPhone-only
       (`supportsTablet: false`), so an iPad runs it in its iPhone window, and
       the store asks for iPad screenshots only from apps built for iPad.
@@ -284,8 +284,9 @@ much of what the App Store does, in its own words.
       Test and release → App integrity), not only the upload key's. Without it
       the Google button fails on every phone that installed from Play.
 - [ ] Store listing: name, short description (80), full description (4000),
-      in the languages of `listing.md`; the 512 × 512 icon, a 1024 × 500
-      feature graphic, and phone screenshots.
+      in the languages of `listing.md`; the 512 × 512 icon, the 1024 × 500
+      feature graphic and the six phone screenshots, all in
+      `docs/app-store/screenshots/` (`play-*.jpg`, in their numbered order).
 - [ ] **Data safety** form, answered from [`privacy.md`](privacy.md): the same
       data, collected for the same purposes, encrypted in transit, none of it
       shared or sold, and deletion offered inside the app.
