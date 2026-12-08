@@ -71,7 +71,8 @@ describe('the results cards', () => {
     expect(await screen.findByText('33')).toBeTruthy();
     expect(screen.getByText('82%')).toBeTruthy();
     expect(screen.getByText('1:52')).toBeTruthy();
-    expect(screen.getByText('Solid')).toBeTruthy();
+    // Once, in its band: the unseen copies its words are measured from are hidden from everyone.
+    expect(screen.getByText('Solid', { ignore: '[aria-hidden="true"] *' })).toBeTruthy();
   });
 
   it('write a short sitting as m:ss, and call a steady one simply Time', async () => {
