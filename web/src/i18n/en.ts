@@ -1438,7 +1438,6 @@ export const en = {
   'gift.confirm.zer': '{zer} Zêr',
   'gift.confirm.note': 'Zêr is bought with real money, and a gift can’t be taken back once it’s sent.',
   'gift.confirm.back': 'Go back',
-  'gift.confirm.send': 'Send it',
   'gift.sendBack': 'Send one back',
   'gift.membersEarnZer': 'Members also earn Zêr here.',
   'bag.news.landed': '{item} is in your gift bag',
@@ -5433,6 +5432,16 @@ export const en = {
   'home.today.morningName': 'Good morning, {name}',
   'home.today.afternoonName': 'Good afternoon, {name}',
   'home.today.eveningName': 'Good evening, {name}',
+  'press.holdHint': 'Press and hold to confirm',
+  'press.holdToSend': 'Hold to send',
+  'press.holdToBuy': 'Hold to buy',
+  'press.holdToDelete': 'Hold to delete my account',
+  'press.why.writeFirst': 'Write something or add a picture first',
+  'press.why.commentFirst': 'Write your comment first',
+  'press.why.codeFirst': 'Type the whole code first',
+  'press.why.nameGroup': 'Give the group a name first',
+  'postStart.write': 'Write',
+  'postStart.photos': 'Choose photos',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { Animated, StyleSheet, useWindowDimensions, type View } from 'react-native';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo } from './animate';
 import { layout } from './tokens';
@@ -22,7 +22,12 @@ interface Rect {
   y: number;
   width: number;
   height: number;
+  /** A button's own colour, which the page grows out of before it shows (`ClayButton`'s `grows`). */
+  tint?: string;
 }
+
+/** What a pressed button adds to its place: the colour the page grows out of. */
+export type PressLook = Pick<Rect, 'tint'>;
 
 /** How long after a press an opening page still counts as opened by it; a page arriving much later (after a request) was not. */
 export const FRESH_MS = 600;
@@ -49,6 +54,11 @@ export function originOf(routeKey: string, now: number = Date.now()): Rect | nul
   pressed = null;
   claimed.set(routeKey, rect);
   return rect;
+}
+
+/** Where the last press was, if it was just now, without claiming it: a menu opening beside its button reads this. */
+export function lastPress(now: number = Date.now()): Rect | null {
+  return pressed && now - pressed.at <= FRESH_MS ? pressed.rect : null;
 }
 
 /** Forgets a page's origin once the page is gone. */
@@ -84,14 +94,14 @@ type Measurable = View & { getBoundingClientRect?: () => { x: number; y: number;
  * For anything pressed that may open a page: `ref` on the pressed view and `note()` as the press begins. The place
  * is read synchronously where the platform allows, since the navigation follows within the same turn.
  */
-export function usePressOrigin(): { ref: RefObject<View | null>; note: () => void } {
+export function usePressOrigin(): { ref: RefObject<View | null>; note: (look?: PressLook) => void } {
   const ref = useRef<View>(null);
-  const note = useCallback(() => {
+  const note = useCallback((look?: PressLook) => {
     const node = ref.current as Measurable | null;
     if (!node) return;
     const box = node.getBoundingClientRect?.();
-    if (box) notePress({ x: box.x, y: box.y, width: box.width, height: box.height });
-    else node.measureInWindow?.((x, y, width, height) => notePress({ x, y, width, height }));
+    if (box) notePress({ x: box.x, y: box.y, width: box.width, height: box.height, ...look });
+    else node.measureInWindow?.((x, y, width, height) => notePress({ x, y, width, height, ...look }));
   }, []);
   return { ref, note };
 }
@@ -99,8 +109,9 @@ export function usePressOrigin(): { ref: RefObject<View | null>; note: () => voi
 /**
  * Wraps a page on the stack. A page opened by a press grows from the pressed thing on a bounceless spring as long as
  * the stack's fade (`spring.arrive`), so it is seen at every size on the way; its own fade covers only the first
- * steps, so the first frame is never a small sharp copy. `grows` marks such a page; one presented modally rises from
- * the bottom, and one opened by a link slides in.
+ * steps, so the first frame is never a small sharp copy. A press that gave its colour (a button's `grows`) is drawn
+ * first as that colour spreading to the screen's edges, so the button seems to become the page. `grows` marks such a
+ * page; one presented modally rises from the bottom, and one opened by a link slides in.
  */
 export function Arrive({ routeKey, grows, children }: { routeKey: string; grows: boolean; children: ReactNode }): React.JSX.Element {
   const reduce = useReducedMotion();
@@ -122,7 +133,7 @@ export function Arrive({ routeKey, grows, children }: { routeKey: string; grows:
   if (!origin) return <>{children}</>;
 
   const from = startPlace({ ...origin, x: origin.x - inset }, width);
-  return (
+  const page = (
     <Animated.View
       style={[
         styles.fill,
@@ -140,6 +151,31 @@ export function Arrive({ routeKey, grows, children }: { routeKey: string; grows:
     >
       {children}
     </Animated.View>
+  );
+  if (!origin.tint) return page;
+  // A button's colour grows from the button to the whole page first, and the page shows through it as it clears.
+  const x = origin.x - inset;
+  return (
+    <View style={styles.fill}>
+      {page}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: origin.tint,
+            opacity: p.interpolate({ inputRange: [0, 0.45, 0.85], outputRange: [1, 1, 0], extrapolate: 'clamp' }),
+            transformOrigin: 'top left',
+            transform: [
+              { translateX: p.interpolate({ inputRange: [0, 0.55], outputRange: [x, 0], extrapolate: 'clamp' }) },
+              { translateY: p.interpolate({ inputRange: [0, 0.55], outputRange: [origin.y, 0], extrapolate: 'clamp' }) },
+              { scaleX: p.interpolate({ inputRange: [0, 0.55], outputRange: [Math.max(origin.width / width, 0.01), 1], extrapolate: 'clamp' }) },
+              { scaleY: p.interpolate({ inputRange: [0, 0.55], outputRange: [Math.max(origin.height / window.height, 0.01), 1], extrapolate: 'clamp' }) },
+            ],
+          },
+        ]}
+      />
+    </View>
   );
 }
 

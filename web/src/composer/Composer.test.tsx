@@ -100,10 +100,11 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** Opens the composer as the wall does. */
+/** Opens the composer as the wall does: the "+", then Write. */
 async function open(onPosted = vi.fn()): Promise<{ onPosted: typeof onPosted }> {
   renderApp(<PostButton onPosted={onPosted} />);
   await userEvent.click(await screen.findByRole('button', { name: 'Post something' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Write' }));
   await screen.findByRole('dialog', { name: 'New post' });
   return { onPosted };
 }
@@ -138,7 +139,11 @@ describe('the composer', () => {
     expect(box()).toHaveFocus();
     // No question about the kind of post first.
     expect(screen.queryByText(/what are you posting/i)).not.toBeInTheDocument();
-    expect(postButton()).toBeDisabled();
+    // Empty, Post stays in reach and says what it waits for.
+    expect(postButton()).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(postButton());
+    await waitFor(() => expect(document.querySelector('.btn-why')).toHaveTextContent('Write something or add a picture first'));
+    expect(box()).toHaveFocus();
 
     await userEvent.type(box(), '  Silav li we!  ');
     expect(postButton()).toBeEnabled();
@@ -299,11 +304,30 @@ describe('the composer', () => {
     expect(screen.getByRole('button', { name: 'About Hevalo+' })).toBeInTheDocument();
   });
 
+  it('opens with the pictures chosen from the “+”, and opens nothing when the picker is closed empty', async () => {
+    renderApp(<PostButton onPosted={() => undefined} />);
+    const plus = await screen.findByRole('button', { name: 'Post something' });
+    await userEvent.click(plus);
+    expect(plus).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Write', 'Choose photos']);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(plus).toHaveFocus();
+
+    const picker = screen.getByLabelText('Choose photos', { selector: 'input' });
+    fireEvent.change(picker, { target: { files: [] } });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.upload(picker, [aPicture('a.png'), aPicture('b.png')]);
+    await screen.findByRole('dialog', { name: 'New post' });
+    await waitFor(() => expect(uploads).toHaveLength(2));
+  });
+
   it('never tells someone under 18 or of unknown age about Hevalo+', async () => {
     for (const who of [{ ...ME, knownAdult: false }, ME]) {
       me = who;
       const { unmount } = renderApp(<PostButton onPosted={() => undefined} />);
       await userEvent.click(await screen.findByRole('button', { name: 'Post something' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Write' }));
       await addPictures(...Array.from({ length: 10 }, (_, i) => aPicture(`${i}.png`)));
       await waitFor(() => expect(screen.getByRole('img', { name: 'Pictures: 10 of 10' })).toBeInTheDocument());
       expect(screen.queryByText(/Hevalo\+/)).toBeNull();
@@ -628,6 +652,7 @@ describe('the composer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Post something' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Write' }));
     expect(await screen.findByRole('textbox', { name: 'What you want to say' })).toHaveValue('Half a thought');
     expect(screen.getByText('Your draft is back.')).toBeInTheDocument();
 

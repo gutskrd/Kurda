@@ -22,7 +22,7 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useDirection } from '../reports/direction';
-import { springTo, timing, useShake } from '../theme/animate';
+import { springTo, timing, useErrorShake } from '../theme/animate';
 import { ConfettiBurst } from '../theme/CelebrationParts';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
@@ -61,7 +61,7 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
   const { t, rtl } = useI18n();
   const reduce = useReducedMotion();
   const { announce, region } = useAnnouncer();
-  const shake = useShake();
+  const shake = useErrorShake();
   const [code, setCode] = useState(() => typedCode(linked ?? ''));
   const [phase, setPhase] = useState<Phase>('typing');
   const [message, setMessage] = useState<string | null>(null);
@@ -111,7 +111,6 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
     const why = joinCodeError(res.error, t);
     setPhase('error');
     setMessage(why);
-    haptic('error');
     shake.run();
     announce(why);
   };
@@ -146,7 +145,9 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
           tone="primary"
           size="large"
           busy={phase === 'joining'}
+          done={done}
           disabled={code.length !== JOIN_CODE_LENGTH || done}
+          whyDisabled={done ? null : t('press.why.codeFirst')}
           onPress={() => void submit(code)}
         />
       }

@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { FRIEND_CODE_INK, deerMarkPath, friendCodeDrawing, friendCodeText, friendCodeUrl } from '@kurda/shared';
 import { Avatar } from '../components/Avatar';
 import { CloseButton } from '../components/CloseButton';
-import { QrCodeIcon, ShareIcon } from '../components/icons';
+import { COPIED_MS } from '../components/CopyButton';
+import { CheckIcon, QrCodeIcon, ShareIcon } from '../components/icons';
+import { IconSwap } from '../components/IconSwap';
 import { wrapTab } from '../components/Sheet';
 import { useT } from '../i18n/I18nProvider';
 import { lockPageScroll } from '../lib/scrollLock';
@@ -89,7 +91,7 @@ export function FriendCodeView({ person, onClose }: { person: FriendCodePerson; 
   async function share(): Promise<void> {
     if ((await shareFriendCode(person.id, person.name)) !== 'copied') return;
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+    window.setTimeout(() => setCopied(false), COPIED_MS);
   }
 
   // Fixed light colours on the card, whatever the page's scheme, so the code and the words on it read the same.
@@ -111,7 +113,7 @@ export function FriendCodeView({ person, onClose }: { person: FriendCodePerson; 
           <figcaption className="fcode-line">{t('friendCode.scanToAdd')}</figcaption>
         </figure>
         <button type="button" className="btn btn-secondary" onClick={() => void share()}>
-          <ShareIcon size={18} />
+          <IconSwap swapped={copied} from={<ShareIcon size={18} />} to={<CheckIcon size={18} />} />
           <span aria-live="polite">{copied ? t('share.copied') : t('friendCode.share')}</span>
         </button>
       </div>

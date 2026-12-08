@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import { Button } from '../components/Button';
+import { useErrorShake } from '../lib/motion';
+import { Button, DONE_MS } from '../components/Button';
 import { PasswordInput } from '../components/PasswordInput';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
@@ -46,7 +47,10 @@ export function ChangePassword({ onChanged }: { onChanged?: () => void }): React
   const [error, setError] = useState<string | null>(null);
   const [noPassword, setNoPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The button's check, for a moment before the form folds away and the card says it changed.
+  const [saved, setSaved] = useState(false);
   const [done, setDone] = useState(false);
+  const { shaking, shake } = useErrorShake('field');
 
   // The first field with a problem takes focus once drawn.
   useEffect(() => {
@@ -73,6 +77,7 @@ export function ChangePassword({ onChanged }: { onChanged?: () => void }): React
 
   function show(found: Partial<Record<Field, string>>): void {
     setProblems(found);
+    shake();
     setFocus((['current', 'next', 'confirm'] as const).find((f) => found[f]) ?? null);
   }
 
@@ -94,9 +99,13 @@ export function ChangePassword({ onChanged }: { onChanged?: () => void }): React
     if (res.ok) {
       // The old access token ended with the old password; the refresh token stays.
       if (res.data.accessToken) client.replaceAccessToken(res.data.accessToken);
-      close();
-      setDone(true);
-      onChanged?.();
+      setSaved(true);
+      window.setTimeout(() => {
+        setSaved(false);
+        close();
+        setDone(true);
+        onChanged?.();
+      }, DONE_MS);
       return;
     }
     switch (res.error.code) {
@@ -120,7 +129,7 @@ export function ChangePassword({ onChanged }: { onChanged?: () => void }): React
     const problem = problems[name];
     const describedBy = [hint ? `${id}-hint` : '', problem ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined;
     return (
-      <div className={`field${problem ? ' has-problem' : ''}`}>
+      <div className={`field${problem ? ` has-problem ${shaking}` : ''}`}>
         <label className="field-label" htmlFor={id}>
           {t(label)}
         </label>
@@ -192,10 +201,16 @@ export function ChangePassword({ onChanged }: { onChanged?: () => void }): React
           {field('next', 'auth.newPassword', 'new-password', 'auth.passwordHint')}
           {field('confirm', 'auth.reset.confirmNew', 'new-password')}
           <div className="settings-actions">
-            <Button type="submit" disabled={busy || !values.current || !values.next || !values.confirm}>
-              {busy ? t('settings.password.changing') : t('settings.password.change')}
+            <Button
+              type="submit"
+              busy={busy}
+              done={saved}
+              aria-label={busy ? t('settings.password.changing') : undefined}
+              disabled={!values.current || !values.next || !values.confirm}
+            >
+              {t('settings.password.change')}
             </Button>
-            <Button type="button" variant="secondary" onClick={close} disabled={busy}>
+            <Button type="button" variant="secondary" onClick={close} disabled={busy || saved}>
               {t('common.cancel')}
             </Button>
           </div>

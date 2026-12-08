@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { MAX_TEENS_PER_PARENT, formatParentCode } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
-import { CheckIcon, CopyIcon, ShareIcon } from '../components/icons';
+import { CopyButton } from '../components/CopyButton';
+import { CheckIcon, ShareIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import { describeError } from '../lib/api';
 import { pollWhileVisible } from '../lib/pollWhileVisible';
@@ -11,7 +12,6 @@ import type { ApiError } from '../lib/types';
 import { SettingsFrame } from '../settings/SettingsList';
 import { PARENTAL_PATH, personName, type ParentCode, type ParentalOverview, type PersonRef } from './api';
 import { PARENTAL_HOME, PageSkeleton, type ParentalPageProps } from './ParentalSettings';
-import { IconSwap } from '../components/IconSwap';
 
 /** How often the page asks whether the teen has entered the code yet. */
 const WATCH_MS = 5_000;
@@ -30,7 +30,6 @@ export function AddTeen({ overview, heading, focus }: ParentalPageProps): React.
   const [code, setCode] = useState<ParentCode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [arrived, setArrived] = useState<PersonRef | null>(null);
   // Only the newest request's code is shown, since each voids the one before.
   const asked = useRef(0);
@@ -102,16 +101,6 @@ export function AddTeen({ overview, heading, focus }: ParentalPageProps): React.
   const shareText = t('parental.code.shareText', { code: shown });
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(shown);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError(t('parental.code.copyFailed'));
-    }
-  }
-
   return (
     <SettingsFrame title={t('parental.addTeen')} heading={heading} back={{ to: PARENTAL_HOME, label: t('parental.title') }} focus={focus}>
       <div className="settings-page-body parental-add">
@@ -140,9 +129,7 @@ export function AddTeen({ overview, heading, focus }: ParentalPageProps): React.
             )}
             {code && (
               <div className="parental-code-actions">
-                <Button variant="secondary" onClick={() => void copy()}>
-                  <IconSwap swapped={copied} from={<CopyIcon size={18} />} to={<CheckIcon size={18} />} /> {copied ? t('chat.copied') : t('chat.copy')}
-                </Button>
+                <CopyButton text={shown} label={t('chat.copy')} onRefused={() => setError(t('parental.code.copyFailed'))} />
                 {canShare && (
                   <Button variant="secondary" onClick={() => void navigator.share({ text: shareText }).catch(() => undefined)}>
                     <ShareIcon size={18} /> {t('parental.code.share')}

@@ -2700,7 +2700,6 @@ export type TranslationKey =
   | 'gift.confirm.zer'
   | 'gift.confirm.note'
   | 'gift.confirm.back'
-  | 'gift.confirm.send'
   | 'gift.sendBack'
   | 'gift.membersEarnZer'
   | 'gift.count'
@@ -4778,7 +4777,14 @@ export type TranslationKey =
   | 'offline.damaged'
   | 'offline.results.title'
   | 'offline.results.score'
-  | 'offline.results.kept';
+  | 'offline.results.kept'
+  | 'press.holdHint'
+  | 'press.holdToSend'
+  | 'press.holdToBuy'
+  | 'press.holdToDelete'
+  | 'press.why.writeFirst'
+  | 'press.why.nameGroup'
+  | 'press.why.codeFirst';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -14,6 +14,7 @@
   "components/Footer.tsx": 13,
   "components/GameInviteCard.tsx": 1,
   "components/PasswordInput.tsx": 1,
+  "components/PlusMenu.tsx": 1,
   "components/SearchField.tsx": 1,
   "components/TopNav.tsx": 3,
   "components/WordleBoard.tsx": 1,

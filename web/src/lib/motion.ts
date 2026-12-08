@@ -337,3 +337,18 @@ export function groundOf(el: HTMLElement): string {
   }
   return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
 }
+
+/**
+ * A refusal felt and seen: `shake()` buzzes where the device can and shakes whatever wears `shaking` once more
+ * (styles/motion.css), so the same thing refused twice running shakes twice. On a form's `.field` the classes shake
+ * only its input, not its label or message. Reduce Motion stills the shake.
+ */
+export function useErrorShake(on: 'whole' | 'field' = 'whole'): { shaking: string; shake: () => void } {
+  const [turn, setTurn] = useState(0);
+  const shake = useCallback(() => {
+    haptic('wrong');
+    setTurn((n) => n + 1);
+  }, []);
+  const [a, b] = on === 'field' ? ['is-shake-a', 'is-shake-b'] : ['is-refused-a', 'is-refused-b'];
+  return { shaking: turn === 0 ? '' : turn % 2 ? a : b, shake };
+}

@@ -126,7 +126,7 @@ describe('VerifyEmail', () => {
     await waitFor(() => expect(sent).toEqual([{ code: '123456' }]));
     // The boxes turn green and the button says so, for the eye and for the ear.
     await waitFor(() => expect(document.querySelector('.code-entry')).toHaveClass('is-joined'));
-    expect(screen.getByRole('button', { name: 'Confirmed!' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Confirmed!' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Confirmed!');
   });
 

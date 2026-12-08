@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { Shop } from './Shop';
@@ -69,7 +69,11 @@ describe('Shop', () => {
     // It asks first, and says that the purchase is final.
     const confirm = await screen.findByRole('dialog', { name: 'Buy Sunset?' });
     expect(calls.some((c) => c.url.includes('/shop/purchase'))).toBe(false);
-    await userEvent.click(within(confirm).getByRole('button', { name: 'Buy' }));
+    // A quick press is not enough: it says to hold, and buys nothing.
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Hold to buy' }));
+    expect(calls.some((c) => c.url.includes('/shop/purchase'))).toBe(false);
+    // A screen reader’s activation cannot hold, so it confirms at once.
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Hold to buy' }));
     expect(await screen.findByText(/Sunset is yours/)).toBeInTheDocument();
     const buy = calls.find((c) => c.url.includes('/shop/purchase'));
     expect(buy?.body).toMatchObject({ sku: 'bg-1', expectedPrice: 500 });
@@ -457,7 +461,7 @@ describe('Shop', () => {
     renderApp(<Shop />, ['/app/shop?kind=tag']);
     const tag = (await screen.findByText('Kurdish Tag')).closest('figure')!;
     await userEvent.click(within(tag).getByRole('button', { name: 'Buy' }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Buy Kurdish Tag?' })).getByRole('button', { name: 'Buy' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Buy Kurdish Tag?' })).getByRole('button', { name: 'Hold to buy' }));
     expect(await screen.findByText('Kurdish Tag is yours. You’ll find it under Tags in Edit profile.')).toBeInTheDocument();
     expect(calls.find((c) => c.url.includes('/shop/purchase'))?.body).toMatchObject({ sku: 'tag_kurdish', expectedPrice: 500 });
   });

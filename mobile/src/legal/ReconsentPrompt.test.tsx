@@ -9,7 +9,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 // Deleting the account has its own confirmation and tests (auth/useConfirmDelete); here it is only asked for.
 const confirmDelete = vi.hoisted(() => vi.fn());
-vi.mock('../auth/useConfirmDelete', () => ({ useConfirmDelete: () => confirmDelete }));
+vi.mock('../auth/useConfirmDelete', () => ({ useConfirmDelete: () => ({ ask: confirmDelete, sheet: null }) }));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Linking } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';

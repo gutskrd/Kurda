@@ -10,8 +10,8 @@ vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 // The pull to refresh as a button: the web's control has nothing to pull.
 vi.mock('../net/usePullRefresh', () => import('../net/testing/pullRefresh'));
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { Alert } from 'react-native';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { AccessibilityInfo, Alert } from 'react-native';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, fail, ok, testAuth } from '../reports/testing/auth';
@@ -160,7 +160,7 @@ describe('the Shop, by kind', () => {
     expect(row.querySelector('[role="img"][aria-label*="rojda"]')).not.toBeNull();
     // And again, larger, in the sheet the row opens: the frame and your picture are each on screen twice.
     fireEvent.click(row);
-    expect(await screen.findByRole('button', { name: 'Buy' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Hold to buy' })).toBeTruthy();
     await waitFor(() => expect(document.querySelectorAll('img[src="https://hevalo.app/cosmetics/frames/made-01-lale.png"]')).toHaveLength(2));
     expect(document.querySelectorAll('[role="img"][aria-label*="rojda"]')).toHaveLength(2);
   });
@@ -284,16 +284,24 @@ describe('the Shop, by kind', () => {
     expect(screen.getByRole('button', { name: 'Buy' })).toBeTruthy();
   });
 
-  it('still asks first before a dear purchase', async () => {
+  it('still asks first before a dear purchase: it is held to buy, and a tap only says so', async () => {
     const client = open(CATALOGUE, { zer: 2000 });
     fireEvent.click(await screen.findByRole('button', { name: /^Îstîkan,/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Buy' }));
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'Confirm purchase',
-      'Spend 900 Zêr on Îstîkan? ≈ €9\n\nEvery purchase is final: once it’s yours, it stays yours and can’t be returned. Take your time if you’re not sure.',
-      expect.any(Array),
-    );
+    expect(screen.queryByRole('button', { name: 'Buy' })).toBeNull();
+    expect(screen.getByText('Every purchase is final: once it’s yours, it stays yours and can’t be returned. Take your time if you’re not sure.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to buy' }));
+    expect(Alert.alert).not.toHaveBeenCalled();
     expect(client.calls.some((c) => c.path === '/shop/purchase')).toBe(false);
+  });
+
+  it('buys a dear item at once for a screen reader, whose double tap cannot hold', async () => {
+    const reader = vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    const client = open(CATALOGUE, { zer: 2000 });
+    fireEvent.click(await screen.findByRole('button', { name: /^Îstîkan,/ }));
+    await act(async () => undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to buy' }));
+    await waitFor(() => expect(client.calls.find((c) => c.path === '/shop/purchase')?.body).toMatchObject({ expectedPrice: 900 }));
+    reader.mockRestore();
   });
 
   it('says nothing about finality for a free item, which costs nothing', async () => {

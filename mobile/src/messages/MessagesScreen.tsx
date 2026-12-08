@@ -31,6 +31,7 @@ import { Avatar } from '../profile/Avatar';
 import { TicketBadge } from '../play/Ticket';
 import { GroupAvatar } from '../groups/GroupAvatar';
 import { NewGroupSheet } from '../groups/NewGroupSheet';
+import { PlusMenu } from '../theme/PlusMenu';
 import { resolveDeepLink, type InboxItem } from '../notifications/inbox';
 import { messagePreview, previewIcon } from '../chat/preview';
 import type { Translate } from '../api/errors';
@@ -106,6 +107,8 @@ export function MessagesScreen(): React.JSX.Element {
   // Starting a group: the sheet, and the limit that could refuse it, counted from the reader's own groups as the server does.
   const [composing, setComposing] = useState(false);
   const [createLimit, setCreateLimit] = useState<LimitDetails | null>(null);
+  // The header's "+" opened into its ways: a message, a group, or a friend's code.
+  const [starting, setStarting] = useState(false);
 
   const listRef = useRef<FlatList<MessageRow>>(null);
   useScrollToTop(listRef);
@@ -386,8 +389,28 @@ export function MessagesScreen(): React.JSX.Element {
 
   return (
     <GradientBackground>
-      {/* The tab's name and its pencil stay at the top, in reach however far the list goes. */}
-      <TabHeader title={t('nav.messages')} action={<HeaderButton icon="compose" label={t('messages.new')} onPress={openSlide} />} />
+      {/* The tab's name and its "+" stay at the top, in reach however far the list goes. */}
+      <TabHeader
+        title={t('nav.messages')}
+        action={<HeaderButton icon="plus" label={t('messages.new')} onPress={() => setStarting(true)} testID="messages-plus" />}
+      />
+      <PlusMenu
+        visible={starting}
+        title={t('messages.new')}
+        onClose={() => setStarting(false)}
+        testID="messages-ways"
+        items={[
+          { key: 'message', label: t('messages.new'), art: <Icon name="compose" size={24} tone="primary" />, onPress: openSlide, testID: 'messages-way-message' },
+          { key: 'group', label: t('groups.new'), art: <Icon name="people" size={24} tone="primary" />, onPress: newGroup, testID: 'messages-way-group' },
+          {
+            key: 'scan',
+            label: t('friendCode.scan'),
+            art: <Icon name="scan" size={24} tone="primary" />,
+            onPress: () => navigation.navigate('ScanCode'),
+            testID: 'messages-way-scan',
+          },
+        ]}
+      />
 
       <FlatList
         ref={listRef}

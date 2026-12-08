@@ -16,7 +16,7 @@ import { useRealtimeEvent } from '../realtime/RealtimeProvider';
 import { useCatchUp } from '../realtime/useCatchUp';
 import { ErrorState, EmptyState } from '../components/states';
 import { ConversationsSkeleton } from '../components/skeletons';
-import { Button, LinkButton } from '../components/Button';
+import { Button, LinkButton, useNudge } from '../components/Button';
 import { BellSlashIcon, ChatsIcon, ChevronIcon, InviteIcon, NewMessageIcon, UsersIcon } from '../components/icons';
 import { SearchField } from '../components/SearchField';
 import { Modal } from '../components/Modal';
@@ -678,10 +678,15 @@ function CreateGroupForm({ onCreated }: { onCreated: (id: string) => void }): Re
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | ApiError | null>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const { nudged, nudge } = useNudge();
+  // Only a missing name is said at the button; a hold, a parent's switch or a limit is said above the form.
+  const unnamed = name.trim().length < 2;
+  const blocked = held || chatOff || limit !== null;
 
   async function submit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
-    if (busy || name.trim().length < 2 || limit || held || chatOff) return;
+    if (busy || unnamed || blocked) return;
     setBusy(true);
     setErr(null);
     const res = await client.post<{ id: string }>('/groups', {
@@ -714,15 +719,35 @@ function CreateGroupForm({ onCreated }: { onCreated: (id: string) => void }): Re
       <SendError error={err} />
       <div className="field">
         <label className="field-label" htmlFor="g-name">{t('groups.name')}</label>
-        <input id="g-name" className="input" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} placeholder={t('groups.namePlaceholder')} />
+        <input
+          ref={nameField}
+          id="g-name"
+          className={nudged ? `input ${nudged}` : 'input'}
+          value={name}
+          maxLength={60}
+          autoFocus
+          onChange={(e) => setName(e.target.value)}
+          placeholder={t('groups.namePlaceholder')}
+        />
       </div>
       <div className="field">
         <label className="field-label" htmlFor="g-desc">{t('groups.description')} <span className="muted">{t('groups.optional')}</span></label>
         <input id="g-desc" className="input" value={description} maxLength={300} onChange={(e) => setDescription(e.target.value)} placeholder={t('groups.descriptionPlaceholder')} />
       </div>
       <p className="field-hint">{t('groups.privateHint')}</p>
-      <Button type="submit" disabled={busy || held || chatOff || name.trim().length < 2 || limit !== null} aria-describedby={limit && !held ? 'g-limit' : undefined}>
-        {busy ? t('groups.creating') : t('groups.create')}
+      <Button
+        type="submit"
+        busy={busy}
+        disabled={blocked || unnamed}
+        whyDisabled={!blocked && unnamed ? t('press.why.nameGroup') : null}
+        onWhy={() => {
+          nudge();
+          nameField.current?.focus();
+        }}
+        aria-label={busy ? t('groups.creating') : undefined}
+        aria-describedby={limit && !held ? 'g-limit' : undefined}
+      >
+        {t('groups.create')}
       </Button>
     </form>
   );

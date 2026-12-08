@@ -345,6 +345,7 @@ describe('Civak', () => {
       renderApp(<Civak />, ['/app/civak']);
 
       await userEvent.click(await screen.findByRole('button', { name: 'Bir şey paylaş' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Yaz' }));
       const dialog = await screen.findByRole('dialog', { name: 'Yeni gönderi' });
       expect(within(dialog).getByPlaceholderText('Aklında ne var?')).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: 'Resim ekle (0/10)' })).toBeInTheDocument();

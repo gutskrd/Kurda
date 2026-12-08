@@ -58,9 +58,12 @@ describe('the app’s button', () => {
     const row = pill(screen.getByRole('button', { name: 'Share' }));
     expect(getComputedStyle(row).flexDirection).toBe('row');
     // The icon first, then the word, then the closing count.
-    expect(row.children).toHaveLength(3);
-    expect(row.children[1]!.textContent).toBe('Share');
-    expect(row.children[2]!.textContent).toBe('3');
+    const [words, count] = [...row.children] as HTMLElement[];
+    expect(row.children).toHaveLength(2);
+    expect(getComputedStyle(words!).flexDirection).toBe('row');
+    expect(words!.children).toHaveLength(2);
+    expect(words!.children[1]!.textContent).toBe('Share');
+    expect(count!.textContent).toBe('3');
   });
 
   it('mirrors itself for a language read from the right: the icon on the right, the count on the left', async () => {
@@ -70,7 +73,9 @@ describe('the app’s button', () => {
     const row = pill(screen.getByTestId('go'));
     // The same markup order, laid out from the other side.
     expect(getComputedStyle(row).flexDirection).toBe('row-reverse');
-    expect(row.children[1]!.textContent).toBe('هاوبەشکردن');
+    const words = row.children[0] as HTMLElement;
+    expect(getComputedStyle(words).flexDirection).toBe('row-reverse');
+    expect(words.children[1]!.textContent).toBe('هاوبەشکردن');
   });
 
   it('keeps its press, and gives it up while it is busy or has nothing to do', () => {

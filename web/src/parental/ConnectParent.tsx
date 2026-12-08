@@ -1,9 +1,9 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PARENT_CODE_ALPHABET, PARENT_CODE_LENGTH, normalizeParentCode, type SupervisionState } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
-import { Button } from '../components/Button';
+import { Button, useNudge } from '../components/Button';
 import { CheckIcon } from '../components/icons';
 import { Sheet } from '../components/Sheet';
 import { useT } from '../i18n/I18nProvider';
@@ -36,6 +36,8 @@ export function ConnectParent({ overview, heading, focus }: ParentalPageProps): 
   const [busy, setBusy] = useState(false);
   const [parent, setParent] = useState<PersonRef | null>(null);
   const ready = normalizeParentCode(code);
+  const field = useRef<HTMLInputElement>(null);
+  const { nudged, nudge } = useNudge();
 
   async function look(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -55,8 +57,9 @@ export function ConnectParent({ overview, heading, focus }: ParentalPageProps): 
           {t('parental.code.label')}
         </label>
         <input
+          ref={field}
           id={fieldId}
-          className={`input parental-code-input${problem ? ' is-wrong' : ''}`}
+          className={`input parental-code-input${problem ? ' is-wrong' : ''} ${nudged}`.trim()}
           value={code}
           onChange={(e) => {
             setCode(typedCode(e.target.value));
@@ -79,8 +82,19 @@ export function ConnectParent({ overview, heading, focus }: ParentalPageProps): 
         <p className="settings-page-note" id={`${fieldId}-hint`}>
           {t('parental.code.hint')}
         </p>
-        <Button type="submit" className="parental-code-go" disabled={!ready || busy}>
-          {busy ? t('parental.code.checking') : t('parental.code.continue')}
+        <Button
+          type="submit"
+          className="parental-code-go"
+          busy={busy}
+          aria-label={busy ? t('parental.code.checking') : undefined}
+          disabled={!ready}
+          whyDisabled={t('press.why.codeFirst')}
+          onWhy={() => {
+            nudge();
+            field.current?.focus();
+          }}
+        >
+          {t('parental.code.continue')}
         </Button>
       </form>
       <ConfirmSheet parent={parent} code={ready} onClose={() => setParent(null)} onConnected={overview.reload} />
@@ -164,8 +178,8 @@ function ConfirmSheet({
                 <Button variant="ghost" onClick={onClose} disabled={busy}>
                   {t('common.cancel')}
                 </Button>
-                <Button onClick={() => void connect()} disabled={busy}>
-                  {busy ? t('parental.confirm.connecting') : t('parental.confirm.connect')}
+                <Button onClick={() => void connect()} busy={busy} aria-label={busy ? t('parental.confirm.connecting') : undefined}>
+                  {t('parental.confirm.connect')}
                 </Button>
               </div>
             </>

@@ -497,17 +497,21 @@ describe('GiftPickerSheet', () => {
     const onSent = vi.fn();
     dmSheet(onSent);
     fireEvent.click(await screen.findByRole('radio', { name: /^Heyv/ }));
+    // With a screen reader on, whose double tap cannot hold.
+    const reader = vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     fireEvent.click(sendButton());
     const check = await screen.findByTestId('gift-confirm');
     expect(within(check).getByText('One more look before it goes')).toBeTruthy();
     expect(within(check).getByText('≈ €200')).toBeTruthy();
     expect(within(check).getByText('20,000 Zêr')).toBeTruthy();
     expect(onSent).not.toHaveBeenCalled();
-    fireEvent.click(within(check).getByRole('button', { name: 'Send it' }));
+    // Held to send; a screen reader’s double tap, which cannot hold, sends at once.
+    fireEvent.click(within(check).getByRole('button', { name: 'Hold to send' }));
     await waitFor(() => expect(onSent).toHaveBeenCalled());
     const [first, second] = client.calls.filter((c) => c.path === '/gifts').map((c) => c.body as Record<string, unknown>);
     expect(first!.confirmToken).toBeUndefined();
     expect(second).toMatchObject({ sku: HEYV.sku, confirmToken: 'tok-1', idempotencyKey: first!.idempotencyKey });
+    reader.mockRestore();
   });
 
   it('goes back from the second look without sending', async () => {
@@ -797,15 +801,17 @@ describe('GiftPickerSheet', () => {
     // the retry after a dropped connection is the same send
     await waitFor(() => expect(sends).toBe(1));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Send 2 × Belem' }).getAttribute('aria-disabled')).not.toBe('true'));
+    const reader = vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Send 2 × Belem' }));
     const check = await screen.findByTestId('gift-confirm');
     expect(within(check).getByText('2 × Belem · for Rojda')).toBeTruthy();
     expect(within(check).getByText('≈ €40')).toBeTruthy();
-    fireEvent.click(within(check).getByRole('button', { name: 'Send it' }));
+    fireEvent.click(within(check).getByRole('button', { name: 'Hold to send' }));
     await waitFor(() => expect(onSent).toHaveBeenCalled());
     const bodies = client.calls.filter((c) => c.path === '/gifts').map((c) => c.body as Record<string, unknown>);
     expect(bodies).toHaveLength(3);
     for (const body of bodies) expect(body).toMatchObject({ sku: BELEM.sku, quantity: 2, idempotencyKey: bodies[0]!.idempotencyKey });
+    reader.mockRestore();
     expect(bodies[2]!.confirmToken).toBe('tok-3');
   });
 

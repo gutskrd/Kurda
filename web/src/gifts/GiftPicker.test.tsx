@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useEffect, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { BagEntry, GiftCatalogItem, GiftDayLeft, GiftSendLimits } from '@kurda/shared';
 import { renderApp, jsonResponse } from '../test/utils';
@@ -336,7 +336,9 @@ describe('the gift sheet', () => {
     expect(within(check).getByText('20,000 Zêr')).toBeInTheDocument();
     expect(within(check).getByText(/for rojda/)).toBeInTheDocument();
     expect(onSent).not.toHaveBeenCalled();
-    await userEvent.click(within(check).getByRole('button', { name: /Send it/ }));
+    // Held to send; a screen reader’s activation, which cannot hold, sends at once.
+    fireEvent.click(within(check).getByRole('button', { name: /Hold to send/ }));
+    await waitFor(() => expect(sends(calls)).toHaveLength(2));
 
     const [first, second] = sends(calls);
     expect(first!.body!.confirmToken).toBeUndefined();
@@ -625,7 +627,8 @@ describe('several of one gift at once', () => {
     const check = await screen.findByRole('region', { name: 'One more look before it goes' });
     expect(within(check).getByText('6,000 Zêr')).toBeInTheDocument();
     expect(within(check).getByText(/for rojda/)).toHaveTextContent('3 × Belem · for rojda');
-    await userEvent.click(within(check).getByRole('button', { name: /Send it/ }));
+    fireEvent.click(within(check).getByRole('button', { name: /Hold to send/ }));
+    await waitFor(() => expect(sends(calls)).toHaveLength(2));
     const [first, second] = sends(calls);
     expect(second!.body).toMatchObject({ quantity: 3, confirmToken: 'tok-3', idempotencyKey: first!.body!.idempotencyKey });
   });

@@ -268,7 +268,7 @@ export function VerifyEmail(): React.JSX.Element {
               />
             </div>
             {saidLine}
-            <Button type="submit" block disabled={busy || address.trim() === ''}>
+            <Button type="submit" block busy={busy} disabled={address.trim() === ''}>
               {t('auth.verify.sendThere')}
             </Button>
             <button type="button" className="link-btn verify-cancel" onClick={() => setChanging(false)}>
@@ -305,8 +305,16 @@ export function VerifyEmail(): React.JSX.Element {
               autoFocus
             />
             {saidLine}
-            <Button type="submit" block disabled={busy}>
-              {confirmed ? t('auth.verify.confirmed') : checking ? t('auth.verify.submitting') : t('auth.verify.submit')}
+            {/* Checking spins and a confirmed code is a check; a resend on its way keeps it switched off. */}
+            <Button
+              type="submit"
+              block
+              busy={checking}
+              done={confirmed}
+              disabled={busy}
+              aria-label={confirmed ? t('auth.verify.confirmed') : checking ? t('auth.verify.submitting') : undefined}
+            >
+              {t('auth.verify.submit')}
             </Button>
             {/* The same news as the boxes turning green, for screen readers. */}
             <p className="sr-only" role="status">

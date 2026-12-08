@@ -57,8 +57,8 @@ export function ForgotPassword(): React.JSX.Element {
                 autoFocus
               />
             </div>
-            <Button type="submit" block disabled={busy}>
-              {busy ? t('auth.sending') : t('auth.reset.sendLink')}
+            <Button type="submit" block busy={busy} aria-label={busy ? t('auth.sending') : undefined}>
+              {t('auth.reset.sendLink')}
             </Button>
             <p className="auth-alt" style={{ border: 0, paddingTop: 16 }}>
               {t('auth.forgot.remembered')} <Link to="/login">{t('auth.signIn')}</Link>

@@ -120,7 +120,7 @@ describe('Home', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Post something' }));
     const chooser = await screen.findByTestId('post-chooser');
     fireEvent.click(within(chooser).getByRole('button', { name: 'Write' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write' });
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Compose', { start: 'write' }));
   });
 
   /* A new reader's wall is empty because they follow nobody and have written nothing: it offers both, finding people first. */
@@ -131,7 +131,7 @@ describe('Home', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Search');
     fireEvent.click(screen.getByRole('button', { name: 'Write your first post' }));
     fireEvent.click(within(await screen.findByTestId('post-chooser')).getByRole('button', { name: 'Choose photos' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Compose', { pickPictures: true });
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Compose', { pickPictures: true }));
   });
 
   it('narrows the wall from the sort and filter sheet, only on Show posts, and goes back to everything from the ✕', async () => {

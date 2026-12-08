@@ -757,7 +757,18 @@ export function ComposeScreen({
             </Text>
             {ready && !held && !postsOff ? <BodyCount counter={bodyCounter} max={maxBody} /> : null}
           </View>
-          <ClayButton label={postLabel} tone="primary" busy={posting} disabled={!postable} onPress={() => void submit()} style={styles.post} />
+          {/* Empty, Post stays in reach and a press says what it waits for, under it since the bar is at the top. */}
+          <ClayButton
+            label={postLabel}
+            tone="primary"
+            busy={posting}
+            disabled={!postable}
+            whyDisabled={mode === 'new' && !hasContent && !held && !postsOff ? t('press.why.writeFirst') : null}
+            whyPlace="below"
+            onWhy={() => bodyRef.current?.focus()}
+            onPress={() => void submit()}
+            style={styles.post}
+          />
         </View>
 
         <SendErrorNotice error={refusal} onDismiss={() => setRefusal(null)} style={styles.column} heldShownBeside />

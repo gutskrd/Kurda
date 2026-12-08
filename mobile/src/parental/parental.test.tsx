@@ -119,7 +119,8 @@ describe('a teen with no parent yet', () => {
     page('parentalConnect');
     const field = screen.getByTestId('parent-code-input') as HTMLInputElement;
     const go = screen.getByTestId('parent-code-continue');
-    expect(go.getAttribute('aria-disabled')).toBe('true');
+    // Faded until the code is whole, though a press still says why.
+    expect(getComputedStyle(go).opacity).toBe('0.5');
 
     fireEvent.change(field, { target: { value: 'abcd ' } });
     fireEvent.change(field, { target: { value: 'ABCD-HJKM' } });

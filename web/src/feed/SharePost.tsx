@@ -3,12 +3,12 @@ import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { Modal } from '../components/Modal';
 import { PickFriendSkeleton } from '../components/skeletons';
-import { CheckIcon, ShareIcon, LinkIcon, SendIcon } from '../components/icons';
+import { CopyButton } from '../components/CopyButton';
+import { ShareIcon, LinkIcon, SendIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import type { ApiError, FeedItem, UserSummary } from '../lib/types';
 import { SendError } from '../reports/SendError';
 import { useOptimisticSend } from '../lib/optimistic';
-import { IconSwap } from '../components/IconSwap';
 
 /**
  * Passing a post on, behind one button: sending it to a friend as a message, or sharing the link out. The device's
@@ -29,7 +29,6 @@ function shareText(item: FeedItem): string {
 export function SharePost({ item }: { item: FeedItem }): React.JSX.Element {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const url = postUrl(item);
 
   // Some desktop browsers have `share` but refuse non-file data, so support is checked once on mount.
@@ -37,17 +36,6 @@ export function SharePost({ item }: { item: FeedItem }): React.JSX.Element {
   useEffect(() => {
     setCanShareOut(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
   }, []);
-
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // A refused clipboard is not worth a dialog; the link is in the field beside the button.
-      setCopied(false);
-    }
-  }
 
   async function shareOut(): Promise<void> {
     try {
@@ -86,14 +74,8 @@ export function SharePost({ item }: { item: FeedItem }): React.JSX.Element {
 
             <div className="share-link">
               <input className="input" readOnly value={url} aria-label={t('share.linkLabel')} onFocus={(e) => e.currentTarget.select()} />
-              <button
-                type="button"
-                className={`btn btn-secondary${copied ? ' is-done' : ''}`}
-                onClick={() => void copy()}
-              >
-                <IconSwap swapped={copied} from={<LinkIcon size={16} />} to={<CheckIcon size={16} />} />
-                {copied ? t('share.copied') : t('share.copy')}
-              </button>
+              {/* A refused clipboard is not worth a dialog; the link is in the field beside the button. */}
+              <CopyButton text={url} label={t('share.copy')} icon={<LinkIcon size={16} />} />
             </div>
 
             <SendToFriend item={item} url={url} onSent={() => setOpen(false)} />

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 import type { AccountDeletion } from '../auth/AuthContext';
 import { fakeClient, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -68,16 +68,17 @@ describe('Settings for a guest', () => {
 
   it('deletes a guest at once, warning first that nothing comes back, and says it is done', async () => {
     testAuth.client = fakeClient();
-    const alert = vi.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) => {
-      buttons?.find((b) => b.style === 'destructive')?.onPress?.();
-    });
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    // A screen reader's double tap acts at once on a hold, as a finger's held press does.
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     renderWithProviders(<SettingsScreen onExit={() => undefined} />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
-    });
-    expect(alert.mock.calls[0]?.[1]).toBe('Your guest account and everything you’ve learned on it will be deleted straight away. This can’t be undone.');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+    const sheet = await screen.findByTestId('delete-account-sheet');
+    expect(within(sheet).getByText('Your guest account and everything you’ve learned on it will be deleted straight away. This can’t be undone.')).toBeTruthy();
+    await act(async () => undefined);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Hold to delete my account' }));
+    await waitFor(() => expect(alert).toHaveBeenLastCalledWith('Your guest account has been deleted.'));
     expect(deleteAccount).toHaveBeenCalledTimes(1);
-    expect(alert).toHaveBeenLastCalledWith('Your guest account has been deleted.');
   });
 
   it('asks before logging out, and offers to create the account instead', async () => {

@@ -9,7 +9,7 @@ vi.mock('expo-audio', () => import('../../reports/testing/stubs'));
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../auth/guide/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 import { ageRange, birthYearFrom, offsetForAge } from '../../auth/guide/age';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
@@ -157,11 +157,16 @@ describe('leaving instead', () => {
     expect(session.logout).toHaveBeenCalledTimes(2);
   });
 
-  it('offers to delete the account without answering first', () => {
-    held();
-    const asked = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('offers to delete the account without answering first, behind a hold', async () => {
+    const session = held();
+    const said = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     renderWithProviders(<BirthDatePromptScreen />);
     fireEvent.click(screen.getByTestId('delete-account'));
-    expect(asked).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('delete-account-sheet')).toBeTruthy();
+    await act(async () => undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Hold to delete my account' }));
+    await waitFor(() => expect(said).toHaveBeenCalledWith('Your account is set to be deleted', expect.stringContaining('14 days')));
+    expect(session.deleteAccount).toHaveBeenCalledTimes(1);
   });
 });

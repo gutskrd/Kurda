@@ -54,8 +54,13 @@ describe('starting a group', () => {
     // No privacy choice: every group is private, and the sheet says so.
     expect(screen.queryByText(/privacy|invite-only|everyone|anyone can/i)).toBeNull();
     expect(screen.getByText('Groups are private: only the people added to one can see it.')).toBeTruthy();
-    // A name is all it asks: Create waits for one, and a description can be left out.
-    expect(screen.getByRole('button', { name: 'Create group' }).getAttribute('aria-disabled')).toBe('true');
+    // A name is all it asks: Create waits for one, faded, and a press says so; a description can be left out.
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Create group' })).opacity).toBe('0.5');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create group' }));
+    });
+    expect(await screen.findByText('Give the group a name first')).toBeTruthy();
+    expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
     expect(screen.getByLabelText('Description (optional)')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Koma nû' } });
     await act(async () => {

@@ -230,8 +230,8 @@ export function Register(): React.JSX.Element {
             <LanguagePicker value={locale} onChange={setLocale} help={t('language.chooseHelp')} disabled={busy} />
           </div>
 
-          <Button type="submit" block disabled={busy}>
-            {busy ? t('auth.register.submitting') : claiming ? t('try.offer.save') : t('auth.register.submit')}
+          <Button type="submit" block busy={busy} aria-label={busy ? t('auth.register.submitting') : undefined}>
+            {claiming ? t('try.offer.save') : t('auth.register.submit')}
           </Button>
 
           {/* The sentence names two documents, so it links to both. */}

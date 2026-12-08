@@ -5,7 +5,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { GAME_DIALECTS, type AppLocale, type GameDialect, type LoreSource } from '@kurda/shared';
+import { COPIED_MS } from '../components/CopyButton';
 import { CheckIcon, LinkIcon, ShareIcon } from '../components/icons';
+import { IconSwap } from '../components/IconSwap';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { dialectName } from '../learn/map';
@@ -119,6 +121,7 @@ export function SourceList({ sources }: { sources: readonly LoreSource[] }): Rea
 export function ChallengeButton({ question, path }: { question: string; path: string }): React.JSX.Element {
   const t = useT();
   const [said, setSaid] = useState<string>('');
+  const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const clear = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Some desktop browsers have `share` but refuse this data, so support is checked once on mount.
@@ -140,24 +143,27 @@ export function ChallengeButton({ question, path }: { question: string; path: st
         // Dismissed or refused: copying the link still works.
       }
     }
+    if (clear.current) clearTimeout(clear.current);
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`);
-      setSaid(t('lore.challenge.copied'));
+      setSaid('');
+      setCopied(true);
+      clear.current = setTimeout(() => setCopied(false), COPIED_MS);
     } catch {
       setSaid(t('lore.challenge.failed'));
+      clear.current = setTimeout(() => setSaid(''), 4000);
     }
-    if (clear.current) clearTimeout(clear.current);
-    clear.current = setTimeout(() => setSaid(''), 4000);
   }
 
   return (
     <span className="lore-challenge">
+      {/* The button itself says the link was copied; a screen reader also hears where to send it. */}
       <button type="button" className="btn btn-secondary" onClick={() => void challenge()}>
-        {canShare ? <ShareIcon size={18} /> : <LinkIcon size={18} />}
-        {t('lore.challenge.button')}
+        <IconSwap swapped={copied} from={canShare ? <ShareIcon size={18} /> : <LinkIcon size={18} />} to={<CheckIcon size={18} />} />
+        {copied ? t('share.copied') : t('lore.challenge.button')}
       </button>
       <span className="lore-challenge-said" role="status">
-        {said && <CheckIcon size={14} />}
+        {copied && <span className="sr-only">{t('lore.challenge.copied')}</span>}
         {said}
       </span>
     </span>

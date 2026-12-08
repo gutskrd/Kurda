@@ -82,7 +82,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }): React.JSX.El
     else setLeaving(true);
   };
   // A guest's account page would be only the way to an account, so deleting a guest stays here, beside signing out.
-  const confirmDelete = useConfirmDelete();
+  const deleting = useConfirmDelete();
 
   return (
     <>
@@ -128,7 +128,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }): React.JSX.El
               ))}
               <View style={[styles.rule, { backgroundColor: colors.separator }]} />
               <SettingsCategory icon="sign-out" title={t('profile.logout')} opens={false} onPress={askedLogout} testID="settings-logout" />
-              {isGuest ? <SettingsCategory icon="trash" title={t('settings.delete.title')} destructive opens={false} onPress={confirmDelete} /> : null}
+              {isGuest ? <SettingsCategory icon="trash" title={t('settings.delete.title')} destructive opens={false} onPress={deleting.ask} /> : null}
             </View>
             <VersionLine />
           </>
@@ -174,6 +174,8 @@ export function SettingsScreen({ onExit }: { onExit: () => void }): React.JSX.El
           />
         </View>
       </BottomSheet>
+
+      {deleting.sheet}
     </>
   );
 }

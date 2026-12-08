@@ -168,8 +168,8 @@ export function Login(): React.JSX.Element {
             </Link>
           </div>
 
-          <Button type="submit" block disabled={busy}>
-            {busy ? t('auth.login.submitting') : t('auth.login.submit')}
+          <Button type="submit" block busy={busy} aria-label={busy ? t('auth.login.submitting') : undefined}>
+            {t('auth.login.submit')}
           </Button>
         </form>
 

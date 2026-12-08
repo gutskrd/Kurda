@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import { Button } from '../components/Button';
+import { Button, useDoneFlash, useNudge } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { ErrorState } from '../components/states';
 import { CommentsSkeleton } from '../components/skeletons';
@@ -417,11 +417,15 @@ function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholde
   const held = useAccountHeld();
   const off = useParentalOff('posts');
   const reply = Boolean(onSent);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const { nudged, nudge } = useNudge();
+  const [sent, flashSent] = useDoneFlash();
 
   function submit(e: React.FormEvent): void {
     e.preventDefault();
     if (!box.draft.trim()) return;
     box.send();
+    flashSent();
     onSent?.();
   }
 
@@ -431,7 +435,8 @@ function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholde
   return (
     <form className="comment-form" onSubmit={submit}>
       <textarea
-        className="input comment-input"
+        ref={field}
+        className={`input comment-input ${nudged}`.trim()}
         rows={2}
         value={box.draft}
         maxLength={10_000}
@@ -441,7 +446,17 @@ function CommentForm({ box, placeholder, onSent }: { box: CommentBox; placeholde
       />
       <SendError error={box.error} />
       <div className="comment-form-actions">
-        <Button type="submit" size="sm" disabled={box.draft.trim().length === 0}>
+        <Button
+          type="submit"
+          size="sm"
+          done={sent}
+          disabled={box.draft.trim().length === 0}
+          whyDisabled={t('press.why.commentFirst')}
+          onWhy={() => {
+            nudge();
+            field.current?.focus();
+          }}
+        >
           {reply ? t('comments.reply') : t('comments.submit')}
         </Button>
       </div>

@@ -504,7 +504,7 @@ export function Shop(): React.JSX.Element {
         </>
       )}
 
-      <BuyConfirm item={asking && { ...asking, currency: 'zer' }} busy={busy !== null} onConfirm={() => void confirmBuy()} onCancel={() => setAsking(null)} />
+      <BuyConfirm item={asking && { ...asking, currency: 'zer' }} busy={busy !== null} hold onConfirm={() => void confirmBuy()} onCancel={() => setAsking(null)} />
 
       <BundleSheet
         bundle={preview ? null : openBundle}

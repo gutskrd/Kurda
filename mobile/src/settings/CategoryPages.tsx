@@ -44,7 +44,7 @@ export function AccountPage(): React.JSX.Element {
   const { t } = useI18n();
   const page = usePage();
   const account = useMyAccount();
-  const confirmDelete = useConfirmDelete();
+  const deleting = useConfirmDelete();
   const checkout = useCheckout();
   const plusOpen = useCanBuy('plus');
   const { membership, availability } = checkout.state;
@@ -113,8 +113,9 @@ export function AccountPage(): React.JSX.Element {
         <SettingsRow icon="sign-out" title={t('settings.sessions.signOutEverywhere')} opens={false} onPress={signOutEverywhere} />
       </SettingsSection>
       <SettingsSection>
-        <SettingsRow icon="trash" title={t('settings.delete.title')} destructive opens={false} onPress={confirmDelete} />
+        <SettingsRow icon="trash" title={t('settings.delete.title')} destructive opens={false} onPress={deleting.ask} />
       </SettingsSection>
+      {deleting.sheet}
     </>
   );
 }

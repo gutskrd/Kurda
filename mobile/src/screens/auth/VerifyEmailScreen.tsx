@@ -35,7 +35,7 @@ const RESEND_COOLDOWN_SEC = 45;
  */
 export function VerifyEmailScreen(): React.JSX.Element {
   const { user, verifyEmailCode, resendVerificationCode, changePendingEmail, logout } = useAuth();
-  const confirmDelete = useConfirmDelete();
+  const deleting = useConfirmDelete();
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
@@ -169,7 +169,7 @@ export function VerifyEmailScreen(): React.JSX.Element {
         <WaysOut
           ways={[
             { label: t('auth.verify.startOver'), onPress: () => void logout() },
-            { label: t('settings.delete.title'), onPress: confirmDelete, danger: true, testID: 'delete-account' },
+            { label: t('settings.delete.title'), onPress: deleting.ask, danger: true, testID: 'delete-account' },
           ]}
         />
       </View>
@@ -205,22 +205,25 @@ export function VerifyEmailScreen(): React.JSX.Element {
   };
 
   return (
-    <StepFlow
-      steps={[changing ? addressStep : codeStep]}
-      journey={journey}
-      progress={journey !== undefined && !changing}
-      // The address is fixed: back to the code, now on its way there.
-      onFinish={() => {
-        if (!changing) return;
-        setChanging(false);
-        setAddress('');
-        setTyped('');
-        setNotice(t('auth.verify.changed'));
-        setCooldown(RESEND_COOLDOWN_SEC);
-      }}
-      onExit={changing ? () => setChanging(false) : undefined}
-      testID="verify-flow"
-    />
+    <>
+      <StepFlow
+        steps={[changing ? addressStep : codeStep]}
+        journey={journey}
+        progress={journey !== undefined && !changing}
+        // The address is fixed: back to the code, now on its way there.
+        onFinish={() => {
+          if (!changing) return;
+          setChanging(false);
+          setAddress('');
+          setTyped('');
+          setNotice(t('auth.verify.changed'));
+          setCooldown(RESEND_COOLDOWN_SEC);
+        }}
+        onExit={changing ? () => setChanging(false) : undefined}
+        testID="verify-flow"
+      />
+      {deleting.sheet}
+    </>
   );
 }
 

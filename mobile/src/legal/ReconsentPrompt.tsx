@@ -30,7 +30,7 @@ const LINKS: ReadonlyArray<{ to: 'terms' | 'privacy'; label: TranslationKey }> =
  */
 export function ReconsentPrompt(): React.JSX.Element | null {
   const { status, user, client, refreshUser } = useAuth();
-  const confirmDelete = useConfirmDelete();
+  const deleting = useConfirmDelete();
   const { colors } = useTheme();
   const openLegal = useOpenLegal();
   const { t } = useI18n();
@@ -88,10 +88,12 @@ export function ReconsentPrompt(): React.JSX.Element | null {
           </Text>
         ) : null}
         <ClayButton label={t('reconsent.agree')} tone="primary" size="large" onPress={() => void agree()} busy={busy} style={styles.agree} testID="reconsent-agree" />
-        <Pressable onPress={confirmDelete} accessibilityRole="button" style={({ pressed }) => [styles.leave, pressed && styles.pressed]} testID="reconsent-leave">
+        <Pressable onPress={deleting.ask} accessibilityRole="button" style={({ pressed }) => [styles.leave, pressed && styles.pressed]} testID="reconsent-leave">
           <Text style={[styles.leaveText, dir.free, { color: colors.textSecondary }]}>{t('reconsent.leave')}</Text>
         </Pressable>
       </View>
+      {/* Inside this sheet, since a sheet beside it could not open over it. */}
+      {deleting.sheet}
     </BottomSheet>
   );
 }

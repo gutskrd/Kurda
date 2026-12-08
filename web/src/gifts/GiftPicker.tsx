@@ -34,6 +34,7 @@ import { requestId } from '../lib/api';
 import type { ApiError, DmMessage, GroupMessage } from '../lib/types';
 import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
+import { HoldButton } from '../components/HoldButton';
 import { Avatar } from '../components/Avatar';
 import { CheckIcon, CoinIcon, GiftIcon, LockIcon, MinusIcon, PlusIcon } from '../components/icons';
 import { Skeleton, SkeletonRegion } from '../components/Skeleton';
@@ -661,14 +662,14 @@ function PickerFlow({
               <Button
                 block
                 size="lg"
+                busy={busy}
+                aria-label={busy ? t('gift.sending') : undefined}
                 onClick={() => {
                   if (!justSettled.current) void send();
                 }}
-                disabled={busy || count === null || dayFull(picked.item) || (paid && sendLock !== null) || (picked.plus !== undefined && !plusCanGo(picked.plus))}
+                disabled={count === null || dayFull(picked.item) || (paid && sendLock !== null) || (picked.plus !== undefined && !plusCanGo(picked.plus))}
               >
-                {busy
-                  ? t('gift.sending')
-                  : picked.plus
+                {picked.plus
                     ? t('gift.sendItem', { item: t(PLUS_LENGTH[picked.plus]) })
                     : count === null
                       ? t('gift.send')
@@ -1010,7 +1011,7 @@ function QuantityField({
 
 /**
  * The second look at a big gift, asked for by the server: the gift, who it is for, and what it costs in Zêr and in
- * money, said large, with "Send it" and a plain "Go back" that changes nothing.
+ * money, said large, with a send that is held rather than pressed and a plain "Go back" that changes nothing.
  */
 function BigGiftConfirm({
   item,
@@ -1058,9 +1059,10 @@ function BigGiftConfirm({
         <Button variant="secondary" onClick={onBack} disabled={busy}>
           {t('gift.confirm.back')}
         </Button>
-        <Button onClick={onConfirm} disabled={busy}>
-          <GiftIcon size={16} /> {busy ? t('gift.sending') : t('gift.confirm.send')}
-        </Button>
+        {/* Held, not pressed: a gift this big cannot go by a slip. */}
+        <HoldButton busy={busy} onConfirm={onConfirm}>
+          <GiftIcon size={16} /> {t('press.holdToSend')}
+        </HoldButton>
       </div>
       <SendError error={error} className="gift-confirm-note" />
     </section>

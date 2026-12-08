@@ -37,6 +37,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { BottomSheet } from '../theme/BottomSheet';
 import { display } from '../theme/fonts';
 import { ClayButton, GradientBackground } from '../theme/glass';
+import { HoldButton } from '../theme/HoldButton';
 import { Icon } from '../theme/Icon';
 import { SearchField } from '../theme/SearchField';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
@@ -116,7 +117,6 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const narrow = useNarrowPage();
   const [items, setItems] = useState<ShopItem[]>([]);
   const [balances, setBalances] = useState<Balances>({ zer: 0 });
-  const value = useZerValue();
   // Whether the purse has been read: until it has, the bird and the tree go by the Zêr their own reads report.
   const [purseRead, setPurseRead] = useState(false);
   const letters = useLettersHome();
@@ -316,23 +316,8 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
     setTrying(null);
   }, []);
 
-  const confirmBuy = useCallback(
-    (item: ShopItem) => {
-      if (needsConfirmation(item)) {
-        Alert.alert(
-          t('shop.confirmPurchase'),
-          `${t('shop.spendOn', { price: formatNumber(item.price, locale), currency: ZER, name: item.name })} ${value(item.price)}\n\n${t('shop.finalNote')}`,
-          [
-            { text: t('common.cancel'), style: 'cancel' },
-            { text: t('shop.buy'), onPress: () => void buy(item) },
-          ],
-        );
-      } else {
-        void buy(item);
-      }
-    },
-    [buy, t, locale, value],
-  );
+  // A dear item is held to buy in its sheet (ItemDetail), which is its second asking; the rest buy on a press.
+  const confirmBuy = useCallback((item: ShopItem) => void buy(item), [buy]);
 
   // The kinds on offer come from the catalogue, not the search, so a chip never vanishes from under a finger; a kind
   // with no matches says 0.
@@ -840,14 +825,19 @@ function ItemDetail({
         </>
       ) : affordable ? (
         <>
-          <ClayButton
-            label={item.price === 0 ? t('shop.getFree') : t('shop.buy')}
-            tone="primary"
-            size="large"
-            busy={busy}
-            onPress={() => onBuy(item)}
-            style={styles.stretch}
-          />
+          {needsConfirmation(item) ? (
+            // Dear enough to ask twice: held rather than pressed, with the price above and the final note below.
+            <HoldButton label={t('press.holdToBuy')} busy={busy} onConfirm={() => onBuy(item)} testID="shop-hold-buy" />
+          ) : (
+            <ClayButton
+              label={item.price === 0 ? t('shop.getFree') : t('shop.buy')}
+              tone="primary"
+              size="large"
+              busy={busy}
+              onPress={() => onBuy(item)}
+              style={styles.stretch}
+            />
+          )}
           {onTryOn ? <ClayButton label={t('shop.tryOn')} icon="eye" onPress={onTryOn} style={styles.stretch} /> : null}
           {/* Said where the money is spent: nothing bought can be handed back. */}
           {item.price > 0 ? <Text style={[styles.finalNote, { color: colors.textSecondary }]}>{t('shop.finalNote')}</Text> : null}

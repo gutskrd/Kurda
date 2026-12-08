@@ -148,6 +148,8 @@ export const LARGE_ENOUGH = [
   '.fcard-act',
   '.story-card-bookmark',
   '.post-plus',
+  // A plus menu's ways, each a 52px disc beside its name (styles/feed.css).
+  '.plus-menu-way',
   '.ffilter-btn',
   '.shop-gift-btn',
   // A shop picture that can be tried on: the whole picture, as wide as its card at 16:9 (styles/pages.css).

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { MESSAGE_REACTIONS, myReaction, toggledReaction, type MessageReaction, type MessageReactionCount } from '@kurda/shared';
 import { Button } from '../components/Button';
+import { COPIED_MS } from '../components/CopyButton';
 import { CopyIcon, FlagIcon, MoreIcon, ReactIcon, UndoIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import { keepInView } from './keepInView';
@@ -204,7 +205,7 @@ export function MessageLine({
   // "Copied" shows briefly at the message, then goes.
   useEffect(() => {
     if (!copied) return;
-    const id = window.setTimeout(() => setCopied(false), 1600);
+    const id = window.setTimeout(() => setCopied(false), COPIED_MS);
     return () => window.clearTimeout(id);
   }, [copied]);
 

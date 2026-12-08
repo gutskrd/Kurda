@@ -121,7 +121,8 @@ describe('JoinCodeSheet', () => {
     expect(field.value).toBe('A');
     await act(async () => undefined);
     expect(joins()).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Join' }).getAttribute('aria-disabled')).toBe('true');
+    // Faded until the code is whole, though a press still says why.
+    expect(getComputedStyle(screen.getByRole('button', { name: 'Join' })).opacity).toBe('0.5');
   });
 
   it('takes the code out of the whole message a friend shared', async () => {

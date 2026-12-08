@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Share, StyleSheet, View } from 'react-native';
+import { Animated, Share, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { FAMILY_CODE_LENGTH, MAX_CHILDREN_PER_PARENT, MAX_FAMILY_SIZE, formatFamilyCode, normalizeFamilyCode, type FamilyRole } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -17,6 +17,7 @@ import { Hero, PersonRow } from '../parental/parts';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import { SettingsNote, SettingsNotRead, SettingsRow, SettingsSection } from '../settings/list';
+import { useErrorShake } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
 import { Loading } from '../theme/Loading';
@@ -402,6 +403,8 @@ function JoinSheet({ visible, onClose, onJoined }: { visible: boolean; onClose: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const code = normalizeFamilyCode(typed);
+  const shake = useErrorShake();
+  const joinField = useRef<TextInput>(null);
   const join = async (): Promise<void> => {
     if (!code) return;
     setBusy(true);
@@ -409,7 +412,7 @@ function JoinSheet({ visible, onClose, onJoined }: { visible: boolean; onClose: 
     const res = await joinFamily(client, code);
     setBusy(false);
     if (!res.ok) {
-      haptic('error');
+      shake.run();
       setError(describeError(res.error, t));
       return;
     }
@@ -423,21 +426,34 @@ function JoinSheet({ visible, onClose, onJoined }: { visible: boolean; onClose: 
     <BottomSheet visible={visible} onClose={onClose} dismissible={!busy} title={t('family.join')} testID="family-join-sheet">
       <View style={styles.sheet}>
         <Text style={[styles.lead, dir.text, { color: colors.textSecondary }]}>{t('family.join.lead')}</Text>
-        <TextInput
-          value={typed}
-          onChangeText={(text) => setTyped(text.toUpperCase())}
-          onSubmitEditing={() => void join()}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={FAMILY_CODE_LENGTH + 4}
-          accessibilityLabel={t('family.join.label')}
-          testID="family-join-input"
-          style={[styles.field, { color: colors.textPrimary, backgroundColor: colors.controlTrack, borderColor: error ? colors.danger : 'transparent' }]}
-        />
+        <Animated.View style={{ transform: [{ translateX: shake.translateX }] }}>
+          <TextInput
+            ref={joinField}
+            value={typed}
+            onChangeText={(text) => setTyped(text.toUpperCase())}
+            onSubmitEditing={() => void join()}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={FAMILY_CODE_LENGTH + 4}
+            accessibilityLabel={t('family.join.label')}
+            testID="family-join-input"
+            style={[styles.field, { color: colors.textPrimary, backgroundColor: colors.controlTrack, borderColor: error ? colors.danger : 'transparent' }]}
+          />
+        </Animated.View>
         {error ? <FormError text={error} /> : null}
-        <ClayButton label={t('family.join.action')} tone="primary" size="large" busy={busy} disabled={!code} onPress={() => void join()} testID="family-join-go" />
+        <ClayButton
+          label={t('family.join.action')}
+          tone="primary"
+          size="large"
+          busy={busy}
+          disabled={!code}
+          whyDisabled={t('press.why.codeFirst')}
+          onWhy={() => joinField.current?.focus()}
+          onPress={() => void join()}
+          testID="family-join-go"
+        />
       </View>
     </BottomSheet>
   );

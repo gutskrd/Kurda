@@ -851,6 +851,8 @@ export function StoryReaderScreen({ slug, onExit }: { slug: string; onExit: () =
                 label={t('stories.continueButton')}
                 tone="primary"
                 size="large"
+                // The game it goes back to grows out of this button, in its colour.
+                grows
                 onPress={() => {
                   const id = unfinished;
                   setUnfinished(null);

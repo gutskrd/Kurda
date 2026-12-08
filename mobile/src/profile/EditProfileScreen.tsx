@@ -17,6 +17,7 @@ import { useDirection } from '../reports/direction';
 import { Flag } from './cosmetic-parts';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ClayButton, GradientBackground } from '../theme/glass';
+import { useDoneFlash } from '../theme/WhyBubble';
 import { Icon } from '../theme/Icon';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { sectionLabel } from '../theme/fonts';
@@ -158,6 +159,8 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
     if (action) navigation.dispatch(action);
   };
 
+  // Save stays a moment after it worked, its words given way to a check, before it goes with nothing left to save.
+  const [saved, flashSaved] = useDoneFlash();
   const save = useCallback(async () => {
     if (!me || busy || !dirty) return;
     setBusy(true);
@@ -172,13 +175,14 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
     setBusy(false);
     if (res.ok) {
       setMe(res.data.user);
+      flashSaved();
       setNotice({ ok: true, text: t('edit.profileUpdated'), at: 'details' });
     } else if (restrictionOf(res.error)) {
       setLimit(res.error);
     } else {
       setNotice({ ok: false, text: describeError(res.error, t), at: 'details' });
     }
-  }, [me, busy, dirty, client, displayName, bio, country, t]);
+  }, [me, busy, dirty, client, displayName, bio, country, t, flashSaved]);
 
   /**
    * Choose a built-in avatar. An uploaded photo always wins over an avatar, so the photo is removed first; if that
@@ -321,12 +325,13 @@ export function EditProfileScreen({ onExit }: { onExit: () => void }): React.JSX
 
             {/* Shown once there is something to save: the avatar and everything under it save as chosen, and a greyed
                Save would suggest they need it too. */}
-            {dirty || busy ? (
+            {dirty || busy || saved ? (
               <ClayButton
                 label={t('edit.saveChanges')}
                 // Saving: the button spins and takes no second press, and a screen reader is told what it is doing.
                 accessibilityLabel={busy ? t('edit.saving') : undefined}
                 busy={busy}
+                done={saved && !busy}
                 tone="primary"
                 onPress={() => void save()}
                 style={styles.save}
