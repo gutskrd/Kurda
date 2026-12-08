@@ -2,11 +2,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { scriptDialect, typingLanguage } from '@kurda/shared';
+import { scriptDialect, typingLanguage, type RaceGameView } from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { pass2fa } from '../test/admin-2fa.js';
 import { activate } from '../test/activate.js';
+import type { CuratedRaceText } from './race-service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -73,7 +74,7 @@ describe.skipIf(!DATABASE_URL)('typing race (integration)', () => {
   });
 
   afterAll(async () => {
-    await pool.query(`DELETE FROM race_texts WHERE title LIKE $1`, [`it_${suffix}%`]);
+    await pool.query(`DELETE FROM race_texts WHERE title LIKE $1 OR source_key LIKE $2`, [`it_${suffix}%`, `%it-${suffix}%`]);
     // deleting a user cascades into xp_ledger, which a trigger keeps append-only;
     // the ledger_admin flag is the sanctioned way through it
     const client = await pool.connect();
@@ -531,5 +532,62 @@ describe.skipIf(!DATABASE_URL)('typing race (integration)', () => {
     const done = (await call('POST', `/race/${r.id}/finish`, playerToken, { typed: TEXT })).json();
     expect(done.perfect).toBe(true);
     expect(done.accuracy).toBe(1);
+  });
+
+  // ---- built-in texts (race-texts-seed.ts) ---------------------------------
+
+  describe('with built-in texts', () => {
+    let readerToken = '';
+    const BUILT_IN = 'ئەمڕۆ ڕۆژین یەکەم ڕۆژیەتی لە قوتابخانە نوێیەکە.';
+
+    async function raceAs(payload: Record<string, unknown>): Promise<RaceGameView> {
+      const res = await call('POST', '/race', readerToken, payload);
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json() as RaceGameView;
+    }
+
+    beforeAll(async () => {
+      // a racer of their own, so these starts stay clear of the first racer's rate limit
+      readerToken = (await register('raceReader', '10.77.0.4')).token;
+      await pool.query(`UPDATE race_texts SET active = false WHERE language = 'ckb' AND difficulty = 2`);
+      await pool.query(
+        `INSERT INTO race_texts (title, body, language, difficulty, active, source_key) VALUES ($1, $2, 'ckb', 2, true, $3)`,
+        ['پێنووسی شین', BUILT_IN, `story:it-${suffix}:ckb:0000000a`],
+      );
+    });
+
+    it('says where a built-in text comes from, and nothing for an admin’s own', async () => {
+      expect(await raceAs({ length: 2, dialect: 'sorani' })).toMatchObject({ text: { title: 'پێنووسی شین', body: BUILT_IN, source: 'story' } });
+      expect((await raceAs({ length: 2 })).text.source).toBeNull();
+    });
+
+    it('puts off the texts a racer had lately, so none comes twice running', async () => {
+      await pool.query(`UPDATE race_texts SET active = false WHERE language = 'kmr' AND difficulty = 1`);
+      const bodies = ['Rojîn pênûsa xwe ya şîn dibe dibistanê.', 'Berfîn li kêleka Rojînê rûdine û dikene.', 'Mamoste dibêje ku em navê xwe binivîsin.'];
+      for (const [n, body] of bodies.entries()) {
+        expect((await call('POST', '/admin/race/texts', adminToken, { title: `it_${suffix} nû ${n}`, body, difficulty: 1 })).statusCode).toBe(201);
+      }
+      const seen: string[] = [];
+      for (let i = 0; i < 6; i++) seen.push((await raceAs({ length: 1 })).text.body);
+      expect(new Set(seen.slice(0, 3))).toEqual(new Set(bodies));
+      // once all three are recent, the one raced longest ago comes back first
+      expect(seen.slice(3)).toEqual(seen.slice(0, 3));
+    });
+
+    it('switches a built-in text off rather than deleting it, and says why', async () => {
+      const listed = (await call('GET', '/admin/race/texts', adminToken)).json().texts as CuratedRaceText[];
+      const builtIn = listed.find((t) => t.sourceKey === `story:it-${suffix}:ckb:0000000a`)!;
+      expect(builtIn).toMatchObject({ source: 'story', curatedAt: null, active: true });
+
+      const removed = await call('DELETE', `/admin/race/texts/${builtIn.id}`, adminToken);
+      expect(removed.statusCode).toBe(409);
+      expect(removed.json().code).toBe('BUILT_IN_TEXT');
+
+      const off = await call('PUT', `/admin/race/texts/${builtIn.id}`, adminToken, { ...builtIn, active: false });
+      expect(off.statusCode, off.body).toBe(200);
+      expect(off.json()).toMatchObject({ active: false, source: 'story' });
+      expect(off.json().curatedAt).not.toBeNull();
+      expect((await call('POST', '/race', readerToken, { length: 2, dialect: 'sorani' })).json().code).toBe('EMPTY_RACE_POOL');
+    });
   });
 });

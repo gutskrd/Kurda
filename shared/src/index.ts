@@ -736,6 +736,8 @@ export * from './chat-greetings.js';
 
 /** Typing Kurdish (the race, Peyvok's keyboard, the keyboard guide): how typed text is read and scored, and the race's shapes. */
 export * from './typing.js';
+/** The typing race's built-in texts, drawn from the stories, lessons, proverbs and riddles. */
+export * from './race-texts.js';
 
 /** The one-time rating box, "Send feedback", the store prompt (never tied to the stars) and the admin's feedback inbox. */
 export * from './feedback.js';

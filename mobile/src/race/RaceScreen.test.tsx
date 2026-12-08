@@ -89,6 +89,18 @@ describe('RaceScreen', () => {
     expect(client.calls.find((c) => c.path === '/race')?.body).toEqual({ length: 1, dialect: 'kurmanci', accentMode: 'strict' });
   });
 
+  it('says which story a built-in text comes from, and only the title of an admin’s own', async () => {
+    await startRaceWith({ 'POST /race': ok(game({ text: { id: 't2', title: 'Pênûsa Şîn', body: 'ez ji welat', difficulty: 1, language: 'kmr', source: 'story' } })) });
+    expect(screen.getByText(/^From the story/).textContent).toBe('From the story \u2068Pênûsa Şîn\u2069');
+    cleanup();
+    await startRaceWith({ 'POST /race': ok(game({ text: { id: 't3', title: 'Mamik', body: 'ez ji welat', difficulty: 1, language: 'kmr', source: 'riddle' } })) });
+    expect(screen.getByText('A Kurdish riddle')).toBeTruthy();
+    expect(screen.queryByText(/Mamik/)).toBeNull();
+    cleanup();
+    await startRaceWith({ 'POST /race': ok(game()) });
+    expect(screen.getByText('\u2068Welat\u2069')).toBeTruthy();
+  });
+
   it('reads a letter put in the middle as the next letter at the end', async () => {
     const client = await startRaceWith({ 'POST /race': ok(game()), [FINISH]: ok(result()) });
     typeKeys('ez ji');

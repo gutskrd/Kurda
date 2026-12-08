@@ -9,8 +9,9 @@ import type { MilestoneRecorder } from '../achievements/service.js';
 import { RaceService, RaceTextService } from './race-service.js';
 
 /**
- * Typing race: a solo time trial over an admin-curated text. Speed is server-authoritative: start records when the text
- * was handed out and finish measures against that, so clients cannot report their own time.
+ * Typing race: a solo time trial over a text from the pool, built in from Hevalo's stories, lessons, proverbs and riddles
+ * (race-texts-seed.ts) or written by an admin. Speed is server-authoritative: start records when the text was handed out
+ * and finish measures against that, so clients cannot report their own time.
  *
  * Shapes: @kurda/shared `RaceGameView`, `RaceResultView`, `RaceBestView`.
  */
@@ -58,7 +59,7 @@ export function registerRaceRoutes(
   const texts = new RaceTextService(app.db);
   const canEdit = [requireAuth, requireRoles('admin', 'superadmin', 'content_editor')];
 
-  /** Start a race; 503 when an admin has not added a text in that variety (and length) yet. */
+  /** Start a race; 503 when the pool has no active text in that variety (and length). */
   // every start is a row kept for the racer's history and best times: a race
   // takes longer than two seconds to type, so thirty a minute is no racer's
   // pace, only a script's (it had only the API's default of a hundred)
@@ -118,6 +119,7 @@ export function registerRaceRoutes(
     },
   );
 
+  /** Delete an admin's own text; a built-in one is switched off instead (409 `BUILT_IN_TEXT`). */
   app.delete(
     '/admin/race/texts/:id',
     { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: canEdit },

@@ -175,6 +175,32 @@ describe('Race texts', () => {
     expect(calls.filter((c) => c.method !== 'GET' && /race\/texts/.test(c.path))).toHaveLength(0);
   });
 
+  it('switches a built-in text off instead of deleting it, and says where it came from', async () => {
+    const user = userEvent.setup();
+    const builtIn: RaceText = { ...text, id: 'b1', title: 'Pênûsa Şîn', source: 'story', sourceKey: 'story:kmr-qelema-sin:kmr:b3b910f5', curatedAt: null };
+    const { calls } = fakeApi(
+      on('GET', '/admin/race/texts', json({ texts: [text, builtIn] })),
+      on('PUT', '/admin/race/texts/b1', json({ ...builtIn, active: false, curatedAt: '2026-12-08T10:00:00.000Z' })),
+    );
+    renderUi(<RaceTexts />);
+    const row = (await screen.findByText('Pênûsa Şîn')).closest('[role="row"]') as HTMLElement;
+    expect(within(row).getByText('Story')).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'Delete' })).toBeNull();
+    await user.click(within(row).getByRole('button', { name: 'Switch off' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ title: 'Pênûsa Şîn', body: text.body, language: 'kmr', difficulty: 1, active: false }));
+  });
+
+  it('narrows the list to where a text came from', async () => {
+    const user = userEvent.setup();
+    const riddle: RaceText = { ...text, id: 'r1', title: 'Mamik', body: 'Ew çi ye ku şev tê û roj diçe?', source: 'riddle' };
+    fakeApi(on('GET', '/admin/race/texts', json({ texts: [text, riddle] })));
+    renderUi(<RaceTexts />);
+    await screen.findByText('Mamik');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by where it came from' }), 'here');
+    expect(screen.queryByText('Mamik')).toBeNull();
+    expect(screen.getByText('Welat')).toBeInTheDocument();
+  });
+
   it('lists look-alike characters by code point', () => {
     expect(untypeableList([{ char: 'é', codePoint: 'U+00E9', count: 2 }, { char: 'ſ', codePoint: 'U+017F', count: 1 }])).toBe('é (U+00E9) ×2, ſ (U+017F)');
   });

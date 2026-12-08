@@ -29,6 +29,7 @@ import { getKeyboardPrefs, useKeyboardPrefs } from '../keyboard/prefs';
 import { GameArt } from '../games/GameArt';
 import { useGrowsInto } from '../lib/viewTransition';
 import { GameHead, stageTone } from '../games/GameHead';
+import { RaceSource } from '../race/RaceSource';
 import { RaceText } from '../race/RaceText';
 import { capTyping } from '../race/input';
 import { useRaceCapture } from '../race/useRaceCapture';
@@ -370,10 +371,8 @@ export function Race(): React.JSX.Element {
             >
               <div className="race-progress-fill" style={{ '--p': progress } as React.CSSProperties} />
             </div>
-            <span className="muted race-title" lang={sorani ? 'ckb' : 'ku'} dir={sorani ? 'rtl' : 'ltr'}>
-              {game.text.title}
-            </span>
           </div>
+          <RaceSource text={game.text} />
 
           {showKeyBar && running && (
             <KeyBar

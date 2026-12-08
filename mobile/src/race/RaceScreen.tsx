@@ -43,6 +43,7 @@ import { keyboardPrefs, useKeyboardPrefs } from '../keyboard/prefs';
 import { HevaloDeer } from '../feedback/HevaloDeer';
 import { leftResults, reportGameFinished, useRatingBoxInset } from '../feedback/gameFinished';
 import { applyTypingChange, typeKey } from './input';
+import { RaceSource } from './RaceSource';
 import { RaceText } from './RaceText';
 import { finishRace, startRace, type RaceGame, type RaceResult } from './raceApi';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -347,10 +348,8 @@ export function RaceScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
               >
                 <View style={[styles.trackFill, { backgroundColor: colors.primary, width: `${progress * 100}%` }]} />
               </View>
-              <Text style={[styles.textTitle, { color: colors.textSecondary }]} numberOfLines={1}>
-                {game.text.title}
-              </Text>
             </View>
+            <RaceSource text={game.text} />
 
             <ScrollView
               ref={scrollRef}
@@ -581,7 +580,6 @@ const styles = StyleSheet.create({
   timer: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'], minWidth: 64 },
   track: { flex: 1, height: 6, borderRadius: radii.pill, overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: radii.pill },
-  textTitle: { fontSize: typography.sizes.text, maxWidth: 120 },
   typeArea: { borderRadius: radii.md, padding: spacing.md, minHeight: 160 },
   // Full-bleed and invisible: it takes the keystrokes, the text above is read.
   capture: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0, color: 'transparent', minHeight: MIN_TOUCH_TARGET },

@@ -4,6 +4,7 @@ import {
   DEFAULT_ACCENT_MODE,
   findUntypeable,
   normalizeTyping,
+  raceTextSource,
   scriptDialect,
   typingDialectOf,
   typingLanguage,
@@ -13,6 +14,7 @@ import {
   type RaceLength,
   type RaceResultView,
   type RaceRun,
+  type RaceTextSource,
   type TypingDialect,
   type TypingLanguage,
   type UntypeableChar,
@@ -29,8 +31,8 @@ import { scoreRace } from './race.js';
  * mode decides what counts, so bests are per mode.
  */
 
-export interface RaceText {
-  id: string;
+/** A race text as an admin writes it. */
+export interface RaceTextInput {
   title: string;
   body: string;
   language: TypingLanguage;
@@ -38,10 +40,29 @@ export interface RaceText {
   active: boolean;
 }
 
-/** A race text as the admin screen gets it: what nobody could type in it, for the warning. */
+export interface RaceText extends RaceTextInput {
+  id: string;
+}
+
+/**
+ * A race text as the admin screen gets it: where it came from, whether an admin has saved it since (an import then
+ * leaves it alone), and what nobody could type in it, for the warning.
+ */
 export interface CuratedRaceText extends RaceText {
+  /** what a built-in text was drawn from; null for one an admin wrote */
+  source: RaceTextSource | null;
+  sourceKey: string | null;
+  /** when an admin last saved or switched it; null for a built-in text as the import left it */
+  curatedAt: string | null;
   untypeable: UntypeableChar[];
 }
+
+interface RaceTextRow extends RaceText {
+  source_key: string | null;
+  curated_at: Date | null;
+}
+
+const TEXT_COLUMNS = 'id, title, body, language, difficulty, active, source_key, curated_at';
 
 export type RaceGame = RaceGameView;
 export type RaceResult = RaceResultView;
@@ -65,8 +86,9 @@ export class RaceService {
   ) {}
 
   /**
-   * Start a race on a random active text in the requested variety, optionally of one length. Returns null when there is
-   * none rather than inventing one or handing over a text in the other variety; the UI then says an admin must add one.
+   * Start a race on a random active text in the requested variety, optionally of one length, putting off the texts this
+   * racer had in their last fifty races (the one raced longest ago comes first once all are recent). Returns null when
+   * there is none rather than inventing one or handing over a text in the other variety.
    */
   async start(userId: string, options: StartOptions = {}): Promise<RaceGame | null> {
     const dialect = options.dialect ?? 'kurmanci';
@@ -77,11 +99,17 @@ export class RaceService {
       body: string;
       difficulty: number;
       language: TypingLanguage;
+      source_key: string | null;
     }>(
-      `SELECT id, title, body, difficulty, language FROM race_texts
-        WHERE active AND language = $1 AND ($2::int IS NULL OR difficulty = $2)
-        ORDER BY random() LIMIT 1`,
-      [typingLanguage(dialect), options.length ?? null],
+      `WITH recent AS (
+         SELECT text_id, max(started_at) AS raced
+           FROM (SELECT text_id, started_at FROM race_games WHERE user_id = $3 ORDER BY started_at DESC LIMIT 50) last
+          GROUP BY text_id)
+       SELECT t.id, t.title, t.body, t.difficulty, t.language, t.source_key
+         FROM race_texts t LEFT JOIN recent ON recent.text_id = t.id
+        WHERE t.active AND t.language = $1 AND ($2::int IS NULL OR t.difficulty = $2)
+        ORDER BY recent.raced NULLS FIRST, random() LIMIT 1`,
+      [typingLanguage(dialect), options.length ?? null, userId],
     );
     const row = text.rows[0];
     if (!row) return null;
@@ -101,6 +129,7 @@ export class RaceService {
         body: normalizeTyping(row.body, dialect),
         difficulty: row.difficulty as RaceLength,
         language: row.language,
+        source: raceTextSource(row.source_key),
       },
       dialect,
       accentMode,
@@ -242,38 +271,51 @@ export const MAX_RACE_TEXT = 2000;
 export class RaceTextService {
   constructor(private readonly pool: pg.Pool) {}
 
+  /** Every text, an admin's own first, then by language, length and title. */
   async list(): Promise<CuratedRaceText[]> {
-    const rows = await this.pool.query<RaceText>(
-      `SELECT id, title, body, language, difficulty, active FROM race_texts ORDER BY difficulty, title`,
+    const rows = await this.pool.query<RaceTextRow>(
+      `SELECT ${TEXT_COLUMNS} FROM race_texts ORDER BY source_key IS NOT NULL, language, difficulty, title, source_key`,
     );
     return rows.rows.map(curated);
   }
 
-  async create(input: Omit<RaceText, 'id'>): Promise<CuratedRaceText> {
+  async create(input: RaceTextInput): Promise<CuratedRaceText> {
     const text = normalizeText(input);
-    const res = await this.pool.query<RaceText>(
-      `INSERT INTO race_texts (title, body, language, difficulty, active)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, title, body, language, difficulty, active`,
+    const res = await this.pool.query<RaceTextRow>(
+      `INSERT INTO race_texts (title, body, language, difficulty, active, curated_at)
+       VALUES ($1, $2, $3, $4, $5, now())
+       RETURNING ${TEXT_COLUMNS}`,
       [text.title, text.body, text.language, text.difficulty, text.active],
     );
     return curated(res.rows[0]!);
   }
 
-  /** Returns null when there is no such text, so the route can answer 404. */
-  async update(id: string, input: Omit<RaceText, 'id'>): Promise<CuratedRaceText | null> {
+  /**
+   * Returns null when there is no such text, so the route can answer 404. Saving a built-in text marks it curated, so
+   * the next import leaves it as the admin left it, switched off included.
+   */
+  async update(id: string, input: RaceTextInput): Promise<CuratedRaceText | null> {
     const text = normalizeText(input);
-    const res = await this.pool.query<RaceText>(
-      `UPDATE race_texts SET title = $2, body = $3, language = $4, difficulty = $5, active = $6
+    const res = await this.pool.query<RaceTextRow>(
+      `UPDATE race_texts SET title = $2, body = $3, language = $4, difficulty = $5, active = $6, curated_at = now()
         WHERE id = $1
-       RETURNING id, title, body, language, difficulty, active`,
+       RETURNING ${TEXT_COLUMNS}`,
       [id, text.title, text.body, text.language, text.difficulty, text.active],
     );
     return res.rows[0] ? curated(res.rows[0]) : null;
   }
 
+  /**
+   * Delete an admin's own text. A built-in one is refused: the next import would only bring it back, so it is switched
+   * off instead.
+   */
   async remove(id: string): Promise<boolean> {
-    const res = await this.pool.query(`DELETE FROM race_texts WHERE id = $1`, [id]);
+    const found = await this.pool.query<{ source_key: string | null }>(`SELECT source_key FROM race_texts WHERE id = $1`, [id]);
+    if (!found.rows[0]) return false;
+    if (found.rows[0].source_key !== null) {
+      throw new AppError('BUILT_IN_TEXT', 409, 'this text comes with Hevalo and would come back: switch it off instead');
+    }
+    const res = await this.pool.query(`DELETE FROM race_texts WHERE id = $1 AND source_key IS NULL`, [id]);
     return (res.rowCount ?? 0) > 0;
   }
 }
@@ -285,7 +327,7 @@ export class RaceTextService {
  * It must be labelled with the language its script says, since the language decides who is handed it. A mismatch is
  * refused rather than silently relabelled; `details.language` names the script's language for the screen to offer.
  */
-function normalizeText(input: Omit<RaceText, 'id'>): Omit<RaceText, 'id'> {
+function normalizeText(input: RaceTextInput): RaceTextInput {
   const dialect = typingDialectOf(input.language);
   const script = scriptDialect(input.body);
   if (script !== null && script !== dialect) {
@@ -313,8 +355,14 @@ function normalizeText(input: Omit<RaceText, 'id'>): Omit<RaceText, 'id'> {
   return { ...input, title, body };
 }
 
-function curated(text: RaceText): CuratedRaceText {
-  return { ...text, untypeable: findUntypeable(text.body, typingDialectOf(text.language)) };
+function curated({ source_key, curated_at, ...text }: RaceTextRow): CuratedRaceText {
+  return {
+    ...text,
+    source: raceTextSource(source_key),
+    sourceKey: source_key,
+    curatedAt: curated_at?.toISOString() ?? null,
+    untypeable: findUntypeable(text.body, typingDialectOf(text.language)),
+  };
 }
 
 /** Thrown by the route when a race is asked for and the pool is empty. */

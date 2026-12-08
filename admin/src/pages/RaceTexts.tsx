@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { foldForSearch } from '@kurda/shared';
 import { api, ApiError } from '../api';
 import {
   Badge,
@@ -8,6 +9,7 @@ import {
   Drawer,
   FieldRow,
   FormActions,
+  Icon,
   Section,
   Select,
   Table,
@@ -21,6 +23,7 @@ import {
 } from '../ui';
 
 type Language = 'kmr' | 'ckb';
+type Source = 'story' | 'lesson' | 'proverb' | 'riddle';
 
 /** A character nobody could type in a text, as the API reports it after a save. */
 export interface Untypeable {
@@ -39,14 +42,26 @@ export interface RaceText {
   active: boolean;
   /** Absent from an older API; the screen treats that as nothing to warn about. */
   untypeable?: Untypeable[];
+  /** What a built-in text was drawn from; null (or absent, from an older API) for one written here. */
+  source?: Source | null;
+  sourceKey?: string | null;
+  /** When someone here last saved or switched it; a built-in text with none is as Hevalo's content gives it. */
+  curatedAt?: string | null;
 }
 
-type Draft = Omit<RaceText, 'id' | 'untypeable'>;
+type Draft = Pick<RaceText, 'title' | 'body' | 'language' | 'difficulty' | 'active'>;
 
 const BLANK: Draft = { title: '', body: '', language: 'kmr', difficulty: 1, active: true };
 
 const LENGTH_LABEL: Record<number, string> = { 1: 'Short', 2: 'Medium', 3: 'Long' };
 const LANGUAGE_LABEL: Record<Language, string> = { kmr: 'Kurmancî', ckb: 'Soranî' };
+const SOURCE_LABEL: Record<Source, string> = { story: 'Story', lesson: 'Lesson', proverb: 'Proverb', riddle: 'Riddle' };
+const PAGE = 50;
+
+/** Where a text came from, in a word: a built-in one's source, or "Written here". */
+export function originLabel(t: Pick<RaceText, 'source'>): string {
+  return t.source ? SOURCE_LABEL[t.source] : 'Written here';
+}
 
 /** The bounds the API holds a text to, after it normalises it (race-service). */
 export const MIN_CHARS = 20;
@@ -67,9 +82,10 @@ export function untypeableList(chars: Untypeable[]): string {
 }
 
 /**
- * The texts a typing race draws from at random, by length and variety; retiring one (Active off) keeps it out of play.
- * The API saves a text as a keyboard types it and names characters nobody could type even so (é in a Kurmancî text),
- * which the page says after a save and marks in the list.
+ * The texts a typing race draws from at random, by length and variety: the built-in ones cut from Hevalo's stories,
+ * lessons, proverbs and riddles, and the ones written here. Switching one off (Active) keeps it out of play; a built-in
+ * text can only be switched off, and an import never undoes that or an edit. The API saves a text as a keyboard types it
+ * and names characters nobody could type even so (é in a Kurmancî text), which the page says after a save and marks.
  */
 export function RaceTexts(): React.JSX.Element {
   const toast = useToast();
@@ -77,6 +93,30 @@ export function RaceTexts(): React.JSX.Element {
   const texts = useLoad(() => api<{ texts: RaceText[] }>('/admin/race/texts').then((r) => r.texts), []);
   const [editing, setEditing] = useState<RaceText | 'new' | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [language, setLanguage] = useState<Language | 'all'>('all');
+  const [length, setLength] = useState<'all' | '1' | '2' | '3'>('all');
+  const [origin, setOrigin] = useState<Source | 'here' | 'all'>('all');
+  const [state, setState] = useState<'all' | 'on' | 'off'>('all');
+  const [page, setPage] = useState(0);
+  const filtered = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setPage(0);
+  };
+
+  async function toggle(t: RaceText): Promise<void> {
+    setBusy(t.id);
+    try {
+      const body: Draft = { title: t.title, body: t.body, language: t.language, difficulty: t.difficulty, active: !t.active };
+      await api<RaceText>(`/admin/race/texts/${t.id}`, { method: 'PUT', body });
+      toast.success(t.active ? `“${t.title}” is out of races. Later updates leave it off.` : `“${t.title}” is back in races.`);
+      await texts.reload();
+    } catch (err) {
+      toast.error(errorLine(err, 'race texts'));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function remove(t: RaceText): Promise<void> {
     const yes = await dialogs.confirm({
@@ -100,6 +140,22 @@ export function RaceTexts(): React.JSX.Element {
 
   const list = texts.data ?? [];
   const active = list.filter((t) => t.active).length;
+  const shown = useMemo(() => {
+    if (!texts.data) return null;
+    const words = foldForSearch(q).split(/\s+/).filter(Boolean);
+    return texts.data.filter(
+      (t) =>
+        (language === 'all' || t.language === language) &&
+        (length === 'all' || t.difficulty === Number(length)) &&
+        (origin === 'all' || (origin === 'here' ? !t.source : t.source === origin)) &&
+        (state === 'all' || t.active === (state === 'on')) &&
+        words.every((w) => foldForSearch(`${t.title} ${t.body}`).includes(w)),
+    );
+  }, [texts.data, q, language, length, origin, state]);
+  const total = shown?.length ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE));
+  const at = Math.min(page, pageCount - 1);
+  const rows = shown ? shown.slice(at * PAGE, (at + 1) * PAGE) : null;
   // A length with nothing active in a variety cannot be raced in it, and that is worth seeing.
   const coverage = (['kmr', 'ckb'] as const).flatMap((language) =>
     [1, 2, 3].map((difficulty) => ({
@@ -117,11 +173,13 @@ export function RaceTexts(): React.JSX.Element {
       sort: (a, b) => a.title.localeCompare(b.title),
       cell: (t) => (
         <>
-          <strong>{t.title}</strong>
+          <strong lang={/[؀-ۿ]/.test(t.title) ? 'ckb' : 'ku'} dir="auto">
+            {t.title}
+          </strong>
           {!t.active && (
             <>
               {' '}
-              <Badge>Retired</Badge>
+              <Badge>Off</Badge>
             </>
           )}
           {t.untypeable && t.untypeable.length > 0 && (
@@ -146,6 +204,19 @@ export function RaceTexts(): React.JSX.Element {
     },
     { key: 'language', header: 'Variety', sort: (a, b) => a.language.localeCompare(b.language), cell: (t) => LANGUAGE_LABEL[t.language] ?? t.language },
     {
+      key: 'origin',
+      header: 'From',
+      sort: (a, b) => originLabel(a).localeCompare(originLabel(b)),
+      cell: (t) => (
+        <span className="badges">
+          <Badge tone={t.source ? 'info' : 'neutral'}>{originLabel(t)}</Badge>
+          {t.source && t.curatedAt && (
+            <Badge title="Saved or switched here, so later updates leave it as it is.">Kept as set here</Badge>
+          )}
+        </span>
+      ),
+    },
+    {
       key: 'size',
       header: 'Size',
       align: 'end',
@@ -165,7 +236,7 @@ export function RaceTexts(): React.JSX.Element {
     <div>
       <Section
         title="What can be raced"
-        description="A race picks one active text at random from the variety and length the player chose. Where there are none, the game says no texts are available."
+        description="A race picks one active text at random from the variety and length the player chose, putting off the ones they had lately. Built-in texts come from the stories, lessons, proverbs and riddles and follow them on every release, unless switched off or edited here."
         actions={
           <Button variant="primary" icon="plus" onClick={() => setEditing('new')}>
             New text
@@ -181,25 +252,77 @@ export function RaceTexts(): React.JSX.Element {
         </div>
       </Section>
 
-      <Section flush title={texts.data ? `Race texts · ${active} active of ${list.length}` : 'Race texts'}>
+      <Section
+        flush
+        title={
+          shown ? `Race texts · ${active.toLocaleString()} active of ${list.length.toLocaleString()}${total !== list.length ? ` · ${total.toLocaleString()} shown` : ''}` : 'Race texts'
+        }
+      >
+        <div className="table-tools">
+          <div className="search-box">
+            <Icon name="search" size={16} />
+            <input type="search" aria-label="Search race texts" placeholder="Search titles and texts" value={q} onChange={(e) => filtered(setQ)(e.target.value)} />
+          </div>
+          <select aria-label="Filter by variety" value={language} onChange={(e) => filtered(setLanguage)(e.target.value as Language | 'all')}>
+            <option value="all">Both varieties</option>
+            {(Object.keys(LANGUAGE_LABEL) as Language[]).map((l) => (
+              <option key={l} value={l}>
+                {LANGUAGE_LABEL[l]}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Filter by length" value={length} onChange={(e) => filtered(setLength)(e.target.value as typeof length)}>
+            <option value="all">Any length</option>
+            {[1, 2, 3].map((d) => (
+              <option key={d} value={String(d)}>
+                {LENGTH_LABEL[d]}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Filter by where it came from" value={origin} onChange={(e) => filtered(setOrigin)(e.target.value as typeof origin)}>
+            <option value="all">From anywhere</option>
+            <option value="here">Written here</option>
+            {(Object.keys(SOURCE_LABEL) as Source[]).map((k) => (
+              <option key={k} value={k}>
+                {SOURCE_LABEL[k]}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Filter by status" value={state} onChange={(e) => filtered(setState)(e.target.value as typeof state)}>
+            <option value="all">On and off</option>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
         <Table
           caption="Race texts"
           columns={columns}
-          rows={texts.data ?? null}
+          rows={rows}
           rowKey={(t) => t.id}
           loading={texts.loading}
           error={texts.error}
           onRetry={() => void texts.reload()}
           what="race texts"
-          empty="No race texts yet. Add one to make the game playable."
-          actions={(t) => (
-            <>
-              <Button onClick={() => setEditing(t)}>Edit</Button>
-              <Button variant="danger" onClick={() => void remove(t)} disabled={busy === t.id}>
-                Delete
-              </Button>
-            </>
-          )}
+          empty={list.length > 0 ? 'No text matches these filters.' : 'No race texts yet. Add one to make the game playable.'}
+          paging={{ page: at, pageCount, onPage: setPage, total, pageSize: PAGE }}
+          actions={(t) =>
+            t.source ? (
+              // a built-in text would come back with the next update if deleted, so it is switched off instead
+              <>
+                <Button onClick={() => void toggle(t)} busy={busy === t.id}>
+                  {t.active ? 'Switch off' : 'Switch on'}
+                </Button>
+                <Button onClick={() => setEditing(t)}>Edit</Button>
+              </>
+            ) : (
+              <>
+                <Button onClick={() => setEditing(t)}>Edit</Button>
+                <Button variant="danger" onClick={() => void remove(t)} disabled={busy === t.id}>
+                  Delete
+                </Button>
+              </>
+            )
+          }
         />
       </Section>
 
@@ -293,6 +416,12 @@ function TextForm({
       <form id="race-text" className="form" onSubmit={(e) => void submit(e)} noValidate>
         <p className="note">This is exactly what a player types, character for character — punctuation and accents included.</p>
 
+        {existing?.source && (
+          <Banner tone="info" title={`Built in, from a ${SOURCE_LABEL[existing.source].toLowerCase()}`}>
+            It follows Hevalo’s {SOURCE_LABEL[existing.source].toLowerCase()} on every release. Once you save it here, releases leave it as you left it.
+          </Banner>
+        )}
+
         {stored.length > 0 && (
           <Banner tone="warn" title="Some of it can’t be typed">
             On a {LANGUAGE_LABEL[existing!.language]} keyboard nobody can type {untypeableList(stored)}. Replace those characters, or check the
@@ -338,7 +467,7 @@ function TextForm({
             options={(Object.keys(LANGUAGE_LABEL) as Language[]).map((l) => ({ value: l, label: LANGUAGE_LABEL[l] }))}
           />
         </FieldRow>
-        <Checkbox label="Active" hint="In play. Turn it off to retire the text and keep it." checked={form.active} onChange={(v) => set('active', v)} />
+        <Checkbox label="Active" hint="In play. Turn it off to take the text out of races and keep it." checked={form.active} onChange={(v) => set('active', v)} />
 
         {problem && (
           <div className="field-error" role="alert">
