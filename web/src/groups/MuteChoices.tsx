@@ -12,17 +12,18 @@ const MUTE_LABEL: Record<GroupNotifyMute, MessageKey> = {
   always: 'groups.notify.always',
 };
 
-/** How long a group keeps from buzzing the reader's phone; its chat still shows every message as it comes. */
+/**
+ * How long a group keeps from buzzing the reader's phone; its chat still shows every message as it comes. Going back
+ * without a choice is the dialog's own close, so there is no separate Cancel.
+ */
 export function MuteChoices({
   busy,
   error,
   onPick,
-  onCancel,
 }: {
   busy: boolean;
   error?: string | null;
   onPick: (mutedFor: GroupNotifyMute) => void;
-  onCancel: () => void;
 }): React.JSX.Element {
   const t = useT();
   const id = useId();
@@ -44,11 +45,6 @@ export function MuteChoices({
           {error}
         </div>
       )}
-      <div className="ginfo-ask-actions">
-        <Button variant="ghost" onClick={onCancel} disabled={busy}>
-          {t('common.cancel')}
-        </Button>
-      </div>
     </div>
   );
 }

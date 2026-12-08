@@ -507,7 +507,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
       </Modal>
 
       <Modal open={muting && !outside} onClose={() => setMuting(false)} label={t('groups.notify.mute')}>
-        {muting && <MuteChoices busy={muteBusy} error={muteErr} onPick={(mutedFor) => void setMute(mutedFor)} onCancel={() => setMuting(false)} />}
+        {muting && <MuteChoices busy={muteBusy} error={muteErr} onPick={(mutedFor) => void setMute(mutedFor)} />}
       </Modal>
 
       <Modal open={clearing !== null} onClose={() => setClearing(null)} label={clearing === 'everyone' ? t('groups.clear.forEveryone') : t('groups.clear.forMe')}>
