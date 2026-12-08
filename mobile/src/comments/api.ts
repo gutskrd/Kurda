@@ -31,3 +31,14 @@ export const THREAD_CALLS: Record<CommentSurface, ThreadCalls> = {
     remove: images.deleteComment,
   },
 };
+
+/** The comment kind a heart goes to: under a story or poem, or under a picture. */
+const LIKE_KIND: Record<CommentSurface, 'library' | 'image'> = { library: 'library', images: 'image' };
+
+/** Puts your heart on a comment or takes it off; the answer has the comment's hearts as they now stand. */
+export const likeComment = (
+  client: ApiClient,
+  surface: CommentSurface,
+  commentId: string,
+  on: boolean,
+): Promise<ApiResult<{ on: boolean; likes: number; liked: boolean }>> => client.post(`/comments/${LIKE_KIND[surface]}/${encodeURIComponent(commentId)}/like`, { on });

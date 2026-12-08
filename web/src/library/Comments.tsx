@@ -14,6 +14,7 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { ParentalNote, useParentalOff } from '../parental/ParentalNote';
 import type { ApiError } from '../lib/types';
 import { ReportAction } from '../reports/ReportAction';
+import { CommentLike } from './CommentLike';
 import { useOutbox, type Unsent } from '../chat/useOutbox';
 import { useOptimisticSend } from '../lib/optimistic';
 
@@ -54,6 +55,9 @@ interface Comment {
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: string;
+  /** Hearts on it, and whether one is the reader's; absent from an older server, and on a comment just sent. */
+  likes?: number;
+  liked?: boolean;
   /** The key it was drawn under while it was still being sent, kept so it is not drawn afresh once it arrives. */
   localKey?: string;
 }
@@ -328,6 +332,15 @@ function CommentNode({
         </p>
       ) : (
         <div className="comment-actions">
+          {!removed && (
+            <CommentLike
+              kind={surface === 'images' ? 'image' : 'library'}
+              commentId={comment.id}
+              likes={comment.likes ?? 0}
+              liked={comment.liked ?? false}
+              held={held}
+            />
+          )}
           {status === 'signedIn' && !removed && !held && (
             <button type="button" className="link-button" onClick={() => setReplying((v) => !v)}>
               {replying ? t('common.cancel') : t('comments.reply')}

@@ -34,6 +34,8 @@ export type SendOutcome =
   | { ok: false; title: string; error: ApiError | { message: string; limited?: boolean } };
 
 export interface CommentThread {
+  /** Whose comments these are, under stories and poems or under pictures, for the calls a row makes itself. */
+  surface: CommentSurface;
   state: ThreadState;
   /** Why the thread could not be read, while there is nothing of it to show; null otherwise. */
   failed: string | null;
@@ -269,6 +271,7 @@ export function useCommentThread(
   );
 
   return {
+    surface,
     state,
     failed,
     loadingReplies,

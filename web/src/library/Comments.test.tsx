@@ -232,4 +232,60 @@ describe('Comments shown before the server has them', () => {
     expect(notices).toHaveLength(1);
     stop();
   });
+
+  it('fills a comment’s heart at once and keeps the server’s count, on either surface', async () => {
+    signIn();
+    const likes: Array<{ url: string; body: unknown }> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes('/me') && !url.includes('comments')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
+        if (url.includes('/like')) {
+          const body = JSON.parse(String(init?.body)) as { on: boolean };
+          likes.push({ url: url.slice(url.indexOf('/', 8)), body });
+          return jsonResponse(200, { on: body.on, likes: body.on ? 4 : 3, liked: body.on });
+        }
+        return jsonResponse(200, { comments: [comment('c1', 'hello', { likes: 3, liked: false })] });
+      }),
+    );
+    renderApp(<Comments postId="p1" commentCount={1} surface="images" />);
+
+    const heart = await screen.findByRole('button', { name: 'Like (3)' });
+    expect(heart).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(heart);
+    expect(screen.getByRole('button', { name: 'Unlike (4)' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(likes).toEqual([{ url: '/comments/image/c1/like', body: { on: true } }]));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Unlike (4)' }));
+    expect(await screen.findByRole('button', { name: 'Like (3)' })).toBeInTheDocument();
+    await waitFor(() => expect(likes[1]).toEqual({ url: '/comments/image/c1/like', body: { on: false } }));
+  });
+
+  it('takes the heart back with a notice when the like is refused', async () => {
+    signIn();
+    const notices: string[] = [];
+    const stop = onNotice((text) => notices.push(text));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.includes('/me') && !url.includes('comments')) return jsonResponse(200, { user: { id: 'me', username: 'me' } });
+        if (url.includes('/like')) return jsonResponse(404, { code: 'NOT_FOUND', message: 'no such comment' });
+        return jsonResponse(200, { comments: [comment('c1', 'hello')] });
+      }),
+    );
+    renderApp(<Comments postId="p1" commentCount={1} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Like' }));
+    expect(await screen.findByRole('button', { name: 'Like' })).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(notices).toHaveLength(1));
+    stop();
+  });
+
+  it('shows the count but no press to a reader who is signed out', async () => {
+    const { fetch } = commentFetch([comment('c1', 'hello', { likes: 2, liked: false })]);
+    vi.stubGlobal('fetch', fetch);
+    renderApp(<Comments postId="p1" commentCount={1} />);
+
+    expect(await screen.findByRole('button', { name: 'Sign in to like (2)' })).toBeDisabled();
+  });
 });

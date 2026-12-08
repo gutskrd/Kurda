@@ -34,6 +34,9 @@ export interface ThreadComment {
   status: 'visible' | 'removed';
   replyCount: number;
   createdAt: string;
+  /** Hearts on it, and whether one is yours; absent from an older server, and on a comment just sent. */
+  likes?: number;
+  liked?: boolean;
   /** Written on this phone and not yet taken by the server. */
   pending?: boolean;
   /** Pending, and the server was not reached: it waits for Try again or Cancel. */

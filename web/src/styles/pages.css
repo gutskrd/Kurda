@@ -3447,9 +3447,50 @@ button.mkp-fact {
 }
 .comment-actions {
   display: flex;
+  align-items: center;
   gap: 14px;
   padding-inline-start: 38px;
   margin-top: 6px;
+}
+/* the heart leads the row, quiet until it is yours (CommentLike.tsx); the count beside it stays in ink */
+.comment-like {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  margin-block: -4px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+}
+.comment-like:hover:not(:disabled) {
+  color: var(--like);
+}
+.comment-like:disabled {
+  cursor: default;
+}
+.comment-like.is-on {
+  color: var(--like);
+}
+.comment-like-count {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.comment-like.just-on.is-on svg {
+  animation: fcard-pop var(--dur-slow) var(--ease-spring);
+}
+.comment-burst {
+  inset-inline-start: 8px;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .comment-like.just-on.is-on svg {
+    animation: none;
+  }
 }
 /*
  * A voice note under a comment (components/VoicePlayer.tsx): the story player's button, seek line and clock (stories.css)
