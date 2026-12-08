@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useAuth } from '../../auth/AuthContext';
@@ -8,10 +8,14 @@ import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { currentMaintenance } from '../../maintenance/maintenance';
 import { GoogleMark } from '../../theme/BrandMark';
-import { Icon, type IconName } from '../../theme/Icon';
-import { PressableScale } from '../../theme/MotionParts';
+import { useReducedMotion } from '../../a11y/useReducedMotion';
+import { usePressSink } from '../../theme/animate';
+import { CLAY_LIP } from '../../theme/glass';
+import { heldDim } from '../../theme/MotionParts';
+import { Pressable } from '../../theme/Pressable';
 import { useTheme } from '../../theme/ThemeProvider';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { blend } from '../../theme/tileTones';
+import { fitted, radii, spacing, typography } from '../../theme/tokens';
 import { useDirection } from '../../reports/direction';
 
 /**
@@ -101,19 +105,40 @@ export function useSocialSignIn(): { appleAvailable: boolean; onApple: () => Pro
   return { appleAvailable, onApple, onGoogle };
 }
 
-/** Apple's own button, black on light and white on dark, the height of the buttons beside it. */
-export function AppleButton({ onPress }: { onPress: () => void }): React.JSX.Element {
-  const { scheme } = useTheme();
+/**
+ * Apple's own button, black on light and white on dark unless `white` asks for white on both (a page with a picture
+ * of its own behind it), the height of the buttons beside it and, when white, standing on a `lip` as they do.
+ */
+export function AppleButton({ onPress, white = false, lip }: { onPress: () => void; white?: boolean; lip?: string }): React.JSX.Element {
+  const { scheme, colors } = useTheme();
+  const isWhite = white || scheme === 'dark';
   return (
-    <AppleAuthentication.AppleAuthenticationButton
-      buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-      buttonStyle={
-        scheme === 'dark' ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
-      }
-      cornerRadius={radii.pill}
-      style={styles.appleButton}
-      onPress={onPress}
-    />
+    <View style={styles.stand}>
+      {/* A black button needs no lip: black under black would only make it taller. */}
+      {isWhite ? <View style={[styles.lip, { backgroundColor: lip ?? colors.neutralLip }]} /> : null}
+      <AppleAuthentication.AppleAuthenticationButton
+        buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+        buttonStyle={isWhite ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+        cornerRadius={radii.lg}
+        style={styles.appleButton}
+        onPress={onPress}
+      />
+    </View>
+  );
+}
+
+/** A small tag on a button's top corner, such as the way in used last time; read after the button by a screen reader. */
+export function Tagged({ tag, colors, children }: { tag: string | null; colors: { back: string; ink: string }; children: ReactNode }): React.JSX.Element {
+  const dir = useDirection();
+  return (
+    <View>
+      {children}
+      {tag ? (
+        <View pointerEvents="none" style={[styles.tag, dir.rtl ? styles.tagLeft : styles.tagRight, { backgroundColor: colors.back }]}>
+          <Text style={[styles.tagText, { color: colors.ink }]}>{tag}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -124,10 +149,12 @@ export function ProviderNote(): React.JSX.Element {
   return <Text style={[styles.note, { color: colors.textSecondary }]}>{t('welcome.providerShares')}</Text>;
 }
 
-/** Continue with Google, on Google's own surface. */
-export function GoogleButton({ onPress }: { onPress: () => void }): React.JSX.Element {
+/** Continue with Google, on Google's own surface, standing on `lip` where the page gives one. */
+export function GoogleButton({ onPress, lip }: { onPress: () => void; lip?: string }): React.JSX.Element {
   const { t } = useI18n();
-  return <MethodButton mark={<GoogleMark size={18} />} label={t('welcome.google')} onPress={onPress} background={GOOGLE_SURFACE} foreground={GOOGLE_INK} />;
+  return (
+    <MethodButton mark={<GoogleMark size={18} />} label={t('welcome.google')} onPress={onPress} background={GOOGLE_SURFACE} foreground={GOOGLE_INK} lip={lip} />
+  );
 }
 
 // Google's own colours, the only untinted ones here: another company's mark is not ours to recolour, even in dark mode.
@@ -135,49 +162,76 @@ const GOOGLE_SURFACE = '#FFFFFF';
 const GOOGLE_INK = '#1F1F1F';
 
 /**
- * One sign-in method button, with either an `icon` (ours, in the theme's foreground) or a `mark` (another company's
- * logo, in its own colours), never both or neither. It springs under the finger with a light haptic.
+ * One sign-in method button: the words alone, or led by `mark`, another company's logo in its own colours. It stands on
+ * a lip, a step darker than its face unless `lip` says otherwise, and sinks into it under the finger with a light
+ * haptic, as every chunky button does.
  */
 export function MethodButton({
-  icon,
   mark,
   label,
   onPress,
   background,
   foreground,
+  lip,
 }: {
   label: string;
   onPress: () => void;
   background: string;
   foreground: string;
-} & ({ icon: IconName; mark?: never } | { mark: React.JSX.Element; icon?: never })) {
+  lip?: string;
+  mark?: React.JSX.Element;
+}) {
   // The mark leads on the side the language starts from, like a ClayButton's icon.
   const dir = useDirection();
+  const press = usePressSink(CLAY_LIP);
+  const reduce = useReducedMotion();
   return (
-    <PressableScale
+    <Pressable
       onPress={() => {
         haptic('tap');
         onPress();
       }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       accessibilityRole="button"
-      style={[styles.method, { flexDirection: dir.row, backgroundColor: background }]}
+      reachSize={METHOD_SIZE}
+      style={({ pressed }) => [styles.stand, pressed && reduce && heldDim]}
     >
-      {mark ?? (icon ? <Icon name={icon} size={20} color={foreground} /> : null)}
-      <Text style={[styles.methodText, { color: foreground }]}>{label}</Text>
-    </PressableScale>
+      <View style={[styles.lip, { backgroundColor: lip ?? blend('#000000', background, LIP_SHADE) }]} />
+      <Animated.View style={[styles.method, { flexDirection: dir.row, backgroundColor: background, transform: [{ translateY: press.sink }] }]}>
+        {mark}
+        <Text style={[styles.methodText, { color: foreground }]}>{label}</Text>
+      </Animated.View>
+    </Pressable>
   );
 }
 
+/** How much darker a lip is than its face, where the page gives none. */
+const LIP_SHADE = 0.16;
+/** Every method button is the height iOS gives a full-width main button, as Apple's is. */
+const METHOD_SIZE = { height: 50 } as const;
+/** A tag on a button's corner is small: it marks the button, it is not one. */
+const TAG_FIT = 0.72;
+
 const styles = StyleSheet.create({
+  // The button stands on its lip: room under the face, and the lip the face's shape, set that far down.
+  stand: { paddingBottom: CLAY_LIP },
+  lip: { position: 'absolute', left: 0, right: 0, top: CLAY_LIP, bottom: 0, borderRadius: radii.lg },
   // Apple's native button has no intrinsic height; match the method buttons beside it.
-  appleButton: { height: 50, width: '100%' },
+  appleButton: { height: METHOD_SIZE.height, width: '100%' },
   method: {
+    minHeight: METHOD_SIZE.height,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.md,
-    borderRadius: radii.pill,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.ml,
+    borderRadius: radii.lg,
   },
-  methodText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  methodText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, flexShrink: 1, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, lineHeight: 23, textAlign: 'center' },
+  tag: { position: 'absolute', top: -spacing.ms + 2, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill },
+  tagRight: { right: spacing.ms },
+  tagLeft: { left: spacing.ms },
+  tagText: { fontSize: fitted(typography.sizes.text, TAG_FIT), fontWeight: typography.weights.semibold },
 });

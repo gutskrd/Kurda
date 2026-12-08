@@ -24,6 +24,7 @@ import { unregisterThisDevice } from '../push/thisDevice';
 import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
 import { keptAccount } from '../offline/account';
+import { setLastWayIn } from './lastWayIn';
 
 export interface SessionUser {
   id: string;
@@ -443,6 +444,7 @@ export function AuthProvider({
         if (suspended) setSuspension(suspended);
         return { message: describeError(res.error, t), code: res.error.code };
       }
+      void setLastWayIn('email');
       await applyAuth(res.data);
       return null;
     },
@@ -456,6 +458,7 @@ export function AuthProvider({
         acceptTerms: true,
       });
       if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
+      void setLastWayIn('email');
       await applyAuth(res.data);
       return null;
     },
@@ -473,6 +476,7 @@ export function AuthProvider({
       const res = await client.post<{ user: SessionUser }>('/auth/claim', { ...input, acceptTerms: true });
       if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
       // The same session: only who it belongs to has changed.
+      void setLastWayIn('email');
       setUser(res.data.user);
       return null;
     },
@@ -520,6 +524,7 @@ export function AuthProvider({
       }
       // A new account starts in its first lesson, once its birth month is asked.
       if (res.data.created === true) openFirstLessonNext();
+      void setLastWayIn(provider);
       await applyAuth(res.data);
       return null;
     },

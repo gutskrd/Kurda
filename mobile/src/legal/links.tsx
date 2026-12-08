@@ -112,7 +112,7 @@ const MARK = '\u0000';
  * way of creating an account. The sentence is translated whole with {terms} and {privacy} placeholders, because
  * word order differs between languages.
  */
-export function AgreeLine({ style }: { style?: StyleProp<TextStyle> }): React.JSX.Element {
+export function AgreeLine({ style, linkStyle }: { style?: StyleProp<TextStyle>; linkStyle?: StyleProp<TextStyle> }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const open = useOpenLegal();
@@ -128,7 +128,7 @@ export function AgreeLine({ style }: { style?: StyleProp<TextStyle> }): React.JS
             key={i}
             accessibilityRole="link"
             onPress={() => open(part)}
-            style={[styles.link, { color: colors.primary }]}
+            style={[styles.link, { color: colors.primary }, linkStyle]}
           >
             {t(part === 'terms' ? 'auth.legal.terms' : 'auth.legal.privacy')}
           </Text>
