@@ -28,8 +28,8 @@ const LANGUAGES: Readonly<Record<GameDialect, readonly string[]>> = {
 };
 /** The fewest playable story passages each difficulty must reach with the decks (A1-2 of the plan). */
 const TARGETS: Readonly<Record<GameDialect, Partial<Record<keyof typeof DIFFICULTY_LEVELS, number>>>> = {
-  kmr: { intermediate: 30, advanced: 30 },
-  ckb: { beginner: 20, intermediate: 15, advanced: 15 },
+  kmr: { beginner: 100, intermediate: 50, advanced: 75 },
+  ckb: { beginner: 38, intermediate: 30, advanced: 75 },
 };
 
 interface FileStory {

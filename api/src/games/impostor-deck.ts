@@ -40,7 +40,7 @@ import { STARTER_CATEGORIES } from './word-categories.js';
 
 export const IMPOSTOR_DECK_FILE = new URL('../../content/games/impostor.json', import.meta.url);
 /** The deck's version: a later one is seeded once more under its own name. */
-export const IMPOSTOR_DECK_VERSION = 2;
+export const IMPOSTOR_DECK_VERSION = 3;
 
 const seedName = (dialect: GameDialect): string => `game_content:impostor-deck:${IMPOSTOR_DECK_VERSION}:${dialect}`;
 const KINDS = ['word_card', 'word_category'] as const;
