@@ -106,7 +106,7 @@ describe('AppGate and the one-time birth month question', () => {
     await userEvent.selectOptions(screen.getByLabelText(en['age.year']), String(new Date().getUTCFullYear() - 9));
     await userEvent.click(screen.getByRole('button', { name: en['age.prompt.save'] }));
 
-    expect(await screen.findByRole('heading', { name: en['age.stop.title'] })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: en['age.parent.title'] })).toBeInTheDocument();
     expect(screen.getByText(en['age.stop.closed'])).toBeInTheDocument();
     expect(localStorage.getItem('hevalo_tokens')).toBeNull();
   });

@@ -11,7 +11,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { LOCALE_LABEL } from '../i18n/translations';
 import { ACCENT_LABEL } from '../keyboard/KeyboardSettings';
 import { useKeyboardPrefs } from '../keyboard/prefs';
-import { SUPPORT_EMAIL, contactSupport, openLegal } from '../legal/links';
+import { SUPPORT_EMAIL, contactSupport, useOpenLegal } from '../legal/links';
 import type { RootNavigation } from '../navigation/rootStack';
 import { VISIBILITY_LABEL } from '../social/format';
 import { PREFERENCE_LABEL } from '../theme/appearance';
@@ -188,6 +188,7 @@ export function SafetyPage(): React.JSX.Element {
 /** Feedback first (and a store rating once the app is listed), then the answers already written, then a person. */
 export function HelpPage(): React.JSX.Element {
   const { t } = useI18n();
+  const openLegal = useOpenLegal();
   return (
     <SettingsSection first>
       <FeedbackSettingsRows />
@@ -201,6 +202,7 @@ export function HelpPage(): React.JSX.Element {
 /** What Hevalo is and what it answers to, each page on hevalo.app so there is one copy; the business registration last. */
 export function AboutPage(): React.JSX.Element {
   const { t } = useI18n();
+  const openLegal = useOpenLegal();
   const page = usePage();
   return (
     <SettingsSection first>

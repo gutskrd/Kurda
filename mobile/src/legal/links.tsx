@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { Alert, Linking, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from '../theme/Text';
@@ -5,6 +6,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
 import { typography } from '../theme/tokens';
+import { inAppBrowser } from './inAppBrowser';
 
 /** The pages on hevalo.app the app links to instead of repeating them, so the app and the site never disagree. */
 export const LEGAL_URLS = {
@@ -14,15 +16,71 @@ export const LEGAL_URLS = {
   teaching: 'https://hevalo.app/how-hevalo-teaches',
   faq: 'https://hevalo.app/faq',
   about: 'https://hevalo.app/about',
+  /** What the privacy policy says about children, which also tells a parent how a child profile works. */
+  childProfiles: 'https://hevalo.app/privacy#children',
 } as const;
+
+export type LegalPage = keyof typeof LEGAL_URLS;
 
 /** The support address; a person answers it. */
 export const SUPPORT_EMAIL = 'support@hevalo.app';
 
-/** Open one of the pages above, or the mail app for support; failing to open is not worth an error. */
-export function openLegal(to: keyof typeof LEGAL_URLS | 'support'): void {
-  const url = to === 'support' ? `mailto:${SUPPORT_EMAIL}` : LEGAL_URLS[to];
-  void Linking.openURL(url).catch(() => undefined);
+/** How a page opened over the app looks: its buttons in the app's ink, and on Android its bar in the app's page colour. */
+export interface PageLook {
+  tint: string;
+  bar: string;
+}
+
+let opening = false;
+
+/**
+ * Opens a page over the app in the phone's in-app browser, which slides up as a sheet and closes back to where the
+ * person was. A build without it, or a phone with no browser that can, opens the page in the phone's browser instead.
+ * Failing to open is not worth an error.
+ */
+export async function openPage(url: string, look?: PageLook): Promise<void> {
+  // One page at a time: a second tap while the first is coming up, or still open, opens nothing more.
+  if (opening) return;
+  opening = true;
+  try {
+    const browser = inAppBrowser();
+    if (browser) {
+      try {
+        await browser.openBrowserAsync(url, {
+          presentationStyle: browser.WebBrowserPresentationStyle.PAGE_SHEET,
+          dismissButtonStyle: 'close',
+          readerMode: false,
+          enableBarCollapsing: true,
+          showTitle: true,
+          // Kept as part of the app on Android, so it is not left behind among the phone's open apps.
+          createTask: false,
+          ...(look ? { controlsColor: look.tint, toolbarColor: look.bar } : {}),
+        });
+        return;
+      } catch {
+        // No in-app browser could show it; the phone's own browser can.
+      }
+    }
+    await Linking.openURL(url).catch(() => undefined);
+  } finally {
+    opening = false;
+  }
+}
+
+/** Open one of the pages above over the app, or the mail app for support. */
+export function openLegal(to: LegalPage | 'support', look?: PageLook): void {
+  if (to === 'support') {
+    void Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => undefined);
+    return;
+  }
+  void openPage(LEGAL_URLS[to], look);
+}
+
+/** `openLegal` dressed in the app's own colours, for a screen to call. */
+export function useOpenLegal(): (to: LegalPage | 'support') => void {
+  const { colors } = useTheme();
+  const { primary, background } = colors;
+  return useCallback((to) => openLegal(to, { tint: primary, bar: background }), [primary, background]);
 }
 
 /**
@@ -57,6 +115,7 @@ const MARK = '\u0000';
 export function AgreeLine({ style }: { style?: StyleProp<TextStyle> }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const open = useOpenLegal();
   const sentence = t('auth.legal.agree', { terms: `${MARK}terms${MARK}`, privacy: `${MARK}privacy${MARK}` });
   const parts = sentence.split(MARK);
   return (
@@ -68,7 +127,7 @@ export function AgreeLine({ style }: { style?: StyleProp<TextStyle> }): React.JS
           <Text
             key={i}
             accessibilityRole="link"
-            onPress={() => openLegal(part)}
+            onPress={() => open(part)}
             style={[styles.link, { color: colors.primary }]}
           >
             {t(part === 'terms' ? 'auth.legal.terms' : 'auth.legal.privacy')}

@@ -316,12 +316,63 @@
   grid-template-columns: 3fr 2fr;
   gap: 10px;
 }
+/* under 13: the three steps a parent takes, and the message to send them */
+.age-stop {
+  text-align: center;
+}
 .age-stop p {
   color: var(--ink-2);
   margin-top: 10px;
 }
-.age-stop .btn {
+.age-stop-how {
+  margin-top: 24px;
+  font-size: var(--text);
+  font-weight: 600;
+  text-align: start;
+}
+.age-stop-steps {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 12px;
+  text-align: start;
+}
+.age-stop-steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  align-items: start;
+  color: var(--ink-2);
+}
+.age-stop-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+}
+.age-stop .btn-primary {
+  margin-top: 24px;
+}
+.age-stop-copied:empty {
+  display: none;
+}
+.age-stop .age-stop-meanwhile {
   margin-top: 20px;
+}
+.age-stop .btn-secondary {
+  margin-top: 10px;
+}
+.age-stop .age-stop-kept {
+  margin-top: 16px;
+  color: var(--ink-3);
 }
 .check {
   display: inline-flex;

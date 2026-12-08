@@ -35,7 +35,7 @@ import { PlusButton } from '../theme/PlusButton';
 import { HeaderButton } from '../navigation/HeaderButton';
 import { display } from '../theme/fonts';
 import { radii, spacing, typography } from '../theme/tokens';
-import { openLegal } from '../legal/links';
+import { useOpenLegal } from '../legal/links';
 import { formatDay, formatNumber, isRTL } from '../i18n/format';
 import { isKnownAdult } from '../gifts/nudges';
 import { readFamily } from '../family/api';
@@ -183,6 +183,7 @@ export function PlusScreen(props: { onClose: () => void; onHistory?: () => void;
 }
 
 function PlusPage({ onClose, onHistory, plan: initial }: { onClose: () => void; onHistory?: () => void; plan?: PlusPlanId }): React.JSX.Element | null {
+  const openLegal = useOpenLegal();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const { user } = useAuth();
