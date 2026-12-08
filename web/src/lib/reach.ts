@@ -95,6 +95,8 @@ export const REACH_CONTROLS = [
   '.reaction-chip',
   // A comment's heart, 28px tall beside its Reply and Delete; the row's gap is all the room it takes (styles/pages.css).
   '.comment-like',
+  // A game's "How to play" beside its way back, a 44px circle like it (games/game-stage.css).
+  '.gs-help',
 ] as const;
 
 /** Links on a line of their own, enlarged only under a coarse pointer. */
