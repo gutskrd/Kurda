@@ -98,6 +98,8 @@ interface Props<Item, H, C, B> {
   roundItems?: number;
   /** The game places the verdict and way on in its own round (`SoloRound.feedback`), beside the answer. */
   feedbackInRound?: boolean;
+  /** What a miss with a try left says, for a game whose miss says more than "Not quite"; one line, never two. */
+  retryLine?: (result: SoloAnswerResult<H, C>) => string | null;
 }
 
 const DIFFICULTY_KEY: Record<GameDifficulty, MessageKey> = {
@@ -135,6 +137,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   resultsExtra,
   roundItems,
   feedbackInRound = false,
+  retryLine,
 }: Props<Item, H, C, B>): React.JSX.Element {
   const t = useT();
   const { client } = useAuth();
@@ -350,7 +353,11 @@ export function SoloGameShell<Item, H, C, B = unknown>({
           <>
             <p className="solo-verdict">
               {result.correct ? <CheckIcon size={18} /> : null}
-              {result.correct ? t(result.firstTry ? 'games.solo.rightFirstTry' : 'games.solo.right') : result.done ? t('games.solo.answerWas') : t('games.solo.notYet')}
+              {result.correct
+                ? t(result.firstTry ? 'games.solo.rightFirstTry' : 'games.solo.right')
+                : result.done
+                  ? t('games.solo.answerWas')
+                  : (retryLine?.(result) ?? t('games.solo.notYet'))}
             </p>
             {why && (
               <p className="solo-why">

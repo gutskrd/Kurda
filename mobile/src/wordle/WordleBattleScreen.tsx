@@ -239,6 +239,29 @@ function BattleRoom({
     if (mine) reportGameFinished({ moment: mine.rank === 1 ? 'won' : 'other' });
   }, [results, user?.id]);
 
+  // The battle's clock, set afresh from each view the server sends and counted on this phone's wall clock between them.
+  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const left = battle?.status === 'active' ? battle.remainingMs : null;
+    const at = Date.now();
+    setNow(at);
+    setEndsAt(typeof left === 'number' ? at + left : null);
+  }, [battle]);
+  useEffect(() => {
+    if (endsAt === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [endsAt]);
+  const leftMs = endsAt === null ? null : Math.max(0, endsAt - now);
+  // At zero the server ends the battle on its next read, so it is asked once rather than left to the slow poll.
+  const timeUp = leftMs === 0 && battle?.status === 'active';
+  useEffect(() => {
+    if (!timeUp) return;
+    const timer = setTimeout(() => void load(), 1500);
+    return () => clearTimeout(timer);
+  }, [timeUp, load]);
+
   const me = battle?.me ?? null;
   const active = battle?.status === 'active' && me != null && me.status === 'playing' && !me.solved;
   // An invite waits while a battle is on (the banner would sit over the board).
@@ -391,15 +414,25 @@ function BattleRoom({
   // ---- scoreboard ------------------------------------------------------------
   if (battle.status === 'finished') {
     const mine = results?.ranking.find((r) => r.userId === user?.id);
+    // "You won" only for finding the word first; first place without it is the closest guess, unless shared.
+    const closest = mine?.rank === 1 && !mine.solved && !results?.ranking.some((r) => r.rank === 1 && r.userId !== user?.id);
     return (
       <GlassCard>
         <View style={styles.card}>
-          <Verdict won={mine?.rank === 1}>{mine?.rank === 1 ? t('games.youWon') : mine?.solved ? t('games.battle.solvedIt') : t('games.battle.over')}</Verdict>
+          <Verdict won={mine?.rank === 1 && !!mine.solved}>
+            {mine?.rank === 1 && mine.solved
+              ? t('games.youWon')
+              : closest
+                ? t('games.battle.closest')
+                : mine?.solved
+                  ? t('games.battle.solvedIt')
+                  : t('games.battle.over')}
+          </Verdict>
           {/* What this game did to your rank, with its one plain reason — before the table. */}
           {results ? (
             <>
               <Text style={[styles.blurb, { color: colors.textSecondary }]}>
-                {t('games.wordle.theWordWas')} {results.target.toUpperCase()}
+                {t('games.wordle.theWordWas')} {results.target}
               </Text>
               {/* The word everyone raced for, and what it means: the one thing a battle teaches. */}
               <WordMeaningLine word={results.target} meanings={results.meanings} />
@@ -448,8 +481,20 @@ function BattleRoom({
   }
 
   // ---- play ------------------------------------------------------------------
+  const low = leftMs !== null && leftMs <= LAST_MINUTE_MS;
   return (
     <>
+      {leftMs !== null ? (
+        // The ten minutes, so a battle never ends without warning; the last minute is in the danger colour.
+        <View
+          style={[styles.clock, { backgroundColor: low ? colors.dangerFill : colors.controlTrack }]}
+          accessibilityRole="timer"
+          accessibilityLabel={`${t('games.timeLeft')}: ${clockText(leftMs)}`}
+          testID="battle-clock"
+        >
+          <Text style={[styles.clockText, { color: low ? colors.danger : colors.textPrimary }]}>{clockText(leftMs)}</Text>
+        </View>
+      ) : null}
       {battle.opponents.length > 0 ? (
         <View style={styles.opponents}>
           {battle.opponents.map((o, i) => (
@@ -506,6 +551,15 @@ function BattleRoom({
   );
 }
 
+/** The last minute, when the clock turns to the danger colour. */
+const LAST_MINUTE_MS = 60_000;
+
+/** A clock's reading as m:ss; under a minute it keeps that shape, so the figure never jumps. */
+export function clockText(ms: number): string {
+  const total = Math.ceil(Math.max(0, ms) / 1000);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
 /**
  * Why a guess was refused: the two deliberate server rejections get the catalogue's wording; anything else is
  * infrastructure, which `describeError` covers.
@@ -558,6 +612,8 @@ const styles = StyleSheet.create({
   scoreName: { flex: 1, fontSize: typography.sizes.text },
   scoreValue: { fontSize: typography.sizes.text },
   xp: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+  clock: { alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.pill },
+  clockText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   opponents: { gap: spacing.sm },
   opponent: { alignItems: 'center', gap: spacing.sm },
   opponentName: { fontSize: typography.sizes.text, width: 84 },

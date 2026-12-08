@@ -2678,10 +2678,15 @@ button.mkp-fact {
   margin-bottom: 8px;
 }
 /* a Kurmancî word, and the Latin keyboard that types it, read left to right on
-   an Arabic or Soranî page too — mirrored, "silav" came out as "valis" */
+   an Arabic or Soranî page too — mirrored, "silav" came out as "valis"; a Soranî
+   word and its keyboard read right to left on every page */
 .wordle-board,
 .wordle-keyboard {
   direction: ltr;
+}
+.wordle-board[dir='rtl'],
+.wordle-keyboard[dir='rtl'] {
+  direction: rtl;
 }
 .wordle-board {
   --wordle-cell-max: 54px;
@@ -2777,6 +2782,13 @@ button.mkp-fact {
 }
 .wordle-keyboard-alphabet .wordle-key-wide {
   flex: 2.5 1 0;
+}
+/* Soranî: its alphabet right to left, with Backspace pointing back */
+.wordle-keyboard-sorani .wordle-key-wide {
+  flex: 2.5 1 0;
+}
+.wordle-keyboard-sorani .wordle-key-wide svg {
+  transform: scaleX(-1);
 }
 .wordle-keyboard-qwerty .wordle-krow-last .wordle-key {
   flex: 2 1 0;

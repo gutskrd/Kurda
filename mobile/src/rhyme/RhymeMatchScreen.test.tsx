@@ -250,6 +250,41 @@ describe('RhymeMatchScreen', () => {
       expect(screen.getByText('Rojda').compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it('keeps the rhymes already found when the match is opened again, newest first, and the ending to match', async () => {
+      testAuth.client = fakeClient({
+        'GET /rhyme/matches/m1': ok(
+          lobby({
+            status: 'active',
+            code: null,
+            prompt: 'baran',
+            promptMeanings: { en: 'rain' },
+            promptEnding: 'an',
+            remainingMs: 45_000,
+            me: { score: 15, accepted: 2, usedWords: ['nan', 'ziman'] },
+          }),
+        ),
+      });
+      renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
+      expect(await screen.findByText('rain')).toBeTruthy();
+      expect(screen.getByText('Find words that end in “⁨an⁩”.')).toBeTruthy();
+      const words = ['ziman', 'nan'].map((w) => screen.getByText(w));
+      expect(words[0]!.compareDocumentPosition(words[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Type ê' }));
+      expect((screen.getByLabelText('Your rhyme') as HTMLInputElement).value).toBe('ê');
+    });
+
+    it('says one rhyme as one on the results', async () => {
+      testAuth.client = fakeClient({
+        'GET /rhyme/matches/m1': ok(lobby({ status: 'finished', code: null, prompt: 'baran' })),
+        'GET /rhyme/matches/m1/results': ok({ id: 'm1', prompt: 'baran', dialect: 'kurmanci', ranking: [me, rojda], missed: [] }),
+        'GET /play/invites': ok({ incoming: [], outgoing: [] }),
+        'GET /play/rhyme-match/m1/rematch': ok({ state: 'none' }),
+      });
+      renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
+      expect(await screen.findByText('10 pts · 1 rhyme')).toBeTruthy();
+      expect(screen.getByText('0 pts · 0 rhymes')).toBeTruthy();
+    });
+
     it('turns away a word whose ending does all the rhyming, in general words, and writes a Soranî prompt right to left', async () => {
       const baran = lobby({ status: 'active', code: null, prompt: 'baran', remainingMs: 45_000 });
       testAuth.client = fakeClient({

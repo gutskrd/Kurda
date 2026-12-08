@@ -25,8 +25,7 @@ import {
   type Difficulty,
   type WordleStats,
 } from './wordle-daily.js';
-import { normalizeWord } from './rhyme.js';
-import { isWordleGuess, loadWordlePool, recentTargets, wordleEntryId } from './word-pool.js';
+import { isWordleGuess, loadWordlePool, recentTargets, wordleEntryId, wordleKey, type WordleDialect } from './word-pool.js';
 import { meaningsOf, type WordMeanings } from './word-meanings.js';
 
 export type WordleMode = 'daily' | 'practice';
@@ -66,6 +65,8 @@ export interface WordleGameView {
   id: string;
   mode: WordleMode;
   difficulty: Difficulty;
+  /** the dialect the word is in: 'kmr' (Kurmancî) or 'ckb' (Soranî, typed right to left) */
+  dialect: WordleDialect;
   status: GameStatus;
   targetLength: number;
   guesses: GuessRow[];
@@ -83,6 +84,7 @@ interface GameRow {
   user_id: string;
   mode: WordleMode;
   difficulty: Difficulty;
+  dialect: WordleDialect;
   day_index: number | null;
   target: string;
   target_length: number;
@@ -96,6 +98,9 @@ interface GameRow {
 }
 
 export const MAX_ATTEMPTS = 6;
+
+/** How long an unfinished practice game can be gone back to; older ones are left as they are. */
+const PRACTICE_RESUME_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Daily and practice Peyvok, server-authoritative: the target lives in `wordle_games` and guesses are scored here, so
@@ -119,61 +124,97 @@ export class WordleService {
   }
 
   /**
-   * Start (or resume) today's daily game at a difficulty. Each difficulty has one daily word per UTC day, the same for
-   * everyone; calling again the same day returns the existing game (unfinished or finished), never a new word.
+   * Start (or resume) today's daily game at a difficulty in a dialect. Each difficulty has one daily word per UTC day in
+   * each dialect, the same for everyone; calling again the same day returns the existing game (unfinished or finished),
+   * never a new word.
    */
-  async startDaily(userId: string, difficulty: Difficulty, opts: { takePlay?: () => Promise<() => Promise<void>> } = {}): Promise<StartResult> {
+  async startDaily(
+    userId: string,
+    difficulty: Difficulty,
+    opts: { takePlay?: () => Promise<() => Promise<void>>; dialect?: WordleDialect } = {},
+  ): Promise<StartResult> {
     const dayIndex = utcDayIndex(this.now());
+    const dialect = opts.dialect ?? 'kmr';
 
-    const found = await this.dailyGame(userId, dayIndex, difficulty);
+    const found = await this.dailyGame(userId, dayIndex, difficulty, dialect);
     if (found) return { ok: true, game: await this.withWord(userId, found) };
 
-    const picked = await this.dailyTarget(difficulty, dayIndex);
+    const picked = await this.dailyTarget(difficulty, dayIndex, dialect);
     if (!picked) return { ok: false, reason: 'empty-pool' };
     // an empty band fell back to another one: that band's daily, if the player has one already, is the game
     if (picked.difficulty !== difficulty) {
-      const fallen = await this.dailyGame(userId, dayIndex, picked.difficulty);
+      const fallen = await this.dailyGame(userId, dayIndex, picked.difficulty, dialect);
       if (fallen) return { ok: true, game: await this.withWord(userId, fallen) };
     }
 
     // Two asks at once (a page that mounts twice, two devices opening the app together) both find no game above and
-    // both come here. The day's game at a difficulty is the table's to keep (`wordle_games_one_daily_per_difficulty`):
-    // the second insert steps aside and is given the game the first one made, rather than failing the request.
-    // only a new day's game uses the day's free play (plus/daily-play.ts), never going back to one already started
-    const giveBack = (await opts.takePlay?.()) ?? (async () => undefined);
-    let inserted;
+    // both come here. The game is inserted and the day's free play (plus/daily-play.ts) taken in one transaction: the
+    // second insert waits on the first, then steps aside and is given the game the first one made, so only one of them
+    // takes the play. A refused play rolls the new game back with it.
+    let made: GameRow | undefined;
+    let giveBack: (() => Promise<void>) | null = null;
+    const client = await this.pool.connect();
     try {
-      inserted = await this.pool.query<GameRow>(
-        `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length)
-         VALUES ($1, 'daily', $2, $3, $4, $5)
-         ON CONFLICT (user_id, day_index, difficulty) WHERE mode = 'daily' DO NOTHING
+      await client.query('BEGIN');
+      const inserted = await client.query<GameRow>(
+        `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length, dialect)
+         VALUES ($1, 'daily', $2, $3, $4, $5, $6)
+         ON CONFLICT (user_id, day_index, difficulty, dialect) WHERE mode = 'daily' DO NOTHING
          RETURNING *`,
-        [userId, picked.difficulty, dayIndex, picked.target, toLetters(picked.target).length],
+        [userId, picked.difficulty, dayIndex, picked.target, toLetters(picked.target).length, dialect],
       );
+      made = inserted.rows[0];
+      // only a new day's game uses the play, never going back to one already started
+      if (made) giveBack = (await opts.takePlay?.()) ?? null;
+      await client.query('COMMIT');
     } catch (err) {
-      await giveBack();
+      await client.query('ROLLBACK').catch(() => undefined);
+      await giveBack?.();
       throw err;
+    } finally {
+      client.release();
     }
-    const made = inserted.rows[0];
     if (made) return { ok: true, game: this.toView(made) };
-    await giveBack();
-    const kept = await this.dailyGame(userId, dayIndex, picked.difficulty);
+    const kept = await this.dailyGame(userId, dayIndex, picked.difficulty, dialect);
     return kept ? { ok: true, game: await this.withWord(userId, kept) } : { ok: false, reason: 'empty-pool' };
   }
 
   /**
-   * Start a fresh practice game: a random word with no streak or daily effect, avoiding the player's last
+   * The games a player can go back to today without a new play: each difficulty's daily already started, and the
+   * latest practice game still being played (a reload mid-word must not cost the day's play again).
+   */
+  async today(userId: string): Promise<{ daily: WordleGameView[]; practice: WordleGameView | null }> {
+    const dayIndex = utcDayIndex(this.now());
+    const [daily, practice] = await Promise.all([
+      this.pool.query<GameRow>(`SELECT * FROM wordle_games WHERE user_id = $1 AND mode = 'daily' AND day_index = $2 ORDER BY started_at`, [
+        userId,
+        dayIndex,
+      ]),
+      this.pool.query<GameRow>(
+        `SELECT * FROM wordle_games WHERE user_id = $1 AND mode = 'practice' AND status = 'playing' AND started_at > $2
+          ORDER BY started_at DESC LIMIT 1`,
+        [userId, new Date(this.now().getTime() - PRACTICE_RESUME_MS)],
+      ),
+    ]);
+    return {
+      daily: await Promise.all(daily.rows.map((row) => this.withWord(userId, row))),
+      practice: practice.rows[0] ? this.toView(practice.rows[0]) : null,
+    };
+  }
+
+  /**
+   * Start a fresh practice game in a dialect: a random word with no streak or daily effect, avoiding the player's last
    * RECENT_TARGETS words.
    */
-  async startPractice(userId: string, difficulty: Difficulty): Promise<StartResult> {
-    const picked = await this.practiceTarget(userId, difficulty);
+  async startPractice(userId: string, difficulty: Difficulty, dialect: WordleDialect = 'kmr'): Promise<StartResult> {
+    const picked = await this.practiceTarget(userId, difficulty, dialect);
     if (!picked) return { ok: false, reason: 'empty-pool' };
 
     const inserted = await this.pool.query<GameRow>(
-      `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length)
-       VALUES ($1, 'practice', $2, NULL, $3, $4)
+      `INSERT INTO wordle_games (user_id, mode, difficulty, day_index, target, target_length, dialect)
+       VALUES ($1, 'practice', $2, NULL, $3, $4, $5)
        RETURNING *`,
-      [userId, picked.difficulty, picked.target, toLetters(picked.target).length],
+      [userId, picked.difficulty, picked.target, toLetters(picked.target).length, dialect],
     );
     return { ok: true, game: this.toView(inserted.rows[0]!) };
   }
@@ -201,10 +242,11 @@ export class WordleService {
       }
 
       const game = this.rehydrate(row);
-      const normalized = normalizeWord(word);
-      const known = await isWordleGuess(client, normalized);
+      // a Soranî guess is read in the Soranî keyboard's letters, so the Arabic ه, ي or ك a phone types is the same key
+      const normalized = wordleKey(row.dialect, word);
+      const known = await isWordleGuess(client, normalized, row.dialect);
       const dict = new InMemoryDictionary(known ? [normalized] : []);
-      const applied = applyGuess(game, row.target, word, dict);
+      const applied = applyGuess(game, row.target, normalized, dict);
       if (!applied.ok) {
         await client.query('ROLLBACK');
         return { ok: false, reason: applied.reason };
@@ -269,7 +311,7 @@ export class WordleService {
     const row = res.rows[0];
     if (!row) return { ok: false, reason: 'not-found' };
     if (row.status === 'playing') return { ok: false, reason: 'not-finished' };
-    const entryId = await wordleEntryId(this.pool, row.target);
+    const entryId = await wordleEntryId(this.pool, row.target, row.dialect);
     if (!entryId) return { ok: false, reason: 'no-entry' };
 
     const saved = await this.savedWords.save(userId, entryId, await this.userTimeZone(this.pool, userId), this.now());
@@ -368,24 +410,28 @@ export class WordleService {
     return res.rows[0]?.timezone ?? 'UTC';
   }
 
-  /** The player's daily game of that day at that difficulty, if there is one. */
-  private async dailyGame(userId: string, dayIndex: number, difficulty: Difficulty): Promise<GameRow | null> {
+  /** The player's daily game of that day at that difficulty in the dialect, if there is one. */
+  private async dailyGame(userId: string, dayIndex: number, difficulty: Difficulty, dialect: WordleDialect): Promise<GameRow | null> {
     const res = await this.pool.query<GameRow>(
-      `SELECT * FROM wordle_games WHERE user_id = $1 AND mode = 'daily' AND day_index = $2 AND difficulty = $3`,
-      [userId, dayIndex, difficulty],
+      `SELECT * FROM wordle_games WHERE user_id = $1 AND mode = 'daily' AND day_index = $2 AND difficulty = $3 AND dialect = $4`,
+      [userId, dayIndex, difficulty, dialect],
     );
     return res.rows[0] ?? null;
   }
 
-  /** A day's word at a difficulty, falling back to an easier tier when the pool is empty. */
-  private async dailyTarget(difficulty: Difficulty, dayIndex: number): Promise<{ target: string; difficulty: Difficulty } | null> {
+  /** A day's word at a difficulty in the dialect, falling back to an easier tier when the pool is empty. */
+  private async dailyTarget(
+    difficulty: Difficulty,
+    dayIndex: number,
+    dialect: WordleDialect,
+  ): Promise<{ target: string; difficulty: Difficulty } | null> {
     const order = [difficulty, ...HARDER_TO_EASIER.filter((d) => d !== difficulty)];
     // the word list read once, and each tier's pool cut from it (an empty tier used to read it all again)
-    const words = await loadWordlePool(this.pool);
+    const words = await loadWordlePool(this.pool, dialect);
     for (const tier of order) {
-      const pool = filterByDifficulty(words, tier);
+      const pool = filterByDifficulty(words, tier, dialect);
       if (pool.length === 0) continue;
-      return { target: await this.scheduledWord(tier, dayIndex, pool), difficulty: tier };
+      return { target: await this.scheduledWord(tier, dayIndex, pool, dialect), difficulty: tier };
     }
     return null;
   }
@@ -396,35 +442,36 @@ export class WordleService {
    * played before the schedule existed keep their word. A new word skips every word set in the last `dailyRepeatWindow`
    * days.
    */
-  private async scheduledWord(difficulty: Difficulty, dayIndex: number, pool: readonly string[]): Promise<string> {
-    const set = await this.pool.query<{ word: string }>(`SELECT word FROM wordle_daily WHERE day_index = $1 AND difficulty = $2`, [
-      dayIndex,
-      difficulty,
-    ]);
+  private async scheduledWord(difficulty: Difficulty, dayIndex: number, pool: readonly string[], dialect: WordleDialect): Promise<string> {
+    const set = await this.pool.query<{ word: string }>(
+      `SELECT word FROM wordle_daily WHERE day_index = $1 AND difficulty = $2 AND dialect = $3`,
+      [dayIndex, difficulty, dialect],
+    );
     if (set.rows[0]) return set.rows[0].word;
 
     const played = await this.pool.query<{ target: string }>(
-      `SELECT target FROM wordle_games WHERE mode = 'daily' AND day_index = $1 AND difficulty = $2 ORDER BY started_at LIMIT 1`,
-      [dayIndex, difficulty],
+      `SELECT target FROM wordle_games WHERE mode = 'daily' AND day_index = $1 AND difficulty = $2 AND dialect = $3 ORDER BY started_at LIMIT 1`,
+      [dayIndex, difficulty, dialect],
     );
     let word = played.rows[0]?.target ?? null;
     if (!word) {
       const recent = await this.pool.query<{ word: string }>(
-        `SELECT word FROM wordle_daily WHERE difficulty = $1 AND day_index >= $2 AND day_index < $3`,
-        [difficulty, dayIndex - dailyRepeatWindow(pool.length), dayIndex],
+        `SELECT word FROM wordle_daily WHERE difficulty = $1 AND dialect = $2 AND day_index >= $3 AND day_index < $4`,
+        [difficulty, dialect, dayIndex - dailyRepeatWindow(pool.length), dayIndex],
       );
       word = pickDailyWord(pool, dayIndex, difficulty, new Set(recent.rows.map((r) => r.word)))!;
     }
     // two first asks at once: one sets the day's word, and both are given it
-    await this.pool.query(`INSERT INTO wordle_daily (day_index, difficulty, word) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [
+    await this.pool.query(`INSERT INTO wordle_daily (day_index, difficulty, dialect, word) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [
       dayIndex,
       difficulty,
+      dialect,
       word,
     ]);
-    const kept = await this.pool.query<{ word: string }>(`SELECT word FROM wordle_daily WHERE day_index = $1 AND difficulty = $2`, [
-      dayIndex,
-      difficulty,
-    ]);
+    const kept = await this.pool.query<{ word: string }>(
+      `SELECT word FROM wordle_daily WHERE day_index = $1 AND difficulty = $2 AND dialect = $3`,
+      [dayIndex, difficulty, dialect],
+    );
     return kept.rows[0]?.word ?? word;
   }
 
@@ -432,11 +479,15 @@ export class WordleService {
    * A practice word: random, falling back to an easier tier when the pool is empty, avoiding the player's recent
    * targets while the band has others.
    */
-  private async practiceTarget(userId: string, difficulty: Difficulty): Promise<{ target: string; difficulty: Difficulty } | null> {
+  private async practiceTarget(
+    userId: string,
+    difficulty: Difficulty,
+    dialect: WordleDialect,
+  ): Promise<{ target: string; difficulty: Difficulty } | null> {
     const order = [difficulty, ...HARDER_TO_EASIER.filter((d) => d !== difficulty)];
-    const [words, recent] = await Promise.all([loadWordlePool(this.pool), recentTargets(this.pool, [userId])]);
+    const [words, recent] = await Promise.all([loadWordlePool(this.pool, dialect), recentTargets(this.pool, [userId])]);
     for (const tier of order) {
-      const pool = filterByDifficulty(words, tier);
+      const pool = filterByDifficulty(words, tier, dialect);
       if (pool.length === 0) continue;
       const fresh = pool.filter((w) => !recent.has(w));
       const from = fresh.length > 0 ? fresh : pool;
@@ -449,15 +500,17 @@ export class WordleService {
   private async withWord(userId: string, row: GameRow): Promise<WordleGameView> {
     const view = this.toView(row);
     if (row.status === 'playing') return view;
-    const [meanings, entryId] = await Promise.all([meaningsOf(this.pool, 'kmr', [row.target]), wordleEntryId(this.pool, row.target)]);
+    const [meanings, entryId] = await Promise.all([
+      meaningsOf(this.pool, row.dialect, [row.target]),
+      wordleEntryId(this.pool, row.target, row.dialect),
+    ]);
     const saved = entryId ? await this.savedWords.isSaved(userId, entryId) : false;
     view.word = { entryId, meanings: meanings.get(row.target) ?? {}, saved };
     return view;
   }
 
   /**
-   * Difficulty pool: the Kurmancî game words of the right letter length, in stable order (word-pool.ts: never Soranî,
-   * never a letter the keyboard lacks).
+   * A game's state from its row; the target stays on the server.
    */
   private rehydrate(row: GameRow): WordleGame {
     const base = initGame(row.target_length);
@@ -476,6 +529,7 @@ export class WordleService {
       id: row.id,
       mode: row.mode,
       difficulty: row.difficulty,
+      dialect: row.dialect ?? 'kmr',
       status: row.status,
       targetLength: row.target_length,
       guesses: row.guesses,

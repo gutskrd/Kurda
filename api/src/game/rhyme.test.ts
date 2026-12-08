@@ -6,6 +6,7 @@ import {
   rhymePattern,
   rhymeWordKey,
   rimeOf,
+  rhymeEnding,
   sharedEnding,
   rhymeKey,
   rhymePrefix,
@@ -117,6 +118,19 @@ describe('rimeOf', () => {
     expect(rimeOf('kew')?.rime).toBe('ew');
     expect(rimeOf('çay')?.rime).toBe('ay');
     expect(rimeOf('xwş')).toBeNull();
+  });
+});
+
+describe('rhymeEnding', () => {
+  it('is the rime in Kurmancî and the last two letters in Soranî', () => {
+    expect(rhymeEnding('bajar', 'kurmanci')).toBe('ar');
+    expect(rhymeEnding('Şîrîn', 'kurmanci')).toBe('în');
+    expect(rhymeEnding('باران', 'sorani')).toBe('ان');
+  });
+
+  it('is empty when nothing can rhyme by the rule', () => {
+    expect(rhymeEnding('xwş', 'kurmanci')).toBe('');
+    expect(rhymeEnding('و', 'sorani')).toBe('');
   });
 });
 

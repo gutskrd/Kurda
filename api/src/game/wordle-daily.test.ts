@@ -77,9 +77,9 @@ describe('pickDailyWord', () => {
 });
 
 describe('dailyRepeatWindow', () => {
-  it('is half a year, or one day less than the pool lasts when that is shorter', () => {
-    expect(DAILY_REPEAT_DAYS).toBe(180);
-    expect(dailyRepeatWindow(400)).toBe(180);
+  it('is a year, or one day less than the pool lasts when that is shorter', () => {
+    expect(DAILY_REPEAT_DAYS).toBe(365);
+    expect(dailyRepeatWindow(400)).toBe(365);
     expect(dailyRepeatWindow(120)).toBe(119);
     expect(dailyRepeatWindow(1)).toBe(0);
     expect(dailyRepeatWindow(0)).toBe(0);

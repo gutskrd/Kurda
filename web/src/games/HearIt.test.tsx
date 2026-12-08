@@ -174,6 +174,8 @@ describe('Hear It, Find It', () => {
     await userEvent.click(within(choices).getByRole('button', { name: 'dar' }));
     expect(sent[0]).toMatchObject({ index: 0, attempt: 1, answer: { choice: 1 } });
     expect(await screen.findByText('Not that one. Listen again and choose another.')).toBeInTheDocument();
+    // One miss, one line: the shell's general one is not said as well.
+    expect(screen.queryByText('Not quite. You have one more try.')).toBeNull();
     expect(within(choices).getByRole('button', { name: /dar/ })).toBeDisabled();
 
     await userEvent.click(within(choices).getByRole('button', { name: 'bar' }));

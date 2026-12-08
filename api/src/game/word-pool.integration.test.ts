@@ -1,5 +1,5 @@
 /**
- * Peyvok's targets against real Postgres: only Kurmancî words the keyboard can
+ * Peyvok's targets against real Postgres: only words the dialect's keyboard can
  * type, however the pool is curated.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -35,6 +35,14 @@ describe.skipIf(!DATABASE_URL)('the Wordle word pool (integration)', () => {
       await client.query('ROLLBACK').catch(() => undefined);
       client.release();
     }
+  }
+
+  /** A pool over one open transaction: queries run in it, and a transaction the service begins is a savepoint. */
+  function inside(client: pg.PoolClient): pg.Pool {
+    const nested = (sql: unknown): unknown =>
+      sql === 'BEGIN' ? 'SAVEPOINT service_tx' : sql === 'COMMIT' ? 'RELEASE SAVEPOINT service_tx' : sql === 'ROLLBACK' ? 'ROLLBACK TO SAVEPOINT service_tx' : sql;
+    const query = ((sql: unknown, params?: unknown[]) => client.query(nested(sql) as string, params)) as pg.PoolClient['query'];
+    return { query, connect: async () => ({ query, release: () => undefined }) } as unknown as pg.Pool;
   }
 
   let userId = '';
@@ -75,8 +83,8 @@ describe.skipIf(!DATABASE_URL)('the Wordle word pool (integration)', () => {
         ['kafé', 'kurmanji'],
       ],
       async (client) => {
-        // the service only reads through the pool's query, so the transaction can stand in for it
-        const wordle = new WordleService(client as unknown as pg.Pool);
+        // the transaction stands in for the pool; the service's own transaction becomes a savepoint inside it
+        const wordle = new WordleService(inside(client));
         for (let i = 0; i < 8; i++) {
           const res = await wordle.startPractice(userId, 'easy');
           expect(res.ok).toBe(true);
@@ -95,6 +103,43 @@ describe.skipIf(!DATABASE_URL)('the Wordle word pool (integration)', () => {
           [userId],
         );
         expect(row.rows[0]!.target).toBe('mala');
+      },
+    );
+  });
+
+  it('plays Soranî from the Soranî game words as its keyboard writes them, with a daily word of its own', async () => {
+    await withPool(
+      [
+        ['mala', 'kurmanji'],
+        ['کورد', 'sorani'],
+        // the Arabic ه the course writes and the Soranî ھ are one word, set once
+        ['هەنار', 'sorani'],
+        ['ھەنار', 'sorani'],
+      ],
+      async (client) => {
+        expect((await loadWordlePool(client, 'ckb')).sort()).toEqual(['ھەنار', 'کورد'].sort());
+        expect(await loadWordlePool(client)).toEqual(['mala']);
+
+        const wordle = new WordleService(inside(client));
+        const practice = await wordle.startPractice(userId, 'medium', 'ckb');
+        expect(practice.ok && practice.game.dialect).toBe('ckb');
+        if (!practice.ok) return;
+        expect(practice.game.targetLength).toBe(5);
+        // typed with the Arabic ه, the guess is read as the keyboard's ھ
+        const won = await wordle.guess(userId, practice.game.id, 'هەنار');
+        expect(won.ok && won.game.status).toBe('won');
+
+        const kurmanci = await wordle.startDaily(userId, 'easy');
+        const sorani = await wordle.startDaily(userId, 'easy', { dialect: 'ckb' });
+        expect(kurmanci.ok && sorani.ok).toBe(true);
+        const rows = await client.query<{ dialect: string; target: string }>(
+          `SELECT dialect, target FROM wordle_games WHERE user_id = $1 AND mode = 'daily' ORDER BY dialect`,
+          [userId],
+        );
+        expect(rows.rows).toEqual([
+          { dialect: 'ckb', target: 'کورد' },
+          { dialect: 'kmr', target: 'mala' },
+        ]);
       },
     );
   });

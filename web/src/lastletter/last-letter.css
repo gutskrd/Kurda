@@ -258,6 +258,11 @@
   gap: 8px;
   align-items: center;
 }
+/* The letter keys span the row under the field and its button, rather than squeezing into the field's column. */
+.ll-compose .key-bar {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 .ll-input {
   min-height: 48px;
   font-size: var(--text);
@@ -381,4 +386,9 @@
 .ll-review-by {
   margin-inline-start: auto;
   font-size: var(--text);
+}
+
+/* Which Kurdish the game is in, said quietly above the turn and under a single-dialect start */
+.ll-dialect {
+  margin: 0;
 }

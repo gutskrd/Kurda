@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
@@ -38,7 +38,6 @@ import {
   type Dialect,
   type MatchResults,
   type MatchState,
-  type RhymeQuality,
   type RhymeReject,
 } from './matchApi';
 import { Loading } from '../theme/Loading';
@@ -46,6 +45,8 @@ import { GameArt } from '../games/GameArt';
 import { useDirection } from '../reports/direction';
 import { useCourseDialect } from '../learn/courseDialect';
 import { MissedRhymes, wordDirection, wordLanguage } from '../wordle/WordAnswer';
+import { KeyBar } from '../keyboard/KeyBar';
+import { PromptHelp, foundRhymes, useRhymeTyping, type FoundRhyme } from './rhymeParts';
 import { Shell } from '../wordle/WordleBattleScreen';
 import { isRhymeOffered, offeredRhymeDialects, openingRhymeDialect, useRhymeOffered } from './availability';
 import { dialectNameKey } from '../i18n/dialectName';
@@ -231,7 +232,10 @@ function MatchRoom({
   // When the round ends by this phone's clock, set afresh from every view of the match the server sends.
   const [endsAt, setEndsAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const [found, setFound] = useState<Array<{ word: string; quality: RhymeQuality; points: number }>>([]);
+  // Rhymes scored on this screen, with their points; the words themselves come back with every view of the match.
+  const [scored, setScored] = useState<FoundRhyme[]>([]);
+  const found = useMemo(() => foundRhymes(match?.me?.usedWords, scored), [match?.me?.usedWords, scored]);
+  const typing = useRhymeTyping(word, setWord);
   const loadedOnce = useRef(false);
   // Results: "Invite someone else" opens the invite sheet for this game.
   const [inviting, setInviting] = useState(false);
@@ -324,15 +328,17 @@ function MatchRoom({
       return;
     }
     take(res.data.match);
-    setWord('');
     const { result } = res.data;
     feelVerdict(result.accepted);
     if (result.accepted) {
-      setFound((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
+      setWord('');
+      setScored((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
     } else {
       setNotice(t(result.reason ? REJECT_KEY[result.reason] : 'games.rhyme.reject.other'));
+      // The refused word stays, chosen whole, so the next try replaces it or one letter is fixed.
+      typing.chooseAll(word);
     }
-  }, [word, active, busy, client, id, t, take]);
+  }, [word, active, busy, client, id, t, take, typing]);
 
   const act = async (work: () => Promise<{ ok: true; data: MatchState } | { ok: false; error: ApiError }>) => {
     setBusy(true);
@@ -463,7 +469,9 @@ function MatchRoom({
                       {r.isMe ?? r.userId === user?.id ? t('games.you') : (r.name ?? t('games.opponent'))}
                     </Text>
                     <Text style={[styles.scoreValue, { color: colors.textSecondary }]}>
-                      {t('games.rhymeMatch.playerScore', { score: r.score, count: r.accepted })}
+                      {r.accepted === 1
+                        ? t('games.rhymeMatch.playerScore.one', { score: r.score })
+                        : t('games.rhymeMatch.playerScore', { score: r.score, count: r.accepted })}
                     </Text>
                     {r.xpAwarded ? <Text style={[styles.xp, { color: colors.goldText }]}>+{r.xpAwarded} XP</Text> : null}
                     {/* Anyone else in the game can be reported, by seat. */}
@@ -508,6 +516,7 @@ function MatchRoom({
           <Text style={[styles.prompt, wordDirection(match.dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(match.dialect)}>
             {match.prompt}
           </Text>
+          <PromptHelp prompt={match.prompt ?? ''} meanings={match.promptMeanings} ending={match.promptEnding} ink={colors.textPrimary} soft={colors.textSecondary} />
         </View>
         <Text
           accessibilityLabel={t('games.timeLeft')}
@@ -536,6 +545,8 @@ function MatchRoom({
               setWord(v);
               setNotice(null);
             }}
+            onSelectionChange={typing.onSelectionChange}
+            selection={typing.selection}
             onSubmitEditing={() => void submit()}
             returnKeyType="send"
             autoCapitalize="none"
@@ -557,6 +568,19 @@ function MatchRoom({
         <Text style={[styles.waiting, { color: colors.textSecondary }]}>{t('games.rhymeMatch.timeUpFinishing')}</Text>
       )}
 
+      {active ? (
+        // The letters a phone's own keyboard lacks: ç ê î ş û, or the Soranî set.
+        <KeyBar
+          dialect={match.dialect}
+          withShift={false}
+          onKey={(letter) => {
+            typing.typeKey(letter);
+            setNotice(null);
+          }}
+          disabled={busy}
+        />
+      ) : null}
+
       {notice ? <Text style={[styles.error, { color: colors.danger }]}>{notice}</Text> : null}
 
       {found.length > 0 ? (
@@ -566,12 +590,15 @@ function MatchRoom({
               <Text style={[styles.foundWord, wordDirection(match.dialect), { color: colors.textPrimary }]} accessibilityLanguage={wordLanguage(match.dialect)}>
                 {f.word}
               </Text>
-              <View style={styles.foundMeta}>
-                <Text style={[styles.foundQuality, { color: f.quality === 'perfect' ? colors.success : colors.goldText }]}>
-                  {t(f.quality === 'perfect' ? 'games.rhyme.quality.perfect' : 'games.rhyme.quality.near')}
-                </Text>
-                <Text style={[styles.foundPoints, { color: colors.textSecondary }]}>+{f.points}</Text>
-              </View>
+              {/* A rhyme found before the match was reopened has its word only; its points are in the score. */}
+              {f.quality ? (
+                <View style={styles.foundMeta}>
+                  <Text style={[styles.foundQuality, { color: f.quality === 'perfect' ? colors.success : colors.goldText }]}>
+                    {t(f.quality === 'perfect' ? 'games.rhyme.quality.perfect' : 'games.rhyme.quality.near')}
+                  </Text>
+                  <Text style={[styles.foundPoints, { color: colors.textSecondary }]}>+{f.points}</Text>
+                </View>
+              ) : null}
             </View>
           ))}
         </View>

@@ -355,13 +355,15 @@
   justify-items: start;
   gap: var(--space-2);
 }
+/* Number keys are a hint only for a keyboard and a mouse; a phone or tablet never shows it. */
 .bs-keys {
+  display: none;
   color: var(--ink-4);
   font-size: var(--text);
 }
-@media (pointer: coarse) {
+@media (hover: hover) and (pointer: fine) {
   .bs-keys {
-    display: none;
+    display: block;
   }
 }
 

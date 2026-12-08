@@ -11,6 +11,7 @@ export function PlayerChip({
   status,
   avatarUrl,
   progress,
+  progressLabel,
   done = false,
   lazy = false,
   action,
@@ -21,6 +22,8 @@ export function PlayerChip({
   avatarUrl?: string | null;
   /** From 0 to 1. */
   progress?: number;
+  /** What the progress bar shows, for a screen reader: the bar itself is drawn only. */
+  progressLabel?: string;
   /** Solved, so the chip takes the success colour. */
   done?: boolean;
   lazy?: boolean;
@@ -40,6 +43,7 @@ export function PlayerChip({
       <span className="player-text">
         <span className="player-name">{name}</span>
         <span className="player-status">{status}</span>
+        {progressLabel && <span className="sr-only">{progressLabel}</span>}
       </span>
       {action}
       {progress !== undefined && (

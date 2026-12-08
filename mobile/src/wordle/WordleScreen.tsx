@@ -7,6 +7,8 @@ import {
 } from 'react-native';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { DAILY_PLAY_USED, readDailyPlayDetails, type DailyPlays } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { feelVerdict } from '../feedback/verdict';
@@ -27,6 +29,7 @@ import {
   backspace,
   buildBoard,
   DEL,
+  DIALECTS,
   DIFFICULTIES,
   DIFFICULTY_KEY,
   ENTER,
@@ -34,6 +37,7 @@ import {
   typeLetter,
   type Difficulty,
   type Feedback,
+  type PeyvokDialect,
 } from './board';
 import { shareOut } from '../share/ShareWin';
 import { wordGameShare } from '../share/winText';
@@ -48,6 +52,16 @@ import { GameArt } from '../games/GameArt';
 import { Cloth, GoldButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useDirection } from '../reports/direction';
+import { useCourseDialect } from '../learn/courseDialect';
+import { dialectNameKey } from '../i18n/dialectName';
+import { deviceStore } from '../keyboard/deviceStore';
+import { formatCountdown } from '../i18n/format';
+import { useCanBuy } from '../checkout/CheckoutProvider';
+import { PLUS_PAGE_OPEN } from '../plus/open';
+import { plusOfferAllowed } from '../gifts/nudges';
+import type { RootNavigation } from '../navigation/rootStack';
+import { Pressable } from '../theme/Pressable';
+import { heldDim } from '../theme/MotionParts';
 
 type GameStatus = 'playing' | 'won' | 'lost';
 
@@ -60,6 +74,8 @@ interface WordleGameView {
   id: string;
   mode: 'daily' | 'practice';
   difficulty: Difficulty;
+  /** Which Kurdish the word is in; older answers leave it out and are Kurmancî. */
+  dialect?: PeyvokDialect;
   status: GameStatus;
   targetLength: number;
   guesses: GuessRow[];
@@ -72,6 +88,20 @@ interface WordleGameView {
    * entry to save it as. Null during play.
    */
   word?: WordCard | null;
+}
+
+/** `GET /wordle/today`: the boards there are to go back to today, which never uses a play, and the day's free plays. */
+interface PeyvokToday {
+  daily?: WordleGameView[];
+  practice?: WordleGameView | null;
+  plays?: DailyPlays;
+}
+
+/** Where the last difficulty chosen is kept on this device, so the next visit opens on it. */
+const DIFFICULTY_STORE = 'kurda_peyvok_difficulty_v1';
+
+function isDifficulty(value: string | null): value is Difficulty {
+  return value !== null && (DIFFICULTIES as readonly string[]).includes(value);
 }
 
 interface WordleStats {
@@ -99,14 +129,35 @@ interface WordleStats {
  * Played alone, Peyvok earns no XP, daily or practice; the result says so in one line and shows no XP figure.
  */
 export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Element {
-  const { client } = useAuth();
+  const { client, user } = useAuth();
+  const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
 
-  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  // The difficulty last chosen here, once read; a choice made before the read is answered wins.
+  const [difficulty, setChosenDifficulty] = useState<Difficulty>('medium');
+  const pickedDifficulty = useRef(false);
+  useEffect(() => {
+    void deviceStore.get(DIFFICULTY_STORE).then((kept) => {
+      if (!pickedDifficulty.current && isDifficulty(kept)) setChosenDifficulty(kept);
+    });
+  }, []);
+  const setDifficulty = useCallback((d: Difficulty) => {
+    pickedDifficulty.current = true;
+    setChosenDifficulty(d);
+    void deviceStore.set(DIFFICULTY_STORE, d);
+  }, []);
+  // The learner's own Kurdish leads; the other is a tap away, and each has its own daily word.
+  const course = useCourseDialect();
+  const [chosen, setDialect] = useState<PeyvokDialect | null>(null);
+  const dialect = chosen ?? (locale === 'ckb' ? 'ckb' : course);
   const [game, setGame] = useState<WordleGameView | null>(null);
+  // Today's boards to go back to, and the day's free plays (null until the server says, or when it cannot).
+  const [today, setToday] = useState<{ daily: WordleGameView[]; practice: WordleGameView | null }>({ daily: [], practice: null });
+  const [plays, setPlays] = useState<DailyPlays | null>(null);
+  const [looked, setLooked] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -129,25 +180,92 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
 
   useEffect(() => loadStats(), [loadStats]);
 
+  // Opening the game reads what there is today and starts nothing: a game begins only on a press.
+  useEffect(() => {
+    let live = true;
+    void client.get<PeyvokToday>('/wordle/today').then((res) => {
+      if (!live) return;
+      if (res.ok && res.data) {
+        setToday({ daily: res.data.daily ?? [], practice: res.data.practice ?? null });
+        if (res.data.plays && typeof res.data.plays.unlimited === 'boolean') setPlays(res.data.plays);
+      }
+      setLooked(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client]);
+
+  /** Keeps a board the server sent among today's, so going back to it never asks for a new one. */
+  const remember = useCallback((g: WordleGameView) => {
+    setToday((d) =>
+      g.mode === 'daily' ? { ...d, daily: [...d.daily.filter((x) => x.id !== g.id), g] } : { ...d, practice: g.status === 'playing' ? g : null },
+    );
+  }, []);
+
+  const onThisBoard = (g: WordleGameView): boolean => g.difficulty === difficulty && (g.dialect ?? 'kmr') === dialect;
+  const dailyHere = today.daily.find(onThisBoard) ?? null;
+  const practiceHere = today.practice && onThisBoard(today.practice) ? today.practice : null;
+  const freeUsed = plays !== null && !plays.unlimited && plays.used.includes('peyvok');
+  // Another word can be had: always with Hevalo+, else while the day's free game is unplayed.
+  const canStart = plays !== null && (plays.unlimited || !freeUsed);
+  const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN && plusOfferAllowed(user);
+  const dailyLabel = dailyHere
+    ? t(dailyHere.status === 'playing' ? 'games.wordle.continueDaily' : 'games.wordle.seeDaily')
+    : t('games.wordle.playDaily');
+  const practiceLabel = practiceHere ? t('games.wordle.continuePractice') : t('games.wordle.playPractice');
+
 
   const start = async (mode: 'daily' | 'practice') => {
     const ask = ++asked.current;
     // The rating box, if it came, belonged to the board this replaces.
     leftResults();
     haptic('tap');
-    setStarting(true);
     setNote(null);
     setDraft([]);
     setSaveError(null);
     setWonNow(false);
-    const res = await client.post<WordleGameView>(`/wordle/${mode}`, { difficulty });
+    // A board there already is today opens as it was, and uses no play.
+    const known = mode === 'daily' ? dailyHere : practiceHere;
+    if (known) {
+      setGame(known);
+      return;
+    }
+    // The free game is played: the calm card on the start, never a refusal.
+    if (freeUsed) {
+      setGame(null);
+      return;
+    }
+    setStarting(true);
+    const res = await client.post<WordleGameView>(`/wordle/${mode}`, { difficulty, dialect });
     if (ask !== asked.current) return;
     setStarting(false);
     if (res.ok) {
       setGame(res.data);
+      remember(res.data);
+      // A new board used the day's free play, where plays are counted.
+      setPlays((p) => (p && !p.unlimited && !p.used.includes('peyvok') ? { ...p, used: [...p.used, 'peyvok'] } : p));
+    } else if (res.error.code === DAILY_PLAY_USED) {
+      // Played on another device meanwhile: back to the start, which says when the next comes.
+      const next = readDailyPlayDetails(res.error.details)?.retryAfterSec;
+      setPlays((p) => ({ unlimited: false, used: [...new Set([...(p?.used ?? []), 'peyvok' as const])], resetsInSec: next ?? p?.resetsInSec ?? 0 }));
+      setGame(null);
     } else {
       setNote(res.error.code === 'EMPTY_POOL' ? t('games.emptyPool') : describeError(res.error, t));
     }
+  };
+
+  /** The day's word played already, in whichever difficulty and Kurdish it was, opened again. */
+  const seeToday = (g: WordleGameView) => {
+    setDifficulty(g.difficulty);
+    setDialect(g.dialect ?? 'kmr');
+    leftResults();
+    ++asked.current;
+    setNote(null);
+    setDraft([]);
+    setSaveError(null);
+    setWonNow(false);
+    setGame(g);
   };
 
   const submit = useCallback(async () => {
@@ -162,6 +280,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     setSubmitting(false);
     if (res.ok) {
       setGame(res.data);
+      remember(res.data);
       setDraft([]);
       setNote(null);
       if (res.data.status !== 'playing') {
@@ -185,7 +304,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       );
       shake.run();
     }
-  }, [client, game, draft, submitting, loadStats, t]);
+  }, [client, game, draft, submitting, loadStats, t, remember]);
 
   const onKey = useCallback(
     (key: string) => {
@@ -251,15 +370,47 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
               <Text style={styles.stageName}>{t('games.wordle.name')}</Text>
               <Text style={styles.stageLine}>{t('games.wordle.rules')}</Text>
             </Cloth>
+            <Segmented<PeyvokDialect>
+              options={DIALECTS}
+              value={dialect}
+              onChange={setDialect}
+              labelOf={(d) => t(dialectNameKey(d))}
+              groupLabel={t('games.dialect')}
+            />
             <Segmented<Difficulty> options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} labelOf={(d) => t(DIFFICULTY_KEY[d])} />
-            {starting ? (
+            {starting || !looked ? (
               <Loading style={{ marginTop: spacing.lg }} />
             ) : (
+              // A game begins only here: the day's word in gold, a practice word beside it, each while it can be had.
               <View style={styles.startActions}>
-                <GoldButton label={t('games.wordle.daily')} icon="star" onPress={() => start('daily')} />
-                <ClayButton label={t('games.wordle.practice')} icon="bolt" tone="neutral" onPress={() => start('practice')} style={{ alignSelf: 'stretch' }} />
+                {dailyHere || !freeUsed ? <GoldButton label={dailyLabel} icon="star" onPress={() => start('daily')} /> : null}
+                {practiceHere || !freeUsed ? (
+                  <ClayButton label={practiceLabel} icon="bolt" tone="neutral" onPress={() => start('practice')} style={{ alignSelf: 'stretch' }} />
+                ) : null}
+                {plays && !plays.unlimited && !freeUsed ? (
+                  <Text style={[styles.usesPlay, { color: colors.textSecondary }]}>{t('games.wordle.usesPlay')}</Text>
+                ) : null}
               </View>
             )}
+            {looked && freeUsed && plays ? (
+              // The free game is played: when the next comes, the way back to the day's word, and Hevalo+ only to an adult who could join.
+              <GlassCard>
+                <View style={styles.usedCard} testID="peyvok-used" accessibilityRole="summary">
+                  <Text style={[styles.usedTitle, { color: colors.textPrimary }]}>{t('games.wordle.playedToday')}</Text>
+                  <Text style={[styles.usedLine, { color: colors.textSecondary }]}>
+                    {t('games.daily.note', { duration: formatCountdown(plays.resetsInSec * 1000, t) })}
+                  </Text>
+                  {!dailyHere && today.daily[0] ? (
+                    <ClayButton label={t('games.wordle.seeDaily')} icon="star" tone="neutral" onPress={() => seeToday(today.daily[0]!)} style={{ alignSelf: 'stretch' }} />
+                  ) : null}
+                  {offerPlus ? (
+                    <Pressable onPress={() => navigation.navigate('Plus')} accessibilityRole="link" style={({ pressed }) => [styles.usedPlus, pressed && heldDim]}>
+                      <Text style={[styles.usedPlusText, { color: colors.primary }]}>{t('games.daily.plus')}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </GlassCard>
+            ) : null}
             {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
             {stats && stats.played > 0 ? (
               <Text style={[styles.startStats, { color: colors.textSecondary }]}>
@@ -274,7 +425,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         ) : (
           <>
             {/* A new game is a new board: only a row scored while it is on screen turns over. */}
-            <WordleBoard key={game.id} board={board} cellSize={cellSize} shake={shake.translateX} />
+            <WordleBoard key={game.id} board={board} cellSize={cellSize} shake={shake.translateX} dialect={game.dialect ?? 'kmr'} />
 
             {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
 
@@ -291,7 +442,9 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
                 difficulty={difficulty}
                 onDifficulty={setDifficulty}
                 onShare={shareResult}
+                dailyLabel={dailyLabel}
                 onDaily={() => start('daily')}
+                practiceLabel={canStart || practiceHere ? practiceLabel : null}
                 onPractice={() => start('practice')}
                 stats={stats}
               />
@@ -302,7 +455,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       {/* The keyboard stays pinned edge to edge at the bottom while the board scrolls above it. */}
       {game && !finished ? (
         <View style={[styles.keyboardDock, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-          <WordleKeyboard keyboard={game.keyboard} onKey={onKey} checking={submitting} />
+          <WordleKeyboard keyboard={game.keyboard} onKey={onKey} checking={submitting} dialect={game.dialect ?? 'kmr'} />
         </View>
       ) : null}
     </GradientBackground>
@@ -320,7 +473,9 @@ function ResultPanel({
   difficulty,
   onDifficulty,
   onShare,
+  dailyLabel,
   onDaily,
+  practiceLabel,
   onPractice,
   stats,
 }: {
@@ -333,7 +488,11 @@ function ResultPanel({
   difficulty: Difficulty;
   onDifficulty: (d: Difficulty) => void;
   onShare: () => void;
+  /** The day's word at the chosen difficulty: played, going on or not begun. */
+  dailyLabel: string;
   onDaily: () => void;
+  /** Another word, where one can be had (Hevalo+, or the free game unplayed); null says to come back tomorrow. */
+  practiceLabel: string | null;
   onPractice: () => void;
   stats: WordleStats | null;
 }): React.JSX.Element {
@@ -363,15 +522,15 @@ function ResultPanel({
           ) : (
             <Text style={[styles.resultLine, { color: colors.textSecondary }]}>
               {t('games.wordle.theWordWas')}{' '}
-              <Text style={{ color: colors.textPrimary, fontWeight: typography.weights.bold }} accessibilityLanguage={wordLanguage('kurmanci')}>
-                {(game.target ?? '').toUpperCase()}
+              <Text style={{ color: colors.textPrimary, fontWeight: typography.weights.bold }} accessibilityLanguage={wordLanguage(game.dialect === 'ckb' ? 'sorani' : 'kurmanci')}>
+                {game.target ?? ''}
               </Text>
             </Text>
           )}
           <Text style={[styles.resultNote, { color: colors.textSecondary }]}>{t('games.noXpAlone')}</Text>
 
           {/* Found or not, the word is the lesson: what it means, and a way to keep it. */}
-          {game.target ? <WordAnswer word={game.target} meanings={game.word?.meanings} save={save} /> : null}
+          {game.target ? <WordAnswer word={game.target} meanings={game.word?.meanings} save={save} dialect={game.dialect === 'ckb' ? 'sorani' : 'kurmanci'} /> : null}
 
           {/* The next word's difficulty, as at the start: each difficulty's daily is its own word. */}
           <View style={styles.nextDifficulty}>
@@ -384,10 +543,14 @@ function ResultPanel({
             />
           </View>
 
-          {/* Another word is the main action, in the table's gold; the day's word and Share are the two quieter options, side by side at one height. */}
-          <GoldButton label={t('games.wordle.practice')} icon="bolt" onPress={onPractice} style={styles.again} />
+          {/* Another word is the main action, in the table's gold, only where one can be had; else when the next comes. The day's word and Share are the two quieter options, side by side at one height. */}
+          {practiceLabel ? (
+            <GoldButton label={practiceLabel} icon="bolt" onPress={onPractice} style={styles.again} />
+          ) : (
+            <Text style={[styles.resultNote, styles.again, { color: colors.textPrimary }]}>{t('games.wordle.comeBackTomorrow')}</Text>
+          )}
           <View style={[styles.resultActions, { flexDirection: dir.row }]}>
-            <ClayButton label={t('games.wordle.daily')} icon="star" tone="neutral" onPress={onDaily} style={styles.half} />
+            <ClayButton label={dailyLabel} icon="star" tone="neutral" onPress={onDaily} style={styles.half} />
             <ClayButton label={t('share.title')} icon="share" tone="neutral" onPress={onShare} style={styles.half} />
           </View>
         </View>
@@ -460,6 +623,12 @@ const styles = StyleSheet.create({
   startActions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.sm },
   startStats: { fontSize: typography.sizes.text, textAlign: 'center' },
   note: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  usesPlay: { fontSize: typography.sizes.text, textAlign: 'center' },
+  usedCard: { gap: spacing.sm, alignItems: 'center' },
+  usedTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  usedLine: { fontSize: typography.sizes.text, lineHeight: 21, textAlign: 'center' },
+  usedPlus: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.sm },
+  usedPlusText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   result: { gap: spacing.md, marginTop: spacing.md },
   // Lay out a card's contents on an inner View: a GlassCard's own style only dresses its outside.
   resultCard: { gap: spacing.sm },

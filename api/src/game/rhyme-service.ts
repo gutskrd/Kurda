@@ -1,9 +1,10 @@
 import type pg from 'pg';
-import { pickRhymePrompt } from './rhyme-prompt.js';
+import { pickRhymePrompt, recentRhymePrompts } from './rhyme-prompt.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { filterText } from '../moderation/filter.js';
 import { evaluateSubmission, normalizeWord, rhymeWordKey, type Dialect, type RhymeResult, type RhymeQuality } from './rhyme.js';
-import { missedRhymes, rhymeAvailability, rhymeLexicon, type RhymeDialectAvailability, type RhymeHint } from './rhyme-words.js';
+import { missedRhymes, promptCard, rhymeAvailability, rhymeLexicon, type RhymeDialectAvailability, type RhymeHint } from './rhyme-words.js';
+import type { WordMeanings } from './word-meanings.js';
 
 /** Answer window for a training round. */
 const WINDOW_MS = 60_000;
@@ -24,6 +25,10 @@ export interface RhymeGameView {
   xpAwarded: number | null;
   /** once the round has ended: rhymes the player did not find, with their meanings; null while it runs */
   missed: RhymeHint[] | null;
+  /** what the prompt means, by interface language; empty when nobody has written it */
+  promptMeanings: WordMeanings;
+  /** the ending a perfect rhyme shares with the prompt (rhyme.ts `rhymeEnding`) */
+  promptEnding: string;
 }
 
 export type StartResult = { ok: true; game: RhymeGameView } | { ok: false; reason: 'empty-lexicon' };
@@ -73,9 +78,10 @@ export class RhymeService {
     return rhymeAvailability(this.pool);
   }
 
-  /** Start a training round with a random prompt in the round's dialect. */
+  /** Start a training round with a prompt in the round's dialect that the player was not set lately. */
   async startTraining(userId: string, dialect: Dialect = 'kurmanci'): Promise<StartResult> {
-    const prompt = await pickRhymePrompt(this.pool, dialect);
+    const recent = await recentRhymePrompts(this.pool, [userId], dialect);
+    const prompt = await pickRhymePrompt(this.pool, dialect, { recent });
     if (!prompt) return { ok: false, reason: 'empty-lexicon' };
 
     const inserted = await this.pool.query<GameRow>(
@@ -84,7 +90,7 @@ export class RhymeService {
        RETURNING *`,
       [userId, dialect, prompt, WINDOW_MS],
     );
-    return { ok: true, game: this.toView(inserted.rows[0]!) };
+    return { ok: true, game: await this.view(inserted.rows[0]!) };
   }
 
   /**
@@ -159,7 +165,7 @@ export class RhymeService {
       }
 
       await client.query('COMMIT');
-      return { ok: true, game: this.toView(updated), result };
+      return { ok: true, game: await this.view(updated), result };
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw err;
@@ -214,12 +220,18 @@ export class RhymeService {
 
   /** The view of a round that has ended, with the rhymes the player missed. */
   private async endedView(row: GameRow): Promise<RhymeGameView> {
-    const view = this.toView(row);
-    view.missed = await missedRhymes(this.pool, row.dialect, row.prompt, row.used_words).catch(() => []);
+    const view = await this.view(row);
+    view.missed = await missedRhymes(this.pool, row.dialect, row.prompt, row.used_words, row.id).catch(() => []);
     return view;
   }
 
-  private toView(row: GameRow): RhymeGameView {
+  /** A round's view with its prompt's meaning and ending. */
+  private async view(row: GameRow): Promise<RhymeGameView> {
+    const card = await promptCard(this.pool, row.dialect, row.prompt);
+    return { ...this.toView(row), promptMeanings: card.meanings, promptEnding: card.ending };
+  }
+
+  private toView(row: GameRow): Omit<RhymeGameView, 'promptMeanings' | 'promptEnding'> {
     const remainingMs =
       row.status === 'ended'
         ? 0

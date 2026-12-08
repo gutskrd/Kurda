@@ -215,3 +215,40 @@ describe('Rhyme training, once a round is over', () => {
     expect(await screen.findByText('Not accepted. Try another.')).toBeTruthy();
   });
 });
+
+/* The word to rhyme with says what it means and the ending to match, and the letters a phone keyboard lacks are keys. */
+describe('Rhyme training while a round runs', () => {
+  it('says what the prompt means and the ending a rhyme shares', async () => {
+    testAuth.client = fakeClient({ 'POST /rhyme/training': ok(round({ promptMeanings: { en: 'tree, wood' }, promptEnding: 'ar' })) });
+    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    expect(await screen.findByText('tree, wood')).toBeTruthy();
+    expect(screen.getByText('Find words that end in “⁨ar⁩”.')).toBeTruthy();
+  });
+
+  it('types ç ê î ş û from the key bar into the field', async () => {
+    testAuth.client = fakeClient({ 'POST /rhyme/training': ok(round()) });
+    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    const field = (await screen.findByLabelText('Your rhyme')) as HTMLInputElement;
+    for (const letter of ['ç', 'ê', 'î', 'ş', 'û']) expect(screen.getByRole('button', { name: `Type ${letter}` })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Type ş' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Type ê' }));
+    expect(field.value).toBe('şê');
+  });
+
+  it('keeps a refused word in the field, chosen whole, so the next try replaces it', async () => {
+    testAuth.client = fakeClient({
+      'POST /rhyme/training': ok(round()),
+      'POST /rhyme/training/r1/guesses': ok({ game: round(), result: { accepted: false, quality: 'none', points: 0, normalized: 'kur', reason: 'no-rhyme' } }),
+    });
+    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    const field = (await screen.findByLabelText('Your rhyme')) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: 'kur' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('That doesn’t rhyme. Try another.')).toBeTruthy();
+    expect(field.value).toBe('kur');
+    await waitFor(() => expect([field.selectionStart, field.selectionEnd]).toEqual([0, 3]));
+  });
+});

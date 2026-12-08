@@ -273,3 +273,66 @@ describe('Rhyme, once a round is over', () => {
     expect(await screen.findByText('Not accepted. Try another.')).toBeInTheDocument();
   });
 });
+
+describe('Rhyme’s prompt card and letters', () => {
+  const card = { ...round, promptMeanings: { en: 'day, sun' }, promptEnding: 'oj' };
+  function serve(extra?: (url: string, init?: RequestInit) => Response | null): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const own = extra?.(url, init);
+        if (own) return own;
+        if (url.includes('/rhyme/training')) return jsonResponse(200, card);
+        return jsonResponse(200, {});
+      }),
+    );
+  }
+
+  it('shows the prompt’s meaning and the ending to match', async () => {
+    serve();
+    renderApp(<Rhyme />, ['/app/games/rhyme']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    expect(await screen.findByText('day, sun')).toBeInTheDocument();
+    expect(screen.getByText('Find words that end in “⁨oj⁩”.')).toBeInTheDocument();
+    expect(document.querySelector('.rhyme-ending-mark')?.textContent).toBe('oj');
+  });
+
+  it('types a Kurdish letter from the key bar where the caret is', async () => {
+    serve();
+    renderApp(<Rhyme />, ['/app/games/rhyme']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    const field = (await screen.findByLabelText('Your rhyme')) as HTMLInputElement;
+    await userEvent.type(field, 'roj');
+    field.setSelectionRange(1, 1);
+    await userEvent.click(screen.getByRole('button', { name: 'Type ê' }));
+    expect(field.value).toBe('rêoj');
+    for (const letter of ['ç', 'î', 'ş', 'û']) expect(screen.getByRole('button', { name: `Type ${letter}` })).toBeInTheDocument();
+  });
+
+  it('keeps a refused word in the field, chosen, to fix', async () => {
+    serve((url) =>
+      url.includes('/guesses')
+        ? jsonResponse(200, { game: { ...card, remainingMs: 58000 }, result: { accepted: false, reason: 'no-rhyme', quality: null, points: 0, normalized: 'kar' } })
+        : null,
+    );
+    renderApp(<Rhyme />, ['/app/games/rhyme']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    const field = (await screen.findByLabelText('Your rhyme')) as HTMLInputElement;
+    await userEvent.type(field, 'kar');
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('That doesn’t rhyme.', { exact: false })).toBeInTheDocument();
+    await waitFor(() => expect([field.selectionStart, field.selectionEnd]).toEqual([0, 3]));
+    expect(field.value).toBe('kar');
+    // Once the word is edited, the refusal no longer applies.
+    await userEvent.click(screen.getByRole('button', { name: 'Type ê' }));
+    expect(screen.queryByText('That doesn’t rhyme.', { exact: false })).toBeNull();
+  });
+
+  it('says one rhyme as one when the round ends', async () => {
+    serve((url) => (url.includes('/end') ? jsonResponse(200, { game: { ...card, status: 'ended', remainingMs: 0, score: 10, accepted: 1, usedWords: ['koj'], missed: [] } }) : null));
+    renderApp(<Rhyme />, ['/app/games/rhyme']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'End round' }));
+    expect(await screen.findByText('Round over: 10 points from 1 rhyme.')).toBeInTheDocument();
+  });
+});

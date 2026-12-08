@@ -629,6 +629,7 @@ export const en = {
 
   // ---- games: rhyming words, solo and head-to-head -------------------
   'games.rhyme.rhymeWith': 'Rhyme with',
+  'games.rhyme.endsIn': 'Find words that end in “{ending}”.',
   'games.rhyme.score': 'Score',
   'games.rhyme.scoreLine': '{score} pts · {count} found',
   'games.rhyme.placeholder': 'A word that rhymes with “{word}”…',
@@ -637,6 +638,7 @@ export const en = {
   'games.rhyme.missed': 'Rhymes you missed',
   'games.rhyme.endRound': 'End round',
   'games.rhyme.roundOver': 'Round over: {score} points from {count} rhymes.',
+  'games.rhyme.roundOver.one': 'Round over: {score} points from 1 rhyme.',
   'games.rhyme.timeUpRound': 'Time’s up for this round.',
   'games.rhyme.noPasting': 'No pasting. Think of one.',
   'games.rhyme.reject.notAWord': 'Not a word in the dictionary.',
@@ -657,6 +659,7 @@ export const en = {
   'games.rhymeMatch.timeUpFinishing': 'Time’s up. Finishing the match…',
   'games.rhymeMatch.timeUpMatch': 'Time’s up for this match.',
   'games.rhymeMatch.playerScore': '{score} pts · {count} rhymes',
+  'games.rhymeMatch.playerScore.one': '{score} pts · 1 rhyme',
 
   // ---- games: wordle, solo and head-to-head --------------------------
   'games.wordle.mode': 'Mode',
@@ -666,7 +669,13 @@ export const en = {
   'games.wordle.solved': 'Solved it!',
   'games.wordle.outOfTries': 'Out of tries.',
   'games.wordle.theWordWas': 'The word was {word}.',
-  'games.wordle.comeBackTomorrow': 'Come back tomorrow for a new daily word, or switch to Practice for unlimited rounds.',
+  'games.wordle.comeBackTomorrow': 'Come back tomorrow for a new word.',
+  'games.wordle.rules': 'Guess the Kurdish word in six tries. Green: the right letter in the right place. Yellow: in the word, but in another place. Grey: not in the word.',
+  'games.wordle.playDaily': 'Play today’s word',
+  'games.wordle.seeDaily': 'See today’s word',
+  'games.wordle.playPractice': 'Play a practice word',
+  'games.wordle.usesPlay': 'This uses today’s free game.',
+  'games.wordle.playedToday': 'You’ve played today’s free game.',
   'games.wordle.statistics': 'Statistics',
   'games.wordle.stat.played': 'Played',
   'games.wordle.stat.winPct': 'Win %',
@@ -695,6 +704,8 @@ export const en = {
   'games.battle.opponentSolved': 'solved',
   'games.battle.opponentDone': 'done',
   'games.battle.opponentGuesses': '{count} guesses',
+  'games.battle.opponentGuesses.one': '1 guess',
+  'games.battle.closest': 'Nobody found the word. You came closest!',
   'games.battle.solvedIn': 'solved in {count}',
   'games.battle.lettersProgress': '{done}/{total} letters',
 
@@ -741,6 +752,7 @@ export const en = {
   'games.race.nudgeLater': 'Maybe later',
   'games.wordle.keyboard': 'Kurdish keyboard',
   'games.wordle.typeHint': 'Type with your keyboard, or click the keys. ç ê î ş û are on the bottom row.',
+  'games.wordle.typeHintSorani': 'Type with a Kurdish or Arabic keyboard, or click the keys. The word reads right to left.',
   'games.wordle.guessNumber': 'Guess {n}',
   'games.wordle.letterState': '{letter}, {state}',
   'games.wordle.state.green': 'in the right place',
@@ -3326,6 +3338,7 @@ export const en = {
   'games.lastLetter.againstHevaloBlurb': 'Hevalo only plays words a person has checked.',
   'games.lastLetter.notOffered': 'Tîpa Dawî isn’t offered in this Kurdish.',
   'games.lastLetter.kurdish': 'Kurdish',
+  'games.lastLetter.inDialect': 'Played in {dialect}',
   'games.lastLetter.turnTime': 'Time per turn',
   'games.lastLetter.seconds': '{count} s',
   'games.lastLetter.yourTurn': 'Your turn',

@@ -4,7 +4,7 @@
  * unit-tested without a renderer.
  */
 
-import type { LetterFeedback } from '@kurda/shared';
+import { CKB_LETTERS, type LetterFeedback } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
 
 /** How the server scored a letter: the same three marks the shared result grid uses (shared `win-share.ts`). */
@@ -108,7 +108,25 @@ export const ALPHABET_ROWS: readonly (readonly string[])[] = [
   [ENTER, 'u', 'û', 'v', 'w', 'x', 'y', 'z', DEL],
 ];
 
-export function keyboardRows(layout: 'qwerty' | 'alphabet'): readonly (readonly string[])[] {
+/**
+ * Soranî's 33 letters in alphabet order, nine to a row, read right to left as the web draws them: ھ and ە, ڕ and ڵ,
+ * ۆ and ێ are keys of their own.
+ */
+export const SORANI_ROWS: readonly (readonly string[])[] = [
+  CKB_LETTERS.slice(0, 9),
+  CKB_LETTERS.slice(9, 18),
+  CKB_LETTERS.slice(18, 27),
+  [ENTER, ...CKB_LETTERS.slice(27), DEL],
+];
+
+/** The dialects Peyvok is played in: Kurmancî, or Soranî right to left. */
+export type PeyvokDialect = 'kmr' | 'ckb';
+
+/** The two Peyvok boards, in the order the picker shows them. */
+export const DIALECTS: readonly PeyvokDialect[] = ['kmr', 'ckb'];
+
+export function keyboardRows(layout: 'qwerty' | 'alphabet', dialect: PeyvokDialect = 'kmr'): readonly (readonly string[])[] {
+  if (dialect === 'ckb') return SORANI_ROWS;
   return layout === 'alphabet' ? ALPHABET_ROWS : QWERTY_ROWS;
 }
 

@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { type GameAccess, type InviteSummary, type LobbyCard } from '@kurda/shared';
-import { pickRhymePrompt } from './rhyme-prompt.js';
+import { pickRhymePrompt, recentRhymePrompts } from './rhyme-prompt.js';
 import { XpService } from '../xp/service.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely } from '../earn/wins.js';
@@ -29,7 +29,7 @@ import {
 import type { LobbyChange, LobbyFacts, Series } from '../play/types.js';
 import { evaluateSubmission, normalizeWord, rhymeWordKey, type Dialect, type RhymeQuality, type RhymeReject } from './rhyme.js';
 import { rankRhyme, rhymePlacementXp, type RhymeMatchPlayerResult } from './rhyme-match.js';
-import { missedRhymes, rhymeLexicon, type RhymeHint } from './rhyme-words.js';
+import { missedRhymes, promptCard, rhymeLexicon, type PromptCard, type RhymeHint } from './rhyme-words.js';
 import { filterText } from '../moderation/filter.js';
 
 const DEFAULT_WINDOW_MS = 60_000;
@@ -76,6 +76,10 @@ export interface RhymeMatchState {
   dialect: Dialect;
   /** revealed once the match starts (hidden in the lobby) */
   prompt: string | null;
+  /** with the prompt: what it means, by interface language */
+  promptMeanings: PromptCard['meanings'] | null;
+  /** with the prompt: the ending a perfect rhyme shares with it */
+  promptEnding: string | null;
   windowMs: number;
   remainingMs: number;
   maxPlayers: number;
@@ -96,6 +100,8 @@ export interface RhymeMatchState {
 export interface RhymeMatchResults {
   id: string;
   prompt: string;
+  promptMeanings: PromptCard['meanings'];
+  promptEnding: string;
   dialect: Dialect;
   ranking: Array<{
     userId: string;
@@ -179,7 +185,7 @@ export class RhymeMatchService {
     const access = opts.access ?? 'friends';
     if (access === 'open' && !(await mayHostOpen(this.pool, userId))) return { ok: false, reason: 'open-needs-adult' };
     const dialect = opts.dialect ?? 'kurmanci';
-    const prompt = await pickRhymePrompt(this.pool, dialect);
+    const prompt = await pickRhymePrompt(this.pool, dialect, { recent: await recentRhymePrompts(this.pool, [userId], dialect) });
     if (!prompt) return { ok: false, reason: 'empty-lexicon' };
     const windowMs = Math.min(MAX_WINDOW_MS, Math.max(MIN_WINDOW_MS, opts.windowMs ?? DEFAULT_WINDOW_MS));
     const maxPlayers = Math.min(8, Math.max(2, opts.maxPlayers ?? 8));
@@ -396,11 +402,15 @@ export class RhymeMatchService {
     const players = await seatPlayers(this.pool, match, rows.rows, userId, this.publicUrl);
     const bySeat = new Map(players.map((p) => [p.seat, p]));
     const mine = rows.rows.find((r) => r.user_id === userId) ?? null;
+    const shown = match.status === 'active' || match.status === 'finished';
+    const card = shown ? await promptCard(this.pool, match.dialect, match.prompt) : null;
     return {
       id: match.id,
       status: match.status,
       dialect: match.dialect,
-      prompt: match.status === 'active' || match.status === 'finished' ? match.prompt : null,
+      prompt: shown ? match.prompt : null,
+      promptMeanings: card?.meanings ?? null,
+      promptEnding: card?.ending ?? null,
       windowMs: match.window_ms,
       remainingMs: this.remainingMs(match, now),
       maxPlayers: match.max_players,
@@ -445,10 +455,15 @@ export class RhymeMatchService {
     const seen = new Map((await seatPlayers(this.pool, match, players.rows, userId, this.publicUrl)).map((p) => [p.seat, p]));
     // every word anybody in the match found is on the results already, so none of those is "missed"
     const found = players.rows.flatMap((r) => r.used_words);
-    const missed = await missedRhymes(this.pool, match.dialect, match.prompt, found).catch(() => []);
+    const [missed, card] = await Promise.all([
+      missedRhymes(this.pool, match.dialect, match.prompt, found, match.id).catch(() => []),
+      promptCard(this.pool, match.dialect, match.prompt),
+    ]);
     return {
       id: match.id,
       prompt: match.prompt,
+      promptMeanings: card.meanings,
+      promptEnding: card.ending,
       dialect: match.dialect,
       missed,
       ranking: ranked.map((r) => {
@@ -481,6 +496,12 @@ export class RhymeMatchService {
 
   // ---- playing again ----------------------------------------------------------
 
+  /** The prompts everyone in a match was set lately, so its next round is a word none of them just had. */
+  private async playersRecent(matchId: string, dialect: Dialect): Promise<string[]> {
+    const seats = await this.pool.query<{ user_id: string }>(`SELECT user_id FROM rhyme_match_players WHERE match_id = $1 AND NOT removed`, [matchId]);
+    return recentRhymePrompts(this.pool, seats.rows.map((r) => r.user_id), dialect);
+  }
+
   /**
    * A two-player rematch both asked for: a new match with the same settings (a new prompt in the same dialect) and both
    * players, started at once, still subject to the join rule. Asking twice gives the same one.
@@ -488,7 +509,7 @@ export class RhymeMatchService {
   async startPairRematch(matchId: string): Promise<NextResult> {
     const old = (await this.pool.query<MatchRow>(`SELECT * FROM rhyme_matches WHERE id = $1`, [matchId])).rows[0];
     if (!old) return { ok: false, reason: 'not-found' };
-    const prompt = old.next_lobby_id ? null : await pickRhymePrompt(this.pool, old.dialect);
+    const prompt = old.next_lobby_id ? null : await pickRhymePrompt(this.pool, old.dialect, { recent: await this.playersRecent(matchId, old.dialect) });
     const now = this.now();
     let created: string | null = null;
     const res = await this.tx<NextResult>(async (client) => {
@@ -536,7 +557,7 @@ export class RhymeMatchService {
   async openNextRound(hostId: string, matchId: string): Promise<NextResult> {
     const old = (await this.pool.query<MatchRow>(`SELECT * FROM rhyme_matches WHERE id = $1`, [matchId])).rows[0];
     if (!old) return { ok: false, reason: 'not-found' };
-    const prompt = old.next_lobby_id ? null : await pickRhymePrompt(this.pool, old.dialect);
+    const prompt = old.next_lobby_id ? null : await pickRhymePrompt(this.pool, old.dialect, { recent: await this.playersRecent(matchId, old.dialect) });
     const now = this.now();
     let created: string | null = null;
     const res = await this.tx<NextResult>(async (client) => {

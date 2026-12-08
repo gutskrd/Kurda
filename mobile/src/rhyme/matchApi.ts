@@ -25,6 +25,9 @@ export interface MatchState {
   dialect: Dialect;
   /** Revealed once the match starts — the lobby must not give it away early. */
   prompt: string | null;
+  /** The prompt's meanings and the ending a perfect rhyme shares, once it is revealed; older servers omit them. */
+  promptMeanings?: Partial<Record<string, string>> | null;
+  promptEnding?: string | null;
   windowMs: number;
   remainingMs: number;
   maxPlayers: number;

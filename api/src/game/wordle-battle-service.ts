@@ -110,6 +110,8 @@ export interface BattleState {
   code: string | null;
   /** when an active battle ends on its own */
   endsAt: string | null;
+  /** the time left of an active battle when this view was made, so an app's countdown does not lean on its own clock */
+  remainingMs: number | null;
   /** the rematch or next round, once there is one */
   nextLobbyId: string | null;
   /** everyone in it, by seat, as this viewer may see them */
@@ -475,6 +477,7 @@ export class WordleBattleService {
       access: battle.access,
       code: battle.status === 'lobby' && !lobbyIdle(battle, this.now()) ? battle.code : null,
       endsAt: battle.status === 'active' && battle.ends_at ? battle.ends_at.toISOString() : null,
+      remainingMs: battle.status === 'active' && battle.ends_at ? Math.max(0, battle.ends_at.getTime() - this.now().getTime()) : null,
       nextLobbyId: battle.next_lobby_id,
       players,
       me: mine

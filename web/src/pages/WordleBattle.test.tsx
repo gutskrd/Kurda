@@ -269,3 +269,70 @@ describe('WordleBattle', () => {
     expect(await screen.findByRole('button', { name: 'Copy the join code A B C 2 3 4' })).toBeInTheDocument();
   });
 });
+
+/* A battle says how long is left, tells the truth about who won, and counts guesses as people do. */
+describe('WordleBattle, while it runs and once it is over', () => {
+  it('shows the battle’s clock from what the server says is left, and warns in the last minute', async () => {
+    signedIn((url) => (url.includes('/wordle/battles/b1') ? jsonResponse(200, { ...activeBattle, remainingMs: 9 * 60_000 + 42_000 }) : undefined));
+    const first = renderApp(<WordleBattle />, ['/app/games/peyvok-battle?id=b1']);
+    const clock = await screen.findByRole('timer', { name: 'Time left' });
+    expect(clock).toHaveTextContent(/^9:4[12]$/);
+    expect(clock).not.toHaveClass('is-low');
+    first.unmount();
+
+    signedIn((url) => (url.includes('/wordle/battles/b1') ? jsonResponse(200, { ...activeBattle, remainingMs: 45_000 }) : undefined));
+    renderApp(<WordleBattle />, ['/app/games/peyvok-battle?id=b1']);
+    expect(await screen.findByRole('timer', { name: 'Time left' })).toHaveClass('is-low');
+  });
+
+  it('says one guess as one, and keeps the letters found for the bar and a screen reader', async () => {
+    const battle = { ...activeBattle, me: { ...activeBattle.me, guesses: [{ guess: 'mal', letters: ['m', 'a', 'l'], feedback: ['gray', 'green', 'gray'] }] } };
+    signedIn((url) => (url.includes('/wordle/battles/b1') ? jsonResponse(200, battle) : undefined));
+    renderApp(<WordleBattle />, ['/app/games/peyvok-battle?id=b1']);
+    expect(await screen.findAllByText('1 guess')).toHaveLength(2);
+    expect(screen.queryByText(/1 guesses/)).toBeNull();
+    expect(screen.getByText('1/3 letters')).toHaveClass('sr-only');
+  });
+
+  it('never tells a player who did not find the word that they won', async () => {
+    const results = {
+      id: 'b1',
+      target: 'kar',
+      difficulty: 'medium',
+      ranking: [
+        { userId: 'me', seat: 1, name: null, avatarUrl: null, isMe: true, rank: 1, solved: false, guessCount: 6, progress: 2, xpAwarded: 10 },
+        { userId: 'seat:2', seat: 2, name: 'Rojda', avatarUrl: null, isMe: false, rank: 2, solved: false, guessCount: 6, progress: 1, xpAwarded: 5 },
+      ],
+    };
+    signedIn((url) => {
+      if (url.includes('/wordle/battles/b1/results')) return jsonResponse(200, results);
+      if (url.includes('/wordle/battles/b1')) return jsonResponse(200, { ...activeBattle, status: 'finished', target: 'kar' });
+      return undefined;
+    });
+    renderApp(<WordleBattle />, ['/app/games/peyvok-battle?id=b1']);
+    expect(await screen.findByRole('heading', { name: 'Nobody found the word. You came closest!' })).toBeInTheDocument();
+    expect(screen.queryByText('You won!')).toBeNull();
+    // Each name whole, with its score under it.
+    expect(screen.getByText('Rojda').closest('.rank-row')).toHaveClass('is-stacked');
+  });
+
+  it('says only that the battle is over when first place without the word is shared', async () => {
+    const results = {
+      id: 'b1',
+      target: 'kar',
+      difficulty: 'medium',
+      ranking: [
+        { userId: 'me', seat: 1, name: null, avatarUrl: null, isMe: true, rank: 1, solved: false, guessCount: 1, progress: 0, xpAwarded: 10 },
+        { userId: 'seat:2', seat: 2, name: 'Rojda', avatarUrl: null, isMe: false, rank: 1, solved: false, guessCount: 1, progress: 0, xpAwarded: 10 },
+      ],
+    };
+    signedIn((url) => {
+      if (url.includes('/wordle/battles/b1/results')) return jsonResponse(200, results);
+      if (url.includes('/wordle/battles/b1')) return jsonResponse(200, { ...activeBattle, status: 'finished', target: 'kar' });
+      return undefined;
+    });
+    renderApp(<WordleBattle />, ['/app/games/peyvok-battle?id=b1']);
+    expect(await screen.findByRole('heading', { name: 'Battle over.' })).toBeInTheDocument();
+    expect(screen.queryByText(/came closest/)).toBeNull();
+  });
+});

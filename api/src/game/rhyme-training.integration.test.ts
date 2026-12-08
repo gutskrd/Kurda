@@ -143,6 +143,23 @@ describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
     }
   });
 
+  it('leaves out the prompt a player just had while another is left, and repeats one only when none is', async () => {
+    // Rounds long over, so a new one starts rather than the last being resumed; four players, so chance cannot pass it.
+    const over = new Date(Date.now() - 10 * 60_000);
+    for (let i = 0; i < 4; i++) {
+      const userId = await makeUser();
+      await insertGame(userId, 'kul', over);
+      const res = await serviceAt(new Date()).startTraining(userId, 'kurmanci');
+      expect(res.ok && res.game.prompt).toBe('roj');
+    }
+    // both words played lately: a round still starts, on either
+    const both = await makeUser();
+    await insertGame(both, 'kul', over);
+    await insertGame(both, 'roj', new Date(over.getTime() + 60_000));
+    const again = await serviceAt(new Date()).startTraining(both, 'kurmanci');
+    expect(again.ok && ['kul', 'roj'].includes(again.game.prompt)).toBe(true);
+  });
+
   it('starts a Soranî round on a Soranî prompt, never a Kurmancî one in the Latin alphabet', async () => {
     await seedWord('باران', 'sorani');
     await seedWord('نان', 'sorani');
@@ -207,6 +224,16 @@ describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
     if (!ended.ok) return;
     // kul was found and gul is the prompt: what is left is pul, with its meaning
     expect(ended.game.missed).toEqual([{ word: 'pul', meanings: { en: 'stamp' } }]);
+    expect(ended.game.promptEnding).toBe('ul');
+  });
+
+  it('shows the prompt’s meaning and the ending to match while the round is on', async () => {
+    const userId = await makeUser();
+    const t0 = new Date();
+    const id = await insertGame(userId, 'pul', t0);
+    const res = await serviceAt(new Date(t0.getTime() + 500)).submit(userId, id, 'kul');
+    expect(res.ok && res.game.promptMeanings).toEqual({ en: 'stamp' });
+    expect(res.ok && res.game.promptEnding).toBe('ul');
   });
 
   it('says how many curated prompts each dialect has, and offers neither below the minimum', async () => {

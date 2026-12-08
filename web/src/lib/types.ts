@@ -380,6 +380,8 @@ export interface WordleGame {
   id: string;
   mode: 'daily' | 'practice';
   difficulty: 'easy' | 'medium' | 'hard';
+  /** The word's dialect; absent from older servers, whose games are all Kurmancî. */
+  dialect?: 'kmr' | 'ckb';
   status: WordleStatus;
   targetLength: number;
   guesses: WordleGuessRow[];

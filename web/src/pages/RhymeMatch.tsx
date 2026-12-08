@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
@@ -24,9 +24,13 @@ import { playError } from '../play/playApi';
 import { useQuietInvites } from '../play/quietInvites';
 import { PlayerReport } from '../reports/PlayerReport';
 import type { GameAccess } from '@kurda/shared';
-import { dialectDirection } from '@kurda/shared';
+import { dialectDirection, insertAtSelection, specialKeys } from '@kurda/shared';
 import { haptic } from '../lib/haptics';
-import { MissedRhymes, type RhymeHint } from '../components/WordAnswer';
+import { MissedRhymes, type RhymeHint, type WordMeanings } from '../components/WordAnswer';
+import { KeyBar } from '../keyboard/KeyBar';
+import { useCountdown } from '../games/countdown';
+import { RhymePrompt, rhymePlaceholder } from '../games/RhymePrompt';
+import type { Translate } from '../i18n/I18nProvider';
 
 type Dialect = 'kurmanci' | 'sorani';
 
@@ -46,6 +50,9 @@ interface MatchState {
   status: 'lobby' | 'active' | 'finished' | 'cancelled';
   dialect: Dialect;
   prompt: string | null;
+  /** The prompt's meanings and the ending a perfect rhyme shares, once the match is on (absent from older servers). */
+  promptMeanings?: WordMeanings | null;
+  promptEnding?: string | null;
   windowMs: number;
   remainingMs: number;
   maxPlayers: number;
@@ -76,6 +83,37 @@ interface MatchResults {
   }>;
   /** Perfect rhymes nobody found, with their meanings; absent from older servers. */
   missed?: RhymeHint[];
+}
+
+/** A rhyme the player found: its quality and points are known for the ones scored on this page, not after a reload. */
+interface FoundRhyme {
+  word: string;
+  quality: RhymeResult['quality'] | null;
+  points: number | null;
+}
+
+/**
+ * The player's rhymes, newest first. The server keeps the words themselves, so a reload loses none of them; the points
+ * scored on this page are kept beside them.
+ */
+export function foundRhymes(usedWords: readonly string[] | undefined, scored: readonly FoundRhyme[]): FoundRhyme[] {
+  const known = new Map(scored.map((f) => [f.word, f]));
+  const words = usedWords ?? [];
+  const list: FoundRhyme[] = scored.filter((f) => !words.includes(f.word));
+  for (const word of [...words].reverse()) list.push(known.get(word) ?? { word, quality: null, points: null });
+  return list;
+}
+
+/**
+ * A player's score and rhyme count, with "1 rhyme" said as one. A narrow chip wraps it only after the dot, so a number
+ * never ends a line apart from its word and the dot never starts one.
+ */
+function playerScore(score: number, count: number, t: Translate): string {
+  const line = count === 1 ? t('games.rhymeMatch.playerScore.one', { score }) : t('games.rhymeMatch.playerScore', { score, count });
+  return line
+    .split(' · ')
+    .map((part) => part.replace(/ /g, '\u00a0'))
+    .join('\u00a0· ');
 }
 
 const REJECT_KEY: Record<string, MessageKey> = {
@@ -124,8 +162,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
   const [word, setWord] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [remaining, setRemaining] = useState(0);
-  const [found, setFound] = useState<Array<{ word: string; quality: RhymeResult['quality']; points: number }>>([]);
+  const [scored, setScored] = useState<FoundRhyme[]>([]);
   const { handlers: typeOnly, notice: pasteNotice } = useTypeOnly(t('games.rhyme.noPasting'));
   const loadedOnce = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -134,7 +171,6 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
     const res = await client.get<MatchState>(`/rhyme/matches/${id}`);
     if (res.ok) {
       setMatch(res.data);
-      setRemaining(res.data.remainingMs);
       setGone(null);
       loadedOnce.current = true;
     } else if (res.error.code === 'GAME_STARTED') {
@@ -163,18 +199,14 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
     }
   }, [match?.status, results, client, id]);
 
-  // Local countdown between reads, resynced on each load and submit.
+  // The clock runs from the server's deadline, set again on each read, so a tab left in the background is right on return.
+  const remaining = useCountdown(match?.status === 'active' ? match.remainingMs : 0, match);
   const active = match?.status === 'active' && match.me != null && remaining > 0;
+  const found = useMemo(() => foundRhymes(match?.me?.usedWords, scored), [match?.me?.usedWords, scored]);
   // While matching, an invite to something else waits as a chip.
   useQuietInvites(active);
   // The rating box hears of a match that ended while you played, not one opened finished.
   useGameFinished('rhyme-match', match?.me ? id : null, match?.status === 'finished');
-  useEffect(() => {
-    if (match?.status !== 'active') return;
-    if (remaining <= 0) return;
-    const timer = setTimeout(() => setRemaining((ms) => Math.max(0, ms - 200)), 200);
-    return () => clearTimeout(timer);
-  }, [remaining, match?.status]);
 
   // Time ran out here: the server ends the match on its next read, so ask once rather than wait for the safety read.
   const timeUp = match?.status === 'active' && remaining <= 0;
@@ -194,12 +226,16 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
     setBusy(false);
     if (res.ok) {
       setMatch(res.data.match);
-      setRemaining(res.data.match.remainingMs);
-      setWord('');
       const { result } = res.data;
       haptic(result.accepted ? 'correct' : 'wrong');
-      if (result.accepted) setFound((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
-      else setNotice(t(REJECT_KEY[result.reason ?? ''] ?? 'games.rhyme.reject.other'));
+      if (result.accepted) {
+        setWord('');
+        setScored((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
+      } else {
+        // The refused word stays, chosen, so one letter can be fixed or the whole typed over.
+        setNotice(t(REJECT_KEY[result.reason ?? ''] ?? 'games.rhyme.reject.other'));
+        requestAnimationFrame(() => inputRef.current?.select());
+      }
       inputRef.current?.focus();
     } else {
       setNotice(res.error.code === 'NOT_ACTIVE' ? t('games.rhymeMatch.timeUpMatch') : describeError(res.error, t));
@@ -218,15 +254,25 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
     setBusy(true);
     const res = await client.post<MatchState>(`/rhyme/matches/${id}/start`);
     setBusy(false);
-    if (res.ok) {
-      setMatch(res.data);
-      setRemaining(res.data.remainingMs);
-    } else setNotice(describeError(res.error, t));
+    if (res.ok) setMatch(res.data);
+    else setNotice(describeError(res.error, t));
   }
   async function remove(seat: number): Promise<void> {
     const res = await client.post<MatchState>(`/rhyme/matches/${id}/remove`, { seat });
     if (res.ok) setMatch(res.data);
     else setNotice(describeError(res.error, t));
+  }
+  /** Types a letter from the key bar where the caret is. */
+  function insert(letter: string): void {
+    const el = inputRef.current;
+    const at = { start: el?.selectionStart ?? word.length, end: el?.selectionEnd ?? word.length };
+    const { text, caret } = insertAtSelection(word, at, letter);
+    setWord(text);
+    setNotice(null);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+    });
   }
   async function leave(): Promise<void> {
     await client.post(`/rhyme/matches/${id}/leave`);
@@ -293,11 +339,12 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
                 return (
                   <RankRow
                     key={r.seat}
+                    stacked
                     rank={r.rank}
                     name={seatName(r, t)}
                     avatarUrl={me ? myAvatar : r.avatarUrl}
                     me={me}
-                    score={t('games.rhymeMatch.playerScore', { score: r.score, count: r.accepted })}
+                    score={playerScore(r.score, r.accepted, t)}
                     trailing={
                       <>
                         {r.xpAwarded ? <span className="rank-xp">+{r.xpAwarded} XP</span> : null}
@@ -329,13 +376,8 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
   // Active.
   return (
     <div className="match-play">
-      <div className="rhyme-stage">
-        <div className="rhyme-prompt-box">
-          <span className="rhyme-label">{t('games.rhyme.rhymeWith')}</span>
-          <span className="rhyme-prompt" lang={script.lang} dir={script.dir}>
-            {match.prompt}
-          </span>
-        </div>
+      <div className={`rhyme-stage is-${script.dir}`}>
+        <RhymePrompt prompt={match.prompt ?? ''} dialect={match.dialect} meanings={match.promptMeanings} ending={match.promptEnding} />
         <div className="rhyme-meters">
           <div className={`rhyme-timer${seconds <= 5 && active ? ' low' : ''}`} aria-label={t('games.timeLeft')}>{seconds}s</div>
         </div>
@@ -349,7 +391,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
               key={s.seat}
               name={me ? t('games.you') : (s.name ?? t('games.opponent'))}
               avatarUrl={me ? myAvatar : s.avatarUrl}
-              status={t('games.rhymeMatch.playerScore', { score: s.score, count: s.accepted })}
+              status={playerScore(s.score, s.accepted, t)}
               action={!me && <PlayerReport game="rhyme-match" gameId={id} seat={s.seat} name={s.name} />}
             />
           );
@@ -363,10 +405,15 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
             ref={inputRef}
             className="input"
             value={word}
-            onChange={(e) => setWord(e.target.value)}
-            placeholder={t('games.rhyme.placeholder', { word: match.prompt ?? '' })}
+            onChange={(e) => {
+              setWord(e.target.value);
+              // A refusal is about the word sent; once the player edits it, it no longer applies.
+              setNotice(null);
+            }}
+            placeholder={rhymePlaceholder({ prompt: match.prompt ?? '', promptEnding: match.promptEnding }, script.dir, t)}
             maxLength={64}
-            dir="auto"
+            lang={script.lang}
+            dir={script.dir}
             aria-label={t('games.rhyme.yourRhyme')}
             autoFocus
             {...typeOnly}
@@ -375,6 +422,8 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
           <Button type="submit" disabled={busy || word.trim().length === 0} aria-busy={busy || undefined}>
             {t('games.submit')}
           </Button>
+          {/* The letters a phone's keyboard lacks: ç ê î ş û, or the Soranî set. */}
+          <KeyBar keys={specialKeys(match.dialect)} onKey={insert} disabled={busy} lang={script.lang} dir={script.dir} />
         </form>
       ) : (
         <p className="muted" style={{ textAlign: 'center' }}>{t('games.rhymeMatch.timeUpFinishing')}</p>
@@ -390,11 +439,11 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
       {found.length > 0 && (
         <ul className="rhyme-found" aria-label={t('games.rhyme.foundList')}>
           {found.map((f, i) => (
-            <li key={`${f.word}-${i}`} className={`rhyme-chip rhyme-${f.quality}`}>
+            <li key={`${f.word}-${i}`} className={f.quality ? `rhyme-chip rhyme-${f.quality}` : 'rhyme-chip'}>
               <span lang={script.lang} dir={script.dir}>
                 {f.word}
               </span>
-              <span className="rhyme-pts">+{f.points}</span>
+              {f.points != null && <span className="rhyme-pts">+{f.points}</span>}
             </li>
           ))}
         </ul>
