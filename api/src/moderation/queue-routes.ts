@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import {
@@ -111,7 +112,7 @@ const appealDecideBody = z.object({
  * case, sanction or user as target.
  */
 export function registerModerationQueueRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   deps: {
     queue: ModerationQueueService;
     cases: CasesService;
@@ -121,6 +122,7 @@ export function registerModerationQueueRoutes(
     access: MessageAccessService;
   },
 ): void {
+  const app = zodRoutes(server);
   const { queue, cases, sanctions, appeals, returns, access } = deps;
   const guard = [requireAuth, requireCapability('moderation.act')];
 
@@ -137,7 +139,7 @@ export function registerModerationQueueRoutes(
     } catch (err) {
       req.log.error({ err }, 'moderation sync failed; serving the queue as it is');
     }
-    const q = req.query as z.infer<typeof queueQuery>;
+    const q = req.query;
     const filters: QueueFilters = {
       ...q,
       priority: q.priority as ReportPriority | undefined,
@@ -155,7 +157,7 @@ export function registerModerationQueueRoutes(
 
   /** One case; a case about a letter or a private message is recorded on the Access log before it is shown. */
   app.get('/admin/moderation/cases/:id', { schema: { params: idParam }, preHandler: guard }, async (req) => {
-    const detail = await cases.detail((req.params as { id: string }).id, req.user!.id);
+    const detail = await cases.detail(req.params.id, req.user!.id);
     if (!detail) throw new AppError('NOT_FOUND', 404, 'no such case');
     const c = detail.case;
     await access.caseRead(
@@ -167,30 +169,30 @@ export function registerModerationQueueRoutes(
   });
 
   app.post('/admin/moderation/cases/:id/claim', { schema: { params: idParam, body: noBody }, preHandler: guard }, async (req) => {
-    const lease = await cases.claim((req.params as { id: string }).id, req.user!.id);
+    const lease = await cases.claim(req.params.id, req.user!.id);
     return { claimed: true, ...lease };
   });
 
   app.post('/admin/moderation/cases/:id/release', { schema: { params: idParam, body: noBody }, preHandler: guard }, async (req) => ({
-    released: await cases.release((req.params as { id: string }).id, req.user!.id),
+    released: await cases.release(req.params.id, req.user!.id),
   }));
 
   app.post(
     '/admin/moderation/cases/:id/note',
     { schema: { params: idParam, body: z.object({ text: z.string().trim().min(1).max(4000) }) }, preHandler: guard },
     async (req, reply) => {
-      const note = await cases.addNote((req.params as { id: string }).id, req.user!.id, (req.body as { text: string }).text);
+      const note = await cases.addNote(req.params.id, req.user!.id, req.body.text);
       return reply.code(201).send(note);
     },
   );
 
   /** Decide. With `preview: true`, the exact messages people would get, and no change. */
   app.post('/admin/moderation/cases/:id/decide', { schema: { params: idParam, body: decideBody }, preHandler: guard }, async (req) => {
-    const body = req.body as z.infer<typeof decideBody>;
+    const body = req.body;
     const { banContent: chosen, ...rest } = body;
     // the target's shape is the schema's pattern, which its type cannot say
     const decision = { ...rest, ...(chosen ? { banContent: parseContentChoice(chosen.choice, chosen.includeMessages) } : {}) } as DecideInput;
-    return cases.decide((req.params as { id: string }).id, req.user!.id, decision);
+    return cases.decide(req.params.id, req.user!.id, decision);
   });
 
   /** The old one-click resolve (kept for the current admin page), now with `remove`. */
@@ -204,8 +206,8 @@ export function registerModerationQueueRoutes(
       preHandler: guard,
     },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      const { resolution, confirmUsername } = req.body as { resolution: 'dismiss' | 'warn' | 'mute' | 'ban' | 'remove'; confirmUsername?: string };
+      const { id } = req.params;
+      const { resolution, confirmUsername } = req.body;
       const ok = await queue.resolve(id, req.user!.id, resolution, confirmUsername);
       if (!ok) return reply.code(409).send({ code: 'ALREADY_RESOLVED', message: 'this case is already resolved' });
       return { resolved: true, resolution };
@@ -213,26 +215,26 @@ export function registerModerationQueueRoutes(
   );
 
   app.post('/admin/moderation/cases/:id/reopen', { schema: { params: idParam, body: reasonBody }, preHandler: guard }, async (req) => {
-    await cases.reopen((req.params as { id: string }).id, req.user!.id, (req.body as { reason: string }).reason);
+    await cases.reopen(req.params.id, req.user!.id, req.body.reason);
     return { reopened: true };
   });
 
   app.post('/admin/moderation/cases/:id/escalate', { schema: { params: idParam, body: reasonBody }, preHandler: guard }, async (req) => ({
-    escalation: await cases.escalate((req.params as { id: string }).id, req.user!.id, (req.body as { reason: string }).reason),
+    escalation: await cases.escalate(req.params.id, req.user!.id, req.body.reason),
   }));
 
   /** CSAM: hide, preserve, ban (zero tolerance), and open the filing task. */
   app.post(
     '/admin/moderation/cases/:id/csam',
     { schema: { params: idParam, body: z.object({ note: z.string().trim().max(2000).optional() }).nullish() }, preHandler: guard },
-    async (req) => cases.csam((req.params as { id: string }).id, req.user!.id, (req.body as { note?: string } | undefined)?.note),
+    async (req) => cases.csam(req.params.id, req.user!.id, req.body?.note),
   );
 
   app.post(
     '/admin/moderation/escalations/:id/filed',
     { schema: { params: idParam, body: z.object({ reference: z.string().trim().min(1).max(500) }) }, preHandler: guard },
     async (req) => ({
-      escalation: await cases.fileEscalation((req.params as { id: string }).id, req.user!.id, (req.body as { reference: string }).reference),
+      escalation: await cases.fileEscalation(req.params.id, req.user!.id, req.body.reference),
     }),
   );
 
@@ -243,19 +245,19 @@ export function registerModerationQueueRoutes(
   }));
 
   app.post('/admin/moderation/approvals/:id/approve', { schema: { params: idParam, body: noBody }, preHandler: guard }, async (req) => ({
-    sanction: await cases.approve((req.params as { id: string }).id, req.user!.id),
+    sanction: await cases.approve(req.params.id, req.user!.id),
   }));
 
   app.post('/admin/moderation/approvals/:id/reject', { schema: { params: idParam, body: reasonBody }, preHandler: guard }, async (req) => ({
-    sanction: await cases.reject((req.params as { id: string }).id, req.user!.id, (req.body as { reason: string }).reason),
+    sanction: await cases.reject(req.params.id, req.user!.id, req.body.reason),
   }));
 
   // ---- sanctions on a person -----------------------------------------------------
 
   /** Sanction a person directly, under the same rules as a case decision; a suspension or ban says what happens to their content. */
   app.post('/admin/users/:id/sanctions', { schema: { params: idParam, body: sanctionBody }, preHandler: guard }, async (req, reply) => {
-    const body = req.body as z.infer<typeof sanctionBody>;
-    const out = await cases.sanctionUser(req.user!.id, (req.params as { id: string }).id, {
+    const body = req.body;
+    const out = await cases.sanctionUser(req.user!.id, req.params.id, {
       kind: body.kind,
       policy: body.policy,
       statement: body.statement,
@@ -269,7 +271,7 @@ export function registerModerationQueueRoutes(
 
   /** What a ban's content choice would cover for this person now, for the ban dialog's summary. */
   app.get('/admin/users/:id/content-summary', { schema: { params: idParam }, preHandler: guard }, async (req) => {
-    const { id } = req.params as { id: string };
+    const { id } = req.params;
     const exists = await app.db.query(`SELECT 1 FROM users WHERE id = $1`, [id]);
     if (!exists.rowCount) throw new AppError('NOT_FOUND', 404, 'no such user');
     return { summary: await contentSummary(app.db, id) };
@@ -279,7 +281,7 @@ export function registerModerationQueueRoutes(
 
   /** Accounts that may belong to someone banned, newest first, a page at a time. */
   app.get('/admin/moderation/possible-returns', { schema: { querystring: returnsQuery }, preHandler: guard }, async (req) => {
-    const q = req.query as z.infer<typeof returnsQuery>;
+    const q = req.query;
     return { ...(await returns.list(q)), counts: await returns.openCount() };
   });
 
@@ -288,39 +290,39 @@ export function registerModerationQueueRoutes(
     '/admin/moderation/possible-returns/:id/decide',
     { schema: { params: idParam, body: returnDecideBody }, preHandler: guard },
     async (req) => {
-      const body = req.body as z.infer<typeof returnDecideBody>;
+      const body = req.body;
       const input =
         body.decision === 'same_person'
           ? { ...body, content: body.content ? parseContentChoice(body.content.choice, body.content.includeMessages) : undefined }
           : body;
-      return { entry: await returns.decide((req.params as { id: string }).id, req.user!.id, input) };
+      return { entry: await returns.decide(req.params.id, req.user!.id, input) };
     },
   );
 
   /** "Possibly the same person as…" on a user page: every entry and shared device or network, a page at a time. */
   app.get('/admin/users/:id/possible-matches', { schema: { params: idParam, querystring: panelQuery }, preHandler: guard }, async (req) =>
-    returns.panel((req.params as { id: string }).id, req.query as z.infer<typeof panelQuery>),
+    returns.panel(req.params.id, req.query),
   );
 
   app.post('/admin/sanctions/:id/revoke', { schema: { params: idParam, body: reasonBody }, preHandler: guard }, async (req) => {
-    const { id } = req.params as { id: string };
-    const { reason } = req.body as { reason: string };
+    const { id } = req.params;
+    const { reason } = req.body;
     // lifting a content removal puts the content back (cases-service.ts `revokeSanction`)
     return { sanction: await cases.revokeSanction(id, req.user!.id, reason) };
   });
 
   app.post('/admin/users/:id/unmute', { schema: { params: idParam, body: reasonBody }, preHandler: guard }, async (req) => ({
-    lifted: await sanctions.unmute(req.user!.id, (req.params as { id: string }).id, (req.body as { reason: string }).reason),
+    lifted: await sanctions.unmute(req.user!.id, req.params.id, req.body.reason),
   }));
 
   /** Lift the automatic chat mute (the permanent step of the flagged-message ladder had no way back). */
   app.post('/admin/users/:id/chat-mute/lift', { schema: { params: idParam, body: reasonBody }, preHandler: guard }, async (req) => ({
-    lifted: await sanctions.liftChatOffenses(req.user!.id, (req.params as { id: string }).id, (req.body as { reason: string }).reason),
+    lifted: await sanctions.liftChatOffenses(req.user!.id, req.params.id, req.body.reason),
   }));
 
   /** Sign a person out everywhere. */
   app.post('/admin/users/:id/sessions/revoke', { schema: { params: idParam, body: noBody }, preHandler: guard }, async (req) => {
-    const { id } = req.params as { id: string };
+    const { id } = req.params;
     const revoked = await inTransaction(app.db, async (client) => {
       const exists = await client.query(`SELECT 1 FROM users WHERE id = $1`, [id]);
       if (!exists.rowCount) return null;
@@ -337,10 +339,10 @@ export function registerModerationQueueRoutes(
   app.get(
     '/admin/appeals',
     { schema: { querystring: z.object({ status: z.enum([...APPEAL_STATUSES, 'all'] as const).optional() }) }, preHandler: guard },
-    async (req) => ({ appeals: await appeals.list((req.query as { status?: (typeof APPEAL_STATUSES)[number] | 'all' }).status ?? 'open') }),
+    async (req) => ({ appeals: await appeals.list(req.query.status ?? 'open') }),
   );
 
   app.post('/admin/appeals/:id/decide', { schema: { params: idParam, body: appealDecideBody }, preHandler: guard }, async (req) => ({
-    appeal: await appeals.decide((req.params as { id: string }).id, req.user!.id, req.body as z.infer<typeof appealDecideBody>),
+    appeal: await appeals.decide(req.params.id, req.user!.id, req.body),
   }));
 }

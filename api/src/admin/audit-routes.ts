@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
+import { uncheckedString } from '../plugins/unchecked.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -28,9 +29,8 @@ export function registerAuditLog(server: FastifyInstance, audit: AuditService, t
     const routeUrl = req.routeOptions?.url ?? req.url;
     const onContent = staffActionOf(req);
     if (!req.user || !isAuditableAdminMutation(req.method, routeUrl, reply.statusCode, isStaffRoute(server, routeUrl), onContent !== null)) return;
-    const body = req.body as { reason?: unknown; note?: unknown } | undefined;
     // moderation routes say why in `note` as often as in `reason`
-    const why = typeof body?.reason === 'string' ? body.reason : typeof body?.note === 'string' ? body.note : null;
+    const why = uncheckedString(req.body, 'reason') ?? uncheckedString(req.body, 'note') ?? null;
     try {
       await audit.record(app.db, {
         adminId: req.user.id,

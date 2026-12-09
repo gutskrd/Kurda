@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { APP_VERSION_HEADER, MAINTENANCE_CODE, MAINTENANCE_LIMITS, MAINTENANCE_POLL_SECONDS, type AppUpdate, type StatusResponse } from '@kurda/shared';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
@@ -53,10 +54,11 @@ const settingsBody = z.object({
  * everyone; changes are audited, and going offline or back is in the security log.
  */
 export function registerMaintenanceRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   maintenance: MaintenanceService,
   updateOf: (header: unknown) => Promise<AppUpdate | null | undefined> = async () => undefined,
 ): void {
+  const app = zodRoutes(server);
   app.get('/status', { config: { skipValidation: true } }, async (req, reply): Promise<StatusResponse> => {
     reply.header('cache-control', 'no-store');
     const [notice, update] = await Promise.all([maintenance.notice(), updateOf(req.headers[APP_VERSION_HEADER])]);
@@ -68,7 +70,7 @@ export function registerMaintenanceRoutes(
   app.get('/admin/maintenance', { config: { skipValidation: true }, preHandler: superadmins }, async () => maintenance.state());
 
   app.put('/admin/maintenance', { schema: { body: settingsBody }, preHandler: superadmins }, async (req, reply) => {
-    const res = await maintenance.set(req.user!.id, req.body as z.infer<typeof settingsBody>);
+    const res = await maintenance.set(req.user!.id, req.body);
     if (!res.ok) return reply.code(res.status).send({ code: res.code, message: res.message, requestId: req.id });
     return res.state;
   });

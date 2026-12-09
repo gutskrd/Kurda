@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { WIDGET_HITS_PER_HOUR, WIDGET_IMAGE, WIDGET_SKIES, type WidgetSky } from '@kurda/shared';
@@ -39,7 +40,8 @@ const BY_ADDRESS = { rateLimit: { max: 600, windowMs: 60_000, per: 'ip' as const
  * "(widget)" routes take only `Authorization: Widget <token>`, which no other route accepts, so a token on a home
  * screen can read only the letter it shows. Each widget has `WIDGET_HITS_PER_HOUR` requests an hour across its routes.
  */
-export function registerLetterWidgetRoutes(app: FastifyInstance, widget: LetterWidgetService, store?: RateLimitStore): void {
+export function registerLetterWidgetRoutes(server: FastifyInstance, widget: LetterWidgetService, store?: RateLimitStore): void {
+  const app = zodRoutes(server);
   const budget: RateLimitStore = store ?? (app.hasDecorator('redis') && app.redis ? new RedisRateLimitStore(app.redis) : new MemoryRateLimitStore());
   const callers = new WeakMap<FastifyRequest, WidgetCaller>();
 
@@ -69,7 +71,7 @@ export function registerLetterWidgetRoutes(app: FastifyInstance, widget: LetterW
     '/letters/widget/tokens',
     { schema: { body: tokenBody }, config: { rateLimit: { max: 10, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
     // made in this request's session, and ended with it
-    async (req) => widget.createToken(req.user!.id, req.user!.familyId, (req.body as { replaces?: string } | null | undefined)?.replaces),
+    async (req) => widget.createToken(req.user!.id, req.user!.familyId, req.body?.replaces),
   );
 
   app.delete('/letters/widget/tokens', { preHandler: requireAccount }, async (req, reply) => {
@@ -87,7 +89,7 @@ export function registerLetterWidgetRoutes(app: FastifyInstance, widget: LetterW
   app.put(
     '/letters/widget/prefs',
     { schema: { body: prefsBody }, config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
-    async (req) => widget.setPrefs(req.user!.id, req.body as z.infer<typeof prefsBody>),
+    async (req) => widget.setPrefs(req.user!.id, req.body),
   );
 
   // the widget shows letters, so not while a parent has them switched off
@@ -98,7 +100,7 @@ export function registerLetterWidgetRoutes(app: FastifyInstance, widget: LetterW
 
   app.get('/letters/widget/image', { schema: { querystring: imageQuery }, config: BY_ADDRESS, preHandler: requireWidget }, async (req, reply) => {
     await assertSwitchOn(app.db, callerOf(req).userId, 'letters');
-    const q = req.query as z.infer<typeof imageQuery>;
+    const q = req.query;
     const sky: WidgetSky = q.sky ?? 'day';
     const picture = await widget.picture(callerOf(req).userId);
     // The same picture at the same size has the same tag, so a widget that has it gets a 304 without drawing.

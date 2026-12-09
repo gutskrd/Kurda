@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount, requireAuth } from '../plugins/auth.js';
@@ -9,7 +10,8 @@ const moderators = [requireAuth, requireCapability('moderation.act')];
 import type { ModerationService } from './service.js';
 
 /** Message reporting, and resolving the old table's reports; their feed is gone, since new reports are cases. */
-export function registerModerationRoutes(app: FastifyInstance, moderation: ModerationService): void {
+export function registerModerationRoutes(server: FastifyInstance, moderation: ModerationService): void {
+  const app = zodRoutes(server);
   /** Report a message; captures ~10 surrounding messages as context. */
   app.post(
     '/chat/reports',
@@ -25,7 +27,7 @@ export function registerModerationRoutes(app: FastifyInstance, moderation: Moder
       preHandler: requireAccount,
     },
     async (req) => {
-      const { messageType, messageId, reason } = req.body as { messageType: 'dm' | 'group'; messageId: string; reason?: string };
+      const { messageType, messageId, reason } = req.body;
       return moderation.report(req.user!.id, messageType, messageId, reason);
     },
   );
@@ -38,8 +40,8 @@ export function registerModerationRoutes(app: FastifyInstance, moderation: Moder
       preHandler: moderators,
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { action } = req.body as { action: 'actioned' | 'dismissed' };
+      const { id } = req.params;
+      const { action } = req.body;
       await moderation.resolveReport(id, action, req.user!.id);
       return { ok: true };
     },

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { packZer, zerPackForProduct } from '@kurda/shared';
 import { requireAccount, requireRoles } from '../plugins/auth.js';
@@ -30,7 +31,8 @@ const appleNotice = z.object({ signedPayload: z.string().min(1).max(200_000) });
 const googleNotice = z.object({ message: z.looseObject({ data: z.string().max(200_000).optional() }), subscription: z.string().max(500).optional() });
 
 /** In-app purchases: who may buy, redeem, membership, the stores' notifications, refund webhook, restore. */
-export function registerIapRoutes(app: FastifyInstance, iap: IapService, config: AppConfig, verifier?: ReceiptVerifier): void {
+export function registerIapRoutes(server: FastifyInstance, iap: IapService, config: AppConfig, verifier?: ReceiptVerifier): void {
+  const app = zodRoutes(server);
   // Webhooks are authenticated with a constant-time shared secret; store signature verification would plug in here.
   const webhookVerifier = new SharedSecretWebhookVerifier(config.IAP_WEBHOOK_SECRET);
 
@@ -42,7 +44,7 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
     '/iap/packs',
     { schema: { body: packBody }, preHandler: requireRoles('admin') },
     async (req) => {
-      const body = req.body as z.infer<typeof packBody>;
+      const body = req.body;
       const listed = zerPackForProduct(body.productId);
       if (!listed || packZer(listed) !== body.zer) {
         throw new AppError('BAD_PACK', 400, 'a pack lands the Zêr its store product names, and only a listed product is a pack');
@@ -58,7 +60,7 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
    * set; a build from before it names none and is answered for the server as a whole.
    */
   app.get('/iap/checkout', { schema: { querystring: z.object({ platform: platform.optional() }) }, preHandler: requireAccount }, async (req) => {
-    const { platform: p } = req.query as { platform?: 'apple' | 'google' };
+    const { platform: p } = req.query;
     const reason = await iap.refusal(req.user!.id, p);
     return reason ? { open: false, reason } : { open: true, accountToken: await iap.accountToken(req.user!.id) };
   });
@@ -75,7 +77,7 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
       preHandler: requireAccount,
     },
     async (req) => {
-      const { platform: p, productId, receipt } = req.body as z.infer<typeof redeemBody>;
+      const { platform: p, productId, receipt } = req.body;
       return iap.redeem(req.user!.id, p, receipt, productId);
     },
   );
@@ -97,9 +99,9 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
     async (req, reply) => {
       const expected = config.IAP_NOTIFICATION_TOKEN;
       if (!expected) throw new AppError('WEBHOOK_DISABLED', 503, 'store notifications are not configured');
-      const { token } = req.query as { token?: string };
+      const { token } = req.query;
       if (!token || !safeEqual(token, expected)) throw new AppError('UNAUTHORIZED', 401, 'notification authentication failed');
-      const { platform: p } = req.params as { platform: 'apple' | 'google' };
+      const { platform: p } = req.params;
       const stores = verifier instanceof StoreReceiptVerifier ? verifier.stores : null;
       let events: StoreEvent[] = [];
       if (p === 'apple') {
@@ -133,11 +135,11 @@ export function registerIapRoutes(app: FastifyInstance, iap: IapService, config:
       if (!config.IAP_WEBHOOK_SECRET) {
         throw new AppError('WEBHOOK_DISABLED', 503, 'iap webhooks are not configured');
       }
-      const { platform: p } = req.params as { platform: 'apple' | 'google' };
+      const { platform: p } = req.params;
       if (!webhookVerifier.verify(p, req.headers)) {
         throw new AppError('UNAUTHORIZED', 401, 'webhook authentication failed');
       }
-      const { transactionId } = req.body as { transactionId: string };
+      const { transactionId } = req.body;
       return iap.refund(p, transactionId);
     },
   );

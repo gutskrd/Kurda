@@ -11,8 +11,9 @@
  * hook (admin/audit-routes.ts), and the before and after here.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
-import { ART_KINDS, cosmeticAssetUrl, type ArtKind } from '../cosmetics/access.js';
+import { ART_KINDS, cosmeticAssetUrl } from '../cosmetics/access.js';
 import { SENSITIVE_PRICE } from '../admin/config-service.js';
 import { AuditService } from '../admin/audit-service.js';
 import type { AppConfig } from '../config/env.js';
@@ -67,7 +68,8 @@ const editBody = z
   .partial()
   .refine((b) => Object.values(b).some((v) => v !== undefined), 'send at least one field to change');
 
-export function registerShopAdminRoutes(app: FastifyInstance, shop: ShopService, config: AppConfig): void {
+export function registerShopAdminRoutes(server: FastifyInstance, shop: ShopService, config: AppConfig): void {
+  const app = zodRoutes(server);
   const audit = new AuditService(app.db);
   const editor = new CatalogueEditor(app.db, shop, audit);
   const usage = new MediaUsageService(app.db, app.redis ?? null);
@@ -95,11 +97,11 @@ export function registerShopAdminRoutes(app: FastifyInstance, shop: ShopService,
       preHandler: admin,
     },
     async (req, reply) => {
-      const { kind } = req.params as { kind: ArtKind };
+      const { kind } = req.params;
       if (!app.storage) {
         throw new AppError('STORAGE_UNAVAILABLE', 503, 'picture storage is not set up on this server, so art cannot be uploaded');
       }
-      const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer) : null;
+      const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_IMAGE', message: 'send the picture’s bytes as image/png, image/webp or image/jpeg' });
 
       const res = await storeArt({ pool: app.db, storage: app.storage, usage, limits, log: app.log }, kind, raw);
@@ -125,7 +127,7 @@ export function registerShopAdminRoutes(app: FastifyInstance, shop: ShopService,
    * A price of SENSITIVE_PRICE or more goes through Approvals.
    */
   app.post('/admin/shop/items', { schema: { body: addBody }, preHandler: admin }, async (req, reply) => {
-    const body = req.body as z.infer<typeof addBody>;
+    const body = req.body;
     if (body.price >= SENSITIVE_PRICE) {
       throw new AppError(
         'PRICE_NEEDS_APPROVAL',
@@ -157,8 +159,8 @@ export function registerShopAdminRoutes(app: FastifyInstance, shop: ShopService,
     '/shop/items/:sku',
     { schema: { params: skuParams, body: editBody }, preHandler: admin },
     async (req) => {
-      const { sku } = req.params as { sku: string };
-      return withArt(await editor.edit(req.user!.id, req.id, sku, req.body as z.infer<typeof editBody>));
+      const { sku } = req.params;
+      return withArt(await editor.edit(req.user!.id, req.id, sku, req.body));
     },
   );
 
@@ -166,13 +168,13 @@ export function registerShopAdminRoutes(app: FastifyInstance, shop: ShopService,
   app.get(
     '/admin/shop/items/:sku/usage',
     { schema: { params: skuParams }, preHandler: admin },
-    async (req) => editor.usage((req.params as { sku: string }).sku),
+    async (req) => editor.usage(req.params.sku),
   );
 
   /** Deletes an item nobody has, or retires one someone owns, was given or wears (shop/catalogue.ts); says which and how many have it. */
   app.delete(
     '/shop/items/:sku',
     { schema: { params: skuParams }, preHandler: admin },
-    async (req) => editor.remove(req.user!.id, req.id, (req.params as { sku: string }).sku),
+    async (req) => editor.remove(req.user!.id, req.id, req.params.sku),
   );
 }

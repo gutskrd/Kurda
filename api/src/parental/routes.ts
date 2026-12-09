@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { isParentalBedtime, isParentalDailyLimit, PARENTAL_SWITCHES, type ParentalControls } from '@kurda/shared';
+import { isParentalBedtime, isParentalDailyLimit, PARENTAL_SWITCHES } from '@kurda/shared';
 import { requireAccount, requireAuth } from '../plugins/auth.js';
 import type { RateLimitOptions } from '../ratelimit/plugin.js';
 import { birthDateBodySchema } from '../users/birth-month.js';
@@ -63,7 +64,8 @@ export const controlsPatchSchema = z
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'nothing to change' });
 
-export function registerParentalRoutes(app: FastifyInstance, parental: ParentalService): void {
+export function registerParentalRoutes(server: FastifyInstance, parental: ParentalService): void {
+  const app = zodRoutes(server);
   // open to a guest, who is told to make an account first
   app.get('/me/parental', { preHandler: requireAuth }, async (req) => parental.overview(req.user!.id));
 
@@ -74,51 +76,51 @@ export function registerParentalRoutes(app: FastifyInstance, parental: ParentalS
   );
 
   app.post('/me/parental/lookup', { schema: { body: codeBody }, config: { rateLimit: CODE_LIMITS }, preHandler: requireAccount }, async (req) =>
-    parental.lookup(req.user!.id, (req.body as z.infer<typeof codeBody>).code),
+    parental.lookup(req.user!.id, req.body.code),
   );
 
   app.post('/me/parental/connect', { schema: { body: codeBody }, config: { rateLimit: CODE_LIMITS }, preHandler: requireAccount }, async (req) =>
-    parental.connect(req.user!.id, (req.body as z.infer<typeof codeBody>).code),
+    parental.connect(req.user!.id, req.body.code),
   );
 
   app.get('/me/parental/teens/:teenId', { schema: { params: teenParam }, preHandler: requireAccount }, async (req) =>
-    parental.teen(req.user!.id, (req.params as z.infer<typeof teenParam>).teenId),
+    parental.teen(req.user!.id, req.params.teenId),
   );
 
   app.patch(
     '/me/parental/teens/:teenId/controls',
     { schema: { params: teenParam, body: controlsPatchSchema }, config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
-    async (req) => parental.updateControls(req.user!.id, (req.params as z.infer<typeof teenParam>).teenId, req.body as Partial<ParentalControls>),
+    async (req) => parental.updateControls(req.user!.id, req.params.teenId, req.body),
   );
 
   app.put(
     '/me/parental/teens/:teenId/birth-month',
     { schema: { params: teenParam, body: birthDateBodySchema }, config: { rateLimit: TEN_AN_HOUR }, preHandler: requireAccount },
     async (req) => {
-      const { birthYear, birthMonth } = req.body as z.infer<typeof birthDateBodySchema>;
-      return parental.correctBirthMonth(req.user!.id, (req.params as z.infer<typeof teenParam>).teenId, { year: birthYear, month: birthMonth });
+      const { birthYear, birthMonth } = req.body;
+      return parental.correctBirthMonth(req.user!.id, req.params.teenId, { year: birthYear, month: birthMonth });
     },
   );
 
   app.delete('/me/parental/teens/:teenId', { schema: { params: teenParam }, preHandler: requireAccount }, async (req) =>
-    parental.stopSupervising(req.user!.id, (req.params as z.infer<typeof teenParam>).teenId),
+    parental.stopSupervising(req.user!.id, req.params.teenId),
   );
 
   app.post(
     '/me/parental/parents/:parentId/leave',
     { schema: { params: parentParam, body: noBody }, config: { rateLimit: TEN_AN_HOUR }, preHandler: requireAccount },
-    async (req) => parental.requestLeave(req.user!.id, (req.params as z.infer<typeof parentParam>).parentId),
+    async (req) => parental.requestLeave(req.user!.id, req.params.parentId),
   );
 
   app.delete(
     '/me/parental/parents/:parentId/leave',
     { schema: { params: parentParam }, config: { rateLimit: TEN_AN_HOUR }, preHandler: requireAccount },
-    async (req) => parental.cancelLeave(req.user!.id, (req.params as z.infer<typeof parentParam>).parentId),
+    async (req) => parental.cancelLeave(req.user!.id, req.params.parentId),
   );
 
   // Every open app of a supervised teen sends this once a minute; for anyone else it answers 204 and the app stops.
   app.post('/me/usage', { schema: { body: usageBody }, preHandler: requireAuth }, async (req, reply) => {
-    const state = knownUnsupervised(req.user!.id) ? null : await parental.beat(req.user!.id, (req.body as z.infer<typeof usageBody>).timeZone);
+    const state = knownUnsupervised(req.user!.id) ? null : await parental.beat(req.user!.id, req.body.timeZone);
     if (!state) return reply.code(204).send();
     return state;
   });

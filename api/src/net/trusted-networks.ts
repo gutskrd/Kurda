@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import type pg from 'pg';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
@@ -156,7 +157,8 @@ const removeBody = z.object({ reason: z.string().trim().min(1).max(500) });
  *   POST   /admin/trusted-networks          { ip, reason, expiresAt } → 201 { network }
  *   DELETE /admin/trusted-networks/:id      { reason } → { removed: true }
  */
-export function registerTrustedNetworkRoutes(app: FastifyInstance, service: TrustedNetworksService): void {
+export function registerTrustedNetworkRoutes(server: FastifyInstance, service: TrustedNetworksService): void {
+  const app = zodRoutes(server);
   const guard = [requireAuth, requireRoles('superadmin')];
   app.get('/admin/trusted-networks', { config: { skipValidation: true }, preHandler: guard }, async () => ({
     networks: await service.list(),
@@ -164,7 +166,7 @@ export function registerTrustedNetworkRoutes(app: FastifyInstance, service: Trus
     maxDays: MAX_TRUSTED_DAYS,
   }));
   app.post('/admin/trusted-networks', { schema: { body: addBody }, preHandler: guard }, async (req, reply) => {
-    const body = req.body as z.infer<typeof addBody>;
+    const body = req.body;
     const network = await service.add(req.user!.id, { ip: body.ip, reason: body.reason, expiresAt: new Date(body.expiresAt) });
     return reply.code(201).send({ network });
   });
@@ -172,7 +174,7 @@ export function registerTrustedNetworkRoutes(app: FastifyInstance, service: Trus
     '/admin/trusted-networks/:id',
     { schema: { params: z.object({ id: lowerUuid() }), body: removeBody }, preHandler: guard },
     async (req) => {
-      await service.remove(req.user!.id, (req.params as { id: string }).id, (req.body as z.infer<typeof removeBody>).reason);
+      await service.remove(req.user!.id, req.params.id, req.body.reason);
       return { removed: true };
     },
   );

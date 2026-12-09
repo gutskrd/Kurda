@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth.js';
 import type { DailyQuestService } from './service.js';
@@ -7,7 +8,8 @@ import type { DailyQuestService } from './service.js';
 const idParams = z.object({ id: z.string().min(1).max(40) });
 
 /** Daily quests and their chests of Zêr. */
-export function registerDailyQuestRoutes(app: FastifyInstance, quests: DailyQuestService): void {
+export function registerDailyQuestRoutes(server: FastifyInstance, quests: DailyQuestService): void {
+  const app = zodRoutes(server);
   /** Today's three quests in the learner's day, this month's finished count, and earlier chests still waiting (QuestDay). */
   app.get('/me/quests', { preHandler: requireAuth }, async (req) => quests.today(req.user!.id));
 
@@ -22,6 +24,6 @@ export function registerDailyQuestRoutes(app: FastifyInstance, quests: DailyQues
       config: { skipValidation: true, rateLimit: { max: 10, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: requireAuth,
     },
-    async (req) => quests.claim(req.user!.id, (req.params as z.infer<typeof idParams>).id),
+    async (req) => quests.claim(req.user!.id, req.params.id),
   );
 }

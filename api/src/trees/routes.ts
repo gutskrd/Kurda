@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { TREE_POUR_MOST } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
@@ -14,22 +15,23 @@ const pourBody = z.object({ count: z.number().int().min(1).max(TREE_POUR_MOST).o
 const HAND = { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } };
 
 /** The learner's tree: reading it, planting, watering and buying a kind (trees/service.ts). */
-export function registerTreeRoutes(app: FastifyInstance, trees: TreeService): void {
+export function registerTreeRoutes(server: FastifyInstance, trees: TreeService): void {
+  const app = zodRoutes(server);
   /** The standing tree (null before the first), the kinds available, and the learner's Zêr (MyTree). */
   app.get('/me/tree', { preHandler: requireAuth }, async (req) => trees.mine(req.user!.id));
 
   /** Plants a kind in place of any standing tree. 404 TREE_NOT_FOUND, 403 TREE_NOT_OWNED. */
   app.post('/me/tree/plant', { schema: { body: kindBody }, config: HAND, preHandler: requireAuth }, async (req) =>
-    trees.plant(req.user!.id, (req.body as z.infer<typeof kindBody>).species),
+    trees.plant(req.user!.id, req.body.species),
   );
 
   /** Pour held water onto the tree (Watered). 404 TREE_NOT_PLANTED, 409 TREE_NO_WATER. */
   app.post('/me/tree/water', { schema: { body: pourBody }, config: { rateLimit: { max: 120, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAuth }, async (req) =>
-    trees.water(req.user!.id, (req.body as z.infer<typeof pourBody>).count ?? 1),
+    trees.water(req.user!.id, req.body.count ?? 1),
   );
 
   /** Buys a kind with Zêr to plant whenever wanted. 404 TREE_NOT_FOUND, 409 TREE_OWNED, 402 INSUFFICIENT_FUNDS. */
   app.post('/me/tree/kinds/:species/buy', { schema: { params: kindParams }, config: { skipValidation: true, ...HAND }, preHandler: requireAuth }, async (req) =>
-    trees.buy(req.user!.id, (req.params as z.infer<typeof kindParams>).species),
+    trees.buy(req.user!.id, req.params.species),
   );
 }

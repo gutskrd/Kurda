@@ -19,6 +19,7 @@
  * routes allow 1,500 per ten minutes (BATCH_RATE).
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import type { AppConfig } from '../config/env.js';
 import { ALPHABET_CLIP_MAX_SECONDS, LESSON_AUDIO_TEXT_MAX, isAlphabetClipKey, type SpeakerId } from '@kurda/shared';
@@ -104,23 +105,24 @@ interface Row {
 }
 
 export function registerRecordingVoiceRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   config: Pick<AppConfig, 'CDN_BASE_URL'>,
   fileOptions: RecordingFileOptions = {},
 ): void {
+  const app = zodRoutes(server);
   const audit = new AuditService(app.db);
   const canRecord = requireRoles(...LESSON_AUDIO_ROLES);
   const files = new RecordingFiles(app.db, app.storage, config, fileOptions);
 
-  registerDictionaryAudioList(app, canRecord);
-  registerUnvoicedList(app, canRecord);
+  registerDictionaryAudioList(server, canRecord);
+  registerUnvoicedList(server, canRecord);
 
   app.get(
     '/admin/audio/:kind/file',
     { schema: { params, querystring: query }, config: { rateLimit: BATCH_RATE }, preHandler: canRecord },
     async (req, reply) => {
-      const { kind } = req.params as z.infer<typeof params>;
-      const { key } = req.query as z.infer<typeof query>;
+      const { kind } = req.params;
+      const { key } = req.query;
       const spec = kindOf(kind);
       if (!spec.valid(key)) throw new AppError('NOT_FOUND', 404, spec.missing);
       const signal = AbortSignal.timeout(files.timeoutMs);
@@ -136,9 +138,9 @@ export function registerRecordingVoiceRoutes(
     '/admin/audio/:kind',
     { schema: { params, querystring: query, body }, config: { rateLimit: BATCH_RATE }, preHandler: canRecord },
     async (req) => {
-      const { kind } = req.params as z.infer<typeof params>;
-      const { key } = req.query as z.infer<typeof query>;
-      const change = req.body as z.infer<typeof body>;
+      const { kind } = req.params;
+      const { key } = req.query;
+      const change = req.body;
       const spec = kindOf(kind);
       if (!spec.valid(key)) throw new AppError('NOT_FOUND', 404, spec.missing);
 

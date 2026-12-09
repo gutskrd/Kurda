@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { AppError } from '../plugins/errors.js';
 import { requireRoles } from '../plugins/auth.js';
@@ -9,7 +10,8 @@ import { isBoardScope, isBoardType } from './rank.js';
  * Leaderboards: one page of a board plus the caller's own rank. `:type` is `weekly_xp`, `all_time_xp` or `zer`
  * (rank.ts); `scope` is everyone, friends or country, and the caller's rank is computed within that same board.
  */
-export function registerLeaderboardRoutes(app: FastifyInstance, boards: LeaderboardService): void {
+export function registerLeaderboardRoutes(server: FastifyInstance, boards: LeaderboardService): void {
+  const app = zodRoutes(server);
   const query = z.object({
     scope: z.string().max(12).optional(),
     limit: z.coerce.number().int().min(1).max(100).optional(),
@@ -21,8 +23,8 @@ export function registerLeaderboardRoutes(app: FastifyInstance, boards: Leaderbo
     '/leaderboards/:type',
     { schema: { params: z.object({ type: z.string().max(20) }), querystring: query } },
     async (req) => {
-      const { type } = req.params as { type: string };
-      const { scope, limit, offset } = req.query as z.infer<typeof query>;
+      const { type } = req.params;
+      const { scope, limit, offset } = req.query;
       if (!isBoardType(type)) throw new AppError('BAD_BOARD', 400, 'unknown leaderboard');
       if (scope !== undefined && !isBoardScope(scope)) {
         throw new AppError('BAD_SCOPE', 400, 'unknown leaderboard scope');

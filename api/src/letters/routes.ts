@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { LANDINGS_MAX, LETTERS_PAGE_MAX, LETTER_MAX } from '@kurda/shared';
@@ -17,7 +18,6 @@ const birdBody = z.object({ bird: z.number().int().min(0).max(99) });
 // A little room over the letter's limit, since the service counts after trimming and names the rule broken; decor is
 // checked in the service as the apps check it (checkLetterDecor), so here it only has to be present or not.
 const letterBody = z.object({ body: z.string().min(1).max(LETTER_MAX + 200), decor: z.unknown().optional() });
-type LetterBody = { body: string; decor?: unknown };
 // Apps that read `landings` and report what they landed send `landings=1`; without it the request is from an older build.
 const homeQuery = z.object({ landings: z.string().optional() });
 const landedBody = z.object({ letterIds: z.array(lowerUuid()).min(1).max(LANDINGS_MAX) });
@@ -52,13 +52,14 @@ function idempotencyKey(req: FastifyRequest): string | null {
  * chat mute; the page needs only an account so it can explain. A visiting bird can always be sent on. Widget routes
  * are in widget-routes.ts.
  */
-export function registerLetterRoutes(app: FastifyInstance, letters: LetterService): void {
+export function registerLetterRoutes(server: FastifyInstance, letters: LetterService): void {
+  const app = zodRoutes(server);
   // phone builds from before the golden bird are sent a bird they can draw in its place
   app.addHook('preSerialization', async (req, _reply, payload) => forOlderApps(req, payload));
 
   // not while a parent has letters switched off; what arrives meanwhile waits for when they are on again
   app.get('/letters', { schema: { querystring: homeQuery }, preHandler: [requireAccount, requireSwitchOn('letters')] }, async (req) =>
-    letters.home(req.user!.id, { legacyWindow: (req.query as { landings?: string }).landings !== '1' }),
+    letters.home(req.user!.id, { legacyWindow: req.query.landings !== '1' }),
   );
 
   // asking twice changes nothing, and an id that is not one of yours is passed over: always 204
@@ -66,7 +67,7 @@ export function registerLetterRoutes(app: FastifyInstance, letters: LetterServic
     '/letters/landed',
     { schema: { body: landedBody }, config: { rateLimit: { max: 30, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
     async (req, reply) => {
-      await letters.landed(req.user!.id, (req.body as { letterIds: string[] }).letterIds);
+      await letters.landed(req.user!.id, req.body.letterIds);
       return reply.code(204).send();
     },
   );
@@ -75,7 +76,7 @@ export function registerLetterRoutes(app: FastifyInstance, letters: LetterServic
   app.post(
     '/letters/bird',
     { schema: { body: birdBody }, config: { rateLimit: { max: 10, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
-    async (req) => letters.chooseBird(req.user!.id, (req.body as { bird: number }).bird),
+    async (req) => letters.chooseBird(req.user!.id, req.body.bird),
   );
 
   app.post(
@@ -85,7 +86,7 @@ export function registerLetterRoutes(app: FastifyInstance, letters: LetterServic
       config: { rateLimit: { max: 10, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat'), requireParental('letters')],
     },
-    async (req) => letters.sendOut(req.user!.id, (req.body as LetterBody).body, (req.body as LetterBody).decor, { key: idempotencyKey(req) }),
+    async (req) => letters.sendOut(req.user!.id, req.body.body, req.body.decor, { key: idempotencyKey(req) }),
   );
 
   app.delete('/letters/out', { preHandler: requireAccount }, async (req, reply) => {
@@ -113,7 +114,7 @@ export function registerLetterRoutes(app: FastifyInstance, letters: LetterServic
       config: { rateLimit: { max: 10, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat'), requireParental('letters')],
     },
-    async (req) => letters.answer(req.user!.id, (req.body as LetterBody).body, (req.body as LetterBody).decor, { key: idempotencyKey(req) }),
+    async (req) => letters.answer(req.user!.id, req.body.body, req.body.decor, { key: idempotencyKey(req) }),
   );
 
   app.delete('/letters/visitor', { preHandler: requireAccount }, async (req, reply) => {
@@ -122,7 +123,7 @@ export function registerLetterRoutes(app: FastifyInstance, letters: LetterServic
   });
 
   app.get('/letters/threads/:threadId', { schema: { params: threadParam, querystring: threadQuery }, preHandler: [requireAccount, requireSwitchOn('letters')] }, async (req) =>
-    letters.thread(req.user!.id, (req.params as { threadId: string }).threadId, req.query as z.infer<typeof threadQuery>),
+    letters.thread(req.user!.id, req.params.threadId, req.query),
   );
 
   app.post(
@@ -133,16 +134,16 @@ export function registerLetterRoutes(app: FastifyInstance, letters: LetterServic
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('chat'), requireParental('letters')],
     },
     async (req) => {
-      const { body, decor } = req.body as LetterBody;
-      return { letter: await letters.reply(req.user!.id, (req.params as { threadId: string }).threadId, body, decor, { key: idempotencyKey(req) }) };
+      const { body, decor } = req.body;
+      return { letter: await letters.reply(req.user!.id, req.params.threadId, body, decor, { key: idempotencyKey(req) }) };
     },
   );
 
   // nothing is sent with a goodbye
   app.post('/letters/threads/:threadId/end', { schema: { params: threadParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    await letters.end(req.user!.id, (req.params as { threadId: string }).threadId);
+    await letters.end(req.user!.id, req.params.threadId);
     return reply.code(204).send();
   });
 
-  registerLetterWidgetRoutes(app, new LetterWidgetService(app.db));
+  registerLetterWidgetRoutes(server, new LetterWidgetService(app.db));
 }

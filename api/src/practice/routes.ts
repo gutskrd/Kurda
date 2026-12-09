@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { PRACTICE_MODES } from '@kurda/shared';
@@ -26,7 +27,8 @@ const startBody = z
   .refine((b) => (b.mode === 'unit') === (b.unitId !== undefined), { message: 'a unit review, and only a unit review, names its unit', path: ['unitId'] })
   .nullish();
 
-export function registerPracticeRoutes(app: FastifyInstance, xp?: XpService, milestones?: MilestoneRecorder): void {
+export function registerPracticeRoutes(server: FastifyInstance, xp?: XpService, milestones?: MilestoneRecorder): void {
+  const app = zodRoutes(server);
   const practice = new PracticeService(app.db, { xp, milestones });
 
   /** One-tap: generate a practice session of the kind asked (or an empty-state suggestion). */
@@ -34,7 +36,7 @@ export function registerPracticeRoutes(app: FastifyInstance, xp?: XpService, mil
     '/practice/session',
     { schema: { body: startBody }, preHandler: requireAuth },
     async (req) => {
-      const body = req.body as z.infer<typeof startBody>;
+      const body = req.body;
       return practice.start(req.user!.id, body ?? {});
     },
   );
@@ -46,7 +48,7 @@ export function registerPracticeRoutes(app: FastifyInstance, xp?: XpService, mil
   app.get(
     '/practice/sessions/:id',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
-    async (req) => practice.view((req.params as { id: string }).id, req.user!.id),
+    async (req) => practice.view(req.params.id, req.user!.id),
   );
 
   /** How many items are due, and any unfinished review, for a "Review" entry to show before one starts. */
@@ -57,8 +59,8 @@ export function registerPracticeRoutes(app: FastifyInstance, xp?: XpService, mil
     '/practice/sessions/:id/retry',
     { schema: { params: z.object({ id: lowerUuid() }), body: answerBody }, preHandler: requireAuth },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const body = req.body as z.infer<typeof answerBody>;
+      const { id } = req.params;
+      const body = req.body;
       return practice.retry(id, req.user!.id, body.exerciseId, body.answer);
     },
   );
@@ -68,8 +70,8 @@ export function registerPracticeRoutes(app: FastifyInstance, xp?: XpService, mil
     '/practice/sessions/:id/answers',
     { schema: { params: z.object({ id: lowerUuid() }), body: answerBody }, preHandler: requireAuth },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const body = req.body as z.infer<typeof answerBody>;
+      const { id } = req.params;
+      const body = req.body;
       return practice.submitAnswer(id, req.user!.id, body.exerciseId, body.answer);
     },
   );
@@ -78,6 +80,6 @@ export function registerPracticeRoutes(app: FastifyInstance, xp?: XpService, mil
   app.post(
     '/practice/sessions/:id/complete',
     { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: requireAuth },
-    async (req) => practice.complete((req.params as { id: string }).id, req.user!.id),
+    async (req) => practice.complete(req.params.id, req.user!.id),
   );
 }

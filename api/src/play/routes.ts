@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { DECLINE_REASONS, MAX_INVITEES_PER_REQUEST, PLAY_CARDS_PER_READ, PLAY_GAMES, type DeclineReason, type PlayGame } from '@kurda/shared';
+import { DECLINE_REASONS, MAX_INVITEES_PER_REQUEST, PLAY_CARDS_PER_READ, PLAY_GAMES } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireParental } from '../parental/supervision.js';
@@ -64,7 +65,8 @@ export interface PlayRouteDeps {
  * Inviting friends to any online game, chat game cards, and playing again (@kurda/shared `play`). Every route that
  * starts or joins a game or reaches someone else needs a birth month on record.
  */
-export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): PlayService {
+export function registerPlayRoutes(server: FastifyInstance, deps: PlayRouteDeps): PlayService {
+  const app = zodRoutes(server);
   const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
   const adapters: PlayAdapter[] = [
     new WordleBattleAdapter(
@@ -100,7 +102,7 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
     groups: deps.groups,
     log: app.log,
     publicUrl,
-    dailyPlay: dailyPlayFor(app),
+    dailyPlay: dailyPlayFor(server),
     pushes: deps.pushes,
   });
 
@@ -109,7 +111,7 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
     '/play/lobbies',
     { schema: { body: createBody }, config: { rateLimit: { max: 20, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof createBody>;
+      const body = req.body;
       const created = await play.createLobby(req.user!.id, body);
       return reply.code(201).send(created);
     },
@@ -120,7 +122,7 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
     '/play/invites',
     { schema: { body: inviteBody }, config: { rateLimit: { max: 20, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
     async (req) => {
-      const body = req.body as z.infer<typeof inviteBody>;
+      const body = req.body;
       const { invited } = await play.invite(req.user!.id, body.game, body.lobbyId, body.userIds);
       return { ok: true, invited };
     },
@@ -133,7 +135,7 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
   app.post(
     '/play/join',
     { schema: { body: joinBody }, config: { rateLimit: { max: 10, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
-    async (req) => play.joinByCode(req.user!.id, (req.body as z.infer<typeof joinBody>).code),
+    async (req) => play.joinByCode(req.user!.id, req.body.code),
   );
 
   /** The banners to show, and your list of answers to your own invites. */
@@ -143,7 +145,7 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
   app.post(
     '/play/invites/:id/accept',
     { schema: { params: inviteParam }, config: { skipValidation: true, rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
-    async (req) => play.accept(req.user!.id, (req.params as { id: string }).id),
+    async (req) => play.accept(req.user!.id, req.params.id),
   );
 
   /** "Not now", with a preset reason, never free text. */
@@ -151,15 +153,15 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
     '/play/invites/:id/decline',
     { schema: { params: inviteParam, body: declineBody }, preHandler: requireAccount },
     async (req) => {
-      const reason = ((req.body as { reason?: DeclineReason } | undefined)?.reason ?? null) as DeclineReason | null;
-      await play.decline(req.user!.id, (req.params as { id: string }).id, reason);
+      const reason = req.body?.reason ?? null;
+      await play.decline(req.user!.id, req.params.id, reason);
       return { ok: true };
     },
   );
 
   /** The host takes an invite back. */
   app.delete('/play/invites/:id', { schema: { params: inviteParam }, preHandler: requireAccount }, async (req) => {
-    await play.cancel(req.user!.id, (req.params as { id: string }).id);
+    await play.cancel(req.user!.id, req.params.id);
     return { ok: true };
   });
 
@@ -172,18 +174,18 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
 
   /** A game card's live state, as the viewer may see it ('unavailable' otherwise). */
   app.get('/play/cards/:game/:lobbyId', { schema: { params: lobbyParams }, preHandler: requireAccount }, async (req) => {
-    const p = req.params as { game: PlayGame; lobbyId: string };
+    const p = req.params;
     return play.card(req.user!.id, p.game, p.lobbyId);
   });
 
   /** A chat's game cards in one read, in the order asked, each as the viewer may see it. */
   app.get('/play/cards', { schema: { querystring: cardsQuery }, preHandler: requireAccount }, async (req) => ({
-    cards: await play.cards(req.user!.id, (req.query as z.infer<typeof cardsQuery>).cards),
+    cards: await play.cards(req.user!.id, req.query.cards),
   }));
 
   /** Where playing again stands: offers, the next game once there is one, the running score. */
   app.get('/play/:game/:lobbyId/rematch', { schema: { params: lobbyParams }, preHandler: requireAccount }, async (req) => {
-    const p = req.params as { game: PlayGame; lobbyId: string };
+    const p = req.params;
     return play.rematchState(req.user!.id, p.game, p.lobbyId);
   });
 
@@ -192,14 +194,14 @@ export function registerPlayRoutes(app: FastifyInstance, deps: PlayRouteDeps): P
     '/play/:game/:lobbyId/rematch',
     { schema: { params: lobbyParams }, config: { skipValidation: true, rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
     async (req) => {
-      const p = req.params as { game: PlayGame; lobbyId: string };
+      const p = req.params;
       return play.offerRematch(req.user!.id, p.game, p.lobbyId);
     },
   );
 
   /** No thanks, or leaving the results: a rematch offer is off. */
   app.delete('/play/:game/:lobbyId/rematch', { schema: { params: lobbyParams }, preHandler: requireAccount }, async (req) => {
-    const p = req.params as { game: PlayGame; lobbyId: string };
+    const p = req.params;
     return play.declineRematch(req.user!.id, p.game, p.lobbyId);
   });
 

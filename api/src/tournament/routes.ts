@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount, requireRoles } from '../plugins/auth.js';
@@ -18,13 +19,14 @@ const idParam = z.object({ id: lowerUuid() });
 const matchParam = z.object({ id: lowerUuid(), matchId: lowerUuid() });
 
 /** Tournaments: admin scheduling, player registration and the bracket view. */
-export function registerTournamentRoutes(app: FastifyInstance, tournaments: TournamentService): void {
+export function registerTournamentRoutes(server: FastifyInstance, tournaments: TournamentService): void {
+  const app = zodRoutes(server);
   /** Admin: schedule a tournament. A Zêr prize mints Zêr, so only a superadmin sets one, as only one changes a balance. */
   app.post(
     '/tournaments',
     { schema: { body: createBody }, preHandler: requireRoles('admin') },
     async (req) => {
-      const body = req.body as z.infer<typeof createBody>;
+      const body = req.body;
       if ((body.rewardZer ?? 0) > 0 && !req.user!.roles.includes('superadmin')) {
         throw new AppError('PRIZE_NEEDS_SUPERADMIN', 403, 'a tournament that pays Zêr is scheduled by a superadmin');
       }
@@ -39,14 +41,14 @@ export function registerTournamentRoutes(app: FastifyInstance, tournaments: Tour
       schema: { querystring: z.object({ status: z.string().max(20).optional() }) },
       preHandler: requireAccount,
     },
-    async (req) => ({ tournaments: await tournaments.list((req.query as { status?: string }).status) }),
+    async (req) => ({ tournaments: await tournaments.list(req.query.status) }),
   );
 
   /** Live bracket view, as the caller may see it (minors are named to their friends only). */
   app.get(
     '/tournaments/:id',
     { schema: { params: idParam }, preHandler: requireAccount },
-    async (req) => tournaments.bracket((req.params as { id: string }).id, req.user!.id),
+    async (req) => tournaments.bracket(req.params.id, req.user!.id),
   );
 
   /** Register the caller. */
@@ -54,7 +56,7 @@ export function registerTournamentRoutes(app: FastifyInstance, tournaments: Tour
     '/tournaments/:id/register',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: [requireAccount, requireParental('games')] },
     async (req) => {
-      await tournaments.register((req.params as { id: string }).id, req.user!.id);
+      await tournaments.register(req.params.id, req.user!.id);
       return { registered: true };
     },
   );
@@ -64,8 +66,8 @@ export function registerTournamentRoutes(app: FastifyInstance, tournaments: Tour
     '/tournaments/:id/start',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireRoles('admin') },
     async (req) => {
-      await tournaments.start((req.params as { id: string }).id);
-      return tournaments.bracket((req.params as { id: string }).id);
+      await tournaments.start(req.params.id);
+      return tournaments.bracket(req.params.id);
     },
   );
 
@@ -74,7 +76,7 @@ export function registerTournamentRoutes(app: FastifyInstance, tournaments: Tour
     '/tournaments/:id/matches/:matchId/check-in',
     { schema: { params: matchParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req) => {
-      const { id, matchId } = req.params as { id: string; matchId: string };
+      const { id, matchId } = req.params;
       await tournaments.checkIn(id, matchId, req.user!.id);
       return { checkedIn: true };
     },
@@ -88,8 +90,8 @@ export function registerTournamentRoutes(app: FastifyInstance, tournaments: Tour
       preHandler: requireRoles('admin'),
     },
     async (req) => {
-      const { id, matchId } = req.params as { id: string; matchId: string };
-      const { winnerId } = req.body as { winnerId: string };
+      const { id, matchId } = req.params;
+      const { winnerId } = req.body;
       return tournaments.reportResult(id, matchId, winnerId);
     },
   );

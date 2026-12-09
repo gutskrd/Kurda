@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { PLAY_GAMES, seasonDaysLeft, seasonOf, type MyRanks, type SeasonEmblem, type SeasonOverview } from '@kurda/shared';
@@ -18,12 +19,13 @@ function seasonNow(now: Date): MyRanks['season'] {
 
 const resultParams = z.object({ game: z.string().max(40), ref: lowerUuid() });
 
-export function registerRankRoutes(app: FastifyInstance): void {
+export function registerRankRoutes(server: FastifyInstance): void {
+  const app = zodRoutes(server);
   app.get('/ranks/me', { preHandler: requireAccount }, async (): Promise<MyRanks> => ({ ranks: [], cooldownUntil: null, season: seasonNow(new Date()) }));
 
   /** Older builds ask what a finished game did to their rank: nothing, it was friendly. */
   app.get('/ranks/results/:game/:ref', { schema: { params: resultParams }, preHandler: requireAccount }, async (req) => {
-    const { game, ref } = req.params as z.infer<typeof resultParams>;
+    const { game, ref } = req.params;
     return { game, gameRef: ref, counted: false, friendlyReason: 'chosen' };
   });
 

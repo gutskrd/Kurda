@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
@@ -29,17 +30,18 @@ const testBody = z.object({
  * send goes through the same queued pipeline as real notifications, or inline without a queue.
  */
 export function registerPushRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   tokens: DeviceTokenService,
   push: PushService,
   inbox?: InboxService,
 ): void {
+  const app = zodRoutes(server);
   app.post(
     '/me/devices',
     // a phone registers on start and when its token changes; MAX_PUSH_DEVICES keeps the list itself short
     { schema: { body: registerBody }, config: { rateLimit: { max: 10, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req, reply) => {
-      const { platform, token } = req.body as z.infer<typeof registerBody>;
+      const { platform, token } = req.body;
       // A child's phone keeps a token only while their parent allows learning reminders, and is checked against nobody.
       const child = req.user!.child === true;
       if (child && !(await childRemindersAllowed(app.db, req.user!.id))) {
@@ -57,7 +59,7 @@ export function registerPushRoutes(
     '/me/devices/heartbeat',
     { schema: { body: tokenBody }, preHandler: requireAuth },
     async (req, reply) => {
-      const found = await tokens.touch(req.user!.id, (req.body as z.infer<typeof tokenBody>).token);
+      const found = await tokens.touch(req.user!.id, req.body.token);
       if (!found) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such device' });
       return { ok: true };
     },
@@ -67,7 +69,7 @@ export function registerPushRoutes(
     '/me/devices/remove',
     { schema: { body: tokenBody }, preHandler: requireAuth },
     async (req, reply) => {
-      const found = await tokens.remove(req.user!.id, (req.body as z.infer<typeof tokenBody>).token);
+      const found = await tokens.remove(req.user!.id, req.body.token);
       if (!found) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such device' });
       return { ok: true };
     },
@@ -78,7 +80,7 @@ export function registerPushRoutes(
     '/admin/push/test',
     { schema: { body: testBody }, preHandler: requireRoles('admin') },
     async (req) => {
-      const { userId, category, title, body } = req.body as z.infer<typeof testBody>;
+      const { userId, category, title, body } = req.body;
       const target = userId ?? req.user!.id;
       const notification = { category, title, body };
       if (app.jobs) {

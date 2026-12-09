@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth.js';
 import type { StreakService } from './service.js';
@@ -11,12 +12,13 @@ const todayQuery = z.object({ weekStart: z.coerce.number().int().min(0).max(6).o
  * A learner's own streak: GET /me reads it, GET /me/today reads it with this week and last for the daily view, and the
  * one action is a Hevalo+ member's free restore of the streak that ended.
  */
-export function registerStreakRoutes(app: FastifyInstance, streaks: StreakService): void {
+export function registerStreakRoutes(server: FastifyInstance, streaks: StreakService): void {
+  const app = zodRoutes(server);
   const today = new TodayService(app.db, streaks);
 
   /** The daily view: the streak, fourteen days in the learner's zone, today's Zêr, the latest badge, and a member's new box. */
   app.get('/me/today', { schema: { querystring: todayQuery }, preHandler: requireAuth }, async (req) =>
-    today.view(req.user!.id, (req.query as z.infer<typeof todayQuery>).weekStart ?? 1),
+    today.view(req.user!.id, req.query.weekStart ?? 1),
   );
 
   /**

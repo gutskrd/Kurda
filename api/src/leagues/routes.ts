@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { weekStart } from '@kurda/shared';
@@ -12,7 +13,8 @@ const weekQuery = z.object({ week: z.iso.date().optional() });
 const runBody = z.object({ force: z.boolean().optional() }).optional();
 
 /** Learning League routes: the caller's week, and the admin's view of groups and weekly runs. */
-export function registerLeagueRoutes(app: FastifyInstance, leagues: LeagueService): void {
+export function registerLeagueRoutes(server: FastifyInstance, leagues: LeagueService): void {
+  const app = zodRoutes(server);
   /** The caller's week (`LeagueView`): their group and its zones, or personal mode. Reading never joins; learning XP does. */
   app.get('/me/league', { preHandler: requireAccount }, async (req) => leagues.standings(req.user!.id));
 
@@ -21,7 +23,7 @@ export function registerLeagueRoutes(app: FastifyInstance, leagues: LeagueServic
     '/admin/leagues',
     { schema: { querystring: weekQuery }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
     async (req) => {
-      const { week } = req.query as z.infer<typeof weekQuery>;
+      const { week } = req.query;
       return leagues.adminOverview(week ? weekStart(new Date(`${week}T12:00:00Z`)) : weekStart(new Date()));
     },
   );
@@ -31,7 +33,7 @@ export function registerLeagueRoutes(app: FastifyInstance, leagues: LeagueServic
     '/admin/leagues/groups/:id',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
     async (req) => {
-      const group = await leagues.adminGroup((req.params as { id: string }).id);
+      const group = await leagues.adminGroup(req.params.id);
       if (!group) throw new AppError('NOT_FOUND', 404, 'no such league group');
       return group;
     },
@@ -44,7 +46,7 @@ export function registerLeagueRoutes(app: FastifyInstance, leagues: LeagueServic
   app.post(
     '/admin/leagues/settle',
     { schema: { body: runBody }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
-    async (req) => leagues.settleDue(new Date(), { force: (req.body as z.infer<typeof runBody>)?.force ?? false }),
+    async (req) => leagues.settleDue(new Date(), { force: req.body?.force ?? false }),
   );
 
   /** Admin: runs Wednesday's merge of small groups now (from Wednesday 00:00 UTC on). */
@@ -52,7 +54,7 @@ export function registerLeagueRoutes(app: FastifyInstance, leagues: LeagueServic
     '/admin/leagues/merge',
     { schema: { body: runBody }, preHandler: requireRoles(...PROGRESS_TOOL_ROLES) },
     async (req) => {
-      const run = await leagues.mergeSmallGroups(new Date(), { force: (req.body as z.infer<typeof runBody>)?.force ?? false });
+      const run = await leagues.mergeSmallGroups(new Date(), { force: req.body?.force ?? false });
       if (!run) throw new AppError('TOO_EARLY', 409, 'small groups are merged from Wednesday 00:00 UTC');
       return run;
     },

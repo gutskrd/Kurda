@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { SECURITY_CATEGORIES, SECURITY_SEVERITIES } from '@kurda/shared';
@@ -52,18 +53,19 @@ const idParam = z.object({ id: lowerUuid() });
  * The security log in the admin console, for superadmins behind the two-step code: reading it, marking alerts
  * reviewed, and revealing an event's address with a reason, the reveal itself recorded here and in the audit trail.
  */
-export function registerSecurityLogRoutes(app: FastifyInstance, reader: SecurityLogReader, totp: AdminTotpService): void {
+export function registerSecurityLogRoutes(server: FastifyInstance, reader: SecurityLogReader, totp: AdminTotpService): void {
+  const app = zodRoutes(server);
   const superadmin = [requireAuth, requireAdmin(totp, 'superadmin')];
 
   app.get('/admin/security/summary', { config: { skipValidation: true }, preHandler: superadmin }, async () => reader.summary());
 
   app.get('/admin/security/events', { schema: { querystring: eventsQuery }, preHandler: superadmin }, async (req) => {
-    const q = req.query as z.infer<typeof eventsQuery>;
+    const q = req.query;
     return { events: await reader.search(q) };
   });
 
   app.post('/admin/security/alerts/review', { schema: { body: reviewBody }, preHandler: superadmin }, async (req) => {
-    const b = req.body as z.infer<typeof reviewBody>;
+    const b = req.body;
     return { reviewed: await reader.review(req.user!.id, b, b.note || null) };
   });
 
@@ -71,8 +73,8 @@ export function registerSecurityLogRoutes(app: FastifyInstance, reader: Security
     '/admin/security/events/:id/reveal-address',
     { schema: { params: idParam, body: revealBody }, config: { rateLimit: { max: 20, windowMs: 60 * 60_000 } }, preHandler: superadmin },
     async (req, reply) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      const address = await reader.revealAddress(id, (req.body as z.infer<typeof revealBody>).reason);
+      const { id } = req.params;
+      const address = await reader.revealAddress(id, req.body.reason);
       if (address === undefined) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such event', requestId: req.id });
       return { address };
     },

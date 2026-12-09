@@ -3,6 +3,7 @@
  * from the server's rows alone; the client sends which bundle, its own request key and the price it showed.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { AuditService } from '../admin/audit-service.js';
 import { requireAccount, requireRoles } from '../plugins/auth.js';
@@ -34,7 +35,8 @@ const editBody = z
   .partial()
   .refine((b) => b.active !== undefined || b.price !== undefined, 'send at least one field to change');
 
-export function registerBundleRoutes(app: FastifyInstance, bundles: BundleService): void {
+export function registerBundleRoutes(server: FastifyInstance, bundles: BundleService): void {
+  const app = zodRoutes(server);
   const audit = new AuditService(app.db);
   const admin = requireRoles('admin', 'superadmin');
 
@@ -50,7 +52,7 @@ export function registerBundleRoutes(app: FastifyInstance, bundles: BundleServic
       preHandler: requireAccount,
     },
     async (req) => {
-      const { bundle, idempotencyKey, expectedPrice } = req.body as z.infer<typeof purchaseBody>;
+      const { bundle, idempotencyKey, expectedPrice } = req.body;
       return bundles.purchase(req.user!.id, bundle, idempotencyKey, { expectedPrice });
     },
   );
@@ -63,8 +65,8 @@ export function registerBundleRoutes(app: FastifyInstance, bundles: BundleServic
     '/admin/shop/bundles/:id',
     { schema: { params: z.object({ id: bundleId() }), body: editBody }, preHandler: admin },
     async (req) => {
-      const { id } = req.params as { id: string };
-      return bundles.editBundle(audit, req.user!.id, req.id, id, req.body as z.infer<typeof editBody>);
+      const { id } = req.params;
+      return bundles.editBundle(audit, req.user!.id, req.id, id, req.body);
     },
   );
 }

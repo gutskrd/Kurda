@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth.js';
+import { uncheckedString } from '../plugins/unchecked.js';
 import type { RoomBus, RoomEvent } from './bus.js';
 import type { RealtimeKV } from './kv.js';
 
@@ -211,14 +212,14 @@ export class RealtimeGateway {
         config: { skipValidation: true, rateLimit: { max: 30, windowMs: 60_000, per: 'ip' as const } },
       },
       async (socket, req) => {
-        const query = req.query as { ticket?: string; resume?: string };
-        const held = query.ticket ? await this.kv.take(`rt:ticket:${query.ticket}`) : null;
+        const ticket = uncheckedString(req.query, 'ticket');
+        const held = ticket ? await this.kv.take(`rt:ticket:${ticket}`) : null;
         const session = held ? ticketSession(held) : null;
         if (!session) {
           socket.close(CLOSE_BAD_TICKET, 'invalid ticket');
           return;
         }
-        await this.accept(socket, session, query.resume);
+        await this.accept(socket, session, uncheckedString(req.query, 'resume'));
       },
     );
 

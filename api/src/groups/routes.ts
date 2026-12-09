@@ -150,7 +150,7 @@ export function registerGroupRoutes(
     },
     async (req, reply) => {
       if (!app.storage || !limits) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
-      const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer) : null;
+      const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_IMAGE', message: 'send raw image bytes with an image/* content-type' });
       const res = await setGroupPhoto(
         { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits, log: app.log },

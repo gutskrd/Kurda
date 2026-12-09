@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import {
   APP_PLATFORMS,
@@ -8,7 +9,6 @@ import {
   CLIENT_ERROR_TOKEN,
   scrubClientErrorStack,
   scrubClientErrorText,
-  type ClientErrorBatch,
 } from '@kurda/shared';
 
 /**
@@ -44,12 +44,13 @@ const batchBody = z.object({
   reports: z.array(report).min(1).max(LIMIT.reports),
 });
 
-export function registerClientErrorRoutes(app: FastifyInstance): void {
+export function registerClientErrorRoutes(server: FastifyInstance): void {
+  const app = zodRoutes(server);
   app.post(
     '/client-errors',
     { schema: { body: batchBody }, bodyLimit: CLIENT_ERROR_BODY_MAX, config: { rateLimit: CLIENT_ERROR_RATE_LIMIT } },
     async (req, reply) => {
-      const batch = req.body as ClientErrorBatch;
+      const batch = req.body;
       for (const r of batch.reports) {
         app.log.warn(
           {

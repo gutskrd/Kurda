@@ -151,7 +151,7 @@ export function registerAlphabetAudioRoutes(app: FastifyInstance, config: AppCon
       await assertMayRecord(app, req, 'alphabet', key);
       const voice = voiceFromQuery(req.query);
       if (!app.storage) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
-      const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer) : null;
+      const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_AUDIO', message: 'send the recording as audio/wav' });
 
       const info = readWav(raw);
