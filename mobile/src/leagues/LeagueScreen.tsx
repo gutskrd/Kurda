@@ -119,10 +119,11 @@ function LeagueTab({
   /** Pull down to read the week again. */
   refreshControl: React.JSX.Element;
 }): React.JSX.Element {
-  if (league.mode === 'personal') return <PersonalWeek league={league} joining={joining} onJoin={onJoin} refreshControl={refreshControl} />;
-  const items = league.joined ? tableItems(league.standings) : [];
-  // The first screenful of the table rises in once, as it arrives.
+  const items = league.mode !== 'personal' && league.joined ? tableItems(league.standings) : [];
+  // The first screenful of the table rises in once, as it arrives. Called before the personal week returns, so a league
+  // that changes mode while open keeps the same hooks.
   const entering = useListEntrance(items.length > 0);
+  if (league.mode === 'personal') return <PersonalWeek league={league} joining={joining} onJoin={onJoin} refreshControl={refreshControl} />;
   return (
     <FlatList
       data={items}

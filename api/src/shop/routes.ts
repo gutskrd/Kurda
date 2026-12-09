@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount, requireAuth, requireRoles } from '../plugins/auth.js';
@@ -65,10 +66,11 @@ const SHOP_GIFT_REFUSALS: Readonly<Record<SkipReason, () => AppError>> = {
  * told once and keeps it.
  */
 export function registerShopRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   shop: ShopService,
   deps: { gifts: GiftService; refreshed?: RefreshedNotices },
 ): void {
+  const app = zodRoutes(server);
   /**
    * Admin: creates or updates a catalogue item. A new price of 1,000 or more is refused here, since it needs a second
    * admin's sign-off (POST /admin/config/changes) and this route must not bypass that; resending an item's existing
@@ -78,7 +80,7 @@ export function registerShopRoutes(
     '/shop/items',
     { schema: { body: itemBody }, preHandler: requireRoles('admin', 'superadmin') },
     async (req) => {
-      const body = req.body as z.infer<typeof itemBody>;
+      const body = req.body;
       if (body.price >= SENSITIVE_PRICE) {
         const { rows } = await app.db.query<{ price: number }>(`SELECT price FROM shop_items WHERE sku = $1`, [body.sku]);
         const was = rows[0];
@@ -102,8 +104,8 @@ export function registerShopRoutes(
       preHandler: requireRoles('admin', 'superadmin'),
     },
     async (req) => {
-      const { sku } = req.params as { sku: string };
-      await shop.setStock(sku, (req.body as { inStock: boolean }).inStock);
+      const { sku } = req.params;
+      await shop.setStock(sku, req.body.inStock);
       return { ok: true };
     },
   );
@@ -122,7 +124,7 @@ export function registerShopRoutes(
       preHandler: requireRoles('admin', 'superadmin'),
     },
     async (req) => {
-      const { retired } = req.query as { retired?: 'include' | 'exclude' };
+      const { retired } = req.query;
       return {
         items: (await shop.allItems({ retired })).map((i) => ({
           ...i,
@@ -159,7 +161,7 @@ export function registerShopRoutes(
       preHandler: requireAccount,
     },
     async (req) => {
-      const { sku, idempotencyKey, expectedPrice } = req.body as z.infer<typeof purchaseBody>;
+      const { sku, idempotencyKey, expectedPrice } = req.body;
       return shop.purchase(req.user!.id, sku, idempotencyKey, new Date(), expectedPrice);
     },
   );
@@ -177,7 +179,7 @@ export function registerShopRoutes(
       preHandler: [requireAccount, requireBirthMonth],
     },
     async (req) => {
-      const { sku, toUserId, idempotencyKey, expectedPrice, confirmToken } = req.body as z.infer<typeof giftBody>;
+      const { sku, toUserId, idempotencyKey, expectedPrice, confirmToken } = req.body;
       const result = await deps.gifts.send({
         fromId: req.user!.id,
         toIds: [toUserId],
