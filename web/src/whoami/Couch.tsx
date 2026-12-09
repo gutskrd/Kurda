@@ -26,11 +26,12 @@ import {
   type WhoAmITableState,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { describeError } from '../lib/api';
 import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { CloseIcon, HelpIcon, PlusIcon, TrophyIcon } from '../components/icons';
 import { Modal } from '../components/Modal';
-import { Loading } from '../components/states';
+import { ErrorState, Loading } from '../components/states';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import type { Translate } from '../i18n/I18nProvider';
@@ -120,21 +121,37 @@ function freshSeed(): string {
   return [...words].map((w) => w.toString(16).padStart(8, '0')).join('');
 }
 
-/** Where the game can be played on one phone: each dialect with a difficulty its approved cards fill; null until both have answered. */
-export function useCouchOffers(): WhoAmICouchOffer[] | null {
+/** What the one-phone read gave: the offers (null until both dialects have answered), or why it failed and a way to ask again. */
+export interface CouchOffers {
+  offers: WhoAmICouchOffer[] | null;
+  failed: ApiError | null;
+  retry: () => void;
+}
+
+/** Where the game can be played on one phone: each dialect with a difficulty its approved cards fill. */
+export function useCouchOffers(): CouchOffers {
   const { client } = useAuth();
   const [offers, setOffers] = useState<WhoAmICouchOffer[] | null>(null);
+  // A read that failed is asked again on Try again; it never stands for the game not being offered.
+  const [failed, setFailed] = useState<ApiError | null>(null);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     let alive = true;
     // both varieties in one read
     void readEveryDialect<WhoAmICouchOffer, ApiError>(client, '/games/who-am-i/couch').then((res) => {
-      if (alive) setOffers(res.ok ? res.data.filter((o) => Array.isArray(o?.difficulties) && o.difficulties.length > 0) : []);
+      if (!alive) return;
+      if (res.ok) setOffers(res.data.filter((o) => Array.isArray(o?.difficulties) && o.difficulties.length > 0));
+      else setFailed(res.error);
     });
     return () => {
       alive = false;
     };
-  }, [client]);
-  return offers;
+  }, [client, asked]);
+  const retry = useCallback(() => {
+    setFailed(null);
+    setAsked((n) => n + 1);
+  }, []);
+  return { offers, failed, retry };
 }
 
 /** What the holder says out loud before the phone is turned to the friends. */
@@ -207,7 +224,7 @@ export function Couch(): React.JSX.Element {
   const t = useT();
   const { client } = useAuth();
   const navigate = useNavigate();
-  const offers = useCouchOffers();
+  const { offers, failed: offersFailed, retry } = useCouchOffers();
   const [game, setGame] = useState<Game | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DealRefusal | null>(null);
@@ -243,6 +260,14 @@ export function Couch(): React.JSX.Element {
   // the way back in a phone's top bar is asked the same question as the game's own
   useAsksBeforeLeaving(under ? () => setLeaving('/app/games') : null);
 
+  if (offersFailed) {
+    return (
+      <>
+        {head}
+        <ErrorState message={describeError(offersFailed, t)} onRetry={retry} back={{ to: WHO_AM_I_PATH, label: t('games.back') }} />
+      </>
+    );
+  }
   if (offers === null) {
     return (
       <>

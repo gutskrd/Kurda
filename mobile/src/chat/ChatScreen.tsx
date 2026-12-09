@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
-import { giftSenderName, type GiftCard, type GiftTier } from '@kurda/shared';
+import { giftSenderName, placeMessages, type GiftCard, type GiftTier } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -34,7 +34,6 @@ import { MessageRow, type RowMessage } from './MessageRow';
 import { JumpToLatest, UnreadLine, firstUnreadDm, useAwayFromLatest, useUnseenBelow } from './ThreadParts';
 import { TypingBubble } from './TypingBubble';
 import { useTypingSignal, useTypingWatch } from './typing';
-import { placeMessages } from './thread';
 import { giftBatchCard, openGift as openGiftApi, sendThanks, withCard, type ChatMessage } from '../gifts/api';
 import { useGiftEvents, useOpenChat } from '../gifts/events';
 import { GiftPickerSheet } from '../gifts/GiftPickerSheet';
@@ -67,7 +66,7 @@ const HEADER_FACE = 28;
 const ONLINE_DOT = 10;
 
 /**
- * A one-to-one conversation, drawn as it is read (chat/MessageRow.tsx, chat/thread.ts), with a typing bubble, a
+ * A one-to-one conversation, drawn as it is read (chat/MessageRow.tsx, placeMessages), with a typing bubble, a
  * back-to-newest button counting new messages, and a suggested first hello when empty. Messages render by kind
  * (chat/MessageContent); the composer's gift button sends a gift, and `openGift` unwraps one on open. Holding a
  * message opens its menu: reactions, Copy, Unsend for your own and Report for theirs (chat/MessageMenu.tsx); what

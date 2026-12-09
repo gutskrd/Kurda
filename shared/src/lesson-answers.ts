@@ -4,6 +4,7 @@
  * a typed miss was. Pure and shared by both apps, like `lesson-player.ts`.
  */
 import { answerKey, foldDiacritics, foldLetter } from './kurdish-text.js';
+import { PUNCTUATION } from './lesson-grading.js';
 import { meaningLooseKey, meaningWordKey, type LessonLang } from './lesson-langs.js';
 import type { ExerciseType, SelfRating } from './lesson-player.js';
 
@@ -462,12 +463,12 @@ export type TypedHint =
  */
 const SORANI_MARKED: Record<string, string> = { 'ڕ': 'ر', 'ڵ': 'ل', 'ێ': 'ی', 'ۆ': 'و', 'ڤ': 'ف', 'ە': 'ھ' };
 
-/** Latin and Arabic-script punctuation, which says nothing about which words were written. */
-const PUNCTUATION = /[.,!?;:"'“”‘’()¡¿…—–\-؟،؛«»]/g;
+/** Punctuation says nothing about which words were written; the class is grading's own. */
+const ANY_PUNCTUATION = new RegExp(PUNCTUATION, 'gu');
 
 /** An answer's words as written, for saying one back, and as grading reads them, for comparing. */
 function wordsOf(text: string, lang?: LessonLang): { shown: string[]; keys: string[] } {
-  const shown = text.normalize('NFC').replace(PUNCTUATION, ' ').trim().split(/\s+/).filter(Boolean);
+  const shown = text.normalize('NFC').replace(ANY_PUNCTUATION, ' ').trim().split(/\s+/).filter(Boolean);
   return { shown, keys: shown.map((word) => (lang && lang !== 'en' ? meaningWordKey(lang, word) : answerKey(word))) };
 }
 

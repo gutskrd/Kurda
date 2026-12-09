@@ -26,7 +26,7 @@ import {
   targetName,
   type QueueFilters,
 } from '../moderation';
-import { Badge, Button, Icon, PageHeader, Section, Table, Time, UserLink, errorLine, useDebounced, useLoad, useToast, type Column } from '../ui';
+import { Badge, Button, Icon, PageHeader, Section, Table, Time, UserLink, errorLine, shortcutBlocked, useDebounced, useLoad, useToast, type Column } from '../ui';
 import { CaseView } from './CaseView';
 
 /**
@@ -347,9 +347,7 @@ function useTriageKeys(container: React.RefObject<HTMLDivElement | null>, cases:
   useEffect(() => {
     if (!cases || cases.length === 0) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return;
+      if (shortcutBlocked(e)) return;
       const links = [...(container.current?.querySelectorAll<HTMLAnchorElement>('a.queue-link') ?? [])];
       if (links.length === 0) return;
       const at = links.findIndex((l) => l === document.activeElement);

@@ -11,6 +11,7 @@
  */
 import { beginsWith, chainLetter, nextLetter, startSpellings, wordLetters, type LetterDialect } from '../letters.js';
 import type { ApplyResult, GameRules, Placed, RulesSeat, RulesStart } from '../multi/rules.js';
+import { fnv1a } from '../../stable-hash.js';
 
 export const LAST_LETTER_MIN_PLAYERS = 2;
 export const LAST_LETTER_MAX_PLAYERS = 6;
@@ -143,12 +144,7 @@ const KEEP_STRIKES = 8;
 /** A number in [0, 1) from the game's seed and a salt, so Hevalo's choices are the same on every replica. */
 export function seededUnit(seed: string, salt: string | number): number {
   // FNV-1a over the seed and the salt, then one round of mixing.
-  let h = 0x811c9dc5;
-  const s = `${seed}:${salt}`;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
+  let h = fnv1a(`${seed}:${salt}`);
   h ^= h >>> 15;
   h = Math.imul(h, 0x2c1b3c6d);
   h ^= h >>> 12;

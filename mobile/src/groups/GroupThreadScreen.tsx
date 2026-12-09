@@ -7,6 +7,7 @@ import {
   canModerateGroup,
   giftSenderName,
   isMessageReaction,
+  placeMessages,
   type GiftCard,
   type GiftTier,
   type GroupChatCleared,
@@ -38,7 +39,6 @@ import { useInFront } from '../chat/inFront';
 import { MessageRow } from '../chat/MessageRow';
 import { JumpToLatest, UnreadLine, firstUnreadOf, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
 import { TypingBubble } from '../chat/TypingBubble';
-import { placeMessages } from '../chat/thread';
 import { groupDetail, groupHistory, groupsUnread, markGroupRead, sendGroupTyping, sendToGroup, type GroupDetail, type GroupMessage } from './api';
 import { useRoomEvents } from '../realtime/useRoomEvents';
 import { useRealtime } from '../realtime/RealtimeProvider';

@@ -8,6 +8,7 @@
  * left in place if it fails. Shop files carry the shop's order number (`made-06-gola-sin.webp`), so it is kept beside the
  * key; the legends' covers are not for sale and are named for their legend (`story-kawa.webp`).
  */
+import { fnv1a } from './stable-hash.js';
 
 export interface StoryCover {
   /** what `stories.cover` stores */
@@ -101,19 +102,9 @@ export function storyCoverPath(key: string | null | undefined): string | null {
   return c ? `${STORY_COVER_DIR}/${c.file}` : null;
 }
 
-/** A slug as a 32-bit FNV-1a number, the same on the server, the phone and the website in every release, so all pick the same rug. */
-function slugHash(slug: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < slug.length; i++) {
-    hash ^= slug.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
-
 /** The kilim a story without its own cover gets: always the same one for the same slug. */
 export function storyRugFor(slug: string): StoryRug {
-  return STORY_RUGS[slugHash(slug) % STORY_RUGS.length]!;
+  return STORY_RUGS[fnv1a(slug) % STORY_RUGS.length]!;
 }
 
 /** What to draw as a story's cover, and what to draw under it. */

@@ -1,25 +1,9 @@
-import { useEffect, useState } from 'react';
-import { parseRoute, type Route } from './navigation';
-
 /**
  * Hash-based navigation: the console needs only a page switch, so it keeps no router dependency. The page lives in
  * `location.hash`, so links can be bookmarked and Back works.
  */
-export function useHashRoute(fallback: string): [string, (page: string) => void] {
-  const read = (): string => location.hash.replace(/^#\/?/, '') || fallback;
-  const [page, setPage] = useState(read);
-
-  useEffect(() => {
-    const onChange = (): void => setPage(read());
-    window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
-  }, []);
-
-  const navigate = (next: string): void => {
-    location.hash = `/${next}`;
-  };
-  return [page, navigate];
-}
+import { useEffect, useState } from 'react';
+import { parseRoute, type Route } from './navigation';
 
 /** The address read into its page, the parts below it and its query, old page names translated (navigation.ts). */
 export function useRoute(): Route {
@@ -49,7 +33,7 @@ export function setLeaveGuard(guard: (() => boolean | Promise<boolean>) | null):
   leaveGuard = guard;
 }
 
-// Added at load, ahead of every useHashRoute listener, so a refused change never reaches them. The old address returns
+// Added at load, ahead of every useRoute listener, so a refused change never reaches them. The old address returns
 // as a new history entry with the refused one kept behind it, so Back after a "no" still goes back (and asks again).
 if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', (e) => {

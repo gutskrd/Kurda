@@ -2,51 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { formatJoinCode, PLAY_GAMES } from '@kurda/shared';
 import { contrastRatio } from '../a11y/contrast';
 import { DARK, LIGHT } from '../theme/palette';
-import { codePath, codeTone, joinCodeError, shareMessage, spelledCode, typedCode } from './joinCode';
+import { codePath, codeTone, joinCodeError, shareMessage, spelledCode } from './joinCode';
 
 // Keys with their parameters, so a test reads what a person would be told.
 const t = (key: string, vars?: Record<string, string | number>) => (vars ? `${key} ${JSON.stringify(vars)}` : key);
-
-describe('typedCode', () => {
-  it('upper-cases what is typed and keeps it to six', () => {
-    expect(typedCode('a')).toBe('A');
-    expect(typedCode('abc2')).toBe('ABC2');
-    expect(typedCode('abc2345')).toBe('ABC234');
-  });
-
-  it('reads a code pasted with spaces, dashes or in lower case', () => {
-    expect(typedCode('ABC 234')).toBe('ABC234');
-    expect(typedCode('abc-234')).toBe('ABC234');
-    expect(typedCode(' ab c2 34 ')).toBe('ABC234');
-  });
-
-  it('reads the digits an Arabic or a Soranî keyboard types', () => {
-    expect(typedCode('abc٢٣٤')).toBe('ABC234');
-    expect(typedCode('abc۲۳۴')).toBe('ABC234');
-  });
-
-  it('drops what a code cannot contain, the look-alikes among them', () => {
-    expect(typedCode('A0O1IL')).toBe('A');
-    expect(typedCode('AB!C')).toBe('ABC');
-    expect(typedCode('ê')).toBe('');
-  });
-
-  it('takes the code out of a whole message pasted in, not the first capitals of it', () => {
-    expect(typedCode('Play Pêşbaziya Peyvan with me on Hevalo! Open Games → Join with a code and type ABC 234')).toBe('ABC234');
-    expect(typedCode('لە Hevalo لەگەڵم یاری بکە! یارییەکان ← بە کۆد بەشداربە بکەرەوە و XYZ 789 بنووسە')).toBe('XYZ789');
-    expect(typedCode('Hevalo’da benimle oyna! ABC-234 yaz')).toBe('ABC234');
-  });
-
-  it('reads the code out of the whole invitation, link and all', () => {
-    const invitation = 'Play Xapînok with me on Hevalo! Open Games → Join with a code and type ABC 234\nOr tap to join: https://hevalo.app/join/impostor/ABC234?from=0b1e2d3c-4a5f-4c6d-8e7f-9a0b1c2d3e4f';
-    expect(typedCode(invitation)).toBe('ABC234');
-    expect(typedCode('Li Hevaloyê bi min re bilîze! Lîstik → Bi kodekê beşdar bibe veke û XYZ 789 binivîse\nAn jî li girêdanê bixe û beşdar bibe: https://hevalo.app/join/who-am-i/XYZ789')).toBe('XYZ789');
-  });
-
-  it('does not grow past six when a seventh character is typed onto a whole code', () => {
-    expect(typedCode('ABC2345')).toBe('ABC234');
-  });
-});
 
 describe('the words round a code', () => {
   it('spells a code out for a screen reader', () => {
@@ -75,6 +34,10 @@ describe('joinCodeError', () => {
     expect(joinCodeError(error({ status: 404, code: 'GAME_NOT_FOUND' }), t as never)).toBe('play.join.notFound');
     expect(joinCodeError(error({ status: 409, code: 'GAME_FULL' }), t as never)).toBe('stories.join.full');
     expect(joinCodeError(error({ status: 409, code: 'GAME_STARTED' }), t as never)).toBe('stories.join.started');
+    // A word battle and a rhyme match say the same in their own codes.
+    expect(joinCodeError(error({ status: 409, code: 'BATTLE_FULL' }), t as never)).toBe('stories.join.full');
+    expect(joinCodeError(error({ status: 409, code: 'MATCH_FULL' }), t as never)).toBe('stories.join.full');
+    expect(joinCodeError(error({ status: 409, code: 'NOT_OPEN' }), t as never)).toBe('stories.join.started');
     expect(joinCodeError(error({ kind: 'rate_limited', status: 429, retryAfterSec: 41 }), t as never)).toBe('play.join.tooMany');
   });
 

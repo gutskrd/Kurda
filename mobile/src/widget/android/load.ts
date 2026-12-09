@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import type { WidgetFeed } from '@kurda/shared';
+import { fnv1a, type WidgetFeed } from '@kurda/shared';
 import { refreshSeconds, widgetAuthorization, widgetImageSize, widgetImageUrl, widgetSkyAt, type WidgetConfig } from '../contract';
 import { fetchWidgetFeed, type FeedAnswer, type FetchLike } from '../feed';
 import { markWidgetTokenRejected, readWidgetConfig } from '../storage';
@@ -31,12 +31,7 @@ interface Kept {
 
 /** A short fingerprint of a string (FNV-1a), enough to tell tokens apart without storing one. */
 export function fingerprint(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h.toString(16).padStart(8, '0');
+  return fnv1a(text).toString(16).padStart(8, '0');
 }
 
 async function readKept(): Promise<Kept | null> {

@@ -249,6 +249,22 @@ describe('Ez kî me? on one phone, the setup', () => {
     expect(await screen.findByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
+
+  it('offers another try when the cards on offer could not be read, rather than saying there are none', async () => {
+    serve();
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    let down = true;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (down && String(url).includes('/games/who-am-i/couch')) throw new TypeError('offline');
+      return answer(url, init);
+    });
+    open();
+    expect(await screen.findByRole('heading', { name: 'Couldn’t load' })).toBeInTheDocument();
+    expect(screen.queryByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeNull();
+    down = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findAllByRole('textbox')).not.toHaveLength(0);
+  });
 });
 
 describe('Ez kî me? on one phone, a turn', () => {

@@ -1,5 +1,5 @@
 /** Pure notification-inbox helpers, with no React Native. */
-import { isPlayGame, letterNoticeOf, type IncomingInvite, type PlayGame } from '@kurda/shared';
+import { DAY_MS, isPlayGame, letterNoticeOf, type IncomingInvite, type PlayGame } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { IconName } from '../theme/Icon';
 import { socialDeepLink, str, type SocialDeepLink } from '../reports/deepLinks';
@@ -149,8 +149,6 @@ export function unreadBadge(count: number, cap = 9): string | null {
 
 /** The three stretches of time the list is cut into. */
 export type NoticeGroup = 'today' | 'week' | 'earlier';
-
-const DAY_MS = 86_400_000;
 
 /**
  * Which stretch a notification falls in: today by the reader's calendar (not the last 24 hours, which would put last

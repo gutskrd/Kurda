@@ -48,7 +48,7 @@ const TURN_MS = 480;
 const wait = (ms: number): Promise<void> => new Promise((done) => window.setTimeout(done, ms));
 
 export function SignIn({ warm, children }: { warm: () => Promise<unknown>; children: (signOut: () => void) => ReactNode }): React.JSX.Element {
-  const { login, logout, me } = useAuth();
+  const { login, loadMe, logout, me } = useAuth();
   const [step, setStep] = useState<Step>(() => (hasSession() ? 'checking' : 'email'));
   const [back, setBack] = useState(false);
   const [session, setSession] = useState<AdminSession | null>(null);
@@ -89,6 +89,8 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
     go('checking');
     try {
       const next = sessionFrom(await api<AdminSession>('/admin/session'));
+      // The pages read who is signed in, so a failure to read it stops here too, with Try again, not a console without it.
+      await loadMe();
       setSession(next);
       if (next.needsEnrollment) go('enroll');
       else if (next.needsVerification) go('code');
@@ -111,7 +113,7 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
         go('problem');
       }
     }
-  }, [go, restart, warm]);
+  }, [go, loadMe, restart, warm]);
 
   // A session kept from before: straight to what it still needs.
   useEffect(() => {

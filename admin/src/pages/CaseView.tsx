@@ -19,7 +19,7 @@ import {
   targetName,
   type DecisionDraft,
 } from '../moderation';
-import { Badge, Banner, Button, Drawer, ErrorState, Icon, Loading, PageHeader, Time, errorLine, useLoad, useMediaQuery, useToast } from '../ui';
+import { Badge, Banner, Button, Drawer, ErrorState, Icon, Loading, PageHeader, Time, errorLine, shortcutBlocked, useLoad, useMediaQuery, useToast } from '../ui';
 import { CopyrightPanel, Evidence, EvidenceCaseId } from './CaseEvidence';
 import { ReportersPanel, SubjectPanel } from './CasePeople';
 import { CaseSanctions, Escalations, History, Notes } from './CaseRecord';
@@ -125,10 +125,7 @@ export function CaseView({ caseId }: { caseId: string }): React.JSX.Element {
   // J / k / c, never while typing or with a dialog open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]')) return;
-      if (document.body.classList.contains('has-layer')) return;
+      if (shortcutBlocked(e)) return;
       if (e.key === 'j' && next) {
         e.preventDefault();
         go(`moderation/${next}`);

@@ -7,7 +7,7 @@ import { BADGE_FAMILIES as CATALOGUE_FAMILIES, BADGES as CATALOGUE, BADGE_TIERS 
 import type { BadgeFamily as CatalogueFamily } from '../badges.js';
 import { LEAGUE_TIERS as CATALOGUE_LEAGUE_TIERS, LEAGUE_TIER_META } from '../leagues.js';
 import type { LeagueTier as CatalogueLeagueTier } from '../leagues.js';
-import { APEX_TIER, RANK_TIERS as POINTS_TIERS, RANK_TIER_KEYS, SEASON_LABELS, SEASON_NAMES as CATALOGUE_SEASONS } from '../ranks.js';
+import { APEX_TIER, RANK_TIERS as POINTS_TIERS, RANK_TIER_KEYS, SEASON_KEYS, SEASON_LABELS } from '../ranks.js';
 import type { Division, RankTier as CatalogueRankTier, SeasonName } from '../ranks.js';
 
 export const BADGE_FAMILIES = CATALOGUE_FAMILIES;
@@ -17,12 +17,12 @@ export type BadgeFamily = CatalogueFamily;
  * Badge tiers 1–4: Sifir (copper), Zîv (silver), Zêr (gold), Firûze (turquoise), in the catalogue's order. There are
  * four metals (palette.ts), so the `FOUR_TIERS` check below fails the build if the catalogue's tier count changes.
  */
-export const BADGE_TIERS = [1, 2, 3, 4] as const;
-export type BadgeTier = (typeof BADGE_TIERS)[number];
-const FOUR_TIERS: (typeof CATALOGUE_TIERS)['length'] extends (typeof BADGE_TIERS)['length'] ? true : never = true;
+export const BADGE_TIER_LEVELS = [1, 2, 3, 4] as const;
+export type BadgeTier = (typeof BADGE_TIER_LEVELS)[number];
+const FOUR_TIERS: (typeof CATALOGUE_TIERS)['length'] extends (typeof BADGE_TIER_LEVELS)['length'] ? true : never = true;
 void FOUR_TIERS;
 export const BADGE_TIER_NAMES = Object.fromEntries(
-  BADGE_TIERS.map((tier, i) => [tier, BADGE_TIER_META[CATALOGUE_TIERS[i] ?? 'sifir'].nameKu]),
+  BADGE_TIER_LEVELS.map((tier, i) => [tier, BADGE_TIER_META[CATALOGUE_TIERS[i] ?? 'sifir'].nameKu]),
 ) as Readonly<Record<BadgeTier, string>>;
 
 /** Game-rank tiers, lowest first, Stêrk last. */
@@ -34,9 +34,8 @@ export const RANK_TIER_NAMES = Object.fromEntries(
 export type RankDivision = Division;
 
 /** The seasons, in calendar order: Q1 Zivistan, Q2 Bihar, Q3 Havîn, Q4 Payîz. */
-export const SEASONS = CATALOGUE_SEASONS;
-export type Season = SeasonName;
-export const SEASON_NAMES: Readonly<Record<Season, { ku: string; en: string }>> = SEASON_LABELS;
+export const SEASONS = SEASON_KEYS;
+export const SEASON_NAMES: Readonly<Record<SeasonName, { ku: string; en: string }>> = SEASON_LABELS;
 
 /** Learning-league tiers, lowest first. */
 export const LEAGUE_TIERS = CATALOGUE_LEAGUE_TIERS;

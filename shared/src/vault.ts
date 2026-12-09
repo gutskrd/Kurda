@@ -7,6 +7,7 @@
 import type { PlusGiftTerm } from './art/plus-gift.js';
 import { giftWallOrder } from './gift-wall.js';
 import type { GiftTier } from './gifts.js';
+import { DAY_MS } from './time.js';
 
 /** The share of what the giver paid that a sold unit brings, rounded down to whole Zêr. */
 export const VAULT_SELL_RATE = 0.7;
@@ -20,8 +21,6 @@ export const VAULT_MONTHLY_ZER = 3000;
 /** Sales one page of the history holds unless asked for fewer. */
 export const VAULT_SALES_PAGE = 20;
 export const VAULT_SALES_PAGE_MAX = 50;
-
-const DAY_MS = 86_400_000;
 
 /**
  * Why the vault does not open for someone. `not_allowed` is the one answer for a child's profile, someone under 18 and

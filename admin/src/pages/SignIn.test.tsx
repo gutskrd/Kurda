@@ -325,6 +325,24 @@ describe('loading while the person is busy', () => {
     expect(await screen.findByText('The console')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
   });
+
+  it('offers to try again when the network drops while it reads who is signed in, and opens once it can', async () => {
+    let down = true;
+    const { api } = show(
+      true,
+      session({ needsVerification: false }),
+      on('GET', '/me', () => {
+        if (down) throw new TypeError('Failed to fetch');
+        return json({ user: { id: 'me', username: 'rojda', roles: ['admin'] } });
+      }),
+    );
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText('The console')).not.toBeInTheDocument();
+    down = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('The console')).toBeInTheDocument();
+    expect(api.calls.filter((c) => c.path === '/me').length).toBeGreaterThan(1);
+  });
 });
 
 /** Hevalo over the card (brand/Companion.tsx), read for each hoof's angle and height, an eye's lid and the sign over his head. */

@@ -1,6 +1,6 @@
 import { Avatar } from '../components/Avatar';
 import { useProfileModal } from '../profile/ProfileModal';
-import { dayLabel } from '../chat/messageGroups';
+import { dayLabel } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 
 /** Who wrote something, and when — shared by posts and comments. */

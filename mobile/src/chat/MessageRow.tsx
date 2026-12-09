@@ -1,6 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { myReaction, type MessageReaction } from '@kurda/shared';
+import { isEmojiOnly, myReaction, timeLabel, type MessageReaction, type ThreadPlace } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useEnter } from '../theme/animate';
@@ -18,7 +18,6 @@ import { MessageMenu, type HeldRect } from './MessageMenu';
 import { messageA11y, messageActions, openMessageOptions, type MessageOptions } from './messageOptions';
 import { ReactionChips } from './ReactionChips';
 import { DayPill } from './ThreadParts';
-import { isEmojiOnly, timeLabel, type Place } from './thread';
 import { UnsentNote } from './UnsentNote';
 import { ThanksLine } from '../gifts/ThanksLine';
 
@@ -26,7 +25,7 @@ import { ThanksLine } from '../gifts/ThanksLine';
 export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed' };
 
 /**
- * One message of a thread, drawn where it sits in the conversation (`thread.ts`), shared by DMs and group chats.
+ * One message of a thread, drawn where it sits in the conversation (`placeMessages`), shared by DMs and group chats.
  *
  * Consecutive messages from one person read as one turn: their face appears once at the run's foot, their name
  * once over the first and only when there could be several people (`named`: a group), and the time once per
@@ -56,7 +55,7 @@ function MessageRowView<M extends RowMessage>({
 }: {
   message: M;
   mine: boolean;
-  place: Place;
+  place: ThreadPlace;
   /** Print whose message it is over the first of a run: a group. */
   named?: boolean;
   /** Who sent it, for a card that says so and for the face. */

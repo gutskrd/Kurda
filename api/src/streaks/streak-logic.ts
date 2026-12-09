@@ -3,7 +3,7 @@
  * unit-tested. It also remembers the run that last ended so it can be restored for a few days (`restore`; price and
  * days are the shared streak-repair rules).
  */
-import { repairOpen, type EndedStreak } from '@kurda/shared';
+import { repairOpen, safeTimeZone, type EndedStreak } from '@kurda/shared';
 
 export interface StreakState {
   currentStreak: number;
@@ -29,16 +29,8 @@ export function maxFreezesFor(plus: boolean): number {
   return plus ? PLUS_MAX_FREEZES : MAX_FREEZES;
 }
 
-/** A zone Intl can use, else UTC; an unknown stored zone would otherwise make Intl throw on every lesson and reward. */
-export function safeTimeZone(timeZone: string | null | undefined): string {
-  if (!timeZone) return 'UTC';
-  try {
-    new Intl.DateTimeFormat('en-CA', { timeZone });
-    return timeZone;
-  } catch {
-    return 'UTC';
-  }
-}
+/** The services that count in a learner's zone read the zone check from here, beside the rest of the day arithmetic. */
+export { safeTimeZone };
 
 /** The user's local calendar date for an instant, as 'YYYY-MM-DD'. */
 export function localDate(now: Date, timeZone: string): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capabilitiesFor, CAPABILITIES, hasCapability, isAdmin, isAdminRole, PRIVILEGED_ROLES, PROGRESS_TOOL_ROLES, VOICE_ACTOR_ROLE } from './roles.js';
+import { capabilitiesFor, CAPABILITIES, hasCapability, isAdmin, isAdminRole, PRIVILEGED_ROLES, PROGRESS_TOOL_ROLES, VOICE_ACTOR_ROLE } from './admin-roles.js';
 
 describe('admin roles', () => {
   it('recognizes admin roles', () => {

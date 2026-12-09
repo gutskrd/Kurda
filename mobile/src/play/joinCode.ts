@@ -1,43 +1,17 @@
 /**
- * Join codes without React Native: reading a code from typed or pasted text, explaining refusals, the share message,
- * and the code tiles' colours. Pure, so each rule is tested alone; CodeTicket.tsx and JoinByCode.tsx draw them.
+ * Join codes without React Native: explaining refusals, the share message, and the code tiles' colours. Pure, so each
+ * rule is tested alone; CodeTicket.tsx and JoinByCode.tsx draw them.
  *
- * A code is six characters from `JOIN_CODE_ALPHABET` (no 0/O, no 1/I/L) for every game, and the server normalises
- * it (`normalizeJoinCode`); these rules only shape what the boxes show while typing.
+ * A code is six characters from `JOIN_CODE_ALPHABET` (no 0/O, no 1/I/L) for every game; reading one from typed or
+ * pasted text is shared with the web (`typedJoinCode`), and the server normalises it (`normalizeJoinCode`).
  */
-import { JOIN_CODE_ALPHABET, JOIN_CODE_LENGTH, type PlayGame } from '@kurda/shared';
+import type { PlayGame } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { AA_NORMAL, contrastRatio } from '../a11y/contrast';
 import { ensureContrast } from '../a11y/ensureContrast';
 import type { Palette } from '../theme/palette';
 import { lipOf, type TileTone } from '../theme/tileTones';
-
-/** Converts Arabic-script digits to Western ones. */
-function westernDigits(text: string): string {
-  return text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
-}
-
-// A code in capitals inside other text ("… and type ABC 234"), with at most a space or dash between its halves and
-// no letter or digit touching it.
-const CODE_IN_TEXT = new RegExp(`(?:^|[^A-Za-z0-9])([${JOIN_CODE_ALPHABET}]{3})[ -]?([${JOIN_CODE_ALPHABET}]{3})(?![A-Za-z0-9])`, 'g');
-
-/**
- * What the boxes hold for the field's text: upper-cased, Arabic-script digits converted, and anything a code cannot
- * contain dropped. Pasted with surrounding words, the code within is taken rather than the first six capitals.
- * Never longer than a code.
- */
-export function typedCode(text: string): string {
-  const plain = westernDigits(text);
-  if (plain.replace(/[\s-]/g, '').length > JOIN_CODE_LENGTH) {
-    const found = [...plain.matchAll(CODE_IN_TEXT)].pop();
-    if (found) return `${found[1]}${found[2]}`;
-  }
-  return [...plain.toUpperCase()]
-    .filter((ch) => JOIN_CODE_ALPHABET.includes(ch))
-    .join('')
-    .slice(0, JOIN_CODE_LENGTH);
-}
 
 /** "A B C 2 3 4", so a screen reader spells the code rather than reading it as a word. */
 export function spelledCode(code: string): string {
@@ -49,11 +23,20 @@ export function spelledCode(code: string): string {
  * game the person may not join, so this does too.
  */
 export function joinCodeError(error: ApiError, t: Translate): string {
-  if (error.code === 'GAME_NOT_FOUND') return t('play.join.notFound');
-  if (error.code === 'GAME_FULL') return t('stories.join.full');
-  if (error.code === 'GAME_STARTED') return t('stories.join.started');
   // Ten tries a minute; a seconds countdown would only invite counting down.
   if (error.kind === 'rate_limited' || error.status === 429) return t('play.join.tooMany');
+  switch (error.code) {
+    case 'GAME_NOT_FOUND':
+      return t('play.join.notFound');
+    // A word battle and a rhyme match refuse with codes of their own for being full and having started.
+    case 'GAME_FULL':
+    case 'BATTLE_FULL':
+    case 'MATCH_FULL':
+      return t('stories.join.full');
+    case 'GAME_STARTED':
+    case 'NOT_OPEN':
+      return t('stories.join.started');
+  }
   return describeError(error, t);
 }
 

@@ -3,6 +3,7 @@
  * ahead. The server says which days were learned or frozen (`recent`) and what today is in the learner's timezone; this
  * lays them out alike on both apps.
  */
+import { DAY_MS } from './time.js';
 import { wordIn, wordSet } from './word-sets/words.js';
 
 export type WeekDayState = 'learned' | 'frozen' | 'today' | 'missed' | 'ahead';
@@ -28,8 +29,6 @@ export function weekStartsOn(language: string): number {
   const lang = language.toLowerCase().split(/[-_]/)[0];
   return lang === 'ku' || lang === 'ckb' || lang === 'kmr' || lang === 'ar' || lang === 'fa' ? 6 : 1;
 }
-
-const DAY_MS = 86_400_000;
 
 function toDay(date: string): number {
   return Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));

@@ -6,6 +6,7 @@
  *
  * Kurdish names marked [review] await a native speaker's check.
  */
+import { DAY_MS } from './time.js';
 
 /** Low to high. Stable keys: the API stores and sends these and clients translate them. */
 export const LEAGUE_TIERS = ['dilop', 'kani', 'cem', 'gol', 'derya', 'okyanus'] as const;
@@ -101,8 +102,6 @@ export function toLeagueTier(value: string | null | undefined): LeagueTier | nul
 }
 
 // ---- the week -----------------------------------------------------------------
-
-const DAY_MS = 86_400_000;
 
 /** The Monday-00:00-UTC date ('YYYY-MM-DD') of the week containing `now`. */
 export function weekStart(now: Date): string {

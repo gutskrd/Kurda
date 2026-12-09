@@ -3,19 +3,8 @@
  * capability or a list of roles) and `GET /admin/session` says what this account holds, so the nav offers only what
  * the API allows. Hiding a link is not access control: the API checks every request again.
  */
+import { ADMIN_ROLES, LEGACY_ADMIN_ROLE, PROGRESS_TOOL_ROLES, type Capability } from '@kurda/shared';
 import type { IconName } from './ui/icons';
-
-export type Capability =
-  | 'content.edit'
-  | 'content.publish'
-  | 'users.view'
-  | 'users.moderate'
-  | 'economy.view'
-  | 'economy.adjust'
-  | 'fraud.review'
-  | 'events.manage'
-  | 'admins.manage'
-  | 'moderation.act';
 
 /** What this session holds, from GET /admin/session. */
 export interface SessionAccess {
@@ -36,7 +25,7 @@ export function canOpen(access: Access, session: SessionAccess): boolean {
 }
 
 // The guards behind the pages (api/src/…), one line each to follow a route's guard.
-const LEGACY_ADMIN = { roles: ['admin'] } as const; // requireRoles('admin'): analytics, economy, events, flags, jobs…
+const LEGACY_ADMIN = { roles: [LEGACY_ADMIN_ROLE] } as const; // requireRoles('admin'): analytics, economy, events, flags, jobs…
 const RECORDERS = { roles: ['superadmin', 'content_editor', 'admin'] } as const; // ALPHABET_AUDIO_ROLES / LESSON_AUDIO_ROLES
 // RECORDING_ROLES (api/src/recording/access.ts): the studio's, and the voice actor, who records their own lines and opens nothing else
 const VOICES = { roles: ['superadmin', 'content_editor', 'admin', 'voice_actor'] } as const;
@@ -49,12 +38,10 @@ const SHOP_EDITORS = { roles: ['admin', 'superadmin'] } as const; // /admin/shop
 const APPROVERS = { roles: ['admin', 'superadmin'] } as const; // /admin/config/changes
 const TAG_EDITORS = { roles: ['admin', 'superadmin', 'founder'] } as const; // /admin/tags
 const SUPERADMINS = { roles: ['superadmin'] } as const; // /admin/audit, /admin/security, /admin/maintenance
-const ADMINS = { roles: ['superadmin', 'content_editor', 'moderator', 'support', 'admin'] } as const; // /admin/message-access/log: ADMIN_ROLES and the legacy role
+const ADMINS = { roles: [...ADMIN_ROLES, LEGACY_ADMIN_ROLE] } as const; // /admin/message-access/log
 const FEEDBACK_READERS = { roles: ['moderator', 'superadmin', 'admin', 'support'] } as const; // feedback/routes.ts FEEDBACK_READERS
 const SUPPORT_READERS = { roles: ['superadmin', 'admin', 'support'] } as const; // email/admin-routes.ts SUPPORT_READERS (the settings half: EMAIL_ADMINS)
-/** PROGRESS_TOOL_ROLES in api/src/admin/roles.ts: leagues/routes.ts, badges/routes.ts. */
-export const PROGRESS_TOOL_ROLES = ['admin', 'superadmin'] as const;
-const PROGRESS_TOOLS = { roles: PROGRESS_TOOL_ROLES } as const;
+const PROGRESS_TOOLS = { roles: PROGRESS_TOOL_ROLES } as const; // leagues/routes.ts, badges/routes.ts
 
 export const NAV_GROUPS = [
   { key: 'overview', label: 'Overview' },

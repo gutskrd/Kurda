@@ -8,6 +8,7 @@ import {
   BADGE_TIERS,
   BADGE_TIER_META,
   LEAGUE_TIER_META,
+  PROGRESS_TOOL_ROLES,
   RANK_TIERS,
   XP_BANDS,
   type BadgeDef,
@@ -16,7 +17,6 @@ import {
   type LeagueTier,
   type RankTier,
 } from '@kurda/shared';
-import { PROGRESS_TOOL_ROLES } from './navigation';
 import type { Tone } from './ui';
 
 // ---- Names -----------------------------------------------------------------------

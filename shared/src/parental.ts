@@ -6,6 +6,7 @@
  * opens anything the rules for minors keep closed. A parent sees learning time and progress, never messages, letters
  * or posts.
  */
+import { safeTimeZone } from './time.js';
 
 /** A teen can have two parents connected (each family decides who); a parent can look after five teens. */
 export const MAX_PARENTS_PER_TEEN = 2;
@@ -100,17 +101,6 @@ export function isParentalBedtime(value: unknown): value is Bedtime {
   if (!value || typeof value !== 'object') return false;
   const { from, to } = value as Partial<Bedtime>;
   return PARENTAL_BEDTIMES.some((b) => b.from === from && b.to === to);
-}
-
-/** The time zone to count in: the one given when the runtime knows it, otherwise UTC. */
-export function safeTimeZone(timeZone: string | null | undefined): string {
-  if (!timeZone) return 'UTC';
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone }).format(0);
-    return timeZone;
-  } catch {
-    return 'UTC';
-  }
 }
 
 interface WallClock {

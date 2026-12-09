@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
-import { JOIN_CODE_LENGTH, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
+import { JOIN_CODE_LENGTH, typedJoinCode, type MultiView, type QuizBoard, type QuizOutcome } from '@kurda/shared';
 import type { Translate } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -10,7 +10,6 @@ import { haptic } from '../feedback/haptics';
 import { FormError } from '../family/parts';
 import { useI18n } from '../i18n/I18nContext';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { typedCode } from '../play/joinCode';
 import { useGameView } from '../play/useGameView';
 import { useDirection } from '../reports/direction';
 import { useErrorShake } from '../theme/animate';
@@ -80,7 +79,7 @@ function JoinFamilyNight({ onJoined }: { onJoined: (id: string) => void }): Reac
         <TextInput
           value={code}
           onChangeText={(text) => {
-            setCode(typedCode(text));
+            setCode(typedJoinCode(text));
             setError(null);
           }}
           onSubmitEditing={() => void join()}

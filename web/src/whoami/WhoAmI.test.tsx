@@ -130,6 +130,19 @@ describe('Ez kî me?, the start', () => {
     expect(screen.queryByRole('region', { name: 'With friends online' })).toBeNull();
   });
 
+  it('keeps the way to play on one phone when its cards could not be read, for its own page to ask again', async () => {
+    serve({ ...onePhone(true), ...online(false) });
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).includes('/games/who-am-i/couch')) throw new TypeError('offline');
+      return answer(url, init);
+    });
+    renderPlay(<WhoAmI />, { route: '/app/games/who-am-i' });
+    const phone = await screen.findByRole('region', { name: 'On this phone' });
+    expect(within(phone).getByRole('link', { name: 'Play on this phone' })).toHaveAttribute('href', '/app/games/who-am-i?couch=1');
+    expect(screen.queryByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeNull();
+  });
+
   it('is not offered without enough reviewed words and questions, and makes no promise', async () => {
     serve({ ...onePhone(false), ...online(false) });
     renderPlay(<WhoAmI />, { route: '/app/games/who-am-i' });

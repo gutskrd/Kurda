@@ -3,6 +3,7 @@
  * a group without a picture (groups/GroupAvatar.tsx) and the people in a lesson's conversation. People without a photo
  * wear the default avatar instead (profile/Avatar.tsx). Kurdish Latin diacritics (ê î û ç ş) are preserved.
  */
+import { fnv1a } from '@kurda/shared';
 import { TONES } from '../coursemap/path';
 
 const tone = TONES.light;
@@ -50,19 +51,9 @@ export function deriveInitials(name: string): string {
   return raw.toUpperCase() || '?';
 }
 
-/** Deterministic 32-bit FNV-1a hash, stable across runs and platforms. */
-function hashString(s: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
 /** A stable palette colour for a seed (use the user id). */
 export function avatarColor(seed: string): string {
-  return AVATAR_COLORS[hashString(seed) % AVATAR_COLORS.length]!;
+  return AVATAR_COLORS[fnv1a(seed) % AVATAR_COLORS.length]!;
 }
 
 export interface AvatarData {

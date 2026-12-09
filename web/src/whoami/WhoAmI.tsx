@@ -115,9 +115,10 @@ function Start(): React.JSX.Element {
   const dialect = useGameDialect();
   const tables = useMpAvailability<TableOffer>('who-am-i');
   const phones = useCouchOffers();
-  if (tables === null || phones === null) return <Loading />;
+  if (tables === null || (phones.offers === null && !phones.failed)) return <Loading />;
   const online = groupDialects(tables).length > 0;
-  const onePhone = phones.length > 0;
+  // A read that failed is no answer: the way stays, and its own page asks again with a way to retry.
+  const onePhone = phones.failed !== null || (phones.offers?.length ?? 0) > 0;
   if (!online && !onePhone) {
     return (
       <div className="state wa-not-offered">
