@@ -1,63 +1,35 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   MAX_GIFT_RECIPIENTS,
   PLUS_GIFTS,
-  PLUS_GIFT_CATEGORY,
-  PLUS_GIFTS_PER_DAY,
   PLUS_ON_SALE,
   ZER_ON_SALE,
   giftDayFull,
-  giftDayLine,
   giftLockFor,
-  giftMeaning,
   giftQuantityMax,
-  giftShelves,
   isGiftOnly,
-  typedGiftQuantity,
-  type BagEntry,
-  type GiftCatalog,
-  type GiftDayLeft,
   type GiftCatalogItem,
   type GiftChatRef,
   type GiftConfirmDetails,
-  type GiftGroup,
   type GiftLock,
-  type PlusGift,
-  type PlusGiftHold,
   type PlusGiftId,
-  type PlusGiftOffer,
   type SendGiftResult,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { requestId } from '../lib/api';
 import type { ApiError, DmMessage, GroupMessage } from '../lib/types';
 import { Sheet } from '../components/Sheet';
-import { Button } from '../components/Button';
-import { HoldButton } from '../components/HoldButton';
-import { Avatar } from '../components/Avatar';
-import { CheckIcon, CoinIcon, GiftIcon, LockIcon, MinusIcon, PlusIcon } from '../components/icons';
-import { Skeleton, SkeletonRegion } from '../components/Skeleton';
-import { CountWords, useCountForms } from '../components/Count';
+import { CoinIcon } from '../components/icons';
 import { useI18n, useT } from '../i18n/I18nProvider';
-import type { MessageKey } from '../i18n/en';
 import { SendError } from '../reports/SendError';
-import { ZerValue } from '../shop/ZerValue';
-import { GiftItemArt, GiftName, plusGiftArtUrl, useGiftName } from './GiftArt';
+import { RULES, SKIP_REASON, confirmDetails, dayLeftNote, pickerError, plusError, plusFits, plusShelf, type Choice, type Shelf } from './picker';
+import { PickerFooter } from './PickerFooter';
+import { PickerShelves } from './PickerShelves';
+import { BigGiftConfirm, WhoStep } from './PickerSteps';
+import { ShelfSkeleton } from './PickerTiles';
 import { PlusAppSheet } from './PlusAppSheet';
 import { ZerShortSheet } from './ZerShortSheet';
-
-/** The shelf as GET /gifts/catalog sends it; an older server leaves out the bag, the hold and the limits. */
-type Shelf = Omit<GiftCatalog, 'bag' | 'hold' | 'freeGifts' | 'limits' | 'dayLeft' | 'nudges'> &
-  Partial<Pick<GiftCatalog, 'bag' | 'hold' | 'freeGifts' | 'limits' | 'dayLeft' | 'nudges'>>;
-
-/** Refusals of the shelf that are the gift rules rather than a failure: one calm line, nothing to retry. */
-const RULES: Partial<Record<string, MessageKey>> = {
-  NOT_FRIENDS: 'gift.error.friendsOnly',
-  GIFT_TO_SELF: 'gift.error.friendsOnly',
-  BAD_RECIPIENTS: 'gift.error.friendsOnly',
-  POST_NOT_FOUND: 'gift.error.postGone',
-};
 
 /** Someone a gift can go to: the friend in a DM, a friend in the group, or a post's author. */
 export interface GiftPerson {
@@ -76,135 +48,6 @@ export interface GiftSent extends SendGiftResult {
   partialNote: string | null;
   /** Hevalo+ given as a gift: which length */
   plus?: PlusGiftId;
-}
-
-const TIER_LABEL: Record<'rare' | 'legendary' | 'grand', MessageKey> = {
-  rare: 'gift.tier.rare',
-  legendary: 'gift.tier.legendary',
-  grand: 'gift.tier.grand',
-};
-
-const GROUP_LABEL: Record<GiftGroup, MessageKey> = {
-  warm: 'gift.group.warm',
-  flowers: 'gift.group.flowers',
-  animals: 'gift.group.animals',
-  music: 'gift.group.music',
-  sky: 'gift.group.sky',
-  boats: 'gift.group.boats',
-  houses: 'gift.group.houses',
-  legends: 'gift.group.legends',
-};
-
-const SKIP_REASON: Record<SendGiftResult['skipped'][number]['reason'], MessageKey> = {
-  already_owned: 'gift.skipped.owned',
-  daily_limit: 'gift.skipped.limit',
-  not_allowed: 'gift.skipped.notYet',
-};
-
-type Translate = (key: MessageKey, vars?: Record<string, string>) => string;
-
-/** Each Hevalo+ gift's length, as the reader's language says it. */
-const PLUS_LENGTH: Readonly<Record<PlusGiftId, MessageKey>> = { month: 'giftWall.plus.month', year: 'giftWall.plus.year' };
-
-/**
- * Why a Hevalo+ gift cannot go to this send, said before anything is chosen, never blaming and never saying how old a
- * friend is: a friend it may not go to hears the same as any other reason it may not.
- */
-const PLUS_HOLD: Readonly<Record<PlusGiftHold, MessageKey>> = {
-  one_person: 'gift.plus.hold.onePerson',
-  not_allowed: 'gift.plus.hold.notAllowed',
-  full: 'gift.plus.hold.full',
-  day_limit: 'gift.plus.hold.dayLimit',
-};
-
-/** A Hevalo+ gift's refusals at Send, in plain words that say the gift is still in the bag; null for any other refusal. */
-function plusError(error: ApiError, t: Translate, name: string): string | null {
-  const details = (error.details ?? {}) as { max?: number };
-  switch (error.code) {
-    case 'PLUS_GIFT_NOT_ALLOWED':
-      return t('gift.plus.error.notAllowed', { name });
-    case 'PLUS_GIFT_DAY_LIMIT':
-      return t('gift.plus.error.dayLimit', { count: String(details.max ?? PLUS_GIFTS_PER_DAY) });
-    case 'PLUS_GIFT_FULL':
-      return t('gift.plus.error.full', { name });
-    case 'PLUS_GIFT_FROM_BAG':
-    case 'BAG_EMPTY':
-      return t('gift.plus.error.bagEmpty');
-    case 'BAD_RECIPIENTS':
-      return t('gift.plus.hold.onePerson');
-    default:
-      return null;
-  }
-}
-
-/** Refusals of the send itself, in plain words; anything else is said by SendError. */
-function pickerError(error: ApiError, t: Translate, fmt: (n: number) => string): string | null {
-  const details = (error.details ?? {}) as { maxPrice?: number; left?: number; by?: string };
-  switch (error.code) {
-    case 'INSUFFICIENT_FUNDS':
-      return t('gift.error.funds');
-    case 'PRICE_CHANGED':
-      return t('gift.error.price');
-    case 'ITEM_UNAVAILABLE':
-    case 'ITEM_NOT_FOUND':
-    case 'NOT_GIFTABLE':
-      return t('gift.error.unavailable');
-    case 'NOT_FRIENDS':
-      return t('gift.error.friendsOnly');
-    case 'BAG_EMPTY':
-      return t('gift.error.bagEmpty');
-    case 'NO_FREE_GIFTS':
-      return t('gift.error.noFree');
-    case 'GIFT_OVER_LIMIT':
-      return t('gift.error.overLimit', { zer: fmt(details.maxPrice ?? 0) });
-    case 'GIFT_SPEND_LIMIT':
-      return t(details.by === 'minor_month' ? 'gift.error.monthLimit' : 'gift.error.ownLimit', { zer: fmt(details.left ?? 0) });
-    default:
-      return null;
-  }
-}
-
-/** The second confirmation's details, checked before they are trusted. */
-function confirmDetails(details: unknown): GiftConfirmDetails | null {
-  const d = details as Partial<GiftConfirmDetails> | null;
-  return d && typeof d.confirmToken === 'string' && typeof d.total === 'number' ? (d as GiftConfirmDetails) : null;
-}
-
-/**
- * What is chosen: a gift from the bag, one paid for in Zêr, or a bouquet of roses from a member's box (`free`); Hevalo+
- * (`plus`) is always given from the bag.
- */
-interface Choice {
-  item: GiftCatalogItem;
-  fromBag: boolean;
-  plus?: PlusGiftId;
-  free?: boolean;
-}
-
-/** A Hevalo+ gift as the sheet shows and sends it: from its bag entry where there is one, from its own row where not. */
-function plusItem(gift: PlusGift, entry: BagEntry | undefined): GiftCatalogItem {
-  return {
-    sku: gift.sku,
-    name: entry?.name ?? gift.name,
-    category: PLUS_GIFT_CATEGORY,
-    assetUrl: entry?.assetUrl ?? plusGiftArtUrl(gift.id),
-    price: 0,
-    tier: 'legendary',
-    alreadyOwnedBy: [],
-    freeGiftEligible: false,
-  };
-}
-
-/**
- * The Hevalo+ gifts the sheet shows for this send, first in a row of their own: each length in the bag, and for a
- * known adult while Hevalo+ is on sale (`buyable`) the rest too, when one bought could go here. Never on a post, and
- * nothing at all for anyone else with none in the bag, who is never shown anything that suggests buying.
- */
-function plusShelf(offer: PlusGiftOffer | undefined, buyable: boolean, onPost: boolean): Array<{ gift: PlusGift; entry: BagEntry | undefined }> {
-  if (!offer || onPost) return [];
-  return PLUS_GIFTS.map((gift) => ({ gift, entry: offer.bag.find((b) => b.sku === gift.sku && b.count > 0) })).filter(
-    ({ gift, entry }) => entry !== undefined || (buyable && offer.hold === null && offer.fits.includes(gift.id)),
-  );
 }
 
 /**
@@ -284,20 +127,6 @@ function PickerFlow({
   const [plusApp, setPlusApp] = useState(false);
   // One idempotency key per choice, so a retry of the same send never pays twice.
   const [key, setKey] = useState(() => requestId());
-  // Pressing the held send button takes the focus from an emptied count, which settles on one and frees the button
-  // before the press ends; that press sends nothing. The next press or key is the person's own again.
-  const justSettled = useRef(false);
-  useEffect(() => {
-    const clear = (): void => {
-      justSettled.current = false;
-    };
-    document.addEventListener('pointerdown', clear, true);
-    document.addEventListener('keydown', clear, true);
-    return () => {
-      document.removeEventListener('pointerdown', clear, true);
-      document.removeEventListener('keydown', clear, true);
-    };
-  }, []);
 
   // In a DM or on a post the person is the recipient as soon as known; the list arrives just after the sheet opens.
   const only = !group ? people?.[0]?.userId : undefined;
@@ -334,7 +163,6 @@ function PickerFlow({
 
   const getting = (item: GiftCatalogItem): string[] => (post ? chosen : chosen.filter((id) => !item.alreadyOwnedBy.includes(id)));
   const cost = (item: GiftCatalogItem): number => item.price * getting(item).length;
-  const lockOf = (item: GiftCatalogItem): GiftLock | null => giftLockFor(item, getting(item).length, shelf?.limits);
   const bagCount = (sku: string): number => shelf?.bag?.find((b) => b.sku === sku)?.count ?? 0;
   const freeLeft = shelf?.freeGifts ?? 0;
   const plusCount = (id: PlusGiftId): number => shelf?.plus?.bag.find((b) => b.sku === PLUS_GIFTS.find((g) => g.id === id)?.sku)?.count ?? 0;
@@ -444,20 +272,11 @@ function PickerFlow({
 
   const names = chosen.map((id) => nameOf.get(id) ?? '').filter(Boolean);
   const person = people?.[0]?.name ?? '';
-  const giftName = useGiftName();
   const dayNote = dayLeftNote(shelf?.dayLeft ?? [], (id) => nameOf.get(id) ?? person, t, fmt, locale);
   const title = post ? t('gift.post.title', { name: person }) : group ? t('gift.picker.titleGroup') : t('gift.picker.title', { name: person });
-  const items = shelf?.items ?? [];
-  // The bag's gifts that can be given here, in the order the shelf has them.
-  const bag = (shelf?.bag ?? []).filter((b) => b.count > 0 && items.some((i) => i.sku === b.sku));
-  // A member's bouquets of roses from their box, while there are some and the bouquet is on the shelf.
-  const bouquet = freeLeft > 0 ? items.find((i) => i.freeGiftEligible) : undefined;
   // Hevalo+ for a known adult may be bought in the phone app; anyone else is shown only what is in their bag
   const plusBuyable = PLUS_ON_SALE && shelf?.nudges === true;
-  const plusOffer = shelf?.plus;
-  const pluses = plusShelf(plusOffer, plusBuyable, Boolean(post));
-  /** Whether a Hevalo+ gift of this length may go to this send now, as the offer last read says. */
-  const plusCanGo = (id: PlusGiftId): boolean => plusOffer?.hold === null && plusOffer.fits.includes(id);
+  const pluses = plusShelf(shelf?.plus, plusBuyable, Boolean(post));
 
   return (
     <Sheet open onClose={onClose} label={title} className="gift-picker">
@@ -507,177 +326,39 @@ function PickerFlow({
           ) : shelf.hold ? (
             // The rules do not let a gift go to this one friend yet: one calm line, rather than a shelf that would fail.
             <p className="muted gift-hold">{t(shelf.hold === 'new_friend' ? 'gift.hold.newFriend' : 'gift.hold.friendsOnly', { name: person })}</p>
-          ) : items.length === 0 ? (
+          ) : shelf.items.length === 0 ? (
             <p className="muted">{t('gift.picker.empty')}</p>
           ) : (
-            <div className="gift-shelves">
-              {shelf.limits?.left != null && <p className="gift-limit-line">{t('gift.limit.leftLine', { zer: fmt(shelf.limits.left) })}</p>}
-              {dayNote && <p className="gift-limit-line">{dayNote}</p>}
-              {plusOffer && pluses.length > 0 && (
-                <section className="gift-shelf-section gift-plus" aria-labelledby="gift-plus-title">
-                  <h3 className="gift-shelf-title" id="gift-plus-title">
-                    {t('profile.premium')}
-                  </h3>
-                  {plusOffer.hold && <p className="gift-limit-line gift-plus-hold">{t(PLUS_HOLD[plusOffer.hold], { name: person })}</p>}
-                  <ul className="gift-shelf" aria-labelledby="gift-plus-title">
-                    {pluses.map(({ gift, entry }) => {
-                      const fits = plusCanGo(gift.id);
-                      return (
-                        <PlusTile
-                          key={gift.id}
-                          gift={gift}
-                          entry={entry}
-                          fits={fits}
-                          // a length that would take their gifted time too far, while the other still fits
-                          tooLong={plusOffer.hold === null && !fits}
-                          selected={picked?.plus === gift.id}
-                          onChoose={(on) => choose(on ? { item: plusItem(gift, entry), fromBag: true, plus: gift.id } : null)}
-                        />
-                      );
-                    })}
-                  </ul>
-                </section>
-              )}
-              {bouquet && (
-                <section className="gift-shelf-section gift-bag gift-members-box" aria-labelledby="gift-box-title">
-                  <h3 className="gift-shelf-title" id="gift-box-title">
-                    {t('gift.free.title')}
-                  </h3>
-                  <ul className="gift-shelf" aria-labelledby="gift-box-title">
-                    <BagTile
-                      entry={{ sku: bouquet.sku, name: bouquet.name, assetUrl: bouquet.assetUrl, count: freeLeft }}
-                      countKey="gift.free.count"
-                      meaning={giftMeaning(bouquet.sku, locale)}
-                      selected={picked?.free === true}
-                      onChoose={(on) => choose(on ? { item: bouquet, fromBag: false, free: true } : null)}
-                    />
-                  </ul>
-                </section>
-              )}
-              {bag.length > 0 || pluses.every((p) => p.entry === undefined) ? (
-              <section className="gift-shelf-section gift-bag" aria-labelledby="gift-bag-title">
-                <h3 className="gift-shelf-title" id="gift-bag-title">
-                  {t('gift.bag.title')}
-                </h3>
-                {bag.length === 0 ? (
-                  <p className="muted gift-bag-empty">{t('gift.bag.empty')}</p>
-                ) : (
-                  <ul className="gift-shelf" aria-labelledby="gift-bag-title">
-                    {bag.map((entry) => {
-                      const item = items.find((i) => i.sku === entry.sku)!;
-                      return (
-                        <BagTile
-                          key={entry.sku}
-                          entry={entry}
-                          meaning={giftMeaning(entry.sku, locale)}
-                          selected={picked?.fromBag === true && picked.item.sku === entry.sku}
-                          onChoose={(on) => choose(on ? { item, fromBag: true } : null)}
-                        />
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-              ) : null}
-              {giftShelves(items).map((s) => (
-                <section key={s.group} className="gift-shelf-section" aria-labelledby={`gift-group-${s.group}`}>
-                  <h3 className="gift-shelf-title" id={`gift-group-${s.group}`}>
-                    {t(GROUP_LABEL[s.group])}
-                  </h3>
-                  <ul className="gift-shelf" aria-labelledby={`gift-group-${s.group}`}>
-                    {s.items.map((item) => (
-                      <GiftTile
-                        key={item.sku}
-                        item={item}
-                        meaning={giftMeaning(item.sku, locale)}
-                        lock={lockOf(item)}
-                        maxPrice={shelf.limits?.maxPrice ?? null}
-                        everyoneHasIt={getting(item).length === 0}
-                        ownedNote={
-                          item.alreadyOwnedBy.length > 0 && !post
-                            ? group
-                              ? t('gift.picker.someHaveIt', { names: item.alreadyOwnedBy.map((id) => nameOf.get(id) ?? '').join(', ') })
-                              : t('gift.picker.hasIt')
-                            : null
-                        }
-                        selected={paid && picked?.item.sku === item.sku}
-                        onChoose={(on) => choose(on ? { item, fromBag: false } : null)}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
+            <PickerShelves
+              shelf={shelf}
+              pluses={pluses}
+              person={person}
+              group={group}
+              onPost={Boolean(post)}
+              nameOf={nameOf}
+              dayNote={dayNote}
+              picked={picked}
+              recipients={getting}
+              onChoose={choose}
+            />
           )}
 
           {picked && (
-            <div className="gift-confirm">
-              {/* The chosen gift and who it is for, as it will go. */}
-              <p className="gift-confirm-what">
-                <GiftItemArt assetUrl={picked.item.assetUrl} category={picked.item.category} size={40} className="gift-confirm-art" loop plus={picked.plus} />
-                <GiftFor name={picked.item.name} names={getting(picked.item).map((id) => nameOf.get(id) ?? '').join(', ')} />
-              </p>
-              {/* how long, and when it starts: said for anyone, so nothing here tells whether the friend is a member */}
-              {picked.plus ? (
-                <p className="gift-confirm-plus">{t(picked.plus === 'year' ? 'gift.plus.footYear' : 'gift.plus.footMonth')}</p>
-              ) : (
-              <div className="gift-confirm-row">
-                {most > 1 && (
-                  <QuantityField
-                    key={`${picked.item.sku}:${picked.fromBag}:${picked.free === true}`}
-                    value={count}
-                    most={most}
-                    disabled={busy}
-                    onChange={setQuantity}
-                    onSettled={() => {
-                      justSettled.current = true;
-                    }}
-                  />
-                )}
-                {/* What the send costs, and what there is to pay with after it, so nobody has to scroll back up to the purse. */}
-                <p className="gift-confirm-sum">
-                  {picked.fromBag ? (
-                    <span className="gift-confirm-cost">{t('gift.bag.free')}</span>
-                  ) : picked.free ? (
-                    <span className="gift-confirm-cost">{t('gift.free.cost')}</span>
-                  ) : count === null ? null : (
-                    <>
-                      <span className="gift-confirm-cost">
-                        <CoinIcon size={14} /> {t('gift.confirm.zer', { zer: fmt(total) })} <ZerValue zer={total} />
-                      </span>
-                      {shelf && (
-                        <span className="gift-confirm-left">
-                          {total <= shelf.balance.zer
-                            ? t('gift.picker.after', { zer: fmt(shelf.balance.zer - total) })
-                            : t('gift.picker.balance', { zer: fmt(shelf.balance.zer) })}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </p>
-              </div>
-              )}
-              {paid && sendLock === 'spend_limit' && <p className="gift-confirm-short">{t('gift.lock.spendLimit')}</p>}
-              {dayFull(picked.item) && dayNote && <p className="gift-confirm-short">{dayNote}</p>}
-              <Button
-                block
-                size="lg"
-                busy={busy}
-                aria-label={busy ? t('gift.sending') : undefined}
-                onClick={() => {
-                  if (!justSettled.current) void send();
-                }}
-                disabled={count === null || dayFull(picked.item) || (paid && sendLock !== null) || (picked.plus !== undefined && !plusCanGo(picked.plus))}
-              >
-                {picked.plus
-                    ? t('gift.sendItem', { item: t(PLUS_LENGTH[picked.plus]) })
-                    : count === null
-                      ? t('gift.send')
-                      : t('gift.sendItem', { item: giftName(picked.item.name, count) })}
-              </Button>
-              {/* The result sits by the send button, not under a shelf that may be scrolled away. */}
-              <SendError error={error ?? skippedNote} className="gift-confirm-note" />
-            </div>
+            <PickerFooter
+              picked={picked}
+              names={getting(picked.item).map((id) => nameOf.get(id) ?? '').join(', ')}
+              most={most}
+              count={count}
+              total={total}
+              balance={shelf ? shelf.balance.zer : null}
+              busy={busy}
+              spendLimited={paid && sendLock === 'spend_limit'}
+              dayHeld={dayFull(picked.item) ? dayNote : null}
+              disabled={count === null || dayFull(picked.item) || (paid && sendLock !== null) || (picked.plus !== undefined && !plusFits(shelf?.plus, picked.plus))}
+              note={error ?? skippedNote}
+              onQuantity={setQuantity}
+              onSend={() => void send()}
+            />
           )}
         </>
       )}
@@ -696,454 +377,5 @@ function PickerFlow({
       />
       {plusBuyable && <PlusAppSheet open={plusApp} onClose={() => setPlusApp(false)} />}
     </Sheet>
-  );
-}
-
-/** When more gifts may go: the time alone today, with the weekday when it is another day. */
-function whenMore(iso: string, locale: string): string {
-  const at = new Date(iso);
-  const today = at.toDateString() === new Date().toDateString();
-  return at.toLocaleString(locale, today ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'long', hour: '2-digit', minute: '2-digit' });
-}
-
-/** The day's caps in one line before anything is sent (shared `giftDayLine`), or null when nothing needs saying. */
-function dayLeftNote(
-  days: readonly GiftDayLeft[],
-  nameOf: (userId: string) => string,
-  t: ReturnType<typeof useT>,
-  fmt: (n: number) => string,
-  locale: string,
-): string | null {
-  const line = giftDayLine(days);
-  if (!line) return null;
-  if (line.kind === 'few') return t('gift.day.few', { name: nameOf(line.userId), count: fmt(line.left) });
-  if (line.kind === 'someFull') return t('gift.day.someFull', { names: line.userIds.map(nameOf).filter(Boolean).join(', ') });
-  if (!line.moreAt) return t('gift.day.noneNoTime', { name: nameOf(line.userId) });
-  return t('gift.day.none', { name: nameOf(line.userId), time: whenMore(line.moreAt, locale) });
-}
-
-/**
- * One kind of gift in the bag, or the box's bouquets: free to give, with how many are left; Send says when there are too
- * few for everyone.
- */
-function BagTile({
-  entry,
-  countKey = 'gift.bag.count',
-  meaning,
-  selected,
-  onChoose,
-}: {
-  entry: BagEntry;
-  countKey?: 'gift.bag.count' | 'gift.free.count';
-  meaning: string | null;
-  selected: boolean;
-  onChoose: (on: boolean) => void;
-}): React.JSX.Element {
-  const t = useT();
-  const { short, whole } = useCountForms();
-  return (
-    <li>
-      <button
-        type="button"
-        className={`gift-tile gift-tile-bag${selected ? ' is-picked' : ''}`}
-        aria-pressed={selected}
-        onClick={() => onChoose(!selected)}
-      >
-        <GiftItemArt assetUrl={entry.assetUrl} category="gift" size={64} />
-        <span className="gift-tile-name" lang="ku">
-          {entry.name}
-        </span>
-        {meaning && <span className="gift-tile-desc">{meaning}</span>}
-        <span className="gift-tile-price">
-          <CountWords shown={t(countKey, { count: short(entry.count) })} said={t(countKey, { count: whole(entry.count) })} />
-        </span>
-        {selected && (
-          <span className="gift-tile-check" aria-hidden>
-            <CheckIcon size={14} />
-          </span>
-        )}
-      </button>
-    </li>
-  );
-}
-
-/**
- * A Hevalo+ gift, in the gold of its own row: its Kurmancî name and how long it lasts, and how many are in the bag; for a
- * known adult with none, that it comes from the Hevalo app, never a price. A length that may not go here now rests,
- * with the reason where it is this length alone that does not fit.
- */
-function PlusTile({
-  gift,
-  entry,
-  fits,
-  tooLong,
-  selected,
-  onChoose,
-}: {
-  gift: PlusGift;
-  entry: BagEntry | undefined;
-  fits: boolean;
-  tooLong: boolean;
-  selected: boolean;
-  onChoose: (on: boolean) => void;
-}): React.JSX.Element {
-  const t = useT();
-  const { short, whole } = useCountForms();
-  const art = entry?.assetUrl ?? plusGiftArtUrl(gift.id);
-  return (
-    <li>
-      <button
-        type="button"
-        className={`gift-tile gift-tile-plus${selected ? ' is-picked' : ''}${fits ? '' : ' is-locked'}`}
-        aria-pressed={selected}
-        disabled={!fits}
-        onClick={() => onChoose(!selected)}
-      >
-        <GiftItemArt assetUrl={art} category={PLUS_GIFT_CATEGORY} size={72} loop={selected} plus={gift.id} />
-        <span className="gift-tile-name" lang="ku">
-          {entry?.name ?? gift.name}
-        </span>
-        <span className="gift-tile-desc">{t(PLUS_LENGTH[gift.id])}</span>
-        <span className="gift-tile-price">
-          {entry ? (
-            <CountWords shown={t('gift.bag.count', { count: short(entry.count) })} said={t('gift.bag.count', { count: whole(entry.count) })} />
-          ) : (
-            t('gift.plus.inApp')
-          )}
-        </span>
-        {tooLong && <span className="gift-tile-owned gift-tile-lock">{t('gift.plus.tooLong')}</span>}
-        {selected && (
-          <span className="gift-tile-check" aria-hidden>
-            <CheckIcon size={14} />
-          </span>
-        )}
-      </button>
-    </li>
-  );
-}
-
-/**
- * A gift on a shelf: its Kurmancî name and meaning, its price and worth, and a lock with the reason where the safeguards
- * rule it out. One beyond the purse looks like the rest; Send says what to do about it.
- */
-function GiftTile({
-  item,
-  meaning,
-  lock,
-  maxPrice,
-  everyoneHasIt,
-  ownedNote,
-  selected,
-  onChoose,
-}: {
-  item: GiftCatalogItem;
-  meaning: string | null;
-  lock: GiftLock | null;
-  maxPrice: number | null;
-  everyoneHasIt: boolean;
-  ownedNote: string | null;
-  selected: boolean;
-  onChoose: (on: boolean) => void;
-}): React.JSX.Element {
-  const t = useT();
-  const { locale } = useI18n();
-  const fmt = (n: number): string => n.toLocaleString(locale);
-  const why = lock === 'over_limit' ? t('gift.lock.overLimit', { zer: fmt(maxPrice ?? 0) }) : lock === 'spend_limit' ? t('gift.lock.spendLimit') : null;
-  const blocked = everyoneHasIt || lock !== null;
-  return (
-    <li>
-      <button
-        type="button"
-        className={`gift-tile gift-tile-${item.tier}${selected ? ' is-picked' : ''}${lock ? ' is-locked' : ''}`}
-        aria-pressed={selected}
-        disabled={blocked}
-        onClick={() => onChoose(!selected)}
-      >
-        <GiftItemArt assetUrl={item.assetUrl} category={item.category} size={72} loop={selected} />
-        <span className="gift-tile-name" lang="ku">
-          {item.name}
-        </span>
-        {meaning && <span className="gift-tile-desc">{meaning}</span>}
-        <span className="gift-tile-price">
-          {lock ? <LockIcon size={13} /> : <CoinIcon size={13} />} {fmt(item.price)}
-          <span className="sr-only">Zêr</span> <ZerValue zer={item.price} />
-        </span>
-        {item.tier !== 'common' && <span className={`gift-tier gift-tier-${item.tier}`}>{t(TIER_LABEL[item.tier])}</span>}
-        {why && <span className="gift-tile-owned gift-tile-lock">{why}</span>}
-        {ownedNote && <span className="gift-tile-owned">{ownedNote}</span>}
-        {selected && (
-          <span className="gift-tile-check" aria-hidden>
-            <CheckIcon size={14} />
-          </span>
-        )}
-      </button>
-    </li>
-  );
-}
-
-/** "Çay for rojda": the chosen gift and who it goes to, the Kurmancî name marked as Kurmancî within the reader's words. */
-function GiftFor({ name, names }: { name: string; names: string }): React.JSX.Element {
-  const t = useT();
-  // A stand-in finds where the name sits, wherever each language puts it and whatever the names round it hold.
-  const [before, after] = t('gift.picker.confirm', { item: '\u0000', names }).split('\u0000');
-  return (
-    <span className="gift-confirm-for">
-      {before}
-      <b lang="ku">{name}</b>
-      {after}
-    </span>
-  );
-}
-
-/**
- * How many of the chosen gift each recipient is given: minus, a number field and plus in one pill, from one to `most`.
- * The field takes digits alone, selects what it holds on focus so a new number replaces it, and turns anything over the
- * most into the most, saying so; empty or nought is no number yet, which holds the send, and becomes one when the field
- * is left. Each end stays focusable at a limit, so a keyboard is not thrown out of the pill, and a step is said.
- */
-function QuantityField({
-  value,
-  most,
-  disabled,
-  onChange,
-  onSettled,
-}: {
-  /** null while what is typed is empty or nought */
-  value: number | null;
-  most: number;
-  disabled: boolean;
-  onChange: (next: number | null) => void;
-  /** an empty or nought field was left and became one */
-  onSettled: () => void;
-}): React.JSX.Element {
-  const t = useT();
-  const { locale } = useI18n();
-  const hint = useId();
-  const fmt = (n: number): string => n.toLocaleString(locale, { useGrouping: false });
-  // What the field holds while it is typed in, shown only while it still says the count.
-  const [draft, setDraft] = useState<string | null>(null);
-  const [capped, setCapped] = useState(false);
-  const [said, setSaid] = useState('');
-  // A click into the field would put the caret down over the selection made on focus.
-  const keepSelection = useRef(false);
-  const fewer = disabled || value === null || value <= 1;
-  const more = disabled || (value !== null && value >= most);
-  const step = (next: number): void => {
-    setDraft(null);
-    setCapped(false);
-    setSaid(fmt(next));
-    onChange(next);
-  };
-  const type = (text: string): void => {
-    const typed = typedGiftQuantity(text, most);
-    setDraft(typed.capped ? null : typed.digits);
-    setCapped(typed.capped);
-    onChange(typed.value);
-  };
-  return (
-    <div className="gift-qty-field">
-      <div className="gift-qty" role="group" aria-label={t('gift.quantity.label')}>
-        <button
-          type="button"
-          className="gift-qty-step"
-          aria-label={t('gift.quantity.fewer')}
-          aria-disabled={fewer}
-          onClick={() => !fewer && step(value - 1)}
-        >
-          <MinusIcon size={18} />
-        </button>
-        <input
-          className="gift-qty-count"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          autoComplete="off"
-          enterKeyHint="done"
-          aria-label={t('gift.quantity.label')}
-          aria-describedby={capped ? hint : undefined}
-          aria-invalid={value === null}
-          readOnly={disabled}
-          value={draft !== null && typedGiftQuantity(draft, most).value === value ? draft : value === null ? '' : fmt(value)}
-          onFocus={(e) => {
-            keepSelection.current = true;
-            e.currentTarget.select();
-          }}
-          onMouseUp={(e) => {
-            if (keepSelection.current) e.preventDefault();
-            keepSelection.current = false;
-          }}
-          onChange={(e) => type(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowUp' && !more) step((value ?? 0) + 1);
-            else if (e.key === 'ArrowDown' && !fewer) step(value - 1);
-            else if (e.key === 'Enter') e.currentTarget.blur();
-            else return;
-            e.preventDefault();
-          }}
-          onBlur={() => {
-            setDraft(null);
-            if (value !== null) return;
-            onChange(1);
-            onSettled();
-          }}
-        />
-        <button
-          type="button"
-          className="gift-qty-step"
-          aria-label={t('gift.quantity.more')}
-          aria-disabled={more}
-          onClick={() => !more && step((value ?? 0) + 1)}
-        >
-          <PlusIcon size={18} />
-        </button>
-        <span className="sr-only" aria-live="polite">
-          {said}
-        </span>
-      </div>
-      {capped && (
-        <p className="gift-qty-hint" id={hint} role="status">
-          {t('gift.quantity.most', { count: fmt(most) })}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/**
- * The second look at a big gift, asked for by the server: the gift, who it is for, and what it costs in Zêr and in
- * money, said large, with a send that is held rather than pressed and a plain "Go back" that changes nothing.
- */
-function BigGiftConfirm({
-  item,
-  count,
-  names,
-  details,
-  busy,
-  error,
-  onConfirm,
-  onBack,
-}: {
-  item: GiftCatalogItem;
-  /** how many of it each recipient is given */
-  count: number;
-  names: string[];
-  details: GiftConfirmDetails;
-  busy: boolean;
-  error: ApiError | string | null;
-  onConfirm: () => void;
-  onBack: () => void;
-}): React.JSX.Element {
-  const t = useT();
-  const { locale } = useI18n();
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-  return (
-    <section className="gift-big-confirm" aria-labelledby="gift-big-confirm-title">
-      <GiftItemArt assetUrl={item.assetUrl} category={item.category} size={120} className="gift-big-confirm-art" loop />
-      <h3 className="gift-big-confirm-title" id="gift-big-confirm-title" ref={heading} tabIndex={-1}>
-        {t('gift.confirm.title')}
-      </h3>
-      <p className="gift-big-confirm-what">
-        <GiftName name={item.name} count={count} /> · {t('gift.confirm.for', { names: names.join(', ') })}
-      </p>
-      <p className="gift-big-confirm-amount">
-        <span className="gift-big-confirm-money">
-          <ZerValue zer={details.total} />
-        </span>
-        <span className="gift-big-confirm-zer">
-          <CoinIcon size={14} /> {t('gift.confirm.zer', { zer: details.total.toLocaleString(locale) })}
-        </span>
-      </p>
-      <p className="muted gift-big-confirm-note">{t('gift.confirm.note')}</p>
-      <div className="gift-big-confirm-actions">
-        <Button variant="secondary" onClick={onBack} disabled={busy}>
-          {t('gift.confirm.back')}
-        </Button>
-        {/* Held, not pressed: a gift this big cannot go by a slip. */}
-        <HoldButton busy={busy} onConfirm={onConfirm}>
-          <GiftIcon size={16} /> {t('press.holdToSend')}
-        </HoldButton>
-      </div>
-      <SendError error={error} className="gift-confirm-note" />
-    </section>
-  );
-}
-
-/** Choosing recipients in a group: the sender's friends among its members, up to seven at once. */
-function WhoStep({
-  people,
-  chosen,
-  onChange,
-  onNext,
-}: {
-  people: GiftPerson[] | null;
-  chosen: string[];
-  onChange: (ids: string[]) => void;
-  onNext: () => void;
-}): React.JSX.Element {
-  const t = useT();
-  if (people === null) return <ShelfSkeleton count={3} />;
-  if (people.length === 0) return <p className="muted">{t('gift.picker.noFriendsHere')}</p>;
-
-  const all = people.slice(0, MAX_GIFT_RECIPIENTS).map((p) => p.userId);
-  const allChosen = all.every((id) => chosen.includes(id)) && chosen.length === all.length;
-  const toggle = (id: string): void => {
-    if (chosen.includes(id)) onChange(chosen.filter((x) => x !== id));
-    else if (chosen.length < MAX_GIFT_RECIPIENTS) onChange([...chosen, id]);
-  };
-
-  return (
-    <>
-      <p className="gift-picker-intro">{t('gift.picker.who', { max: MAX_GIFT_RECIPIENTS })}</p>
-      <label className="gift-person gift-person-all">
-        <input type="checkbox" checked={allChosen} onChange={() => onChange(allChosen ? [] : all)} />
-        <span>{t('gift.picker.selectAll')}</span>
-      </label>
-      <ul className="gift-people">
-        {people.map((p) => (
-          <li key={p.userId}>
-            <label className="gift-person">
-              <input
-                type="checkbox"
-                checked={chosen.includes(p.userId)}
-                disabled={!chosen.includes(p.userId) && chosen.length >= MAX_GIFT_RECIPIENTS}
-                onChange={() => toggle(p.userId)}
-              />
-              <Avatar url={p.avatarUrl} glyphSize={16} />
-              <span className="gift-person-name">{p.name}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      <div className="report-actions">
-        <span />
-        <Button onClick={onNext} disabled={chosen.length === 0}>
-          {t('gift.picker.next')}
-        </Button>
-      </div>
-    </>
-  );
-}
-
-/** The shelf while loading: empty tiles with placeholders for picture, name, meaning and price. */
-function ShelfSkeleton({ count }: { count: number }): React.JSX.Element {
-  const t = useT();
-  return (
-    <SkeletonRegion label={t('gift.picker.loading')} className="gift-shelf">
-      {Array.from({ length: count }, (_, i) => (
-        <span className="gift-tile is-skeleton" key={i}>
-          <Skeleton w={72} h={72} radius="var(--r-md)" />
-          <span className="gift-tile-name">
-            <Skeleton line w={[64, 80, 56][i % 3]} />
-          </span>
-          <span className="gift-tile-desc">
-            <Skeleton line w={[72, 56, 64][i % 3]} />
-          </span>
-          <span className="gift-tile-price">
-            <Skeleton line w={40} />
-          </span>
-        </span>
-      ))}
-    </SkeletonRegion>
   );
 }
