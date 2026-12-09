@@ -1,6 +1,5 @@
 import type pg from 'pg';
 import type { Redis } from 'ioredis';
-import { PRIVILEGED_ROLES } from '../admin/roles.js';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
 import { weekStart } from '../leagues/league-logic.js';
 import { notKnownAdultSql } from '../users/age.js';
@@ -121,15 +120,6 @@ function listedSql(alias: string, scope: 'public' | 'friends'): string {
   return `(${shown} AND ${alias}.leagues_enabled IS DISTINCT FROM false AND NOT ${alias}.guest)`;
 }
 
-/**
- * SQL: the user behind `alias` holds no staff role. Staff wallets test the shop and rewards and can be topped up by
- * hand, so they are left off the public balance boards; the XP boards are earned XP like anyone's.
- */
-const STAFF_ROLES_SQL = `'{${PRIVILEGED_ROLES.join(',')}}'::text[]`;
-function notStaffSql(alias: string): string {
-  return `NOT (${alias}.roles && ${STAFF_ROLES_SQL})`;
-}
-
 /** What a face on a board is drawn from. */
 interface FaceRow {
   id: string;
@@ -173,12 +163,12 @@ export class LeaderboardService {
     filter?: { ids?: string[]; self?: string; country?: string },
   ): Promise<ScoreRow[]> {
     const balance = isBalanceBoard(type);
-    // Public boards name adults only and balance boards leave out staff; in every scope a balance board also leaves out
-    // anyone the economy does not pay (economy/standing.ts), whose holdings are under review.
+    // Public boards name adults only. In every scope a balance board leaves out anyone the economy does not pay
+    // (economy/standing.ts), whose holdings are under review; the team is ranked like everyone else.
     // a suspended or banned account is off every board while it lasts (moderation/availability.ts)
     const notFlagged = `${availableSql('u')} AND NOT EXISTS (SELECT 1 FROM cheat_reviews cr WHERE cr.user_id = u.id AND cr.shadow_flagged = true)${
       balance ? ` AND NOT ${economyBlockedSql('u')}` : ''
-    }${filter?.ids ? '' : ` AND NOT ${notKnownAdultSql('u')}${balance ? ` AND ${notStaffSql('u')}` : ''}`}`;
+    }${filter?.ids ? '' : ` AND NOT ${notKnownAdultSql('u')}`}`;
     // an empty allow-list means "no such people", not "everyone"
     if (filter?.ids && filter.ids.length === 0) return [];
 
@@ -537,15 +527,15 @@ export class LeaderboardService {
 
   /**
    * Usernames and faces of those among `ids` who may be on a public board now: live, known adults, in the leagues,
-   * with a public or members profile (`listedSql`), and on a balance board no staff and nobody the economy does not
-   * pay. Anyone missing from the map may not be listed.
+   * with a public or members profile (`listedSql`), and on a balance board nobody the economy does not pay. Anyone
+   * missing from the map may not be listed.
    */
   private async listable(type: BoardType, ids: string[], signedIn: boolean): Promise<Map<string, { username: string; avatarUrl: string }>> {
     if (ids.length === 0) return new Map();
     const rows = await this.pool.query<FaceRow & { username: string }>(
       `SELECT u.id, u.username, u.profile_photo_key, u.selected_avatar_key, u.profile_visibility FROM users u
         WHERE u.id = ANY($1) AND u.deleted_at IS NULL AND NOT ${notKnownAdultSql('u')}
-          AND ${listedSql('u', 'public')}${isBalanceBoard(type) ? ` AND ${notStaffSql('u')} AND NOT ${economyBlockedSql('u')}` : ''}`,
+          AND ${listedSql('u', 'public')}${isBalanceBoard(type) ? ` AND NOT ${economyBlockedSql('u')}` : ''}`,
       [ids],
     );
     return new Map(rows.rows.map((r) => [r.id, { username: r.username, avatarUrl: this.avatarOf(r, signedIn) }]));

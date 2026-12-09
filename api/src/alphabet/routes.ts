@@ -7,6 +7,7 @@
  * word's take from elsewhere (`borrowedAlphabetTake`), so nobody records it twice.
  */
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import {
   ALPHABET_CLIPS,
   ALPHABET_CLIP_MAX_SECONDS,
@@ -81,10 +82,16 @@ export async function takesWithBorrowed(db: FastifyInstance['db'], columns: stri
   return out;
 }
 
+/**
+ * The sound a take is for: one of the fixed clips of the alphabet and word pages. The upload sends a raw WAV, so its
+ * query is read here rather than by the route's schema, and a key that names no clip keeps its own error.
+ */
+const soundQuery = z.object({ key: z.string().refine(isAlphabetClipKey) });
+
 function keyFrom(query: unknown): string {
-  const key = typeof (query as { key?: unknown })?.key === 'string' ? (query as { key: string }).key : '';
-  if (!isAlphabetClipKey(key)) throw new AppError('UNKNOWN_SOUND', 400, 'no sound on the alphabet or word pages has that key');
-  return key;
+  const parsed = soundQuery.safeParse(query);
+  if (!parsed.success) throw new AppError('UNKNOWN_SOUND', 400, 'no sound on the alphabet or word pages has that key');
+  return parsed.data.key;
 }
 
 export function registerAlphabetAudioRoutes(app: FastifyInstance, config: AppConfig): void {

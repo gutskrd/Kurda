@@ -1,7 +1,7 @@
 /**
  * The Zêr board against real Postgres, and Redis when present: current holdings highest first, ties
- * sharing a place, paged to the board's depth, the weekly board's listing rules plus staff and empty wallets left
- * out, and the caller's own balance and place always live. Balances are written near the database's ceiling, so
+ * sharing a place, paged to the board's depth, the weekly board's listing rules plus empty wallets left out, the
+ * team ranked like anyone, and the caller's own balance and place always live. Balances are written near the database's ceiling, so
  * these people lead the shared board and the asserted places are places on the whole board.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -82,8 +82,9 @@ describe.skipIf(!DATABASE_URL)('the Zêr board (integration)', () => {
     people.friendsOnly = await learner({ visibility: 'friends' });
     people.optedOut = await learner({ leaguesEnabled: false });
     people.guest = await learner();
-    people.staff = await learner();
     people.empty = await learner();
+    // on the team, and ranked like anyone, just behind the reader
+    people.staff = await learner();
     // everyone the economy does not pay (economy/standing.ts), each richer than the board
     people.held = await learner();
     people.bot = await learner();
@@ -100,7 +101,7 @@ describe.skipIf(!DATABASE_URL)('the Zêr board (integration)', () => {
     await hold(people.friendsOnly!, 'zer', BASE + 700);
     await hold(people.optedOut!, 'zer', BASE + 600);
     await hold(people.guest!, 'zer', BASE + 500);
-    await hold(people.staff!, 'zer', BASE + 400);
+    await hold(people.staff!, 'zer', BASE + 20);
     await hold(people.empty!, 'zer', 0);
     await hold(people.held!, 'zer', BASE + 950);
     await hold(people.bot!, 'zer', BASE + 940);
@@ -148,6 +149,7 @@ describe.skipIf(!DATABASE_URL)('the Zêr board (integration)', () => {
       [top[2]!.username, 2, BASE + 200],
       [people.next!.username, 4, BASE + 100],
       [people.me!.username, 5, BASE + 50],
+      [people.staff!.username, 6, BASE + 20],
     ]);
     expect(new Set([top[1]!.userId, top[2]!.userId])).toEqual(new Set([people.tieA!.id, people.tieB!.id]));
     // the reader’s own place agrees with the number beside their name
@@ -173,13 +175,13 @@ describe.skipIf(!DATABASE_URL)('the Zêr board (integration)', () => {
     for (const scope of ['global', 'country'] as const) {
       const board = await boards().board('zer', people.me!.id, { scope, limit: 100 });
       expect(listed(board, people.top!)).toBe(true);
-      for (const who of ['flagged', 'minor', 'hidden', 'friendsOnly', 'optedOut', 'guest', 'staff', 'empty', 'held', 'bot', 'banned']) {
+      for (const who of ['flagged', 'minor', 'hidden', 'friendsOnly', 'optedOut', 'guest', 'empty', 'held', 'bot', 'banned']) {
         expect(listed(board, people[who]!), `${who} on the ${scope} board`).toBe(false);
       }
     }
     const country = await boards().board('zer', people.me!.id, { scope: 'country', limit: 100 });
     expect(country.country).toBe(COUNTRY);
-    expect(ours(country).map((e) => e.rank)).toEqual([1, 2, 2, 4, 5]);
+    expect(ours(country).map((e) => e.rank)).toEqual([1, 2, 2, 4, 5, 6]);
   });
 
   it('shows a friend’s balance to their friends, but not one who opted out, hid, or was flagged', async () => {
@@ -196,8 +198,8 @@ describe.skipIf(!DATABASE_URL)('the Zêr board (integration)', () => {
     expect(listed(board, people.held!)).toBe(false);
     expect(listed(board, people.bot!)).toBe(false);
     expect(listed(board, people.top!)).toBe(false);
-    // minor, friends-only, staff, tieA, then the reader
-    expect(board.me).toEqual({ rank: 5, score: BASE + 50 });
+    // minor, friends-only, tieA, then the reader, with the team member behind
+    expect(board.me).toEqual({ rank: 4, score: BASE + 50 });
   });
 
   it('still tells whoever is left off their own balance and place, and says nothing to an empty wallet', async () => {
@@ -215,45 +217,41 @@ describe.skipIf(!DATABASE_URL)('the Zêr board (integration)', () => {
     expect(signedOut.me).toBeNull();
   });
 
-  it('shows staff themselves in their own place on their own view, and to nobody else', async () => {
+  it('ranks the team like anyone, on the global, country and friends boards', async () => {
     for (const service of [new LeaderboardService(pool), boards()]) {
-      const global = await service.board('zer', people.staff!.id);
-      const theirs = await service.board('zer', people.me!.id);
-      expect(theirs.total).toBe(global.total - 1);
-      expect(listed(theirs, people.staff!)).toBe(false);
-      // richer than everyone listed, so first, and everyone after them one place down
-      expect(ours(global).map((e) => [e.userId, e.rank])).toEqual([
-        [people.staff!.id, 1],
-        [people.top!.id, 2],
-        [ours(global)[2]!.userId, 3],
-        [ours(global)[3]!.userId, 3],
-        [people.next!.id, 5],
-        [people.me!.id, 6],
+      for (const scope of ['global', 'country'] as const) {
+        const theirs = await service.board('zer', people.me!.id, { scope, limit: 100 });
+        expect(ours(theirs).at(-1)).toMatchObject({ userId: people.staff!.id, rank: 6, score: BASE + 20 });
+        expect((await service.board('zer', people.staff!.id, { scope, limit: 100 })).me).toEqual({ rank: 6, score: BASE + 20 });
+      }
+      // their only friend here is the reader, who holds more
+      const friends = await service.board('zer', people.staff!.id, { scope: 'friends', limit: 100 });
+      expect(friends.top.map((e) => [e.userId, e.rank])).toEqual([
+        [people.me!.id, 1],
+        [people.staff!.id, 2],
       ]);
-      expect(global.me).toEqual({ rank: 1, score: BASE + 400 });
-      const country = await service.board('zer', people.staff!.id, { scope: 'country', limit: 100 });
-      expect(country.top[0]!.userId).toBe(people.staff!.id);
-      expect(country.total).toBe((await service.board('zer', people.me!.id, { scope: 'country', limit: 100 })).total + 1);
     }
   });
 
   it('pages a view with the reader added in the middle, every row once and in order', async () => {
-    await hold(people.staff!, 'zer', BASE + 150);
+    // someone the shared board leaves out, read from their own view
+    const reader = people.minor!;
+    await hold(reader, 'zer', BASE + 150);
     try {
       for (const service of [new LeaderboardService(pool), boards()]) {
-        const whole = await service.board('zer', people.staff!.id, { limit: 6 });
-        const expected = [people.top!.id, 'tie', 'tie', people.staff!.id, people.next!.id, people.me!.id];
+        const whole = await service.board('zer', reader.id, { limit: 6 });
+        const expected = [people.top!.id, 'tie', 'tie', reader.id, people.next!.id, people.me!.id];
         expect(whole.top.map((e) => (e.userId === people.tieA!.id || e.userId === people.tieB!.id ? 'tie' : e.userId))).toEqual(expected);
         expect(whole.top.map((e) => e.rank)).toEqual([1, 2, 2, 4, 5, 6]);
         expect(whole.me).toEqual({ rank: 4, score: BASE + 150 });
         for (const size of [1, 2, 3, 4]) {
           const pages: Board['top'] = [];
-          for (let offset = 0; offset < 6; offset += size) pages.push(...(await service.board('zer', people.staff!.id, { limit: size, offset })).top);
+          for (let offset = 0; offset < 6; offset += size) pages.push(...(await service.board('zer', reader.id, { limit: size, offset })).top);
           expect(pages.slice(0, 6).map((e) => [e.userId, e.rank])).toEqual(whole.top.map((e) => [e.userId, e.rank]));
         }
       }
     } finally {
-      await hold(people.staff!, 'zer', BASE + 400);
+      await hold(reader, 'zer', BASE + 900);
     }
   });
 
