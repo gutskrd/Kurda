@@ -15,11 +15,11 @@
  * Translations have two ways in. The whole-story save (`update`, draft or in review only) takes them with everything
  * else and counts a changed translation as changed content. `saveTranslation` corrects one language in any status but
  * archived, without unpublishing: the Kurdish approval stays and that language is marked unreviewed until
- * `reviewTranslation`. Either way every changed language is marked unreviewed.
+ * `reviewTranslation` (admin-translations.ts). Either way every changed language is marked unreviewed.
  *
  * `validateStory` (@kurda/shared) decides what may be saved: a draft may be unfinished but not broken; submitting and
- * publishing need the whole story. The importer and starter seeding also store through `saveStory`, so all three write
- * stories the same way and link glossary terms that are headwords to their dictionary entries.
+ * publishing need the whole story. The importer and starter seeding also store through `saveStory` (story-save.ts), so
+ * all three write stories the same way and link glossary terms that are headwords to their dictionary entries.
  *
  * Publishing, unpublishing, archiving, deleting, reviewing, featuring and category changes are audited with the whole
  * story before and after on its live side, beside the one-line audit of every admin call.
@@ -27,424 +27,64 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import {
-  STORY_CATEGORY_NAME_MAX,
   cefrOf,
-  isAppLocale,
-  letterKey,
   readingMinutes,
   storySlugFor,
-  tidyQuestionTranslations,
-  tidyStoryCompanions,
   validateStory,
   type AppLocale,
   type CefrLevel,
-  type StoryAudioCoverage,
   type StoryCategory,
-  type StoryDialect,
   type StoryGlossEntry,
   type StoryInput,
-  type StoryLanguage,
-  type StoryLength,
-  type StoryMetaTranslation,
-  type StoryNoteInput,
-  type StoryNoteTranslation,
-  type StoryQuestionInput,
-  type StoryQuestionTranslation,
-  type StoryReflectionInput,
-  type StorySourceInput,
-  type StoryTradition,
-  type StoryTranslationReviewEntry,
   type StoryTranslationReviewStatus,
-  type StoryValidation,
 } from '@kurda/shared';
 import { AuditService } from '../admin/audit-service.js';
 import type { Cache } from '../cache/cache.js';
 import { escapeLike } from '../db/like.js';
-import { storySentenceRecordings, type StoryAudio } from '../lessonaudio/service.js';
+import { storySentenceRecordings } from '../lessonaudio/service.js';
 import { AppError } from '../plugins/errors.js';
+import { StoryCategoryAdmin, type CategoryInput } from './admin-categories.js';
+import { STORY_COLUMNS, inTransaction, lockStory, questionsOf, storyInputOf, type StoryRow } from './admin-rows.js';
+import { reviewTranslationIn, saveTranslationIn } from './admin-translations.js';
 import {
-  AUDIO_COUNT_SQL,
-  STORY_ORDER_SQL,
-  UUID_RE,
-  audioCoverage,
-  bustStoryLists,
-  dictionaryDialectsOf,
-  storyTextFacts,
-  type Executor,
-  type QuestionRow,
-} from './service.js';
+  ADMIN_LIST_DEFAULT,
+  ADMIN_LIST_MAX,
+  type ActionContext,
+  type AdminStory,
+  type AdminStoryFilter,
+  type AdminStoryQuestion,
+  type AdminStorySummary,
+  type AdminStoryVersion,
+  type LocaleTranslationInput,
+  type SaveOptions,
+  type StoryDraft,
+  type StoryReviewStatus,
+  type StoryStatus,
+} from './admin-types.js';
+import { STORY_ORDER_SQL, UUID_RE, audioCoverage, bustStoryLists, type Executor } from './service.js';
+import { canonicalContent, invalid, keepUnsent, reviewAfterChange, tidyStory, trimmedOrNull } from './story-content.js';
+import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION, pgCode, saveParam, saveStory } from './story-save.js';
 
-export type StoryStatus = 'draft' | 'in_review' | 'published' | 'archived';
-/** Which door a story came in by: written in the panel, or seeded from api/content/stories (the `source` column). */
-export type StoryOrigin = 'admin' | 'starter';
-export type StoryReviewStatus = 'unreviewed' | 'approved';
-
-/** Who writes stories: whoever edits lessons and records their audio (the routes and the import command ask for it). */
-export const STORY_EDITOR_ROLES = ['superadmin', 'content_editor', 'admin'] as const;
-
-/** A story as an editor sends it: everything, every time (PUT replaces the whole draft). */
-export interface StoryDraft extends StoryInput {
-  slug: string;
-}
-
-/** What goes with a save besides the story: which other story it is a version of. */
-export interface SaveOptions {
-  /**
-   * Another story's id: this one joins its translation group (the same story in another variety). Null leaves the
-   * group; omitted, the group is unchanged.
-   */
-  sameStoryAs?: string | null;
-}
-
-export interface AdminStoryQuestion extends StoryQuestionInput {
-  id: string;
-}
-
-/** Another telling of the same story, any status, for the editor's Versions section. */
-export interface AdminStoryVersion {
-  id: string;
-  slug: string;
-  title: string;
-  dialect: StoryDialect;
-  language: StoryLanguage;
-  status: StoryStatus;
-}
-
-export interface AdminStory {
-  id: string;
-  slug: string;
-  dialect: StoryDialect;
-  language: StoryLanguage;
-  level: number;
-  cefr: CefrLevel | null;
-  title: string;
-  summary: string | null;
-  body: string;
-  glossary: StoryGlossEntry[];
-  questions: AdminStoryQuestion[];
-  category: string | null;
-  tradition: StoryTradition;
-  author: string | null;
-  /** the collection, teller, region or publication it comes from */
-  source: string | null;
-  sourceUrl: string | null;
-  attributionNote: string | null;
-  /** by interface language, the whole text as the editor typed it */
-  translations: Record<string, string>;
-  /** by interface language, the title and summary */
-  metaTranslations: Record<string, StoryMetaTranslation>;
-  /** open questions to think about after reading, each with its translations */
-  reflections: StoryReflectionInput[];
-  notes: StoryNoteInput[];
-  sources: StorySourceInput[];
-  /** by interface language, whether a native speaker has read its translation; a language with none is unreviewed */
-  translationReview: Record<string, StoryTranslationReviewEntry>;
-  cover: string | null;
-  /** the editor's reading time, null for the estimate (`readingMinutes` is whichever applies) */
-  readingMinutesOverride: number | null;
-  status: StoryStatus;
-  /** 'starter': seeded from api/content/stories, written for the app, waiting for a native speaker */
-  origin: StoryOrigin;
-  wordCount: number;
-  length: StoryLength | null;
-  readingMinutes: number;
-  lockVersion: number;
-  publishedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  featured: boolean;
-  featuredAt: string | null;
-  reviewStatus: StoryReviewStatus;
-  reviewedBy: { id: string; username: string | null } | null;
-  reviewedAt: string | null;
-  reviewNote: string | null;
-  translationGroup: string | null;
-  versions: AdminStoryVersion[];
-  /** the glossary terms that are dictionary headwords, with the entry each was linked to */
-  glossaryMatches: Array<{ term: string; entryId: string; headword: string }>;
-  /** the story's sentences in order with their recordings, for the editor's audio section */
-  audio: StoryAudio;
-  /** what would stop it being published (errors) and what is worth a look (warnings) */
-  problems: StoryValidation;
-}
-
-export interface AdminStorySummary {
-  id: string;
-  slug: string;
-  dialect: StoryDialect;
-  language: StoryLanguage;
-  level: number;
-  cefr: CefrLevel | null;
-  title: string;
-  status: StoryStatus;
-  origin: StoryOrigin;
-  wordCount: number;
-  length: StoryLength | null;
-  questionCount: number;
-  lockVersion: number;
-  publishedAt: string | null;
-  updatedAt: string;
-  category: string | null;
-  tradition: StoryTradition;
-  reviewStatus: StoryReviewStatus;
-  featured: boolean;
-  audio: StoryAudioCoverage;
-  translationGroup: string | null;
-  /** counts of `validateStory(…, 'publish')` problems */
-  problems: { errors: number; warnings: number };
-}
-
-export interface AdminStoryFilter {
-  /** matched against the title and the slug */
-  q?: string;
-  status?: StoryStatus;
-  dialect?: StoryDialect;
-  level?: number;
-  category?: string;
-  review?: StoryReviewStatus;
-  featured?: boolean;
-  limit?: number;
-  offset?: number;
-}
-
-/** The admin list shows this many rows at most per page. */
-export const ADMIN_LIST_MAX = 100;
-const ADMIN_LIST_DEFAULT = 50;
-
-interface StoryRow {
-  id: string;
-  slug: string;
-  dialect: StoryDialect;
-  language: StoryLanguage;
-  level: number;
-  title: string;
-  summary: string | null;
-  body: string;
-  word_count: number;
-  length: StoryLength | null;
-  glossary: StoryGlossEntry[];
-  status: StoryStatus;
-  lock_version: number;
-  source: StoryOrigin;
-  published_at: Date | null;
-  created_at: Date;
-  updated_at: Date;
-  category: string | null;
-  tradition: StoryTradition;
-  author: string | null;
-  story_source: string | null;
-  source_url: string | null;
-  attribution_note: string | null;
-  translations: Record<string, string>;
-  cover: string | null;
-  reading_minutes: number | null;
-  featured: boolean;
-  featured_at: Date | null;
-  review_status: StoryReviewStatus;
-  reviewed_by: string | null;
-  reviewed_at: Date | null;
-  review_note: string | null;
-  translation_group: string | null;
-  meta_translations: Record<string, StoryMetaTranslation> | null;
-  reflections: StoryReflectionInput[] | null;
-  notes: StoryNoteInput[] | null;
-  sources: StorySourceInput[] | null;
-  translation_review: Record<string, StoryTranslationReviewEntry> | null;
-  recordable_count: number;
-  recorded_count: number;
-}
-
-const STORY_COLUMNS = `s.id, s.slug, s.dialect, s.language, s.level, s.title, s.summary, s.body, s.word_count, s.length, s.glossary,
-  s.status, s.lock_version, s.source, s.published_at, s.created_at, s.updated_at,
-  s.category, s.tradition, s.author, s.story_source, s.source_url, s.attribution_note, s.translations, s.cover, s.reading_minutes,
-  s.featured, s.featured_at, s.review_status, s.reviewed_by, s.reviewed_at, s.review_note, s.translation_group,
-  s.meta_translations, s.reflections, s.notes, s.sources, s.translation_review, ${AUDIO_COUNT_SQL}`;
-
-function trimmedOrNull(v: string | null | undefined): string | null {
-  const t = typeof v === 'string' ? v.trim() : '';
-  return t ? t : null;
-}
-
-
-/**
- * What is stored: titles, options and translations trimmed, empty optional fields as null, one kind of line ending,
- * blank translations dropped. Validation runs on this, so what is checked is what is saved. Client-sent gloss
- * dictionary links are dropped; the server resolves them on save.
- */
-export function tidyStory<T extends StoryInput>(story: T): T {
-  const translations: Record<string, string> = {};
-  for (const [locale, text] of Object.entries(story.translations ?? {})) {
-    const t = typeof text === 'string' ? text.replace(/\r\n?/g, '\n').trim() : '';
-    if (t) translations[locale] = t;
-  }
-  return {
-    ...story,
-    language: story.language ?? 'ku',
-    title: story.title.trim(),
-    summary: trimmedOrNull(story.summary),
-    body: story.body.replace(/\r\n?/g, '\n').trim(),
-    glossary: story.glossary.map((entry) => {
-      const meanings: Record<string, string> = {};
-      for (const [locale, meaning] of Object.entries(entry.meanings)) {
-        const t = typeof meaning === 'string' ? meaning.trim() : '';
-        if (t) meanings[locale] = t;
-      }
-      return { term: entry.term.trim(), meanings: { ...meanings, en: meanings.en ?? '' } };
-    }),
-    questions: story.questions.map((q) => ({
-      ...q,
-      prompt: q.prompt.trim(),
-      promptEn: trimmedOrNull(q.promptEn),
-      options: q.options.map((o) => o.trim()),
-      explanation: trimmedOrNull(q.explanation),
-      explanationEn: trimmedOrNull(q.explanationEn),
-      evidenceParagraph: q.evidenceParagraph ?? null,
-      evidenceSentence: q.evidenceSentence ?? null,
-      translations: tidyQuestionTranslations(q.translations),
-    })),
-    category: trimmedOrNull(story.category),
-    tradition: (story.tradition ?? 'original').trim(),
-    author: trimmedOrNull(story.author),
-    source: trimmedOrNull(story.source),
-    sourceUrl: trimmedOrNull(story.sourceUrl),
-    attributionNote: trimmedOrNull(story.attributionNote),
-    translations,
-    cover: trimmedOrNull(story.cover),
-    readingMinutes: story.readingMinutes ?? null,
-    ...tidyStoryCompanions(story),
-    ...(story.translationReview !== undefined ? { translationReview: story.translationReview } : {}),
-  };
-}
-
-/** A map's entries in key order, for comparing two maps whatever order jsonb kept them in. */
-function sorted<T>(map: Record<string, T> | null | undefined): Array<[string, T]> {
-  return Object.entries(map ?? {}).sort(([a], [b]) => a.localeCompare(b));
-}
-
-/**
- * Everything of a story in one interface language, in a fixed order (text, title, summary, questions, reflections,
- * notes). Equal strings mean the same translation; any change marks the language unreviewed.
- */
-export function canonicalLocale(story: StoryInput, locale: string): string {
-  const meta = story.metaTranslations?.[locale];
-  return JSON.stringify([
-    story.translations?.[locale] ?? null,
-    meta?.title ?? null,
-    meta?.summary ?? null,
-    story.questions.map((q) => {
-      const t = q.translations?.[locale];
-      return t ? [t.prompt, t.options, t.explanation ?? null] : null;
-    }),
-    (story.reflections ?? []).map((r) => r.translations?.[locale] ?? null),
-    (story.notes ?? []).map((n) => {
-      const t = n.translations?.[locale];
-      return t ? [t.title, t.body] : null;
-    }),
-  ]);
-}
-
-/** Every interface language any part of a story is translated into. */
-export function translatedLocales(story: StoryInput): string[] {
-  const out = new Set<string>([...Object.keys(story.translations ?? {}), ...Object.keys(story.metaTranslations ?? {})]);
-  for (const q of story.questions) for (const l of Object.keys(q.translations ?? {})) out.add(l);
-  for (const r of story.reflections ?? []) for (const l of Object.keys(r.translations ?? {})) out.add(l);
-  for (const n of story.notes ?? []) for (const l of Object.keys(n.translations ?? {})) out.add(l);
-  return [...out].sort();
-}
-
-/**
- * The per-language review after a change: each language whose translation changed, appeared or went is unreviewed
- * again; others keep theirs. A language with nothing left keeps no entry.
- */
-export function reviewAfterChange(
-  before: StoryInput,
-  after: StoryInput,
-  review: Record<string, StoryTranslationReviewEntry> | null | undefined,
-): Record<string, StoryTranslationReviewEntry> {
-  const out: Record<string, StoryTranslationReviewEntry> = {};
-  const now = new Set(translatedLocales(after));
-  for (const locale of new Set([...translatedLocales(before), ...now, ...Object.keys(review ?? {})])) {
-    if (!now.has(locale)) continue;
-    const kept = review?.[locale];
-    out[locale] = kept && canonicalLocale(before, locale) === canonicalLocale(after, locale) ? kept : { status: 'unreviewed' };
-  }
-  return out;
-}
-
-/**
- * A story's content in a fixed order (jsonb does not keep key order), for telling whether an import or save changed
- * what a reviewer read: title, summary, text, glossary (terms and meanings, not dictionary links), questions,
- * reflections, notes and their translations. Filing, attribution and sources are not content and do not undo a review.
- */
-export function canonicalContent(story: StoryInput): string {
-  return JSON.stringify([
-    story.dialect,
-    story.level,
-    story.title,
-    story.summary,
-    story.body,
-    story.glossary.map((g) => [g.term, Object.entries(g.meanings).sort(([a], [b]) => a.localeCompare(b))]),
-    story.questions.map((q) => [
-      q.kind,
-      q.prompt,
-      q.promptEn,
-      q.options,
-      q.correctIndex,
-      q.explanation,
-      q.explanationEn,
-      q.evidenceParagraph,
-      q.evidenceSentence,
-    ]),
-    sorted(story.translations),
-    (story.reflections ?? []).map((r) => r.text),
-    (story.notes ?? []).map((n) => [n.kind, n.title, n.body]),
-    translatedLocales(story).map((locale) => [locale, canonicalLocale(story, locale)]),
-  ]);
-}
-
-function questionInput(r: QuestionRow): AdminStoryQuestion {
-  return {
-    id: r.id,
-    kind: r.kind,
-    prompt: r.prompt,
-    promptEn: r.prompt_en,
-    options: r.options,
-    correctIndex: r.correct_index,
-    explanation: r.explanation,
-    explanationEn: r.explanation_en,
-    evidenceParagraph: r.evidence_paragraph,
-    evidenceSentence: r.evidence_sentence,
-    translations: r.translations ?? {},
-  };
-}
-
-/** The stored story as `validateStory` and the importer see it. */
-export function storyInputOf(row: StoryRow, questions: readonly StoryQuestionInput[]): StoryInput {
-  return {
-    dialect: row.dialect,
-    language: row.language,
-    level: row.level,
-    title: row.title,
-    summary: row.summary,
-    body: row.body,
-    glossary: row.glossary,
-    questions: [...questions],
-    category: row.category,
-    tradition: row.tradition,
-    author: row.author,
-    source: row.story_source,
-    sourceUrl: row.source_url,
-    attributionNote: row.attribution_note,
-    translations: row.translations ?? {},
-    cover: row.cover,
-    readingMinutes: row.reading_minutes,
-    metaTranslations: row.meta_translations ?? {},
-    reflections: row.reflections ?? [],
-    notes: row.notes ?? [],
-    sources: row.sources ?? [],
-    translationReview: row.translation_review ?? {},
-  };
-}
+export {
+  ADMIN_LIST_MAX,
+  STORY_EDITOR_ROLES,
+  type ActionContext,
+  type AdminStory,
+  type AdminStoryFilter,
+  type AdminStoryQuestion,
+  type AdminStorySummary,
+  type AdminStoryVersion,
+  type LocaleTranslationInput,
+  type SaveOptions,
+  type StoryDraft,
+  type StoryOrigin,
+  type StoryReviewStatus,
+  type StoryStatus,
+} from './admin-types.js';
+export { CategoryInUse, type CategoryInput } from './admin-categories.js';
+export { storyInputOf } from './admin-rows.js';
+export { canonicalContent, canonicalLocale, reviewAfterChange, tidyStory, translatedLocales } from './story-content.js';
+export { matchGlossary, saveParam, saveStory } from './story-save.js';
 
 /**
  * A story as the audit keeps it on one side of a status change. Stories have no version history, so on the live side
@@ -459,157 +99,6 @@ function auditState(
 ): Record<string, unknown> {
   const head = { status, slug: row.slug, title: row.title, lockVersion };
   return status === 'published' && questions ? { ...head, ...storyInputOf(row, questions) } : head;
-}
-
-function invalid(validation: StoryValidation): AppError {
-  const n = validation.errors.length;
-  return new AppError('INVALID', 422, `the story has ${n} problem${n === 1 ? '' : 's'} to fix first`, validation);
-}
-
-const PG_UNIQUE_VIOLATION = '23505';
-const PG_FOREIGN_KEY_VIOLATION = '23503';
-
-function pgCode(err: unknown): string | undefined {
-  return typeof err === 'object' && err !== null ? (err as { code?: string }).code : undefined;
-}
-
-/**
- * The glossary with each term linked to its dictionary entry when it is a headword in the story's variety: normalised
- * like headwords (letters only, case folded; `letterKey`) and matched exactly, so "sêv" does not link to "sev". Several
- * entries for one headword take the first by spelling. Unmatched terms keep no link.
- */
-export async function matchGlossary(db: Executor, dialect: StoryDialect, glossary: readonly StoryGlossEntry[]): Promise<StoryGlossEntry[]> {
-  const keys = glossary.map((g) => letterKey(g.term));
-  const wanted = [...new Set(keys.filter((k) => k !== ''))];
-  const byKey = new Map<string, string>();
-  if (wanted.length > 0) {
-    const res = await db.query<{ id: string; headword_normalized: string }>(
-      `SELECT id, headword_normalized FROM dict_entries
-        WHERE headword_normalized = ANY($1::text[]) AND dialect = ANY($2::text[])
-        ORDER BY headword, id`,
-      [wanted, dictionaryDialectsOf(dialect)],
-    );
-    for (const r of res.rows) if (!byKey.has(r.headword_normalized)) byKey.set(r.headword_normalized, r.id);
-  }
-  return glossary.map((g, i) => {
-    const entryId = byKey.get(keys[i]!);
-    return entryId ? { term: g.term, meanings: g.meanings, entryId } : { term: g.term, meanings: g.meanings };
-  });
-}
-
-/** How many fixed values `saveStory` binds, so a caller's own `set` clause can number its parameters after them (`saveParam`). */
-const SAVE_VALUES = 25;
-
-/** The placeholder of the i-th (from 1) extra parameter a caller adds to `saveStory`'s `set`. */
-export function saveParam(i: number): string {
-  return `$${1 + SAVE_VALUES + i}`;
-}
-
-/**
- * Write a story's content and whole bank into an existing or new row inside the caller's transaction. Does not validate
- * (the caller has) and touches status or lock_version only as `set` says.
- *
- * The admin routes, the importer and the starter seeding all store through here, so the word count, length, recording
- * keys and glossary links always match the text. The per-language review is written as the story carries it; the caller
- * decides it (`reviewAfterChange`).
- */
-export async function saveStory(
-  db: Executor,
-  story: StoryDraft,
-  target:
-    | { id: string; set?: string; params?: unknown[] }
-    | { insert: { source: StoryOrigin; createdBy: string | null; skipIfSlugTaken?: boolean } },
-): Promise<string | null> {
-  const facts = storyTextFacts(story.dialect, story.body);
-  const glossary = await matchGlossary(db, story.dialect, story.glossary);
-  const values = [
-    story.slug,
-    story.dialect,
-    story.language ?? 'ku',
-    story.level,
-    story.title,
-    story.summary,
-    story.body,
-    facts.wordCount,
-    facts.length,
-    JSON.stringify(glossary),
-    facts.sentenceKeys,
-    story.category,
-    story.tradition,
-    story.author,
-    story.source,
-    story.sourceUrl,
-    story.attributionNote,
-    JSON.stringify(story.translations ?? {}),
-    story.cover,
-    story.readingMinutes,
-    JSON.stringify(story.metaTranslations ?? {}),
-    JSON.stringify(story.reflections ?? []),
-    JSON.stringify(story.notes ?? []),
-    JSON.stringify(story.sources ?? []),
-    JSON.stringify(story.translationReview ?? {}),
-  ];
-  let id: string;
-  if ('insert' in target) {
-    // seeding races another instance booting at the same time: the loser's insert is simply nothing
-    const res = await db.query<{ id: string }>(
-      `INSERT INTO stories (slug, dialect, language, level, title, summary, body, word_count, length, glossary, sentence_keys,
-                            category, tradition, author, story_source, source_url, attribution_note, translations, cover, reading_minutes,
-                            meta_translations, reflections, notes, sources, translation_review,
-                            source, created_by, updated_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17, $18::jsonb, $19, $20,
-               $21::jsonb, $22::jsonb, $23::jsonb, $24::jsonb, $25::jsonb, $26, $27, $27)
-       ${target.insert.skipIfSlugTaken ? 'ON CONFLICT (slug) DO NOTHING' : ''}
-       RETURNING id`,
-      [...values, target.insert.source, target.insert.createdBy],
-    );
-    if (!res.rows[0]) return null;
-    id = res.rows[0].id;
-  } else {
-    const extra = target.params ?? [];
-    await db.query(
-      `UPDATE stories SET slug = $2, dialect = $3, language = $4, level = $5, title = $6, summary = $7, body = $8, word_count = $9,
-              length = $10, glossary = $11::jsonb, sentence_keys = $12, category = $13, tradition = $14, author = $15, story_source = $16,
-              source_url = $17, attribution_note = $18, translations = $19::jsonb, cover = $20, reading_minutes = $21,
-              meta_translations = $22::jsonb, reflections = $23::jsonb, notes = $24::jsonb, sources = $25::jsonb, translation_review = $26::jsonb
-              ${target.set ? `, ${target.set}` : ''}
-       WHERE id = $1`,
-      [target.id, ...values, ...extra],
-    );
-    id = target.id;
-    await db.query(`DELETE FROM story_questions WHERE story_id = $1`, [id]);
-  }
-  // the questions in one statement rather than one each
-  if (story.questions.length > 0) {
-    await db.query(
-      `INSERT INTO story_questions (story_id, position, kind, prompt, prompt_en, options, correct_index,
-                                    explanation, explanation_en, evidence_paragraph, evidence_sentence, translations)
-       SELECT $1::uuid, q.position, q.kind, q.prompt, q.prompt_en, q.options, q.correct_index,
-              q.explanation, q.explanation_en, q.evidence_paragraph, q.evidence_sentence, COALESCE(q.translations, '{}'::jsonb)
-         FROM jsonb_to_recordset($2::jsonb) AS q(position int, kind text, prompt text, prompt_en text, options jsonb, correct_index int,
-                                                 explanation text, explanation_en text, evidence_paragraph int, evidence_sentence int,
-                                                 translations jsonb)`,
-      [
-        id,
-        JSON.stringify(
-          story.questions.map((q, position) => ({
-            position,
-            kind: q.kind,
-            prompt: q.prompt,
-            prompt_en: q.promptEn,
-            options: q.options,
-            correct_index: q.correctIndex,
-            explanation: q.explanation,
-            explanation_en: q.explanationEn,
-            evidence_paragraph: q.evidenceParagraph,
-            evidence_sentence: q.evidenceSentence,
-            translations: q.translations ?? {},
-          })),
-        ),
-      ],
-    );
-  }
-  return id;
 }
 
 type Transition = 'submit' | 'publish' | 'unpublish' | 'archive';
@@ -629,128 +118,16 @@ const DONE: Record<Transition, string> = {
   archive: 'archived',
 };
 
-export interface ActionContext {
-  adminId: string;
-  requestId?: string | null;
-  /** why, for the audit (the importer says it was the import) */
-  reason?: string | null;
-}
-
-/**
- * One language of a story as an editor corrects it (PUT /admin/stories/:id/translations/:locale). Each part is
- * optional: omitted stays, null (or a null list entry) removes it. Lists line up one-to-one with the story's questions,
- * reflections and notes, so they are sent whole or not at all.
- */
-export interface LocaleTranslationInput {
-  /** the whole text in this language, paragraph for paragraph, headings included */
-  body?: string | null;
-  title?: string | null;
-  summary?: string | null;
-  questions?: Array<StoryQuestionTranslation | null>;
-  reflections?: Array<string | null>;
-  notes?: Array<StoryNoteTranslation | null>;
-}
-
-/** The problems of a whole-story check that are about one language's translation, and nothing else. */
-function localeProblems(problems: StoryValidation['errors'], locale: string): StoryValidation['errors'] {
-  const own = new RegExp(
-    `^(?:(?:translations|metaTranslations)\\.${locale}|(?:questions|reflections|notes)\\[\\d+\\]\\.translations\\.${locale})(?:$|[.[])`,
-  );
-  return problems.filter((p) => own.test(p.path));
-}
-
-/** `story` with one language's parts replaced by what `input` says of them. */
-function withLocale(story: StoryInput, locale: string, input: LocaleTranslationInput): StoryInput {
-  const put = <T>(map: Record<string, T> | undefined, value: T | null | undefined): Record<string, T> => {
-    const next = { ...(map ?? {}) };
-    if (value === null || value === undefined) delete next[locale];
-    else next[locale] = value;
-    return next;
-  };
-  const next: StoryInput = { ...story };
-  if (input.body !== undefined) next.translations = put(story.translations, input.body);
-  if (input.title !== undefined || input.summary !== undefined) {
-    const was = story.metaTranslations?.[locale] ?? {};
-    const meta = {
-      ...was,
-      ...(input.title !== undefined ? { title: input.title ?? undefined } : {}),
-      ...(input.summary !== undefined ? { summary: input.summary ?? undefined } : {}),
-    };
-    next.metaTranslations = put(story.metaTranslations, meta);
-  }
-  if (input.questions) next.questions = story.questions.map((q, i) => ({ ...q, translations: put(q.translations, input.questions![i]) }));
-  if (input.reflections) next.reflections = (story.reflections ?? []).map((r, i) => ({ ...r, translations: put(r.translations, input.reflections![i]) }));
-  if (input.notes) next.notes = (story.notes ?? []).map((n, i) => ({ ...n, translations: put(n.translations, input.notes![i]) }));
-  return next;
-}
-
-/**
- * Keep what a save left out from what is stored: per-language title and summary, reflections, notes, sources, and
- * question translations (only where the question's Kurdish is unchanged). An editor opened before these fields existed
- * must not delete them by saving.
- */
-function keepUnsent<T extends StoryInput>(input: T, stored: StoryInput): T {
-  const same = (a: StoryQuestionInput, b: StoryQuestionInput | undefined): boolean =>
-    b !== undefined && a.prompt.trim() === b.prompt.trim() && JSON.stringify(a.options.map((o) => o.trim())) === JSON.stringify(b.options.map((o) => o.trim()));
-  return {
-    ...input,
-    metaTranslations: input.metaTranslations ?? stored.metaTranslations,
-    reflections: input.reflections ?? stored.reflections,
-    notes: input.notes ?? stored.notes,
-    sources: input.sources ?? stored.sources,
-    questions: input.questions.map((q, i) =>
-      q.translations !== undefined ? q : { ...q, translations: same(q, stored.questions[i]) ? (stored.questions[i]!.translations ?? {}) : {} },
-    ),
-  };
-}
-
-/** A category as an editor writes it. */
-export interface CategoryInput {
-  name: Record<string, string>;
-  position?: number | null;
-}
-
-/** The stories a category holds, when it cannot be deleted for them. */
-export class CategoryInUse extends AppError {
-  constructor(count: number) {
-    super('IN_USE', 409, `${count} stor${count === 1 ? 'y is' : 'ies are'} filed under this category — move them first, or force the delete`, { count });
-  }
-}
-
 export class StoryAdminService {
   private readonly audit: AuditService;
+  private readonly categories: StoryCategoryAdmin;
 
   constructor(
     private readonly pool: pg.Pool,
     private readonly cache: Cache | null = null,
   ) {
     this.audit = new AuditService(pool);
-  }
-
-  private async tx<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      const out = await fn(client);
-      await client.query('COMMIT');
-      return out;
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
-  }
-
-  private async questionsOf(db: Executor, ids: readonly string[]): Promise<Map<string, AdminStoryQuestion[]>> {
-    const out = new Map<string, AdminStoryQuestion[]>(ids.map((id) => [id, []]));
-    if (ids.length === 0) return out;
-    const res = await db.query<QuestionRow>(
-      `SELECT * FROM story_questions WHERE story_id = ANY($1::uuid[]) ORDER BY story_id, position`,
-      [ids],
-    );
-    for (const r of res.rows) out.get(r.story_id)?.push(questionInput(r));
-    return out;
+    this.categories = new StoryCategoryAdmin(pool, this.audit, cache);
   }
 
   /** Stories by filter, a page at a time, each with what stands between it and publishing. */
@@ -778,7 +155,7 @@ export class StoryAdminService {
         offset,
       ],
     );
-    const questions = await this.questionsOf(this.pool, res.rows.map((r) => r.id));
+    const questions = await questionsOf(this.pool, res.rows.map((r) => r.id));
     return {
       total: res.rows[0]?.total ?? 0,
       stories: res.rows.map((row) => {
@@ -824,7 +201,7 @@ export class StoryAdminService {
     if (!row) return null;
     const linked = row.glossary.filter((g): g is StoryGlossEntry & { entryId: string } => typeof g.entryId === 'string' && UUID_RE.test(g.entryId));
     const [questions, audio, versions, headwords] = await Promise.all([
-      this.questionsOf(db, [id]).then((m) => m.get(id) ?? []),
+      questionsOf(db, [id]).then((m) => m.get(id) ?? []),
       storySentenceRecordings(db, row.body),
       row.translation_group
         ? db.query<AdminStoryVersion>(
@@ -899,7 +276,7 @@ export class StoryAdminService {
     const story = { ...tidy, translationReview: reviewAfterChange({ ...tidy, translations: {}, metaTranslations: {}, questions: [], reflections: [], notes: [] }, tidy, {}) };
     const validation = validateStory(story, 'draft');
     if (validation.errors.length > 0) throw invalid(validation);
-    const id = await this.tx(async (client) => {
+    const id = await inTransaction(this.pool, async (client) => {
       const slug = input.slug ?? (await this.freeSlug(client, storySlugFor(story.title, story.dialect)));
       let created: string;
       try {
@@ -947,8 +324,8 @@ export class StoryAdminService {
   async update(id: string, input: StoryDraft, lockVersion: number, ctx: ActionContext, options: SaveOptions = {}): Promise<AdminStory> {
     const sent = validateStory(tidyStory(input), 'draft');
     if (sent.errors.length > 0) throw invalid(sent);
-    await this.tx(async (client) => {
-      const current = await this.lockStory(client, id, lockVersion);
+    await inTransaction(this.pool, async (client) => {
+      const current = await lockStory(client, id, lockVersion);
       if (current.status !== 'draft' && current.status !== 'in_review') {
         throw new AppError(
           'NOT_EDITABLE',
@@ -956,7 +333,7 @@ export class StoryAdminService {
           current.status === 'published' ? 'unpublish the story before editing it' : 'an archived story cannot be edited',
         );
       }
-      const before = (await this.questionsOf(client, [id])).get(id) ?? [];
+      const before = (await questionsOf(client, [id])).get(id) ?? [];
       const stored = storyInputOf(current, before);
       const tidy = tidyStory(keepUnsent(input, stored));
       const validation = validateStory(tidy, 'draft');
@@ -1001,23 +378,8 @@ export class StoryAdminService {
     await client.query(`UPDATE stories SET translation_group = $2 WHERE id = $1`, [id, group]);
   }
 
-  /**
-   * The story row under FOR UPDATE after the shared checks: 404 for no such story, 409 STALE when the editor's copy is
-   * older than what is stored.
-   */
-  private async lockStory(db: Executor, id: string, lockVersion: number): Promise<StoryRow> {
-    if (!UUID_RE.test(id)) throw new AppError('NOT_FOUND', 404, 'no such story');
-    const res = await db.query<StoryRow>(`SELECT ${STORY_COLUMNS} FROM stories s WHERE s.id = $1 FOR UPDATE`, [id]);
-    const row = res.rows[0];
-    if (!row) throw new AppError('NOT_FOUND', 404, 'no such story');
-    if (row.lock_version !== lockVersion) {
-      throw new AppError('STALE', 409, 'someone else changed this story since you opened it, so reload it first');
-    }
-    return row;
-  }
-
   async transition(id: string, action: Transition, ctx: ActionContext & { lockVersion: number }): Promise<AdminStory> {
-    const listChanged = await this.tx((client) => this.transitionIn(client, id, action, ctx));
+    const listChanged = await inTransaction(this.pool, (client) => this.transitionIn(client, id, action, ctx));
     if (listChanged) await bustStoryLists(this.cache);
     return (await this.get(id))!;
   }
@@ -1037,14 +399,14 @@ export class StoryAdminService {
     ctx: ActionContext & { lockVersion: number },
   ): Promise<boolean> {
     const rule = TRANSITIONS[action];
-    const row = await this.lockStory(client, id, ctx.lockVersion);
+    const row = await lockStory(client, id, ctx.lockVersion);
     if (!rule.from.includes(row.status)) {
       throw new AppError('BAD_STATE', 409, `a story that is ${row.status.replace('_', ' ')} cannot be ${DONE[action]}`);
     }
     const publishing = rule.to === 'published';
     // the bank is needed to check a whole story, and for the audit of a live one
     const questions =
-      rule.whole || (rule.audited && row.status === 'published') ? ((await this.questionsOf(client, [id])).get(id) ?? []) : null;
+      rule.whole || (rule.audited && row.status === 'published') ? ((await questionsOf(client, [id])).get(id) ?? []) : null;
     if (rule.whole) {
       const validation = validateStory(storyInputOf(row, questions!), 'publish');
       if (validation.errors.length > 0) throw invalid(validation);
@@ -1078,7 +440,7 @@ export class StoryAdminService {
    * first.
    */
   async review(id: string, input: { approved: boolean; note?: string | null }, ctx: ActionContext & { lockVersion: number }): Promise<AdminStory> {
-    await this.tx(async (client) => this.reviewIn(client, id, input, ctx));
+    await inTransaction(this.pool, async (client) => this.reviewIn(client, id, input, ctx));
     return (await this.get(id))!;
   }
 
@@ -1089,7 +451,7 @@ export class StoryAdminService {
     input: { approved: boolean; note?: string | null },
     ctx: ActionContext & { lockVersion: number },
   ): Promise<void> {
-    const row = await this.lockStory(client, id, ctx.lockVersion);
+    const row = await lockStory(client, id, ctx.lockVersion);
     if (row.status === 'archived') throw new AppError('BAD_STATE', 409, 'an archived story is not reviewed');
     if (!input.approved && row.status === 'published') {
       throw new AppError('BAD_STATE', 409, 'unpublish the story before withdrawing its approval');
@@ -1126,68 +488,7 @@ export class StoryAdminService {
     input: LocaleTranslationInput,
     ctx: ActionContext & { lockVersion: number },
   ): Promise<AdminStory> {
-    const live = await this.tx(async (client) => {
-      const row = await this.lockStory(client, id, ctx.lockVersion);
-      if (row.status === 'archived') throw new AppError('NOT_EDITABLE', 409, 'an archived story cannot be edited');
-      const questions = (await this.questionsOf(client, [id])).get(id) ?? [];
-      const before = storyInputOf(row, questions);
-      for (const [field, list, have] of [
-        ['questions', input.questions, questions.length],
-        ['reflections', input.reflections, before.reflections?.length ?? 0],
-        ['notes', input.notes, before.notes?.length ?? 0],
-      ] as const) {
-        if (list && list.length !== have) {
-          throw invalid({
-            errors: [{ code: 'TRANSLATION_COUNT', path: field, message: `the story has ${have} ${field} and this translation ${list.length}: send one for each, in order` }],
-            warnings: [],
-          });
-        }
-      }
-      const after = tidyStory(withLocale(before, locale, input));
-      const checked = validateStory(after, 'draft');
-      const errors = localeProblems(checked.errors, locale);
-      if (errors.length > 0) throw invalid({ errors, warnings: localeProblems(checked.warnings, locale) });
-      const was = canonicalLocale(before, locale);
-      if (canonicalLocale(after, locale) === was) return false;
-
-      const review = { ...(row.translation_review ?? {}) };
-      if (translatedLocales(after).includes(locale)) review[locale] = { status: 'unreviewed' };
-      else delete review[locale];
-      const res = await client.query<{ lock_version: number }>(
-        `UPDATE stories SET translations = $2::jsonb, meta_translations = $3::jsonb, reflections = $4::jsonb, notes = $5::jsonb,
-                translation_review = $6::jsonb, lock_version = lock_version + 1, updated_by = $7
-          WHERE id = $1 RETURNING lock_version`,
-        [
-          id,
-          JSON.stringify(after.translations),
-          JSON.stringify(after.metaTranslations ?? {}),
-          JSON.stringify(after.reflections ?? []),
-          JSON.stringify(after.notes ?? []),
-          JSON.stringify(review),
-          ctx.adminId,
-        ],
-      );
-      // the questions keep their ids (a game's plan names them): only their translations change
-      if (input.questions) {
-        await client.query(
-          `UPDATE story_questions q SET translations = t.translations
-             FROM jsonb_to_recordset($2::jsonb) AS t(id uuid, translations jsonb)
-            WHERE q.id = t.id AND q.story_id = $1`,
-          [id, JSON.stringify(questions.map((q, i) => ({ id: q.id, translations: after.questions[i]!.translations ?? {} })))],
-        );
-      }
-      await this.audit.record(client, {
-        adminId: ctx.adminId,
-        action: 'story.translation',
-        targetType: 'story',
-        targetId: id,
-        before: { slug: row.slug, status: row.status, locale, translation: JSON.parse(was), review: row.translation_review?.[locale] ?? null, lockVersion: row.lock_version },
-        after: { slug: row.slug, status: row.status, locale, translation: JSON.parse(canonicalLocale(after, locale)), review: review[locale] ?? null, lockVersion: res.rows[0]!.lock_version },
-        reason: ctx.reason ?? null,
-        requestId: ctx.requestId ?? null,
-      });
-      return row.status === 'published';
-    });
+    const live = await inTransaction(this.pool, (client) => saveTranslationIn(client, this.audit, id, locale, input, ctx));
     if (live) await bustStoryLists(this.cache);
     return (await this.get(id))!;
   }
@@ -1202,39 +503,14 @@ export class StoryAdminService {
     input: { status: StoryTranslationReviewStatus; note?: string | null },
     ctx: ActionContext & { lockVersion: number },
   ): Promise<AdminStory> {
-    await this.tx(async (client) => {
-      const row = await this.lockStory(client, id, ctx.lockVersion);
-      if (row.status === 'archived') throw new AppError('BAD_STATE', 409, 'an archived story is not reviewed');
-      const questions = (await this.questionsOf(client, [id])).get(id) ?? [];
-      if (!translatedLocales(storyInputOf(row, questions)).includes(locale)) {
-        throw new AppError('NOTHING_TO_REVIEW', 409, 'the story has no translation in this language yet');
-      }
-      const note = trimmedOrNull(input.note);
-      const entry: StoryTranslationReviewEntry = { status: input.status, by: ctx.adminId, at: new Date().toISOString(), ...(note ? { note } : {}) };
-      const res = await client.query<{ lock_version: number }>(
-        `UPDATE stories SET translation_review = jsonb_set(translation_review, ARRAY[$2::text], $3::jsonb, true),
-                lock_version = lock_version + 1, updated_by = $4
-          WHERE id = $1 RETURNING lock_version`,
-        [id, locale, JSON.stringify(entry), ctx.adminId],
-      );
-      await this.audit.record(client, {
-        adminId: ctx.adminId,
-        action: 'story.translation.review',
-        targetType: 'story',
-        targetId: id,
-        before: { slug: row.slug, locale, review: row.translation_review?.[locale] ?? null, lockVersion: row.lock_version },
-        after: { slug: row.slug, locale, review: entry, lockVersion: res.rows[0]!.lock_version },
-        reason: ctx.reason ?? null,
-        requestId: ctx.requestId ?? null,
-      });
-    });
+    await inTransaction(this.pool, (client) => reviewTranslationIn(client, this.audit, id, locale, input, ctx));
     return (await this.get(id))!;
   }
 
   /** Put a story in the library's Featured row, or take it out. A live story's row changes at once. */
   async feature(id: string, featured: boolean, ctx: ActionContext & { lockVersion: number }): Promise<AdminStory> {
-    const live = await this.tx(async (client) => {
-      const row = await this.lockStory(client, id, ctx.lockVersion);
+    const live = await inTransaction(this.pool, async (client) => {
+      const row = await lockStory(client, id, ctx.lockVersion);
       if (row.status === 'archived') throw new AppError('BAD_STATE', 409, 'an archived story cannot be featured');
       const after = await client.query<{ lock_version: number }>(
         `UPDATE stories SET featured = $2,
@@ -1265,9 +541,9 @@ export class StoryAdminService {
   async delete(id: string, ctx: ActionContext & { lockVersion: number }): Promise<void> {
     let wasPublished = false;
     try {
-      await this.tx(async (client) => {
-        const row = await this.lockStory(client, id, ctx.lockVersion);
-        const questions = (await this.questionsOf(client, [id])).get(id) ?? [];
+      await inTransaction(this.pool, async (client) => {
+        const row = await lockStory(client, id, ctx.lockVersion);
+        const questions = (await questionsOf(client, [id])).get(id) ?? [];
         await client.query(`DELETE FROM stories WHERE id = $1`, [id]);
         wasPublished = row.status === 'published';
         await this.audit.record(client, {
@@ -1289,115 +565,24 @@ export class StoryAdminService {
     if (wasPublished) await bustStoryLists(this.cache);
   }
 
-  // ── categories ────────────────────────────────────────────────────────────
+  // ── categories (admin-categories.ts) ──────────────────────────────────────
 
   async listCategories(): Promise<StoryCategory[]> {
-    const res = await this.pool.query<StoryCategory>(`SELECT slug, name, position FROM story_categories ORDER BY position, slug`);
-    return res.rows;
-  }
-
-  /** A category's name as stored: every language trimmed, a blank one dropped, English required. */
-  private categoryName(name: Record<string, string>): StoryCategory['name'] {
-    const errors: StoryValidation['errors'] = [];
-    const out: Record<string, string> = {};
-    for (const [locale, text] of Object.entries(name)) {
-      if (!isAppLocale(locale)) {
-        errors.push({ code: 'CATEGORY_LOCALE', path: `name.${locale}`, message: `“${locale}” is not a language the app is offered in` });
-        continue;
-      }
-      const t = typeof text === 'string' ? text.trim() : '';
-      if (t.length > STORY_CATEGORY_NAME_MAX) {
-        errors.push({ code: 'CATEGORY_NAME_TOO_LONG', path: `name.${locale}`, message: `keep a name to ${STORY_CATEGORY_NAME_MAX} characters` });
-      }
-      if (t) out[locale] = t;
-    }
-    if (!out.en) errors.push({ code: 'CATEGORY_NAME_EMPTY', path: 'name.en', message: 'give the category an English name' });
-    if (errors.length > 0) throw new AppError('INVALID', 422, `the category has ${errors.length} problem${errors.length === 1 ? '' : 's'} to fix first`, { errors, warnings: [] });
-    return out as StoryCategory['name'];
+    return this.categories.list();
   }
 
   /** A new category, at the end of the list unless a position is given. The library's filters change at once. */
   async createCategory(slug: string, input: CategoryInput, ctx: ActionContext): Promise<StoryCategory> {
-    const name = this.categoryName(input.name);
-    const category = await this.tx(async (client) => {
-      let res: pg.QueryResult<StoryCategory>;
-      try {
-        res = await client.query<StoryCategory>(
-          `INSERT INTO story_categories (slug, name, position)
-           VALUES ($1, $2::jsonb, COALESCE($3::int, (SELECT COALESCE(max(position), -1) + 1 FROM story_categories)))
-           RETURNING slug, name, position`,
-          [slug, JSON.stringify(name), input.position ?? null],
-        );
-      } catch (err) {
-        if (pgCode(err) === PG_UNIQUE_VIOLATION) throw new AppError('SLUG_TAKEN', 409, `there is already a category “${slug}”`);
-        throw err;
-      }
-      const created = res.rows[0]!;
-      await this.audit.record(client, {
-        adminId: ctx.adminId,
-        action: 'story.category.create',
-        targetType: 'story_category',
-        targetId: slug,
-        before: null,
-        after: created,
-        requestId: ctx.requestId ?? null,
-      });
-      return created;
-    });
-    await bustStoryLists(this.cache);
-    return category;
+    return this.categories.create(slug, input, ctx);
   }
 
   async updateCategory(slug: string, input: CategoryInput, ctx: ActionContext): Promise<StoryCategory> {
-    const name = this.categoryName(input.name);
-    const category = await this.tx(async (client) => {
-      const before = await client.query<StoryCategory>(`SELECT slug, name, position FROM story_categories WHERE slug = $1 FOR UPDATE`, [slug]);
-      if (!before.rows[0]) throw new AppError('NOT_FOUND', 404, 'no such category');
-      const res = await client.query<StoryCategory>(
-        `UPDATE story_categories SET name = $2::jsonb, position = COALESCE($3::int, position) WHERE slug = $1 RETURNING slug, name, position`,
-        [slug, JSON.stringify(name), input.position ?? null],
-      );
-      await this.audit.record(client, {
-        adminId: ctx.adminId,
-        action: 'story.category.update',
-        targetType: 'story_category',
-        targetId: slug,
-        before: before.rows[0],
-        after: res.rows[0]!,
-        requestId: ctx.requestId ?? null,
-      });
-      return res.rows[0]!;
-    });
-    await bustStoryLists(this.cache);
-    return category;
+    return this.categories.update(slug, input, ctx);
   }
 
-  /**
-   * Delete a category. One with stories is refused with their count (409 IN_USE) unless forced, when the stories are
-   * left unfiled (category set to null) and must be filed again before republishing.
-   */
+  /** Delete a category; one with stories is refused with their count (409 IN_USE) unless forced, which leaves them unfiled. */
   async deleteCategory(slug: string, force: boolean, ctx: ActionContext): Promise<{ slug: string; deleted: true; unfiled: number }> {
-    const unfiled = await this.tx(async (client) => {
-      const before = await client.query<StoryCategory>(`SELECT slug, name, position FROM story_categories WHERE slug = $1 FOR UPDATE`, [slug]);
-      if (!before.rows[0]) throw new AppError('NOT_FOUND', 404, 'no such category');
-      const used = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM stories WHERE category = $1`, [slug]);
-      const count = used.rows[0]!.n;
-      if (count > 0 && !force) throw new CategoryInUse(count);
-      await client.query(`DELETE FROM story_categories WHERE slug = $1`, [slug]);
-      await this.audit.record(client, {
-        adminId: ctx.adminId,
-        action: 'story.category.delete',
-        targetType: 'story_category',
-        targetId: slug,
-        before: { ...before.rows[0], stories: count },
-        after: null,
-        reason: count > 0 ? `forced: ${count} stories left unfiled` : null,
-        requestId: ctx.requestId ?? null,
-      });
-      return count;
-    });
-    await bustStoryLists(this.cache);
-    return { slug, deleted: true, unfiled };
+    return this.categories.delete(slug, force, ctx);
   }
 }
 

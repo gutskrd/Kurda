@@ -169,7 +169,7 @@ Two ways to get "create-ahead + retention drop":
   `ensure_partitions(tbl, months_ahead, retain_months)` that creates the current +
   `months_ahead` monthly partitions (idempotent `CREATE … IF NOT EXISTS`) and, when
   `retain_months` is set, drops well-formed `<tbl>_YYYY_MM` partitions older than the
-  cutoff (never the DEFAULT). Called **daily from the API process** (`app.ts`), so it
+  cutoff (never the DEFAULT). Called **daily from the API process** (`jobs/sweeps.ts`), so it
   works even though the worker is disabled on free tier (`DEPLOY.md`), and is safe to
   run on every replica because it's idempotent. Retention is left **off**
   (`retain_months` NULL) so no data is auto-deleted until we choose a window.
