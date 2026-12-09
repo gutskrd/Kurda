@@ -10,7 +10,6 @@ import {
   paperStickers,
   postProblems,
   postTextLength,
-  titleRequiredFor,
   type DecorProblem,
   type LetterDecor,
   type PostContent,
@@ -47,10 +46,6 @@ export { loadAuthors, unknownAuthor, type Author };
  */
 export type PostType = WrittenPostType;
 
-/** Only a gotin may go without a name; the database enforces this too. */
-export function titleRequired(type: PostType): boolean {
-  return titleRequiredFor(type);
-}
 export type AuthorRole = 'user' | 'admin';
 /** `held`: one of its pictures waits for a person, and only its author sees it meanwhile */
 export type PostStatus = 'draft' | 'published' | 'removed' | 'held';

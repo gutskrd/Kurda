@@ -7,6 +7,8 @@ import { DELETION_GRACE_DAYS, GdprService, exportJobId } from '../gdpr/service.j
 import { appleTokens } from '../auth/apple-tokens.js';
 import { makeExportJob } from '../jobs/gdpr-jobs.js';
 import { AppError } from '../plugins/errors.js';
+import { endAllSessions } from '../auth/tokens.js';
+import { inTransaction } from '../moderation/tx.js';
 import { guestAccountError, requireAccount, requireAuth, requireRoles } from '../plugins/auth.js';
 import { USERNAME_CHANGE_COOLDOWN_DAYS, UsernameChangeService } from './username-change.js';
 import { cleanDisplayName, DISPLAY_NAME_MAX } from './display-name.js';
@@ -582,14 +584,8 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
       );
       return { revoked: true, everywhere: false, sessionsEnded: others.rows[0]?.devices ?? 0 };
     }
-    await app.db.query(
-      `UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
-      [req.user!.id],
-    );
-    // Bumping token_version invalidates every outstanding access token at once, including this request's.
-    await app.db.query(`UPDATE users SET token_version = token_version + 1 WHERE id = $1`, [
-      req.user!.id,
-    ]);
+    // This request's own access token ends with the rest.
+    await inTransaction(app.db, (client) => endAllSessions(client, req.user!.id));
     return { revoked: true, everywhere: true };
   });
 

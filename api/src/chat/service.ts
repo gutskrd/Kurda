@@ -27,6 +27,7 @@ import { notBlockedSql } from '../friends/blocked.js';
 import { accountUnavailable, availableSql } from '../moderation/availability.js';
 import type { FlaggedMessage } from '../moderation/service.js';
 import type { MessagePushes } from './message-push.js';
+import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { reactableSql, reactionsFor, reactionsOf, setReaction } from './reactions.js';
 
 export const MAX_MESSAGE_LEN = 2000;
@@ -100,6 +101,7 @@ export class ChatService {
     private readonly badges?: ChatBadges,
     /** pushes to the reader's phones once a message is live (chat/message-push.ts) */
     private readonly pushes?: Pick<MessagePushes, 'direct'>,
+    private readonly log?: WarnLog,
   ) {}
 
   /**
@@ -182,7 +184,7 @@ export class ChatService {
     // a flagged message is counted against its writer, and goes to a moderator with the words that matched
     if (filtered.flagged && this.moderation) {
       const flagged: FlaggedMessage = { targetType: 'dm_message', id: row.rows[0].id, words: filtered.hits ?? [] };
-      void this.moderation.recordOffense(from, flagged).catch(() => undefined);
+      void this.moderation.recordOffense(from, flagged).catch(bestEffort(this.log, 'flagged message not recorded', { userId: from, messageId: flagged.id }));
     }
     if (this.badges && !thanksFor) void this.badges.onLetterSent(from, to).catch(() => undefined);
     const message: DmMessage = {

@@ -4,6 +4,7 @@ import type { WalletService } from '../wallet/service.js';
 import { isEconomyBlocked } from '../economy/standing.js';
 import { earnsZer } from '../earn/service.js';
 import { shownToSql } from '../users/age.js';
+import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import {
   firstRoundMatches,
   nextPowerOfTwo,
@@ -69,6 +70,7 @@ export class TournamentService {
     private readonly wallet: WalletService,
     private readonly earn?: EarnGranter,
     private readonly achievements?: AchievementAwarder,
+    private readonly log?: WarnLog,
   ) {}
 
   async create(adminId: string, input: CreateTournamentInput): Promise<{ id: string }> {
@@ -358,9 +360,16 @@ export class TournamentService {
       });
     }
     // The tournament win's earned Zêr, idempotent per tournament and champion; ledger keys are global, so the key names both.
-    if (this.earn) await this.earn.grant(userId, 'tournament_win', `${tournamentId}:${userId}`).catch(() => undefined);
+    // Nothing pays it again later, so a failure is logged for an admin to pay by hand.
+    if (this.earn) {
+      await this.earn
+        .grant(userId, 'tournament_win', `${tournamentId}:${userId}`)
+        .catch(bestEffort(this.log, 'tournament win Zêr not granted', { tournamentId, userId }));
+    }
     // the champion's achievement; idempotent, best-effort like the grant above
-    if (this.achievements) await this.achievements.award(userId, 'tournament-win').catch(() => undefined);
+    if (this.achievements) {
+      await this.achievements.award(userId, 'tournament-win').catch(bestEffort(this.log, 'tournament win achievement not awarded', { tournamentId, userId }));
+    }
   }
 
   /** A player confirms presence for their ready match (guards no-show sweep). */

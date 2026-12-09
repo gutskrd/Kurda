@@ -44,6 +44,8 @@ import { letterDrawingPng } from './widget-image.js';
 import { canonicalPair } from '../friends/pair.js';
 import type { Notification } from '../push/service.js';
 import { activeRestriction, IN_FORCE_SQL } from '../moderation/sanctions-service.js';
+import { availableSql } from '../moderation/availability.js';
+import { bestEffort } from '../observability/best-effort.js';
 import { inTransaction } from '../moderation/tx.js';
 import type { FlaggedMessage } from '../moderation/service.js';
 import type { WalletService } from '../wallet/service.js';
@@ -122,12 +124,6 @@ export function letterBandSql(alias: string): string {
 }
 
 /**
- * SQL: the account behind `alias` is not banned now. An expired suspension leaves `banned_at` set until the next
- * sanction change, so its end is what counts, as at sign-in (plugins/auth.ts).
- */
-export const NOT_BANNED_SQL = (alias: string): string => `(${alias}.banned_at IS NULL OR (${alias}.banned_until IS NOT NULL AND ${alias}.banned_until <= now()))`;
-
-/**
  * SQL: the person behind `alias` is muted from writing to people now, by moderation's column, a chat mute in force or
  * the word filter's escalation (moderation/service.ts). Never NULL.
  */
@@ -140,7 +136,7 @@ export const CHAT_MUTED_SQL = (alias: string): string => `(COALESCE(${alias}.mut
  * within the grace period reopens their letters), not banned, not a guest or a child's profile, not muted.
  */
 const CAN_WRITE_SQL = (alias: string): string =>
-  `(${alias}.deleted_at IS NULL AND ${alias}.deletion_requested_at IS NULL AND ${NOT_BANNED_SQL(alias)} AND NOT ${unseenByOthersSql(alias)} AND NOT ${CHAT_MUTED_SQL(alias)})`;
+  `(${alias}.deleted_at IS NULL AND ${alias}.deletion_requested_at IS NULL AND ${availableSql(alias)} AND NOT ${unseenByOthersSql(alias)} AND NOT ${CHAT_MUTED_SQL(alias)})`;
 
 /**
  * SQL: a visit of letter `l` that can go on: its writer `w` and reader `r` can both write, and both are still in the
@@ -279,7 +275,7 @@ export class LetterService {
   private async me(db: Pick<pg.Pool, 'query'>, userId: string): Promise<MeRow> {
     const r = await db.query<MeRow>(
       `SELECT u.id, u.birth_year, u.birth_month, ${NAME_SQL('u')} AS name
-         FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL AND ${NOT_BANNED_SQL('u')} AND NOT u.guest`,
+         FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL AND ${availableSql('u')} AND NOT u.guest`,
       [userId],
     );
     const row = r.rows[0];
@@ -353,7 +349,9 @@ export class LetterService {
   /** A sent letter the filter flagged: counted against its writer, and put before a moderator with the words that matched. */
   private flag(userId: string, letterId: string, written: Written): void {
     if (!written.flagged || !this.deps.moderation) return;
-    void this.deps.moderation.recordOffense(userId, { targetType: 'letter', id: letterId, words: written.flagged }).catch(() => undefined);
+    void this.deps.moderation
+      .recordOffense(userId, { targetType: 'letter', id: letterId, words: written.flagged })
+      .catch(bestEffort(this.deps.log, 'flagged letter not recorded', { userId, letterId }));
   }
 
   /**
@@ -971,7 +969,7 @@ export class LetterService {
               ${settled ? '' : 'JOIN users r ON r.id = v.visitor_id'}
         WHERE v.visitor_id = $1 AND v.ended_at IS NULL AND l.status = 'flying' AND l.sender_id = $3
           AND v.called_at > now() - make_interval(hours => $2)
-          AND u.deleted_at IS NULL AND ${NOT_BANNED_SQL('u')}
+          AND u.deleted_at IS NULL AND ${availableSql('u')}
           ${settled ? 'FOR UPDATE OF v, l' : `AND ${VISIT_GOES_ON_SQL('u', 'r', 'l')} AND ${notBlockedSql('l.sender_id', 'v.visitor_id')}`}`,
       [me, VISIT_HOURS, writer],
     );

@@ -46,12 +46,6 @@ export async function isTrustedNetwork(db: Executor, netHash: string): Promise<b
   return (r.rowCount ?? 0) > 0;
 }
 
-/** Whether the network an address belongs to is on the list now. */
-export async function isTrustedAddress(db: Executor, ip: string): Promise<boolean> {
-  const netHash = networkHashOf(ip);
-  return netHash ? isTrustedNetwork(db, netHash) : false;
-}
-
 interface Row {
   id: string;
   network_hint: string;

@@ -17,6 +17,7 @@ import { networkHashOf } from '../net/network-key.js';
 import { memoryStorage, seedPictureUpload } from '../test/media.js';
 import { moderationKit, type Person } from '../test/moderation-kit.js';
 import { befriend } from '../test/social.js';
+import { availableSql, unavailableSql } from './availability.js';
 import { closeReturnsOf, returnsToClose } from './returns.js';
 import { SanctionsService } from './sanctions-service.js';
 import { purgeDue, settleTakedowns, takedownsToSettle } from './takedown.js';
@@ -150,6 +151,26 @@ describe.skipIf(!DATABASE_URL)('bans that hold (integration)', () => {
     expect(await one(`SELECT bio, display_name, country FROM users WHERE id = $1`, [rojda.id])).toEqual({ bio: 'Ez ji Amedê me', display_name: 'Rojda', country: 'TR' });
     expect((await pool.query(`SELECT 1 FROM ban_registry WHERE user_id = $1`, [rojda.id])).rowCount).toBe(0);
     expect((await call('GET', `/users/${rojda.id}`, friend.token)).statusCode).toBe(200);
+  });
+
+  it('a permanent ban, which has no end date, makes the account unavailable as a suspension does', async () => {
+    const banned = await person('perm');
+    const friend = await person('permfriend');
+    await befriend(pool, banned.id, friend.id);
+    const group = await one<{ id: string }>(`INSERT INTO groups (name, owner_id) VALUES ('Koma hevalan', $1) RETURNING id`, [friend.id]);
+    await pool.query(`INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'owner')`, [group.id, friend.id]);
+
+    const res = await ban(banned, { kind: 'permanent_ban', confirmUsername: banned.username, content: { choice: 'keep' } });
+    expect(res.statusCode, res.body).toBe(201);
+    const read = await one(`SELECT banned_until, ${availableSql('u')} AS available, ${unavailableSql('u')} AS unavailable FROM users u WHERE id = $1`, [banned.id]);
+    expect(read).toEqual({ banned_until: null, available: false, unavailable: true });
+
+    // the profile says only that the account isn’t available, and nobody can add it to a group
+    const profile = await call('GET', `/users/${banned.id}`, friend.token);
+    expect([profile.statusCode, profile.json().code]).toEqual([404, 'ACCOUNT_UNAVAILABLE']);
+    const added = await call('POST', `/groups/${group.id}/invite`, friend.token, { userId: banned.id });
+    expect([added.statusCode, added.json().code]).toEqual([403, 'ACCOUNT_UNAVAILABLE']);
+    expect((await pool.query(`SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2`, [group.id, banned.id])).rowCount).toBe(0);
   });
 
   it('Hide comes back when a suspension ends; Remove does not, and goes for good after the window', async () => {

@@ -28,8 +28,3 @@ export async function markTableSeen(db: Executor, userIds: readonly string[], ga
     [[...new Set(userIds)], game, items],
   );
 }
-
-/** Items in the order a table should meet them: those nobody met first, in the given order, then those met longest ago. */
-export function freshestForTable<T>(items: readonly T[], keyOf: (item: T) => string, seen: ReadonlyMap<string, number>): T[] {
-  return [...items].sort((a, b) => (seen.get(keyOf(a)) ?? -Infinity) - (seen.get(keyOf(b)) ?? -Infinity));
-}

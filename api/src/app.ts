@@ -642,7 +642,15 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       // Which stores sell, for the deploy log: each opens once its own credentials are set.
       app.log.info({ apple: receiptVerifier.sells?.('apple') !== false, google: receiptVerifier.sells?.('google') !== false }, 'IAP store purchases open');
     }
-    const iap = new IapService(app.db, new WalletService(app.db), receiptVerifier, config, fraudService, (k) => (app.storage ? app.storage.publicUrl(k) : null));
+    const iap = new IapService(
+      app.db,
+      new WalletService(app.db),
+      receiptVerifier,
+      config,
+      fraudService,
+      (k) => (app.storage ? app.storage.publicUrl(k) : null),
+      app.log,
+    );
     registerIapRoutes(app, iap, config, receiptVerifier);
     // subscriptions at their end are asked about again, so a renewal or lapse whose store notice was lost still counts
     if (receiptVerifier.refreshSubscription) {
@@ -952,6 +960,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
       moderation,
       badges,
       messagePushes,
+      app.log,
     );
     registerChatRoutes(app, chat, trust, aiMod);
 
@@ -1068,7 +1077,7 @@ export function buildApp(config: AppConfig, options: BuildAppOptions = {}): Fast
     registerSocialRailRoutes(app, { friends, groups, groupChat, inbox });
 
     // Tournaments: admin brackets with admin-entered results, shown by no client until there is a game to play.
-    const tournaments = new TournamentService(app.db, new WalletService(app.db), earnService, achievements);
+    const tournaments = new TournamentService(app.db, new WalletService(app.db), earnService, achievements, app.log);
     registerTournamentRoutes(app, tournaments);
   }
 

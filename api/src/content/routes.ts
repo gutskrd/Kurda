@@ -23,7 +23,7 @@ export function registerLessonRoutes(
   milestones?: MilestoneRecorder,
 ): void {
   // perfect first completions ask for their Zêr inside `complete`; the rule is switched off, so none is paid unless an admin switches it on
-  const sessions = new LessonSessionService(app.db, { xp, earn, milestones });
+  const sessions = new LessonSessionService(app.db, { xp, earn, milestones, log: app.log });
   const content = new ContentRepository(app.db);
   // lessons played offline are completed by the same service, so they earn exactly what an online lesson earns
   registerOfflineRoutes(app, sessions);

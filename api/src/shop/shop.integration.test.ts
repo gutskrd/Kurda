@@ -115,6 +115,26 @@ describe.skipIf(!DATABASE_URL)('shop (integration)', () => {
     expect((await wallet.balances(userId)).zer).toBe(before - 20);
   });
 
+  it('a retry of a unique item’s purchase answers the first purchase again rather than ALREADY_OWNED', async () => {
+    const crown = `crown_${suffix}`;
+    await shop.createItem({ sku: crown, name: 'Crown', currency: 'zer', price: 30, isUnique: true });
+    const before = (await wallet.balances(userId)).zer;
+    const key = `buy-crown-${suffix}`;
+    expect(await shop.purchase(userId, crown, key, new Date(), 30)).toEqual({ purchased: true, duplicate: false, sku: crown, balance: before - 30 });
+    expect(await shop.purchase(userId, crown, key, new Date(), 30)).toEqual({ purchased: true, duplicate: true, sku: crown, balance: before - 30 });
+    // a new key is a new purchase, which a unique item refuses; the spent key is refused for another item
+    await expect(shop.purchase(userId, crown, `${key}-new`)).rejects.toMatchObject({ code: 'ALREADY_OWNED' });
+    await expect(shop.purchase(userId, potion, key)).rejects.toMatchObject({ code: 'IDEMPOTENCY_REUSED' });
+    expect((await wallet.balances(userId)).zer).toBe(before - 30);
+
+    // and when both arrive at once, one buys and the other answers as its retry
+    const cape = `cape_${suffix}`;
+    await shop.createItem({ sku: cape, name: 'Cape', currency: 'zer', price: 10, isUnique: true });
+    const both = await Promise.all([shop.purchase(userId, cape, `buy-cape-${suffix}`), shop.purchase(userId, cape, `buy-cape-${suffix}`)]);
+    expect(both.map((r) => r.duplicate).sort()).toEqual([false, true]);
+    expect((await wallet.balances(userId)).zer).toBe(before - 40);
+  });
+
   it('a key is the buyer’s own: another member may send the same one, and none takes a key the server pays under', async () => {
     const res = await app.inject({
       method: 'POST',

@@ -4,7 +4,6 @@
  */
 import {
   LEAGUE_TIERS,
-  isLeagueTier,
   previousWeek,
   tierAbove,
   tierBelow,
@@ -17,7 +16,6 @@ export { weekStart, previousWeek };
 export const TIERS = LEAGUE_TIERS;
 export type Tier = LeagueTier;
 export type Outcome = LeagueOutcome;
-export const isTier = isLeagueTier;
 export const promote = tierAbove;
 export const demote = tierBelow;
 

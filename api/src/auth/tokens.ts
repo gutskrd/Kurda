@@ -122,6 +122,16 @@ export async function endOldestSessions(executor: Pick<pg.Pool, 'query'>, userId
   return ended.rowCount ?? 0;
 }
 
+/**
+ * End every session of an account: refresh tokens are revoked, and the bumped `token_version` refuses every access
+ * token already issued on its next request. Two writes, so callers run it on a transaction's client.
+ */
+export async function endAllSessions(executor: Pick<pg.Pool, 'query'>, userId: string): Promise<number> {
+  await executor.query(`UPDATE users SET token_version = token_version + 1 WHERE id = $1`, [userId]);
+  const res = await executor.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, [userId]);
+  return res.rowCount ?? 0;
+}
+
 /** The device a session is listed under for one account (`knownHash`, as known_devices keeps it). */
 export function sessionDeviceHash(config: AppConfig, userId: string, deviceId: string): string {
   return knownHash(config.JWT_SECRET, userId, 'device', deviceId);

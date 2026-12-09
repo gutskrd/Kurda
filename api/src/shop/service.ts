@@ -388,7 +388,8 @@ export class ShopService {
 
   /**
    * Atomic purchase: validate, debit, grant, or nothing. Throws ITEM_NOT_FOUND, ITEM_UNAVAILABLE or ALREADY_OWNED before
-   * any debit, and InsufficientFundsError when the wallet cannot cover it.
+   * any debit, and InsufficientFundsError when the wallet cannot cover it. The same request key answers the first paid
+   * purchase again, and IDEMPOTENCY_REUSED when it was spent on another item.
    */
   async purchase(
     userId: string,
@@ -397,12 +398,33 @@ export class ShopService {
     now: Date = new Date(),
     expectedPrice?: number,
   ): Promise<PurchaseResult> {
+    // Filed under the buyer: ledger keys are unique across everyone and the server pays under its own keys, so a raw
+    // request key could claim one of those, or another member's, and make that payment be skipped.
+    const ledgerKey = `purchase:${userId}:${idempotencyKey}`;
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
 
       const itemRes = await client.query<ItemRow>(`SELECT * FROM shop_items WHERE sku = $1`, [sku]);
       const item = itemRes.rows[0];
+      // Taken before the key is looked up, so a retry racing its original waits for it and then finds the key.
+      if (item?.is_unique) await lockEntitlement(client, userId, sku);
+
+      // A retry is answered before the item is asked again: what it bought is owned now, and its window or price may have moved.
+      const prior = await client.query<{ ref_id: string | null; currency: Currency }>(
+        `SELECT ref_id, currency FROM wallet_ledger WHERE idempotency_key = $1`,
+        [ledgerKey],
+      );
+      if (prior.rows[0]) {
+        if (prior.rows[0].ref_id !== sku) throw new AppError('IDEMPOTENCY_REUSED', 409, 'that request key was already used');
+        const held = await client.query<{ balance: number }>(
+          `SELECT balance FROM wallet_balances WHERE user_id = $1 AND currency = $2`,
+          [userId, prior.rows[0].currency],
+        );
+        await client.query('COMMIT');
+        return { purchased: true, duplicate: true, sku, balance: held.rows[0]?.balance ?? 0 };
+      }
+
       if (!item) throw new AppError('ITEM_NOT_FOUND', 404, 'no such item');
       if (!isPurchasable(item, now)) throw new AppError('ITEM_UNAVAILABLE', 409, 'item is not available');
       if (isGiftOnly(item.category)) throw new AppError('GIFT_ONLY', 409, 'a gift is given to someone, not bought for yourself');
@@ -413,7 +435,6 @@ export class ShopService {
 
       // Unique items: refuse a second copy before any money moves, under the lock a gift of the same item also takes.
       if (item.is_unique) {
-        await lockEntitlement(client, userId, sku);
         const owned = await client.query(
           `SELECT 1 FROM user_entitlements WHERE user_id = $1 AND sku = $2`,
           [userId, sku],
@@ -431,9 +452,7 @@ export class ShopService {
           amount: item.price,
           reason: 'shop_purchase',
           refId: sku,
-          // Filed under the buyer: ledger keys are unique across everyone and the server pays under its own keys, so a raw
-          // request key could claim one of those, or another member's, and make that payment be skipped.
-          idempotencyKey: `purchase:${userId}:${idempotencyKey}`,
+          idempotencyKey: ledgerKey,
         });
         balance = debit.balance;
         if (debit.duplicate) {

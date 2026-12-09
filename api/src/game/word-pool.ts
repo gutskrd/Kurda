@@ -9,9 +9,6 @@ import type pg from 'pg';
 import { KURMANCI_ALPHABET, dictionaryDialect, dictionaryKey, letterKey, lookupSpellings, wordKey, type LetterDialect } from '@kurda/shared';
 import { normalizeWord } from './rhyme.js';
 
-/** `dict_entries.dialect` of a Kurmancî word (the dictionary's spelling, not the games'). */
-export const WORDLE_DIALECT = 'kurmanji';
-
 /** The dialects Peyvok is played in; a game keeps the one it began in. */
 export type WordleDialect = LetterDialect;
 

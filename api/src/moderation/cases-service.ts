@@ -51,6 +51,7 @@ import {
 import { readStoredPicture, runHoldMoves, runPicturePublishing } from './picture-release.js';
 import { mediaWhereabouts, requestQuarantine, runQuarantine } from './quarantine.js';
 import { resolveTarget } from './evidence.js';
+import { unavailableSql } from './availability.js';
 import { caringMessage, reportOutcomeNotice, sanctionNotice, type Notice } from './notices.js';
 import { OPEN_CASE_PREDICATE } from './reports-service.js';
 import { isZeroTolerance, permanentBanMode, slaDueAt } from './rules.js';
@@ -1258,7 +1259,11 @@ export class CasesService {
     );
     for (const { id } of due.rows) {
       await inTransaction(this.pool, async (client) => {
-        const s = await this.lockUnconfirmedBan(client, id).catch(() => null);
+        // confirmed, rejected or lifted since it was read: nothing to expire
+        const s = await this.lockUnconfirmedBan(client, id).catch((err: unknown) => {
+          if (err instanceof AppError && err.code === 'NOT_FOUND') return null;
+          throw err;
+        });
         if (!s || !s.pending_approval) return;
         await this.withdrawBan(client, s, null, 'not confirmed by a second admin within 72 hours');
         await logAdminAction(client, {
@@ -1575,7 +1580,7 @@ export async function linkedAccounts(db: Executor, userId: string): Promise<Case
   if (evidence.length === 0) return [];
   const r = await db.query<{ id: string; username: string; banned: boolean }>(
     `SELECT u.id, u.username,
-            (u.banned_at IS NOT NULL AND (u.banned_until IS NULL OR u.banned_until > now())) AS banned
+            ${unavailableSql('u')} AS banned
        FROM users u WHERE u.id = ANY($1::uuid[])`,
     [evidence.map((e) => e.userId)],
   );

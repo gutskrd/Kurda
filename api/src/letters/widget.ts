@@ -16,7 +16,8 @@ import {
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
 import { notBlockedSql } from '../friends/blocked.js';
-import { BIRD_SQL, NAME_SQL, NOT_BANNED_SQL, YOUR_TURN_SQL, personOf } from './service.js';
+import { BIRD_SQL, NAME_SQL, YOUR_TURN_SQL, personOf } from './service.js';
+import { availableSql } from '../moderation/availability.js';
 
 /**
  * The letter widget on a phone's home screen: its tokens, the account's choices for it, and the letter it shows.
@@ -76,7 +77,7 @@ interface ShownRow {
  * writer's account open and not banned, and no block between them. `me` is a literal from this file.
  */
 const SHOWABLE_SQL = (me: string): string => `l.recipient_id = ${me} AND l.thread_id IS NOT NULL AND l.status = 'delivered'
-     AND u.deleted_at IS NULL AND ${NOT_BANNED_SQL('u')}
+     AND u.deleted_at IS NULL AND ${availableSql('u')}
      AND ${notBlockedSql('l.sender_id', me)}`;
 
 const SHOWN_COLUMNS = `l.id, l.thread_id, l.body, l.decor, l.created_at, l.sender_id, ${NAME_SQL('u')} AS name, ${BIRD_SQL('u')} AS bird`;
@@ -139,7 +140,7 @@ export class LetterWidgetService {
           AND EXISTS (SELECT 1 FROM refresh_tokens rt
                        WHERE rt.family_id = t.family_id AND rt.user_id = t.user_id AND rt.revoked_at IS NULL AND rt.expires_at > now())
           AND u.deleted_at IS NULL AND NOT u.guest
-          AND ${NOT_BANNED_SQL('u')}`,
+          AND ${availableSql('u')}`,
       [hashWidgetToken(raw), WIDGET_TOKEN_DAYS],
     );
     const row = r.rows[0];

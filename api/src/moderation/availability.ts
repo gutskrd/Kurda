@@ -7,19 +7,17 @@ import { AppError } from '../plugins/errors.js';
  * reads, so every surface agrees and nothing costs an extra query.
  */
 
-/** SQL: the account behind `alias` is not suspended or banned now. */
+/**
+ * SQL: the account behind `alias` is not suspended or banned now. A permanent ban has no `banned_until`, so the end is
+ * tested only when there is one; the result is never NULL, which keeps `NOT` of it true for a permanent ban.
+ */
 export function availableSql(alias: string): string {
-  return `(${alias}.banned_at IS NULL OR ${alias}.banned_until <= now())`;
+  return `(${alias}.banned_at IS NULL OR (${alias}.banned_until IS NOT NULL AND ${alias}.banned_until <= now()))`;
 }
 
 /** SQL: the account behind `alias` is suspended or banned now. */
 export function unavailableSql(alias: string): string {
   return `NOT ${availableSql(alias)}`;
-}
-
-/** Whether a row's enforced columns say the account is unavailable now. */
-export function isUnavailable(row: { banned_at: Date | null; banned_until: Date | null }, now: Date = new Date()): boolean {
-  return row.banned_at !== null && (row.banned_until === null || row.banned_until.getTime() > now.getTime());
 }
 
 /** The words clients show for such an account, and the error that carries them. */

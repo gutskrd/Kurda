@@ -5,7 +5,7 @@ import { emailAddress } from '../auth/email-address.js';
 import type { EmailService } from './service.js';
 
 const webhookBody = z.object({
-  // provider-normalized event; adapters map SES/Postmark payloads to this
+  // a plain bounce or complaint, posted in this shape as it is; no sender's own payload is translated into it here
   type: z.enum(['bounce', 'complaint']),
   email: emailAddress,
 });
