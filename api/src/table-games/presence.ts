@@ -12,8 +12,8 @@ export interface PresenceOptions {
 }
 
 /**
- * Who is still at the game. Every member request refreshes them in memory and, at most every 15 s, in
- * `story_game_players.last_seen_at` so other instances (or this one after a restart) can tell.
+ * Who is still at the game. Every member request refreshes them in memory and, at most every 15 s, in their seat's
+ * `last_seen_at` so other instances (or this one after a restart) can tell.
  *
  * Presence is why a closed tab cannot stall a game: someone silent for PRESENCE_TIMEOUT_SECONDS is away (not waited
  * for, not counted toward starting, and not holding host controls). Clients poll at least every 20 s, so a present

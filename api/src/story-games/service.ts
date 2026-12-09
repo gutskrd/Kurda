@@ -2,13 +2,11 @@ import type pg from 'pg';
 import {
   ANSWER_GRACE_MS,
   DEFAULT_QUESTION_COUNT,
-  MAX_HOSTED_GAMES,
   MAX_PLAYERS,
   MIN_PLAYERS_TO_START,
   POINTS_PER_CORRECT,
   isAllowedQuestionCount,
   lessonAudioKey,
-  limitDetails,
   normalizeJoinCode,
   readingHardCapSeconds,
   readingMinutes,
@@ -42,6 +40,7 @@ import {
   type TimerSeconds,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
+import { gameNotFound } from '../play/errors.js';
 import {
   PUBLISHED_SQL,
   audioCoverage,
@@ -72,14 +71,11 @@ import {
 import { canJoin, isKnownAdult, joinFacts } from './join-rule.js';
 import { LocalStoryCatalog, type GameStory, type StoryCatalog } from './stories-source.js';
 import { payRewards, type Reward } from './rewards.js';
-import { Presence } from './presence.js';
-import type { StoryGameNotifier } from './notifier.js';
+import { TableEngine, bumpRow, isTableId, makeRoomToHost, type PollHead, type TableLog, type TableTx } from '../table-games/engine.js';
+import type { TableNotifier } from '../table-games/notifier.js';
+import { Presence } from '../table-games/presence.js';
 import { phaseGame, renderView, type GameRow, type PlayerRow, type ViewAnswer, type ViewPlayer } from './view.js';
 
-/** A long-poll waits at most this long for a change. */
-export const POLL_WAIT_MS = 20_000;
-/** A finished game stops being waited on this long after it ended. */
-export const FINISHED_POLL_MINUTES = 10;
 /** A lobby or reading phase nobody touched for this long is closed by the sweep. */
 export const STALE_HOURS = 6;
 /** A game's questions, answers and text are cleared this long after it ended. */
@@ -88,28 +84,20 @@ export const PLAN_RETENTION_HOURS = 48;
 export const GAME_RETENTION_DAYS = 400;
 
 const LIVE: readonly StoryGameStatus[] = ['lobby', 'reading', 'question', 'reveal'];
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// a timer further out than this is re-armed when it fires, rather than trusted for days
-const MAX_TIMER_MS = 60 * 60 * 1000;
 
 type Executor = Pick<pg.Pool, 'query'>;
-
-interface Log {
-  warn: (obj: unknown, msg: string) => void;
-  info?: (obj: unknown, msg: string) => void;
-}
 
 export interface StoryGamesDeps {
   /** the stories to play on (default: `LocalStoryCatalog`) */
   stories?: StoryCatalog;
   /** long-poll waiters and the cross-instance wake-ups; none in a worker */
-  notifier?: StoryGameNotifier | null;
+  notifier?: TableNotifier | null;
   presence?: Presence;
   xp?: XpService;
   streaks?: StreakService;
   goals?: DailyGoalService;
   milestones?: Pick<MilestoneRecorder, 'recordStreak'>;
-  log?: Log;
+  log?: TableLog;
   publicUrl?: (key: string) => string | null;
   /**
    * Arm deadline timers (default true). Off for one-off use outside the API process (account deletion in the worker),
@@ -148,55 +136,38 @@ export interface SettingsPatch {
 export type JoinTarget = { code: string } | { id: string };
 
 /** A game locked in a transaction, with what the rules read. */
-interface Tx {
-  client: pg.PoolClient;
+interface Tx extends TableTx {
   game: GameRow;
   players: PlayerRow[];
   /** who has answered the current question */
   answered: Set<string>;
-  /** the database clock, read after the lock was taken */
-  now: Date;
-  changed: boolean;
   rewards: Reward[];
   /** other games this transaction created or changed, notified with it */
   others: Tx[];
 }
 
-/** Something a game transaction found but did not do. */
-type RunResult<T> = { value: T } | 'busy' | 'missing';
-
-const notFound = () => new AppError('GAME_NOT_FOUND', 404, 'no such game');
-
 /**
- * Story games: solo, duo and group quizzes on a story.
+ * Story games: solo, duo and group quizzes on a story, on the table engine (table-games/engine.ts, contract §A3).
  *
- * Invariants for several API instances sharing a ten-connection pool (contract §A3):
- * - Every change is a transaction that locks the game row first (`SELECT … FOR UPDATE`) and then checks the caller,
- *   never the reverse, or "host leaves" races "start". Each bumps `version`; long-polls wake only after COMMIT.
- * - Deadlines are columns. Each instance arms one timer per game for the next due instant (a question closing, a reveal
- *   ending, the reading cap, a lobby going idle, a player turning away). When it fires, one advance per game runs with
- *   `SKIP LOCKED` (an instance finding another at it re-arms in 250 ms instead of queueing) and judges due-ness on the
- *   locked row with the database clock.
- * - A long-poll holds nothing while it waits: a promise in the notifier.
+ * Beyond the table engine's invariants:
+ * - The caller is checked only under the game's lock, never before, or "host leaves" races "start".
+ * - Deadlines are worked out from the row and its players (logic.ts). Each instance arms one timer per game for the next
+ *   due instant (a question closing, a reveal ending, the reading cap, a lobby going idle, a player turning away).
  * - Scoring and rewards happen in the transaction that closes the last question.
  */
 export class StoryGamesService {
   private readonly stories: StoryCatalog;
-  private readonly notifier: StoryGameNotifier | null;
+  private readonly notifier: TableNotifier | null;
   readonly presence: Presence;
+  private readonly engine: TableEngine<Tx>;
   private readonly rewardDeps: { xp: XpService; streaks: StreakService; goals: DailyGoalService };
   private readonly milestones?: Pick<MilestoneRecorder, 'recordStreak'>;
-  private readonly log: Log;
+  private readonly log: TableLog;
   private readonly publicUrl: (key: string) => string | null;
-  private readonly timers = new Map<string, { at: number; timer: NodeJS.Timeout }>();
-  private readonly inflight = new Map<string, Promise<void>>();
-  private readonly rerun = new Set<string>();
   /** the away players each game's last version was decided with, to notice someone leaving or coming back */
   private readonly awaySnap = new Map<string, { version: number; away: string }>();
   /** what this instance last read of each game it has a timer for */
   private readonly lastState = new Map<string, { game: GameRow; players: PlayerRow[]; answered: Set<string> }>();
-  private closing = false;
-  private readonly useTimers: boolean;
 
   constructor(
     private readonly pool: pg.Pool,
@@ -204,7 +175,6 @@ export class StoryGamesService {
   ) {
     this.stories = deps.stories ?? new LocalStoryCatalog(pool);
     this.notifier = deps.notifier ?? null;
-    this.presence = deps.presence ?? new Presence();
     this.rewardDeps = {
       xp: deps.xp ?? new XpService(pool),
       streaks: deps.streaks ?? new StreakService(pool),
@@ -213,7 +183,35 @@ export class StoryGamesService {
     this.milestones = deps.milestones;
     this.log = deps.log ?? { warn: () => undefined };
     this.publicUrl = deps.publicUrl ?? (() => null);
-    this.useTimers = deps.timers ?? true;
+    this.engine = new TableEngine<Tx>(
+      pool,
+      { notifier: this.notifier, presence: deps.presence ?? new Presence(), log: this.log, timers: deps.timers ?? true },
+      {
+        label: 'story game',
+        seats: { table: 'story_game_players', game: 'game_id' },
+        lock: (client, id, skipLocked) => this.lockWith(client, id, skipLocked),
+        exists: async (id) => ((await this.pool.query(`SELECT 1 FROM story_games WHERE id = $1`, [id])).rowCount ?? 0) > 0,
+        settle: (t) => this.settle(t),
+        beforeCommit: async (t) => {
+          if (!t.changed) await this.presenceChanged(t);
+        },
+        afterCommit: (t) => {
+          for (const x of [t, ...t.others]) this.announce(x);
+        },
+        // back from away: the others' views should say so (and the host gets the controls back)
+        back: (id, userId, write) => {
+          if (write) this.engine.writeSeen(id, userId);
+          void this.engine.advance(id);
+        },
+        timerFired: (id) => this.fire(id),
+        // nothing will fire for it here: no last read to compare with, and with nothing more due, no presence either
+        disarmed: (id, over) => {
+          this.lastState.delete(id);
+          if (over) this.awaySnap.delete(id);
+        },
+      },
+    );
+    this.presence = this.engine.presence;
   }
 
   // -------------------------------------------------------------------------
@@ -289,39 +287,26 @@ export class StoryGamesService {
         [userId, story.id, LIVE],
       );
       for (const row of old.rows) {
-        await this.run(row.id, async (t) => {
+        await this.engine.run(row.id, async (t) => {
           if (LIVE.includes(t.game.status)) await this.endEarly(t);
         });
       }
     }
 
-    const client = await this.pool.connect();
-    const touched: Tx[] = [];
-    try {
-      await client.query('BEGIN');
-      // closing the host's oldest lobby locks it: wait no longer than any game transaction does
-      await client.query(`SET LOCAL lock_timeout = '5s'`);
+    return this.engine.create(async (client, touched) => {
       const t = await this.insertGame(client, touched, userId, story, {
         ...input,
         access,
         chatGroupId: solo ? null : (input.chatGroupId ?? null),
       });
       if (solo) await this.beginGame(t, story, input.skipReading === true);
-      await client.query('COMMIT');
-      this.afterCommit(touched);
       return t.game.id;
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw busyOr(err);
-    } finally {
-      client.release();
-    }
+    });
   }
 
   /**
    * Insert a game and its host inside the caller's transaction. Duo and group games count against the host's
-   * unfinished-game limit (MAX_HOSTED_GAMES): one more closes the oldest lobby, or is refused when none is a lobby.
-   * Games the host has left do not count.
+   * unfinished-game limit (makeRoomToHost); games the host has left do not count.
    */
   private async insertGame(
     client: pg.PoolClient,
@@ -342,15 +327,12 @@ export class StoryGamesService {
           ORDER BY created_at`,
         [hostId, LIVE, STALE_HOURS],
       );
-      if (hosted.rows.length >= MAX_HOSTED_GAMES) {
-        const oldestLobby = hosted.rows.find((g) => g.status === 'lobby');
-        if (!oldestLobby) throw new AppError('TOO_MANY_GAMES', 409, 'finish one of your games first', limitDetails('hosted_games'));
-        const t = await this.lockWith(client, oldestLobby.id);
-        if (t && t.game.status === 'lobby') {
-          await this.endEarly(t);
-          touched.push(t);
-        }
-      }
+      await makeRoomToHost(hosted.rows, async (gameId) => {
+        const t = await this.lockWith(client, gameId);
+        if (t?.game.status !== 'lobby') return;
+        await this.endEarly(t);
+        touched.push(t);
+      });
     }
 
     let row: GameRow | undefined;
@@ -418,13 +400,13 @@ export class StoryGamesService {
         const res = await this.pool.query<{ id: string }>(`SELECT id FROM story_games WHERE code = $1`, [code]);
         gameId = res.rows[0]?.id ?? null;
       }
-    } else if (UUID_RE.test(target.id)) {
+    } else if (isTableId(target.id)) {
       gameId = target.id;
     }
-    if (!gameId) throw notFound();
+    if (!gameId) throw gameNotFound();
     const id = gameId;
 
-    await this.inGame(id, async (t) => {
+    await this.engine.withGame(id, async (t) => {
       await this.settle(t);
       const mine = t.players.find((p) => p.user_id === userId);
       if (mine && !mine.removed && !mine.left_at) {
@@ -432,13 +414,13 @@ export class StoryGamesService {
         await this.touchInTx(t, userId);
         return;
       }
-      if (t.game.mode === 'solo' || t.game.status === 'cancelled') throw notFound();
+      if (t.game.mode === 'solo' || t.game.status === 'cancelled') throw gameNotFound();
       const facts = await joinFacts(
         t.client,
         { id, hostId: t.game.host_id, access: t.game.access, chatGroupId: t.game.chat_group_id },
         userId,
       );
-      if (!canJoin(facts)) throw notFound();
+      if (!canJoin(facts)) throw gameNotFound();
       if (t.game.status !== 'lobby' && t.game.status !== 'reading') {
         throw new AppError('GAME_STARTED', 409, 'this game has already started');
       }
@@ -471,14 +453,14 @@ export class StoryGamesService {
 
   /** One member's view of a game, from fresh reads. */
   async view(gameId: string, userId: string): Promise<StoryGameView> {
-    if (!UUID_RE.test(gameId)) throw notFound();
+    if (!isTableId(gameId)) throw gameNotFound();
     const g = await this.pool.query<GameRow & { s_title: string | null; s_slug: string | null }>(
       `SELECT g.*, s.title AS s_title, s.slug AS s_slug
          FROM story_games g LEFT JOIN stories s ON s.id = g.story_id WHERE g.id = $1`,
       [gameId],
     );
     const game = g.rows[0];
-    if (!game) throw notFound();
+    if (!game) throw gameNotFound();
     const players = await this.pool.query<
       PlayerRow & {
         username: string;
@@ -501,7 +483,7 @@ export class StoryGamesService {
       [gameId, userId],
     );
     const me = players.rows.find((p) => p.user_id === userId);
-    if (!me || me.removed) throw notFound();
+    if (!me || me.removed) throw gameNotFound();
     const answers = await this.pool.query<ViewAnswer>(
       `SELECT user_id, question_index, choice, correct FROM story_game_answers
         WHERE game_id = $1 AND (question_index = $2 OR user_id = $3)`,
@@ -529,12 +511,8 @@ export class StoryGamesService {
   }
 
   /**
-   * `GET /story-games/:id?v=`: the view now if it moved past `v` (or no `v`), else once it does, after at most 20 s, or
-   * at the next deadline.
-   *
-   * Order matters (lost wakeups, a pinned pool): register the waiter, then ONE plain query (no lock, no transaction)
-   * for membership and version, then wait holding nothing, then deregister and build the view from fresh reads.
-   * `onClose` hands over a stop function for when the client goes away; null is returned then.
+   * `GET /story-games/:id?v=`: the long-poll (TableEngine.longPoll), for members only, waiting until the next deadline
+   * at most. `onClose` hands over a stop function for when the client goes away; null is returned then.
    */
   async poll(
     gameId: string,
@@ -542,11 +520,8 @@ export class StoryGamesService {
     since: number | undefined,
     onClose: (stop: () => void) => void = () => undefined,
   ): Promise<StoryGameView | null> {
-    if (!UUID_RE.test(gameId)) throw notFound();
-    const wait = this.notifier && since !== undefined ? this.notifier.register(gameId, userId, since) : null;
-    let clientGone = false;
-    try {
-      const head = await this.pool.query<{
+    const head = async (): Promise<PollHead> => {
+      const r = await this.pool.query<{
         status: StoryGameStatus;
         version: number;
         finished_at: Date | null;
@@ -559,34 +534,12 @@ export class StoryGamesService {
           WHERE g.id = $1`,
         [gameId, userId],
       );
-      const row = head.rows[0];
-      if (!row || row.removed) throw notFound();
-      this.touch(gameId, userId, row.last_seen_at ?? row.joined_at);
-
-      const ended =
-        row.status === 'cancelled' ||
-        (row.finished_at !== null &&
-          row.status === 'finished' &&
-          Date.now() - row.finished_at.getTime() > FINISHED_POLL_MINUTES * 60_000);
-      if (wait && row.version === since && !ended && !this.closing) {
-        const due = await this.dueAt(gameId);
-        if (due !== null && due <= Date.now()) {
-          // something is overdue: settle it before answering
-          await this.advance(gameId);
-        } else {
-          onClose(() => {
-            clientGone = true;
-            wait.cancel('closed');
-          });
-          wait.arm(Math.min(POLL_WAIT_MS, due === null ? POLL_WAIT_MS : due - Date.now() + 1_000));
-          await wait.done;
-        }
-      }
-    } finally {
-      wait?.cancel();
-    }
-    if (clientGone) return null;
-    return this.view(gameId, userId);
+      const row = r.rows[0];
+      if (!row || row.removed) throw gameNotFound();
+      this.engine.heard(gameId, userId, row.last_seen_at ?? row.joined_at);
+      return { version: row.version, status: row.status, finishedAt: row.finished_at, waits: true, due: () => this.dueAt(gameId) };
+    };
+    return this.engine.longPoll(gameId, userId, since, onClose, head, () => this.view(gameId, userId));
   }
 
   /**
@@ -602,7 +555,7 @@ export class StoryGamesService {
    * another story in the lobby.
    */
   async story(gameId: string, userId: string): Promise<{ story: StoryDetail; frozen: boolean }> {
-    if (!UUID_RE.test(gameId)) throw notFound();
+    if (!isTableId(gameId)) throw gameNotFound();
     const res = await this.pool.query<{
       story_id: string;
       story_snapshot: StorySnapshot | null;
@@ -637,7 +590,7 @@ export class StoryGamesService {
       [gameId, userId],
     );
     const row = res.rows[0];
-    if (!row) throw notFound();
+    if (!row) throw gameNotFound();
     // the text as the game copied it, or the live story before a copy is made (the lobby); how it is filed is read
     // from the story itself either way, since that is not content and a game never freezes it
     let text: { id: string; slug: string; title: string; summary: string | null; wordCount: number; paragraphs: string[]; glossary: StoryGlossEntry[] };
@@ -755,7 +708,7 @@ export class StoryGamesService {
 
   /** `PATCH /story-games/:id/settings`: the host, in the lobby, from the presets. */
   async updateSettings(gameId: string, userId: string, patch: SettingsPatch): Promise<StoryGameView> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       this.member(t, userId);
       await this.touchInTx(t, userId);
       await this.settle(t);
@@ -810,7 +763,7 @@ export class StoryGamesService {
 
   /** `POST /:id/start`: the host (or the stand-in) starts the reading. */
   async start(gameId: string, userId: string): Promise<StoryGameView> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       this.member(t, userId);
       await this.touchInTx(t, userId);
       await this.settle(t);
@@ -833,7 +786,7 @@ export class StoryGamesService {
 
   /** `POST /:id/done-reading`. Repeating it changes nothing. */
   async doneReading(gameId: string, userId: string): Promise<StoryGameView> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       const me = this.member(t, userId);
       await this.touchInTx(t, userId);
       await this.settle(t);
@@ -855,7 +808,7 @@ export class StoryGamesService {
    * wrong answers do the same work (one row), so neither timing nor scores reveal the answer before the reveal.
    */
   async answer(gameId: string, userId: string, index: number, choice: number, receipt: number): Promise<StoryGameView> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       const me = this.member(t, userId);
       await this.touchInTx(t, userId);
       // No settling first: an answer received in time counts even if the
@@ -897,7 +850,7 @@ export class StoryGamesService {
 
   /** `POST /:id/continue {index}`: past a reveal. Solo's "Next". */
   async continueAfter(gameId: string, userId: string, index: number): Promise<StoryGameView> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       const me = this.member(t, userId);
       await this.touchInTx(t, userId);
       await this.settle(t);
@@ -925,7 +878,7 @@ export class StoryGamesService {
     userId: string,
     from: { status: StoryGameStatus; index: number },
   ): Promise<StoryGameView> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       this.member(t, userId);
       await this.touchInTx(t, userId);
       await this.settle(t);
@@ -948,7 +901,7 @@ export class StoryGamesService {
 
   /** `POST /:id/extra-time {on}`: double time on timed questions; nobody else is told. */
   async setExtraTime(gameId: string, userId: string, on: boolean): Promise<StoryGameView> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       this.member(t, userId);
       await this.touchInTx(t, userId);
       await t.client.query(`UPDATE story_game_players SET extra_time = $3 WHERE game_id = $1 AND user_id = $2`, [
@@ -968,7 +921,7 @@ export class StoryGamesService {
    * the game ends.
    */
   async leave(gameId: string, userId: string): Promise<void> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       const me = this.member(t, userId);
       await this.settle(t);
       if (!LIVE.includes(t.game.status) || me.left_at) return;
@@ -997,7 +950,7 @@ export class StoryGamesService {
 
   /** `POST /:id/remove {seat}`: the host takes someone out, in the lobby or the game. */
   async remove(gameId: string, userId: string, seat: number): Promise<StoryGameView> {
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       this.member(t, userId);
       await this.touchInTx(t, userId);
       await this.settle(t);
@@ -1033,7 +986,7 @@ export class StoryGamesService {
 
   /** What an invite banner says about a game. */
   async summary(gameId: string): Promise<InviteSummary> {
-    if (!UUID_RE.test(gameId)) throw notFound();
+    if (!isTableId(gameId)) throw gameNotFound();
     const res = await this.pool.query<{
       mode: StoryGameMode;
       dialect: StoryDialect;
@@ -1046,7 +999,7 @@ export class StoryGamesService {
       [gameId],
     );
     const r = res.rows[0];
-    if (!r) throw notFound();
+    if (!r) throw gameNotFound();
     return {
       mode: r.mode,
       dialect: r.dialect,
@@ -1071,7 +1024,7 @@ export class StoryGamesService {
       canJoin: false,
       isMember: false,
     };
-    if (!UUID_RE.test(gameId)) return unavailable;
+    if (!isTableId(gameId)) return unavailable;
     const res = await this.pool.query<{
       mode: StoryGameMode;
       status: StoryGameStatus;
@@ -1116,7 +1069,7 @@ export class StoryGamesService {
 
   /** The members (not removed) of a game, for the play module's `play_changed`. */
   async memberIds(gameId: string): Promise<string[]> {
-    if (!UUID_RE.test(gameId)) return [];
+    if (!isTableId(gameId)) return [];
     const res = await this.pool.query<{ user_id: string }>(
       `SELECT user_id FROM story_game_players WHERE game_id = $1 AND NOT removed ORDER BY seat`,
       [gameId],
@@ -1137,7 +1090,7 @@ export class StoryGamesService {
    */
   async openNextRound(userId: string, gameId: string, opts: { storyId?: string } = {}): Promise<{ gameId: string }> {
     let next = '';
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       this.member(t, userId);
       await this.touchInTx(t, userId);
       await this.settle(t);
@@ -1173,7 +1126,7 @@ export class StoryGamesService {
    */
   async startPairRematch(gameId: string, opts: { storyId?: string } = {}): Promise<{ gameId: string }> {
     let next = '';
-    await this.inGame(gameId, async (t) => {
+    await this.engine.withGame(gameId, async (t) => {
       await this.settle(t);
       if (t.game.next_game_id) {
         next = t.game.next_game_id;
@@ -1188,7 +1141,7 @@ export class StoryGamesService {
             AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ANY($1::uuid[]) AND blocked_id = ANY($1::uuid[])) AS ok`,
         [ids],
       );
-      if (!ok.rows[0]!.ok) throw notFound();
+      if (!ok.rows[0]!.ok) throw gameNotFound();
       const host = pair.find((p) => p.user_id === t.game.host_id) ?? pair[0]!;
       const other = pair.find((p) => p !== host)!;
       const story = await this.nextStory(t, opts.storyId, host.user_id, true);
@@ -1266,7 +1219,7 @@ export class StoryGamesService {
     );
     for (const { id } of games.rows) {
       try {
-        await this.run(id, async (t) => {
+        await this.engine.run(id, async (t) => {
           if (t.game.status !== 'lobby') return;
           const both = [blockerId, blockedId].every((u) => t.players.some((p) => p.user_id === u && !p.removed));
           if (!both) return;
@@ -1312,7 +1265,7 @@ export class StoryGamesService {
     );
     for (const row of stale.rows) {
       try {
-        await this.run(row.id, async (t) => {
+        await this.engine.run(row.id, async (t) => {
           if (Date.now() - t.game.updated_at.getTime() < STALE_HOURS * 3_600_000) return;
           if (t.game.status === 'lobby' || t.game.status === 'reading') {
             await this.endEarly(t);
@@ -1359,54 +1312,32 @@ export class StoryGamesService {
       stats.deleted += deleted.rowCount ?? 0;
       if ((deleted.rowCount ?? 0) < 1000) break;
     }
-    this.presence.prune(STALE_HOURS * 3_600_000);
+    this.engine.prunePresence();
     return stats;
   }
 
   /** Shutdown: stop the timers; every waiting poll is answered now. */
   close(): void {
-    this.closing = true;
-    for (const { timer } of this.timers.values()) clearTimeout(timer);
-    this.timers.clear();
-    this.notifier?.close();
+    this.engine.close();
   }
 
   // -------------------------------------------------------------------------
   // the deadline timer and the advance
 
-  /**
-   * Apply whatever is due on a game, once per game per instance at a time (a call during a run makes it run once more).
-   * A game another transaction holds is skipped and retried in 250 ms instead of parking a connection.
-   */
+  /** Apply whatever is due on a game (TableEngine.advance). */
   advance(gameId: string): Promise<void> {
-    const running = this.inflight.get(gameId);
-    if (running) {
-      this.rerun.add(gameId);
-      return running;
-    }
-    const p = this.doAdvance(gameId).finally(() => {
-      this.inflight.delete(gameId);
-      if (this.rerun.delete(gameId)) void this.advance(gameId);
-    });
-    this.inflight.set(gameId, p);
-    return p;
+    return this.engine.advance(gameId);
   }
 
-  private async doAdvance(gameId: string): Promise<void> {
-    if (this.closing) return;
-    try {
-      const res = await this.run(gameId, (t) => this.settle(t), { skipLocked: true });
-      if (res === 'busy') this.arm(gameId, Date.now() + 250);
-    } catch (err) {
-      this.log.warn({ err, gameId }, 'story game advance failed');
-      this.arm(gameId, Date.now() + 30_000);
-    }
+  /** Test seam: the instant a game's timer is armed for, if it is. */
+  armedAt(gameId: string): number | null {
+    return this.engine.armedAt(gameId);
   }
 
   /** When something next becomes due on a game: the armed timer's instant, or worked out now (and armed). */
   private async dueAt(gameId: string): Promise<number | null> {
-    const armed = this.timers.get(gameId);
-    if (armed) return armed.at;
+    const armed = this.engine.armedAt(gameId);
+    if (armed !== null) return armed;
     const g = await this.pool.query<GameRow>(`SELECT * FROM story_games WHERE id = $1`, [gameId]);
     const game = g.rows[0];
     if (!game) return null;
@@ -1419,31 +1350,8 @@ export class StoryGamesService {
     const phasePlayers = this.phasePlayersOf(gameId, players, state.answered);
     this.remember(state, phasePlayers);
     const due = nextDueAt(phaseGame(game), phasePlayers);
-    this.arm(gameId, due);
+    this.engine.armAt(gameId, due);
     return due;
-  }
-
-  private arm(gameId: string, at: number | null): void {
-    const existing = this.timers.get(gameId);
-    if (at === null || this.closing || !this.useTimers) {
-      if (existing) clearTimeout(existing.timer);
-      this.timers.delete(gameId);
-      this.lastState.delete(gameId);
-      // nothing will ever fire for it here: nothing to compare presence against either
-      if (at === null) this.awaySnap.delete(gameId);
-      return;
-    }
-    if (existing?.at === at) return;
-    if (existing) clearTimeout(existing.timer);
-    const timer = setTimeout(
-      () => {
-        this.timers.delete(gameId);
-        this.fire(gameId);
-      },
-      Math.min(Math.max(0, at - Date.now()), MAX_TIMER_MS),
-    );
-    timer.unref?.();
-    this.timers.set(gameId, { at, timer });
   }
 
   /**
@@ -1462,11 +1370,11 @@ export class StoryGamesService {
       const now = Date.now();
       const phaseDue = dueTransition(phaseGame(st.game), players, now) !== null;
       if (!phaseDue && awayKey(players) === snap.away && due !== null && due > now) {
-        this.arm(gameId, due);
+        this.engine.armAt(gameId, due);
         return;
       }
     }
-    void this.advance(gameId);
+    void this.engine.advance(gameId);
   }
 
   /** What this instance last read of a game, for `fire`. */
@@ -1478,62 +1386,8 @@ export class StoryGamesService {
     }
   }
 
-  /** Test seam: the instant a game's timer is armed for, if it is. */
-  armedAt(gameId: string): number | null {
-    return this.timers.get(gameId)?.at ?? null;
-  }
-
   // -------------------------------------------------------------------------
   // transactions
-
-  private async inGame(gameId: string, fn: (t: Tx) => Promise<void>): Promise<void> {
-    if (!UUID_RE.test(gameId)) throw notFound();
-    const res = await this.run(gameId, fn);
-    if (res === 'missing' || res === 'busy') throw notFound();
-  }
-
-  /**
-   * One transaction on one game: lock it (waiting up to 5 s; the advance skips instead), run `fn`, record any unnoticed
-   * presence change, commit; then, outside the transaction, wake waiters, arm the timer and credit streak milestones. A
-   * deadlock or serialization failure is retried once.
-   */
-  private async run<T>(gameId: string, fn: (t: Tx) => Promise<T>, opts: { skipLocked?: boolean } = {}): Promise<RunResult<T>> {
-    for (let attempt = 0; ; attempt++) {
-      const client = await this.pool.connect();
-      let skipped = false;
-      try {
-        await client.query('BEGIN');
-        await client.query(`SET LOCAL lock_timeout = '${opts.skipLocked ? 2 : 5}s'`);
-        const t = await this.lockWith(client, gameId, opts.skipLocked);
-        if (!t) {
-          await client.query('ROLLBACK');
-          if (!opts.skipLocked) return 'missing';
-          skipped = true;
-        } else {
-          const value = await fn(t);
-          if (!t.changed) await this.presenceChanged(t);
-          await client.query('COMMIT');
-          this.afterCommit([t, ...t.others]);
-          return { value };
-        }
-      } catch (err) {
-        await client.query('ROLLBACK').catch(() => undefined);
-        const code = (err as { code?: string }).code;
-        if (attempt === 0 && (code === '40P01' || code === '40001')) continue;
-        throw busyOr(err);
-      } finally {
-        client.release();
-      }
-      // SKIP LOCKED found no row: held by someone else, or gone (asked with the
-      // connection back in the pool, never a second one while holding the first)
-      if (skipped) {
-        const exists = await this.pool.query(`SELECT 1 FROM story_games WHERE id = $1`, [gameId]);
-        if (exists.rowCount) return 'busy';
-        this.arm(gameId, null);
-        return 'missing';
-      }
-    }
-  }
 
   private async lockWith(client: pg.PoolClient, gameId: string, skipLocked = false): Promise<Tx | null> {
     const g = await client.query<GameRow>(
@@ -1575,54 +1429,32 @@ export class StoryGamesService {
     t.players = await this.loadPlayers(t.client, t.game.id);
   }
 
-  private afterCommit(txs: Tx[]): void {
-    for (const t of txs) {
-      if (t.changed) this.notifier?.notify(t.game.id, t.game.version);
-      const players = this.phasePlayers(t);
-      this.awaySnap.set(t.game.id, { version: t.game.version, away: awayKey(players) });
-      this.lastState.set(t.game.id, { game: t.game, players: t.players, answered: t.answered });
-      this.arm(t.game.id, nextDueAt(phaseGame(t.game), players));
-      if (!LIVE.includes(t.game.status)) {
-        this.presence.drop(t.game.id);
-        this.awaySnap.delete(t.game.id);
-        this.lastState.delete(t.game.id);
-      }
-      for (const r of t.rewards) {
-        if (r.learningCounted && r.streak !== null && this.milestones) {
-          void this.milestones.recordStreak(r.userId, r.streak).catch(() => undefined);
-        }
+  /** After COMMIT, for the game and each other one the transaction changed: the engine wakes and arms; streak milestones are credited. */
+  private announce(t: Tx): void {
+    const players = this.phasePlayers(t);
+    const over = !LIVE.includes(t.game.status);
+    this.awaySnap.set(t.game.id, { version: t.game.version, away: awayKey(players) });
+    this.lastState.set(t.game.id, { game: t.game, players: t.players, answered: t.answered });
+    this.engine.committed(t.game.id, { version: t.game.version, changed: t.changed, due: nextDueAt(phaseGame(t.game), players), over });
+    if (over) {
+      this.awaySnap.delete(t.game.id);
+      this.lastState.delete(t.game.id);
+    }
+    for (const r of t.rewards) {
+      if (r.learningCounted && r.streak !== null && this.milestones) {
+        void this.milestones.recordStreak(r.userId, r.streak).catch(() => undefined);
       }
     }
   }
 
-  /**
-   * Bump the version with an update of the locked row. Each update carries the version it was decided on, so one that
-   * somehow lacked the lock changes nothing.
-   */
+  /** Bump the locked game's version with an update (bumpRow); `idle` does not count as lobby activity for the idle clock. */
   private async bump(t: Tx, set: string, params: unknown[] = [], opts: { idle?: boolean } = {}): Promise<void> {
-    const res = await t.client.query<GameRow>(
-      `UPDATE story_games SET ${set}, version = version + 1${opts.idle ? '' : ', updated_at = now()'}
-        WHERE id = $1 AND version = $2 RETURNING *`,
-      [t.game.id, t.game.version, ...params],
-    );
-    if (!res.rows[0]) throw new Error(`story game ${t.game.id} moved under its lock`);
-    t.game = res.rows[0];
+    t.game = await bumpRow(t.client, 'story_games', t.game, set, params, opts);
     t.changed = true;
   }
 
   // -------------------------------------------------------------------------
   // presence
-
-  private touch(gameId: string, userId: string, dbSeenAt: Date | null): void {
-    const { write, wasAway } = this.presence.touch(gameId, userId, dbSeenAt);
-    if (write) {
-      void this.pool
-        .query(`UPDATE story_game_players SET last_seen_at = now() WHERE game_id = $1 AND user_id = $2`, [gameId, userId])
-        .catch((err) => this.log.warn({ err, gameId }, 'could not record a story game presence'));
-    }
-    // back from away: the others' views should say so (and the host gets the controls back)
-    if (wasAway) void this.advance(gameId);
-  }
 
   private async touchInTx(t: Tx, userId: string): Promise<void> {
     const p = t.players.find((x) => x.user_id === userId);
@@ -1837,7 +1669,7 @@ export class StoryGamesService {
   /** The caller's row, if they are a member (not removed); else the game does not exist for them. */
   private member(t: Tx, userId: string): PlayerRow {
     const me = t.players.find((p) => p.user_id === userId);
-    if (!me || me.removed) throw notFound();
+    if (!me || me.removed) throw gameNotFound();
     return me;
   }
 
@@ -1847,14 +1679,6 @@ export class StoryGamesService {
       throw new AppError('NOT_HOST', 403, 'only the host can do that');
     }
   }
-}
-
-/** A lock wait that ran out (lock_timeout) is "try again", not a server error. */
-function busyOr(err: unknown): unknown {
-  if ((err as { code?: string }).code === '55P03') {
-    return new AppError('GAME_BUSY', 503, 'this game is busy; try again', { retryAfterSec: 1 });
-  }
-  return err;
 }
 
 function phaseLite(p: PlayerRow): PhasePlayer {

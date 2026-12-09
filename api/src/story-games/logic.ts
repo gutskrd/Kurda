@@ -6,6 +6,7 @@ import {
   type StoryGameMode,
   type StoryGameStatus,
 } from '@kurda/shared';
+import { controlHolder } from '../table-games/seats.js';
 
 /**
  * A story game's database-free rules: when each phase ends, who is waited for, who holds the host controls, and who
@@ -147,18 +148,9 @@ export function questionEndsAt(mode: StoryGameMode, timerSeconds: number, now: n
   return mode === 'solo' ? null : now + UNTIMED_QUESTION_CAP_SECONDS * 1000;
 }
 
-/**
- * Who holds the host controls now: the host while in the game and present, else the earliest-joined active player until
- * the host returns. Host controls only make a game move sooner (deadlines keep it going anyway), so handing them on is
- * harmless.
- */
+/** Who holds the host controls now (`controlHolder`), counting an active player as present. */
 export function controllerOf(hostId: string | null, players: readonly PhasePlayer[]): string | null {
-  const host = hostId ? players.find((p) => p.userId === hostId) : undefined;
-  if (host && isActive(host)) return host.userId;
-  const standIn = players
-    .filter(isActive)
-    .sort((a, b) => a.joinedAt - b.joinedAt || a.seat - b.seat)[0];
-  return standIn?.userId ?? null;
+  return controlHolder(hostId, players, isActive);
 }
 
 export interface Scored {

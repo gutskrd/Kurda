@@ -6,7 +6,7 @@ import { EarnService } from '../earn/service.js';
 import { createProgression } from '../badges/progression.js';
 import { RedisRoomPublisher } from '../realtime/bus.js';
 import { WalletService } from '../wallet/service.js';
-import { StoryGameNotifier } from '../story-games/notifier.js';
+import { TableNotifier } from '../table-games/notifier.js';
 import { MP_ROOM_PREFIX } from './notify.js';
 import { MultiplayerService } from './service.js';
 
@@ -28,7 +28,7 @@ export function standaloneMultiplayer(pool: pg.Pool, opts: { redis?: Redis | nul
   const { xp } = createProgression(pool, { earn, activity, log });
   return new MultiplayerService(pool, {
     xp,
-    notifier: redis ? new StoryGameNotifier(new RedisRoomPublisher(redis), log, { roomPrefix: MP_ROOM_PREFIX }) : null,
+    notifier: redis ? new TableNotifier(new RedisRoomPublisher(redis), log, { roomPrefix: MP_ROOM_PREFIX }) : null,
     log,
     timers: false,
   });

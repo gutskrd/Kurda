@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { dailyPlayFor } from '../plus/daily-play.js';
 import { z } from 'zod';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { lowerUuid } from '../http/ids.js';
 import { MULTI_GAMES, type LetterDialect, type MultiGame } from '@kurda/shared';
 import { requireAccount } from '../plugins/auth.js';
@@ -12,7 +13,8 @@ import type { RoomBus } from '../realtime/bus.js';
 import type { XpService } from '../xp/service.js';
 import type { LobbyChange } from '../play/types.js';
 import type { FriendService } from '../friends/service.js';
-import { StoryGameNotifier } from '../story-games/notifier.js';
+import { TableNotifier } from '../table-games/notifier.js';
+import { TABLE_RATE_LIMITS, perMinute, pollQuery, scheduleHousekeeping } from '../table-games/http.js';
 import type { FreeTextDeps } from './free-text.js';
 import { GenericLobbyAdapter } from './adapter.js';
 import { MP_ROOM_PREFIX } from './notify.js';
@@ -28,7 +30,6 @@ declare module 'fastify' {
 const game = z.enum(MULTI_GAMES);
 const lobbyParams = z.object({ game, id: lowerUuid() });
 const gameParam = z.object({ game });
-const pollQuery = z.object({ v: z.coerce.number().int().min(0).max(2_147_483_647).optional() });
 // seats are numbered as people join, so a big room with comings and goings runs past its size
 const seatBody = z.object({ seat: z.number().int().min(1).max(1000) });
 const teamBody = z.object({ seat: z.number().int().min(1).max(100), team: z.number().int().min(1).max(4) });
@@ -37,9 +38,6 @@ const familyCodeBody = z.object({ code: z.string().min(1).max(20) });
 const familyParams = z.object({ id: lowerUuid() });
 /** A game's own choices or move: an object at the door, parsed field by field by the game's module. */
 const gameBody = z.record(z.string(), z.unknown());
-
-/** Create 20/min, join 10/min, moves 60/min, the long-poll 120/min, other controls 60/min (as the story games). */
-const perMinute = (max: number) => ({ rateLimit: { max, windowMs: 60_000 } });
 
 export interface MultiplayerRouteDeps {
   /** the realtime room bus: wakes a game's long-polls on every instance */
@@ -53,10 +51,6 @@ export interface MultiplayerRouteDeps {
   friends?: Pick<FriendService, 'onBlocked'>;
 }
 
-/** How often the housekeeping runs, and how soon after boot it first does. */
-const HOUSEKEEPING_EVERY_MS = 6 * 60 * 60 * 1000;
-const FIRST_HOUSEKEEPING_MS = 5 * 60 * 1000;
-
 /**
  * The multiplayer games' room routes under `/mp/:game`, one set for every game on the engine. Lobbies are made through
  * the play layer (`POST /play/lobbies`). Every route is members-only: anyone else, and a player the host removed, gets
@@ -69,8 +63,9 @@ const FIRST_HOUSEKEEPING_MS = 5 * 60 * 1000;
  *
  * Returns the adapters the play layer drives, one per game.
  */
-export function registerMultiplayerRoutes(app: FastifyInstance, deps: MultiplayerRouteDeps): GenericLobbyAdapter[] {
-  const notifier = new StoryGameNotifier(deps.bus, app.log, { roomPrefix: MP_ROOM_PREFIX });
+export function registerMultiplayerRoutes(server: FastifyInstance, deps: MultiplayerRouteDeps): GenericLobbyAdapter[] {
+  const app = zodRoutes(server);
+  const notifier = new TableNotifier(deps.bus, app.log, { roomPrefix: MP_ROOM_PREFIX });
   const mp = new MultiplayerService(app.db, {
     xp: deps.xp,
     notifier,
@@ -86,24 +81,12 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
   // waiting polls are answered before Fastify waits for requests in flight
   app.addHook('preClose', async () => mp.close());
 
-  const housekeeping = () =>
-    void mp
-      .housekeeping()
-      .then((stats) => app.log.info({ ...stats }, 'multiplayer game housekeeping'))
-      .catch((err) => app.log.warn({ err }, 'multiplayer game housekeeping failed'));
-  const first = setTimeout(housekeeping, FIRST_HOUSEKEEPING_MS);
-  const every = setInterval(housekeeping, HOUSEKEEPING_EVERY_MS);
-  first.unref?.();
-  every.unref?.();
-  app.addHook('onClose', async () => {
-    clearTimeout(first);
-    clearInterval(every);
-  });
+  scheduleHousekeeping(server, 'multiplayer game housekeeping', () => mp.housekeeping());
 
   /** Whether the game is offered in each dialect now, with friends and against Hevalo (the Learn list asks). */
   app.get('/mp/:game/availability', { schema: { params: gameParam, querystring: dialectQuery }, preHandler: requireAccount }, async (req) => {
-    const { game: g } = req.params as z.infer<typeof gameParam>;
-    const { dialect } = req.query as z.infer<typeof dialectQuery>;
+    const { game: g } = req.params;
+    const { dialect } = req.query;
     const dialects: LetterDialect[] = dialect ? [dialect] : ['kmr', 'ckb'];
     return { dialects: await Promise.all(dialects.map(async (d) => ({ dialect: d, ...(await mp.availability(g, d)) }))) };
   });
@@ -111,20 +94,20 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
   /** One person against Hevalo: started at once. */
   app.post(
     '/mp/:game/solo',
-    { schema: { params: gameParam, body: gameBody }, config: perMinute(20), preHandler: [requireAccount, requireBirthMonth] },
+    { schema: { params: gameParam, body: gameBody }, config: perMinute(TABLE_RATE_LIMITS.create), preHandler: [requireAccount, requireBirthMonth] },
     async (req, reply) => {
-      const { game: g } = req.params as z.infer<typeof gameParam>;
+      const { game: g } = req.params;
       const userId = req.user!.id;
-      return reply.code(201).send(await dailyPlayFor(app).around(userId, g, () => mp.createSolo(userId, g, req.body ?? {})));
+      return reply.code(201).send(await dailyPlayFor(server).around(userId, g, () => mp.createSolo(userId, g, req.body)));
     },
   );
 
   app.get(
     '/mp/:game/:id',
-    { schema: { params: lobbyParams, querystring: pollQuery }, config: perMinute(120), preHandler: requireAccount },
+    { schema: { params: lobbyParams, querystring: pollQuery }, config: perMinute(TABLE_RATE_LIMITS.poll), preHandler: requireAccount },
     async (req) => {
-      const { id } = req.params as z.infer<typeof lobbyParams>;
-      const { v } = req.query as z.infer<typeof pollQuery>;
+      const { id } = req.params;
+      const { v } = req.query;
       // the client giving up (closed tab, aborted request) frees its slot at once
       const view = await mp.poll(id, req.user!.id, v, (stop) => req.raw.once('close', stop));
       return view ?? {};
@@ -133,9 +116,13 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
 
   app.post(
     '/mp/:game/:id/join',
-    { schema: { params: lobbyParams }, config: { ...perMinute(10), skipValidation: true }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
+    {
+      schema: { params: lobbyParams },
+      config: { ...perMinute(TABLE_RATE_LIMITS.join), skipValidation: true },
+      preHandler: [requireAccount, requireBirthMonth, requireParental('games')],
+    },
     async (req) => {
-      const { id } = req.params as z.infer<typeof lobbyParams>;
+      const { id } = req.params;
       const outcome = await mp.join(req.user!.id, id);
       // every refusal of the join rule is the same 404 as a game that does not exist
       if (outcome === 'started') throw new AppError('GAME_STARTED', 409, 'this game has already started');
@@ -146,34 +133,35 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
   );
 
   // a POST with nothing to send: the id in the path is all there is to check
-  const bodiless = () => ({ config: { ...perMinute(60), skipValidation: true }, schema: { params: lobbyParams }, preHandler: requireAccount });
+  const bodiless = () => ({
+    config: { ...perMinute(TABLE_RATE_LIMITS.play), skipValidation: true },
+    schema: { params: lobbyParams },
+    preHandler: requireAccount,
+  });
 
-  app.post('/mp/:game/:id/start', bodiless(), async (req) => mp.start((req.params as z.infer<typeof lobbyParams>).id, req.user!.id));
+  app.post('/mp/:game/:id/start', bodiless(), async (req) => mp.start(req.params.id, req.user!.id));
 
   app.post('/mp/:game/:id/leave', bodiless(), async (req) => {
-    await mp.leave((req.params as z.infer<typeof lobbyParams>).id, req.user!.id);
+    await mp.leave(req.params.id, req.user!.id);
     return { ok: true };
   });
 
   app.post(
     '/mp/:game/:id/moves',
-    { schema: { params: lobbyParams, body: gameBody }, config: perMinute(60), preHandler: requireAccount },
-    async (req) => mp.move((req.params as z.infer<typeof lobbyParams>).id, req.user!.id, req.body),
+    { schema: { params: lobbyParams, body: gameBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
+    async (req) => mp.move(req.params.id, req.user!.id, req.body),
   );
 
   app.post(
     '/mp/:game/:id/remove',
-    { schema: { params: lobbyParams, body: seatBody }, config: perMinute(60), preHandler: requireAccount },
-    async (req) => mp.remove((req.params as z.infer<typeof lobbyParams>).id, req.user!.id, (req.body as z.infer<typeof seatBody>).seat),
+    { schema: { params: lobbyParams, body: seatBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
+    async (req) => mp.remove(req.params.id, req.user!.id, req.body.seat),
   );
 
   app.post(
     '/mp/:game/:id/team',
-    { schema: { params: lobbyParams, body: teamBody }, config: perMinute(60), preHandler: requireAccount },
-    async (req) => {
-      const body = req.body as z.infer<typeof teamBody>;
-      return mp.setTeam((req.params as z.infer<typeof lobbyParams>).id, req.user!.id, body.seat, body.team);
-    },
+    { schema: { params: lobbyParams, body: teamBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
+    async (req) => mp.setTeam(req.params.id, req.user!.id, req.body.seat, req.body.team),
   );
 
   // A child's profile plays a quiz night its family hosts through these routes alone (family/child-gate.ts), never the
@@ -187,19 +175,19 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
 
   app.post(
     '/me/family/quiz/join',
-    { schema: { body: familyCodeBody }, config: perMinute(10), preHandler: [requireAccount, childOnly] },
+    { schema: { body: familyCodeBody }, config: perMinute(TABLE_RATE_LIMITS.join), preHandler: [requireAccount, childOnly] },
     async (req) => {
-      const id = await mp.joinFamilyByCode(req.user!.id, (req.body as z.infer<typeof familyCodeBody>).code);
+      const id = await mp.joinFamilyByCode(req.user!.id, req.body.code);
       return mp.view(id, req.user!.id);
     },
   );
 
   app.get(
     '/me/family/quiz/:id',
-    { schema: { params: familyParams, querystring: pollQuery }, config: perMinute(120), preHandler: [requireAccount, childOnly] },
+    { schema: { params: familyParams, querystring: pollQuery }, config: perMinute(TABLE_RATE_LIMITS.poll), preHandler: [requireAccount, childOnly] },
     async (req) => {
-      const { id } = req.params as z.infer<typeof familyParams>;
-      const { v } = req.query as z.infer<typeof pollQuery>;
+      const { id } = req.params;
+      const { v } = req.query;
       await familyGame(id);
       return (await mp.poll(id, req.user!.id, v, (stop) => req.raw.once('close', stop))) ?? {};
     },
@@ -207,9 +195,9 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
 
   app.post(
     '/me/family/quiz/:id/moves',
-    { schema: { params: familyParams, body: gameBody }, config: perMinute(60), preHandler: [requireAccount, childOnly] },
+    { schema: { params: familyParams, body: gameBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: [requireAccount, childOnly] },
     async (req) => {
-      const { id } = req.params as z.infer<typeof familyParams>;
+      const { id } = req.params;
       await familyGame(id);
       return mp.move(id, req.user!.id, req.body);
     },
@@ -217,9 +205,9 @@ export function registerMultiplayerRoutes(app: FastifyInstance, deps: Multiplaye
 
   app.post(
     '/me/family/quiz/:id/leave',
-    { schema: { params: familyParams }, config: { ...perMinute(60), skipValidation: true }, preHandler: [requireAccount, childOnly] },
+    { schema: { params: familyParams }, config: { ...perMinute(TABLE_RATE_LIMITS.play), skipValidation: true }, preHandler: [requireAccount, childOnly] },
     async (req) => {
-      const { id } = req.params as z.infer<typeof familyParams>;
+      const { id } = req.params;
       await familyGame(id);
       await mp.leave(id, req.user!.id);
       return { ok: true };

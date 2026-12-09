@@ -1,4 +1,5 @@
 import { AWAY_AFTER_MISSED_TURNS, AWAY_TURN_GRACE_MS, LOBBY_IDLE_MINUTES, type GameRules } from '@kurda/shared';
+import { controlHolder } from '../table-games/seats.js';
 
 /**
  * The phase engine's pure decisions: given a game's state, seats and the time, what is due now and when the next thing
@@ -104,15 +105,9 @@ export function lobbyClosesAt(updatedAt: number): number {
 }
 
 /**
- * Who holds the host controls after the start: the host while in the game and not away, else the earliest-joined
- * present person until the host is back. Host controls only make a game move sooner, so handing them on is harmless. In
- * the lobby they never pass: the host decides who may join, and a lobby whose host left is called off.
+ * Who holds the host controls after the start (`controlHolder`), counting a person in the game and not away as present.
+ * In the lobby they never pass: the host decides who may join, and a lobby whose host left is called off.
  */
 export function controllerOf(hostId: string | null, seats: readonly EngineSeat[]): string | null {
-  const host = hostId ? seats.find((s) => s.userId === hostId) : undefined;
-  if (host && inGame(host) && !isAway(host)) return host.userId;
-  const standIn = seats
-    .filter((s) => inGame(s) && !isAway(s))
-    .sort((a, b) => a.joinedAt - b.joinedAt || a.seat - b.seat)[0];
-  return standIn?.userId ?? null;
+  return controlHolder(hostId, seats, (s) => inGame(s) && !isAway(s));
 }

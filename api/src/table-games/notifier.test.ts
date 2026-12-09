@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RoomBus, RoomEvent, RoomListener } from '../realtime/bus.js';
-import { StoryGameNotifier } from './notifier.js';
+import { TableNotifier } from './notifier.js';
 
 /** A bus that records what is published and lets a test deliver what other instances sent. */
 class FakeBus implements RoomBus {
@@ -21,14 +21,15 @@ class FakeBus implements RoomBus {
 }
 
 const log = { warn: vi.fn() };
+const room = { roomPrefix: 'story-game:' };
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('StoryGameNotifier', () => {
+describe('TableNotifier', () => {
   it('wakes a waiter at once when a newer version is already known (no lost wakeup)', async () => {
-    const n = new StoryGameNotifier(null, log);
+    const n = new TableNotifier(null, log, room);
     n.notify('g', 5);
     const w = n.register('g', 'u', 4);
     expect(await w.done).toBe('changed');
@@ -39,7 +40,7 @@ describe('StoryGameNotifier', () => {
   });
 
   it('wakes only the waiters behind the new version', async () => {
-    const n = new StoryGameNotifier(null, log, { coalesceMs: 0 });
+    const n = new TableNotifier(null, log, { ...room, coalesceMs: 0 });
     const old = n.register('g', 'a', 1);
     const fresh = n.register('g', 'b', 3);
     n.notify('g', 2);
@@ -49,7 +50,7 @@ describe('StoryGameNotifier', () => {
   });
 
   it('newest wins: two waiting per user and game, four per user in all', async () => {
-    const n = new StoryGameNotifier(null, log);
+    const n = new TableNotifier(null, log, room);
     const a1 = n.register('g1', 'u', 0);
     const a2 = n.register('g1', 'u', 0);
     const a3 = n.register('g1', 'u', 0);
@@ -70,7 +71,7 @@ describe('StoryGameNotifier', () => {
 
   it('coalesces a burst of changes into one wake per game per 300 ms, with the last version', async () => {
     vi.useFakeTimers();
-    const n = new StoryGameNotifier(null, log, { coalesceMs: 300 });
+    const n = new TableNotifier(null, log, { ...room, coalesceMs: 300 });
     const first = n.register('g', 'a', 0);
     n.notify('g', 1);
     expect(await first.done).toBe('changed');
@@ -89,7 +90,7 @@ describe('StoryGameNotifier', () => {
 
   it('publishes after the local wake, never awaited, and a failed publish is only logged', async () => {
     const bus = new FakeBus();
-    const n = new StoryGameNotifier(bus, log);
+    const n = new TableNotifier(bus, log, room);
     const w = n.register('g', 'a', 0);
     bus.fail = true;
     n.notify('g', 1);
@@ -103,7 +104,7 @@ describe('StoryGameNotifier', () => {
 
   it('hears other instances on the bus, and only story-game rooms', async () => {
     const bus = new FakeBus();
-    const n = new StoryGameNotifier(bus, log, { coalesceMs: 0 });
+    const n = new TableNotifier(bus, log, { ...room, coalesceMs: 0 });
     expect(bus.listeners).toHaveLength(1);
     const w = n.register('g', 'a', 4);
     // someone's chat, and the per-user channel: not ours
@@ -119,7 +120,7 @@ describe('StoryGameNotifier', () => {
   });
 
   it('tells change listeners after a local change', () => {
-    const n = new StoryGameNotifier(null, log);
+    const n = new TableNotifier(null, log, room);
     const seen: Array<[string, number]> = [];
     n.onChange((g, v) => seen.push([g, v]));
     n.notify('g', 7);
@@ -127,7 +128,7 @@ describe('StoryGameNotifier', () => {
   });
 
   it('on shutdown answers every waiter, and every later one at once', async () => {
-    const n = new StoryGameNotifier(null, log);
+    const n = new TableNotifier(null, log, room);
     const w = n.register('g', 'a', 0);
     n.close();
     expect(await w.done).toBe('closing');
@@ -136,7 +137,7 @@ describe('StoryGameNotifier', () => {
   });
 
   it('a cancelled wait frees its slot', async () => {
-    const n = new StoryGameNotifier(null, log);
+    const n = new TableNotifier(null, log, room);
     const w = n.register('g', 'a', 0);
     w.cancel();
     expect(await w.done).toBe('closed');
@@ -145,7 +146,7 @@ describe('StoryGameNotifier', () => {
 
   it('forgets a game nobody waits on after a while', async () => {
     vi.useFakeTimers();
-    const n = new StoryGameNotifier(null, log, { forgetAfterMs: 1000 });
+    const n = new TableNotifier(null, log, { ...room, forgetAfterMs: 1000 });
     n.notify('g', 3);
     expect(n.versionOf('g')).toBe(3);
     await vi.advanceTimersByTimeAsync(1001);

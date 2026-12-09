@@ -1,8 +1,7 @@
 import type { RoomBus, RoomEvent } from '../realtime/bus.js';
 
-/** Bus rooms for story games: never `user:` (the gateway's per-user channel). */
-export const STORY_GAME_ROOM_PREFIX = 'story-game:';
-export const STORY_GAME_CHANGED = 'story_game_changed';
+/** The bus event for a game's new version; every game uses this name, and instances of different builds must agree on it. */
+export const GAME_CHANGED = 'story_game_changed';
 
 /** Why a waiter stopped waiting. */
 export type WakeReason = 'changed' | 'timeout' | 'superseded' | 'closed' | 'closing';
@@ -16,11 +15,6 @@ export interface NotifierOptions {
   maxPerUser?: number;
   /** how long a game's last version is remembered after its last waiter */
   forgetAfterMs?: number;
-  /**
-   * The bus room prefix (never `user:`). Story games keep the default; the multiplayer games (api/src/mp) use their own
-   * prefix.
-   */
-  roomPrefix?: string;
 }
 
 interface Waiter {
@@ -47,7 +41,8 @@ interface Log {
 }
 
 /**
- * Tracks who is waiting on which story game and wakes them on change.
+ * Tracks who is waiting on which game and wakes them on change. Each kind of game has its own bus rooms (`roomPrefix`,
+ * never `user:`, the gateway's per-user channel).
  *
  * A long-poll registers BEFORE reading the game's version, and the notifier remembers the last version heard per game,
  * so a change committed between that read and the wait still wakes it (no lost wakeups). A waiter registering with an
@@ -63,7 +58,7 @@ interface Log {
  * Limits: two waiting requests per user per game and four overall. A new request answers the oldest at once instead of
  * being refused, since the old one is usually a tab or connection the client already dropped.
  */
-export class StoryGameNotifier {
+export class TableNotifier {
   private readonly waiters = new Map<string, Set<Waiter>>();
   private readonly byUser = new Map<string, Waiter[]>();
   private readonly lastVersion = new Map<string, number>();
@@ -82,13 +77,13 @@ export class StoryGameNotifier {
   constructor(
     private readonly bus: RoomBus | null,
     private readonly log: Log,
-    opts: NotifierOptions = {},
+    opts: NotifierOptions & { roomPrefix: string },
   ) {
     this.coalesceMs = opts.coalesceMs ?? 300;
     this.maxPerUserGame = opts.maxPerUserGame ?? 2;
     this.maxPerUser = opts.maxPerUser ?? 4;
     this.forgetAfterMs = opts.forgetAfterMs ?? 60_000;
-    this.roomPrefix = opts.roomPrefix ?? STORY_GAME_ROOM_PREFIX;
+    this.roomPrefix = opts.roomPrefix;
     this.bus?.onEvent((roomId, event) => this.fromBus(roomId, event));
   }
 
@@ -176,13 +171,13 @@ export class StoryGameNotifier {
       try {
         listener(gameId, version);
       } catch (err) {
-        this.log.warn({ err, gameId }, 'story game change listener failed');
+        this.log.warn({ err, gameId }, 'game change listener failed');
       }
     }
     if (this.bus) {
       void this.bus
-        .publish(`${this.roomPrefix}${gameId}`, { type: STORY_GAME_CHANGED, version })
-        .catch((err) => this.log.warn({ err, gameId }, 'story game change publish failed'));
+        .publish(`${this.roomPrefix}${gameId}`, { type: GAME_CHANGED, version })
+        .catch((err) => this.log.warn({ err, gameId }, 'game change publish failed'));
     }
   }
 
@@ -197,7 +192,7 @@ export class StoryGameNotifier {
   }
 
   private fromBus(roomId: string, event: RoomEvent): void {
-    if (!roomId.startsWith(this.roomPrefix) || event.type !== STORY_GAME_CHANGED) return;
+    if (!roomId.startsWith(this.roomPrefix) || event.type !== GAME_CHANGED) return;
     const version = event.version;
     if (typeof version !== 'number' || !Number.isInteger(version)) return;
     this.heard(roomId.slice(this.roomPrefix.length), version);
