@@ -159,7 +159,7 @@ export function Comments({
   const { short, whole } = useCountForms();
   const { client, status } = useAuth();
   const [comments, setComments] = useState<Comment[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   /**
    * The heading counts every comment including replies, which the loaded page cannot tell, so it starts from the
    * server's number and is adjusted by hand as comments are added or removed.
@@ -178,7 +178,7 @@ export function Comments({
     if (res.ok) setComments((held) => keepKeys(res.data.comments, held));
     else {
       setComments([]);
-      setError(describeError(res.error, t));
+      setError(res.error);
     }
   }, [client, postId, surface]);
 
@@ -200,7 +200,7 @@ export function Comments({
 
       {status === 'signedIn' ? <CommentForm box={box} placeholder={t('comments.add')} /> : <p className="muted">{t('comments.signInToJoin')}</p>}
 
-      {error && <ErrorState message={error} onRetry={() => void load()} />}
+      {error && <ErrorState message={describeError(error, t)} onRetry={() => void load()} />}
 
       {shown === null ? (
         <CommentsSkeleton />

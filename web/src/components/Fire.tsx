@@ -62,11 +62,18 @@ export function Fire({
 }): React.JSX.Element {
   const id = `fire${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const [reduce] = useState(prefersReducedMotion);
-  const drawing = useMemo(() => fireDrawing(level, size), [level.stage, level.growth, size]);
+  // Keyed by the levels' values, since callers often pass a new object with the same level every render.
+  const { stage, growth: grown } = level;
+  const fromStage = from?.stage;
+  const fromGrowth = from?.growth;
+  const drawing = useMemo(() => fireDrawing({ stage, growth: grown }, size), [stage, grown, size]);
   const still = reduce || held || !drawing.moving;
   const growth = useMemo(
-    () => (reduce || held || !from ? null : fireGrowth(from, level, size)),
-    [reduce, held, from?.stage, from?.growth, level.stage, level.growth, size],
+    () =>
+      reduce || held || fromStage === undefined || fromGrowth === undefined
+        ? null
+        : fireGrowth({ stage: fromStage, growth: fromGrowth }, { stage, growth: grown }, size),
+    [reduce, held, fromStage, fromGrowth, stage, grown, size],
   );
   // Once the growth has played, the old fire is let go.
   const [grownFrom, setGrownFrom] = useState<FireGrowth | null>(null);

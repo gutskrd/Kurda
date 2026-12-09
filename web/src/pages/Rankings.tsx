@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
+import type { ApiError } from '../lib/types';
 import { countryName } from '../lib/countries';
 import { ErrorState, EmptyState } from '../components/states';
 import { RankingsSkeleton } from '../components/skeletons';
@@ -115,7 +116,7 @@ function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   /** The board the last request was for; an answer for one switched away from is dropped. */
   const asking = useRef('');
   const list = useRef<HTMLDivElement>(null);
@@ -139,7 +140,7 @@ function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.
         // Append a later page; replace when the board or scope changed.
         setEntries((prev) => (first ? res.data.top : [...prev, ...res.data.top]));
       } else {
-        setError(describeError(res.error, t));
+        setError(res.error);
       }
       setLoading(false);
       setLoadingMore(false);
@@ -175,7 +176,7 @@ function Leaderboard({ type, scope }: { type: BoardType; scope: Scope }): React.
   const pinned = board?.me != null && (meAt === 'absent' || meAt === 'below');
 
   if (loading) return <RankingsSkeleton />;
-  if (error) return <ErrorState message={error} onRetry={() => void load(0)} />;
+  if (error) return <ErrorState message={describeError(error, t)} onRetry={() => void load(0)} />;
   if (scope === 'country' && board?.country == null) {
     return (
       <EmptyState

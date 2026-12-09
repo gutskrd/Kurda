@@ -1,5 +1,24 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthProvider';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import type { ComposedPost } from './types';
+
+/** The server drafts an older phone app saved for `userId`, asked for while a new post is written; none for null. */
+export function useOldDrafts(userId: string | null): ComposedPost[] {
+  const { client } = useAuth();
+  const [drafts, setDrafts] = useState<ComposedPost[]>([]);
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    void client.get<{ posts: ComposedPost[] }>('/me/library/drafts?limit=20').then((res) => {
+      if (!cancelled && res.ok) setDrafts(res.data.posts ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, userId]);
+  return drafts;
+}
 
 /**
  * Server drafts saved by an older phone app (`GET /me/library/drafts`), offered in the composer so a half-finished

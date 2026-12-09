@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { FeedItem } from '../lib/types';
+import type { ApiError, FeedItem } from '../lib/types';
 import { EmptyState, ErrorState } from '../components/states';
 import { LinkButton } from '../components/Button';
 import { FeedSkeleton } from '../components/skeletons';
@@ -18,14 +18,14 @@ export function Saved(): React.JSX.Element {
   const [items, setItems] = useState<FeedItem[] | null>(null);
   // Once per tab: a list opened again does not rise in again (lib/motion.ts).
   const arriving = useArrival(!!items && items.length > 0, 'saved');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const [more, setMore] = useState(false);
 
   const load = useCallback(
     async (offset: number): Promise<void> => {
       const res = await client.get<{ items: FeedItem[] }>(`/me/saved?limit=${PAGE}&offset=${offset}`);
       if (!res.ok) {
-        setError(describeError(res.error, t));
+        setError(res.error);
         setItems([]);
         return;
       }
@@ -56,7 +56,7 @@ export function Saved(): React.JSX.Element {
         <p className="page-sub">{t('saved.subtitle')}</p>
       </div>
 
-      {error && <ErrorState message={error} onRetry={() => void load(0)} />}
+      {error && <ErrorState message={describeError(error, t)} onRetry={() => void load(0)} />}
 
       {items === null ? (
         <FeedSkeleton count={3} label="saved.loading" />

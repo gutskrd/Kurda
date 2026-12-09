@@ -23,6 +23,7 @@ import { ItemGlyph } from '../shop/ItemGlyph';
 import { ItemPicture } from '../shop/ItemPicture';
 import { useSvgId } from '../gifts/useSvgId';
 import { counted, refusalWords } from './words';
+import { useTimeOf } from './useTimeOf';
 
 /** The refusals after which the numbers are read again and the count chosen again. */
 const RECOUNT = new Set(['VAULT_NOT_READY', 'VAULT_OVER_ALLOWANCE']);
@@ -71,7 +72,7 @@ export function SellSheet({
   const key = useRef<string | null>(null);
   const n = (v: number): string => v.toLocaleString(locale);
 
-  const now = useMemo(() => new Date(), [item]);
+  const now = useTimeOf(item);
   const max = item ? vaultSellMax(item.lots, allowance, now) : 0;
   const count = Math.max(1, Math.min(units, max || 1));
   const zer = item ? (vaultQuote(item.lots, count, now) ?? 0) : 0;

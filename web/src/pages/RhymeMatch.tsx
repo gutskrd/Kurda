@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { RhymeResult } from '../lib/types';
+import type { ApiError, RhymeResult } from '../lib/types';
 import { Loading, ErrorState } from '../components/states';
 import { Button } from '../components/Button';
 import { TrophyIcon } from '../components/icons';
@@ -157,7 +157,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
   const navigate = useNavigate();
   const [match, setMatch] = useState<MatchState | null>(null);
   const [results, setResults] = useState<MatchResults | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const [gone, setGone] = useState<RoomGone | null>(null);
   const [word, setWord] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -179,7 +179,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
     } else if (res.error.status === 404) {
       setGone('gone');
     } else if (!loadedOnce.current) {
-      setError(describeError(res.error, t));
+      setError(res.error);
     }
   }, [client, id]);
 
@@ -280,7 +280,7 @@ function MatchRoom({ id }: { id: string }): React.JSX.Element {
   }
 
   if (gone) return <RoomUnavailable why={gone} newPath="/app/games/rhyme-match" newLabel={t('games.rhymeMatch.new')} />;
-  if (error && !match) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (error && !match) return <ErrorState message={describeError(error, t)} onRetry={() => void load()} />;
   if (!match) return <Loading />;
   if (match.status === 'cancelled') {
     return <RoomUnavailable why="cancelled" newPath="/app/games/rhyme-match" newLabel={t('games.rhymeMatch.new')} />;

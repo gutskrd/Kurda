@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   VAULT_HOLD_DAYS,
@@ -24,6 +24,7 @@ import { CalendarIcon, CoinIcon, GiftIcon, SparkleIcon } from '../components/ico
 import { VaultDoor } from './VaultDoor';
 import { SellSheet, VaultGiftArt } from './SellSheet';
 import { KEEP_WORDS, counted, nameLang, percent, resetDay, shortDay, useVaultEntry } from './words';
+import { useTimeOf } from './useTimeOf';
 import './vault.css';
 
 /**
@@ -143,7 +144,7 @@ function Open({
   const locale = useLocale();
   const [selling, setSelling] = useState<string | null>(null);
   const allowance = view.allowance ?? { cap: VAULT_MONTHLY_ZER, paid: 0, left: VAULT_MONTHLY_ZER, resetsAt: new Date().toISOString() };
-  const now = useMemo(() => new Date(), [view]);
+  const now = useTimeOf(view);
   const sellable = view.items.filter((i) => i.sellable);
   const kept = view.items.filter((i) => !i.sellable);
   const chosen = selling ? (view.items.find((i) => i.sku === selling && i.sellable) ?? null) : null;

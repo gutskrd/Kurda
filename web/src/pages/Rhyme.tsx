@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { RhymeGame, RhymeResult } from '../lib/types';
+import type { ApiError, RhymeGame, RhymeResult } from '../lib/types';
 import { Loading, ErrorState } from '../components/states';
 import { Button } from '../components/Button';
 import { useTypeOnly } from '../components/typeOnly';
@@ -94,7 +94,7 @@ export function Rhyme(): React.JSX.Element {
   const isOffered = (d: Dialect): boolean => offered?.[d] !== false;
   const dialect: Dialect = picked ?? (isOffered(preferred) ? preferred : (DIALECTS.find(isOffered) ?? preferred));
   const [game, setGame] = useState<RhymeRound | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [emptyLexicon, setEmptyLexicon] = useState(false);
   const [found, setFound] = useState<Found[]>([]);
   const [word, setWord] = useState('');
@@ -124,7 +124,7 @@ export function Rhyme(): React.JSX.Element {
     } else if (res.error.code === 'EMPTY_LEXICON') {
       setEmptyLexicon(true);
     } else {
-      setLoadError(describeError(res.error, t));
+      setLoadError(res.error);
     }
   }, [client, dialect]);
 
@@ -236,7 +236,7 @@ export function Rhyme(): React.JSX.Element {
       ) : emptyLexicon ? (
         <div className="wordle-msg">{t('games.emptyPool')}</div>
       ) : loadError ? (
-        <ErrorState message={loadError} onRetry={() => void start()} />
+        <ErrorState message={describeError(loadError, t)} onRetry={() => void start()} />
       ) : game === null ? (
         <Loading />
       ) : (

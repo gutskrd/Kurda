@@ -153,7 +153,7 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
   const myAvatar = useRail().data.you?.avatarUrl ?? null;
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [results, setResults] = useState<BattleResults | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const [gone, setGone] = useState<RoomGone | null>(null);
   const [current, setCurrent] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -176,7 +176,7 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
       // Not found, not theirs to see, or removed: one answer.
       setGone('gone');
     } else if (!loadedOnce.current) {
-      setError(describeError(res.error, t));
+      setError(res.error);
     }
   }, [client, id]);
 
@@ -287,7 +287,7 @@ function BattleRoom({ id }: { id: string }): React.JSX.Element {
   }
 
   if (gone) return <RoomUnavailable why={gone} newPath="/app/games/peyvok-battle" newLabel={t('games.battle.new')} />;
-  if (error && !battle) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (error && !battle) return <ErrorState message={describeError(error, t)} onRetry={() => void load()} />;
   if (!battle) return <Loading />;
   if (battle.status === 'cancelled') {
     return <RoomUnavailable why="cancelled" newPath="/app/games/peyvok-battle" newLabel={t('games.battle.new')} />;

@@ -137,10 +137,11 @@ export function SetupSheet({
     setLevel('any');
   }, [length]);
 
-  // The timer follows the mode until the host sets one.
+  // The timer follows the mode until the host sets one; a touched timer stays as set.
+  const soloTimer = solo.timerSeconds;
   useEffect(() => {
-    if (!timerTouched) setTimer(mode === 'solo' ? solo.timerSeconds : DEFAULT_TIMER[mode]);
-  }, [mode]); // The mode alone: a touched timer stays as set.
+    if (!timerTouched) setTimer(mode === 'solo' ? soloTimer : DEFAULT_TIMER[mode]);
+  }, [mode, timerTouched, soloTimer]);
 
   const inLength = useMemo(() => (catalogue ?? []).filter((s) => s.length === length), [catalogue, length]);
   const levels = useMemo(() => STORY_LEVELS.filter((lv) => inLength.some((s) => s.level === lv)), [inLength]);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { applyItemFilter, countByCategory, DEFAULT_ITEM_FILTER, isFiltered, isWordTag, itemCategory, shopItemDescription, type ItemFilter } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -166,18 +166,19 @@ export function CosmeticCustomizer({
     if (!s.ok && !inv.ok) setError(describeError(s.ok ? inv.error : s.error, t));
   }
 
+  // Loaded once per account; equip and buy refresh explicitly.
+  const loadFirst = useEffectEvent(load);
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
     void (async () => {
-      await load();
+      await loadFirst();
       if (!cancelled) setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-    // load once on mount; equip/buy refresh explicitly
   }, [client]);
 
   /*

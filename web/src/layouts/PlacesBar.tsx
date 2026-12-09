@@ -52,31 +52,28 @@ export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.E
 
   // The capsule and the lens over it move by the shared selector motion (lib/selectorLens.ts): placed on the first draw
   // and after a resize, lifted into the lens and glided on each change of place.
-  const parts = {
-    group: useRef<HTMLSpanElement>(null),
-    start: useRef<HTMLSpanElement>(null),
-    end: useRef<HTMLSpanElement>(null),
-    span: useRef<HTMLSpanElement>(null),
-    lens: useRef<HTMLSpanElement>(null),
-  };
+  const groupEl = useRef<HTMLSpanElement>(null);
+  const startEl = useRef<HTMLSpanElement>(null);
+  const endEl = useRef<HTMLSpanElement>(null);
+  const spanEl = useRef<HTMLSpanElement>(null);
+  const lensEl = useRef<HTMLSpanElement>(null);
   const runner = useRef<SelectorLens | null>(null);
   const placed = useRef<number | null>(null);
   useLayoutEffect(() => {
-    const { group, start, end, span, lens } = parts;
-    if (!group.current || !start.current || !end.current || !span.current || box.slot <= 0 || at < 0) return;
+    const [group, start, end, span, lens] = [groupEl.current, startEl.current, endEl.current, spanEl.current, lensEl.current];
+    if (!group || !start || !end || !span || box.slot <= 0 || at < 0) return;
     const size = { slot: box.slot, height: box.height, width: box.slot * items.length };
-    runner.current ??= new SelectorLens({ group: group.current, start: start.current, end: end.current, span: span.current, lens: lens.current }, size);
+    runner.current ??= new SelectorLens({ group, start, end, span, lens }, size);
     if (placed.current === null || placed.current === at) runner.current.place(at, size);
     else runner.current.moveTo(at);
     placed.current = at;
-    // Reads the refs as they are; a new runner is made only when the capsule itself is drawn again.
   }, [at, box.slot, box.height, items.length]);
   useEffect(() => () => runner.current?.stop(), []);
 
   // Where the browser can bend with an SVG filter (Chromium), the lens's rim also bends the magnified places, red split
   // from blue.
   useEffect(() => {
-    const el = parts.lens.current;
+    const el = lensEl.current;
     if (!el || box.slot <= 0 || !lensSupported()) return;
     const made: Lens = takeLens({ width: box.slot, height: box.height, radius: box.height / 2 }, Math.min(window.devicePixelRatio || 1, 3), true, SELECTOR_LENS.rim);
     if (made.filter) {
@@ -113,10 +110,10 @@ export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.E
         {at >= 0 && (
           // Two round ends and the span between them, so the ends stay round however far it stretches.
           <span className="places-track" aria-hidden="true">
-            <span ref={parts.group} className="places-capsule">
-              <span ref={parts.start} className="places-cap is-start" />
-              <span ref={parts.span} className="places-span" />
-              <span ref={parts.end} className="places-cap is-end" />
+            <span ref={groupEl} className="places-capsule">
+              <span ref={startEl} className="places-cap is-start" />
+              <span ref={spanEl} className="places-span" />
+              <span ref={endEl} className="places-cap is-end" />
             </span>
           </span>
         )}
@@ -155,7 +152,7 @@ export function PlacesBar({ links }: { links: readonly NavItem[] }): React.JSX.E
          */}
         {at >= 0 && (
           <span className="places-lens-layer" aria-hidden="true" inert>
-            <span ref={parts.lens} className="places-lens">
+            <span ref={lensEl} className="places-lens">
               <span className="places-lens-glass" data-lens-glass="">
                 <span className="places-lens-unspread" data-lens-unspread="">
                   <span className="places-lens-tint" data-lens-tint="" />

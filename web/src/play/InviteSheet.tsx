@@ -236,9 +236,10 @@ export function InviteForm({
   useEffect(() => {
     setCount((c) => (isAllowedQuestionCount(length, c) ? c : DEFAULT_QUESTION_COUNT[length]));
   }, [length]);
+  // A timer set by hand stays as set.
   useEffect(() => {
     if (!timerTouched) setTimer(DEFAULT_TIMER[mode]);
-  }, [mode]); // The mode alone: a timer set by hand stays as set.
+  }, [mode, timerTouched]);
 
   const games: PlayGame[] = [
     'wordle-battle',

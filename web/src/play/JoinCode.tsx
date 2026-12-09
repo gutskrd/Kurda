@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BURST,
@@ -288,12 +288,16 @@ export function JoinCodeEntry(): React.JSX.Element {
   const t = useT();
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState(() => params.has('join'));
-  useEffect(() => {
+  // Once, as the page opens.
+  const dropJoin = useEffectEvent(() => {
     if (!params.has('join')) return;
     const next = new URLSearchParams(params);
     next.delete('join');
     setParams(next, { replace: true });
-  }, []); // Once, as the page opens.
+  });
+  useEffect(() => {
+    dropJoin();
+  }, []);
 
   return (
     <>

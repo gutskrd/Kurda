@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PRACTICE_MODES, type PracticeMode } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -91,11 +91,18 @@ function ReviewPage({ sessionId }: { sessionId: string | undefined }): React.JSX
   const kind = asked?.mode ?? passed.mode ?? null;
   const exitTo = kind ? PRACTICE_PAGE : '/app/learn';
   const exitLabel = kind ? t('practice.back') : t('review.backToLearn');
+  const heldSession = view?.sessionId;
+  // What a new session asks for is read as it starts, not followed: a start happens once per attempt.
+  const newSessionAsk = useEffectEvent(() => ({
+    body: exerciseIds ? { exerciseIds } : asked ? { mode: asked.mode, ...(asked.unitId ? { unitId: asked.unitId } : {}) } : undefined,
+    mode: asked?.mode,
+  }));
 
   useEffect(() => {
     let live = true;
     if (sessionId) {
-      if (view?.sessionId === sessionId) return;
+      // Having the session is no reason to fetch it.
+      if (heldSession === sessionId) return;
       setError(null);
       void client.get<PracticeSessionView>(`/practice/sessions/${encodeURIComponent(sessionId)}`).then((res) => {
         if (!live) return;
@@ -109,7 +116,7 @@ function ReviewPage({ sessionId }: { sessionId: string | undefined }): React.JSX
     if (started.current === attempt) return;
     started.current = attempt;
     setError(null);
-    const body = exerciseIds ? { exerciseIds } : asked ? { mode: asked.mode, ...(asked.unitId ? { unitId: asked.unitId } : {}) } : undefined;
+    const { body, mode } = newSessionAsk();
     void client.post<PracticeSessionView | EmptyPractice>('/practice/session', body).then((res) => {
       if (!res.ok) {
         setError(describeError(res.error, t));
@@ -119,11 +126,9 @@ function ReviewPage({ sessionId }: { sessionId: string | undefined }): React.JSX
         setEmpty(res.data);
         return;
       }
-      navigate(`/app/learn/review/${res.data.sessionId}`, { replace: true, state: { session: res.data, mode: asked?.mode } });
+      navigate(`/app/learn/review/${res.data.sessionId}`, { replace: true, state: { session: res.data, mode } });
     });
-    // `view`, the passed ids and the asked kind are read, not followed: having the session is no reason to refetch, and
-    // a start happens once per attempt.
-  }, [sessionId, attempt, client, navigate, t]);
+  }, [sessionId, heldSession, attempt, client, navigate, t]);
 
   if (error) {
     return (

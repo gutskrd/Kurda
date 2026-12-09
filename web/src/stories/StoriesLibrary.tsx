@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 // Soranî titles in a face made for Arabic script.
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -83,18 +83,21 @@ function OpenGame({ target }: { target: { id: string } | { code: string } }): Re
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
 
+  // One join per link: the target is read once, as the page opens.
+  const join = useEffectEvent(async (live: () => boolean): Promise<void> => {
+    // The remembered Extra time comes along, however you got in.
+    const res = await client.post<StoryGameView>('/story-games/join', { ...target, extraTime: rememberedExtraTime() });
+    if (!live()) return;
+    if (res.ok) navigate(gamePath(res.data.id), { replace: true });
+    else setError(storyError(res.error, t));
+  });
   useEffect(() => {
     let live = true;
-    // The remembered Extra time comes along, however you got in.
-    void client.post<StoryGameView>('/story-games/join', { ...target, extraTime: rememberedExtraTime() }).then((res) => {
-      if (!live) return;
-      if (res.ok) navigate(gamePath(res.data.id), { replace: true });
-      else setError(storyError(res.error, t));
-    });
+    void join(() => live);
     return () => {
       live = false;
     };
-  }, []); // One join per link: the target is read once.
+  }, []);
 
   return (
     <div className="container container-narrow game-page">
@@ -173,12 +176,14 @@ function useStoryResults(query: StoryQuery | null): {
   const [loadingMore, setLoadingMore] = useState(false);
   const [nonce, setNonce] = useState(0);
   const key = query ? storyQueryString(query) : '';
+  // The first page is followed through its address, since the query itself is made anew with each render.
+  const firstPage = query ? storyQueryString({ ...query, limit: PAGE }) : null;
 
   useEffect(() => {
-    if (!query) return;
+    if (firstPage === null) return;
     let live = true;
     setState({ key, items: null, total: 0, error: null });
-    void client.get<{ stories: StoryListItem[]; total: number }>(`/stories${storyQueryString({ ...query, limit: PAGE })}`).then((res) => {
+    void client.get<{ stories: StoryListItem[]; total: number }>(`/stories${firstPage}`).then((res) => {
       if (!live) return;
       if (res.ok) setState({ key, items: Array.isArray(res.data.stories) ? res.data.stories : [], total: res.data.total ?? 0, error: null });
       else setState({ key, items: null, total: 0, error: describeError(res.error, t) });
@@ -186,7 +191,7 @@ function useStoryResults(query: StoryQuery | null): {
     return () => {
       live = false;
     };
-  }, [client, key, nonce, t]); // The query is read through its string, which names a page.
+  }, [client, key, firstPage, nonce, t]);
 
   const more = useCallback(() => {
     if (!query || !state.items || loadingMore) return;
@@ -219,18 +224,22 @@ function Library(): React.JSX.Element {
   // Typing waits a moment before it becomes the address and a request.
   const [typed, setTyped] = useState(q);
   const settled = useDebouncedValue(typed, 300);
+  // The typed words alone are followed: other filters change through the panel and its chips.
+  const writeWords = useEffectEvent((words: string) => {
+    if (words.trim() === q.trim()) return;
+    setParams(writeFilters(words, filters), { replace: true });
+  });
   useEffect(() => {
-    if (settled.trim() === q.trim()) return;
-    setParams(writeFilters(settled, filters), { replace: true });
-  }, [settled]); // The typed words alone: other filters change through the panel and its chips.
+    writeWords(settled);
+  }, [settled]);
 
   // An address naming a variety opens on it without making it the reader's choice; else the reader's own.
   const [dialect, setDialect] = useState<StoryDialect>(() => {
     const asked = params.get('dialect');
     return isStoryDialect(asked) ? asked : shownVariety(locale);
   });
-  // Once read, the address's variety gives way to the switch.
-  useEffect(() => {
+  // Once read, the address's variety gives way to the switch, once as the page opens.
+  const dropVariety = useEffectEvent(() => {
     if (!params.has('dialect')) return;
     setParams(
       (p) => {
@@ -240,7 +249,10 @@ function Library(): React.JSX.Element {
       },
       { replace: true },
     );
-  }, []); // Once, as the page opens.
+  });
+  useEffect(() => {
+    dropVariety();
+  }, []);
   const chooseVariety = (next: GameDialect): void => {
     const spelled = storySpelling(next);
     rememberVariety(spelled);

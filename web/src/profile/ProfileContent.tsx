@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { ApiResult, FriendStatus, LevelInfo, MeProfile, ProfileBackground, ProfileIcon, PublicProfile } from '../lib/types';
+import type { ApiError, ApiResult, FriendStatus, LevelInfo, MeProfile, ProfileBackground, ProfileIcon, PublicProfile } from '../lib/types';
 import { Button } from '../components/Button';
 import { EmptyState, ErrorState } from '../components/states';
 import { ProfileCardSkeleton } from './ProfileCardSkeleton';
@@ -28,20 +28,22 @@ import { ChevronIcon, EditIcon, MedalIcon, SendIcon, TrophyIcon, XpIcon } from '
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { compactCount, fireLevel, toLeagueTier } from '@kurda/shared';
 import { leagueName } from '../ranks/names';
-import type { MessageKey } from '../i18n/en';
+
+/** Why a profile could not be shown: the server's refusal, or an answer with no usable profile in it. */
+type Failure = ApiError | 'unreadable';
 
 /**
- * Turns a failed or empty profile response into user-facing text and logs the transport error details; never the
- * auth token or a response body.
+ * Logs a failed or empty profile response's transport details, never the auth token or a response body, and says
+ * which failure it was; the words are chosen at render so they follow the language.
  */
-function failureReason(path: string, res: ApiResult<unknown>, t: (key: MessageKey) => string): string {
+function failureOf(path: string, res: ApiResult<unknown>): Failure {
   if (res.ok) {
     console.error(`[profile] ${path} returned 200 but no usable profile in the body`);
-    return t('profile.unreadable');
+    return 'unreadable';
   }
   const { kind, status, code, requestId } = res.error;
   console.error(`[profile] ${path} failed`, { kind, status, code, requestId });
-  return describeError(res.error, t);
+  return res.error;
 }
 
 /**
@@ -57,7 +59,7 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
   const navigate = useNavigate();
   const [me, setMe] = useState<MeProfile | null>(null);
   const [other, setOther] = useState<PublicProfile | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   // A suspended or banned account: said calmly, with nothing to try again.
   const [notAvailable, setNotAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -82,7 +84,7 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
         if (cancelled) return;
         // A successful response with no usable user is still a failure, never a blank card.
         if (r.ok && r.data?.user?.username) setMe(r.data.user);
-        else setError(failureReason('/me', r, t));
+        else setError(failureOf('/me', r));
       } else {
         const r = await client.get<PublicProfile>(`/users/${target.userId}`);
         if (cancelled) return;
@@ -90,7 +92,7 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
           setOther(r.data);
           setStatus(r.data.friendStatus);
         } else if (!r.ok && r.error.code === 'ACCOUNT_UNAVAILABLE') setNotAvailable(true);
-        else setError(failureReason(`/users/${target.userId}`, r, t));
+        else setError(failureOf(`/users/${target.userId}`, r));
       }
       if (!cancelled) setLoading(false);
     })();
@@ -102,7 +104,10 @@ export function ProfileContent({ target }: { target: ProfileTarget }): React.JSX
 
   if (loading) return <ProfileCardSkeleton />;
   if (notAvailable) return <EmptyState title={t('account.unavailable')} />;
-  if (error) return <ErrorState title={t('profile.loadFailed')} message={error} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (error) {
+    const message = error === 'unreadable' ? t('profile.unreadable') : describeError(error, t);
+    return <ErrorState title={t('profile.loadFailed')} message={message} onRetry={() => setAttempt((n) => n + 1)} />;
+  }
 
   // One normalized view drives a shared card shell for both own + others.
   const number = (n: number): string => n.toLocaleString(locale);

@@ -82,7 +82,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
   const { openProfile } = useProfileModal();
   const { refreshUnread, markSeen } = useMessages();
   const [messages, setMessages] = useState<DmMessage[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [text, setText] = useState('');
   const [sendErr, setSendErr] = useState<ApiError | null>(null);
   /** the message being reported, while the report sheet is open */
@@ -191,7 +191,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
       setMessages(byTime(res.data?.messages));
     } else {
       setMessages((m) => m ?? []);
-      setLoadError(describeError(res.error, t));
+      setLoadError(res.error);
     }
   }, [client, otherId]);
 
@@ -349,7 +349,7 @@ function Thread({ otherId, otherName, onSent, onClose, className = '' }: DmThrea
             <ThreadSkeleton />
           ) : shown.length === 0 ? (
             loadError ? (
-              <p className="muted chat-hint">{loadError}</p>
+              <p className="muted chat-hint">{describeError(loadError, t)}</p>
             ) : (
               <DmWelcome
                 name={name ?? t('chat.thisPerson')}

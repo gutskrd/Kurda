@@ -7,7 +7,7 @@ import { usernameRefusalText } from '../lib/usernameText';
 import { Button } from '../components/Button';
 import { PasswordInput } from '../components/PasswordInput';
 import { ErrorState, Loading } from '../components/states';
-import { useLocale, useT } from '../i18n/I18nProvider';
+import { useLocale, useT, type Translate } from '../i18n/I18nProvider';
 
 /** GET /me/username's answer (api/src/users/username-change.ts `UsernameStatus`). */
 interface UsernameStatus {
@@ -25,8 +25,15 @@ interface UsernameStatus {
 
 type Availability = { available: true; username: string } | { available: false; reason: string; chars?: string[] };
 
-/** The server's verdict on the typed name: not asked, asking, free, or the problem. */
-type Check = { kind: 'idle' } | { kind: 'checking' } | { kind: 'free' } | { kind: 'problem'; text: string };
+/** The server's verdict on the typed name: not asked, asking, free, or the problem, worded at render. */
+type Check = { kind: 'idle' } | { kind: 'checking' } | { kind: 'free' } | { kind: 'problem'; reason: string; chars?: string[] };
+
+/** A refused name in the reader's words: the name they already have, one taken, or a rule it breaks. */
+function problemText(reason: string, chars: string[] | undefined, t: Translate): string {
+  if (reason === 'same') return t('settings.username.same');
+  if (reason === 'taken') return t('error.code.usernameTaken');
+  return usernameRefusalText(reason, chars, t);
+}
 
 const NAME_ID = 'username-new';
 const PASSWORD_ID = 'username-password';
@@ -85,7 +92,7 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
       return;
     }
     if (typed === current) {
-      setCheck({ kind: 'problem', text: t('settings.username.same') });
+      setCheck({ kind: 'problem', reason: 'same' });
       return;
     }
     // A name the rules refuse is the field's to explain, and the server is not asked.
@@ -100,13 +107,10 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
         // A failed check is no verdict; the change itself is still checked.
         if (!res.ok) setCheck({ kind: 'idle' });
         else if (res.data.available) setCheck({ kind: 'free' });
-        else if (res.data.reason === 'taken') setCheck({ kind: 'problem', text: t('error.code.usernameTaken') });
-        else if (res.data.reason === 'same') setCheck({ kind: 'problem', text: t('settings.username.same') });
-        else setCheck({ kind: 'problem', text: usernameRefusalText(res.data.reason, res.data.chars, t) });
+        else setCheck({ kind: 'problem', reason: res.data.reason, chars: res.data.chars });
       });
     }, CHECK_AFTER_MS);
     return () => window.clearTimeout(timer);
-    // `t` changes only with the language, and the wording redraws with the next letter.
   }, [client, current, open, typed, checked.ok]);
 
   function close(): void {
@@ -171,7 +175,7 @@ export function ChangeUsername({ onChanged }: { onChanged?: (username: string) =
     return loadError ? <ErrorState message={loadError} onRetry={() => void load()} /> : <Loading />;
   }
 
-  const problem = nameProblem ?? (check.kind === 'problem' ? check.text : null);
+  const problem = nameProblem ?? (check.kind === 'problem' ? problemText(check.reason, check.chars, t) : null);
   // The field's own message about the typed name takes precedence over the server's.
   const typingProblem = usernameProblemWhileTyping(name) !== null;
 

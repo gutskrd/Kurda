@@ -105,6 +105,7 @@ function Window(): React.JSX.Element {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const home = useLettersHome();
+  const { asked, reload: reloadHome } = home;
   const data = home.read?.data ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,12 +153,12 @@ function Window(): React.JSX.Element {
       return;
     }
     // the first read is already on its way; once the page is there, a new hint asks again
-    if (readSoFar.current === null) setHintFrom({ id: hint, seq: home.asked() });
+    if (readSoFar.current === null) setHintFrom({ id: hint, seq: asked() });
     else {
-      setHintFrom({ id: hint, seq: home.asked() + 1 });
-      home.reload();
+      setHintFrom({ id: hint, seq: asked() + 1 });
+      reloadHome();
     }
-  }, [hint, home.asked, home.reload]);
+  }, [hint, asked, reloadHome]);
   const ready = hint !== null && hintFrom?.id === hint && home.read !== null && home.read.seq >= hintFrom.seq ? hint : null;
 
   // the window is held still for anything open under it or on its way, so nothing is swapped out under the person; a
@@ -205,9 +206,9 @@ function Window(): React.JSX.Element {
       .map((at) => untilServerTime(at, data, readAt, Date.now()))
       .filter((ms) => ms > -AFTER_LEAVING_MS && ms < TIMED_MAX_MS);
     if (times.length === 0) return;
-    const timer = window.setTimeout(home.reload, Math.max(0, Math.min(...times)) + AFTER_LEAVING_MS);
+    const timer = window.setTimeout(reloadHome, Math.max(0, Math.min(...times)) + AFTER_LEAVING_MS);
     return () => window.clearTimeout(timer);
-  }, [data, visitorLeaves, ownLeaves, readAt, home.reload]);
+  }, [data, visitorLeaves, ownLeaves, readAt, reloadHome]);
 
   /**
    * Keeps an unsent answer to a bird that has left: as a reply in an existing correspondence with that person, or as a

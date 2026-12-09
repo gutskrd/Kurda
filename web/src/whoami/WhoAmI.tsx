@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   WHO_AM_I_ANSWER_SECONDS,
@@ -278,17 +278,20 @@ function TableBoard({
   const news = useRef<HTMLDivElement>(null);
   const arrived = useRef(true);
   const wait = `${board.turns}:${board.phase}`;
+  // Only when the table moves on to another wait: `me`, `myTurn` and the phase are read as they stand then.
+  const showWait = useEffectEvent(() => {
+    if (me === null) return;
+    // a question or a verdict is everyone's at the table; a new turn only its own player's
+    const part = board.phase === 'ask' ? (myTurn ? top.current : null) : news.current;
+    if (part) bringIntoView(part);
+  });
   useEffect(() => {
     // the page opens at its top, wherever the table stands
     if (arrived.current) {
       arrived.current = false;
       return;
     }
-    if (me === null) return;
-    // a question or a verdict is everyone's at the table; a new turn only its own player's
-    const part = board.phase === 'ask' ? (myTurn ? top.current : null) : news.current;
-    if (part) bringIntoView(part);
-    // only when the table moves on to another wait: `me`, `myTurn` and the phase are read as they stand then
+    showWait();
   }, [wait]);
 
   // The words to choose from are listed only once the reader says they know who they are, or when the turn has to be
