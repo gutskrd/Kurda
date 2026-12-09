@@ -91,27 +91,6 @@
   z-index: 40;
 }
 
-/*
- * Over a profile's artwork, and only there, the rail is lighter glass with a heavy blur that turns the photograph into
- * a wash, so text stays legible. `:has()` on `.app-main` with a sibling combinator, since the rail is beside `<main>`.
- * Wide screens only; the narrow drawer stays solid.
- */
-@media (min-width: 1180px) {
-  /* 0.58 alpha keeps the muted text at 5:1 on the brightest background while the picture still shows through. */
-  .app-main:has(.mkp-has-bg) ~ .social-rail {
-    background: rgba(12, 14, 19, 0.58);
-    -webkit-backdrop-filter: blur(44px) saturate(1.35);
-    backdrop-filter: blur(44px) saturate(1.35);
-    border-left-color: rgba(255, 255, 255, 0.14);
-  }
-
-  /* Without backdrop blur the lighter rail would put text on raw photograph, so it is undone entirely. */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .app-main:has(.mkp-has-bg) ~ .social-rail {
-      background: rgba(12, 14, 19, 0.9);
-    }
-  }
-}
 .rail-head {
   display: flex;
   align-items: center;
@@ -234,60 +213,6 @@
 .rail-row-sub.is-playing {
   color: var(--gold-ink);
 }
-/* ---- something waiting on you ------------------------------------------- */
-.rail-card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 10px;
-  padding: 10px;
-  margin: 0 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-.rail-card .rail-row-text {
-  align-self: center;
-}
-.rail-card-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
-}
-.rail-act {
-  flex: 1;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: var(--text);
-  cursor: pointer;
-}
-.rail-act:hover:not(:disabled) {
-  color: var(--ink);
-  border-color: var(--border-strong);
-}
-.rail-act.is-yes {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-ink);
-  font-weight: 600;
-}
-.rail-act:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-/* it slid in because it is new — the movement is the "this just happened" */
-.rail-card-in {
-  animation: rail-slide-in var(--dur) var(--ease-out);
-}
-@keyframes rail-slide-in {
-  from { opacity: 0; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
 /* ---- folded to a strip of icons ----------------------------------------- */
 .rail-fold {
   display: none; /* only the fixed column can fold; the drawer has no room */
@@ -699,7 +624,6 @@
 @media (prefers-reduced-motion: reduce) {
   .rail-toggle.has-unread::after,
   .rail-badge-pop,
-  .rail-card-in,
   .rail-toast,
   .rail-toast-timer,
   .rail-toast.is-reward .rail-toast-icon .note-picture,
@@ -891,15 +815,8 @@
 [dir='rtl'] .rail-chevron.is-open {
   transform: rotate(90deg);
 }
-[dir='rtl'] .rail-card-in {
-  animation-name: rail-slide-in-rtl;
-}
 [dir='rtl'] .rail-toast {
   animation-name: rail-toast-in-rtl;
-}
-@keyframes rail-slide-in-rtl {
-  from { opacity: 0; transform: translateX(-14px); }
-  to { opacity: 1; transform: translateX(0); }
 }
 @keyframes rail-toast-in-rtl {
   from { opacity: 0; transform: translateX(-26px) scale(0.98); }

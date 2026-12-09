@@ -1,4 +1,4 @@
-import { LETTER_BIRD_FEET, letterBirdSvg, type PigeonPose } from '@kurda/shared';
+import { letterBirdSvg, type PigeonPose } from '@kurda/shared';
 
 /**
  * The pen-pal pigeon's pictures for the apps-coming-soon card (AppSoon.tsx), loaded only when a download button is
@@ -26,6 +26,3 @@ export function soonFrames(size: number, prefix: string): Record<SoonFrame, stri
   }
   return out;
 }
-
-/** Where the pigeon's feet are on its square, so the card can stand it on its top edge. */
-export const SOON_FEET = { x: LETTER_BIRD_FEET.x / 120, y: LETTER_BIRD_FEET.y / 120 } as const;

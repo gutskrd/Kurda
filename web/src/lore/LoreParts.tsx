@@ -11,6 +11,7 @@ import { IconSwap } from '../components/IconSwap';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { dialectName } from '../learn/map';
+import { shareOrCopy } from '../lib/shareOrCopy';
 import { STORIES_LIBRARY } from '../stories/api';
 import { PROVERBS, RIDDLES } from './api';
 import '../styles/stories.css';
@@ -135,21 +136,14 @@ export function ChallengeButton({ question, path }: { question: string; path: st
   async function challenge(): Promise<void> {
     const url = new URL(path, window.location.origin).toString();
     const text = t('lore.challenge.text', { question });
-    if (canShare) {
-      try {
-        await navigator.share({ title: t('lore.challenge.title'), text, url });
-        return;
-      } catch {
-        // Dismissed or refused: copying the link still works.
-      }
-    }
+    const outcome = await shareOrCopy({ title: t('lore.challenge.title'), text, url });
+    if (outcome === 'shared' || outcome === 'dismissed') return;
     if (clear.current) clearTimeout(clear.current);
-    try {
-      await navigator.clipboard.writeText(`${text}\n${url}`);
+    if (outcome === 'copied') {
       setSaid('');
       setCopied(true);
       clear.current = setTimeout(() => setCopied(false), COPIED_MS);
-    } catch {
+    } else {
       setSaid(t('lore.challenge.failed'));
       clear.current = setTimeout(() => setSaid(''), 4000);
     }

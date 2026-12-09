@@ -22,8 +22,6 @@ import { usernameRefusalText } from './usernameText';
 import { rejectionText } from '../pictures/words';
 import type { Translate } from '../i18n/I18nProvider';
 
-/** Just enough of the i18n contract to write a sentence; no React in here. */
-
 /**
  * Browser API client, speaking the same protocol as the phone's (mobile/src/api/client.ts): it attaches the access
  * token, refreshes once on a 401 (single-flight) and replays, reuses one Idempotency-Key per mutating call across the

@@ -32,10 +32,6 @@
   color: var(--ink-3);
   font-size: var(--text);
 }
-.course-progress {
-  display: grid;
-  gap: 6px;
-}
 .course-progress-bar,
 .lesson-progress {
   position: relative;
@@ -51,10 +47,6 @@
   inset-inline-start: 0;
   border-radius: inherit;
   background: var(--accent);
-}
-.course-progress-text {
-  font-size: var(--text);
-  color: var(--ink-3);
 }
 .learn-empty-action {
   margin-top: 18px;

@@ -37,6 +37,7 @@ import type { Translate } from '../i18n/I18nProvider';
 import { useAsksBeforeLeaving } from '../layouts/BackButton';
 import { dialectName } from '../learn/map';
 import { haptic } from '../lib/haptics';
+import { firstInitial } from '../lib/initials';
 import { useCelebrationMoment } from '../lib/motion';
 import { ChipRadio } from '../play/ChipRadio';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
@@ -546,7 +547,7 @@ function Setup({
           {names.map((name, i) => (
             <li key={i} className="wa-name">
               <span className="wa-name-n" aria-hidden="true">
-                {name.trim() === '' ? i + 1 : name.trim().slice(0, 1).toUpperCase()}
+                {name.trim() === '' ? i + 1 : firstInitial(name)}
               </span>
               <input
                 className="input"
@@ -604,7 +605,7 @@ function HandOver({ name, onMine }: { name: string; onMine: () => void }): React
   return (
     <div className="wa-night wa-pass">
       <span className="wa-pass-disc" aria-hidden="true">
-        {name.slice(0, 1).toUpperCase()}
+        {firstInitial(name)}
       </span>
       <h2 className="wa-night-title">{t('games.whoAmI.couch.handover', { name })}</h2>
       <Button size="lg" block onClick={onMine}>

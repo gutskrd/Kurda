@@ -6,6 +6,7 @@ import { CheckIcon, CopyIcon, ShareIcon, TicketIcon } from '../components/icons'
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { prefersReducedMotion, useInFront } from '../lib/motion';
+import { shareOrCopy } from '../lib/shareOrCopy';
 import { TicketBody, TicketStub, ticketClass } from '../ui/Ticket';
 import { GAME_NAME_KEY } from './playApi';
 
@@ -96,21 +97,14 @@ export function CodeTicket({
 
   async function share(): Promise<void> {
     const said = t(SHARE_KEY[game], { code: formatJoinCode(shown) });
-  // The link says who is asking, so someone who is not a friend yet can ask to be one.
+    // The link says who is asking, so someone who is not a friend yet can ask to be one.
     const url = buildJoinLink(game, shown, { from: user?.id, origin: window.location.origin });
     // One message with the link last, where a receiving app draws it as the game's card; a link passed separately is
     // placed anywhere, or dropped.
     const text = url ? `${said}\n${t('play.code.shareTap')} ${url}` : said;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: t(GAME_NAME_KEY[game]), text });
-        return;
-      } catch (e) {
-        // Closing the share sheet is not an error; a sheet that would not open falls back to copying.
-        if (e instanceof DOMException && e.name === 'AbortError') return;
-      }
-    }
-    say(t((await writeText(text)) ? 'play.code.shareCopied' : 'play.code.copyFailed'));
+    const outcome = await shareOrCopy({ title: t(GAME_NAME_KEY[game]), text });
+    if (outcome === 'copied') say(t('play.code.shareCopied'));
+    else if (outcome === 'failed') say(t('play.code.copyFailed'));
   }
 
   const chars = [...shown];

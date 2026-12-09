@@ -10,8 +10,6 @@ export interface PostStickers {
   on: Readonly<Record<string, PaperSticker[]>>;
 }
 
-export const NO_STICKERS: PostStickers = { paper: [], on: {} };
-
 /** A decor's stickers taken apart; `ids` names the picture each `on` counts to, null for one this page does not show. */
 export function splitStickers(decor: LetterDecor | null | undefined, ids: ReadonlyArray<string | null>): PostStickers {
   const paper: PaperSticker[] = [];

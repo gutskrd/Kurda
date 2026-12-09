@@ -30,10 +30,6 @@
 .lesson-bar-go:active:not(:disabled) {
   transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), 60ms, 60ms;
 }
-.game-tile:has(.game-stretch):active {
-  transform: translateY(-2px) scale(var(--press-scale));
-  transition-duration: 80ms;
-}
 /* Other pressables answer at the end of shell.css, the last sheet, since a pressed state must follow every hover. */
 
 /* ---- a lesson's next exercise ----------------------------------------------- */
@@ -243,7 +239,6 @@
  * race run, a picture uploading) slide the same way on the same token rather than animating width; their tracks clip
  * the unearned part.
  */
-.rank-progress-fill,
 .pcard-level-fill,
 .player-meter > span,
 .ab-progress-track > span,
@@ -254,7 +249,6 @@
   width: 100%;
   transform: translateX(calc((var(--p, 0) - 1) * 100%));
 }
-[dir='rtl'] .rank-progress-fill,
 [dir='rtl'] .pcard-level-fill,
 [dir='rtl'] .player-meter > span,
 [dir='rtl'] .ab-progress-track > span,
@@ -265,7 +259,6 @@
   transform: translateX(calc((1 - var(--p, 0)) * 100%));
 }
 /* a rank's bar only moves where a result moves it (ranks/RankResult.tsx); on its card it is simply where it stands */
-.rank-progress-fill.is-animated,
 .pcard-level-fill,
 .player-meter > span,
 .ab-progress-track > span,
@@ -1433,8 +1426,7 @@
     display: none;
   }
   .btn:active:not(:disabled),
-  .close-btn:active:not(:disabled),
-  .game-tile:has(.game-stretch):active {
+  .close-btn:active:not(:disabled) {
     transform: none;
   }
   /* the verdict sheet travels nowhere: it only fades in, quickly (base.css would make it instant) */

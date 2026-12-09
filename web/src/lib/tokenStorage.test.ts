@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createTokenStorage, persistTokens } from './tokenStorage';
 
 const tokens = { accessToken: 'a', refreshToken: 'r' };
@@ -40,5 +40,43 @@ describe('token storage', () => {
   it('ignores malformed stored data', () => {
     localStorage.setItem('hevalo_tokens', '{not json');
     expect(createTokenStorage().get()).toBeNull();
+  });
+
+  describe('where the browser blocks site data', () => {
+    const real = ['localStorage', 'sessionStorage'].map((name) => [name, Object.getOwnPropertyDescriptor(window, name)!] as const);
+
+    beforeEach(() => {
+      for (const [name] of real) {
+        Object.defineProperty(window, name, {
+          configurable: true,
+          get() {
+            throw new DOMException('denied', 'SecurityError');
+          },
+        });
+      }
+    });
+
+    afterEach(() => {
+      for (const [name, descriptor] of real) Object.defineProperty(window, name, descriptor);
+      createTokenStorage().clear();
+    });
+
+    it('reads no session rather than throwing', () => {
+      expect(createTokenStorage().get()).toBeNull();
+    });
+
+    it('keeps a sign-in in memory for the life of the page', () => {
+      persistTokens(tokens, true);
+      expect(createTokenStorage().get()).toEqual(tokens);
+    });
+
+    it('keeps refreshed tokens and forgets them on sign-out', () => {
+      const s = createTokenStorage();
+      s.set(tokens);
+      s.renew?.({ accessToken: 'a2', refreshToken: 'r2' });
+      expect(s.get()).toEqual({ accessToken: 'a2', refreshToken: 'r2' });
+      s.clear();
+      expect(s.get()).toBeNull();
+    });
   });
 });

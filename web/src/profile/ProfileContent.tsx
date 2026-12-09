@@ -9,7 +9,7 @@ import { describeError } from '../lib/api';
 import type { ApiResult, FriendStatus, LevelInfo, MeProfile, ProfileBackground, ProfileIcon, PublicProfile } from '../lib/types';
 import { Button } from '../components/Button';
 import { EmptyState, ErrorState } from '../components/states';
-import { ProfileCardSkeleton } from '../components/skeletons';
+import { ProfileCardSkeleton } from './ProfileCardSkeleton';
 import { ProfileCard } from '../ui/ProfileCard';
 import { UserActions } from './UserActions';
 import { ProfileFacts, type ProfileFact } from './FullProfile';

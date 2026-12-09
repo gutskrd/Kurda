@@ -99,7 +99,9 @@ export function Dictionary(): React.JSX.Element {
         >
           {t('dictionary.backToSearch')}
         </button>
+        {/* Keyed so a related word starts from its own skeleton, never with the last word's headword or bookmark. */}
         <EntryView
+          key={openEntry}
           entryId={openEntry}
           onOpenEntry={(id) => setOpenEntry(id)}
           onSavedChange={loadSaved}

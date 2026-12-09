@@ -717,68 +717,6 @@ export function CommentsSkeleton({ count = 3 }: { count?: number }): React.JSX.E
   );
 }
 
-/** The mini profile card, which opens over the page at a committed size, so it must not change height on arrival. */
-export function ProfileCardSkeleton(): React.JSX.Element {
-  const t = useT();
-  return (
-    <SkeletonRegion label={t('profile.loading')}>
-      <article className="pc-modal">
-        <div className="pc">
-          <Skeleton className="pc-banner" radius={0} />
-          <div className="pc-body">
-            <div className="pc-id">
-              <span className="pc-face">
-                <Skeleton className="pc-face-img" circle />
-              </span>
-              <div className="pc-names">
-                <div className="pc-name-row">
-                  <span className="pc-name">
-                    <Skeleton line w={140} />
-                  </span>
-                </div>
-                <div className="pc-handle">
-                  <Skeleton line w={92} />
-                </div>
-              </div>
-            </div>
-            <div className="pcard-level">
-              <span className="pcard-level-badge">
-                <Skeleton line w={56} />
-              </span>
-              <div className="pcard-level-track" />
-              <span className="pcard-level-next">
-                <Skeleton line w={104} />
-              </span>
-            </div>
-            <p className="pc-bio">
-              <SkeletonText lines={2} lastWidth="44%" />
-            </p>
-            <dl className="pc-stats">
-              {times(2, (i) => (
-                <div className="pc-stat" key={i}>
-                  <dt>
-                    <Skeleton line w={54} />
-                  </dt>
-                  <dd>
-                    <Skeleton line w={72} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {/* One full-width button: Message, Add friend or Accept. */}
-            <div className="pc-actions">
-              <SkeletonButton size="sm" w="100%" />
-            </div>
-          </div>
-        </div>
-        <div className="profile-actions">
-          <SkeletonButton size="sm" w={136} />
-        </div>
-      </article>
-    </SkeletonRegion>
-  );
-}
-
 /** The top of a full profile in ProfileHead's own classes. Your own has more about lines and an unwritten bio. */
 function ProfileHeadSkeleton({ own }: { own: boolean }): React.JSX.Element {
   return (
@@ -1280,43 +1218,6 @@ export function CourseMapSkeleton({ header = false }: { header?: boolean }): Rea
               </ol>
             </section>
           </div>
-        </div>
-      </div>
-    </SkeletonRegion>
-  );
-}
-
-/** The bell's list, in the rows' own classes; every third row has a second line, as gifts and badges do. */
-export function NotificationsSkeleton({ count = 6 }: { count?: number }): React.JSX.Element {
-  const t = useT();
-  const widths = ['86%', '70%', '78%', '64%', '82%', '58%'];
-  return (
-    <SkeletonRegion label={t('common.loading')} className="note-groups">
-      <div className="note-group">
-        <div className="note-group-title">
-          <Skeleton line w={56} />
-        </div>
-        <div className="note-list">
-          {times(count, (i) => (
-            <div className="note-row" key={i}>
-              <span className="note-face">
-                <Skeleton className="note-avatar" circle />
-              </span>
-              <div className="note-main">
-                <p className="note-text">
-                  <Skeleton line w={widths[i % widths.length]} />
-                </p>
-                {i % 3 === 1 && (
-                  <p className="note-body">
-                    <Skeleton line w="52%" />
-                  </p>
-                )}
-                <p className="note-meta">
-                  <Skeleton line w={48} />
-                </p>
-              </div>
-            </div>
-          ))}
         </div>
       </div>
     </SkeletonRegion>

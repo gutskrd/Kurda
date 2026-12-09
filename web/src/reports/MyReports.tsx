@@ -48,7 +48,7 @@ export function MyReports(): React.JSX.Element {
       {loading ? (
         <CardStackSkeleton count={2} label="reports.mine.title" />
       ) : error || !data ? (
-        <ErrorState message={error ?? t('common.somethingWentWrong')} onRetry={reload} />
+        <ErrorState message={error ?? t('net.loadFailedBody')} onRetry={reload} />
       ) : (data.reports ?? []).length === 0 ? (
         <EmptyState title={t('reports.mine.emptyTitle')} message={t('reports.mine.empty')} />
       ) : (

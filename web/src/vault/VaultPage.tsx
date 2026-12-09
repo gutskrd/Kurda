@@ -52,7 +52,7 @@ export function VaultPage(): React.JSX.Element {
     void client.get<VaultView>('/me/vault').then((res) => {
       if (!live) return;
       if (res.ok && Array.isArray(res.data?.items)) setView(res.data);
-      else setFailed(res.ok ? t('common.somethingWentWrong') : describeError(res.error, t));
+      else setFailed(res.ok ? t('net.loadFailedBody') : describeError(res.error, t));
     });
     void client.get<{ balances: { zer: number } }>('/me/wallet').then((res) => {
       if (live && res.ok && typeof res.data?.balances?.zer === 'number') setBalance(res.data.balances.zer);

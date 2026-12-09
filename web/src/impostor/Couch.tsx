@@ -48,16 +48,18 @@ import {
   type GameDifficulty,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { describeError } from '../lib/api';
 import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { CaretDownIcon, ChatsIcon, CloseIcon, ImpostorIcon, PlusIcon, RedoIcon, SlidersIcon, TimerIcon, UndoIcon } from '../components/icons';
-import { Loading } from '../components/states';
+import { ErrorState, Loading } from '../components/states';
 import { DealRefused, type DealRefusal } from '../games/DealRefused';
 import { useGameDialect } from '../games/soloRounds';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { dialectName } from '../learn/map';
 import { haptic } from '../lib/haptics';
+import { firstInitial } from '../lib/initials';
 import { prefersReducedMotion } from '../lib/motion';
 import { ChipRadio } from '../play/ChipRadio';
 import { PartyTimer } from '../party/PartyPage';
@@ -148,6 +150,9 @@ export function Couch(): React.JSX.Element {
   const askedWay = COUCH_WAYS.find((w) => w === params.get('way')) ?? null;
   const askedCategory = params.get('category');
   const [offers, setOffers] = useState<CouchOffer[] | null>(null);
+  // A read that failed is asked again on Try again; it never stands for the game not being offered.
+  const [offersFailed, setOffersFailed] = useState<ApiError | null>(null);
+  const [offersAsked, setOffersAsked] = useState(0);
   const [evening, setEvening] = useState<Evening | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<DealRefusal | null>(null);
@@ -171,12 +176,14 @@ export function Couch(): React.JSX.Element {
     let alive = true;
     // both varieties in one read
     void readEveryDialect<CouchOffer, ApiError>(client, '/games/impostor/couch').then((res) => {
-      if (alive) setOffers(res.ok ? res.data.filter((o) => Array.isArray(o?.difficulties) && o.difficulties.length > 0) : []);
+      if (!alive) return;
+      if (res.ok) setOffers(res.data.filter((o) => Array.isArray(o?.difficulties) && o.difficulties.length > 0));
+      else setOffersFailed(res.error);
     });
     return () => {
       alive = false;
     };
-  }, [client]);
+  }, [client, offersAsked]);
 
   /** An evening's cards, fetched without the words played tonight; null when they could not be. */
   const fetchDeck = useCallback(
@@ -227,6 +234,13 @@ export function Couch(): React.JSX.Element {
     setEvening({ ...evening, deck, at, played: evening.played + 1, totals, game: deal(evening.dialect, evening.game.players, evening.wanted, deck[at]!) });
   }
 
+  if (offersFailed) {
+    const again = (): void => {
+      setOffersFailed(null);
+      setOffersAsked((n) => n + 1);
+    };
+    return <ErrorState message={describeError(offersFailed, t)} onRetry={again} back={{ to: '/app/games/impostor', label: t('games.back') }} />;
+  }
   if (offers === null) return <Loading />;
   if (offers.length === 0) {
     return (
@@ -369,7 +383,7 @@ function Setup({
             {names.map((name, i) => (
               <li key={i} className="couch-name">
                 <span className="couch-name-n" aria-hidden="true">
-                  {name.trim() === '' ? i + 1 : name.trim().slice(0, 1).toUpperCase()}
+                  {name.trim() === '' ? i + 1 : firstInitial(name)}
                 </span>
                 <input
                   className="input"
@@ -604,7 +618,7 @@ function PassTo({ name, onMine }: { name: string; onMine: () => void }): React.J
   return (
     <div className="couch-pass">
       <span className="couch-pass-disc" aria-hidden="true">
-        {name.slice(0, 1).toUpperCase()}
+        {firstInitial(name)}
       </span>
       <p className="couch-pass-title">{t('games.couch.passTo', { name })}</p>
       <Button size="lg" block onClick={onMine}>

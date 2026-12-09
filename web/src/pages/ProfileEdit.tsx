@@ -56,7 +56,7 @@ export function ProfileEdit(): React.JSX.Element {
       const mine = r.ok && r.data?.user?.id ? await client.get<PublicProfile>(`/users/${encodeURIComponent(r.data.user.id)}`) : null;
       if (cancelled) return;
       if (r.ok && r.data?.user?.username) setMe(r.data.user);
-      else setError(r.ok ? t('profile.yoursNotLoaded') : describeError(r.error, t));
+      else setError(r.ok ? t('net.loadFailedBody') : describeError(r.error, t));
       setOwn(mine);
       setLoading(false);
     })();

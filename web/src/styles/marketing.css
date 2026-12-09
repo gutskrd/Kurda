@@ -40,13 +40,6 @@
 .lp-head .lp-lead {
   margin-top: 20px;
 }
-.lp-head--center {
-  text-align: center;
-}
-.lp-head--center .lp-h2,
-.lp-head--center .lp-lead {
-  margin-inline: auto;
-}
 .lp-actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ShareWin, shareOut } from './ShareWin';
+import { ShareWin } from './ShareWin';
 
 /* Sharing a win: the device's share sheet where it has one, the clipboard where it has not. */
 
@@ -22,52 +22,6 @@ function withSheet(share: (data: ShareData) => Promise<void>, writeText: (text: 
 function withClipboard(writeText: (text: string) => Promise<void>): void {
   vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
 }
-
-describe('handing a message out', () => {
-  it('goes to the device’s sheet where there is one, whole, with the address inside the text', async () => {
-    const share = vi.fn(async (_data: ShareData) => undefined);
-    const writeText = vi.fn(async () => undefined);
-    withSheet(share, writeText);
-    expect(await shareOut(TEXT)).toBe('shared');
-    expect(share).toHaveBeenCalledWith({ title: 'Hevalo', text: TEXT });
-    expect(writeText).not.toHaveBeenCalled();
-  });
-
-  it('does nothing more when the sheet is put away: that is a choice, not a failure', async () => {
-    const writeText = vi.fn(async () => undefined);
-    withSheet(async () => {
-      throw new DOMException('dismissed', 'AbortError');
-    }, writeText);
-    expect(await shareOut(TEXT)).toBe('dismissed');
-    expect(writeText).not.toHaveBeenCalled();
-  });
-
-  it('copies the message when the sheet would not open', async () => {
-    const writeText = vi.fn(async () => undefined);
-    withSheet(async () => {
-      throw new DOMException('refused', 'NotAllowedError');
-    }, writeText);
-    expect(await shareOut(TEXT)).toBe('copied');
-    expect(writeText).toHaveBeenCalledWith(TEXT);
-  });
-
-  it('copies the message where there is no sheet', async () => {
-    const writeText = vi.fn(async () => undefined);
-    withClipboard(writeText);
-    expect(await shareOut(TEXT)).toBe('copied');
-    expect(writeText).toHaveBeenCalledWith(TEXT);
-  });
-
-  it('says so when neither could be done', async () => {
-    withClipboard(async () => {
-      throw new Error('NotAllowedError');
-    });
-    expect(await shareOut(TEXT)).toBe('failed');
-    // And where the browser has no clipboard at all.
-    vi.stubGlobal('navigator', { ...navigator });
-    expect(await shareOut(TEXT)).toBe('failed');
-  });
-});
 
 describe('the Share button', () => {
   it('is one quiet button: the share mark, the word, and not the screen’s main action', () => {

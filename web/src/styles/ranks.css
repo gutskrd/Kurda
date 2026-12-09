@@ -524,7 +524,6 @@
   color: var(--ink-2);
   line-height: 1.5;
 }
-.badge-detail-when,
 .badge-detail-rarity {
   display: inline-flex;
   align-items: center;
@@ -652,9 +651,6 @@
 .league-personal .league-head {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.league-head-emblem {
-  filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--t-mid, #000) 45%, transparent));
-}
 .league-head-text {
   display: grid;
   gap: 3px;
@@ -677,20 +673,12 @@
   color: var(--ink-3);
   font-size: var(--text);
 }
-/* the emblem and the ring while the league is on its way, at their own sizes */
-.league-skel-emblem {
-  width: 92px;
-  height: 92px;
-}
+/* the ring while the league is on its way, at its own size */
 .league-skel-ring {
   width: 92px;
   height: 92px;
 }
 @media (max-width: 480px) {
-  .league-skel-emblem {
-    width: 64px;
-    height: 64px;
-  }
   .league-skel-ring {
     width: 72px;
     height: 72px;
@@ -699,10 +687,6 @@
 @media (max-width: 480px) {
   .league-head {
     gap: 10px;
-  }
-  .league-head-emblem svg {
-    width: 64px;
-    height: 64px;
   }
   .league-head .goal-ring > svg {
     width: 72px;
@@ -752,11 +736,6 @@
 }
 .league-status-aside {
   color: var(--ink-3);
-}
-.league-join-hint {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--text);
 }
 
 /* The week in reading order (LeaguePanel): name and days left, the six leagues, a line, then the week; no inner boxes. */
@@ -1486,23 +1465,6 @@ a.league-card-mini:focus-visible {
 .goal-ring-of {
   color: var(--ink-3);
   font-size: var(--text);
-}
-
-/* the ladder's rungs carry the water emblems */
-.ladder-art {
-  position: relative;
-  z-index: 1;
-  line-height: 0;
-  opacity: 0.55;
-  filter: grayscale(0.4);
-}
-.ladder-rung.is-past .ladder-art,
-.ladder-rung.is-current .ladder-art {
-  opacity: 1;
-  filter: none;
-}
-.ladder-rung.is-current .ladder-art {
-  filter: drop-shadow(0 0 8px rgba(42, 157, 245, 0.6));
 }
 
 /* ---- profile ---------------------------------------------------------------------- */

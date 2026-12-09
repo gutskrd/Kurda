@@ -176,7 +176,7 @@ function CollectionBody({
     void client.get<CollectionResponse>(`/users/${whose.userId}/collection`).then((res) => {
       if (cancelled) return;
       if (res.ok && res.data?.icons && res.data.received) setCollection(res.data);
-      else setFailed(res.ok ? t('common.somethingWentWrong') : describeError(res.error, t));
+      else setFailed(res.ok ? t('net.loadFailedBody') : describeError(res.error, t));
     });
     if (whose.own) {
       void client.get<BadgesResponse>('/me/badges').then((res) => {

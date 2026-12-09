@@ -295,29 +295,6 @@
   -webkit-line-clamp: 4;
   overflow: hidden;
 }
-.pc-favs {
-  margin: 14px 0 0;
-  border-top: 1px solid var(--border);
-}
-.pc-fav {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: var(--text);
-}
-.pc-fav dt {
-  color: var(--ink-3);
-}
-.pc-fav dd {
-  margin: 0;
-  font-weight: 550;
-  text-align: end;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .pc-actions {
   margin-top: 18px;
 }
@@ -445,39 +422,6 @@
   .pc--wide .pc-name {
     font-size: var(--text-title);
   }
-}
-
-/* ---- the league ladder ---------------------------------------------------- */
-.ladder {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.ladder-rung {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  font-size: var(--text);
-  color: var(--ink-3);
-  text-align: center;
-}
-/* the rail between the rungs */
-.ladder-rung + .ladder-rung::before {
-  content: '';
-  position: absolute;
-  /* through the middle of the rungs' 30px emblems */
-  top: 15px;
-  inset-inline-end: 50%;
-  width: 100%;
-  height: 1px;
-  background: var(--border-strong);
-}
-.ladder-rung.is-current {
-  color: var(--gold-ink);
-  font-weight: 650;
 }
 
 /* ---- leaderboards ---------------------------------------------------------- */
@@ -657,11 +601,6 @@ a.rank-name:hover {
   background: var(--surface-solid);
   box-shadow: var(--shadow-raised);
 }
-
-.league-card-head {
-  display: grid;
-  gap: 4px;
-}
 .league-card-title {
   font-size: var(--text);
 }
@@ -778,11 +717,6 @@ a.invite-card:hover {
   gap: 5px;
   padding: 12px 14px 14px;
 }
-/* Rated or Friendly lines up with the words on the ticket */
-.invite-main > .invite-rated {
-  justify-self: start;
-  margin: 2px 0;
-}
 /* a stamp across the top corner: in, finished, called off (play/ChatGameCard.tsx) */
 .invite-stamp {
   position: absolute;
@@ -819,184 +753,11 @@ a.invite-card:hover {
   font-weight: 600;
 }
 
-/* ---- the four games, as tiles --------------------------------------------- */
-.game-grid {
-  display: grid;
-  gap: 16px;
-}
-@media (min-width: 680px) {
-  .game-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1000px) {
-  .game-grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-  }
-  /* Tiles after the first three are half a row each, so the grid holds for any list; `:where` lets a game's own span win. */
-  :where(.game-grid) > :where(.game-tile) {
-    grid-column: span 6;
-  }
-  .game-tile--wordle,
-  .game-tile--stories {
-    grid-column: span 7;
-  }
-  .game-tile--rhyme,
-  .game-tile--race {
-    grid-column: span 5;
-  }
-  /* whichever game comes after the race takes the rest of its row */
-  .game-tile--race + .game-tile {
-    grid-column: span 7;
-  }
-  /* a tile left alone at the end of the list takes the whole row, rather than leaving half of it empty */
-  .game-grid > .game-tile:last-child:nth-child(odd):nth-child(n + 5) {
-    grid-column: 1 / -1;
-  }
-}
-.game-tile {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  border: 1px solid var(--border);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  overflow: hidden;
-  transition:
-    border-color var(--dur) var(--ease-out),
-    background var(--dur) var(--ease-out),
-    transform var(--dur) var(--ease-out);
-}
-/* only a tile that is itself the link lifts; in the app the button is the way in */
-.game-tile:has(.game-stretch):hover {
-  border-color: var(--border-strong);
-  background: var(--surface);
-  transform: translateY(-2px);
-}
-.game-tile-visual {
-  display: grid;
-  place-items: center;
-  min-height: 196px;
-  padding: 24px;
-  border-bottom: 1px solid var(--border);
-  background: radial-gradient(90% 100% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 75%);
-}
-.game-tile-text {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: 22px 24px 24px;
-}
-.game-tile-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-.game-tile-head h3,
-.game-tile-text h3 {
-  font-family: var(--font-sans);
-  font-size: var(--text);
-  font-weight: 650;
-  line-height: 1.3;
-}
-.game-tile-text p {
-  color: var(--ink-3);
-  font-size: var(--text);
-}
-.game-tile .btn {
-  justify-self: start;
-  margin-top: 8px;
-}
-/* a game still short of approved content: there to be seen, its picture
-   quieter than the ones that open, so the eye goes to what can be played */
-.game-tile.is-soon .game-tile-visual > * {
-  opacity: 0.5;
-  filter: saturate(0.6);
-}
-/* the name is the link and the whole tile is its target (front page) */
-.game-stretch::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-@supports selector(:has(*)) {
-  .game-stretch:focus-visible {
-    outline: none;
-  }
-  .game-tile:has(.game-stretch:focus-visible) {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
-  }
-}
-.game-tags {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.game-tags li {
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  font-size: var(--text);
-  color: var(--ink-2);
-}
-.game-tags li.is-locked {
-  color: var(--ink-3);
-  border-style: dashed;
-}
-/* On the Games page a mode with its own page is a link chip: the same pill, a firmer edge, a finger's height on touch. */
-.game-tags li.is-link {
-  padding: 0;
-  border-color: var(--border-strong);
-}
-.game-tag-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: inherit;
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration: none;
-}
-.game-tag-link:hover {
-  background: var(--surface-2);
-}
-@media (pointer: coarse) {
-  .game-tag-link {
-    min-height: 44px;
-    padding: 0 var(--space-4);
-  }
-}
-
 /* ---- the daily reward -------------------------------------------------------- */
-.zer-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  margin-bottom: 20px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--glass-rim);
-}
 .zer-coin {
   flex: none;
   width: 42px;
   height: 42px;
   display: grid;
   place-items: center;
-}
-.zer-sub {
-  font-size: var(--text);
-  font-weight: 600;
-  color: var(--ink-2);
 }

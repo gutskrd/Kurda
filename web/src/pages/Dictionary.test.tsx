@@ -67,4 +67,44 @@ describe('the dictionary', () => {
     expect(screen.getByRole('searchbox', { name: 'Dictionary search' })).toBeInTheDocument();
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/app\/dictionary$/);
   });
+
+  it('shows a related word only once it has loaded, and bookmarks it under its own headword', async () => {
+    let answerRelated: (() => void) | null = null;
+    const saves: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const path = new URL(url).pathname;
+        if (path === '/dictionary/entries/e1') {
+          return jsonResponse(200, { id: 'e1', headword: 'roj', dialect: 'kurmanji', senses: [], audio: [], xrefs: [{ entryId: 'e2', headword: 'şev' }], saved: true });
+        }
+        if (path === '/dictionary/entries/e2') {
+          await new Promise<void>((resolve) => (answerRelated = resolve));
+          return jsonResponse(200, { id: 'e2', headword: 'şev', dialect: 'kurmanji', senses: [], audio: [], xrefs: [], saved: false });
+        }
+        if (path.endsWith('/save')) {
+          saves.push(`${init?.method ?? 'GET'} ${path}`);
+          return jsonResponse(200, { saved: true });
+        }
+        if (path === '/me/saved-words') return jsonResponse(200, { words: [] });
+        return jsonResponse(401, {});
+      }),
+    );
+    renderApp(
+      <Routes>
+        <Route path="/app/dictionary" element={<Dictionary />} />
+      </Routes>,
+      ['/app/dictionary?entry=e1'],
+    );
+    expect(await screen.findByRole('heading', { name: 'roj' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'şev' }));
+    // While the related word loads, neither the last headword nor its bookmark is left on screen to be pressed.
+    expect(screen.queryByRole('heading', { name: 'roj' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove bookmark' })).toBeNull();
+    await waitFor(() => expect(answerRelated).not.toBeNull());
+    answerRelated!();
+    expect(await screen.findByRole('heading', { name: 'şev' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Bookmark word' }));
+    await waitFor(() => expect(saves).toEqual(['PUT /dictionary/entries/e2/save']));
+  });
 });

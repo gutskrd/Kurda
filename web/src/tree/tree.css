@@ -1074,11 +1074,6 @@
   color: var(--ink);
   font-weight: 800;
 }
-.tree-card-stage {
-  color: var(--ink-3);
-  font-size: var(--text);
-  font-weight: 600;
-}
 .tree-card-sub {
   color: var(--ink-3);
   font-size: var(--text);
@@ -1087,17 +1082,6 @@
 .tree-card.is-withered .tree-card-sub {
   color: var(--ink-2);
   font-weight: 600;
-}
-.tree-card-water {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  padding: 4px 9px;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, #2f9bf0 14%, var(--surface-2));
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
 }
 .tree-card-go {
   flex: none;

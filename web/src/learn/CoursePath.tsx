@@ -831,7 +831,7 @@ export function CoursePath({
 
   if ((loading && !data) || (data && !dueSettled)) return <CourseMapSkeleton header={showHeader} />;
   if (error || !data || !path || !shown) {
-    return <ErrorState message={error ?? t('common.somethingWentWrong')} onRetry={reload} />;
+    return <ErrorState message={error ?? t('net.loadFailedBody')} onRetry={reload} />;
   }
 
   const progress = courseProgress(data);

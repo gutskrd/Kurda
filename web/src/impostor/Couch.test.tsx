@@ -142,6 +142,22 @@ describe('the way in', () => {
     renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });
     expect(await screen.findByText('Xapînok isn’t offered in this Kurdish yet.')).toBeInTheDocument();
   });
+
+  it('offers another try when the cards on offer could not be read, rather than saying there are none', async () => {
+    serve(offered());
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    let down = true;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (down && String(url).includes('/games/impostor/couch')) throw new TypeError('offline');
+      return answer(url, init);
+    });
+    renderPlay(<Impostor />, { route: '/app/games/impostor?couch=1' });
+    expect(await screen.findByRole('heading', { name: 'Couldn’t load' })).toBeInTheDocument();
+    expect(screen.queryByText('Xapînok isn’t offered in this Kurdish yet.')).toBeNull();
+    down = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findAllByRole('textbox')).not.toHaveLength(0);
+  });
 });
 
 describe('the setup', () => {

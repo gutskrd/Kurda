@@ -15,6 +15,7 @@ import { Button } from '../components/Button';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { haptic } from '../lib/haptics';
+import { firstInitial } from '../lib/initials';
 import { prefersReducedMotion } from '../lib/motion';
 import type { ApiResult } from '../lib/types';
 import { seatNamer } from '../play/MultiRoom';
@@ -94,7 +95,7 @@ export function ImpostorBoardView({ view, skew, move }: { view: ImpostorView; sk
         aria-current={speaking === s.seat ? 'true' : undefined}
       >
         <span className="imp-seat-disc" aria-hidden="true">
-          {name(s.seat).slice(0, 1).toUpperCase()}
+          {firstInitial(name(s.seat))}
         </span>
         <span className="imp-seat-name">{name(s.seat)}</span>
         <span className="imp-seat-tag">

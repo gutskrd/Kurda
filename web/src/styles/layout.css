@@ -92,10 +92,6 @@
   align-items: center;
   gap: 14px;
 }
-.nav-icon-btn {
-  width: 40px;
-  padding: 0;
-}
 
 /*
  * A glyph before each label: full strength on a soft pill for the current place, secondary colour for the rest. The
@@ -645,44 +641,6 @@ button.nav-link {
   font-size: var(--text);
   font-weight: 700;
   line-height: 1;
-}
-
-/* The profile at the end of the bar, above the social panel's column, with room for the level ring. */
-.nav-profile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.nav-profile .friend-avatar,
-.nav-profile .avatar {
-  width: 32px;
-  height: 32px;
-}
-/* the number sits on the ring at the bottom, the way a game client does it */
-.nav-profile-level {
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  min-width: 18px;
-  padding: 0 4px;
-  border-radius: var(--r-pill);
-  /* Near-black rather than translucent, since this badge sits over a photograph and the gold number must stay legible. */
-  background: #0b0d11;
-  border: 1px solid var(--border-strong);
-  color: var(--gold-ink);
-  font-size: var(--text);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 13px;
-  text-align: center;
 }
 
 /* the ring is sized by whatever it sits inside, so one component fits anywhere */

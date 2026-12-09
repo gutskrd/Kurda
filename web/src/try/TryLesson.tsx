@@ -83,7 +83,7 @@ function TryLessonSession({
       <div className="container try-problem">
         <ErrorState
           title={t('lesson.loadFailed')}
-          message={error ?? t('common.somethingWentWrong')}
+          message={error ?? t('net.loadFailedBody')}
           onRetry={reload}
           back={{ to: EXIT, label: t('nav.home') }}
         />

@@ -5,7 +5,7 @@ import { localeDir } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { BellIcon, CloseIcon, GearIcon, ReadAllIcon } from '../components/icons';
-import { NotificationsSkeleton } from '../components/skeletons';
+import { NotificationsSkeleton } from './NotificationsSkeleton';
 import { wrapTab } from '../components/Sheet';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import { lockPageScroll } from '../lib/scrollLock';
