@@ -31,6 +31,9 @@ import { exportCertificates } from '../certificates/gdpr.js';
 
 export const DELETION_GRACE_DAYS = 14;
 
+/** Days a deleted account's last username stays held for nobody, as long as a name given up in a change (USERNAME_HOLD_DAYS). */
+export const DELETED_USERNAME_HOLD_DAYS = 60;
+
 /** An export not ready this long after it was asked for was lost on the way; a full build takes seconds. */
 export const EXPORT_LOST_AFTER_MIN = 60;
 
@@ -116,7 +119,8 @@ export class GdprService {
    * everything the person put in the account deleted (`eraseAccountData`), and the account's own fields scrubbed, as
    * the app promises. What stays is the scrubbed row with its anonymous learning history (XP, lessons, streaks,
    * ledgers) and moderation records, which concern other people's safety; gifts already given stay with their
-   * recipients as from a former member. Idempotent: deleted_at is set, so a rerun skips processed rows.
+   * recipients as from a former member. Its username stays held for DELETED_USERNAME_HOLD_DAYS, so nobody can take the
+   * name its friends knew. Idempotent: deleted_at is set, so a rerun skips processed rows.
    */
   async anonymizeExpired(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - DELETION_GRACE_DAYS * 24 * 3_600_000);
@@ -129,7 +133,7 @@ export class GdprService {
     for (const row of due.rows) {
       await this.leaveStoryGames(row.id);
       await this.revokeAppleSignIn(row.id);
-      const files = await this.eraseAndAnonymize(row.id);
+      const files = await this.eraseAndAnonymize(row.id, { holdName: true });
       this.deps.log?.info({ userId: row.id, files }, 'account deleted after grace period, with its content');
     }
     return due.rows.length;
@@ -142,12 +146,13 @@ export class GdprService {
    *
    * It removes what an ordinary deletion removes, in one transaction with the anonymising, so the client hears it was
    * closed only once it was. Files are deleted after the commit, and any storage cannot delete at once go on the next
-   * orphan sweep. What stays is the same as for `anonymizeExpired`.
+   * orphan sweep. What stays is the same as for `anonymizeExpired`, except that the username is free at once: nobody
+   * knew a guest's or an unconfirmed account's name, and a child's is not kept.
    */
   async closeNow(userId: string, reason: 'under_minimum_age' | 'guest_left' | 'guest_idle' | 'never_confirmed'): Promise<void> {
     await this.leaveStoryGames(userId);
     await this.revokeAppleSignIn(userId);
-    const files = await this.eraseAndAnonymize(userId);
+    const files = await this.eraseAndAnonymize(userId, { holdName: false });
     this.deps.log?.info({ userId, reason, files }, 'account closed and its data removed');
   }
 
@@ -294,7 +299,7 @@ export class GdprService {
   }
 
   /** `eraseAccountData` and the anonymizing in one transaction, then the files. */
-  private async eraseAndAnonymize(userId: string): Promise<number> {
+  private async eraseAndAnonymize(userId: string, opts: { holdName: boolean }): Promise<number> {
     const client = await this.pool.connect();
     const files: string[] = [];
     try {
@@ -304,7 +309,7 @@ export class GdprService {
       await leaveFamilyOnErase(client, userId);
       // the purge reads keys and ownerships the anonymizing would clear
       files.push(...(await eraseAccountData(client, userId)));
-      await this.anonymize(userId, client);
+      await this.anonymize(userId, client, opts);
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -350,9 +355,10 @@ export class GdprService {
     });
   }
 
-  private async anonymize(userId: string, executor: Pick<pg.Pool, 'query'> = this.pool): Promise<void> {
+  private async anonymize(userId: string, executor: Pick<pg.Pool, 'query'> = this.pool, opts: { holdName?: boolean } = {}): Promise<void> {
     // Support mail is found by their address, which the next statement replaces, so it goes first.
     await eraseSupportMail(executor, userId);
+    const before = await executor.query<{ username: string }>(`SELECT username FROM users WHERE id = $1 AND deleted_at IS NULL`, [userId]);
     await executor.query(
       `UPDATE users SET
          email = 'deleted_' || id || '@deleted.kurda.app',
@@ -367,7 +373,16 @@ export class GdprService {
        WHERE id = $1 AND deleted_at IS NULL`,
       [userId],
     );
-    // Their former usernames go too, and are no longer held for anybody.
+    // Their former usernames go too. When the owner chose to leave, their last name and those still held for them stay
+    // held, tied to no account, until the retention sweep (gdpr/retention.ts) deletes them.
+    const name = before.rows[0]?.username;
+    if (opts.holdName && name) {
+      await executor.query(`UPDATE username_history SET user_id = NULL WHERE user_id = $1 AND held_until > now()`, [userId]);
+      await executor.query(`INSERT INTO username_history (user_id, username, held_until) VALUES (NULL, $1, now() + make_interval(days => $2))`, [
+        name,
+        DELETED_USERNAME_HOLD_DAYS,
+      ]);
+    }
     await executor.query(`DELETE FROM username_history WHERE user_id = $1`, [userId]);
     // their tree, and the kinds of tree they bought
     await executor.query(`DELETE FROM user_trees WHERE user_id = $1`, [userId]);

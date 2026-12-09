@@ -4006,7 +4006,7 @@ export const ku: Catalogue = {
     'Em heta kengê tomar dikin',
   'privacy.retention.account': 'Hesab, profîl û tiştên ku tu diweşînî: heta ku tu wan an hesabê xwe jê bibî. Peyama ku tu paşve dikişînî yekser ji axaftinê winda dibe, lê ji bo tîma me ya ewlehiyê veşartî tê parastin heta ku bi hesabê te re, an di axaftineke taybet de bi hesabê kesê din re, were jêbirin.',
   'privacy.retention.deletion':
-    'Jêbirina hesabê te bi demeke bêhnvedanê ya 14 rojan dest pê dike; heke tu di wê demê de dîsa têkevî, jêbirin tê betalkirin. Piştî wê, agahiyên te yên kesane, tiştên ku te weşandine û axaftinên te tên jêbirin, ji bo kesên ku tu bi wan re axivîbûyî jî. Dîroka fêrbûna te bêyî nav, navnîşana e-nameyê an tiştekî ku te nivîsiye dimîne, û tomarên çavdêriyê heta ku ji bo ewlehiyê hewce bin dimînin.',
+    'Jêbirina hesabê te bi demeke bêhnvedanê ya 14 rojan dest pê dike; heke tu di wê demê de dîsa têkevî, jêbirin tê betalkirin. Piştî wê, agahiyên te yên kesane, tiştên ku te weşandine û axaftinên te tên jêbirin, ji bo kesên ku tu bi wan re axivîbûyî jî. Dîroka fêrbûna te bêyî nav, navnîşana e-nameyê an tiştekî ku te nivîsiye dimîne, û tomarên çavdêriyê heta ku ji bo ewlehiyê hewce bin dimînin. Navê te yê bikarhêner, û navekî te yê berê ku hîn ji bo te dihat parastin, heta 60 rojan tê parastin, bêyî ku bi tiştekî din ve girêdayî be, da ku kes nikaribe wî bigire û xwe wek te nîşan bide.',
   'privacy.retention.security':
     'Tomarên têketinê: 90 roj, an salek ji bo tiştekî gumanbar, û navnîşana înternetê ya di wan de 30 roj. Amûrek: 180 roj piştî têketina wê ya dawî. Têbîniyên rojane yên torê: 90 roj. Ev tomarên ewlehiyê piştî jêbirina hesabekî jî heta dawiya demên xwe dimînin, da ku fêrxwazên din werin parastin.',
   'privacy.retention.safety':

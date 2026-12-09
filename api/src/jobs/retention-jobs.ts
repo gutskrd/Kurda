@@ -6,8 +6,8 @@ import { defineJob, type JobDefinition } from './registry.js';
 
 /**
  * Once a day, records with a set time to keep are deleted once it has passed: data exports after a week
- * (gdpr/service.ts `expireExports`), then support mail, store receipts, ended subscriptions and closed copyright
- * notices (gdpr/retention.ts). Scheduled with the other housekeeping (jobs/maintenance.ts).
+ * (gdpr/service.ts `expireExports`), then support mail, store receipts, ended subscriptions, closed copyright
+ * notices and deleted accounts' usernames whose hold ended (gdpr/retention.ts). Scheduled with the other housekeeping (jobs/maintenance.ts).
  */
 
 export const RECORDS_RETENTION_JOB_NAME = 'records-retention';

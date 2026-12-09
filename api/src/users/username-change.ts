@@ -110,8 +110,8 @@ export class UsernameChangeService {
     const taken = await this.pool.query(
       `SELECT 1 FROM users WHERE username = $1 AND deleted_at IS NULL AND id <> $2
        UNION ALL
-       SELECT 1 FROM username_history h JOIN users u ON u.id = h.user_id
-        WHERE h.username = $1 AND h.held_until > now() AND h.user_id <> $2 AND u.deleted_at IS NULL
+       SELECT 1 FROM username_history h LEFT JOIN users u ON u.id = h.user_id
+        WHERE h.username = $1 AND h.held_until > now() AND (h.user_id IS NULL OR (h.user_id <> $2 AND u.deleted_at IS NULL))
        LIMIT 1`,
       [checked.value, userId],
     );
