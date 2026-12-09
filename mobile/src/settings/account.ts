@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
 import { Alert } from 'react-native';
 import { describeError, isMaintenance } from '../api/errors';
+import { useFocusRead } from '../api/focusRead';
 import { useIntents } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -47,32 +47,28 @@ export function useMyAccount(): MyAccount {
   const [leagues, setLeagues] = useState<boolean | null>(null);
   const [minor, setMinor] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      setFailed(null);
-      void client.get<Me>('/me').then((res) => {
-        if (!active) return;
-        if (!res.ok) {
-          // Hevalo offline for a while is said by the screen over the app.
-          if (!isMaintenance(res.error)) setFailed(describeError(res.error, t));
-          return;
-        }
-        setUsername(res.data.user.username);
-        setBirth({ year: res.data.user.birthYear ?? null, month: res.data.user.birthMonth ?? null });
-        setVisibility(res.data.user.profileVisibility);
-        setMinor(res.data.user.minor === true);
-        setLeagues(res.data.user.leaguesEnabled !== false);
-      });
-      return () => {
-        active = false;
-      };
-      // `round` is Try again: a new round asks again.
-    }, [client, t, round]),
+  const retry = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        setFailed(null);
+        void client.get<Me>('/me').then((res) => {
+          if (!live()) return;
+          if (!res.ok) {
+            // Hevalo offline for a while is said by the screen over the app.
+            if (!isMaintenance(res.error)) setFailed(describeError(res.error, t));
+            return;
+          }
+          setUsername(res.data.user.username);
+          setBirth({ year: res.data.user.birthYear ?? null, month: res.data.user.birthMonth ?? null });
+          setVisibility(res.data.user.profileVisibility);
+          setMinor(res.data.user.minor === true);
+          setLeagues(res.data.user.leaguesEnabled !== false);
+        });
+      },
+      [client, t],
+    ),
   );
-  const retry = useCallback(() => setRound((r) => r + 1), []);
 
   // Each choice is shown at once and saved in the background; a refusal puts it back and says why.
   const privacy = useIntents<'visibility', Visibility>(

@@ -71,9 +71,9 @@ export function useSelectorLens(place: number, slot: number, height: number, cou
   const width = slot * count;
 
   // A new run of frames when the choice moves; its values are read below as interpolations of `progress`.
-  const key = useMemo(() => {
+  const current = useMemo(() => {
     const s = state.current;
-    if (slot <= 0) return 0;
+    if (slot <= 0) return run.current;
     const now = Date.now();
     if (s.at === null || reduce) {
       run.current = { frames: [lensAt(planSwitch(place, place, now), now)], ms: 1 };
@@ -87,7 +87,7 @@ export function useSelectorLens(place: number, slot: number, height: number, cou
       s.ms = run.current.ms;
     }
     s.at = place;
-    return now;
+    return run.current;
   }, [place, slot, reduce]);
 
   useEffect(() => {
@@ -98,19 +98,18 @@ export function useSelectorLens(place: number, slot: number, height: number, cou
       anim.start();
       return () => anim.stop();
     }
-    if (run.current.frames.length < 2) {
+    if (current.frames.length < 2) {
       progress.setValue(1);
       return;
     }
     progress.setValue(0);
-    const anim = Animated.timing(progress, { toValue: 1, duration: run.current.ms, easing: Easing.linear, useNativeDriver: true });
+    const anim = Animated.timing(progress, { toValue: 1, duration: current.ms, easing: Easing.linear, useNativeDriver: true });
     anim.start();
     return () => anim.stop();
-    // Once per run of frames.
-  }, [key]);
+  }, [current, slot, reduce, fade, progress]);
 
   return useMemo(() => {
-    const pieces = piecesFor(run.current.frames, slot, height, width);
+    const pieces = piecesFor(current.frames, slot, height, width);
     const steps = pieces.length;
     const input = steps > 1 ? pieces.map((_, i) => i / (steps - 1)) : [0, 1];
     const pick = (f: (p: (typeof pieces)[number]) => number) => {
@@ -136,6 +135,5 @@ export function useSelectorLens(place: number, slot: number, height: number, cou
         { scaleY: pick((p) => p.copyScaleY) },
       ],
     };
-    // A new set of interpolations per run.
-  }, [key, slot, height, width]);
+  }, [current, slot, height, width, progress, fade]);
 }

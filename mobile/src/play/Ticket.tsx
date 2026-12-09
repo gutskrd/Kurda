@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { Text } from '../theme/Text';
 import Svg, { Line } from 'react-native-svg';
@@ -296,7 +296,8 @@ export function TicketStamp({ label, tone, land = false }: { label: string; tone
   const reduce = useReducedMotion();
   const play = land && !reduce;
   const v = useRef(new Animated.Value(play ? 0 : 1)).current;
-  useEffect(() => {
+  // Only once, as it lands.
+  const thump = useEffectEvent(() => {
     if (!play) {
       v.setValue(1);
       return;
@@ -304,8 +305,8 @@ export function TicketStamp({ label, tone, land = false }: { label: string; tone
     const run = springTo(v, 1, 'bouncy', 60);
     run.start();
     return () => run.stop();
-    // Only once, as it lands.
-  }, []);
+  });
+  useEffect(() => thump(), []);
   const colour = tone === 'success' ? colors.success : colors.textSecondary;
   return (
     <Animated.View

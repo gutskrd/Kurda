@@ -535,7 +535,7 @@ export function GroupThreadScreen({
     // The draft comes back when the message did not go, before anything typed since, so nothing is lost.
     setDraft((now) => restoredDraft(body, now));
     refusedSend(refused);
-  }, [draft, post, refusedSend, toLatest]);
+  }, [draft, post, refusedSend, toLatest, setDraft]);
 
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
@@ -550,7 +550,7 @@ export function GroupThreadScreen({
       setDraft((now) => restoredDraft(body, now));
       refusedSend(refused);
     },
-    [post, resend, refusedSend],
+    [post, resend, refusedSend, setDraft],
   );
 
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
@@ -559,7 +559,7 @@ export function GroupThreadScreen({
       const words = discard(id);
       if (words) setDraft((now) => now || words);
     },
-    [discard],
+    [discard, setDraft],
   );
 
   // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.

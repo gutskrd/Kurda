@@ -217,9 +217,10 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
     [perform, profile, t],
   );
 
+  // Named as the menu names them: the name they chose, else their handle.
+  const name = profile?.displayName ?? profile?.username ?? '';
   const block = useCallback(() => {
-    // Named as the menu names them: the name they chose, else their handle.
-    Alert.alert(t('moderation.blockWhoTitle', { name: profile?.displayName ?? profile?.username ?? '' }), t('moderation.blockNote'), [
+    Alert.alert(t('moderation.blockWhoTitle', { name }), t('moderation.blockNote'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('moderation.block'),
@@ -231,9 +232,8 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
         },
       },
     ]);
-  }, [blockNow, userId, onExit, t]);
+  }, [blockNow, userId, onExit, t, name]);
 
-  const name = profile?.displayName ?? profile?.username ?? '';
   /** Their profile's address, as anybody can open it: the same link the website shares. */
   const share = useCallback(() => {
     if (!profile) return;

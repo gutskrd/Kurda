@@ -86,10 +86,17 @@ export function Fire({
   const reduce = useReducedMotion();
   const awake = useAwake();
   const id = `fire${useId().replace(/[^A-Za-z0-9]/g, '')}`;
-  const drawing = useMemo(() => fireDrawing(level, size), [level.stage, level.growth, size]);
+  // The levels by value, not by the objects a caller builds afresh each render.
+  const { stage, growth: grown } = level;
+  const fromStage = from?.stage;
+  const fromGrown = from?.growth;
+  const drawing = useMemo(() => fireDrawing({ stage, growth: grown }, size), [stage, grown, size]);
   const growth = useMemo(
-    () => (reduce || still || !from ? null : fireGrowth(from, level, size)),
-    [reduce, still, from?.stage, from?.growth, level.stage, level.growth, size],
+    () =>
+      reduce || still || fromStage === undefined || fromGrown === undefined
+        ? null
+        : fireGrowth({ stage: fromStage, growth: fromGrown }, { stage, growth: grown }, size),
+    [reduce, still, fromStage, fromGrown, stage, grown, size],
   );
   // Once the growth has played, the old fire is released.
   const [grownFrom, setGrownFrom] = useState<FireGrowth | null>(null);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text, AnimatedText } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -267,7 +267,7 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   const wrong = useMemo(() => new Set(!done && result && !result.correct ? (result.hint?.wrong ?? []) : []), [done, result]);
 
   // A new passage starts with the study (or with its gaps, if already begun in a resumed round).
-  useEffect(() => {
+  const fresh = useEffectEvent(() => {
     setPhase(state.attempts > 0 || item.phase === 'restore' ? 'restore' : 'study');
     setLeaving(false);
     timeUp.current = false;
@@ -276,7 +276,10 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
     setUsed(Array.from({ length: item.gaps }, () => null));
     setSelected(0);
     setTried(null);
-    // Only when the passage changes, not when its tries do.
+  });
+  // Only when the passage changes, not when its tries do.
+  useEffect(() => {
+    fresh();
   }, [item.index]);
 
   // The study is over: ask for the gaps, and once they are here the thief comes.

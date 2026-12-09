@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -8,6 +8,7 @@ import type { RootNavigation } from '../navigation/rootStack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { describeError } from '../api/errors';
+import { useFocusRead } from '../api/focusRead';
 import { useIntents, useSayNotSaved } from '../api/optimistic';
 import { limitErrorText } from '../limits/limitCopy';
 import type { ApiError } from '../api/types';
@@ -52,25 +53,22 @@ export function FriendRequestsScreen({ onExit }: { onExit: () => void }): React.
   const [requests, setRequests] = useState<RequestRow[] | null>(null);
   // A list that could not be loaded says so, rather than passing for an empty one.
   const [error, setError] = useState<ApiError | null>(null);
-  const [attempt, setAttempt] = useState(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      let live = true;
-      setError(null);
-      void client.get<{ requests: RequestRow[] }>('/friends/requests').then((r) => {
-        if (!live) return;
-        if (r.ok) {
-          setRequests(r.data.requests);
-          // The badge counts the same list, so it is told rather than asked again.
-          report({ requests: r.data.requests.length });
-        } else setError(r.error);
-      });
-      return () => {
-        live = false;
-      };
-      // A retry asks again.
-    }, [client, attempt, report]),
+  const read = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        setError(null);
+        void client.get<{ requests: RequestRow[] }>('/friends/requests').then((r) => {
+          if (!live()) return;
+          if (r.ok) {
+            setRequests(r.data.requests);
+            // The badge counts the same list, so it is told rather than asked again.
+            report({ requests: r.data.requests.length });
+          } else setError(r.error);
+        });
+      },
+      [client, report],
+    ),
   );
   // Pulled down, the requests are read again; a failure keeps the list that is there.
   const pull = usePullRefresh(() =>
@@ -164,7 +162,7 @@ export function FriendRequestsScreen({ onExit }: { onExit: () => void }): React.
         ListEmptyComponent={
           requests === null ? (
             error ? (
-              <ErrorRetry message={describeError(error, t)} onRetry={() => setAttempt((n) => n + 1)} />
+              <ErrorRetry message={describeError(error, t)} onRetry={read} />
             ) : (
               <RequestsSkeleton />
             )

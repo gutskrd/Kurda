@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -81,7 +81,8 @@ export function WordleBoard({
   const pops = useRef<Animated.Value[]>([]).current;
   while (pops.length < typed.length) pops.push(new Animated.Value(1));
   const before = useRef<string[]>(typed);
-  useEffect(() => {
+  // Once for each change to what is typed.
+  const popTyped = useEffectEvent(() => {
     const was = before.current;
     before.current = typed;
     if (reduce) return;
@@ -92,8 +93,8 @@ export function WordleBoard({
       v.setValue(TYPED_FROM);
       springTo(v, 1, 'bouncy').start();
     });
-    // Once for each change to what is typed.
-  }, [typedKey, reduce]);
+  });
+  useEffect(() => popTyped(), [typedKey, reduce]);
 
   const rows = board.map((row, ri) => {
     const turn = row.state === 'done' ? turnOf(ri, row.cells.length) : null;

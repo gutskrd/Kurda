@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Image,
@@ -86,14 +86,13 @@ export function PrintPager({
   const count = pictures.length;
   // Right to left, the first print is the rightmost page, so a swipe goes on in reading order.
   const ordered = useMemo(() => (rtl ? [...pictures].reverse() : [...pictures]), [pictures, rtl]);
-  const pageOf = (index: number): number => (rtl ? count - 1 - index : index);
+  const pageOf = useCallback((index: number): number => (rtl ? count - 1 - index : index), [rtl, count]);
 
-  // The print asked for (a new one, or one tapped in the row) slides into place.
+  // The print asked for (a new one, or one tapped in the row) slides into place, and stays in place when the reading way turns.
   const at = Math.min(shown, count - 1);
   useEffect(() => {
     if (page > 0) pager.current?.scrollTo({ x: pageOf(at) * page, animated: true });
-    // Only when the print asked for or the page's width changes.
-  }, [at, page, count]);
+  }, [at, page, pageOf]);
 
   const settle = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
     if (page <= 0) return;

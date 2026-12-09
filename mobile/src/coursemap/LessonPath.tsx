@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, BackHandler, Easing, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '../theme/Text';
@@ -378,13 +378,15 @@ export const LessonPath = memo(function LessonPath({
     asked.current = null;
     onReveal(s + u);
   }, [onReveal, path.sections, open]);
-  useEffect(() => {
-    if (!reveal) return;
-    asked.current = reveal;
-    const at = path.sections.findIndex((s) => s.units.some((u) => u.unitId === reveal.unitId));
+  const requested = useEffectEvent((want: { unitId: string; at: number }) => {
+    asked.current = want;
+    const at = path.sections.findIndex((s) => s.units.some((u) => u.unitId === want.unitId));
     if (at >= 0 && path.sections[at]!.state !== 'locked' && at !== open) setPicked(at);
     answer();
-    // Only a new request opens a section, not a new path.
+  });
+  // Only a new request opens a section, not a new path.
+  useEffect(() => {
+    if (reveal) requested(reveal);
   }, [reveal]);
 
   /*
@@ -397,6 +399,7 @@ export const LessonPath = memo(function LessonPath({
   const goLabel = path.current ? t('coursemap.path.jump') : t('coursemap.path.jumpEnd');
 
   // Where each unit of the open section starts, where its heading ends, and where it ends.
+  const currentKey = path.current;
   const placeUnits = useCallback(() => {
     answer();
     if (!onUnits || !shown) return;
@@ -418,14 +421,14 @@ export const LessonPath = memo(function LessonPath({
         section: named ? unit.section : null,
         done: unit.done,
         total: unit.total,
-        here: unit.stops.some((p) => p.stop.key === path.current),
+        here: unit.stops.some((p) => p.stop.key === currentKey),
         openGuide: unit.guide.length > 0 ? () => setGuide({ title: t('coursemap.path.guideFor', { unit: unit.title }), skills: unit.guide }) : undefined,
         onGo: goToLesson,
         goLabel,
       });
     }
     onUnits(places);
-  }, [onUnits, openUnits, shown, path.current, scheme, named, t, answer, goToLesson, goLabel]);
+  }, [onUnits, openUnits, shown, currentKey, scheme, named, t, answer, goToLesson, goLabel]);
 
   // Every unit by section, for the unit map.
   useEffect(() => {
@@ -1135,7 +1138,7 @@ export function PinnedUnit({ unit, onRail }: { unit: UnitPlace; onRail?: () => v
   // The previous unit, drawn under the new one while it slides in.
   const [from, setFrom] = useState<UnitPlace | null>(null);
   const last = useRef(unit);
-  useEffect(() => {
+  const turn = useEffectEvent(() => {
     const before = last.current;
     last.current = unit;
     if (before.unitId === unit.unitId) return;
@@ -1151,8 +1154,9 @@ export function PinnedUnit({ unit, onRail }: { unit: UnitPlace; onRail?: () => v
       if (finished) setFrom(null);
     });
     return () => run.stop();
-    // Only a new unit turns it, not a new object for the same one.
-  }, [unit.unitId, reduce]);
+  });
+  // Only a new unit turns it, not a new object for the same one.
+  useEffect(() => turn(), [unit.unitId, reduce]);
   const face = (u: UnitPlace, rail?: () => void, live = false) => (
     <UnitFace
       number={u.number}

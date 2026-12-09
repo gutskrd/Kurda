@@ -198,7 +198,7 @@ export function ChatScreen({
       active = false;
     };
     // A retry reads the conversation again.
-  }, [client, userId, me, markRead, attempt]);
+  }, [client, userId, me, markRead, setExhausted, attempt]);
 
   useEffect(() => {
     let active = true;
@@ -284,7 +284,7 @@ export function ChatScreen({
         else if (!isMaintenance(res.error)) Alert.alert(t('error.generic'), describeError(res.error, t));
       });
     },
-    [client, messages, name, t],
+    [client, messages, t],
   );
 
   // Arrived from the gift banner or its notification: unwrap it once the thread is here.
@@ -378,7 +378,7 @@ export function ChatScreen({
     // A refused message is put back, before anything typed since, so nothing typed is lost.
     setSendError(refused);
     setDraft((now) => restoredDraft(body, now));
-  }, [draft, post, toLatest]);
+  }, [draft, post, toLatest, setDraft]);
 
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
@@ -392,7 +392,7 @@ export function ChatScreen({
       setSendError(refused);
       setDraft((now) => restoredDraft(body, now));
     },
-    [post, resend],
+    [post, resend, setDraft],
   );
 
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
@@ -401,7 +401,7 @@ export function ChatScreen({
       const words = discard(id);
       if (words) setDraft((now) => now || words);
     },
-    [discard],
+    [discard, setDraft],
   );
 
   // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.

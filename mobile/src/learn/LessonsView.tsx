@@ -128,9 +128,9 @@ export function LessonsView({
       const [reviewed, mapped] = await Promise.all([review, course]);
       return reviewed && mapped;
     },
-    [client, reloadKey],
+    [client],
   );
-  useTabFocusLoad(load);
+  useTabFocusLoad(load, reloadKey);
 
   // The course on the path: the one chosen, else the one the learner is furthest into.
   const courseId = chosen && courses?.some((c) => c.course.id === chosen) ? chosen : courses ? firstCourse(courses) : null;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text, AnimatedText } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -531,13 +531,14 @@ const GLOW = { rx: 66, ry: 32 } as const;
 function Glow({ fill }: { fill: string }): React.JSX.Element {
   const reduce = useReducedMotion();
   const pulse = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
+  const swell = useEffectEvent(() => {
     if (reduce) return;
     const run = Animated.sequence([Animated.delay(PULSE_AT_MS), timing(pulse, PULSE + 0.06, duration.quick + 40), springTo(pulse, 1, 'bouncy')]);
     run.start();
     return () => run.stop();
-    // Once, on first draw.
-  }, []);
+  });
+  // Once, on first draw.
+  useEffect(() => swell(), []);
   return (
     <Animated.View style={[styles.glow, { transform: [{ scale: pulse }] }]} pointerEvents="none">
       <Svg width={2 * GLOW.rx} height={2 * GLOW.ry}>

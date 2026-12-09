@@ -162,12 +162,14 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   // The way to Hevalo+ only for a known adult who is not a member, while their checkout is open.
   const offerPlus = useCanBuy('plus') && PLUS_PAGE_OPEN && isKnownAdult(user) && !member;
 
+  const { reload: reloadLetters } = letters;
+  const { reload: reloadTree } = tree;
   const load = useCallback(() => {
     return Promise.all([
       client.get<{ items: ShopItem[]; members?: ShopItem[] }>('/shop'),
       client.get<{ balances: Balances }>('/me/wallet'),
-      letters.reload(),
-      tree.reload(),
+      reloadLetters(),
+      reloadTree(),
       client.get<BundlesView>('/shop/bundles'),
     ]).then(([cat, wallet, , , bundled]) => {
       if (bundled.ok) {
@@ -188,7 +190,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
       setError(cat.ok ? null : cat.error); // The catalogue is the screen's core data.
       setLoading(false);
     });
-  }, [client, locale, letters.reload, tree.reload]);
+  }, [client, locale, reloadLetters, reloadTree]);
   /** The Zêr a new bird or a tree kind left, which the purse at the top and every price then go by. */
   const learnZer = useCallback((zer: number) => setBalances((b) => ({ ...b, zer })), []);
   const purse = purseRead ? balances.zer : null;

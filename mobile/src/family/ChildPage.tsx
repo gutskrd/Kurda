@@ -5,6 +5,7 @@ import { Text, TextInput } from '../theme/Text';
 import { formatPairingCode } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { describeError, isMaintenance } from '../api/errors';
+import { useFocusRead } from '../api/focusRead';
 import { sayNotSaved } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -51,23 +52,21 @@ function useChild(childId: string): { detail: ChildDetail | null; failed: string
   const { t } = useI18n();
   const [detail, setDetail] = useState<ChildDetail | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
-  useFocusEffect(
-    useCallback(() => {
-      let live = true;
-      void readChild(client, childId).then((res) => {
-        if (!live) return;
-        if (res.ok) {
-          setFailed(null);
-          setDetail(res.data);
-        } else if (!isMaintenance(res.error)) setFailed(res.error.status === 404 ? t('family.child.gone') : describeError(res.error, t));
-      });
-      return () => {
-        live = false;
-      };
-    }, [client, childId, t, round]),
+  const reload = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        void readChild(client, childId).then((res) => {
+          if (!live()) return;
+          if (res.ok) {
+            setFailed(null);
+            setDetail(res.data);
+          } else if (!isMaintenance(res.error)) setFailed(res.error.status === 404 ? t('family.child.gone') : describeError(res.error, t));
+        });
+      },
+      [client, childId, t],
+    ),
   );
-  return { detail, failed, reload: useCallback(() => setRound((r) => r + 1), []), set: setDetail };
+  return { detail, failed, reload, set: setDetail };
 }
 
 /**

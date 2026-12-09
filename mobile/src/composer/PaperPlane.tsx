@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { ClipPath, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { haptic } from '../feedback/haptics';
@@ -247,8 +247,7 @@ export function PaperPlane({ from, colors, stage, onDone }: PaperPlaneProps): Re
     setF(v);
   };
 
-  useEffect(() => {
-    if (!origin) return;
+  const playStage = useEffectEvent(() => {
     if (stage === 'back') {
       // Unfolding stops the folding wherever it has got to.
       runs.current += 1;
@@ -299,7 +298,10 @@ export function PaperPlane({ from, colors, stage, onDone }: PaperPlaneProps): Re
         ]).start(() => done.current('fly'));
       })();
     }
-    // A stage runs once, when it is set; the values it moves are its own.
+  });
+  // A stage runs once, when it is set, from where the layer has been laid out.
+  useEffect(() => {
+    if (origin) playStage();
   }, [stage, origin]);
 
   const ox = origin?.x ?? 0;

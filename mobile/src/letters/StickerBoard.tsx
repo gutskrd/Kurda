@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Animated, PanResponder, StyleSheet, View, type GestureResponderEvent, type PanResponderGestureState } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { STICKER_SETS, type PaperSticker, type StickerKind, type StickerSet } from '@kurda/shared';
@@ -177,12 +177,13 @@ function StickerOnBoard({
   const name = stickerName(t, sticker.kind);
 
   const [scale] = useState(() => new Animated.Value(pop && !reduce ? POP_FROM : 1));
-  useEffect(() => {
+  // Once, as it lands.
+  const land = useEffectEvent(() => {
     if (!pop) return;
     if (reduce) scale.setValue(1);
     else springTo(scale, 1, 'release').start();
-    // Once, as it lands.
-  }, []);
+  });
+  useEffect(() => land(), []);
 
   // The responders are made once; these keep what they read current. `latest` is the sticker as last moved, ahead of
   // the render that shows it.

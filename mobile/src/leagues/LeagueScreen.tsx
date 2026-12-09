@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Alert, Animated, Easing, FlatList, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
@@ -518,13 +518,14 @@ const OWN_ROW_SWELL = 1.03;
 function OwnRow({ delay, style, children, ...rest }: React.ComponentProps<typeof View> & { delay: number | null }): React.JSX.Element {
   const reduce = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
+  // Once, as the row arrives.
+  const arrive = useEffectEvent(() => {
     if (reduce || delay === null) return;
     const run = Animated.sequence([timing(scale, OWN_ROW_SWELL, duration.quick + 40, { delay: delay + duration.slow }), springTo(scale, 1, 'bouncy')]);
     run.start();
     return () => run.stop();
-    // Once, as the row arrives.
-  }, []);
+  });
+  useEffect(() => arrive(), []);
   return (
     <Animated.View {...rest} style={[style, { transform: [{ scale }] }]}>
       {children}

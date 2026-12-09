@@ -1,6 +1,6 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
 import { describeError, isMaintenance } from '../api/errors';
+import { useFocusRead } from '../api/focusRead';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { readParental, type ParentalOverview } from './api';
@@ -47,30 +47,25 @@ export function useParentalOverview(enabled = true): ParentalOverviewState {
   const store = useSyncExternalStore(subscribe, snapshot, snapshot);
   const overview = store && store.userId === userId ? store.overview : null;
   const [failed, setFailed] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!enabled || !userId) return;
-      let live = true;
-      void readParental(client).then((res) => {
-        if (!live) return;
-        if (!res.ok) {
-          if (!isMaintenance(res.error)) setFailed(describeError(res.error, t));
-          return;
-        }
-        setFailed(null);
-        keep(userId, res.data);
-        if (res.data.role === 'teen') take(res.data.supervision ?? null);
-      });
-      return () => {
-        live = false;
-      };
-      // `round` is Try again.
-    }, [client, enabled, userId, t, take, round]),
+  const reload = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        if (!enabled || !userId) return;
+        void readParental(client).then((res) => {
+          if (!live()) return;
+          if (!res.ok) {
+            if (!isMaintenance(res.error)) setFailed(describeError(res.error, t));
+            return;
+          }
+          setFailed(null);
+          keep(userId, res.data);
+          if (res.data.role === 'teen') take(res.data.supervision ?? null);
+        });
+      },
+      [client, enabled, userId, t, take],
+    ),
   );
-
-  const reload = useCallback(() => setRound((r) => r + 1), []);
   return { overview, failed, reload };
 }
 

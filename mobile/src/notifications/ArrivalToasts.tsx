@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import Svg, { Path } from 'react-native-svg';
@@ -78,10 +78,13 @@ export function ArrivalCard({ arrival, onClose }: { arrival: Arrival; onClose: (
   const arrive = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
   const left = useRef(new Animated.Value(1)).current;
+  // Android reads the live region as it appears; iOS needs telling, in the words shown then.
+  const announce = useEffectEvent(() => {
+    if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.([text.title, text.body].filter(Boolean).join('. '));
+  });
   useEffect(() => {
     haptic('select');
-    // Android reads the live region as it appears; iOS needs telling.
-    if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.([text.title, text.body].filter(Boolean).join('. '));
+    announce();
     const runs = [reduce ? timing(arrive, 1, duration.base) : springTo(arrive, 1, 'arrive'), timing(left, 0, ARRIVAL_MS, { easing: (x) => x })];
     for (const run of runs) run.start();
     return () => runs.forEach((run) => run.stop());

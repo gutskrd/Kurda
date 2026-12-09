@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { AccessibilityInfo, FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { requestCooldownDays, type GroupRejoinRequest } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
+import { useFocusRead } from '../api/focusRead';
 import type { ApiError } from '../api/types';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
@@ -38,23 +39,21 @@ export function GroupRequestsScreen({ groupId, onExit }: { groupId: string; onEx
   const [requests, setRequests] = useState<GroupRejoinRequest[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
   const [declining, setDeclining] = useState<GroupRejoinRequest | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      let live = true;
-      setError(null);
-      void rejoinRequests(client, groupId).then((res) => {
-        if (!live) return;
-        if (res.ok) setRequests(res.data.requests);
-        else setError(res.error);
-      });
-      return () => {
-        live = false;
-      };
-      // A retry asks again.
-    }, [client, groupId, attempt]),
+  // Read each time the page comes into view, and again for a retry.
+  const readAgain = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        setError(null);
+        void rejoinRequests(client, groupId).then((res) => {
+          if (!live()) return;
+          if (res.ok) setRequests(res.data.requests);
+          else setError(res.error);
+        });
+      },
+      [client, groupId],
+    ),
   );
 
   const without = (userId: string) => setRequests((list) => (list ?? []).filter((r) => r.userId !== userId));
@@ -94,7 +93,7 @@ export function GroupRequestsScreen({ groupId, onExit }: { groupId: string; onEx
         ListEmptyComponent={
           requests === null ? (
             error ? (
-              <ErrorRetry message={groupError(error, t)} onRetry={() => setAttempt((n) => n + 1)} />
+              <ErrorRetry message={groupError(error, t)} onRetry={readAgain} />
             ) : (
               <SkeletonList count={3} />
             )

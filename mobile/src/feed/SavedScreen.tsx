@@ -99,8 +99,7 @@ export function SavedScreen({ onExit }: { onExit: () => void }): React.JSX.Eleme
       setError(null);
     }
     setRefreshing(false);
-    // `forget` is the same function for as long as the screen is there.
-  }, [fetchPage]);
+  }, [fetchPage, forget]);
 
   // A page that did not come waits for Try again, rather than being asked for over and over as the list settles.
   const loadMore = useCallback(async (again = false) => {

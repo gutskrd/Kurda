@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
@@ -353,14 +353,16 @@ export function JoinCodeCard({
   const gate = useAccountGate();
   const [open, setOpen] = useState(false);
   const [linked, setLinked] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    if (!code) return;
+  // Once per link: the caller clears the code it came with.
+  const linkArrived = useEffectEvent((link: string) => {
     if (gate.require('play')) {
-      setLinked(code);
+      setLinked(link);
       setOpen(true);
     }
     onCodeShown?.();
-    // Once per link: the caller clears the code it came with.
+  });
+  useEffect(() => {
+    if (code) linkArrived(code);
   }, [code]);
   const title = t('stories.join.open');
   const line = t('play.join.line');

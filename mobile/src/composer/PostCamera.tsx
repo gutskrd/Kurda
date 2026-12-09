@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Image, Linking, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { CameraView, useCameraPermissions, type CameraType, type FlashMode } from 'expo-camera';
@@ -21,7 +21,7 @@ import { Pressable, ReachReset } from '../theme/Pressable';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
-import type { PickedPicture } from './ComposeScreen';
+import type { PickedPicture } from './useComposerPictures';
 
 /**
  * The camera for a post, over the composer: take a photo and it becomes an instant print that slides up into the
@@ -149,8 +149,7 @@ export function PostCamera({
   const flashLight = useRef(new Animated.Value(0)).current;
   const shrink = useRef(new Animated.Value(0)).current;
   const away = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!shot) return undefined;
+  const print = useEffectEvent(() => {
     AccessibilityInfo.announceForAccessibility?.(t('postCamera.added'));
     let stopped = false;
     const leave = Animated.sequence([Animated.delay(PRINT_REST_MS), timing(away, 1, reduce ? duration.base : duration.slow)]);
@@ -179,8 +178,9 @@ export function PostCamera({
       away.stopAnimation();
       leave.stop();
     };
-    // Once per photo.
-  }, [shot]);
+  });
+  // Once per photo.
+  useEffect(() => (shot ? print() : undefined), [shot]);
 
   const live = permission?.granted === true && !broken;
   const refused = !!permission && !permission.granted && permission.status !== 'undetermined';

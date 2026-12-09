@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   FlatList,
@@ -185,26 +185,33 @@ function Zoomable({
   const gesture = useRef({ startDistance: 0, startScale: 1, startX: 0, startY: 0, moved: false });
   const lastTap = useRef(0);
 
-  const clampPan = (x: number, y: number, s: number) => {
-    const maxX = ((s - 1) * width) / 2;
-    const maxY = ((s - 1) * height) / 2;
-    return { x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) };
-  };
+  // The picture's size decides how far it may be moved.
+  const clampPan = useCallback(
+    (x: number, y: number, s: number) => {
+      const maxX = ((s - 1) * width) / 2;
+      const maxY = ((s - 1) * height) / 2;
+      return { x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) };
+    },
+    [width, height],
+  );
 
-  const settle = (s: number, x: number, y: number) => {
-    const next = s < 1.05 ? { s: 1, x: 0, y: 0 } : { s, ...clampPan(x, y, s) };
-    now.current = { scale: next.s, x: next.x, y: next.y };
-    onZoom(next.s > 1);
-    if (reduced) {
-      scale.setValue(next.s);
-      pan.setValue({ x: next.x, y: next.y });
-      return;
-    }
-    Animated.parallel([
-      Animated.spring(scale, { toValue: next.s, useNativeDriver: true, friction: 8 }),
-      Animated.spring(pan, { toValue: { x: next.x, y: next.y }, useNativeDriver: true, friction: 8 }),
-    ]).start();
-  };
+  const settle = useCallback(
+    (s: number, x: number, y: number) => {
+      const next = s < 1.05 ? { s: 1, x: 0, y: 0 } : { s, ...clampPan(x, y, s) };
+      now.current = { scale: next.s, x: next.x, y: next.y };
+      onZoom(next.s > 1);
+      if (reduced) {
+        scale.setValue(next.s);
+        pan.setValue({ x: next.x, y: next.y });
+        return;
+      }
+      Animated.parallel([
+        Animated.spring(scale, { toValue: next.s, useNativeDriver: true, friction: 8 }),
+        Animated.spring(pan, { toValue: { x: next.x, y: next.y }, useNativeDriver: true, friction: 8 }),
+      ]).start();
+    },
+    [clampPan, onZoom, reduced, scale, pan],
+  );
 
   const responder = useMemo(
     () =>
@@ -235,8 +242,7 @@ function Zoomable({
         // a pinch keeps hold of the picture rather than giving it to the pages
         onPanResponderTerminationRequest: () => false,
       }),
-    // the picture's size decides how far it may be moved
-    [width, height, reduced],
+    [clampPan, settle, scale, pan],
   );
 
   const tap = () => {

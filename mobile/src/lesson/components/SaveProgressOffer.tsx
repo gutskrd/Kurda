@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useAuth } from '../../auth/AuthContext';
@@ -67,13 +67,14 @@ export function SaveProgressOffer({ onSave, onNotNow, store = deviceStore }: { o
   const noted = useRef(false);
   const left = useRef(false);
 
-  useEffect(() => {
+  // Once, as it is seen.
+  const seen = useEffectEvent(() => {
     if (noted.current) return;
     noted.current = true;
     if (user) void markSaveOffered(user.id, store);
     AccessibilityInfo.announceForAccessibility?.(title);
-    // Once, as it is seen.
-  }, []);
+  });
+  useEffect(() => seen(), []);
 
   /** The lesson's way on, taken once however many things ask for it. */
   const leave = useCallback(() => {

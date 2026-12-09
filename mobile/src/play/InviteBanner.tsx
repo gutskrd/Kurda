@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { AccessibilityInfo, Animated, Easing, findNodeHandle, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -240,7 +240,8 @@ function InviteCard({
 
   // It arrives from below like a ticket held out: slightly turned, settling with a swing.
   const arrive = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  useEffect(() => {
+  // Only once, as it is handed over.
+  const handOver = useEffectEvent(() => {
     if (reduce) {
       arrive.setValue(1);
       return;
@@ -248,8 +249,8 @@ function InviteCard({
     const run = springTo(arrive, 1, 'bouncy');
     run.start();
     return () => run.stop();
-    // Only once, as it is handed over.
-  }, []);
+  });
+  useEffect(() => handOver(), []);
   const fold = useRef(new Animated.Value(0)).current;
 
   // An invite whose game is gone stays long enough to be read, then goes.

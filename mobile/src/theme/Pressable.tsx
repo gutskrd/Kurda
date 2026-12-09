@@ -171,8 +171,12 @@ export function Pressable({
   // Only a delay the control itself asks for says anything of its reach (the tab bar lays out its own).
   const resolved = resolveReach({ hitSlop, reach, reachSize, pressDelay: asked, onPress: props.onPress, style }, limit);
   const [top, bottom, left, right] = sides(resolved);
+  const kind = typeof resolved;
   // The same four numbers keep the same object, so the reach is not re-sent to the native view every render.
-  const slop = useMemo(() => resolved, [typeof resolved, top, bottom, left, right]);
+  const slop = useMemo<Insets | number | undefined>(
+    () => (kind === 'undefined' ? undefined : kind === 'number' ? top : { top, bottom, left, right }),
+    [kind, top, bottom, left, right],
+  );
 
   /*
    * A tap whose press would otherwise never show. The press shows only after `pressDelay`, so a quicker tap shows it

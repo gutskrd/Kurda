@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import { releaseVelocity, type DragSample } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -168,7 +168,8 @@ export function useShake(): { translateX: Animated.Value; run: () => void } {
     const step = SHAKE_MS / (SHAKE_STEPS.length - 1);
     Animated.sequence(SHAKE_STEPS.slice(1).map((x) => timing(translateX, x, step, { easing: Easing.inOut(Easing.quad) }))).start();
   }, [reduce, translateX]);
-  return { translateX, run };
+  // One object while nothing changes, so a callback that shakes can list it.
+  return useMemo(() => ({ translateX, run }), [translateX, run]);
 }
 
 /**
@@ -181,7 +182,7 @@ export function useErrorShake(): { translateX: Animated.Value; run: () => void }
     haptic('error');
     shake();
   }, [shake]);
-  return { translateX, run };
+  return useMemo(() => ({ translateX, run }), [translateX, run]);
 }
 
 /**
@@ -275,13 +276,14 @@ export function useListEntrance(ready: boolean): (index: number) => number | nul
 export function useEnter(play: boolean, delayMs = 0, ms: number = duration.slow): Animated.Value {
   const [initial] = useState(play ? 0 : 1);
   const value = useRef(new Animated.Value(initial)).current;
-  useEffect(() => {
+  // Plays only once, on mount, with the timing asked for then.
+  const enter = useEffectEvent(() => {
     if (initial === 1) return;
     const run = timing(value, 1, ms, { delay: delayMs });
     run.start();
     return () => run.stop();
-    // Only once, on mount.
-  }, []);
+  });
+  useEffect(() => enter(), []);
   return value;
 }
 

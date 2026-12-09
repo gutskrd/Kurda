@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { tileAnswer } from '@kurda/shared';
 import { spacing } from '../../theme/tokens';
@@ -49,10 +49,13 @@ export function TranslateExercise({ exercise, text, onChangeText, disabled, dial
   const inMeaning = exercise.ask === 'to-english';
   const reaction = verdict === 'right' ? 'cheer' : verdict === 'wrong' ? 'hmm' : null;
 
-  // Back on the tiles, the answer is what they say again.
+  // Back on the tiles, the answer is what they say again: only when the answer mode changes, since laying a tile
+  // updates it by itself.
+  const retell = useEffectEvent(() => {
+    if (bank) onChangeText(tileAnswer(bank, placed));
+  });
   useEffect(() => {
-    if (tiles && bank) onChangeText(tileAnswer(bank, placed));
-    // Only when the answer mode changes; laying a tile updates it by itself.
+    if (tiles) retell();
   }, [tiles]);
 
   const lay = (next: number[]): void => {

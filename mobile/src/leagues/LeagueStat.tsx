@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet } from 'react-native';
 import { ART_LEAGUE_METAL, type LeagueView } from '@kurda/shared';
+import { useFocusRead } from '../api/focusRead';
 import { useAuth } from '../auth/AuthContext';
 import { TodayStat, TodayStatSkeleton, useStatArt } from '../home/TodayStat';
 import { useMoment, usePlayOnce, useSeen, type Seen } from '../home/moments';
@@ -41,34 +42,37 @@ export function LeagueStat(): React.JSX.Element {
   const art = useStatArt();
   const [league, setLeague] = useState<LeagueView | null>(null);
   const [failed, setFailed] = useState(false);
-  const [asked, setAsked] = useState(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      let live = true;
-      void getLeague(client).then((res) => {
-        if (!live) return;
-        // An answer without the week's numbers is not shown; a failed reload keeps what was.
-        if (res.ok && typeof res.data?.weeklyXp === 'number') {
-          setLeague(res.data);
-          setFailed(false);
-        } else setFailed(true);
-      });
-      return () => {
-        live = false;
-      };
-    }, [client, asked]),
+  const reload = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        void getLeague(client).then((res) => {
+          if (!live()) return;
+          // An answer without the week's numbers is not shown; a failed reload keeps what was.
+          if (res.ok && typeof res.data?.weeklyXp === 'number') {
+            setLeague(res.data);
+            setFailed(false);
+          } else setFailed(true);
+        });
+      },
+      [client],
+    ),
   );
 
-  const kept = useSeen();
-  // Worked out once per answer against the place last shown, which is then kept for the next visit.
-  const move = useMemo(() => (league && kept.ready ? movement(kept.read(), league) : null), [league, kept.ready, kept.visit]);
+  const { ready: seenReady, visit, read: readSeen, remember } = useSeen();
+  // Worked out once per answer and per visit against the place last shown, which is then kept for the next visit.
+  const seen = useMemo(
+    () => (league && seenReady ? { visit, move: movement(readSeen(), league) } : null),
+    [league, seenReady, visit, readSeen],
+  );
+  const move = seen?.move ?? null;
   useEffect(() => {
-    if (league && kept.ready && league.joined) kept.remember({ week: league.weekKey, rank: league.rank });
-  }, [league, kept.ready]);
+    if (league && seenReady && league.joined) remember({ week: league.weekKey, rank: league.rank });
+  }, [league, seenReady, remember]);
+  // The visit's own news, so each visit hears it again.
   const news = useMemo(
-    () => (league && kept.ready ? { has: move !== null } : failed && !league ? { has: false } : undefined),
-    [league, kept.ready, kept.visit, move, failed],
+    () => (seen ? { has: seen.move !== null, visit } : failed && !league ? { has: false, visit } : undefined),
+    [seen, failed, league, visit],
   );
   const moment = useMoment('league', news);
   const rise = usePlayOnce(moment, MARK_MS);
@@ -84,7 +88,7 @@ export function LeagueStat(): React.JSX.Element {
         number="–"
         label={t('leagues.home.join')}
         name={[t('leagues.home.join'), t('net.loadFailed'), t('common.retry')].join('. ')}
-        onPress={() => setAsked((a) => a + 1)}
+        onPress={reload}
       />
     );
   }

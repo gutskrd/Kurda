@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { springTo } from '../../theme/animate';
@@ -31,6 +31,12 @@ export function dotScale(i: number, start: number, count: number, shown = DOTS_S
   return 1;
 }
 
+/** Each dot's size as a value that can move, for a run that starts at the step at `first`. */
+function dotScales(first: number, count: number): Animated.Value[] {
+  const start = dotsStart(first, count);
+  return Array.from({ length: count }, (_, i) => new Animated.Value(dotScale(i, start, count)));
+}
+
 /**
  * Which step of how many: a dot for each, with a capsule in the brand's colour that slides to the current one. A flow
  * longer than `DOTS_SHOWN` shows a run of them that moves along, its outer dots smaller where more lie beyond, the way a
@@ -60,11 +66,9 @@ export function PageDots({
   const first = from ?? index;
   const strip = useRef(new Animated.Value(-dotsStart(first, count) * PITCH)).current;
   const capsule = useRef(new Animated.Value(first * PITCH)).current;
-  const scales = useMemo(
-    () => Array.from({ length: count }, (_, i) => new Animated.Value(dotScale(i, dotsStart(first, count), count))),
-    // The values follow `index` below; they are made again only for a flow of another length.
-    [count],
-  );
+  // The values follow `index` below; they are made again only for a flow of another length.
+  const [scales, setScales] = useState(() => dotScales(first, count));
+  if (scales.length !== count) setScales(dotScales(first, count));
 
   useEffect(() => {
     const start = dotsStart(index, count);

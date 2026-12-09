@@ -84,9 +84,9 @@ export function LearnBar({
       setSettled(true);
       return g.ok && me.ok && wallet.ok;
     },
-    [client, reloadKey, onStreak, onGoal],
+    [client, onStreak, onGoal],
   );
-  useTabFocusLoad(load);
+  useTabFocusLoad(load, reloadKey);
 
   // The choice is shown at once; the server's answer brings what follows from it (the ring's goal for today).
   const choosing = useIntents<'goal', GoalOption, DailyGoalStatus>(

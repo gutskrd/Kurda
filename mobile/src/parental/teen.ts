@@ -1,8 +1,8 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
 import { PARENTAL_SWITCHES, type Bedtime, type ParentalControls } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { describeError, isMaintenance, type Translate } from '../api/errors';
+import { useFocusRead } from '../api/focusRead';
 import { createIntents, sayNotSaved, type Intents } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -105,30 +105,28 @@ export function useTeen(teenId: string): TeenState {
   latest.t = t;
   useSyncExternalStore(subscribe, () => version, () => version);
   const [failed, setFailed] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      let live = true;
-      void readTeen(client, teenId).then((res) => {
-        if (!live) return;
-        if (!res.ok) {
-          // The server answers a link the parent is no longer part of as not found, and what was kept of it goes.
-          if (res.error.status === 404) {
-            details.delete(teenId);
-            changed();
-            setFailed(t('parental.teenGone'));
-          } else if (!isMaintenance(res.error)) setFailed(describeError(res.error, t));
-          return;
-        }
-        setFailed(null);
-        details.set(teenId, res.data);
-        changed();
-      });
-      return () => {
-        live = false;
-      };
-    }, [client, teenId, t, round]),
+  const reload = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        void readTeen(client, teenId).then((res) => {
+          if (!live()) return;
+          if (!res.ok) {
+            // The server answers a link the parent is no longer part of as not found, and what was kept of it goes.
+            if (res.error.status === 404) {
+              details.delete(teenId);
+              changed();
+              setFailed(t('parental.teenGone'));
+            } else if (!isMaintenance(res.error)) setFailed(describeError(res.error, t));
+            return;
+          }
+          setFailed(null);
+          details.set(teenId, res.data);
+          changed();
+        });
+      },
+      [client, teenId, t],
+    ),
   );
 
   const detail = details.get(teenId) ?? null;
@@ -156,6 +154,5 @@ export function useTeen(teenId: string): TeenState {
     [teenId],
   );
 
-  const reload = useCallback(() => setRound((r) => r + 1), []);
   return { detail, controls, failed, reload, change, amend };
 }

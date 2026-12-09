@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -170,11 +170,13 @@ export function StepFlow({
     turnTo(at, at < index ? 'back' : 'forward');
   };
 
-  // A step asked for from outside, each time it is asked.
+  // A step asked for from outside, each time it is asked: only a new request moves the flow, though the steps change on every answer.
   const seq = wanted?.seq;
-  useEffect(() => {
+  const asked = useEffectEvent(() => {
     if (wanted) jump(wanted.key);
-    // Only a new request moves the flow; the steps change on every answer.
+  });
+  useEffect(() => {
+    asked();
   }, [seq]);
 
   const onStepRef = useRef(onStep);

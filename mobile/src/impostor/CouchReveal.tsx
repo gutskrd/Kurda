@@ -1,0 +1,249 @@
+import { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
+import { IMPOSTOR_POINTS, couchReveal, couchScores, couchTotals, meaningIn, type CouchState } from '@kurda/shared';
+import { useReducedMotion } from '../a11y/useReducedMotion';
+import { haptic } from '../feedback/haptics';
+import { DealRefused, type DealRefusal } from '../games/DealRefused';
+import { useI18n } from '../i18n/I18nContext';
+import type { TranslationKey } from '../i18n/translations';
+import { useDirection } from '../reports/direction';
+import { SectionLabel } from '../stories/ui';
+import { turnCard } from '../theme/animate';
+import { ClayButton } from '../theme/glass';
+import { Icon } from '../theme/Icon';
+import { Text } from '../theme/Text';
+import { useTheme } from '../theme/ThemeProvider';
+import { radii, spacing, typography } from '../theme/tokens';
+import { EmblemArt } from './art';
+import { couchStyles } from './couchStyles';
+import { kurdishStyle } from './ImpostorBoard';
+import { Card, listed } from './parts';
+import { TABLE } from './table';
+
+/** The round over: every card turned over, the word, who the impostors were and why it ended so, the votes and the score. */
+export function CouchReveal({
+  game,
+  totals,
+  busy,
+  failed,
+  onAnother,
+  onChange,
+  onLeave,
+}: {
+  game: CouchState;
+  totals: readonly number[];
+  busy: boolean;
+  failed: DealRefusal | null;
+  onAnother: () => void;
+  onChange: () => void;
+  onLeave: () => void;
+}): React.JSX.Element | null {
+  const { colors } = useTheme();
+  const { t, locale } = useI18n();
+  const dir = useDirection();
+  const reduce = useReducedMotion();
+  const turn = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  const reveal = couchReveal(game);
+  const won = reveal ? reveal.endedBy !== 'escaped' : false;
+  useEffect(() => {
+    haptic(won ? 'celebrate' : 'wrong');
+    if (reduce) {
+      turn.setValue(1);
+      return;
+    }
+    turnCard(turn).start();
+  }, [reduce, turn, won]);
+  if (!reveal) return null;
+  const script = kurdishStyle(game.dialect);
+  const round = couchScores(game);
+  const sum = couchTotals(totals, game);
+  const board = game.players.map((name, seat) => ({ name, seat, round: round[seat] ?? 0, total: sum[seat] ?? 0 })).sort((a, b) => b.total - a.total || a.seat - b.seat);
+  const who = reveal.impostors.map((seat) => game.players[seat]!);
+  const end: TranslationKey =
+    reveal.endedBy === 'escaped'
+      ? 'games.impostor.end.escaped'
+      : reveal.endedBy === 'guessed'
+        ? 'games.impostor.end.guessed'
+        : game.settings.way === 'odd'
+          ? 'games.couch.end.oddCaught'
+          : 'games.impostor.end.caught';
+  // Why the impostors got away, said before that they did.
+  const why =
+    reveal.escape === 'tie'
+      ? t('games.impostor.end.tie')
+      : reveal.escape === 'wrong-out' && game.accused !== null
+        ? t('games.impostor.end.wrongOut', { name: game.players[game.accused]! })
+        : reveal.tied
+          ? t('games.impostor.end.tieCaught')
+          : null;
+  // The second vote, for the impostor the first did not catch: caught as well, or still hidden and paid for it.
+  const other = reveal.second ? (reveal.impostors.find((seat) => seat !== game.accused) ?? null) : null;
+  const afterSecond: string[] = [];
+  if (reveal.second && other !== null) {
+    if (reveal.second.caught) afterSecond.push(t('games.impostor.caught', { name: game.players[other]! }));
+    else if (reveal.second.accused !== null) afterSecond.push(t('games.impostor.end.wrongOut', { name: game.players[reveal.second.accused]! }));
+  }
+  if (reveal.stillHidden !== null) afterSecond.push(t('games.couch.end.stillHidden', { name: game.players[reveal.stillHidden]!, count: IMPOSTOR_POINTS.escaped }));
+  // Who chose nobody said so; in a private second vote, whoever had not voted when the clock ran out did not vote.
+  const voteLine = (voter: number, suspect: number | null): string =>
+    suspect === null
+      ? t('games.impostor.votedUnsure', { name: game.players[voter]! })
+      : t('games.impostor.votedFor', { name: game.players[voter]!, target: game.players[suspect]! });
+  const secondVotes = reveal.second?.votes ?? [];
+  const missed = game.second?.done && game.settings.vote === 'secret' ? game.second.voters.slice(secondVotes.length) : [];
+  const scaleX = turn.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 1] });
+  // The turn goes a touch past flat before it settles, so the face is already there by then.
+  const face = turn.interpolate({ inputRange: [0, 0.5, 0.51, 1], outputRange: [0, 0, 1, 1], extrapolate: 'clamp' });
+  return (
+    <>
+      <View accessibilityLabel={t('games.impostor.table')} style={styles.flips}>
+        {game.players.map((name, seat) => {
+          const hidden = reveal.impostors.includes(seat);
+          return (
+            <View key={seat} style={styles.flipWrap}>
+              <Animated.View
+                accessible
+                accessibilityLabel={`${name}: ${hidden ? t('games.impostor.impostorTag') : reveal.word}`}
+                style={[styles.flip, { borderColor: hidden ? colors.danger : 'transparent', backgroundColor: colors.glassFill, transform: [{ scaleX }] }]}
+              >
+                <Animated.View style={[styles.flipFace, { opacity: face }]}>
+                  <EmblemArt emblem={hidden ? 'wolf' : 'deer'} size={38} />
+                  <Text style={[hidden ? styles.flipTag : styles.flipText, { color: hidden ? colors.danger : colors.textPrimary }]} numberOfLines={2}>
+                    {hidden ? t('games.impostor.impostorTag') : reveal.word}
+                  </Text>
+                </Animated.View>
+              </Animated.View>
+              {/* A second line before an ellipsis: "Berfînê Xa…" is nobody's name. */}
+              <Text style={[styles.flipName, { color: colors.textSecondary }]} numberOfLines={2}>
+                {name}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={couchStyles.cardShadow}>
+        <View style={styles.paper}>
+          <Text style={[couchStyles.cardLabel, { color: TABLE.paperSoft }]}>{t('games.impostor.reveal.title')}</Text>
+          <Text style={[couchStyles.cardWord, { color: TABLE.paperInk, writingDirection: script.writingDirection }]} adjustsFontSizeToFit numberOfLines={2}>
+            {reveal.word}
+          </Text>
+          <Text style={[couchStyles.cardMeaning, { color: TABLE.paperSoft }]}>{meaningIn(reveal.meanings, locale)}</Text>
+        </View>
+      </View>
+      <View style={styles.after}>
+        <Text style={[styles.whoWas, { color: colors.textPrimary }]}>
+          {who.length === 1 ? t('games.impostor.reveal.impostor', { name: who[0]! }) : t('games.couch.reveal.impostors', { names: listed(who, locale) })}
+        </Text>
+        {reveal.twin ? (
+          <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>
+            {t('games.couch.reveal.odd')} <Text style={{ writingDirection: script.writingDirection }}>{reveal.twin.word}</Text> · {meaningIn(reveal.twin.meanings, locale)}
+          </Text>
+        ) : null}
+        {why ? <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>{why}</Text> : null}
+        <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>{t(end)}</Text>
+        {reveal.guessed ? (
+          <Text style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>
+            {t('games.impostor.guessedWith')} <Text style={{ writingDirection: script.writingDirection }}>{reveal.guessed}</Text>
+          </Text>
+        ) : null}
+        {afterSecond.map((line) => (
+          <Text key={line} style={[couchStyles.note, couchStyles.center, { color: colors.textSecondary }]}>
+            {line}
+          </Text>
+        ))}
+      </View>
+
+      {reveal.votes.length > 0 || secondVotes.length > 0 || missed.length > 0 ? (
+        <Card style={couchStyles.form}>
+          <SectionLabel>{t('games.impostor.votes')}</SectionLabel>
+          {reveal.votes.length > 0 ? (
+            <View style={styles.list}>
+              {reveal.votes.map((suspect, voter) => (
+                <Text key={voter} style={[couchStyles.note, dir.text, { color: colors.textPrimary }]}>
+                  {voteLine(voter, suspect)}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          {secondVotes.length > 0 || missed.length > 0 ? (
+            <View style={styles.list}>
+              <Text accessibilityRole="header" style={[styles.secondTitle, dir.text, { color: colors.textSecondary }]}>
+                {t('games.couch.secondVote.title')}
+              </Text>
+              {secondVotes.map((v) => (
+                <Text key={v.seat} style={[couchStyles.note, dir.text, { color: colors.textPrimary }]}>
+                  {voteLine(v.seat, v.for)}
+                </Text>
+              ))}
+              {missed.map((seat) => (
+                <Text key={seat} style={[couchStyles.note, dir.text, { color: colors.textPrimary }]}>
+                  {t('games.impostor.noVote', { name: game.players[seat]! })}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <Card style={styles.score}>
+        <View style={[styles.scoreRow, { flexDirection: dir.row }]}>
+          <Text style={[styles.scoreHead, styles.scoreName, dir.text, { color: colors.textSecondary }]}>{t('games.couch.players')}</Text>
+          <Text style={[styles.scoreHead, styles.scoreN, { color: colors.textSecondary }]}>{t('games.couch.roundPoints')}</Text>
+          <Text style={[styles.scoreHead, styles.scoreN, { color: colors.textSecondary }]}>{t('games.couch.total')}</Text>
+        </View>
+        {board.map((row, place) => (
+          <View
+            key={row.seat}
+            accessible
+            accessibilityLabel={`${row.name}: ${t('games.couch.roundPoints')} ${row.round}, ${t('games.couch.total')} ${row.total}`}
+            style={[styles.scoreRow, { flexDirection: dir.row, borderTopColor: colors.separator }, place > 0 ? styles.scoreRule : null]}
+          >
+            {/* The impostor is marked by the card's own sign, as on the cards above; red would read as "wrong" beside
+               a green +3. */}
+            <View style={[styles.scoreName, styles.scoreWho, { flexDirection: dir.row }]}>
+              {reveal.impostors.includes(row.seat) ? <Icon name="eye-off" size={16} color={colors.textSecondary} /> : null}
+              <Text style={[styles.scoreText, styles.flexText, dir.text, { color: colors.textPrimary }]} numberOfLines={1}>
+                {row.name}
+              </Text>
+            </View>
+            <Text style={[styles.scoreN, styles.scoreText, { color: row.round > 0 ? colors.success : colors.textSecondary }]}>{row.round > 0 ? `+${row.round}` : '0'}</Text>
+            <Text style={[styles.scoreN, styles.scoreTotal, { color: colors.textPrimary }]}>{row.total}</Text>
+          </View>
+        ))}
+      </Card>
+
+      {failed ? <DealRefused refusal={failed} /> : null}
+      <ClayButton label={t('games.couch.nextRound')} tone="primary" size="large" busy={busy} onPress={onAnother} />
+      <ClayButton label={t('games.couch.change')} variant="outline" onPress={onChange} />
+      <ClayButton label={t('games.couch.finish')} onPress={onLeave} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  paper: { alignItems: 'center', gap: 4, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, borderRadius: radii.xl, backgroundColor: TABLE.paper },
+  after: { alignItems: 'center', gap: spacing.xs },
+  list: { gap: spacing.xs },
+  secondTitle: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, marginTop: spacing.sm },
+  flips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
+  flipWrap: { width: 78, alignItems: 'center', gap: 4 },
+  flip: { width: 72, height: 92, borderWidth: 1.5, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', padding: 4 },
+  flipFace: { alignItems: 'center', gap: 2 },
+  flipText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  // The tag is longer than most cards' words in several languages, so a size down keeps it off the card's edge.
+  flipTag: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  flipName: { fontSize: typography.sizes.text },
+  whoWas: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, textAlign: 'center' },
+  // The score's rows sit against each other with a rule between, so the table reads as one thing.
+  score: { gap: 0 },
+  scoreRow: { alignItems: 'center', gap: spacing.sm, minHeight: 40 },
+  scoreRule: { borderTopWidth: StyleSheet.hairlineWidth },
+  scoreHead: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.4, textTransform: 'uppercase' },
+  scoreName: { flex: 1 },
+  scoreWho: { alignItems: 'center', gap: spacing.xs },
+  flexText: { flexShrink: 1 },
+  scoreN: { width: 72, textAlign: 'center' },
+  scoreText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
+  scoreTotal: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
+});

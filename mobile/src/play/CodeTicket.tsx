@@ -171,8 +171,8 @@ function CodeTiles({ game, code, onPress }: { game: PlayGame; code: string; onPr
       if (finished) setArrived(true);
     });
     return () => run.stop();
-    // Only once: a later render is the same ticket, already shown.
-  }, [reduce]);
+    // Only once: once `arrived`, a later run is the same ticket, already shown.
+  }, [reduce, arrived, arrive]);
 
   // The shine, every few seconds once the tiles are in, and only while the screen is in front.
   const glint = useRef(new Animated.Value(0)).current;
