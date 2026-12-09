@@ -174,6 +174,72 @@ function ChildrenSection({ overview, first = false }: { overview: FamilyOverview
   );
 }
 
+/**
+ * What the caller's children in the family asked for: Hevalo+, which only the family plan gives a child. The owner's
+ * yes opens the family plan, and buying it answers the ask on the server; another parent can only say not now, and is
+ * told who buys it. While the plan is on, or this phone cannot buy, the asks wait unseen.
+ */
+function ChildAsks({ overview, onChanged }: { overview: FamilyOverview; onChanged: () => void }): React.JSX.Element | null {
+  const navigation = useNavigation<RootNavigation>();
+  const { client } = useAuth();
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const dir = useDirection();
+  const { state } = useCheckout();
+  const canBuy = useCanBuy('plus');
+  const [asks, setAsks] = useState<PurchaseRequest[] | null>(null);
+  const family = overview.family!;
+  const owner = overview.role === 'owner';
+
+  // read only when there is something to answer
+  const loadAsks = useCallback((): void => {
+    void readAsks(client).then((res) => {
+      if (res.ok) setAsks(res.data.requests.filter((r) => r.kind === 'plus' && r.status === 'pending'));
+    });
+  }, [client]);
+  useEffect(() => {
+    if (overview.asks > 0) loadAsks();
+    else setAsks(null);
+  }, [overview.asks, loadAsks]);
+
+  const decline = (request: PurchaseRequest): void => {
+    haptic('tap');
+    void answerAsk(client, request.id, 'decline').then((res) => {
+      if (!res.ok) sayNotSaved(res.error, t);
+      loadAsks();
+      onChanged();
+    });
+  };
+  const sayYes = (): void => {
+    haptic('tap');
+    navigation.navigate('Plus', { plan: 'family' });
+  };
+
+  // the family's plan covers only who is in the family, so a child outside it is not asked about here
+  const members = new Set(family.members.map((m) => m.userId));
+  const waiting = (asks ?? []).filter((r) => members.has(r.childId));
+  const mayBuy = canBuy && overview.adult && owner && state.membership?.member !== true;
+  if (waiting.length === 0 || !canBuy || stillAhead(family.plusUntil) || (owner && !mayBuy)) return null;
+  const footer = mayBuy
+    ? t('family.asks.footer')
+    : t('family.asks.ownerBuys', { name: family.members.find((m) => m.userId === family.ownerId)?.name ?? '' });
+  return (
+    <SettingsSection title={t('family.asks')} footer={footer}>
+      {waiting.map((r) => (
+        <View key={r.id} style={styles.ask} testID={`family-ask-${r.id}`}>
+          <Text style={[styles.askText, dir.text, { color: colors.textPrimary }]}>{t('family.asks.plus', { name: r.childName })}</Text>
+          <View style={[styles.askButtons, { flexDirection: dir.row }]}>
+            {mayBuy ? (
+              <ClayButton label={t('family.asks.yes')} variant="outline" onPress={sayYes} style={styles.askButton} testID={`family-ask-yes-${r.id}`} />
+            ) : null}
+            <ClayButton label={t('family.asks.no')} variant="outline" onPress={() => decline(r)} style={styles.askButton} testID={`family-ask-no-${r.id}`} />
+          </View>
+        </View>
+      ))}
+    </SettingsSection>
+  );
+}
+
 function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChanged: () => void }): React.JSX.Element {
   const { client, user } = useAuth();
   const { colors } = useTheme();
@@ -188,18 +254,6 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
   const [member, setMember] = useState<FamilyMember | null>(null);
   const [removing, setRemoving] = useState(false);
   const [leaving, setLeaving] = useState<'ask' | 'busy' | null>(null);
-  const [asks, setAsks] = useState<PurchaseRequest[] | null>(null);
-
-  // What a child asked for, read when there is something to answer.
-  const loadAsks = useCallback((): void => {
-    void readAsks(client).then((res) => {
-      if (res.ok) setAsks(res.data.requests.filter((r) => r.status === 'pending'));
-    });
-  }, [client]);
-  useEffect(() => {
-    if (overview.asks > 0) loadAsks();
-    else setAsks(null);
-  }, [overview.asks, loadAsks]);
 
   const openInvite = (): void => {
     setInvite('making');
@@ -224,33 +278,12 @@ function FamilyHome({ overview, onChanged }: { overview: FamilyOverview; onChang
       onChanged();
     });
   };
-  const answer = (request: PurchaseRequest, how: 'approve' | 'decline'): void => {
-    haptic('tap');
-    void answerAsk(client, request.id, how).then((res) => {
-      if (!res.ok) sayNotSaved(res.error, t);
-      loadAsks();
-      onChanged();
-    });
-  };
-
   const mine = new Set(overview.children.map((c) => c.userId));
   return (
     <>
       <ChildrenSection overview={overview} first />
 
-      {asks && asks.length > 0 ? (
-        <SettingsSection title={t('family.asks')} footer={t('family.asks.footer')}>
-          {asks.map((r) => (
-            <View key={r.id} style={styles.ask} testID={`family-ask-${r.id}`}>
-              <Text style={[styles.askText, dir.text, { color: colors.textPrimary }]}>{t(`family.asks.${r.kind}`, { name: r.childName })}</Text>
-              <View style={[styles.askButtons, { flexDirection: dir.row }]}>
-                <ClayButton label={t('family.asks.yes')} variant="outline" onPress={() => answer(r, 'approve')} style={styles.askButton} />
-                <ClayButton label={t('family.asks.no')} variant="outline" onPress={() => answer(r, 'decline')} style={styles.askButton} />
-              </View>
-            </View>
-          ))}
-        </SettingsSection>
-      ) : null}
+      <ChildAsks overview={overview} onChanged={onChanged} />
 
       <SettingsSection title={t('family.board')} footer={t('family.board.footer')}>
         {family.board.map((row, i) => (

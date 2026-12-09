@@ -24,8 +24,9 @@ import type { IapPlatform, VerifiedReceipt } from './verifier.js';
 
 /**
  * Hevalo+ from the stores: each subscription as its store last confirmed it, and the membership that follows. A plan
- * makes its buyer a member; a family plan also covers the family its buyer owns. Every change works both out again
- * from the rows, so a purchase, a renewal, a refund and a lapse are the same step, and repeating one changes nothing.
+ * makes its buyer a member; a family plan also covers the family its buyer owns, and answers its children's asks for
+ * Hevalo+. Every change works both out again from the rows, so a purchase, a renewal, a refund and a lapse are the same
+ * step, and repeating one changes nothing.
  * Gifted Hevalo+ (plus/gift-time.ts) waits while a plan renews and runs once it stops, so it is laid out again with them.
  */
 
@@ -146,7 +147,8 @@ export class SubscriptionService {
 
   /**
    * The account's own access and its family's, worked out again from every subscription it holds, then the gifted time
-   * of everyone those cover.
+   * of everyone those cover. A family plan in force answers yes to every Hevalo+ ask still waiting from the family's
+   * children, since it is what gives it to them.
    */
   private async settle(db: Executor, userId: string, now: Date = new Date()): Promise<void> {
     await db.query(
@@ -156,6 +158,14 @@ export class SubscriptionService {
       [userId],
     );
     await db.query(`UPDATE families SET plus_until = ${familyPlanUntilSql('$1::uuid')} WHERE owner_id = $1`, [userId]);
+    // an ask went to the child's own parent, who may be another adult in the family, so the family is what decides
+    await db.query(
+      `UPDATE child_purchase_requests SET status = 'approved', decided_at = $2::timestamptz
+        WHERE kind = 'plus' AND status = 'pending'
+          AND child_id IN (SELECT fm.user_id FROM family_members fm JOIN families f ON f.id = fm.family_id
+                            WHERE f.owner_id = $1 AND fm.role = 'child' AND f.plus_until > $2::timestamptz)`,
+      [userId, now],
+    );
     await settleAfterSubscription(db, userId, now);
   }
 

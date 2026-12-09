@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { CHILD_NAME_MAX, isValidPin, PURCHASE_REQUEST_KINDS, type PurchaseRequestKind } from '@kurda/shared';
+import { CHILD_NAME_MAX, isValidPin } from '@kurda/shared';
 import type { AppConfig } from '../config/env.js';
 import { AppError } from '../plugins/errors.js';
 import { guestAccountError, requireAccount, requireAuth } from '../plugins/auth.js';
@@ -43,8 +43,8 @@ import type { PairingWatch } from './pairing-watch.js';
  *   POST   /me/family/children/:childId/convert  { email, password, username }   at 13, the teen's own account
  *   PUT    /me/family/pin             { pin, currentPin?, password? }   set, change or reset the family PIN (10 an hour)
  *   GET    /me/family/purchase-requests                 a child's own asks, or a parent's children's
- *   POST   /me/family/purchase-requests  { kind, product }   a child asks (20 an hour)
- *   POST   /me/family/purchase-requests/:id/approve|decline   their parent answers
+ *   POST   /me/family/purchase-requests  { kind: 'plus', product }   a child asks for Hevalo+ (20 an hour)
+ *   POST   /me/family/purchase-requests/:id/approve|decline   their parent answers; the family plan landing approves too
  *   POST   /auth/child/pair           { code }          a child's phone signs in with the code (phone only; 10 per 15 minutes per network)
  *   POST   /auth/child/return         { pin }           the parent's phone back from a child's session (10 per 15 minutes)
  *   POST   /family/child-link/preview { token }         what such a link is about: what it does and the child's name (changes nothing)
@@ -101,7 +101,8 @@ const convertBody = z.strictObject({
   username: z.string().min(1).max(60),
 });
 const pinBody = z.strictObject({ pin, currentPin: pin.optional(), password: z.string().min(1).max(PASSWORD_MAX).optional() });
-const askBody = z.strictObject({ kind: z.enum(PURCHASE_REQUEST_KINDS), product: z.string().min(1).max(100) });
+/** Hevalo+ is all a parent can buy for a child, by the family plan; rows of the other kinds are kept as they were asked. */
+const askBody = z.strictObject({ kind: z.literal('plus'), product: z.string().min(1).max(100) });
 const linkToken = z.string().min(20).max(300);
 /** The parent's own press on the page the link opens; a link merely opened sends nothing, so it never deletes. */
 const linkBody = z.object({ token: linkToken, confirm: z.literal(true) });
@@ -226,7 +227,7 @@ export function registerFamilyRoutes(server: FastifyInstance, config: AppConfig,
   app.post('/me/family/purchase-requests', { schema: { body: askBody }, config: { rateLimit: hourly(20) }, preHandler: requireAuth }, async (req, reply) => {
     if (req.user!.child !== true) throw new AppError('FAMILY_CHILD_ONLY', 403, 'a child asks their parent; anyone else buys for themselves');
     const body = req.body;
-    return reply.code(201).send({ request: await families.ask(me(req), body.kind as PurchaseRequestKind, body.product) });
+    return reply.code(201).send({ request: await families.ask(me(req), body.kind, body.product) });
   });
   for (const [verb, status] of [['approve', 'approved'], ['decline', 'declined']] as const) {
     app.post(`/me/family/purchase-requests/:id/${verb}`, { schema: { params: requestParam, body: noBody }, preHandler: requireAccount }, async (req) => ({
