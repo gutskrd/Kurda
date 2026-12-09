@@ -5,7 +5,8 @@ import { OPEN_CASE_PREDICATE } from '../moderation/reports-service.js';
 
 /**
  * Ends for the records nothing else deletes while the account lives: support mail, store receipts and ended
- * subscriptions, and copyright notices once their case is closed, each kept only as long as the privacy policy says.
+ * subscriptions, copyright notices once their case is closed, and deleted accounts' usernames once their hold is
+ * over, each kept only as long as the privacy policy says.
  * Run daily by jobs/retention-jobs.ts, beside data exports' own end (gdpr/service.ts `expireExports`). The wallet's
  * ledger is not among them: it is the account's balance, and goes only with the account.
  */
@@ -22,6 +23,7 @@ export interface RetentionCounts {
   receipts: number;
   subscriptions: number;
   copyrightNotices: number;
+  releasedUsernames: number;
 }
 
 /** Support mail received more than SUPPORT_MAIL_KEPT_YEARS ago, with the replies to it (by foreign key). */
@@ -95,6 +97,11 @@ export function forgetClosedCopyrightNotices(db: Pick<pg.Pool, 'query'>): Promis
   );
 }
 
+/** Usernames held for deleted accounts (gdpr/service.ts `anonymize`) whose hold has ended; their names are free already. */
+export function forgetReleasedUsernames(db: Pick<pg.Pool, 'query'>): Promise<number> {
+  return deleteInBatches(db, 'username_history', `user_id IS NULL AND held_until <= now()`);
+}
+
 /** Every sweep above, one after the other. */
 export async function endKeptRecords(db: Pick<pg.Pool, 'query'>): Promise<RetentionCounts> {
   return {
@@ -102,5 +109,6 @@ export async function endKeptRecords(db: Pick<pg.Pool, 'query'>): Promise<Retent
     receipts: await retireOldReceipts(db),
     subscriptions: await forgetEndedSubscriptions(db),
     copyrightNotices: await forgetClosedCopyrightNotices(db),
+    releasedUsernames: await forgetReleasedUsernames(db),
   };
 }

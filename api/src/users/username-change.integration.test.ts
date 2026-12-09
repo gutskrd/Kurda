@@ -9,6 +9,8 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { activate } from '../test/activate.js';
 import { bornYearsAgo } from '../test/age.js';
+import { DELETED_USERNAME_HOLD_DAYS, DELETION_GRACE_DAYS, GdprService } from '../gdpr/service.js';
+import { forgetReleasedUsernames } from '../gdpr/retention.js';
 import { USERNAME_CHANGE_COOLDOWN_DAYS, USERNAME_HOLD_DAYS } from './username-change.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -229,19 +231,68 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
     expect((await change(other, name('backnew'))).status).toBe(409);
   });
 
-  it('frees a held name when its time is up, or when the account that held it is closed', async () => {
+  it('frees a held name when its time is up', async () => {
     const owner = await register('lapse');
     const taker = await register('lapsetaker');
     expect((await change(owner, name('lapsenew'))).status).toBe(200);
     await pool.query(`UPDATE username_history SET held_until = now() - interval '1 minute' WHERE user_id = $1`, [owner.id]);
     expect((await call(taker, 'GET', `/me/username/available?username=${owner.username}`)).body.available).toBe(true);
     expect((await change(taker, owner.username)).status).toBe(200);
+  });
 
+  it('holds a deleted account’s name, and the names it gave up, for nobody until the hold ends, then lets them go', async () => {
+    expect(DELETED_USERNAME_HOLD_DAYS).toBe(USERNAME_HOLD_DAYS);
+    const leaving = await register('leaving');
+    const next = await register('leavingnext');
+    const last = name('leavingnew');
+    expect((await change(leaving, last)).status).toBe(200);
+    await pool.query(`UPDATE users SET deletion_requested_at = now() - make_interval(days => $2) WHERE id = $1`, [leaving.id, DELETION_GRACE_DAYS + 1]);
+    expect(await new GdprService(pool, {}).anonymizeExpired()).toBeGreaterThanOrEqual(1);
+    expect(await usernameOf(leaving)).toMatch(/^deleted_/);
+
+    // Both names are held, and neither is tied to the account any more, so nothing links them to what it leaves behind.
+    const holds = async () =>
+      (
+        await pool.query<{ username: string; user_id: string | null; days: number }>(
+          `SELECT username, user_id, round(extract(epoch FROM held_until - now()) / 86400)::int AS days
+             FROM username_history WHERE username = ANY($1::citext[]) ORDER BY username`,
+          [[leaving.username, last]],
+        )
+      ).rows;
+    expect(await holds()).toEqual([
+      { username: leaving.username, user_id: null, days: USERNAME_HOLD_DAYS },
+      { username: last, user_id: null, days: DELETED_USERNAME_HOLD_DAYS },
+    ]);
+    expect((await pool.query(`SELECT 1 FROM username_history WHERE user_id = $1`, [leaving.id])).rowCount).toBe(0);
+    for (const held of [last, leaving.username]) {
+      expect((await call(next, 'GET', `/me/username/available?username=${held}`)).body).toEqual({ available: false, reason: 'taken' });
+      expect((await change(next, held)).status).toBe(409);
+    }
+    const bySignUp = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { email: `un_reuse_${s}@it.kurda.app`, username: last, password: PASSWORD, acceptTerms: true, ...bornYearsAgo(30) },
+      remoteAddress: nextIp(),
+    });
+    expect(bySignUp.statusCode).toBe(409);
+    expect(bySignUp.json().code).toBe('USERNAME_TAKEN');
+    await expect(pool.query(`UPDATE users SET username = $2 WHERE id = $1`, [next.id, last])).rejects.toMatchObject({ code: '23505', constraint: 'users_username_held' });
+
+    // Once the hold ends the names are free, and the daily sweep deletes the rows.
+    await pool.query(`UPDATE username_history SET held_until = now() - interval '1 minute' WHERE user_id IS NULL AND username = ANY($1::citext[])`, [[leaving.username, last]]);
+    expect((await call(next, 'GET', `/me/username/available?username=${last}`)).body.available).toBe(true);
+    expect(await forgetReleasedUsernames(pool)).toBeGreaterThanOrEqual(2);
+    expect(await holds()).toEqual([]);
+    expect((await change(next, last)).status).toBe(200);
+  });
+
+  it('frees at once the name of an account closed without a choice, such as one found to be under thirteen', async () => {
     const closing = await register('closing');
     const next = await register('closingnext');
     expect((await change(closing, name('closingnew'))).status).toBe(200);
     expect((await change(next, closing.username)).status).toBe(409);
-    await pool.query(`UPDATE users SET username = 'deleted_' || substr(id::text, 1, 8), deleted_at = now() WHERE id = $1`, [closing.id]);
+    await new GdprService(pool, {}).closeNow(closing.id, 'under_minimum_age');
+    expect((await pool.query(`SELECT 1 FROM username_history WHERE username = ANY($1::citext[])`, [[closing.username, name('closingnew')]])).rowCount).toBe(0);
     expect((await change(next, closing.username)).status).toBe(200);
   });
 
@@ -317,7 +368,6 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('changing a username (integration)'
   it('goes with the account: an export carries the old names, and erasing the account erases them', async () => {
     const who = await register('gone');
     expect((await change(who, name('gonenew'))).status).toBe(200);
-    const { GdprService } = await import('../gdpr/service.js');
     const gdpr = new GdprService(pool, {});
     const exported = (await gdpr.buildExport(who.id)) as { previousUsernames: Array<{ username: string }> };
     expect(exported.previousUsernames.map((p) => p.username)).toEqual([who.username]);

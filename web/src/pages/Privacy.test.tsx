@@ -116,6 +116,8 @@ describe('the privacy policy on children', () => {
     expect(en['privacy.processors.transfers']).toMatch(/standard contractual clauses/);
     expect(en['privacy.control.complain']).toMatch(/Autoriteit Persoonsgegevens/);
     expect(en['privacy.retention.deletion']).toMatch(/14-day grace period/);
+    // the hold on a deleted account's username (api gdpr/service.ts DELETED_USERNAME_HOLD_DAYS)
+    expect(en['privacy.retention.deletion']).toMatch(/username.*reserved for up to 60 days, linked to nothing else/);
   });
 });
 

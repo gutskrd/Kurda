@@ -4087,7 +4087,7 @@ export const en = {
   'privacy.retention.title': 'How long we keep it',
   'privacy.retention.account': 'Your account, profile and what you post: until you delete them or your account. A message you unsend leaves the chat at once, but is kept, hidden, for our safety team until it is deleted with your account or, in a private chat, the other person’s.',
   'privacy.retention.deletion':
-    'Deleting your account starts a 14-day grace period; signing back in during it cancels the deletion. After that, your personal details, what you posted and your conversations are deleted, also for the people you talked with. Your learning history stays without your name, email address or anything you wrote, and moderation records stay as long as safety needs them.',
+    'Deleting your account starts a 14-day grace period; signing back in during it cancels the deletion. After that, your personal details, what you posted and your conversations are deleted, also for the people you talked with. Your learning history stays without your name, email address or anything you wrote, and moderation records stay as long as safety needs them. Your username, and any earlier one we were still keeping for you, stays reserved for up to 60 days, linked to nothing else, so nobody can take it and pose as you.',
   'privacy.retention.security':
     'Sign-in records: 90 days, or a year for anything suspicious, and the internet address in them 30 days. A device: 180 days after its last sign-in. The daily network notes: 90 days. These security records keep their times after an account is deleted, to protect other learners.',
   'privacy.retention.safety':

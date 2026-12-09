@@ -3982,7 +3982,7 @@ export const tr: Catalogue = {
     'Ne kadar süre saklıyoruz',
   'privacy.retention.account': 'Hesabın, profilin ve paylaştıkların: onları ya da hesabını silene kadar. Gönderimini geri aldığın bir mesaj sohbetten hemen kaybolur, ancak hesabınla ya da özel bir sohbette diğer kişinin hesabıyla birlikte silinene kadar güvenlik ekibimiz için gizli olarak saklanır.',
   'privacy.retention.deletion':
-    'Hesabını silmek 14 günlük bir bekleme süresi başlatır; bu sürede tekrar giriş yaparsan silme iptal olur. Bu sürenin sonunda kişisel bilgilerin, paylaştıkların ve konuşmaların, konuştuğun kişiler için de silinir. Öğrenme geçmişin adın, e-posta adresin ya da yazdığın herhangi bir şey olmadan kalır; moderasyon kayıtları ise güvenlik için gerektiği sürece saklanır.',
+    'Hesabını silmek 14 günlük bir bekleme süresi başlatır; bu sürede tekrar giriş yaparsan silme iptal olur. Bu sürenin sonunda kişisel bilgilerin, paylaştıkların ve konuşmaların, konuştuğun kişiler için de silinir. Öğrenme geçmişin adın, e-posta adresin ya da yazdığın herhangi bir şey olmadan kalır; moderasyon kayıtları ise güvenlik için gerektiği sürece saklanır. Kullanıcı adın ve senin için hâlâ saklanan eski bir adın, başka hiçbir şeye bağlanmadan 60 güne kadar ayrılmış kalır; böylece kimse onu alıp kendini sen gibi gösteremez.',
   'privacy.retention.security':
     'Giriş kayıtları: 90 gün, şüpheli bir durumda bir yıl; içlerindeki internet adresi 30 gün. Bir cihaz: son girişinden sonra 180 gün. Günlük ağ notları: 90 gün. Bu güvenlik kayıtları, diğer öğrencileri korumak için bir hesap silindikten sonra da aynı süreler boyunca saklanır.',
   'privacy.retention.safety':
