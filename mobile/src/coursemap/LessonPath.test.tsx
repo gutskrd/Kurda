@@ -64,7 +64,7 @@ function levelled(id = 'c2'): CourseMap {
     skill({ skillId: key, title: `Topic ${key}`, state: 'gold', strength: 90, firstLessonId: `${key}1`, lessons: times.map((t, i) => lesson(`${key}${i + 1}`, `Lesson ${key}${i + 1}`, true, t)) });
   const shut = (key: string) => skill({ skillId: key, title: `Topic ${key}`, firstLessonId: `${key}1`, lessons: [lesson(`${key}1`, `Lesson ${key}1`)] });
   return {
-    course: { id, title: 'The Kurmanji Road' },
+    course: { id, title: 'The Kurmanji Path' },
     units: [
       { unitId: 'r1', title: 'Hello', level: 'A1', skills: [done('a', [1, 1]), done('b', [2, 1])], story: { slug: 'road-01-tale', title: 'Mêvan' } },
       {
@@ -317,7 +317,7 @@ describe('the lesson path', () => {
     client();
     const openRail = vi.fn();
     renderWithProviders(<LessonPath map={MAP} due={0} onFocus={() => undefined} onOpenRail={openRail} />);
-    fireEvent.click(within(screen.getByTestId('lp-unit-head')).getByRole('button', { name: 'Course map' }));
+    fireEvent.click(within(screen.getByTestId('lp-unit-head')).getByRole('button', { name: 'The whole path' }));
     expect(openRail).toHaveBeenCalledTimes(1);
     cleanup();
     const pick = vi.fn();

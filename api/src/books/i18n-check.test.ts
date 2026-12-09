@@ -39,7 +39,7 @@ describe('the book’s own English', () => {
     for (const s of Object.values(BOOK_STRINGS)) expect(english.has(s.en) || course.has(textKey(s.en)), s.en).toBe(true);
     for (const s of list) expect(course.has(textKey(s.en)), s.en).toBe(false);
     // the course's name is the course's, and its grammar notes and lesson titles too
-    expect(english.has('The Kurmanji Road')).toBe(false);
+    expect(english.has('The Kurmanji Path')).toBe(false);
     expect(english.has('Grammar')).toBe(true);
   });
 

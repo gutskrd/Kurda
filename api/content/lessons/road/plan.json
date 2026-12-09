@@ -3,7 +3,7 @@
     "slug": "kurmanji-road",
     "dialect": "kurmanji",
     "titleKu": "Rêya Kurmancî",
-    "titleEn": "The Kurmanji Road"
+    "titleEn": "The Kurmanji Path"
   },
   "characters": {
     "hamo": "Hamo is the warm heart of Sêvan, a village of apple orchards under the mountains, and the voice of the whole road. He was born and grew up in Kobanî, where his father and mother still live with his younger brother and his two younger sisters; the road calls them only by who they are to him, never by name. As a young man he came to the village and stayed. He lives behind the blue gate with Hevalo, Bozo the donkey, Şêro the dog and the old apple orchard, and the village children call him Xalo Hamo. He speaks standard Kurmanji with the warmth and a few of the words of Kobanî. Steady, patient and easily pleased, he laughs at his own stories (often before the end of them), lifts the end of his full black moustache when he is pleased with you, and is prouder of that moustache than of anything he owns. A miss gets one raised eyebrow and a thoughtful look, never a cross word. He wears the traditional suit with a green piştên, keeps the orchard, drinks tea from dawn to dusk with far too much sugar, is never quite on time, and has a proverb or a tale for every moment. He says nearly every line of the road: he talks with you, and tells you about everyone else, while Xezo and Hevalo say their own few lines.",
@@ -30,7 +30,7 @@
     {"name": "Şengê", "kind": "person", "en": "one of the two little goats in the folk tale", "forms": ["Şengê"]},
     {"name": "Pengê", "kind": "person", "en": "one of the two little goats in the folk tale", "forms": ["Pengê"]},
     {"name": "Newroz", "kind": "festival", "en": "Newroz, the new year on 21 March", "forms": ["Newroz", "Newrozê", "Newroza"]},
-    {"name": "Kurmancî", "kind": "language", "en": "Kurmanji, Northern Kurdish (Rêya Kurmancî, the road’s name)", "forms": ["Kurmancî"]},
+    {"name": "Kurmancî", "kind": "language", "en": "Kurmanji, Northern Kurdish (Rêya Kurmancî, the path’s name)", "forms": ["Kurmancî"]},
     {"name": "Sêvan", "kind": "place", "en": "the village where Hamo lives", "forms": ["Sêvan", "Sêvanê"]},
     {"name": "Amed", "kind": "place", "en": "Amed, the city", "forms": ["Amed", "Amedê"]},
     {"name": "Hewlêr", "kind": "place", "en": "Hewlêr, the city", "forms": ["Hewlêr", "Hewlêrê"]},
@@ -3448,7 +3448,7 @@
               "key": "u12s4l4",
               "position": 4,
               "titleKu": "Rêya Kurmancî",
-              "titleEn": "The Kurmanji Road",
+              "titleEn": "The Kurmanji Path",
               "focus": "review",
               "beat": "The bus has gone round the bend, and the village turns to you: your road is ending too. At the blue gate everyone blesses you on your way (Nazê and the children, Dapîr, Mîrza and Bişar, and Hevalo with an apple) and Hamo shows you the sapling he planted for you under the old apple tree. You came, you learnt Kurdish, and you understand every word he says: “Rêya te vekirî be!” The end of the road, and the beginning of yours.",
               "voice": "hamo",

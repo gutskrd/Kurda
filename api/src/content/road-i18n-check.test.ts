@@ -20,7 +20,7 @@ describe('the road’s catalogues', () => {
 });
 
 const unit = {
-  course: { slug: 'kurmanji-road', dialect: 'kurmanji', titleKu: 'Rêya Kurmancî', titleEn: 'The Kurmanji Road' },
+  course: { slug: 'kurmanji-road', dialect: 'kurmanji', titleKu: 'Rêya Kurmancî', titleEn: 'The Kurmanji Path' },
   units: [
     {
       position: 1,
@@ -55,7 +55,7 @@ const unit = {
 const full = {
   locale: 'de',
   strings: {
-    'The Kurmanji Road': 'Der Kurmancî-Weg',
+    'The Kurmanji Path': 'Der Kurmancî-Weg',
     Hello: 'Hallo',
     'Hello!': 'Hallo!',
     '**Ez sêvê dixwim.** I’m eating the apple: *sêv* takes **-ê**.': '**Ez sêvê dixwim.** Ich esse den Apfel: *sêv* bekommt **-ê**.',

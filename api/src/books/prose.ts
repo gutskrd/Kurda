@@ -17,10 +17,10 @@ export const LETTER: readonly (readonly Span[])[] = [
   [
     { text: 'I am ' },
     { text: 'Hamo', font: 'semi' },
-    { text: ', and every line of this road is mine: in the app you hear me say it, and here you can read it at your own pace, with a pencil, in the shade of a tree if you have one.' },
+    { text: ', and every line of this path is mine: in the app you hear me say it, and here you can read it at your own pace, with a pencil, in the shade of a tree if you have one.' },
   ],
   [
-    { text: 'The road runs through ' },
+    { text: 'The path runs through ' },
     { text: 'Sêvan', font: 'semi' },
     {
       text:
@@ -38,9 +38,9 @@ export const LETTER: readonly (readonly Span[])[] = [
 /** Who each of the three friends is, as the people pages introduce them. */
 export const FRIENDS: Readonly<Record<CharacterId, string>> = {
   hamo:
-    'Hamo was born in Kobanî and grew up with Kurdish roots, and later built his life in the Netherlands. Like many Kurds who grow up far from their homeland, he came to see how much a language holds: who a people are, their culture, and what passes from one generation to the next. So he created the Hevalo app, to make learning, practising and keeping Kurdish easier and more of a pleasure. On the road he is your host in Sêvan.',
+    'Hamo was born in Kobanî and grew up with Kurdish roots, and later built his life in the Netherlands. Like many Kurds who grow up far from their homeland, he came to see how much a language holds: who a people are, their culture, and what passes from one generation to the next. So he created the Hevalo app, to make learning, practising and keeping Kurdish easier and more of a pleasure. On the path he is your host in Sêvan.',
   hevalo:
-    'Hevalo brings you to Hamo’s blue gate in the first lesson and walks the whole road beside you. His name means “O\u00a0friend!” Curious about everything and quick on his feet, he hops when he is pleased, tilts his head when something puzzles him and pricks up his ears at anything new. When apples go missing, he is always the first suspect.',
+    'Hevalo brings you to Hamo’s blue gate in the first lesson and walks the whole path beside you. His name means “O\u00a0friend!” Curious about everything and quick on his feet, he hops when he is pleased, tilts his head when something puzzles him and pricks up his ears at anything new. When apples go missing, he is always the first suspect.',
   xezo: 'Xezo is the young teacher at the village school. She comes from Amed and teaches the children of Sêvan their letters, and she lives in the village like any other neighbour. Bright, quick and kind, she knows the city and the village alike.',
 };
 

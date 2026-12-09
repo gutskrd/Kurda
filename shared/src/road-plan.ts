@@ -138,7 +138,7 @@ export function defaultRoadTitle(name: string, locale: string): string {
     case 'es':
       return `El camino de ${name}`;
     default:
-      return `${name}’s road`;
+      return `${name}’s path`;
   }
 }
 

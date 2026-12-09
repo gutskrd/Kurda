@@ -29,13 +29,13 @@ export interface BookString {
 export const BOOK_STRINGS = {
   // the cover, the file and the last page
   bookLabel: { en: 'Hevalo’s book', where: 'cover, a small capitals label over the title; also the PDF file’s title', max: 24 },
-  subtitle: { en: 'The Kurmanji Road', where: 'cover, under the Kurdish title Rêya Kurmancî, in large italics', max: 26 },
-  coverAbout: { en: 'Every lesson of the road with Hamo, Xezo and Hevalo, in words and pictures.', where: 'cover, a short paragraph under the title, at most four short lines', max: 110 },
+  subtitle: { en: 'The Kurmanji Path', where: 'cover, under the Kurdish title Rêya Kurmancî, in large italics', max: 26 },
+  coverAbout: { en: 'Every lesson of the path with Hamo, Xezo and Hevalo, in words and pictures.', where: 'cover, a short paragraph under the title, at most four short lines', max: 110 },
   coverChapter: { en: 'Chapter {n} · {title}', where: 'cover, a pill at the foot for a book of one chapter: {n} its number, {title} its Kurdish name', max: 40 },
   coverChapters: { en: 'Chapters {from} to {to}', where: 'cover, a pill at the foot for a book of several chapters', max: 30 },
   subject: { en: 'Learning Kurmancî', where: 'the PDF file’s subject, not printed', kurdish: ['Kurmancî'] },
   lastAbout: {
-    en: 'Rêya Kurmancî, the Kurmanji Road: every word, line and story as the lessons have them, with Hamo’s voice in the app at {site}. The drawings were made for the Hevalo app and for this book.',
+    en: 'Rêya Kurmancî, the Kurmanji Path: every word, line and story as the lessons have them, with Hamo’s voice in the app at {site}. The drawings were made for the Hevalo app and for this book.',
     where: 'last page, a centred paragraph; {site} is the app’s address',
     kurdish: ['Rêya Kurmancî'],
   },
@@ -67,14 +67,14 @@ export const BOOK_STRINGS = {
   // the contents and the pages before the chapters
   contentsSection: { en: 'Contents', where: 'running head of the contents page (not shown on it)', max: 30 },
   contents: { en: 'What is in the book', where: 'contents page, its large heading', max: 28 },
-  passport: { en: 'The passport of the road', where: 'contents entry and the large heading of the passport page', max: 28 },
+  passport: { en: 'The passport of the path', where: 'contents entry and the large heading of the passport page', max: 28 },
   passportAbout: {
-    en: 'Letters in Sêvan travel by bird, and every chapter of the road has a stamp of its own. Finish a chapter, then come back here and stamp it: draw the postmark in the ring and write the date under it. Colour it in, if you like. Twelve stamps, and the road is yours.',
+    en: 'Letters in Sêvan travel by bird, and every chapter of the path has a stamp of its own. Finish a chapter, then come back here and stamp it: draw the postmark in the ring and write the date under it. Colour it in, if you like. Twelve stamps, and the path is yours.',
     where: 'passport page, the paragraph under its heading',
     kurdish: ['Sêvan'],
   },
   passportPage: { en: 'page {page}', where: 'passport page, small under each stamp: the page its chapter opens on', max: 12 },
-  passportLater: { en: 'further up the road', where: 'passport page, small under the stamp of a chapter the book does not have yet', max: 22 },
+  passportLater: { en: 'further along the path', where: 'passport page, small under the stamp of a chapter the book does not have yet', max: 22 },
   alphabet: { en: 'The alphabet', where: 'contents entry and the large heading of the alphabet pages', max: 24 },
   alphabetAbout: {
     en: 'Kurmanji is written as it is said: one letter, one sound, nearly always. The letters with a hat are long, **ê î û**; **ç** and **ş** are English ch and sh; **x** is the ch of Scottish loch, and **q** is a k made deep in the throat. Each letter is shown in a word of this book.',
@@ -86,7 +86,7 @@ export const BOOK_STRINGS = {
     where: 'alphabet, a note beside Hevalo after the last letter; keep the Kurdish letters c and j, and compare them with the edition’s own language',
     kurdish: ['c', 'j'],
   },
-  people: { en: 'The people of the road', where: 'contents entry and the large heading of the people pages', max: 28 },
+  people: { en: 'The people of the path', where: 'contents entry and the large heading of the people pages', max: 28 },
   alongTheWay: { en: 'And along the way', where: 'people pages, small capitals label over everyone besides the three friends', max: 30 },
 
   // a chapter
@@ -131,7 +131,7 @@ export const BOOK_STRINGS = {
 
   // the end of the road, after its last chapter
   closing: {
-    en: 'You have walked the whole road, and the blue gate in Sêvan stays open for you.',
+    en: 'You have walked the whole path, and the blue gate in Sêvan stays open for you.',
     where: 'the closing page after the last chapter, under Hevalo’s last words and what they mean',
     max: 110,
   },
@@ -168,7 +168,7 @@ export const BOOK_STRINGS = {
   },
   monthsOn: { en: 'All twelve months are on page {page}.', where: 'chapter 5, a small line after the lesson that teaches the first months', max: 50 },
   wordList: { en: 'The word list', where: 'contents entry and the running head of the word list', max: 28 },
-  wordListTitle: { en: 'Every word of the road', where: 'the large heading of the word list', max: 28 },
+  wordListTitle: { en: 'Every word of the path', where: 'the large heading of the word list', max: 28 },
   wordListAbout: {
     en: 'In the order of the Kurdish alphabet, each with the chapter it is first met in. m and f mark masculine and feminine nouns.',
     where: 'word list, two short lines under its heading; use the edition’s own gender marks',

@@ -49,8 +49,8 @@ describe('certificateText', () => {
   });
 
   it('counts in the language’s own forms', () => {
-    expect(sample('en').body).toBe('for completing the whole Kurmancî road on Hevalo: 12 chapters and 180 lessons.');
-    expect(sample('en', { chapters: 1, lessons: 1 }).body).toBe('for completing the whole Kurmancî road on Hevalo: 1 chapter and 1 lesson.');
+    expect(sample('en').body).toBe('for completing the whole Kurmancî path on Hevalo: 12 chapters and 180 lessons.');
+    expect(sample('en', { chapters: 1, lessons: 1 }).body).toBe('for completing the whole Kurmancî path on Hevalo: 1 chapter and 1 lesson.');
     expect(sample('ku').body).toBe('ji bo ku hemû Rêya Kurmancî li ser Hevalo qedand: 12 beş û 180 ders.');
     expect(sample('de', { chapters: 1 }).body).toContain('1 Kapitel und 180 Lektionen');
     expect(sample('ar', { chapters: 12, lessons: 5 }).body).toContain('12 فصلًا و5 دروس');

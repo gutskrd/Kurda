@@ -42,7 +42,7 @@ describe('the learner’s own road', () => {
   });
 
   it('names the road after its learner the way each language says whose it is', () => {
-    expect(defaultRoadTitle('Rojda', 'en')).toBe('Rojda’s road');
+    expect(defaultRoadTitle('Rojda', 'en')).toBe('Rojda’s path');
     expect(defaultRoadTitle('Rojda', 'ku')).toBe('Rêya Rojda');
     expect(defaultRoadTitle('ڕۆژدا', 'ckb')).toBe('ڕێگای ڕۆژدا');
     expect(defaultRoadTitle('روجدا', 'ar')).toBe('طريق روجدا');
@@ -54,7 +54,7 @@ describe('the learner’s own road', () => {
     expect(defaultRoadTitle('Rojda', 'fr')).toBe('Le chemin de Rojda');
     expect(defaultRoadTitle('Amed', 'fr')).toBe('Le chemin d’Amed');
     expect(defaultRoadTitle('Rojda', 'es')).toBe('El camino de Rojda');
-    expect(defaultRoadTitle('Rojda', 'sv')).toBe('Rojda’s road');
+    expect(defaultRoadTitle('Rojda', 'sv')).toBe('Rojda’s path');
   });
 
   it('gives a Turkish name the genitive its vowels call for', () => {
@@ -69,7 +69,7 @@ describe('the learner’s own road', () => {
   });
 
   it('shows the title the learner wrote, else the road named after them', () => {
-    expect(roadTitleShown({ name: 'Rojda', title: null }, 'en')).toBe('Rojda’s road');
+    expect(roadTitleShown({ name: 'Rojda', title: null }, 'en')).toBe('Rojda’s path');
     expect(roadTitleShown({ name: 'Rojda', title: 'Road to Amed' }, 'ku')).toBe('Road to Amed');
   });
 });
