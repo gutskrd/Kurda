@@ -3,7 +3,7 @@
  * load is running and a reload, and drops an older request that answers after a newer one, so a search box never
  * shows the results for an earlier query.
  */
-import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DependencyList } from 'react';
 
 export interface Loaded<T> {
   data: T | undefined;
@@ -20,14 +20,18 @@ export function useLoad<T>(load: () => Promise<T>, deps: DependencyList): Loaded
   const [loading, setLoading] = useState(true);
   const latest = useRef(0);
   const alive = useRef(true);
-  // The caller's deps decide when to load again, as with useEffect.
-  const run = useCallback(load, deps);
+  // A reload asks the way the latest render would, while only the caller's deps start one by themselves.
+  const current = useRef(load);
+  useLayoutEffect(() => {
+    current.current = load;
+  });
+  const asked = useDepsToken(deps);
 
   const reload = useCallback(async () => {
     const ticket = ++latest.current;
     setLoading(true);
     try {
-      const value = await run();
+      const value = await current.current();
       if (ticket !== latest.current || !alive.current) return;
       setData(value);
       setError(null);
@@ -37,17 +41,31 @@ export function useLoad<T>(load: () => Promise<T>, deps: DependencyList): Loaded
     } finally {
       if (ticket === latest.current && alive.current) setLoading(false);
     }
-  }, [run]);
+  }, []);
 
+  // Loads again whenever the caller's deps change, as useEffect would.
   useEffect(() => {
     alive.current = true;
     void reload();
     return () => {
       alive.current = false;
     };
-  }, [reload]);
+  }, [reload, asked]);
 
   return { data, error, loading, reload, setData };
+}
+
+/**
+ * An object that stays the same while every entry of `deps` does (by Object.is) and is replaced when one changes, so
+ * an effect can follow a list of deps its caller passed in.
+ */
+function useDepsToken(deps: DependencyList): object {
+  const [held, setHeld] = useState(() => ({ deps }));
+  if (held.deps.length === deps.length && held.deps.every((d, i) => Object.is(d, deps[i]))) return held;
+  // Updating while rendering, as React allows for the component being rendered: it renders again at once.
+  const next = { deps };
+  setHeld(next);
+  return next;
 }
 
 /** Whether a media query matches, kept up to date, for markup that differs on a phone; `fallback` without matchMedia. */

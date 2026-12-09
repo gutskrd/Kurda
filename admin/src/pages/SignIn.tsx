@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Suspense, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import qrcode from 'qrcode-generator';
 import type { CompanionStatus } from '@kurda/shared';
 import { api, ApiError } from '../api';
@@ -115,10 +115,13 @@ export function SignIn({ warm, children }: { warm: () => Promise<unknown>; child
     }
   }, [go, loadMe, restart, warm]);
 
-  // A session kept from before: straight to what it still needs.
-  useEffect(() => {
+  // A session kept from before: straight to what it still needs. Once, as the page opens; later checks come from the
+  // steps themselves.
+  const resume = useEffectEvent(() => {
     if (step === 'checking') void check();
-    // Once, as the page opens; later checks come from the steps themselves.
+  });
+  useEffect(() => {
+    resume();
   }, []);
 
   const signOut = (): void => {

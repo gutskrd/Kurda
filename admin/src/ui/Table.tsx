@@ -4,7 +4,7 @@
  * or later with many columns) and whenever the table would not fit. A 'scroll' table instead scrolls sideways with its
  * first column pinned. The markup keeps explicit table roles, which some browsers drop from a table restyled as blocks.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Icon } from './icons';
 import { EmptyState, ErrorState } from './states';
 
@@ -139,7 +139,11 @@ export function Table<T>({
     ));
   }
 
-  const fit = useFit(wrap, layout === 'scroll' ? 0 : wide === 'medium' ? 860 : wide ? 960 : 640, [sorted, columns, layout, loading, error]);
+  const [fit, remeasure] = useFit(wrap, layout === 'scroll' ? 0 : wide === 'medium' ? 860 : wide ? 960 : 640);
+  // Before the first paint, and again whenever what is in the table changes.
+  useLayoutEffect(() => {
+    remeasure();
+  }, [remeasure, sorted, columns, layout, loading, error]);
   const classes = [
     'table-wrap',
     wide === 'medium' ? 'is-medium' : wide ? 'is-wide' : '',
@@ -199,13 +203,14 @@ export type TableLayout = 'cards' | 'scroll';
 type Fit = 'table' | 'cards' | 'scrolls';
 
 /**
- * Measures the table against its box after every render and on each width change. Cards are laid out as a table for
- * one measurement within the same task, so it never shows. `cardsBelow` 0 is a 'scroll' table.
+ * Measures the table against its box on each width change, and when the table asks after its content changed. Cards
+ * are laid out as a table for one measurement within the same task, so it never shows. `cardsBelow` 0 is a 'scroll'
+ * table.
  */
-function useFit(ref: RefObject<HTMLDivElement | null>, cardsBelow: number, deps: readonly unknown[]): Fit {
+function useFit(ref: RefObject<HTMLDivElement | null>, cardsBelow: number): [Fit, () => void] {
   const [fit, setFit] = useState<Fit>('table');
 
-  const measure = (): Fit => {
+  const measure = useCallback((): Fit => {
     const box = ref.current;
     const table = box?.querySelector('table');
     if (!box || !table) return 'table';
@@ -217,15 +222,8 @@ function useFit(ref: RefObject<HTMLDivElement | null>, cardsBelow: number, deps:
     if (cards) box.classList.add('is-cards');
     if (!over) return 'table';
     return cardsBelow > 0 ? 'cards' : 'scrolls';
-  };
-  // Read by the observer, which is set up once.
-  const latest = useRef(measure);
-  latest.current = measure;
-
-  // Before the first paint, and again whenever what is in the table changes.
-  useLayoutEffect(() => {
-    setFit(measure());
-  }, [cardsBelow, ...deps]);
+  }, [ref, cardsBelow]);
+  const remeasure = useCallback(() => setFit(measure()), [measure]);
 
   useEffect(() => {
     const box = ref.current;
@@ -235,13 +233,13 @@ function useFit(ref: RefObject<HTMLDivElement | null>, cardsBelow: number, deps:
     const observer = new ResizeObserver(() => {
       if (box.clientWidth === width) return;
       width = box.clientWidth;
-      setFit(latest.current());
+      setFit(measure());
     });
     observer.observe(box);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, measure]);
 
-  return fit;
+  return [fit, remeasure];
 }
 
 export function Pagination({ page, pageCount, onPage, total, pageSize }: Paging): React.JSX.Element {

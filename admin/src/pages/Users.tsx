@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { api } from '../api';
 import { useRoute } from '../nav';
 import { ROLE_NAME } from '../navigation';
@@ -94,9 +94,12 @@ function UserList(): React.JSX.Element {
   // The search box types freely; the list follows once typing pauses, from its first page.
   const [q, setQ] = useState(applied);
   const settled = useDebounced(q, 400);
+  // Only the typed text moves the address; the rest is already there.
+  const search = useEffectEvent((typed: string) => {
+    if (typed.trim() !== applied) goList(typed, filter, 0);
+  });
   useEffect(() => {
-    if (settled.trim() !== applied) goList(settled, filter, 0);
-    // Only the typed text moves the address; the rest is already there.
+    search(settled);
   }, [settled]);
 
   const total = list.data?.total ?? 0;

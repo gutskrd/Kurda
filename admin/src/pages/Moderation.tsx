@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   REPORT_CATEGORIES,
   type CaseQueueItem,
@@ -65,9 +65,12 @@ function Queue(): React.JSX.Element {
   // The search box types freely; the queue follows it once typing pauses.
   const [q, setQ] = useState(filters.q);
   const settledQ = useDebounced(q, 400);
+  // Only the typed text moves the address; the rest is already there.
+  const search = useEffectEvent((typed: string) => {
+    if (typed.trim() !== filters.q) applyFilters({ ...filters, q: typed });
+  });
   useEffect(() => {
-    if (settledQ.trim() !== filters.q) applyFilters({ ...filters, q: settledQ });
-    // Only the typed text moves the address; the rest is already there.
+    search(settledQ);
   }, [settledQ]);
 
   const first = useLoad(() => api<CaseQueuePage>(queuePath(filters)), [key]);

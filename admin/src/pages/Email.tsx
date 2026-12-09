@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { api, ApiError } from '../api';
 import {
   Badge,
@@ -261,11 +261,11 @@ function MailDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
   const [busy, setBusy] = useState<'send' | 'archive' | 'unread' | null>(null);
   const m = mail.data;
 
-  // The list's unread dot goes once the mail is opened.
+  // The list's unread dot goes once the mail is opened: once per mail, not on every change of the parent's callback.
   const openedId = m?.id;
+  const opened = useEffectEvent(() => onChanged());
   useEffect(() => {
-    if (openedId) onChanged();
-    // Once per mail opened, not on every change of the parent's callback.
+    if (openedId) opened();
   }, [openedId]);
 
   async function act(kind: 'archive' | 'unread', run: () => Promise<unknown>, done: string): Promise<void> {
