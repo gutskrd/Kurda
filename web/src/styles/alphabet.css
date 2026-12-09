@@ -475,10 +475,6 @@
     animation: none;
   }
 }
-.lp-alphabet {
-  display: inline-block;
-  margin-top: 18px;
-}
 
 /* an Arabic-script word on a left-to-right page sits under its label, not against the far edge */
 .ab-card-word,

@@ -18,6 +18,26 @@ import './landing/soon.css';
 import './landing/landing.css';
 import { NotFound } from './pages/NotFound';
 import { FriendCodeLink } from './profile/FriendCodeLink';
+import { SuspensionGate } from './reports/SuspensionGate';
+import { ReconsentPrompt } from './legal/ReconsentPrompt';
+import { AccountWatch } from './reports/AccountWatch';
+// The screen shown in place of the app while Hevalo is taken offline from the admin console.
+import { MaintenanceGate } from './maintenance/MaintenanceGate';
+import { StandingWarnings } from './reports/StandingWarnings';
+// Parental controls: the usage beat for a supervised teen, and the pause screen while Hevalo rests.
+import { PauseGate, SupervisionProvider } from './parental/Supervision';
+import { GiftArrivals } from './gifts/GiftArrivals';
+import { BagNews } from './gifts/BagNews';
+import { BadgeCelebrations } from './badges/BadgeCelebrations';
+import { ProfileModalProvider } from './profile/ProfileModal';
+import { RealtimeProvider } from './realtime/RealtimeProvider';
+import { MessagesProvider } from './chat/MessagesProvider';
+import { RailProvider } from './social/RailProvider';
+import { PlayProvider } from './play/PlayProvider';
+import { I18nProvider } from './i18n/I18nProvider';
+import { ReactionVoices } from './characters/ReactionCaption';
+import { AccountLocale } from './i18n/AccountLocale';
+import { RoadDraftApplier } from './road/RoadDraftApplier';
 
 /*
  * Every other page loads when first visited. The small not-found page is static, since it must not wait for a chunk; the
@@ -104,26 +124,6 @@ const HowHevaloTeaches = lazy(() =>
 // Reports and account standing (reports/): the two Settings pages, the suspension screen, and a one-time warning.
 const MyReports = lazy(() => import('./reports/MyReports').then((m) => ({ default: m.MyReports })));
 const AccountStanding = lazy(() => import('./reports/AccountStanding').then((m) => ({ default: m.AccountStanding })));
-import { SuspensionGate } from './reports/SuspensionGate';
-import { ReconsentPrompt } from './legal/ReconsentPrompt';
-import { AccountWatch } from './reports/AccountWatch';
-// The screen shown in place of the app while Hevalo is taken offline from the admin console.
-import { MaintenanceGate } from './maintenance/MaintenanceGate';
-import { StandingWarnings } from './reports/StandingWarnings';
-// Parental controls: the usage beat for a supervised teen, and the pause screen while Hevalo rests.
-import { PauseGate, SupervisionProvider } from './parental/Supervision';
-import { GiftArrivals } from './gifts/GiftArrivals';
-import { BagNews } from './gifts/BagNews';
-import { BadgeCelebrations } from './badges/BadgeCelebrations';
-import { ProfileModalProvider } from './profile/ProfileModal';
-import { RealtimeProvider } from './realtime/RealtimeProvider';
-import { MessagesProvider } from './chat/MessagesProvider';
-import { RailProvider } from './social/RailProvider';
-import { PlayProvider } from './play/PlayProvider';
-import { I18nProvider } from './i18n/I18nProvider';
-import { ReactionVoices } from './characters/ReactionCaption';
-import { AccountLocale } from './i18n/AccountLocale';
-import { RoadDraftApplier } from './road/RoadDraftApplier';
 
 /** Keeps signed-in users out of the sign-in and sign-up pages, except for the moment the page holds to see them in (auth/arrival). */
 function RedirectIfAuthed({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -139,8 +139,11 @@ function CivakMoved(): React.JSX.Element {
   return <Navigate to={{ pathname: '/app', search }} replace />;
 }
 
-/** The word game's addresses from before it was called Peyvok, keeping a battle invite's `?id=`. */
-function PeyvokMoved({ to }: { to: string }): React.JSX.Element {
+/**
+ * An old address sent to its new one with its query kept: the word game's from before it was called Peyvok (a battle
+ * invite's `?id=`), and Build a Sentence's and Hear It, Find It's from when they were games (a round's `?…`).
+ */
+function Moved({ to }: { to: string }): React.JSX.Element {
   const { search } = useLocation();
   return <Navigate to={{ pathname: to, search }} replace />;
 }
@@ -153,12 +156,6 @@ function StoriesMoved(): React.JSX.Element {
   const { search } = useLocation();
   const { slug } = useParams();
   return <Navigate to={{ pathname: slug ? `/app/learn/stories/${encodeURIComponent(slug)}` : '/app/learn/stories', search }} replace />;
-}
-
-/** The old game addresses of Build a Sentence and Hear It, Find It, now lesson practice under Learn; a round's `?…` is kept. */
-function ExerciseMoved({ to }: { to: string }): React.JSX.Element {
-  const { search } = useLocation();
-  return <Navigate to={{ pathname: to, search }} replace />;
 }
 
 /** An address the phone app used for search, a lesson or the words, sent to the website's own with its `:params` and query. */
@@ -295,14 +292,14 @@ export function AppRoutes(): React.JSX.Element {
         <Route path="dictionary" element={<RequireAccount what="gate.what.course"><Dictionary /></RequireAccount>} />
         {/* The first thing a beginner needs, open to everyone; see pages/Alphabet.tsx. */}
         <Route path="alphabet" element={<Alphabet />} />
-        {/* The words after the letters (colours, numbers, days, months), open to everyone (pages/Words.tsx, WordSet.tsx). */}
         {/* Every kind of practice, each a session of the review player (practice/PracticeHub.tsx). */}
         <Route path="learn/practice" element={<RequireAccount what="gate.what.course"><PracticeHub /></RequireAccount>} />
         {/* The two lesson exercises that were games: rounds checked against the learner, so they need an account; their old addresses lead here. */}
         <Route path="learn/practice/build-sentence" element={<RequireAccount what="gate.what.course"><BuildSentence /></RequireAccount>} />
         <Route path="learn/practice/hear-it" element={<RequireAccount what="gate.what.course"><HearIt /></RequireAccount>} />
-        <Route path="games/build-sentence" element={<ExerciseMoved to="/app/learn/practice/build-sentence" />} />
-        <Route path="games/hear-it" element={<ExerciseMoved to="/app/learn/practice/hear-it" />} />
+        <Route path="games/build-sentence" element={<Moved to="/app/learn/practice/build-sentence" />} />
+        <Route path="games/hear-it" element={<Moved to="/app/learn/practice/hear-it" />} />
+        {/* The words after the letters (colours, numbers, days, months), open to everyone (pages/Words.tsx, WordSet.tsx). */}
         <Route path="learn/words" element={<Words />} />
         <Route path="learn/words/:set" element={<WordSet />} />
         <Route path="words" element={<PhoneAddress to="/app/learn/words" />} />
@@ -323,7 +320,7 @@ export function AppRoutes(): React.JSX.Element {
         <Route path="inbox" element={<Navigate to="/app/messages" replace />} />
         {/* Solo games need an account too, since the server scores every round against the player (api/src/game). */}
         <Route path="games/peyvok" element={<RequireAccount what="gate.what.play"><Wordle /></RequireAccount>} />
-        <Route path="games/wordle" element={<PeyvokMoved to="/app/games/peyvok" />} />
+        <Route path="games/wordle" element={<Moved to="/app/games/peyvok" />} />
         <Route path="games/rhyme" element={<RequireAccount what="gate.what.play"><Rhyme /></RequireAccount>} />
         <Route path="games/race" element={<RequireAccount what="gate.what.play"><Race /></RequireAccount>} />
         {/* The learning games, each a round made and scored by the server. */}
@@ -341,7 +338,7 @@ export function AppRoutes(): React.JSX.Element {
           path="games/peyvok-battle"
           element={<RequireAccount what="gate.what.playOthers"><WordleBattle /></RequireAccount>}
         />
-        <Route path="games/wordle-battle" element={<PeyvokMoved to="/app/games/peyvok-battle" />} />
+        <Route path="games/wordle-battle" element={<Moved to="/app/games/peyvok-battle" />} />
         <Route
           path="games/rhyme-match"
           element={<RequireAccount what="gate.what.playOthers"><RhymeMatch /></RequireAccount>}

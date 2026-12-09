@@ -96,7 +96,7 @@ describe('a chest', () => {
     try {
       renderWithProviders(<QuestsScreen place="lesson" steps={steps} onDone={onDone} />);
       fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
-      expect(await screen.findByRole('heading', { name: 'Common chest' })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Oak chest' })).toBeTruthy();
       expect(screen.getByText('Tap to open')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
 
@@ -109,7 +109,7 @@ describe('a chest', () => {
 
       // The next chest waiting, and after the last of them the way on.
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-      expect(await screen.findByRole('heading', { name: 'Epic chest' })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Gold chest' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
       expect(await screen.findByRole('heading', { name: '+40 Zêr' })).toBeTruthy();
       expect(onDone).not.toHaveBeenCalled();
@@ -193,7 +193,7 @@ describe('the quests from Learn', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
-    expect(await screen.findByRole('heading', { name: 'Epic chest' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Gold chest' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByLabelText('Keep your streak going: 1 of 1, Chest opened')).toBeTruthy();
@@ -228,7 +228,7 @@ describe('the quests from Learn', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
-    expect(await screen.findByRole('heading', { name: 'Rare chest' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Brass chest' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
     expect(await screen.findByRole('heading', { name: '+25 Zêr' })).toBeTruthy();
     expect(client.calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/me/quests/q%3Astreak/claim', '/me/quests/2026-10-27%3Alessons/claim']);

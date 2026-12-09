@@ -115,7 +115,7 @@ const SENDERS_LIMIT = 100;
 /**
  * Every gift on a post, newest first, for someone who can read the post, each with how many of it that send gave and
  * its sender as the reader may see them (`giftSenderShownSql`): a sender who is blocked, closed or not someone the
- * reader may see is "a Hevalo member", so a minor who gave a friend a gift is never a name a stranger can collect.
+ * reader may see is "a Hevalo learner", so a minor who gave a friend a gift is never a name a stranger can collect.
  */
 export async function postGiftSenders(db: Executor, post: PostRef, viewer: string | null, publicUrl: PublicUrl): Promise<PostGiftSender[]> {
   const res = await db.query<SenderRow & { sku: string; name: string; category: string; asset_key: string | null; quantity: number; created_at: Date }>(

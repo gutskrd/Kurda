@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 // Soranî in a face made for Arabic script, fetched only when a story page opens.
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -75,10 +75,13 @@ function StoryPage({ slug }: { slug: string }): React.JSX.Element {
   // held for it.
   const cover = useGrowsInto(`story:${slug}`);
 
-  // The handover is for this opening only, so a reload fetches the story afresh.
-  useEffect(() => {
+  // The handover is for this opening only, so a reload fetches the story afresh; dropped once, as the page opens.
+  const dropHandover = useEffectEvent(() => {
     if (handed) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-  }, []); // Once, as the page opens.
+  });
+  useEffect(() => {
+    dropHandover();
+  }, []);
 
   useEffect(() => {
     // Fetched once the session is known, so the reader's own record comes with it.

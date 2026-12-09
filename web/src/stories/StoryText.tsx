@@ -116,6 +116,8 @@ export function StoryText({
   const reading = useRef<HTMLSpanElement | null>(null);
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const current = audio?.current ?? null;
+  const readParagraph = current?.paragraph;
+  const readSentence = current?.sentence;
 
   /*
    * Keeps the sentence being read in view: untouched while it is clear of the top bar and the docked player, otherwise
@@ -123,13 +125,13 @@ export function StoryText({
    */
   useEffect(() => {
     const el = reading.current;
-    if (!current || !el) return;
+    if (readParagraph === undefined || readSentence === undefined || !el) return;
     const box = el.getBoundingClientRect();
     const clearOfBar = box.top >= IN_SIGHT.top;
     const clearOfPlayer = box.bottom <= window.innerHeight - IN_SIGHT.bottom;
     if (box.height > 0 && clearOfBar && clearOfPlayer) return;
     el.scrollIntoView?.({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
-  }, [current?.paragraph, current?.sentence, calm]);
+  }, [readParagraph, readSentence, calm]);
 
   // A legend's chapters: each heading's place and number, and where the introduction ends.
   const chapters = useMemo(() => {

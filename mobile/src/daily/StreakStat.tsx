@@ -27,16 +27,17 @@ export function StreakStat({ today, onOpen }: { today: Today; onOpen: () => void
   const { scheme } = useTheme();
   const art = useStatArt();
   const view = today.view;
+  // A new object for each visit to Home, so each visit works out its news afresh.
   const kept = useSeen();
   // Whether the fire has a new day to greet, against what this device last showed.
   const news = useMemo(
     () => (view && kept.ready ? { has: view.streak.current > 0 && kept.read().day !== view.today } : today.failed ? { has: false } : undefined),
-    [view, kept.ready, kept.visit, today.failed],
+    [view, kept, today.failed],
   );
   const moment = useMoment('streak', news);
   useEffect(() => {
     if (moment && view) kept.remember({ day: view.today });
-  }, [moment, view]);
+  }, [moment, view, kept]);
   const flicker = usePlayOnce(moment, FLICKER_MS);
 
   if (!view) {

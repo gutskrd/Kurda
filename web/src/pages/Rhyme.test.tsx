@@ -169,7 +169,7 @@ describe('Rhyme, in the varieties it is offered in', () => {
     await userEvent.click(sorani);
 
     expect(sorani).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Rhyme games aren’t offered in this Kurdish yet.')).toBeInTheDocument();
+    expect(screen.getByText('Rhyme games aren’t offered in Soranî yet.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
     expect(fetched.mock.calls.some(([url]) => String(url).includes('/rhyme/training'))).toBe(false);
 

@@ -19,6 +19,7 @@
  * also open to voice actors, for the lines linked to them (recording/access.ts).
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import {
@@ -106,7 +107,8 @@ function textFrom(query: unknown): {
 }
 
 /** `onTake` runs after every saved take without delaying the answer; road chapters go online once their last line is recorded. */
-export function registerLessonAudioRoutes(app: FastifyInstance, config: AppConfig, onTake: () => void = () => undefined): void {
+export function registerLessonAudioRoutes(server: FastifyInstance, config: AppConfig, onTake: () => void = () => undefined): void {
+  const app = zodRoutes(server);
   const base = audioLimits(config);
   // a WAV of a sentence is far under the voice-note cap; the duration check below is the real bound
   const limits = { ...base, allowedTypes: new Set(['audio/wav']) };
@@ -117,10 +119,10 @@ export function registerLessonAudioRoutes(app: FastifyInstance, config: AppConfi
   // Voice actors may upload takes for the lines linked to their account (recording/access.ts).
   const canTake = requireRoles(...RECORDING_ROLES);
 
-  registerAudioParser(app, base.maxUploadBytes);
+  registerAudioParser(server, base.maxUploadBytes);
 
   app.get('/admin/lesson-audio', { schema: { querystring: listQuery }, preHandler: canRecord }, async (req) => {
-    const { withLipsync } = req.query as z.infer<typeof listQuery>;
+    const { withLipsync } = req.query;
     return service.list({ withLipsync: withLipsync === '1' || withLipsync === 'true' });
   });
 
@@ -128,8 +130,8 @@ export function registerLessonAudioRoutes(app: FastifyInstance, config: AppConfi
     '/admin/lesson-audio/conversations/:id',
     { schema: { params: conversationParams, querystring: conversationQuery }, preHandler: canRecord },
     async (req) => {
-      const { id } = req.params as z.infer<typeof conversationParams>;
-      const { lesson } = req.query as z.infer<typeof conversationQuery>;
+      const { id } = req.params;
+      const { lesson } = req.query;
       const found = await service.conversation(id, lesson ?? null);
       if (!found) throw new AppError('NOT_FOUND', 404, 'no lesson has that conversation');
       return found;
@@ -150,12 +152,12 @@ export function registerLessonAudioRoutes(app: FastifyInstance, config: AppConfi
     },
     async (req, reply) => {
       const { text, key, line, reaction } = textFrom(req.query);
-      await assertMayRecord(app, req, 'lesson', key);
+      await assertMayRecord(server, req, 'lesson', key);
       const voice = voiceFromQuery(req.query);
       // A reaction is always its own character's, whoever the upload names.
       if (reaction) voice.speaker = reaction.character;
       if (!app.storage) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
-      const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer) : null;
+      const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_AUDIO', message: 'send the recording as audio/wav' });
 
       const info = readWav(raw);

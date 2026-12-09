@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { justDone, type QuestRow } from '@kurda/shared';
@@ -67,7 +67,8 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
   // Finished by the session just done: the lift, the sparks and the knock are for that moment alone.
   const fresh = justDone(row) && play && !reduce;
 
-  useEffect(() => {
+  // Once for these numbers; the rest is read as it stands then.
+  const fillTo = useEffectEvent(() => {
     if (!moving) {
       fill.setValue(share(row.to));
       lift.setValue(1);
@@ -87,8 +88,8 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
       run.stop();
       if (felt) clearTimeout(felt);
     };
-    // Once, for these numbers.
-  }, [moving, row.from, row.to, row.target, delayMs]);
+  });
+  useEffect(() => fillTo(), [moving, row.from, row.to, row.target, delayMs]);
 
   // The fill slides in from the reading side, as every bar's fill does.
   const translateX = fill.interpolate({ inputRange: [0, 1], outputRange: [dir.rtl ? width : -width, 0] });

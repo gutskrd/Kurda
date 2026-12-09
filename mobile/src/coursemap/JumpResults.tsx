@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { HevaloWindow } from '../characters/HevaloWindow';
@@ -48,13 +48,16 @@ export function JumpResults({
     ? t('coursemap.jump.passedBody', { correct, total })
     : t('coursemap.jump.notYetBody', { correct, total, n, needed: formatNumber(Math.max(0, (outcome?.total ?? 0) - (outcome?.mistakesAllowed ?? 0)), locale) });
 
-  // Only once, when the result opens.
-  useEffect(() => {
+  const opened = useEffectEvent(() => {
     if (passed) {
       haptic('celebrate');
       playSound('complete');
     }
     AccessibilityInfo.announceForAccessibility?.(title);
+  });
+  // Only once, when the result opens.
+  useEffect(() => {
+    opened();
   }, []);
 
   return (

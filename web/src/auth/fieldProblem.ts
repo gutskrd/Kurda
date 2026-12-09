@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiError } from '../lib/types';
 
 /**
@@ -78,10 +78,13 @@ export function useFieldProblem<F extends string>(ids: Partial<Record<F, string>
   }, []);
 
   // Focus the first field at fault once per refusal, not on every render that still has the problem.
-  const turn = problems?.turn;
-  useEffect(() => {
+  const focusFirst = useEffectEvent(() => {
     const first = problems?.list.find((p) => inputs.current[p.field]);
     if (first) document.getElementById(inputs.current[first.field]!)?.focus();
+  });
+  const turn = problems?.turn;
+  useEffect(() => {
+    if (turn !== undefined) focusFirst();
   }, [turn]);
 
   const find = (field: F) => problems?.list.find((p) => p.field === field) ?? null;

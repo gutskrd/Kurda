@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
@@ -17,7 +18,8 @@ const BLOCKS_LIMIT = { max: 40, windowMs: 60_000, per: 'user-or-ip' as const };
 const FRIENDS_CHANGED = 'friends_changed';
 
 /** Friend routes: request, accept, decline, block, unblock, and the lists of each. */
-export function registerFriendRoutes(app: FastifyInstance, friends: FriendService): void {
+export function registerFriendRoutes(server: FastifyInstance, friends: FriendService): void {
+  const app = zodRoutes(server);
   const publicUrl = (k: string): string | null => (app.storage ? app.storage.publicUrl(k) : null);
   // Pings the other person when a request reaches them, is accepted or is withdrawn, so their apps need not poll for it;
   // never for a block, which is silent. The gateway is looked up when used, since it is set up after these routes.
@@ -38,7 +40,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
       preHandler: requireAccount,
     },
     async (req) => {
-      const { limit, offset } = req.query as { limit?: number; offset?: number };
+      const { limit, offset } = req.query;
       return friends.list(req.user!.id, publicUrl, limit, offset);
     },
   );
@@ -65,7 +67,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
     '/friends/requests',
     { schema: { body: z.object({ userId: lowerUuid() }) }, config: { rateLimit: REQUEST_LIMIT }, preHandler: [requireAccount, requireBirthMonth, requireParental('friends')] },
     async (req) => {
-      const to = (req.body as { userId: string }).userId;
+      const to = req.body.userId;
       const outcome = await friends.request(req.user!.id, to);
       if (outcome === 'requested' || outcome === 'accepted') tell(to);
       return { outcome };
@@ -77,7 +79,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
     '/friends/requests/:userId/accept',
     { schema: { params: targetParam }, config: { skipValidation: true }, preHandler: [requireAccount, requireBirthMonth, requireParental('friends')] },
     async (req) => {
-      const from = (req.params as { userId: string }).userId;
+      const from = req.params.userId;
       const result = await friends.respond(req.user!.id, from, true);
       tell(from);
       return { result };
@@ -86,7 +88,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
   app.post(
     '/friends/requests/:userId/decline',
     { schema: { params: targetParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req) => ({ result: await friends.respond(req.user!.id, (req.params as { userId: string }).userId, false) }),
+    async (req) => ({ result: await friends.respond(req.user!.id, req.params.userId, false) }),
   );
 
   /** Withdraw a request you sent. */
@@ -94,7 +96,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
     '/friends/requests/:userId',
     { schema: { params: targetParam }, preHandler: requireAccount },
     async (req) => {
-      const to = (req.params as { userId: string }).userId;
+      const to = req.params.userId;
       if (await friends.cancelRequest(req.user!.id, to)) tell(to);
       return { ok: true };
     },
@@ -105,7 +107,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
     '/friends/:userId',
     { schema: { params: targetParam }, preHandler: requireAccount },
     async (req) => {
-      await friends.unfriend(req.user!.id, (req.params as { userId: string }).userId);
+      await friends.unfriend(req.user!.id, req.params.userId);
       return { ok: true };
     },
   );
@@ -127,7 +129,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
       preHandler: requireAccount,
     },
     async (req) => {
-      const { limit, offset = 0 } = req.query as { limit?: number; offset?: number };
+      const { limit, offset = 0 } = req.query;
       return friends.blocked(req.user!.id, publicUrl, limit, offset);
     },
   );
@@ -138,7 +140,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
     // far above anyone blocking by hand; MAX_BLOCKS bounds the list itself
     { schema: { params: targetParam }, config: { skipValidation: true, rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAccount },
     async (req) => {
-      await friends.block(req.user!.id, (req.params as { userId: string }).userId);
+      await friends.block(req.user!.id, req.params.userId);
       return { ok: true };
     },
   );
@@ -146,7 +148,7 @@ export function registerFriendRoutes(app: FastifyInstance, friends: FriendServic
     '/friends/:userId/block',
     { schema: { params: targetParam }, preHandler: requireAccount },
     async (req) => {
-      await friends.unblock(req.user!.id, (req.params as { userId: string }).userId);
+      await friends.unblock(req.user!.id, req.params.userId);
       return { ok: true };
     },
   );

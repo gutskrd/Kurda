@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../theme/Pressable';
-import { giftSenderName, type GiftCard, type GiftTier } from '@kurda/shared';
+import { giftSenderName, placeMessages, type GiftCard, type GiftTier } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -34,7 +34,6 @@ import { MessageRow, type RowMessage } from './MessageRow';
 import { JumpToLatest, UnreadLine, firstUnreadDm, useAwayFromLatest, useUnseenBelow } from './ThreadParts';
 import { TypingBubble } from './TypingBubble';
 import { useTypingSignal, useTypingWatch } from './typing';
-import { placeMessages } from './thread';
 import { giftBatchCard, openGift as openGiftApi, sendThanks, withCard, type ChatMessage } from '../gifts/api';
 import { useGiftEvents, useOpenChat } from '../gifts/events';
 import { GiftPickerSheet } from '../gifts/GiftPickerSheet';
@@ -54,10 +53,12 @@ import { dmDraft, useChatDraft } from './drafts';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
 import { PageFoot } from '../theme/PageFoot';
+import { useOlderPages } from './olderPages';
 
 const MAX_LEN = 2000;
 /** The messages the server sends a page (api/src/chat/routes.ts); a shorter page reaches the conversation's start. */
 const HISTORY_PAGE = 30;
+const lastHistoryPage = (count: number): boolean => count < HISTORY_PAGE;
 /** The face beside the name in the header: big enough to know them by, small enough for a bar. */
 const HEADER_FACE = 28;
 
@@ -65,7 +66,7 @@ const HEADER_FACE = 28;
 const ONLINE_DOT = 10;
 
 /**
- * A one-to-one conversation, drawn as it is read (chat/MessageRow.tsx, chat/thread.ts), with a typing bubble, a
+ * A one-to-one conversation, drawn as it is read (chat/MessageRow.tsx, placeMessages), with a typing bubble, a
  * back-to-newest button counting new messages, and a suggested first hello when empty. Messages render by kind
  * (chat/MessageContent); the composer's gift button sends a gift, and `openGift` unwraps one on open. Holding a
  * message opens its menu: reactions, Copy, Unsend for your own and Report for theirs (chat/MessageMenu.tsx); what
@@ -111,11 +112,16 @@ export function ChatScreen({
   // The conversation failed to load: say so with a retry rather than looking like one nobody has written in.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // Older pages, read as the thread is scrolled back; the ref keeps two scroll events from asking for one page twice.
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [exhausted, setExhausted] = useState(false);
-  const [olderFailed, setOlderFailed] = useState(false);
-  const pagingOlder = useRef(false);
+  // Older pages, read as the thread is scrolled back (chat/olderPages.ts).
+  const { loadOlder, loadingOlder, olderFailed, setExhausted } = useOlderPages({
+    messages,
+    setMessages,
+    readBefore: useCallback(
+      (before: string) => client.get<{ messages: ChatMessage[] }>(`/chat/${userId}/messages?before=${encodeURIComponent(before)}`),
+      [client, userId],
+    ),
+    isLastPage: lastHistoryPage,
+  });
   const [sendError, setSendError] = useState<ApiError | null>(null);
   const [picking, setPicking] = useState(false);
   const [flying, setFlying] = useState<{ tier: GiftTier; item: { sku: string; assetUrl: string | null }; key: number } | null>(null);
@@ -180,7 +186,7 @@ export function ChatScreen({
       if (res.ok) {
         setMessages(res.data.messages);
         setUnreadFrom(firstUnreadDm(res.data.messages, me));
-        setExhausted(res.data.messages.length < HISTORY_PAGE);
+        setExhausted(lastHistoryPage(res.data.messages.length));
         setLoadError(null);
         markRead();
       } else {
@@ -192,7 +198,7 @@ export function ChatScreen({
       active = false;
     };
     // A retry reads the conversation again.
-  }, [client, userId, me, markRead, attempt]);
+  }, [client, userId, me, markRead, setExhausted, attempt]);
 
   useEffect(() => {
     let active = true;
@@ -218,27 +224,6 @@ export function ChatScreen({
       });
     }, [client, userId, markRead]),
   );
-
-  /** Older messages, from the top: the list is inverted, so its end is the past. One that did not come waits for Try again. */
-  const loadOlder = useCallback(async (again = false) => {
-    const oldest = messages[0];
-    if (pagingOlder.current || exhausted || !oldest || (olderFailed && !again)) return;
-    pagingOlder.current = true;
-    setLoadingOlder(true);
-    setOlderFailed(false);
-    const res = await client.get<{ messages: ChatMessage[] }>(`/chat/${userId}/messages?before=${encodeURIComponent(oldest.createdAt)}`);
-    pagingOlder.current = false;
-    setLoadingOlder(false);
-    if (!res.ok) {
-      setOlderFailed(true);
-      return;
-    }
-    if (res.data.messages.length < HISTORY_PAGE) setExhausted(true);
-    setMessages((prev) => {
-      const held = new Set(prev.map((m) => m.id));
-      return [...res.data.messages.filter((m) => !held.has(m.id)), ...prev];
-    });
-  }, [client, userId, messages, exhausted, olderFailed]);
 
   // Reactions and unsending, shown at once and settled by the server; a refusal is said where a refused send is.
   const actions = useMessageActions<ChatMessage>({
@@ -299,7 +284,7 @@ export function ChatScreen({
         else if (!isMaintenance(res.error)) Alert.alert(t('error.generic'), describeError(res.error, t));
       });
     },
-    [client, messages, name, t],
+    [client, messages, t],
   );
 
   // Arrived from the gift banner or its notification: unwrap it once the thread is here.
@@ -393,7 +378,7 @@ export function ChatScreen({
     // A refused message is put back, before anything typed since, so nothing typed is lost.
     setSendError(refused);
     setDraft((now) => restoredDraft(body, now));
-  }, [draft, post, toLatest]);
+  }, [draft, post, toLatest, setDraft]);
 
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
@@ -407,7 +392,7 @@ export function ChatScreen({
       setSendError(refused);
       setDraft((now) => restoredDraft(body, now));
     },
-    [post, resend],
+    [post, resend, setDraft],
   );
 
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
@@ -416,8 +401,12 @@ export function ChatScreen({
       const words = discard(id);
       if (words) setDraft((now) => now || words);
     },
-    [discard],
+    [discard, setDraft],
   );
+
+  // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.
+  const retryOne = useCallback((id: string) => void retry(id), [retry]);
+  const reportMessage = useCallback((message: ShownMessage) => setReporting(message.id), []);
 
   /** A greeting from the welcome, sent as it is: the first message of the conversation. */
   const greet = useCallback(
@@ -500,11 +489,11 @@ export function ChatScreen({
                         receipt={mine && item.id === receiptOn ? t(item.readAt ? 'chat.receipt.read' : item.deliveredAt ? 'chat.receipt.delivered' : 'chat.receipt.sent') : null}
                         onOpenGift={startUnwrap}
                         // The controls inside a message (a gift, an invite link) report it too.
-                        onReport={mine ? undefined : () => setReporting(item.id)}
-                        onReact={canReact ? (emoji) => actions.react(item, emoji) : undefined}
-                        onUnsend={mine ? () => actions.unsend(item) : undefined}
-                        onRetry={() => void retry(item.id)}
-                        onDiscard={() => cancel(item.id)}
+                        onReport={mine ? undefined : reportMessage}
+                        onReact={canReact ? actions.react : undefined}
+                        onUnsend={mine ? actions.unsend : undefined}
+                        onRetry={retryOne}
+                        onDiscard={cancel}
                         arriving={isArriving(keyOf(item.id))}
                       />
                     </GiftLoopRow>

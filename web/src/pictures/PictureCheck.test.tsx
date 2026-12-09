@@ -127,12 +127,12 @@ describe('a refused picture', () => {
     expect(screen.getByRole('dialog', { name: 'Ask a person to check' })).toBeInTheDocument();
   });
 
-  it('never shows the server’s English for a review it cannot find', async () => {
+  it('says the review has closed when it cannot be found, never the server’s English', async () => {
     answer = () => jsonResponse(404, { code: 'NOT_FOUND', message: 'not found' });
     renderApp(<PictureRefusal rejection={refused('sexual')} />);
     await userEvent.click(screen.getByRole('button', { name: 'Ask a person to check' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Send' }));
-    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    expect(await screen.findByText('This picture’s review has closed, so there’s nothing more to ask.')).toBeInTheDocument();
     expect(screen.queryByText('not found')).not.toBeInTheDocument();
   });
 });

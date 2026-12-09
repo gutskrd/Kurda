@@ -9,6 +9,7 @@
  * chapter going online makes a new set. A road with nothing online has no book.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { AppError } from '../plugins/errors.js';
 import { roadChapters } from '../content/road-chapters.js';
@@ -23,7 +24,8 @@ const pdfQuery = z.object({ chapter: z.coerce.number().int().min(1).max(12).opti
 const MADE_MAX = 16;
 
 /** `online` says which chapters are online; the app reads it from the database. */
-export function registerBookRoutes(app: FastifyInstance, options: { online?: () => Promise<number[]> } = {}): void {
+export function registerBookRoutes(server: FastifyInstance, options: { online?: () => Promise<number[]> } = {}): void {
+  const app = zodRoutes(server);
   const made = new Map<string, Promise<Buffer>>();
 
   async function online(): Promise<number[]> {
@@ -37,7 +39,7 @@ export function registerBookRoutes(app: FastifyInstance, options: { online?: () 
     '/books/road.pdf',
     { schema: { querystring: pdfQuery }, config: { rateLimit: { max: 20, windowMs: 60_000, per: 'user-or-ip' as const } } },
     async (req, reply) => {
-      const query = req.query as z.infer<typeof pdfQuery>;
+      const query = req.query;
       const { chapter } = query;
       const lang = bookLang(query.lang);
       const open = await online();

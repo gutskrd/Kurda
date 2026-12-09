@@ -23,6 +23,7 @@
  * client cannot try the dictionary against a riddle.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import {
@@ -36,7 +37,6 @@ import {
   PROVERB_THEMES,
   SOLO_MAX_ATTEMPTS,
   isAppLocale,
-  type AppLocale,
 } from '@kurda/shared';
 import { requireAuth } from '../plugins/auth.js';
 import type { SoloService } from '../games/solo.js';
@@ -73,63 +73,64 @@ export interface LoreDeps {
   solo: SoloService;
 }
 
-export function registerLoreRoutes(app: FastifyInstance, deps: LoreDeps): { riddles: RiddleService; proverbs: ProverbService } {
+export function registerLoreRoutes(server: FastifyInstance, deps: LoreDeps): { riddles: RiddleService; proverbs: ProverbService } {
+  const app = zodRoutes(server);
   const riddles = new RiddleService(app.db, deps.xp);
   const proverbs = new ProverbService(app.db);
 
-  app.get('/riddles', { schema: { querystring: dialectQuery } }, async (req) => riddles.list((req.query as z.infer<typeof dialectQuery>).dialect, viewer(req)));
+  app.get('/riddles', { schema: { querystring: dialectQuery } }, async (req) => riddles.list(req.query.dialect, viewer(req)));
 
   app.get('/riddles/daily', { schema: { querystring: dialectQuery } }, async (req) =>
-    riddles.daily((req.query as z.infer<typeof dialectQuery>).dialect, viewer(req)),
+    riddles.daily(req.query.dialect, viewer(req)),
   );
 
-  app.get('/riddles/:slug', { schema: { params: slugParam } }, async (req) => riddles.detail((req.params as z.infer<typeof slugParam>).slug, viewer(req)));
+  app.get('/riddles/:slug', { schema: { params: slugParam } }, async (req) => riddles.detail(req.params.slug, viewer(req)));
 
   app.post('/riddles/:slug/hint', { schema: { params: slugParam, body: hintBody }, config: TRIES }, async (req) =>
-    riddles.hint((req.params as z.infer<typeof slugParam>).slug, (req.body as z.infer<typeof hintBody>).index, viewer(req)),
+    riddles.hint(req.params.slug, req.body.index, viewer(req)),
   );
 
   app.post('/riddles/:slug/guess', { schema: { params: slugParam, body: guessBody }, config: TRIES }, async (req) =>
     riddles.guess(
-      (req.params as z.infer<typeof slugParam>).slug,
-      (req.body as z.infer<typeof guessBody>).guess,
+      req.params.slug,
+      req.body.guess,
       viewer(req),
-      isAppLocale((req.body as z.infer<typeof guessBody>).locale) ? ((req.body as z.infer<typeof guessBody>).locale as AppLocale) : null,
+      isAppLocale(req.body.locale) ? req.body.locale : null,
     ),
   );
 
   app.post('/riddles/:slug/reveal', { schema: { params: slugParam }, config: { ...TRIES, skipValidation: true } }, async (req) =>
-    riddles.reveal((req.params as z.infer<typeof slugParam>).slug, viewer(req)),
+    riddles.reveal(req.params.slug, viewer(req)),
   );
 
   app.get('/proverbs', { schema: { querystring: proverbQuery } }, async (req) => {
-    const q = req.query as z.infer<typeof proverbQuery>;
+    const q = req.query;
     return proverbs.list(q.dialect, q.theme, viewer(req));
   });
 
-  app.get('/proverbs/:slug', { schema: { params: slugParam } }, async (req) => proverbs.detail((req.params as z.infer<typeof slugParam>).slug));
+  app.get('/proverbs/:slug', { schema: { params: slugParam } }, async (req) => proverbs.detail(req.params.slug));
 
   app.post('/proverbs/rounds', { schema: { body: roundBody }, config: ROUNDS, preHandler: requireAuth }, async (req, reply) => {
-    const b = req.body as z.infer<typeof roundBody>;
+    const b = req.body;
     return reply.code(201).send(await deps.solo.create(req.user!.id, PROVERB_ROUND_GAMES[b.mode], b.dialect, PROVERB_ROUND_DIFFICULTY));
   });
 
   app.get('/proverbs/rounds/open', { schema: { querystring: openQuery }, preHandler: requireAuth }, async (req) => {
-    const q = req.query as z.infer<typeof openQuery>;
+    const q = req.query;
     return { id: await deps.solo.open(req.user!.id, PROVERB_ROUND_GAMES[q.mode], q.dialect) };
   });
 
   app.get('/proverbs/rounds/:id', { schema: { params: idParam }, preHandler: requireAuth }, async (req) =>
-    deps.solo.view((req.params as z.infer<typeof idParam>).id, req.user!.id),
+    deps.solo.view(req.params.id, req.user!.id),
   );
 
   app.post('/proverbs/rounds/:id/answers', { schema: { params: idParam, body: answerBody }, preHandler: requireAuth }, async (req) => {
-    const b = req.body as z.infer<typeof answerBody>;
-    return deps.solo.answer((req.params as z.infer<typeof idParam>).id, req.user!.id, b.index, b.answer, b.attempt);
+    const b = req.body;
+    return deps.solo.answer(req.params.id, req.user!.id, b.index, b.answer, b.attempt);
   });
 
   app.post('/proverbs/rounds/:id/finish', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAuth }, async (req) =>
-    deps.solo.finish((req.params as z.infer<typeof idParam>).id, req.user!.id),
+    deps.solo.finish(req.params.id, req.user!.id),
   );
 
   return { riddles, proverbs };

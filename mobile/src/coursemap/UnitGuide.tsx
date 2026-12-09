@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useModalSlide } from '../a11y/useReducedMotion';
@@ -29,12 +29,17 @@ export function UnitGuide({ guide, onClose }: { guide: { title: string; skills: 
   const slide = useModalSlide();
   const [notes, setNotes] = useState<Record<string, { md: string; lang?: LessonLang } | { error: string }>>({});
 
+  // The skills whose notes are not here yet; read, not watched, so only a new guide fetches again.
+  const unread = useEffectEvent((skills: readonly SkillNode[]) =>
+    skills.filter((skill) => {
+      const have = notes[skill.skillId];
+      return !(have && 'md' in have);
+    }),
+  );
   useEffect(() => {
     if (!guide) return;
     let live = true;
-    for (const skill of guide.skills) {
-      const have = notes[skill.skillId];
-      if (have && 'md' in have) continue;
+    for (const skill of unread(guide.skills)) {
       void client.get<{ grammarMd: string; lessonLang?: LessonLang }>(`/skills/${encodeURIComponent(skill.skillId)}/grammar`).then((res) => {
         if (!live) return;
         setNotes((n) => ({ ...n, [skill.skillId]: res.ok ? { md: res.data.grammarMd, lang: res.data.lessonLang } : { error: describeError(res.error, t) } }));
@@ -43,7 +48,6 @@ export function UnitGuide({ guide, onClose }: { guide: { title: string; skills: 
     return () => {
       live = false;
     };
-    // `notes` is read, not watched, so only a new guide fetches again.
   }, [guide, client, t]);
 
   return (

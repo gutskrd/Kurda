@@ -407,7 +407,7 @@ function WordComposer({
         <p id="ll-word-hint" className="ll-hint" role="status">
           {pasteNotice ??
             error ??
-            (hint ? t(hint.key, hint.letter ? { letter: hint.letter } : undefined) : didYouMean ? t('games.lastLetter.didYouMean', { word: didYouMean }) : null)}
+            (hint ? t(hint.key, hint.letter ? { letter: hint.letter } : { dialect: dialectName(board.dialect) }) : didYouMean ? t('games.lastLetter.didYouMean', { word: didYouMean }) : null)}
         </p>
       )}
     </form>

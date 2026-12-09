@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { CAN_DO_CANVAS as CANVAS, CAN_DO_GROUND, CAN_DO_INK, canDoArt, canDoStampSvg, type CanDoLayers, type CanDoToy } from '@kurda/shared';
@@ -49,14 +49,14 @@ export function ToyStamp({
   const play = useRef(new Animated.Value(0)).current;
   const playing = useRef(false);
 
-  useEffect(() => {
+  // Only once, on mount: the stamp is pressed onto the page, and once it is down the toy pops up out of it.
+  const pressOn = useEffectEvent(() => {
     if (!entering) return;
-    // The stamp is pressed onto the page, and once it is down the toy pops up out of it.
     const run = Animated.parallel([timing(land, 1, LAND_MS, { delay: after ?? 0 }), springTo(out, 1, 'bouncy', (after ?? 0) + LAND_MS)]);
     run.start();
     return () => run.stop();
-    // Only once, on mount.
-  }, []);
+  });
+  useEffect(() => pressOn(), []);
 
   const tap = () => {
     if (reduce || playing.current) return;

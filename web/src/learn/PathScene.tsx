@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CHAPTER_ART,
   CHAPTER_ART_LOOP,
@@ -52,10 +52,8 @@ import { useInFront } from '../lib/motion';
  * opacity (path.css), and not at all under reduced motion.
  */
 
-/** A drawing as markup, made once per input. */
-function useMarkup(draw: () => string, deps: readonly unknown[]): { __html: string } {
-  return useMemo(() => ({ __html: draw() }), deps);
-}
+/** A drawing as markup to set inside an element; each caller makes it in a `useMemo`, once per input. */
+const html = (markup: string): { __html: string } => ({ __html: markup });
 
 /**
  * A chapter's vignette in its banner, set against the banner's foot and far end so their edges crop it, a window onto
@@ -67,8 +65,8 @@ export function ChapterArt({ chapter, fill, lip, height }: { chapter: number; fi
   const box = chapterLoopBox(id);
   const s = height / CHAPTER_ART.h;
   const prefix = `lpca${useId().replace(/[^A-Za-z0-9]/g, '')}`;
-  const still = useMarkup(() => chapterArtSvg({ chapter: id, ground: mixColour(fill, lip, 0.5), shade: lip, height, idPrefix: `${prefix}s` }), [id, fill, lip, height, prefix]);
-  const moving = useMarkup(() => chapterArtSvg({ chapter: id, part: 'loop', height: box.h * s, idPrefix: `${prefix}m` }), [id, box, s, prefix]);
+  const still = useMemo(() => html(chapterArtSvg({ chapter: id, ground: mixColour(fill, lip, 0.5), shade: lip, height, idPrefix: `${prefix}s` })), [id, fill, lip, height, prefix]);
+  const moving = useMemo(() => html(chapterArtSvg({ chapter: id, part: 'loop', height: box.h * s, idPrefix: `${prefix}m` })), [id, box.h, s, prefix]);
   const origin = `${(((box.px - box.x) / box.w) * 100).toFixed(1)}% ${(((box.py - box.y) / box.h) * 100).toFixed(1)}%`;
   return (
     <span className="lp-pin-art" aria-hidden="true" data-art={id} style={{ width: CHAPTER_ART.w * s, height }}>
@@ -95,7 +93,7 @@ const at = (b: SceneBox): React.CSSProperties => ({ left: b.x, top: b.y, width: 
 function Sprite({ sprite, x, y, dark, className, style }: { sprite: PathSceneSprite; x: number; y: number; dark: boolean; className?: string; style?: React.CSSProperties }): React.JSX.Element {
   const box = PATH_SCENE_SPRITE_BOX[sprite];
   const prefix = `lps${useId().replace(/[^A-Za-z0-9]/g, '')}`;
-  const markup = useMarkup(() => pathSceneSpriteSvg({ sprite, dark, idPrefix: prefix }), [sprite, dark, prefix]);
+  const markup = useMemo(() => html(pathSceneSpriteSvg({ sprite, dark, idPrefix: prefix })), [sprite, dark, prefix]);
   return <span className={`lp-sprite${className ? ` ${className}` : ''}`} style={{ left: x, top: y, width: box.w, height: box.h, ...style }} dangerouslySetInnerHTML={markup} />;
 }
 
@@ -104,7 +102,7 @@ function Prop({ scene, prop, dark }: { scene: PathSceneId; prop: string; dark: b
   const layout = PATH_SCENES[scene];
   const box = layout.back[prop] ?? layout.front[prop]!;
   const prefix = `lpp${useId().replace(/[^A-Za-z0-9]/g, '')}`;
-  const markup = useMarkup(() => pathScenePropSvg({ scene, prop, dark, idPrefix: prefix }), [scene, prop, dark, prefix]);
+  const markup = useMemo(() => html(pathScenePropSvg({ scene, prop, dark, idPrefix: prefix })), [scene, prop, dark, prefix]);
   return <span className="lp-prop" data-prop={prop} style={at(box)} dangerouslySetInnerHTML={markup} />;
 }
 
@@ -121,9 +119,9 @@ function Pigeon({ moving, hop, stage }: { moving: boolean; hop: number; stage: R
   const { actor } = PATH_SCENES.letter;
   const size = actor.h;
   const prefix = `lppg${useId().replace(/[^A-Za-z0-9]/g, '')}`;
-  const up = useMarkup(() => letterBirdSvg({ bird: 0, pose: 'wings-up', letter: true, size, idPrefix: `${prefix}u`, shadow: false }), [prefix, size]);
-  const down = useMarkup(() => letterBirdSvg({ bird: 0, pose: 'wings-down', letter: true, size, idPrefix: `${prefix}d`, shadow: false }), [prefix, size]);
-  const perched = useMarkup(() => letterBirdSvg({ bird: 0, pose: 'perched', letter: true, size, idPrefix: `${prefix}p`, shadow: false }), [prefix, size]);
+  const up = useMemo(() => html(letterBirdSvg({ bird: 0, pose: 'wings-up', letter: true, size, idPrefix: `${prefix}u`, shadow: false })), [prefix, size]);
+  const down = useMemo(() => html(letterBirdSvg({ bird: 0, pose: 'wings-down', letter: true, size, idPrefix: `${prefix}d`, shadow: false })), [prefix, size]);
+  const perched = useMemo(() => html(letterBirdSvg({ bird: 0, pose: 'perched', letter: true, size, idPrefix: `${prefix}p`, shadow: false })), [prefix, size]);
   const flight = useRef<HTMLSpanElement>(null);
   const sitting = useRef<HTMLSpanElement>(null);
   const flying = useRef<HTMLSpanElement>(null);
@@ -338,9 +336,9 @@ const COINS = [
  */
 export function PathChest({ open, dark, size, played }: { open: boolean; dark: boolean; size: number; played: number }): React.JSX.Element {
   const prefix = `lpch${useId().replace(/[^A-Za-z0-9]/g, '')}`;
-  const body = useMarkup(() => pathChestSvg({ open, part: 'body', dark, size, idPrefix: `${prefix}b` }), [open, dark, size, prefix]);
-  const lid = useMarkup(() => pathChestSvg({ open, part: open ? 'open' : 'lid', dark, size, idPrefix: `${prefix}l` }), [open, dark, size, prefix]);
-  const coin = useMarkup(() => pathCoinSvg({ dark, size: 18, idPrefix: `${prefix}c` }), [dark, prefix]);
+  const body = useMemo(() => html(pathChestSvg({ open, part: 'body', dark, size, idPrefix: `${prefix}b` })), [open, dark, size, prefix]);
+  const lid = useMemo(() => html(pathChestSvg({ open, part: open ? 'open' : 'lid', dark, size, idPrefix: `${prefix}l` })), [open, dark, size, prefix]);
+  const coin = useMemo(() => html(pathCoinSvg({ dark, size: 18, idPrefix: `${prefix}c` })), [dark, prefix]);
   // It bursts open on the beat it is won, if that happens while it is on the page.
   const was = useRef(open);
   const [burst, setBurst] = useState(0);
@@ -410,37 +408,37 @@ export function WaxSeal({
   const prefix = `lpwx${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const pressed = from !== null;
   const moving = pressing || pressed;
-  const wax = (part: 'whole' | 'pour' | 'seal', count: number, golden = false): string =>
-    pathWaxSvg({ seed: stopKey, gold: golden, worn, apples: count, part, dark, idPrefix: `${prefix}${part}${count}${golden ? 'g' : ''}` });
-  const coat = useMarkup(() => (moving ? '' : wax('whole', apples)), [moving, stopKey, worn, apples, dark, prefix]);
-  const goldCoat = useMarkup(() => (gold ? wax('whole', apples, true) : ''), [gold, stopKey, worn, apples, dark, prefix]);
-  const pour = useMarkup(() => (moving ? wax('pour', apples) : ''), [moving, stopKey, worn, apples, dark, prefix]);
-  const seal = useMarkup(() => (moving ? wax('seal', apples) : ''), [moving, stopKey, worn, apples, dark, prefix]);
-  const was = useMarkup(() => (pressed ? wax('seal', from) : ''), [pressed, from, stopKey, worn, dark, prefix]);
-  const blob = useMarkup(() => (pressing ? pathWaxSvg({ part: 'blob', dark, idPrefix: `${prefix}b` }) : ''), [pressing, dark, prefix]);
-  const splash = useMarkup(() => (pressing ? pathWaxSvg({ part: 'splash', dark, idPrefix: `${prefix}s` }) : ''), [pressing, dark, prefix]);
-  const refs = {
-    pour: useRef<HTMLSpanElement>(null),
-    seal: useRef<HTMLSpanElement>(null),
-    was: useRef<HTMLSpanElement>(null),
-    blob: useRef<HTMLSpanElement>(null),
-    splash: useRef<HTMLSpanElement>(null),
-    shadow: useRef<HTMLSpanElement>(null),
-    tool: useRef<HTMLSpanElement>(null),
-  };
+  const wax = useCallback(
+    (part: 'whole' | 'pour' | 'seal', count: number, golden = false): string =>
+      pathWaxSvg({ seed: stopKey, gold: golden, worn, apples: count, part, dark, idPrefix: `${prefix}${part}${count}${golden ? 'g' : ''}` }),
+    [stopKey, worn, dark, prefix],
+  );
+  const coat = useMemo(() => html(moving ? '' : wax('whole', apples)), [moving, wax, apples]);
+  const goldCoat = useMemo(() => html(gold ? wax('whole', apples, true) : ''), [gold, wax, apples]);
+  const pour = useMemo(() => html(moving ? wax('pour', apples) : ''), [moving, wax, apples]);
+  const seal = useMemo(() => html(moving ? wax('seal', apples) : ''), [moving, wax, apples]);
+  const was = useMemo(() => html(pressed ? wax('seal', from) : ''), [pressed, from, wax]);
+  const blob = useMemo(() => html(pressing ? pathWaxSvg({ part: 'blob', dark, idPrefix: `${prefix}b` }) : ''), [pressing, dark, prefix]);
+  const splash = useMemo(() => html(pressing ? pathWaxSvg({ part: 'splash', dark, idPrefix: `${prefix}s` }) : ''), [pressing, dark, prefix]);
+  const pourEl = useRef<HTMLSpanElement>(null);
+  const sealEl = useRef<HTMLSpanElement>(null);
+  const wasEl = useRef<HTMLSpanElement>(null);
+  const blobEl = useRef<HTMLSpanElement>(null);
+  const splashEl = useRef<HTMLSpanElement>(null);
+  const shadowEl = useRef<HTMLSpanElement>(null);
+  const toolEl = useRef<HTMLSpanElement>(null);
   const done = useRef(onStamped);
   done.current = onStamped;
   // Before the first paint, so nothing new shows before it is pressed.
   useLayoutEffect(() => {
     if (!moving) return;
-    const el = (r: { current: HTMLSpanElement | null }): HTMLSpanElement | null => r.current;
-    const face = el(refs.pour)?.closest<HTMLElement>('.lp-node-face');
+    const face = pourEl.current?.closest<HTMLElement>('.lp-node-face');
     const m = pressing ? PATH_STAMP_MOMENT : PATH_STAMP_REPRESS;
     const shadow = pressing ? PATH_STAMP_SHADOW : PATH_REPRESS_SHADOW;
     const end = (): void => {
       if (pressing) done.current(stopKey);
     };
-    if (!el(refs.seal) || !el(refs.tool) || !el(refs.shadow) || typeof el(refs.seal)!.animate !== 'function') {
+    if (!sealEl.current || !toolEl.current || !shadowEl.current || typeof sealEl.current!.animate !== 'function') {
       end();
       return;
     }
@@ -448,18 +446,18 @@ export function WaxSeal({
     // The apples pressed in show from the press, under the stamp; a round later the ones before give way then.
     const shownFrom: Array<readonly [number, number]> = [[0, 0], [m.pressAt, 0], [m.pressAt + 0.01, 1], [1, 1]];
     const runs = [
-      el(refs.tool)!.animate(frames([m.toolY, m.tilt, m.toolShown], ([y, r, o]) => ({ transform: `translateY(${y}px) rotate(${r}deg)`, opacity: o })), timing),
-      el(refs.shadow)!.animate(frames([shadow.size, shadow.shown], ([k, o]) => ({ transform: `scale(${k})`, opacity: o })), timing),
-      el(refs.seal)!.animate(frames([shownFrom], ([o]) => ({ opacity: o })), timing),
-      el(refs.was)?.animate(frames([shownFrom], ([o]) => ({ opacity: 1 - o! })), timing),
+      toolEl.current!.animate(frames([m.toolY, m.tilt, m.toolShown], ([y, r, o]) => ({ transform: `translateY(${y}px) rotate(${r}deg)`, opacity: o })), timing),
+      shadowEl.current!.animate(frames([shadow.size, shadow.shown], ([k, o]) => ({ transform: `scale(${k})`, opacity: o })), timing),
+      sealEl.current!.animate(frames([shownFrom], ([o]) => ({ opacity: o })), timing),
+      wasEl.current?.animate(frames([shownFrom], ([o]) => ({ opacity: 1 - o! })), timing),
       face?.animate(frames([m.squash], ([q]) => ({ transform: `scale(${2 - q!}, ${q})` })), { duration: m.ms, delay }),
     ];
     if (pressing) {
       const { blobY, blobShown, splat, splash: spread, splashShown, melt, flow, poured } = PATH_STAMP_MOMENT;
       runs.push(
-        el(refs.blob)?.animate(frames([blobY, splat, blobShown], ([y, q, o]) => ({ transform: `translateY(${y}px) scale(${2 - q!}, ${q})`, opacity: o })), timing),
-        el(refs.splash)?.animate(frames([spread, splashShown], ([k, o]) => ({ transform: `scale(${k})`, opacity: o })), timing),
-        el(refs.pour)?.animate(frames([flow, poured], ([k, o]) => ({ transform: `scale(${k})`, opacity: o })), timing),
+        blobEl.current?.animate(frames([blobY, splat, blobShown], ([y, q, o]) => ({ transform: `translateY(${y}px) scale(${2 - q!}, ${q})`, opacity: o })), timing),
+        splashEl.current?.animate(frames([spread, splashShown], ([k, o]) => ({ transform: `scale(${k})`, opacity: o })), timing),
+        pourEl.current?.animate(frames([flow, poured], ([k, o]) => ({ transform: `scale(${k})`, opacity: o })), timing),
         // The tile slumps and goes under the spreading wax; the seal takes its place.
         ...[...(face?.querySelectorAll<HTMLElement>('.lp-art') ?? [])].map((art) =>
           art.animate(frames([melt], ([k]) => ({ transform: `scale(${1 + 0.12 * k!}, ${1 - 0.45 * k!})`, opacity: 1 - k! })), timing),
@@ -478,17 +476,17 @@ export function WaxSeal({
     <span className="lp-wax" aria-hidden="true" data-apples={apples}>
       {moving ? (
         <>
-          <span ref={refs.pour} className="lp-wax-coat lp-wax-pour" dangerouslySetInnerHTML={pour} />
-          {pressed && <span ref={refs.was} className="lp-wax-coat" dangerouslySetInnerHTML={was} />}
-          <span ref={refs.seal} className="lp-wax-coat" dangerouslySetInnerHTML={seal} />
-          {pressing && <span ref={refs.blob} className="lp-wax-coat lp-wax-blob" dangerouslySetInnerHTML={blob} />}
-          {pressing && <span ref={refs.splash} className="lp-wax-coat lp-wax-blob" dangerouslySetInnerHTML={splash} />}
+          <span ref={pourEl} className="lp-wax-coat lp-wax-pour" dangerouslySetInnerHTML={pour} />
+          {pressed && <span ref={wasEl} className="lp-wax-coat" dangerouslySetInnerHTML={was} />}
+          <span ref={sealEl} className="lp-wax-coat" dangerouslySetInnerHTML={seal} />
+          {pressing && <span ref={blobEl} className="lp-wax-coat lp-wax-blob" dangerouslySetInnerHTML={blob} />}
+          {pressing && <span ref={splashEl} className="lp-wax-coat lp-wax-blob" dangerouslySetInnerHTML={splash} />}
           {/* The stamp's shadow on the seal's face, under the stamp. */}
           <span className="lp-wax-face">
-            <span ref={refs.shadow} className="lp-wax-shadow" />
+            <span ref={shadowEl} className="lp-wax-shadow" />
           </span>
           {/* The icon set's own Stamp, in the page's ink. */}
-          <span ref={refs.tool} className="lp-wax-tool">
+          <span ref={toolEl} className="lp-wax-tool">
             <span className="lp-wax-glyph" style={{ left: PATH_STAMP_TOOL.icon.x, top: PATH_STAMP_TOOL.icon.y }}>
               <StampIcon size={PATH_STAMP_TOOL.icon.size} />
             </span>
@@ -514,11 +512,13 @@ export function WaxSeal({
  */
 function SealFlame({ dark, gold, delay }: { dark: boolean; gold: { __html: string }; delay: number }): React.JSX.Element {
   const prefix = `lpsf${useId().replace(/[^A-Za-z0-9]/g, '')}`;
-  const markup = useMarkup(() => LAYERS.map((part) => pathSealFireSvg({ part, dark, idPrefix: `${prefix}${part}` })).join('|'), [dark, prefix]);
+  const markup = useMemo(() => html(LAYERS.map((part) => pathSealFireSvg({ part, dark, idPrefix: `${prefix}${part}` })).join('|')), [dark, prefix]);
   const svg = markup.__html.split('|');
-  const refs = { window: useRef<HTMLSpanElement>(null), gold: useRef<HTMLSpanElement>(null), flame: useRef<HTMLSpanElement>(null) };
+  const windowEl = useRef<HTMLSpanElement>(null);
+  const goldEl = useRef<HTMLSpanElement>(null);
+  const flameEl = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const [win, coat, flame] = [refs.window.current, refs.gold.current, refs.flame.current];
+    const [win, coat, flame] = [windowEl.current, goldEl.current, flameEl.current];
     if (!win || !coat || !flame || typeof win.animate !== 'function') return;
     const { ms, front, rise, wide, lick, shown, flicker } = PATH_WAX_FIRE;
     const timing = { duration: ms, delay, fill: 'both' as const };
@@ -540,10 +540,10 @@ function SealFlame({ dark, gold, delay }: { dark: boolean; gold: { __html: strin
   }, [delay]);
   return (
     <>
-      <span ref={refs.window} className="lp-wax-window">
-        <span ref={refs.gold} className="lp-wax-coat lp-wax-gold" dangerouslySetInnerHTML={gold} />
+      <span ref={windowEl} className="lp-wax-window">
+        <span ref={goldEl} className="lp-wax-coat lp-wax-gold" dangerouslySetInnerHTML={gold} />
       </span>
-      <span ref={refs.flame} className="lp-wax-coat lp-wax-flame">
+      <span ref={flameEl} className="lp-wax-coat lp-wax-flame">
         {LAYERS.map((part, i) => (
           <span key={part} className="lp-wax-coat lp-wax-flick" dangerouslySetInnerHTML={{ __html: svg[i] ?? '' }} />
         ))}
@@ -587,7 +587,7 @@ function WaxGlint({ stopKey, firstAt }: { stopKey: string; firstAt: number | nul
 
 /** What a topic's seal becomes, for its card: an apple pressed in for each full round, and gold with all three. Decorative. */
 export function WaxLegend({ dark }: { dark: boolean }): React.JSX.Element {
-  const seals = useMarkup(() => [1, 2, 3].map((apples) => pathWaxSvg({ seed: 'legend', apples, gold: apples === 3, dark, size: WAX_KEY })).join('|'), [dark]);
+  const seals = useMemo(() => html([1, 2, 3].map((apples) => pathWaxSvg({ seed: 'legend', apples, gold: apples === 3, dark, size: WAX_KEY })).join('|')), [dark]);
   return (
     <span className="lp-wax-legend" aria-hidden="true" data-testid="lp-wax-legend">
       {seals.__html.split('|').map((svg, i) => (

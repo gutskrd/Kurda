@@ -1,21 +1,24 @@
 // @vitest-environment jsdom
 /**
- * Families and child mode on the phone: the family page for an adult with none and in one, making a child's profile
- * only with the consent ticked, child mode's home with nothing social and the way back behind the PIN, and the
- * header with no search or bell for a child.
+ * Families and child mode on the phone: the family page for an adult with none and in one, a child's ask for Hevalo+
+ * answered by the family plan, making a child's profile only with the consent ticked, child mode's home with nothing
+ * social and the way back behind the PIN, and the header with no search or bell for a child.
  */
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FamilyRole } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
-import { navigation } from '../play/testing/navigation';
+import { navigation, refocus } from '../play/testing/navigation';
 import { TRANSLATIONS } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
 import { GlobalActions } from '../navigation/TopBar';
 import { SettingsPageScreen } from '../settings/SettingsPageScreen';
-import type { FamilyOverview } from './api';
+import { CheckoutContextProvider, type CheckoutApi } from '../checkout/CheckoutProvider';
+import { CLOSED, type CheckoutState } from '../checkout/checkout';
+import type { FamilyOverview, PurchaseRequest } from './api';
 import { ChildHome } from './ChildHome';
 import { ChildProfile } from './ChildProfile';
 import { forgetFamily } from './overview';
@@ -122,6 +125,85 @@ describe('the family page', () => {
   });
 });
 
+describe('a child’s ask for Hevalo+', () => {
+  const ASK: PurchaseRequest = {
+    id: 'r1',
+    childId: 'c1',
+    childName: 'Rojîn',
+    kind: 'plus',
+    product: 'app.hevalo.family.monthly',
+    status: 'pending',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    decidedAt: null,
+  };
+  const ASKED: FamilyOverview = { ...IN_FAMILY, asks: 1 };
+  const none = () => undefined;
+  const checkout = (availability: CheckoutState['availability']): CheckoutApi => ({
+    state: { ...CLOSED, availability, membership: { member: false, until: null, via: null, subscription: null } },
+    buy: none,
+    restore: none,
+    manage: none,
+    redeemCode: none,
+    retry: none,
+    wake: none,
+    dismiss: none,
+    refreshMembership: none,
+    giftsTold: none,
+  });
+  const familyPage = (overview: FamilyOverview, availability: CheckoutState['availability'] = 'open') => {
+    const client = fakeClient({
+      'GET /me/family': ok(overview),
+      'GET /me/family/purchase-requests': ok({ requests: [ASK] }),
+      'POST /me/family/purchase-requests/r1/decline': ok({ request: { ...ASK, status: 'declined' } }),
+    });
+    testAuth.client = client;
+    renderWithProviders(
+      <CheckoutContextProvider value={checkout(availability)}>
+        <SettingsPageScreen page="family" onExit={() => undefined} />
+      </CheckoutContextProvider>,
+    );
+    return client;
+  };
+  /** The asks are read once the family is; whatever they show is drawn after that answer. */
+  const asksRead = async (client: ReturnType<typeof fakeClient>) => {
+    await waitFor(() => expect(client.calls.some((c) => c.path === '/me/family/purchase-requests')).toBe(true));
+    await act(async () => undefined);
+  };
+
+  it('opens the family plan when the owner says yes, leaving the ask for the plan to answer, and declines with Not now', async () => {
+    const client = familyPage(ASKED);
+    expect(await screen.findByTestId('family-ask-r1')).toBeTruthy();
+    expect(screen.getByText(t('family.asks'))).toBeTruthy();
+    expect(screen.getByText(t('family.asks.footer'))).toBeTruthy();
+    fireEvent.click(screen.getByTestId('family-ask-yes-r1'));
+    expect(navigation.navigate).toHaveBeenLastCalledWith('Plus', { plan: 'family' });
+    expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
+    fireEvent.click(screen.getByTestId('family-ask-no-r1'));
+    await waitFor(() => expect(client.calls.some((c) => c.method === 'POST' && c.path === '/me/family/purchase-requests/r1/decline')).toBe(true));
+  });
+
+  it('keeps the asks waiting unseen while this phone cannot buy, and once the family plan is on', async () => {
+    const closed = familyPage(ASKED, 'off');
+    await asksRead(closed);
+    expect(screen.queryByTestId('family-ask-r1')).toBeNull();
+    cleanup();
+    forgetFamily();
+    const covered = familyPage({ ...ASKED, family: { ...ASKED.family!, plusUntil: '2099-01-01T00:00:00.000Z' } });
+    await asksRead(covered);
+    expect(screen.getByTestId('family-plan')).toBeTruthy();
+    expect(screen.queryByTestId('family-ask-r1')).toBeNull();
+  });
+
+  it('lets a parent who did not start the family only say not now, and says who buys the plan', async () => {
+    const roles: Record<string, FamilyRole> = { me: 'adult', a2: 'owner', c1: 'child' };
+    const members = IN_FAMILY.family!.members.map((m) => ({ ...m, role: roles[m.userId]! }));
+    familyPage({ ...ASKED, role: 'adult', family: { ...ASKED.family!, ownerId: 'a2', members } });
+    expect(await screen.findByTestId('family-ask-no-r1')).toBeTruthy();
+    expect(screen.queryByTestId('family-ask-yes-r1')).toBeNull();
+    expect(screen.getByText(t('family.asks.ownerBuys', { name: 'Baran' }))).toBeTruthy();
+  });
+});
+
 describe('making a child’s profile', () => {
   it('says what is kept before anything is asked, and makes the profile only once consent is ticked', async () => {
     const client = fakeClient({
@@ -175,6 +257,37 @@ describe('child mode', () => {
     fireEvent.click(screen.getByTestId('child-ask-go'));
     expect(await screen.findByText(t('child.ask.done', { name: 'Rojda' }))).toBeTruthy();
     expect(client.calls.find((c) => c.method === 'POST')?.body).toEqual({ kind: 'plus', product: 'app.hevalo.family.monthly' });
+  });
+
+  it('shows a waiting ask as asked when the child comes back, and lets a declined one be asked again', async () => {
+    testAuth.user = kid(false);
+    let requests: Array<{ kind: string; status: string }> = [];
+    testAuth.client = fakeClient({
+      'GET /me': ok({ user: { xp: 0, streak: null } }),
+      'GET /me/family/purchase-requests': () => Promise.resolve(ok({ requests })),
+    });
+    renderWithProviders(<ChildHome />);
+    expect(await screen.findByTestId('child-ask-go')).toBeTruthy();
+    requests = [{ kind: 'plus', status: 'pending' }];
+    await act(async () => refocus());
+    expect(await screen.findByText(t('child.ask.done', { name: 'Rojda' }))).toBeTruthy();
+    expect(screen.queryByTestId('child-ask-go')).toBeNull();
+    requests = [{ kind: 'plus', status: 'declined' }];
+    await act(async () => refocus());
+    expect(await screen.findByTestId('child-ask-go')).toBeTruthy();
+  });
+
+  it('asks nothing of a child who is already a Hevalo+ member', () => {
+    testAuth.user = kid(false);
+    testAuth.client = fakeClient({ 'GET /me': ok({ user: { xp: 0, streak: null } }) });
+    const offline = { supported: true, online: true, member: true, units: [], waiting: 0 } as unknown as OfflineValue;
+    renderWithProviders(
+      <OfflineContext.Provider value={offline}>
+        <ChildHome />
+      </OfflineContext.Provider>,
+    );
+    expect(screen.getByTestId('child-tile-Badges')).toBeTruthy();
+    expect(screen.queryByTestId('child-ask')).toBeNull();
   });
 
   it('offers a child on a family’s Hevalo+ their downloads, and nobody else', () => {

@@ -485,7 +485,7 @@ describe('a post that cannot be read', () => {
   /* A deleted post will not come back on a retry, so its old link leads back instead. */
   it('says a deleted post is gone and offers the way back, not a retry', async () => {
     const { onExit } = open({ 'GET /library/posts/p1': fail({ status: 404, kind: 'client', message: 'not found' }) });
-    expect(await screen.findByText('That post could not be found.')).toBeTruthy();
+    expect(await screen.findByText('That post couldn’t be found.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     fireEvent.click(screen.getByText('Back'));
     expect(onExit).toHaveBeenCalled();

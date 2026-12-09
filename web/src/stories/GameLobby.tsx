@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MIN_PLAYERS_TO_START, MAX_PLAYERS, type StoryGameView } from '@kurda/shared';
 import { Avatar } from '../components/Avatar';
 import { PlayerReport } from '../reports/PlayerReport';
@@ -39,10 +39,13 @@ export function GameLobby({
   // Joining through an invite or a typed code skips this game's own join and its settings, so a remembered Extra time
   // is applied here once, before the first timed question; turning it off in the lobby forgets it.
   const extraBrought = useRef(false);
+  const bringExtra = useEffectEvent(() => {
+    if (rememberedExtraTime() && !view.extraTime) void act('/extra-time', { on: true });
+  });
   useEffect(() => {
     if (extraBrought.current) return;
     extraBrought.current = true;
-    if (rememberedExtraTime() && !view.extraTime) void act('/extra-time', { on: true });
+    bringExtra();
   }, []);
 
   async function start(): Promise<void> {

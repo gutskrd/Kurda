@@ -1,10 +1,19 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
-import { toggledReaction, type ChatMessageKind, type MessageReaction, type MessageReactionCount } from '@kurda/shared';
+import {
+  endsAMoment,
+  groupMessages,
+  isEmojiOnly,
+  timeLabel,
+  toggledReaction,
+  type ChatMessageKind,
+  type MessageReaction,
+  type MessageReactionCount,
+  type Threaded,
+} from '@kurda/shared';
 import { MessageLine } from '../reports/MessageMenu';
 import { ReactionChips } from './ReactionChips';
 import { Avatar } from '../components/Avatar';
 import { MessageBody } from '../components/GameInviteCard';
-import { endsAMoment, groupMessages, isEmojiOnly, timeLabel, type Groupable } from './messageGroups';
 import { useLocale, useT } from '../i18n/I18nProvider';
 
 /**
@@ -14,7 +23,7 @@ import { useLocale, useT } from '../i18n/I18nProvider';
  * (`endsAMoment`); other runs keep it for screen readers and on hover.
  */
 
-interface ChatMessage extends Groupable {
+interface ChatMessage extends Threaded {
   /** null for a gift or a game card, which `renderBody` draws */
   body: string | null;
   kind?: ChatMessageKind;

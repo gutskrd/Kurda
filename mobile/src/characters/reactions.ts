@@ -227,11 +227,15 @@ export function onReaction(listener: (s: Speaking | null) => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** The line being said when `character` says it on screen; null otherwise. */
+function drawnBy(s: Speaking | null, character: ReactionCharacter): Speaking | null {
+  return s && s.drawn && s.clip.character === character ? s : null;
+}
+
 /** What `character` is saying on screen now, as HevaloWindow's `speech` reads it; null otherwise. */
 export function useDrawnReaction(character: ReactionCharacter): { player: PlaybackClock; playing: boolean; source: string; text: string; clip: ReactionClip } | null {
-  const pick = (s: Speaking | null) => (s && s.drawn && s.clip.character === character ? s : null);
-  const [now, setNow] = useState<Speaking | null>(() => pick(speaking));
-  useEffect(() => onReaction((s) => setNow(pick(s))), [character]);
+  const [now, setNow] = useState<Speaking | null>(() => drawnBy(speaking, character));
+  useEffect(() => onReaction((s) => setNow(drawnBy(s, character))), [character]);
   return now ? { player: now.clock, playing: true, source: now.clip.src, text: now.clip.line.ku, clip: now.clip } : null;
 }
 

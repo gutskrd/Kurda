@@ -71,7 +71,6 @@ export function Footer(): React.JSX.Element {
           {/* The two quiet lines stay together on the left, leaving the right end to the imprint. */}
           <span className="footer-bottom-left">
             <span>© {year} Hevalo</span>
-            <span className="muted">{t('footer.madeWithCare')}</span>
             <Link className="footer-imprint" to="/about#provider">
               {t('footer.imprint', { name: PROVIDER.legalName, kvk: PROVIDER.kvk })}
             </Link>

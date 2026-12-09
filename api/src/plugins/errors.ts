@@ -4,6 +4,11 @@ import type { AppConfig } from '../config/env.js';
 import { captureError } from '../observability/sentry.js';
 import { RequestValidationError } from './validation.js';
 
+/** A JSON object body with a string `code` at its top, as every error envelope has. */
+function isCodedBody(payload: unknown): payload is Record<string, unknown> & { code: string } {
+  return typeof payload === 'object' && payload !== null && !Array.isArray(payload) && typeof (payload as { code?: unknown }).code === 'string';
+}
+
 /** Base class for domain errors; the central error handler turns them into the response envelope. */
 export class AppError extends Error {
   constructor(
@@ -61,6 +66,13 @@ export function databaseClientError(err: unknown): { statusCode: number; code: s
  * - anything else → 500 INTERNAL_ERROR, logged in full, with a generic body outside development
  */
 export function setupErrorHandling(app: FastifyInstance, config: AppConfig): void {
+  // A route's own `reply.code(4xx).send({ code, message })` gets the request id too, which the apps show for support. A
+  // body without a top-level code, as the email webhooks answer their sender, is left as it is.
+  app.addHook('preSerialization', async (req, reply, payload) => {
+    if (reply.statusCode < 400 || !isCodedBody(payload) || 'requestId' in payload) return payload;
+    return { ...payload, requestId: req.id };
+  });
+
   app.addHook('onSend', async (req, reply) => {
     reply.header('x-request-id', req.id);
     // every 429 says when to come back; those that know exactly have said so already

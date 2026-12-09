@@ -156,7 +156,7 @@ export type EquippableCategory = (typeof EQUIPPABLE_GIFT_CATEGORIES)[number];
 
 /**
  * Who sent a gift, as one viewer may see them. Null when they may not: the sender is blocked either way, their account
- * is closed, or they are not someone this viewer may see in a list of people. The apps then say "a Hevalo member".
+ * is closed, or they are not someone this viewer may see in a list of people. The apps then say "a Hevalo learner".
  */
 export interface GiftSender {
   userId: string;
@@ -165,7 +165,7 @@ export interface GiftSender {
   avatarUrl: string | null;
 }
 
-/** The name to say for a gift's sender, or null for "a Hevalo member". */
+/** The name to say for a gift's sender, or null for "a Hevalo learner". */
 export function giftSenderName(sender: GiftSender | null | undefined): string | null {
   if (!sender) return null;
   return sender.displayName?.trim() || sender.username || null;

@@ -38,7 +38,7 @@ export function registerMediaRoutes(app: FastifyInstance, config: AppConfig): vo
     },
     async (req, reply) => {
       if (!app.storage) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
-      const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer) : null;
+      const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) {
         return reply
           .code(415)

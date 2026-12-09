@@ -28,7 +28,7 @@ describe('the chest screen', () => {
   it('waits shut with its lid on and its lock glinting, then swings open on a tap: the light breathes out of it and the count rises', async () => {
     testAuth.client = fakeClient({ 'POST /me/quests/q%3Astreak/claim': opening });
     renderWithProviders(<ChestScreen questId="q:streak" tier="rare" onDone={() => undefined} />);
-    expect(screen.getByRole('heading', { name: 'Rare chest' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Brass chest' })).toBeTruthy();
     expect(screen.getByTestId('chest-art-lid')).toBeTruthy();
     expect(screen.queryByTestId('chest-art-lid-open')).toBeNull();
     expect(screen.queryByTestId('chest-art-rays-breathing')).toBeNull();

@@ -100,7 +100,8 @@ export function Search(): React.JSX.Element {
           <ChevronIcon size={16} className="back-chevron" />
           {t('dictionary.backToSearch')}
         </button>
-        <EntryView entryId={entry} onOpenEntry={(id) => setEntry(id)} />
+        {/* Keyed so a related word starts from its own skeleton, never with the last word's headword or bookmark. */}
+        <EntryView key={entry} entryId={entry} onOpenEntry={(id) => setEntry(id)} />
         <SourceLine />
       </div>
     );

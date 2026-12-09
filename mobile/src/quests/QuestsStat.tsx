@@ -68,19 +68,19 @@ export function QuestsStat({ quests, onOpen }: { quests: QuestToday; onOpen: () 
   const { t, locale } = useI18n();
   const art = useStatArt();
   const { day, status, chests, done } = quests;
-  const kept = useSeen();
-  // A chest this device has not glowed for yet.
+  const { ready: seenReady, visit, read: readSeen, remember } = useSeen();
+  // A chest this device has not glowed for yet: the visit's own news, so each visit hears it again.
   const news = useMemo(() => {
-    if (day && kept.ready) {
-      const glowed = new Set(kept.read().chests ?? []);
-      return { has: chests.some((q) => !glowed.has(q.id)) };
+    if (day && seenReady) {
+      const glowed = new Set(readSeen().chests ?? []);
+      return { has: chests.some((q) => !glowed.has(q.id)), visit };
     }
-    return status === 'failed' ? { has: false } : undefined;
-  }, [day, chests, kept.ready, kept.visit, status]);
+    return status === 'failed' ? { has: false, visit } : undefined;
+  }, [day, chests, seenReady, visit, readSeen, status]);
   const moment = useMoment('quests', news);
   useEffect(() => {
-    if (moment) kept.remember({ chests: chests.map((q) => q.id) });
-  }, [moment, chests]);
+    if (moment) remember({ chests: chests.map((q) => q.id) });
+  }, [moment, chests, remember]);
   const glow = usePlayOnce(moment, GLOW_MS);
 
   if (status === 'loading') return <TodayStatSkeleton kind="quests" />;

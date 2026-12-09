@@ -1,7 +1,8 @@
 /**
  * The names of every league, badge and season frame tier, as catalogue keys: a Kurdish name (in Soranî script for
- * Soranî readers) with its translated meaning, such as "Çiya · Mountain". Keys are written out literally rather than
- * built from templates, so the i18n check and the compiler can see each one.
+ * Soranî readers) with its translated meaning, such as "Çiya · Mountain", except a badge's metal, which is named in the
+ * reader's language. Keys are written out literally rather than built from templates, so the i18n check and the
+ * compiler can see each one.
  */
 import type { BadgeFamily, BadgeTierKey, BadgeUnit, LeagueTier, RankTier } from '@kurda/shared';
 import type { MessageKey } from '../i18n/en';

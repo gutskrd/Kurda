@@ -7,7 +7,6 @@ import {
   isBadgeKey,
   RANK_BADGE,
   LEAGUE_TIERS,
-  PLACEMENT_GAMES,
   RANK_TIERS,
   SEASON_FRAME_INNER,
   SEASON_FRAME_SHINE,
@@ -190,7 +189,7 @@ import { TREE_HEALTHS, TREE_SPECIES, TREE_STAGES, type TreeStage } from '../tree
 import { escapeXml } from './svg.js';
 import { BADGES as CATALOGUE, BADGE_FAMILIES as CATALOGUE_FAMILIES, BADGE_TIERS as CATALOGUE_TIERS } from '../badges.js';
 import { LEAGUE_TIERS as CATALOGUE_LEAGUE_TIERS } from '../leagues.js';
-import { RANK_TIER_KEYS, SEASON_NAMES as SEASON_LABEL_KEYS } from '../ranks.js';
+import { PLACEMENT_GAMES, RANK_TIER_KEYS, SEASON_KEYS } from '../ranks.js';
 
 /**
  * A strict little XML reader: enough to call a drawing well-formed (tags closed in order, attributes quoted and unique,
@@ -409,7 +408,7 @@ describe('the badge catalogue the art draws', () => {
     for (const b of CATALOGUE) expect(BADGES[b.key], b.key).toEqual({ family: b.family, name: b.nameKu, tiers: b.tiers.length, milestones: b.tiers });
     expect(RANK_TIERS).toEqual(RANK_TIER_KEYS);
     expect(LEAGUE_TIERS).toEqual(CATALOGUE_LEAGUE_TIERS);
-    expect(SEASONS).toEqual(SEASON_LABEL_KEYS);
+    expect(SEASONS).toEqual(SEASON_KEYS);
     // the art counts tiers 1–4 and has four metals: the catalogue's tiers are those four
     expect(CATALOGUE_TIERS).toHaveLength(4);
     for (const b of CATALOGUE) expect([1, 4], b.key).toContain(b.tiers.length);

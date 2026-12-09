@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { PlayGame } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -45,18 +45,20 @@ export function FriendPicker({
   // Whoever the sheet was opened for comes first; ticking more does not reorder the list under the pointer.
   const [pinned] = useState(() => new Set(selected));
 
+  // The list is asked for once; who is told about it may change without asking again.
+  const tell = useEffectEvent((list: UserSummary[]) => onFriends?.(list));
   useEffect(() => {
     let alive = true;
     void client.get<{ friends: UserSummary[] }>(`/friends?limit=${FRIENDS_LIMIT}`).then((r) => {
       if (!alive) return;
       const list = r.ok ? (r.data.friends ?? []) : [];
       setFriends(list);
-      onFriends?.(list);
+      tell(list);
     });
     return () => {
       alive = false;
     };
-  }, [client]); // The list once; who is told about it may change without asking again.
+  }, [client]);
 
   const visible = useMemo(() => {
     const needle = q.trim().toLocaleLowerCase();

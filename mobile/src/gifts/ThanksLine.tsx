@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { timeLabel } from '../chat/thread';
+import { timeLabel } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { Icon } from '../theme/Icon';

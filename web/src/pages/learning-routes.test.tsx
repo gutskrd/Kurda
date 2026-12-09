@@ -563,14 +563,14 @@ describe('a course map', () => {
     // The stop to do now says where the learner is; no figure stands on it.
     expect(screen.queryByTestId('lp-learner')).not.toBeInTheDocument();
     // The rail beside the path: every unit by its number and name, the one the learner is in marked.
-    const rail = screen.getAllByRole('navigation', { name: 'Course map' })[0]!;
+    const rail = screen.getAllByRole('navigation', { name: 'The whole path' })[0]!;
     const here = within(rail).getByRole('button', { name: 'Chapter 1, Basics' });
     expect(here).toHaveAttribute('aria-current', 'step');
     await userEvent.click(here);
     expect(screen.getByRole('button', { name: /^Greetings/ })).toHaveFocus();
     // Where there is no room for the rail, the heading's flag opens it in a sheet.
-    await userEvent.click(screen.getByRole('button', { name: 'Course map' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Course map' });
+    await userEvent.click(screen.getByRole('button', { name: 'The whole path' }));
+    const sheet = await screen.findByRole('dialog', { name: 'The whole path' });
     expect(within(sheet).getByRole('button', { name: 'Chapter 1, Basics' })).toBeInTheDocument();
   });
 
@@ -595,7 +595,7 @@ describe('a course map', () => {
     const played = (id: string, times: number[]) =>
       skill({ skillId: id, title: `Topic ${id}`, state: 'gold', strength: 90, lessons: times.map((n, i) => ({ ...lesson(`${id}${i + 1}`, true, `Lesson ${id}${i + 1}`), times: n })) });
     return {
-      course: { id: 'c1', title: 'The Kurmanji Road' },
+      course: { id: 'c1', title: 'The Kurmanji Path' },
       units: [
         { unitId: 'r1', title: 'Hello', level: 'A1', skills: [played('a', [1, 1]), played('b', [2, 1])], story: { slug: 'road-01-tale', title: 'Mêvan' } },
         {
@@ -905,7 +905,7 @@ describe('a lesson', () => {
   it('says when it cannot be opened, and can try again', async () => {
     serve({ 'GET /lessons/l9/session': jsonResponse(409, { code: 'LESSON_NOT_PUBLISHED', message: 'lesson is not published' }) });
     routes('/app/learn/lesson/l9');
-    expect(await screen.findByText('This lesson could not be opened')).toBeInTheDocument();
+    expect(await screen.findByText('This lesson couldn’t be opened')).toBeInTheDocument();
     // A lesson has no bar around it, so the error carries its own way out.
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveAttribute('href', '/app/learn');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -915,7 +915,7 @@ describe('a lesson', () => {
   it('leads back to its course when one from a course cannot be opened', async () => {
     serve({ 'GET /lessons/l9/session': jsonResponse(500, { code: 'INTERNAL', message: 'boom' }) });
     routes('/app/learn/lesson/l9?course=c1');
-    await screen.findByText('This lesson could not be opened');
+    await screen.findByText('This lesson couldn’t be opened');
     expect(screen.getByRole('link', { name: 'Back to the course' })).toHaveAttribute('href', '/app/learn/course/c1');
   });
 });

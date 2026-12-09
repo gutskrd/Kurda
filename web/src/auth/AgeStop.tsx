@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
+import { shareOrCopy } from '../lib/shareOrCopy';
 import { AuthCard } from './AuthCard';
 
 const STOP_KEY = 'hevalo.ageStop';
@@ -51,22 +52,10 @@ export function AgeStop({ accountClosed = false }: { accountClosed?: boolean }):
 
   async function share(): Promise<void> {
     const text = t('age.parent.shareMessage', { link: childProfilesPage() });
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ text });
-        return;
-      } catch (err) {
-        // Dismissing the sheet is a choice; a browser that refuses to share falls through to copying.
-        if ((err as { name?: string } | null)?.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      // A refused clipboard leaves nothing to say: the steps are on the page to read aloud or show.
-      setCopied(false);
-    }
+    const outcome = await shareOrCopy({ text });
+    if (outcome === 'shared' || outcome === 'dismissed') return;
+    // A refused clipboard leaves nothing to say: the steps are on the page to read aloud or show.
+    setCopied(outcome === 'copied');
   }
 
   return (

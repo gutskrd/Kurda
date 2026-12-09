@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { MessageReaction, MessageReactionCount } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -100,13 +100,14 @@ function ChipIn({ spring, children }: { spring: boolean; children: React.ReactNo
   const reduce = useReducedMotion();
   const play = spring && !reduce;
   const p = useRef(new Animated.Value(play ? 0 : 1)).current;
-  useEffect(() => {
+  const arrive = useEffectEvent(() => {
     if (!play) return;
     const run = springTo(p, 1, 'release');
     run.start();
     return () => run.stop();
-    // Once, as the chip arrives.
-  }, []);
+  });
+  // Once, as the chip arrives.
+  useEffect(() => arrive(), []);
   return (
     <Animated.View style={{ opacity: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }}>
       {children}

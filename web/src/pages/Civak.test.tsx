@@ -801,7 +801,7 @@ describe('Civak', () => {
     );
     renderApp(<Civak />, ['/app/civak']);
 
-    expect(await screen.findByRole('button', { name: 'Streak. Couldn’t load. Try again' })).toHaveClass('is-failed');
+    expect(await screen.findByRole('button', { name: 'Streak. Couldn’t load this. Try again' })).toHaveClass('is-failed');
     expect(document.querySelectorAll('.today .today-stat')).toHaveLength(3);
   });
 

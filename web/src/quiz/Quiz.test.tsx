@@ -95,7 +95,7 @@ describe('Şeva Pirsan, the start', () => {
   it('is not offered without enough approved words, and makes no room', async () => {
     serve(offered(false));
     renderPlay(<Quiz />, { route: '/app/games/quiz' });
-    expect(await screen.findByText('Şeva Pirsan isn’t ready in this Kurdish yet: it needs more approved words.')).toBeInTheDocument();
+    expect(await screen.findByText('Şeva Pirsan isn’t available in Kurmancî or Soranî yet.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create game' })).toBeNull();
   });
 });

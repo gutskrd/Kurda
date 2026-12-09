@@ -9,7 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { SYNTHESISED_WORD_CLIPS, type AlphabetAudioResponse, type AlphabetScript, type WordSetId } from '@kurda/shared';
+import { LATIN_LETTERS, SYNTHESISED_WORD_CLIPS, wordSet, type AlphabetAudioResponse, type AlphabetScript, type WordSetId } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -91,6 +91,14 @@ describe('letters and words', () => {
     expect(screen.getByRole('button', { name: 'Months, 0 of 24 explored' })).toBeTruthy();
     await press('Days of the week, 0 of 7 explored');
     expect(navigation.navigate).toHaveBeenCalledWith('WordSet', { set: 'days' });
+  });
+
+  it('says what was explored once a card is done: letters on the alphabet’s, words on a set’s', async () => {
+    localStorage.setItem('hevalo_alphabet_seen_v1', JSON.stringify({ kmr: LATIN_LETTERS.map((l) => l.id), ckb: [] }));
+    localStorage.setItem('hevalo_words_colours_seen_v1', JSON.stringify({ kmr: wordSet('colours').map((w) => w.id), ckb: [] }));
+    renderWithProviders(<WordsScreen onExit={() => undefined} />);
+    expect(await screen.findByRole('button', { name: 'Alphabet, All 31 letters explored' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Colours, All 11 words explored' })).toBeTruthy();
   });
 });
 

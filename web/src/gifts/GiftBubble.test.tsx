@@ -52,10 +52,10 @@ describe('GiftBubble, to its recipient', () => {
     expect(screen.queryByText('Sunset over Amed')).not.toBeInTheDocument();
   });
 
-  it('says a Hevalo member sent it when the sender may not be named to this reader', () => {
+  it('says a Hevalo learner sent it when the sender may not be named to this reader', () => {
     renderApp(<GiftBubble card={card({ from: null })} mine={false} senderName="" actions={actions()} />);
-    const present = screen.getByRole('button', { name: 'Open the gift from a Hevalo member' });
-    expect(within(present).getByText('Gift from a Hevalo member')).toBeInTheDocument();
+    const present = screen.getByRole('button', { name: 'Open the gift from a Hevalo learner' });
+    expect(within(present).getByText('Gift from a Hevalo learner')).toBeInTheDocument();
   });
 
   it('opens in its own light (skippable), then offers Say thanks, Wear it and Close', async () => {

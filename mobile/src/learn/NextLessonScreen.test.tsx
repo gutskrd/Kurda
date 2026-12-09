@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 const map = (states: Array<'unlocked' | 'completed' | 'locked'>): CourseMap => ({
-  course: { id: 'kmr', title: 'The Kurmanji Road' },
+  course: { id: 'kmr', title: 'The Kurmanji Path' },
   units: [
     {
       unitId: 'u1',
@@ -48,7 +48,7 @@ function open(routes: Parameters<typeof fakeClient>[0]) {
   return { onLesson, onLearn };
 }
 
-const COURSES = { 'GET /courses': ok({ courses: [{ id: 'kmr', title: 'The Kurmanji Road', dialect: 'kmr' }] }) };
+const COURSES = { 'GET /courses': ok({ courses: [{ id: 'kmr', title: 'The Kurmanji Path', dialect: 'kmr' }] }) };
 
 describe('your next lesson', () => {
   it('opens the lesson Learn’s card would start, with its course', async () => {

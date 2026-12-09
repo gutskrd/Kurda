@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import type { PlayGame } from '@kurda/shared';
@@ -110,13 +110,13 @@ function HolderTicket({
   // Written out: dropped into the row with a turn, settling on the bouncy spring.
   const writing = useRef(enter && !reduce).current;
   const arrive = useRef(new Animated.Value(writing ? 0 : 1)).current;
+  // Only once, as it is written out: both are fixed at mount.
   useEffect(() => {
     if (!writing) return;
     const run = springTo(arrive, 1, 'bouncy');
     run.start();
     return () => run.stop();
-    // Only once, as it is written out.
-  }, []);
+  }, [writing, arrive]);
 
   // Lifted while the invites are sending, and set down again if refused.
   const lift = useRef(new Animated.Value(0)).current;
@@ -206,13 +206,14 @@ export function SentFan({ game, holders, text }: { game: PlayGame; holders: read
   const reduce = useReducedMotion();
   const dir = useDirection();
   const p = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  useEffect(() => {
+  // Only once, as the sent tickets are laid down.
+  const layDown = useEffectEvent(() => {
     if (reduce) return;
     const run = springTo(p, 1, 'bouncy');
     run.start();
     return () => run.stop();
-    // Only once, as the sent tickets are laid down.
-  }, []);
+  });
+  useEffect(() => layDown(), []);
   const fan = holders.slice(0, SHOWN);
   const side = dir.row === 'row-reverse' ? -1 : 1;
   const middle = (fan.length - 1) / 2;

@@ -32,7 +32,7 @@ describe('asking a parent', () => {
     expect(screen.getByText(en['age.parent.lead'])).toBeTruthy();
     expect(screen.getByText(en['age.parent.step.signIn'])).toBeTruthy();
     // The menu names in the steps are the app’s own, so they match what the parent sees.
-    expect(screen.getByText('They go to Settings, then Family, and tap Add a child.')).toBeTruthy();
+    expect(screen.getByText('They open Settings › Family › Add a child.')).toBeTruthy();
     expect(screen.getByText(en['age.parent.nothingKept'])).toBeTruthy();
     // There is no way back to the age question to try a different year.
     expect(screen.queryByText(en['guide.register.age.question'])).toBeNull();
@@ -44,7 +44,7 @@ describe('asking a parent', () => {
     fireEvent.click(screen.getByTestId('ask-parent-share'));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     const { message } = share.mock.calls[0]![0] as { message: string };
-    expect(message).toContain('go to Settings, then Family, and tap Add a child');
+    expect(message).toContain('open Settings › Family › Add a child');
     expect(message).toContain('https://hevalo.app/privacy#children');
   });
 

@@ -73,7 +73,7 @@ describe('the streak’s column', () => {
     let answer: TodayView | null = null;
     api(() => answer);
     renderApp(<TodayCard />);
-    const stat = await screen.findByRole('button', { name: 'Streak. Couldn’t load. Try again' });
+    const stat = await screen.findByRole('button', { name: 'Streak. Couldn’t load this. Try again' });
     expect(column()).toHaveClass('is-failed');
     answer = fourDayView();
     await userEvent.click(stat);

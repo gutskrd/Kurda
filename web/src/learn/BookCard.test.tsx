@@ -26,13 +26,13 @@ describe('Hevalo’s book on Learn', () => {
     const link = await screen.findByRole('link', { name: /Hevalo’s book/ });
     expect(link).toHaveAttribute('href', `${API_URL}/books/road.pdf`);
     expect(link).toHaveAttribute('download');
-    expect(link).toHaveTextContent('2 chapters of the road, to keep or print');
+    expect(link).toHaveTextContent('2 chapters of the path, to keep or print');
   });
 
   it('says one chapter when there is one', async () => {
     serve([1]);
     renderApp(<BookCard />);
-    expect(await screen.findByText(/Chapter 1 of the road, to keep or print/)).toBeInTheDocument();
+    expect(await screen.findByText(/Chapter 1 of the path, to keep or print/)).toBeInTheDocument();
   });
 
   it('is not there before any chapter is online', async () => {

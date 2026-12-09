@@ -24,6 +24,8 @@ import { unregisterThisDevice } from '../push/thisDevice';
 import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
 import { keptAccount } from '../offline/account';
+import { setLastWayIn } from './lastWayIn';
+import { accountChanged } from './accountReset';
 
 export interface SessionUser {
   id: string;
@@ -313,6 +315,16 @@ export function AuthProvider({
   const { t, locale } = useI18n();
   const [status, setStatus] = useState<AuthStatus>('restoring');
   const [user, setUser] = useState<SessionUser | null>(null);
+  // Whose account the app shows. A change empties what screens kept for the one before, before the next one draws.
+  const shownId = useRef<string | null>(null);
+  const showUser = useCallback((next: SessionUser | null) => {
+    const id = next?.id ?? null;
+    if (id !== shownId.current) {
+      shownId.current = id;
+      accountChanged();
+    }
+    setUser(next);
+  }, []);
   const [fromPhone, setFromPhone] = useState(false);
   const [ageStop, setAgeStop] = useState<AgeStopKind | null>(null);
   const [suspension, setSuspension] = useState<SuspendedErrorDetails | null>(null);
@@ -327,7 +339,7 @@ export function AuthProvider({
         baseUrl,
         storage,
         onLogout: () => {
-          setUser(null);
+          showUser(null);
           setStatus('signedOut');
         },
         onSuspended: setSuspension,
@@ -344,7 +356,7 @@ export function AuthProvider({
         onParental: noteParentalRefusal,
         deviceId: () => loadDeviceId(deviceStore),
       }),
-    [baseUrl, storage, deviceStore],
+    [baseUrl, storage, deviceStore, showUser],
   );
 
   // A guest has no friends to be seen online by, and a child is seen by nobody, so no presence beat is sent for either.
@@ -369,7 +381,7 @@ export function AuthProvider({
       if (cancelled) return;
       if (me.ok) {
         unreached.current = 0;
-        setUser(me.data.user);
+        showUser(me.data.user);
         setFromPhone(false);
         setStatus('signedIn');
       } else if (isUpdateRequired(me.error)) {
@@ -386,7 +398,7 @@ export function AuthProvider({
         // With lessons downloaded, the app opens meanwhile on the account it kept beside them, so they can be played.
         const kept = await keptAccount();
         if (kept && !cancelled) {
-          setUser(kept);
+          showUser(kept);
           setFromPhone(true);
           setStatus('signedIn');
         }
@@ -400,17 +412,17 @@ export function AuthProvider({
       cancelled = true;
       stopWaiting?.();
     };
-  }, [client, storage, restoreRound]);
+  }, [client, storage, restoreRound, showUser]);
 
   // Back from being offline: the account as it is now, with the rest of the app's data.
   useEffect(() => {
     if (status !== 'signedIn') return;
     return onMaintenanceOver(() => {
       void client.get<{ user: SessionUser }>('/me').then((me) => {
-        if (me.ok) setUser(me.data.user);
+        if (me.ok) showUser(me.data.user);
       });
     });
-  }, [client, status]);
+  }, [client, status, showUser]);
 
   const applyAuth = async (payload: AuthPayload) => {
     setSuspension(null);
@@ -418,12 +430,12 @@ export function AuthProvider({
       accessToken: payload.tokens.accessToken,
       refreshToken: payload.tokens.refreshToken,
     });
-    setUser(payload.user);
+    showUser(payload.user);
     setFromPhone(false);
     setStatus('signedIn');
     // Signing in answers with the account's identity only; the rest of it (the avatar, leagues, age) follows from /me.
     void client.get<{ user: SessionUser }>('/me').then((me) => {
-      if (me.ok) setUser(me.data.user);
+      if (me.ok) showUser(me.data.user);
     });
   };
 
@@ -443,6 +455,7 @@ export function AuthProvider({
         if (suspended) setSuspension(suspended);
         return { message: describeError(res.error, t), code: res.error.code };
       }
+      void setLastWayIn('email');
       await applyAuth(res.data);
       return null;
     },
@@ -456,6 +469,7 @@ export function AuthProvider({
         acceptTerms: true,
       });
       if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
+      void setLastWayIn('email');
       await applyAuth(res.data);
       return null;
     },
@@ -473,12 +487,13 @@ export function AuthProvider({
       const res = await client.post<{ user: SessionUser }>('/auth/claim', { ...input, acceptTerms: true });
       if (!res.ok) return { message: describeError(res.error, t), code: res.error.code };
       // The same session: only who it belongs to has changed.
-      setUser(res.data.user);
+      void setLastWayIn('email');
+      showUser(res.data.user);
       return null;
     },
     refreshUser: async () => {
       const me = await client.get<{ user: SessionUser }>('/me');
-      if (me.ok) setUser(me.data.user);
+      if (me.ok) showUser(me.data.user);
     },
     keepRoad: (road) => setUser((u) => (u ? { ...u, road } : u)),
     ageStop,
@@ -489,7 +504,7 @@ export function AuthProvider({
       if (kind === 'closed') {
         // The account is gone and its tokens with it.
         await storage.clear();
-        setUser(null);
+        showUser(null);
         setStatus('signedOut');
       }
     },
@@ -520,6 +535,7 @@ export function AuthProvider({
       }
       // A new account starts in its first lesson, once its birth month is asked.
       if (res.data.created === true) openFirstLessonNext();
+      void setLastWayIn(provider);
       await applyAuth(res.data);
       return null;
     },
@@ -554,7 +570,7 @@ export function AuthProvider({
       // End the session on the server too, not only on this phone.
       await client.endSession();
       await storage.clear();
-      setUser(null);
+      showUser(null);
       setFromPhone(false);
       setStatus('signedOut');
     },
@@ -586,7 +602,7 @@ export function AuthProvider({
       // And the session ends on the server as signing out ends it, whatever the deletion did with it.
       await client.endSession();
       await storage.clear();
-      setUser(null);
+      showUser(null);
       setStatus('signedOut');
       return { ok: true, graceDays: res.data.deletionScheduled ? res.data.graceDays : 0 };
     },

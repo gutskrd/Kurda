@@ -10,6 +10,7 @@ export const VOICE_ACTOR = VOICE_ACTOR_ROLE;
 
 export type RoleResult = { ok: true; roles: string[]; changed: boolean } | { ok: false; code: 'NOT_FOUND' | 'USER_BANNED' | 'EMAIL_UNVERIFIED' };
 import { minorSql } from '../users/age.js';
+import { unavailableSql } from '../moderation/availability.js';
 import { AppError } from '../plugins/errors.js';
 import { escapeLike } from '../db/like.js';
 import { CasesService, DEFAULT_STATEMENTS, linkedAccounts } from '../moderation/cases-service.js';
@@ -144,7 +145,7 @@ export class UserAdminService {
     const params: unknown[] = [];
     let where = 'deleted_at IS NULL';
 
-    if (filter === 'restricted') where += ' AND banned_at IS NOT NULL AND (banned_until IS NULL OR banned_until > now())';
+    if (filter === 'restricted') where += ` AND ${unavailableSql('users')}`;
     else if (filter === 'muted') where += ' AND muted_until > now()';
     else if (filter === 'staff') {
       params.push(PRIVILEGED_ROLES);

@@ -6,10 +6,10 @@ const tIn = (locale: keyof typeof TRANSLATIONS) => (key: keyof (typeof TRANSLATI
 
 describe('a course’s name', () => {
   it('is the road’s own name in the reader’s language, never the English title on a Soranî screen', () => {
-    const road = { slug: 'kurmanji-road', title: 'The Kurmanji Road' };
+    const road = { slug: 'kurmanji-road', title: 'The Kurmanji Path' };
     expect(courseName(tIn('ckb'), road)).toBe('ڕێگای کورمانجی');
     expect(courseName(tIn('ku'), road)).toBe('Rêya Kurmancî');
-    expect(courseName(tIn('en'), road)).toBe('The Kurmancî Road');
+    expect(courseName(tIn('en'), road)).toBe('The Kurmancî Path');
   });
 
   it('keeps the server’s title for any other course', () => {

@@ -390,7 +390,7 @@ describe('requests to come back, and who is banned', () => {
     expect(asks.getByText(/^Asked on .+ · turned down 2 times before$/)).toBeInTheDocument();
     expect(asks.getByText('1')).toBeInTheDocument();
     const bans = within(screen.getByRole('region', { name: 'Banned' }));
-    expect(bans.getByText(/^Until .+ · banned by owen$/)).toBeInTheDocument();
+    expect(bans.getByText(/^Until .+ · Banned by owen$/)).toBeInTheDocument();
     expect(bans.getByText('Reklam')).toBeInTheDocument();
     expect(bans.getByText('Requests from them are stopped.')).toBeInTheDocument();
   });

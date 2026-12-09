@@ -56,10 +56,10 @@ export function minutesLabel(dialect: StoryDialect, length: StoryLength, t: (k: 
 }
 
 /**
- * Setting up a quiz from presets, each a radio group. Opened on a story, the story and length are fixed; from the hub,
+ * Setting up a story’s questions from presets, each a radio group. Opened on a story, the story and length are fixed; from the hub,
  * the host picks a length and level that have a published story, then "Surprise me" or a story. Counts a length does
  * not allow are hidden, and "Anyone 18+" is offered only to someone the server lets host an open game. Creating goes
- * straight to the game; solo settings are remembered for the next "Quiz yourself".
+ * straight to the game; solo settings are remembered for the next check.
  */
 export function SetupSheet({
   open,
@@ -137,10 +137,11 @@ export function SetupSheet({
     setLevel('any');
   }, [length]);
 
-  // The timer follows the mode until the host sets one.
+  // The timer follows the mode until the host sets one; a touched timer stays as set.
+  const soloTimer = solo.timerSeconds;
   useEffect(() => {
-    if (!timerTouched) setTimer(mode === 'solo' ? solo.timerSeconds : DEFAULT_TIMER[mode]);
-  }, [mode]); // The mode alone: a touched timer stays as set.
+    if (!timerTouched) setTimer(mode === 'solo' ? soloTimer : DEFAULT_TIMER[mode]);
+  }, [mode, timerTouched, soloTimer]);
 
   const inLength = useMemo(() => (catalogue ?? []).filter((s) => s.length === length), [catalogue, length]);
   const levels = useMemo(() => STORY_LEVELS.filter((lv) => inLength.some((s) => s.level === lv)), [inLength]);

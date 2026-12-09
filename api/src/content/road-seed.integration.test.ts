@@ -95,7 +95,7 @@ describe.skipIf(!DATABASE_URL)('road lessons (integration)', () => {
       expect(log.lines.at(-1)!.msg).toMatch(/^road lessons: 3 seeded as drafts/);
 
       const course = await pool.query(`SELECT dialect, title_ku, title_en FROM courses WHERE slug = $1`, [fresh]);
-      expect(course.rows).toEqual([{ dialect: 'kurmanji', title_ku: 'Rêya Kurmancî', title_en: 'The Kurmanji Road' }]);
+      expect(course.rows).toEqual([{ dialect: 'kurmanji', title_ku: 'Rêya Kurmancî', title_en: 'The Kurmanji Path' }]);
       const skills = await pool.query<{ unit: number; unit_title: string; skill: number; title_en: string; grammar_md: string | null }>(
         `SELECT u.position unit, u.title_en unit_title, s.position skill, s.title_en, s.grammar_md
            FROM skills s JOIN units u ON u.id = s.unit_id JOIN courses c ON c.id = u.course_id WHERE c.slug = $1 ORDER BY u.position`,

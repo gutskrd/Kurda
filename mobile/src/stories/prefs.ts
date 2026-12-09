@@ -16,7 +16,7 @@ import {
 
 /**
  * What Stories remembers on this phone: text size, the chosen Kurmancî/Soranî variety (followed by the library, the
- * reader and game setup), the last length, "Quiz yourself" settings, English under questions, extra time, and
+ * reader and game setup), the last length, the solo check’s settings, English under questions, extra time, and
  * narration speed. One small JSON value in the app's preference store; reads and writes are best-effort, and a
  * failing store reads as the defaults.
  */

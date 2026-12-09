@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { RhymeGame, RhymeResult } from '../lib/types';
+import type { ApiError, RhymeGame, RhymeResult } from '../lib/types';
 import { Loading, ErrorState } from '../components/states';
 import { Button } from '../components/Button';
 import { useTypeOnly } from '../components/typeOnly';
@@ -18,6 +18,7 @@ import { courseDialect } from '../stories/prefs';
 import { KeyBar } from '../keyboard/KeyBar';
 import { useCountdown } from '../games/countdown';
 import { RhymePrompt, rhymePlaceholder } from '../games/RhymePrompt';
+import { dialectName } from '../learn/map';
 
 type Dialect = 'kurmanci' | 'sorani';
 const DIALECTS: readonly Dialect[] = ['kurmanci', 'sorani'];
@@ -94,7 +95,7 @@ export function Rhyme(): React.JSX.Element {
   const isOffered = (d: Dialect): boolean => offered?.[d] !== false;
   const dialect: Dialect = picked ?? (isOffered(preferred) ? preferred : (DIALECTS.find(isOffered) ?? preferred));
   const [game, setGame] = useState<RhymeRound | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [emptyLexicon, setEmptyLexicon] = useState(false);
   const [found, setFound] = useState<Found[]>([]);
   const [word, setWord] = useState('');
@@ -124,7 +125,7 @@ export function Rhyme(): React.JSX.Element {
     } else if (res.error.code === 'EMPTY_LEXICON') {
       setEmptyLexicon(true);
     } else {
-      setLoadError(describeError(res.error, t));
+      setLoadError(res.error);
     }
   }, [client, dialect]);
 
@@ -225,7 +226,7 @@ export function Rhyme(): React.JSX.Element {
           <div className="gs-hero">
             <GameArt game="rhyme" size={148} moving ref={cover} />
             {/* A variety without rounds says so where Start would be. */}
-            <p className="gs-hero-line">{isOffered(dialect) ? t('games.rhyme.body') : t('games.rhyme.notOffered')}</p>
+            <p className="gs-hero-line">{isOffered(dialect) ? t('games.rhyme.body') : t('games.rhyme.notOffered', { dialect: dialectName(dialect) })}</p>
           </div>
           {isOffered(dialect) && (
             <Button size="lg" className="gs-go" onClick={() => void start()}>
@@ -236,7 +237,7 @@ export function Rhyme(): React.JSX.Element {
       ) : emptyLexicon ? (
         <div className="wordle-msg">{t('games.emptyPool')}</div>
       ) : loadError ? (
-        <ErrorState message={loadError} onRetry={() => void start()} />
+        <ErrorState message={describeError(loadError, t)} onRetry={() => void start()} />
       ) : game === null ? (
         <Loading />
       ) : (

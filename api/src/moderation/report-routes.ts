@@ -1,4 +1,5 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { MAX_APPEAL_LEN, PLAY_GAMES, REPORT_TARGET_TYPES, reportCategoryFrom } from '@kurda/shared';
@@ -48,10 +49,11 @@ async function standingUserId(config: AppConfig, req: FastifyRequest): Promise<s
  * - `POST /me/appeals`: appeal once per decision, within six months.
  */
 export function registerReportRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   config: AppConfig,
   deps: { reports: ReportsService; sanctions: SanctionsService; appeals: AppealsService; pictures?: PictureReviewService },
 ): void {
+  const app = zodRoutes(server);
 
   app.post(
     '/reports',
@@ -64,7 +66,7 @@ export function registerReportRoutes(
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof fileBody>;
+      const body = req.body;
       const category = reportCategoryFrom(body.category);
       if (!category) throw new AppError('INVALID_CATEGORY', 400, 'pick one of the report categories');
       if (body.targetType === 'game_player' && (!body.game || body.seat === undefined)) {
@@ -94,8 +96,7 @@ export function registerReportRoutes(
   });
 
   app.post('/me/standing/ack', { schema: { body: ackBody }, preHandler: requireAuth }, async (req) => {
-    const body = (req.body ?? {}) as { ids?: string[] };
-    return { acknowledged: await deps.sanctions.acknowledge(req.user!.id, body.ids) };
+    return { acknowledged: await deps.sanctions.acknowledge(req.user!.id, req.body?.ids) };
   });
 
   app.post(
@@ -104,10 +105,9 @@ export function registerReportRoutes(
       schema: { body: appealBody },
       config: { rateLimit: { max: 5, windowMs: 60_000, per: 'user-or-ip' as const } },
     },
-    async (req: FastifyRequest, reply: FastifyReply) => {
+    async (req, reply) => {
       const userId = await standingUserId(config, req);
-      const body = req.body as z.infer<typeof appealBody>;
-      const appeal = await deps.appeals.file(userId, body);
+      const appeal = await deps.appeals.file(userId, req.body);
       return reply.code(201).send(appeal);
     },
   );

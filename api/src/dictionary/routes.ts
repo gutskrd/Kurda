@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -13,7 +14,8 @@ const searchQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional(),
 });
 
-export function registerDictionaryRoutes(app: FastifyInstance, badges?: SavedWordsBadges): void {
+export function registerDictionaryRoutes(server: FastifyInstance, badges?: SavedWordsBadges): void {
+  const app = zodRoutes(server);
   const search = new DictionarySearchService(app.db, app.cache);
   const repo = new DictionaryRepository(app.db);
   const wotd = new WordOfDayService(app.db);
@@ -40,7 +42,7 @@ export function registerDictionaryRoutes(app: FastifyInstance, badges?: SavedWor
     '/dictionary/search',
     { schema: { querystring: searchQuery }, preHandler: requireAuth },
     async (req) => {
-      const { q, limit } = req.query as z.infer<typeof searchQuery>;
+      const { q, limit } = req.query;
       return search.search(q, limit);
     },
   );
@@ -50,7 +52,7 @@ export function registerDictionaryRoutes(app: FastifyInstance, badges?: SavedWor
     '/dictionary/entries/:id',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
     async (req) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       const entry = await repo.getEntry(id);
       if (!entry) throw new AppError('ENTRY_NOT_FOUND', 404, 'dictionary entry not found');
       return { ...entry, saved: await saved.isSaved(req.user!.id, id) };
@@ -62,7 +64,7 @@ export function registerDictionaryRoutes(app: FastifyInstance, badges?: SavedWor
     '/dictionary/entries/:id/save',
     { schema: { params: z.object({ id: lowerUuid() }) }, config: { skipValidation: true }, preHandler: requireAuth },
     async (req) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       return saved.save(req.user!.id, id, await timezoneOf(req.user!.id));
     },
   );
@@ -72,7 +74,7 @@ export function registerDictionaryRoutes(app: FastifyInstance, badges?: SavedWor
     '/dictionary/entries/:id/save',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth },
     async (req) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       await saved.unsave(req.user!.id, id);
       return { saved: false };
     },

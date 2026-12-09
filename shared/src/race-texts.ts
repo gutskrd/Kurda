@@ -7,6 +7,7 @@
  * Pure and deterministic: the API seeds these on every start (game/race-texts-seed.ts) and each keeps its key from one
  * start to the next, so a text is found again rather than added twice.
  */
+import { fnv1a } from './stable-hash.js';
 import { findUntypeable, normalizeTyping, scriptDialect, typingLanguage, type RaceLength, type TypingDialect, type TypingLanguage } from './typing.js';
 
 /** What a built-in text was drawn from; an admin's own texts have none. */
@@ -434,12 +435,7 @@ function loreDrafts(inputs: RaceTextInputs): Draft[] {
 
 /** A short, fixed hash of a text (32-bit FNV-1a, in hex), so a key changes when the words do. */
 function hash(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
+  return fnv1a(text).toString(16).padStart(8, '0');
 }
 
 /**

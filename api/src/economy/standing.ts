@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { AppError } from '../plugins/errors.js';
+import { unavailableSql } from '../moderation/availability.js';
 
 /**
  * Who may be paid Zêr, and who may move value to someone else: the one place the economy asks bans, the
@@ -30,7 +31,7 @@ export function economyHeldSql(u: Alias): string {
 export function economyBlockedSql(u: Alias): string {
   return `(${u}.deleted_at IS NOT NULL
     OR ${u}.kind = 'child'
-    OR (${u}.banned_at IS NOT NULL AND (${u}.banned_until IS NULL OR ${u}.banned_until > now()))
+    OR ${unavailableSql(u)}
     OR EXISTS (SELECT 1 FROM cheat_reviews ec WHERE ec.user_id = ${u}.id AND ec.shadow_flagged)
     OR ${economyHeldSql(u)})`;
 }

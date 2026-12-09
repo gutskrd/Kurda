@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
+import { uncheckedString } from '../plugins/unchecked.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -21,14 +23,14 @@ const searchQuery = z.object({
  * staff action on someone else's content through a member route (audit-action.ts `markStaffAction`), plus a
  * superadmin-only search endpoint. An append-only DB trigger keeps the trail unalterable.
  */
-export function registerAuditLog(app: FastifyInstance, audit: AuditService, totp: AdminTotpService): void {
+export function registerAuditLog(server: FastifyInstance, audit: AuditService, totp: AdminTotpService): void {
+  const app = zodRoutes(server);
   app.addHook('onResponse', async (req, reply) => {
     const routeUrl = req.routeOptions?.url ?? req.url;
     const onContent = staffActionOf(req);
-    if (!req.user || !isAuditableAdminMutation(req.method, routeUrl, reply.statusCode, isStaffRoute(app, routeUrl), onContent !== null)) return;
-    const body = req.body as { reason?: unknown; note?: unknown } | undefined;
+    if (!req.user || !isAuditableAdminMutation(req.method, routeUrl, reply.statusCode, isStaffRoute(server, routeUrl), onContent !== null)) return;
     // moderation routes say why in `note` as often as in `reason`
-    const why = typeof body?.reason === 'string' ? body.reason : typeof body?.note === 'string' ? body.note : null;
+    const why = uncheckedString(req.body, 'reason') ?? uncheckedString(req.body, 'note') ?? null;
     try {
       await audit.record(app.db, {
         adminId: req.user.id,
@@ -48,7 +50,7 @@ export function registerAuditLog(app: FastifyInstance, audit: AuditService, totp
     '/admin/audit',
     { schema: { querystring: searchQuery }, preHandler: [requireAuth, requireAdmin(totp, 'superadmin')] },
     async (req) => {
-      const q = req.query as z.infer<typeof searchQuery>;
+      const q = req.query;
       return { entries: await audit.search(q) };
     },
   );

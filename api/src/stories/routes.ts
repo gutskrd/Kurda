@@ -24,6 +24,7 @@
  * looping client hits it.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { STORY_DIALECTS, STORY_LANGUAGES, STORY_LENGTHS, STORY_LEVELS, type StoryLevel } from '@kurda/shared';
@@ -61,17 +62,18 @@ const progressBody = z.object({
   finished: z.boolean().optional(),
 });
 
-export function registerStoryRoutes(app: FastifyInstance, stories: StoriesService): void {
+export function registerStoryRoutes(server: FastifyInstance, stories: StoriesService): void {
+  const app = zodRoutes(server);
   const viewer = (req: { user?: { id: string } | undefined }): string | null => req.user?.id ?? null;
 
   app.get('/stories/library', { schema: { querystring: libraryQuery } }, async (req) =>
-    stories.library(viewer(req), (req.query as z.infer<typeof libraryQuery>).dialect ?? null),
+    stories.library(viewer(req), req.query.dialect ?? null),
   );
 
   app.get('/stories/categories', async () => ({ categories: await stories.categories() }));
 
   app.get('/stories', { schema: { querystring: listQuery } }, async (req) => {
-    const q = req.query as z.infer<typeof listQuery>;
+    const q = req.query;
     return stories.list(
       {
         q: q.q,
@@ -93,17 +95,17 @@ export function registerStoryRoutes(app: FastifyInstance, stories: StoriesServic
   app.get('/me/stories', { preHandler: requireAuth }, async (req) => stories.myStories(req.user!.id));
 
   app.get('/stories/:idOrSlug', { schema: { params: storyParams } }, async (req) => {
-    const story = await stories.detail((req.params as z.infer<typeof storyParams>).idOrSlug, viewer(req));
+    const story = await stories.detail(req.params.idOrSlug, viewer(req));
     if (!story) throw new AppError('NOT_FOUND', 404, 'no such story');
     return story;
   });
 
   app.put('/stories/:id/bookmark', { schema: { params: idParam }, config: { skipValidation: true, rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: requireAuth }, async (req) =>
-    stories.bookmark(req.user!.id, (req.params as z.infer<typeof idParam>).id, true),
+    stories.bookmark(req.user!.id, req.params.id, true),
   );
 
   app.delete('/stories/:id/bookmark', { schema: { params: idParam }, preHandler: requireAuth }, async (req) =>
-    stories.bookmark(req.user!.id, (req.params as z.infer<typeof idParam>).id, false),
+    stories.bookmark(req.user!.id, req.params.id, false),
   );
 
   app.put(
@@ -113,6 +115,6 @@ export function registerStoryRoutes(app: FastifyInstance, stories: StoriesServic
       config: { rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: requireAuth,
     },
-    async (req) => ({ me: await stories.saveProgress(req.user!.id, (req.params as z.infer<typeof idParam>).id, req.body as z.infer<typeof progressBody>) }),
+    async (req) => ({ me: await stories.saveProgress(req.user!.id, req.params.id, req.body) }),
   );
 }

@@ -100,7 +100,7 @@ describe('the Hevalo+ page', () => {
     renderApp(<PlusPage />, ['/app/plus']);
     const gifted = (await screen.findByRole('heading', { name: 'Hevalo+ given to you' })).closest('section') as HTMLElement;
     const lines = within(gifted).getAllByRole('listitem').map((li) => li.textContent);
-    expect(lines).toEqual([`1 month from @azadRunning until ${new Date('2027-02-01T12:00:00.000Z').toLocaleDateString('en', { dateStyle: 'medium' })}`, '1 year from a Hevalo memberStarts when your subscription stops']);
+    expect(lines).toEqual([`1 month from @azadRunning until ${new Date('2027-02-01T12:00:00.000Z').toLocaleDateString('en', { dateStyle: 'medium' })}`, '1 year from a Hevalo learnerStarts when your subscription stops']);
     // before what members get, and with no price of its own
     expect(gifted.compareDocumentPosition(screen.getByText('Earn Zêr from lessons, quests and streaks')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(gifted.textContent).not.toMatch(/€/);

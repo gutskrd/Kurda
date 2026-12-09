@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BURST,
@@ -11,6 +11,7 @@ import {
   burstPlan,
   isPlayGame,
   parseInvite,
+  typedJoinCode,
   type JoinedByCode,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -20,7 +21,7 @@ import { Sheet } from '../components/Sheet';
 import { useT } from '../i18n/I18nProvider';
 import { haptic } from '../lib/haptics';
 import { prefersReducedMotion } from '../lib/motion';
-import { codeFromTyping, joinCodeError } from './joinCode';
+import { joinCodeError } from './joinCode';
 import { joinPath, lobbyPath } from './playApi';
 
 /**
@@ -134,7 +135,7 @@ export function JoinCodeForm({
       navigate(joinPath(invite.type, invite.id));
       return;
     }
-    const next = codeFromTyping(raw);
+    const next = typedJoinCode(raw);
     setFresh(next.startsWith(code) ? code.length : 0);
     setCode(next);
     if (phase === 'error') {
@@ -287,12 +288,16 @@ export function JoinCodeEntry(): React.JSX.Element {
   const t = useT();
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState(() => params.has('join'));
-  useEffect(() => {
+  // Once, as the page opens.
+  const dropJoin = useEffectEvent(() => {
     if (!params.has('join')) return;
     const next = new URLSearchParams(params);
     next.delete('join');
     setParams(next, { replace: true });
-  }, []); // Once, as the page opens.
+  });
+  useEffect(() => {
+    dropJoin();
+  }, []);
 
   return (
     <>

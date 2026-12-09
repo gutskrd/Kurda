@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { PICTURE_CHECKS_PATH, SLIDESHOW_MAX_PICTURES_PLUS } from '@kurda/shared';
 import { lowerUuid } from '../http/ids.js';
@@ -17,6 +18,7 @@ import { PostGate, sendRefusal } from '../trust/post-gate.js';
 import { POST_PICTURE_KIND, checkPostPictures, type PictureClaimFailure } from '../media/postMedia.js';
 import { ImagePostService, type AuthorRole } from './service.js';
 import { pageQuery, queryUuid, queryWord } from '../http/query.js';
+import { uncheckedString } from '../plugins/unchecked.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 
 const IMAGE_POST_KIND = POST_PICTURE_KIND;
@@ -46,12 +48,13 @@ const idParam = z.object({ id: lowerUuid() });
  * gated like any other words (trust/post-gate.ts).
  */
 export function registerImagePostRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   config: AppConfig,
-  images = new ImagePostService(app.db),
+  images = new ImagePostService(server.db),
   aiMod?: AiModerationService,
   trust?: TrustService,
 ): void {
+  const app = zodRoutes(server);
   const limits = imagePostLimits(config);
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
   const usage = new MediaUsageService(app.db, app.redis ?? null);
@@ -62,30 +65,7 @@ export function registerImagePostRoutes(
    * as a member.
    */
   const actsAsStaff = async (req: FastifyRequest, post: { id: string; authorId: string }): Promise<boolean> =>
-    authorRole(req) !== 'user' && (await staffActsOn(app, req, { targetType: 'image_post', targetId: post.id, ownerId: post.authorId }));
-
-  /**
-   * Edits a caption (author or admin). A changed caption is new words for readers, so it is gated like a post; removing
-   * one is not, nor is staff editing (trust/post-gate.ts).
-   */
-  const editCaption = async (req: FastifyRequest, reply: FastifyReply): Promise<unknown> => {
-    const { id } = req.params as { id: string };
-    const { caption } = req.body as z.infer<typeof editBody>;
-    const current = await images.current(id);
-    if (!current) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such image' });
-    const own = current.authorId === req.user!.id;
-    if (!own && !(await actsAsStaff(req, current))) return reply.code(403).send({ code: 'FORBIDDEN', message: 'not your image' });
-    const words = caption?.trim() ?? '';
-    const changed = words !== '' && words !== (current.caption ?? '');
-    const gated = changed && own;
-    if (gated) {
-      const refused = await gate.check(req.user!.id, words);
-      if (refused) return sendRefusal(reply, refused);
-    }
-    const res = await images.editCaption(id, req.user!.id, !own, caption);
-    if (res.ok && gated) await gate.passed(req.user!.id, captionScreened(res.post));
-    return respond(reply, res);
-  };
+    authorRole(req) !== 'user' && (await staffActsOn(server, req, { targetType: 'image_post', targetId: post.id, ownerId: post.authorId }));
 
   /**
    * Attach the public CDN URL so clients don't need to know the media key layout. A post waiting for a person reaches only
@@ -113,13 +93,13 @@ export function registerImagePostRoutes(
     },
     async (req, reply) => {
       if (!app.storage) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
-      const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer) : null;
+      const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_IMAGE', message: 'send raw image bytes with an image/* content-type' });
 
       // The handle comes from the database, never the request, so nobody can sign with someone else's name.
       const who = await app.db.query<{ username: string }>(`SELECT username FROM users WHERE id = $1`, [req.user!.id]);
 
-      const ownWork = !['false', '0'].includes(String((req.query as Record<string, unknown>).ownWork ?? ''));
+      const ownWork = !['false', '0'].includes(uncheckedString(req.query, 'ownWork') ?? '');
       const res = await storeImageMedia(
         { pool: app.db, storage: app.storage, usage, pictures: app.pictures, limits, log: app.log },
         IMAGE_POST_KIND,
@@ -156,7 +136,7 @@ export function registerImagePostRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireUnrestricted('media'), requireParental('posts')],
     },
     async (req, reply) => {
-      const { count } = req.body as z.infer<typeof checksBody>;
+      const { count } = req.body;
       const res = await app.pictures.checks.reserve(req.user!.id, count);
       if (res.ok) return { left: res.left, limit: res.limit };
       reply.header('retry-after', String(res.retryAfterSec));
@@ -172,7 +152,7 @@ export function registerImagePostRoutes(
     '/images',
     { schema: { body: createBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireUnrestricted('media'), requireParental('posts')] },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof createBody>;
+      const body = req.body;
       // A refused picture is turned away before anything counts; the create claims it and decides.
       const picture = await checkPostPictures(app.db, req.user!.id, [body.imageMediaId.trim()]);
       if (!picture.ok) return refusePicture(reply, picture.code);
@@ -197,7 +177,7 @@ export function registerImagePostRoutes(
     ...pageQuery,
   });
   app.get('/images', { schema: { querystring: imageListQuery } }, async (req) => {
-    const q = req.query as z.infer<typeof imageListQuery>;
+    const q = req.query;
     const posts = await images.list({
       category: q.category === 'image' ? 'image' : q.category === 'meme' ? 'meme' : undefined,
       language: q.language,
@@ -212,23 +192,43 @@ export function registerImagePostRoutes(
   });
 
   app.get('/images/:id', { schema: { params: idParam } }, async (req, reply) => {
-    const post = await images.get((req.params as { id: string }).id, req.user?.id ?? null);
+    const post = await images.get(req.params.id, req.user?.id ?? null);
     if (!post) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such image' });
     return await withUrl((await images.withAuthors([post], publicUrl))[0]!);
   });
 
+  /**
+   * Edits a caption (author or admin). A changed caption is new words for readers, so it is gated like a post; removing
+   * one is not, nor is staff editing (trust/post-gate.ts).
+   */
   app.patch(
     '/images/:id',
     { schema: { params: idParam, body: editBody }, preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')] },
-    async (req, reply) =>
-      editCaption(req, reply),
+    async (req, reply) => {
+      const { id } = req.params;
+      const { caption } = req.body;
+      const current = await images.current(id);
+      if (!current) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such image' });
+      const own = current.authorId === req.user!.id;
+      if (!own && !(await actsAsStaff(req, current))) return reply.code(403).send({ code: 'FORBIDDEN', message: 'not your image' });
+      const words = caption?.trim() ?? '';
+      const changed = words !== '' && words !== (current.caption ?? '');
+      const gated = changed && own;
+      if (gated) {
+        const refused = await gate.check(req.user!.id, words);
+        if (refused) return sendRefusal(reply, refused);
+      }
+      const res = await images.editCaption(id, req.user!.id, !own, caption);
+      if (res.ok && gated) await gate.passed(req.user!.id, captionScreened(res.post));
+      return respond(reply, res);
+    },
   );
 
   app.delete(
     '/images/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       const current = await images.current(id);
       // Staff taking down someone else's picture make a moderation decision: blocked by its bytes, off the public
       // bucket, and a removal notice with an appeal for its author (moderation/pictures-service.ts).

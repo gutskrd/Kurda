@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -175,10 +175,9 @@ function Opened({ opening, tier, size, stageWidth, ink }: { opening: ChestOpenin
   const amount = formatNumber(opening.amount, locale);
   const reward = opening.earnsZer ? t('quests.chest.reward', { amount }) : t('quests.chest.membersZer');
 
-  useEffect(() => {
-    AccessibilityInfo.announceForAccessibility?.(reward);
-    // Said once, as it opens.
-  }, []);
+  // Said once, as it opens.
+  const announce = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(reward));
+  useEffect(() => announce(), []);
 
   // The lid, light and stars follow the hop; under Reduce Motion it is just open and only the gold fades in.
   const motion = plan.travel ? { hop } : { light: moment.art.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }) };

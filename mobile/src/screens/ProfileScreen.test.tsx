@@ -109,7 +109,7 @@ describe('your profile', () => {
       },
     });
     expect(await screen.findByText('Joined 2026')).toBeTruthy();
-    expect(screen.queryByText(/Hevalo members/)).toBeNull();
+    expect(screen.queryByText(/Hevalo learners/)).toBeNull();
     expect(screen.queryByText(/zana/)).toBeNull();
   });
 

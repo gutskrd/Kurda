@@ -86,7 +86,7 @@ export {
 export { letterPaperSvg, type LetterPaperOptions } from './letter-paper.js';
 export { PIGEON_POSES, type PigeonPose } from './pigeon.js';
 export type { SongbirdPose } from './songbird.js';
-export { rankEmblemSvg, placementEmblemSvg, PLACEMENT_GAMES, SMALL_EMBLEM, type PlacementEmblemOptions, type RankEmblemOptions } from './ranks.js';
+export { rankEmblemSvg, placementEmblemSvg, SMALL_EMBLEM, type PlacementEmblemOptions, type RankEmblemOptions } from './ranks.js';
 export { leagueEmblemSvg, SMALL_LEAGUE, type LeagueEmblemOptions } from './leagues.js';
 export { coinSvg, CURRENCY_CANVAS, type CurrencyOptions } from './currency.js';
 export { plusSealSvg, type PlusSealOptions } from './plus-seal.js';

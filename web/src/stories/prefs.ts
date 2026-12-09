@@ -138,7 +138,7 @@ export function rememberExtraTime(on: boolean): void {
   write(KEY.extraTime, on ? 'on' : 'off');
 }
 
-// ---- "Quiz yourself" ----
+// ---- The solo check ----
 
 export interface SoloSettings {
   /** Null: the length's default. */

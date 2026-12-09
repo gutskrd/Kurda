@@ -367,7 +367,6 @@
  * it wraps inside its pill; on one line its height is unchanged. Buttons beside a name keep their words together.
  */
 .card > .btn,
-.lp-section-foot .btn,
 .ab-next-links .btn,
 .shop-actions .btn {
   max-width: 100%;
@@ -652,18 +651,6 @@ input[type='password']::-ms-clear {
   padding: var(--space-5);
   box-shadow: var(--card-rim);
 }
-.card-link {
-  display: block;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-}
-.card-link:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-2);
-  transform: translateY(-2px);
-}
 
 /* ---- badges / tags ----------------------------------------------------- */
 .badge {
@@ -883,28 +870,6 @@ input[type='password']::-ms-clear {
 .grid {
   display: grid;
   gap: 18px;
-}
-.grid-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.grid-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.grid-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-@media (max-width: 900px) {
-  .grid-3,
-  .grid-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 560px) {
-  .grid-2,
-  .grid-3,
-  .grid-4 {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /*

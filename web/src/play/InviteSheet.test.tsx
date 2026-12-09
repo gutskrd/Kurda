@@ -89,7 +89,7 @@ describe('InviteSheet', () => {
     const sheet = await screen.findByRole('dialog');
     const who = await within(sheet).findByRole('radiogroup', { name: 'Who can join' });
     await userEvent.click(within(who).getByRole('radio', { name: 'Anyone 18+ with the code' }));
-    expect(within(sheet).getByText('Any adult can join with it: Games → Join with a code.')).toBeInTheDocument();
+    expect(within(sheet).getByText('Any adult can join with it: Games › Join with a code.')).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('button', { name: /^Create/ }));
     await waitFor(() => expect((posted(adult.calls, '/play/lobbies') as { settings: { access: string } }).settings.access).toBe('open'));
     first.unmount();

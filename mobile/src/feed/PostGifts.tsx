@@ -124,7 +124,7 @@ export function PostGiftsRow({ item, gifts }: { item: Pick<FeedItem, 'targetType
 
 /**
  * Every gift on a post with who gave it and how many of it that send held ("6 × Çay"), newest first; a giver the reader
- * may not see is "a Hevalo member".
+ * may not see is "a Hevalo learner".
  */
 function PostGiftsSheet({ post, onClose }: { post: PostTarget; onClose: () => void }): React.JSX.Element {
   const { client } = useAuth();

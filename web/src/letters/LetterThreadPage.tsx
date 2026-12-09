@@ -104,18 +104,19 @@ function Correspondence({ threadId }: { threadId: string }): React.JSX.Element {
   const { client } = useAuth();
   const navigate = useNavigate();
   const thread = useCorrespondence(threadId);
+  const { reload } = thread;
   const who = useMemoryOwner();
-  useRealtimeEvent(LETTERS_CHANGED, thread.reload);
+  useRealtimeEvent(LETTERS_CHANGED, reload);
   const shownAt = useRef(Date.now());
   useEffect(() => {
     const onVisible = (): void => {
       if (document.visibilityState !== 'visible' || Date.now() - shownAt.current < VISIBLE_GAP_MS) return;
       shownAt.current = Date.now();
-      thread.reload();
+      reload();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [thread.reload]);
+  }, [reload]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<PictureRejection | null>(null);

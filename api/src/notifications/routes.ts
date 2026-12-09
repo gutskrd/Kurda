@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth.js';
 import type { NotificationPrefsService } from './prefs-service.js';
@@ -28,12 +29,13 @@ const patchBody = z
   );
 
 /** Per-category notification toggles and quiet hours. */
-export function registerNotificationRoutes(app: FastifyInstance, prefs: NotificationPrefsService): void {
+export function registerNotificationRoutes(server: FastifyInstance, prefs: NotificationPrefsService): void {
+  const app = zodRoutes(server);
   app.get('/me/notification-prefs', { preHandler: requireAuth }, async (req) => prefs.get(req.user!.id));
 
   app.put(
     '/me/notification-prefs',
     { schema: { body: patchBody }, preHandler: requireAuth },
-    async (req) => prefs.update(req.user!.id, req.body as z.infer<typeof patchBody>),
+    async (req) => prefs.update(req.user!.id, req.body),
   );
 }

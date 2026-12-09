@@ -304,7 +304,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
       );
       shake.run();
     }
-  }, [client, game, draft, submitting, loadStats, t, remember]);
+  }, [client, game, draft, submitting, loadStats, t, remember, shake]);
 
   const onKey = useCallback(
     (key: string) => {

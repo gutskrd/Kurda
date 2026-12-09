@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
@@ -26,7 +27,8 @@ const notFound = (reply: FastifyReply) => reply.code(404).send({ code: 'NOT_FOUN
  * Creating and joining need a birth month on record. Only members get a battle's state or results; to anyone else it
  * does not exist (the join rule, play/access.ts).
  */
-export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<WordleBattleDeps, 'publicUrl'> = {}): void {
+export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<WordleBattleDeps, 'publicUrl'> = {}): void {
+  const app = zodRoutes(server);
   const battles = new WordleBattleService(app.db, {
     ...deps,
     publicUrl: (k) => (app.storage ? app.storage.publicUrl(k) : null),
@@ -34,9 +36,9 @@ export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<Word
 
   /** Create a battle lobby (creator auto-joins); pick difficulty + player cap. */
   app.post('/wordle/battles', { schema: { body: createBody }, config: { rateLimit: { max: 20, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] }, async (req, reply) => {
-    const body = req.body as z.infer<typeof createBody>;
+    const body = req.body;
     const userId = req.user!.id;
-    const res = await dailyPlayFor(app).around(userId, 'peyvok', () => battles.create(userId, body), (r) => r.ok);
+    const res = await dailyPlayFor(server).around(userId, 'peyvok', () => battles.create(userId, body), (r) => r.ok);
     if (!res.ok) {
       if (res.reason === 'open-needs-adult') {
         return reply.code(403).send({ code: 'OPEN_GAMES_ADULTS_ONLY', message: 'only adults can open a game to everyone' });
@@ -48,7 +50,7 @@ export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<Word
 
   /** Join an open lobby. */
   app.post('/wordle/battles/:id/join', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: [requireAccount, requireBirthMonth, requireParental('games')] }, async (req, reply) => {
-    const res = await battles.join((req.params as { id: string }).id, req.user!.id);
+    const res = await battles.join(req.params.id, req.user!.id);
     if (res.ok) return res.battle;
     switch (res.reason) {
       case 'not-found':
@@ -64,7 +66,7 @@ export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<Word
 
   /** Creator starts the match (needs ≥2 players). */
   app.post('/wordle/battles/:id/start', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const res = await battles.start((req.params as { id: string }).id, req.user!.id);
+    const res = await battles.start(req.params.id, req.user!.id);
     if (res.ok) return res.battle;
     switch (res.reason) {
       case 'not-found':
@@ -83,15 +85,15 @@ export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<Word
    * waiting).
    */
   app.post('/wordle/battles/:id/leave', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const res = await battles.leave((req.params as { id: string }).id, req.user!.id);
+    const res = await battles.leave(req.params.id, req.user!.id);
     if (!res.ok) return notFound(reply);
     return { ok: true };
   });
 
   /** The host takes a player out of the lobby, by seat. */
   app.post('/wordle/battles/:id/remove', { schema: { params: idParam, body: removeBody }, preHandler: requireAccount }, async (req, reply) => {
-    const { seat } = req.body as z.infer<typeof removeBody>;
-    const res = await battles.remove((req.params as { id: string }).id, req.user!.id, seat);
+    const { seat } = req.body;
+    const res = await battles.remove(req.params.id, req.user!.id, seat);
     if (res.ok) return res.battle;
     switch (res.reason) {
       case 'not-found':
@@ -110,8 +112,8 @@ export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<Word
     '/wordle/battles/:id/guesses',
     { schema: { params: idParam, body: guessBody }, config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: requireAccount },
     async (req, reply) => {
-      const { word } = req.body as z.infer<typeof guessBody>;
-      const res = await battles.guess((req.params as { id: string }).id, req.user!.id, word);
+      const { word } = req.body;
+      const res = await battles.guess(req.params.id, req.user!.id, word);
       if (res.ok) return res.battle;
       return guessError(reply, res.reason);
     },
@@ -122,7 +124,7 @@ export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<Word
    * latecomer gets 409 GAME_STARTED.
    */
   app.get('/wordle/battles/:id', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const res = await battles.read((req.params as { id: string }).id, req.user!.id);
+    const res = await battles.read(req.params.id, req.user!.id);
     if (res.ok) return res.battle;
     if (res.reason === 'started') {
       return reply.code(409).send({ code: 'GAME_STARTED', message: 'this battle has already started' });
@@ -132,7 +134,7 @@ export function registerWordleBattleRoutes(app: FastifyInstance, deps: Omit<Word
 
   /** Post-match results: all guess histories + the word + placement + XP. */
   app.get('/wordle/battles/:id/results', { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount }, async (req, reply) => {
-    const { id } = req.params as { id: string };
+    const { id } = req.params;
     const results = await battles.results(id, req.user!.id);
     if (results) return results;
     // members are told it is not over yet; anyone else, that it does not exist

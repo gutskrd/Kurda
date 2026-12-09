@@ -10,6 +10,7 @@ import { INTRO_KEYS, useIntroSteps } from '../../onboarding/introSteps';
 import { holdJourney, releaseJourney } from '../../onboarding/journey';
 import { useRoadSteps } from '../../road/RoadBuilder';
 import { useRoadDraft } from '../../road/useRoadDraft';
+import { WallLight } from '../../auth/WallLight';
 import { AccountChoice } from './AccountChoice';
 import { GuestStartFlow } from './GuestStartFlow';
 import { useSignUpSteps } from './signUpSteps';
@@ -53,8 +54,8 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
 
   const intro = useIntroSteps({ skipTo: 'for', onHaveAccount: () => navigation.navigate('Login') });
   const road = useRoadSteps({ mode: 'draft', onHaveAccount: () => navigation.navigate('Login') });
-  // Where the dots stand: the welcome stands alone and is not counted among them.
-  const choiceAt = counted(intro) + road.steps.length;
+  // The questions before the choice: the welcome and the choice stand alone and are not counted among them.
+  const beforeChoice = counted(intro) + road.steps.length;
   const signUp = useSignUpSteps({
     onSignIn: (email) => navigation.navigate('Login', email ? { email } : undefined),
     onForgotPassword: (email) => navigation.navigate('ForgotPassword', { email }),
@@ -83,17 +84,18 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
     if (!currentMaintenance()) setStartError(error.message);
   };
 
+  // Where the choice's words begin, so the light on its wall keeps above them.
+  const [wordsAt, setWordsAt] = useState<number | null>(null);
   const choice: FlowStep = {
     key: 'choice',
     question: draft ? t('register.road.title') : t('welcome.title'),
-    subtitle: draft ? t('register.road.start') : t('welcome.subtitle'),
     says: t('guide.welcome.says'),
-    choices: true,
+    alone: true,
+    backdrop: <WallLight wordsAt={wordsAt} />,
     render: (tools) => (
       <AccountChoice
         road={draft}
         onEmail={() => tools.goTo('username')}
-        onEditRoad={() => tools.goTo('for')}
         onSignIn={() => navigation.navigate('Login')}
         onGuest={() => setGuest(true)}
         onFirstLesson={() => void firstLesson()}
@@ -101,7 +103,9 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
         startError={startError}
         onChildCode={() => navigation.navigate('ChildCode')}
         // An account made with Apple or Google asks the birth month next, as two more steps of the same dots.
-        beforeProvider={() => holdJourney({ before: choiceAt + 1, count: choiceAt + 3 }, 'birth')}
+        beforeProvider={() => holdJourney({ before: beforeChoice, count: beforeChoice + 2 }, 'birth')}
+        onBack={tools.back}
+        onLightRoom={setWordsAt}
       />
     ),
   };
@@ -131,6 +135,11 @@ export function FirstRunFlow({ navigation, route, opensOn, onIntroSeen }: Props)
         onSignIn={() => {
           setGuest(false);
           navigation.navigate('Login');
+        }}
+        // Signing up opens where the email button leads, the first of its questions.
+        onRegister={() => {
+          at.current = 'username';
+          setGuest(false);
         }}
       />
     );

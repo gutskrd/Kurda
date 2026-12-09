@@ -1006,7 +1006,7 @@ describe('the results', () => {
     expect(screen.getByText('Up to #4')).toBeInTheDocument();
     // The next lesson in the course leads, with the way back to the path beside it.
     expect(screen.queryByText('Today’s goal is done. A good place to stop, or keep going.')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to the path' })).toHaveAttribute('href', '/app/learn');
+    expect(screen.getByRole('link', { name: 'Back to your path' })).toHaveAttribute('href', '/app/learn');
     await userEvent.click(await screen.findByRole('button', { name: 'Next lesson' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/app/learn/lesson/l2?course=c1');
   });

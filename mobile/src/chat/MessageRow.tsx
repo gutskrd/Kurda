@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { myReaction, type MessageReaction } from '@kurda/shared';
+import { isEmojiOnly, myReaction, timeLabel, type MessageReaction, type ThreadPlace } from '@kurda/shared';
 import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useEnter } from '../theme/animate';
@@ -18,7 +18,6 @@ import { MessageMenu, type HeldRect } from './MessageMenu';
 import { messageA11y, messageActions, openMessageOptions, type MessageOptions } from './messageOptions';
 import { ReactionChips } from './ReactionChips';
 import { DayPill } from './ThreadParts';
-import { isEmojiOnly, timeLabel, type Place } from './thread';
 import { UnsentNote } from './UnsentNote';
 import { ThanksLine } from '../gifts/ThanksLine';
 
@@ -26,7 +25,7 @@ import { ThanksLine } from '../gifts/ThanksLine';
 export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed' };
 
 /**
- * One message of a thread, drawn where it sits in the conversation (`thread.ts`), shared by DMs and group chats.
+ * One message of a thread, drawn where it sits in the conversation (`placeMessages`), shared by DMs and group chats.
  *
  * Consecutive messages from one person read as one turn: their face appears once at the run's foot, their name
  * once over the first and only when there could be several people (`named`: a group), and the time once per
@@ -39,7 +38,7 @@ export type RowMessage = ChatMessage & { pending?: 'sending' | 'failed' };
  * (ReactionChips). Held, a message opens its menu (MessageMenu): the reactions over it, and Copy, Unsend for your own
  * and Report for someone else's under it; screen readers find the same among its actions.
  */
-export function MessageRow({
+function MessageRowView<M extends RowMessage>({
   message,
   mine,
   place,
@@ -54,9 +53,9 @@ export function MessageRow({
   onDiscard,
   arriving = false,
 }: {
-  message: RowMessage;
+  message: M;
   mine: boolean;
-  place: Place;
+  place: ThreadPlace;
   /** Print whose message it is over the first of a run: a group. */
   named?: boolean;
   /** Who sent it, for a card that says so and for the face. */
@@ -65,14 +64,14 @@ export function MessageRow({
   receipt?: string | null;
   onOpenGift: (giftId: string) => void;
   /** Report this message; undefined for your own. */
-  onReport?: () => void;
+  onReport?: (message: M) => void;
   /** Put a reaction on, swap it or take it off (null); undefined where the reader cannot react. */
-  onReact?: (emoji: MessageReaction | null) => void;
+  onReact?: (message: M, emoji: MessageReaction | null) => void;
   /** Unsend this message, offered on your own words once they are sent. */
-  onUnsend?: () => void;
+  onUnsend?: (message: M) => void;
   /** For one of yours that was not sent: send it again, or take it back out. */
-  onRetry?: () => void;
-  onDiscard?: () => void;
+  onRetry?: (id: string) => void;
+  onDiscard?: (id: string) => void;
   /** Sent or received while the thread is open (chat/arrivals.ts): it rises in from the composer's edge. */
   arriving?: boolean;
 }): React.JSX.Element {
@@ -88,15 +87,15 @@ export function MessageRow({
   // One element for screen readers, with its options among its actions, unless it holds a control of its own.
   const whole = deleted || !hasControls(message);
   // The controls inside a message (a gift, an invite link) report it too.
-  const report = mine || deleted ? undefined : onReport;
+  const report = mine || deleted || !onReport ? undefined : () => onReport(message);
   // Reacted to and unsent only once the server has it; a one-tap thanks is a line, not something to react to.
   const settled = !deleted && !message.pending;
-  const reacting = settled && message.kind !== 'thanks' ? onReact : undefined;
+  const reacting = settled && message.kind !== 'thanks' && onReact ? (emoji: MessageReaction | null) => onReact(message, emoji) : undefined;
   const mineNow = myReaction(message.reactions);
   const options: MessageOptions = {
     words: card || deleted ? null : message.body,
     react: reacting ? { mine: mineNow, onReact: reacting } : undefined,
-    onUnsend: settled && mine && message.kind === 'text' ? onUnsend : undefined,
+    onUnsend: settled && mine && message.kind === 'text' && onUnsend ? () => onUnsend(message) : undefined,
     onReport: report,
   };
   // Where the message was when held, while its menu is up; the message itself waits in the menu meanwhile.
@@ -190,7 +189,7 @@ export function MessageRow({
         <MessageMenu anchor={held} side={side} preview={drawn} react={options.react} actions={messageActions(t, options)} onClose={() => setHeld(null)} />
       ) : null}
       {message.pending === 'failed' && onRetry && onDiscard ? (
-        <UnsentNote onRetry={onRetry} onDiscard={onDiscard} style={[styles.unsent, side === 'right' ? styles.metaRight : styles.metaLeft]} />
+        <UnsentNote onRetry={() => onRetry(message.id)} onDiscard={() => onDiscard(message.id)} style={[styles.unsent, side === 'right' ? styles.metaRight : styles.metaLeft]} />
       ) : null}
       {time ? (
         <Text style={[styles.meta, side === 'right' ? styles.metaRight : styles.metaLeft, mine ? null : styles.metaPastFace, { color: colors.textSecondary }]}>
@@ -200,6 +199,12 @@ export function MessageRow({
     </Animated.View>
   );
 }
+
+/**
+ * Drawn again only when its own props change. The handlers take the message, so a screen hands every row the same
+ * ones and typing in the field leaves the thread alone.
+ */
+export const MessageRow = memo(MessageRowView) as typeof MessageRowView;
 
 const styles = StyleSheet.create({
   // A run stands a little apart from the one before it; its own messages sit close.

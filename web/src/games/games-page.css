@@ -262,29 +262,6 @@
   font-weight: 600;
 }
 
-/* ---- your ranks, on this page: a row to swipe on a phone rather than six cards to scroll past ---- */
-@media (max-width: 719px) {
-  .gp .ranks-grid {
-    grid-auto-flow: column;
-    grid-auto-columns: min(82%, 300px);
-    grid-template-columns: none;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    margin-inline: calc(var(--space-4) * -1);
-    /* A scrolling row clips anything reaching past it (reach.css), so 8px padding above and below is taken back by the margin. */
-    margin-block: -8px;
-    padding-block: calc(2px + 8px) calc(var(--space-3) + 8px);
-    padding-inline: var(--space-4);
-    scrollbar-width: none;
-  }
-  .gp .ranks-grid::-webkit-scrollbar {
-    display: none;
-  }
-  .gp .ranks-grid > * {
-    scroll-snap-align: start;
-  }
-}
-
 /* ---- wider screens ------------------------------------------------------------------- */
 @media (min-width: 720px) {
   .gp-quick {

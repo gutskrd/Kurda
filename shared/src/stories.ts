@@ -392,14 +392,34 @@ export const JOIN_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
  * it cannot be one. Try a pasted invite link with `parseInvite` first.
  */
 export function normalizeJoinCode(input: string): string | null {
-  const code = input
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .toUpperCase()
-    .replace(/[\s-]/g, '');
+  const code = westernDigits(input).toUpperCase().replace(/[\s-]/g, '');
   if (code.length !== JOIN_CODE_LENGTH) return null;
   for (const ch of code) if (!JOIN_CODE_ALPHABET.includes(ch)) return null;
   return code;
+}
+
+/** Arabic and Persian digits as Western ones, as an Arabic or a Soranî keyboard types them. */
+function westernDigits(text: string): string {
+  return text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+const inJoinAlphabet = (ch: string): boolean => JOIN_CODE_ALPHABET.includes(ch);
+
+/** A code standing alone in upper-cased text: 3 + 3 code characters, at most a space or dash between, nothing touching either end. */
+const CODE_IN_TEXT = new RegExp(String.raw`(?:^|[^A-Z0-9])([${JOIN_CODE_ALPHABET}]{3})[\s-]?([${JOIN_CODE_ALPHABET}]{3})(?![A-Z0-9])`, 'g');
+
+/**
+ * What a code's boxes hold for typed or pasted text, in either case: at most six code characters. Code characters with
+ * spaces and dashes are the code itself; a wordier message gives its last code-shaped word, since a shared invitation
+ * ends with its code; otherwise the code characters, in order.
+ */
+export function typedJoinCode(text: string): string {
+  const upper = westernDigits(text).toUpperCase();
+  const bare = upper.replace(/[\s-]/g, '');
+  if ([...bare].every(inJoinAlphabet)) return bare.slice(0, JOIN_CODE_LENGTH);
+  const found = [...upper.matchAll(CODE_IN_TEXT)].pop();
+  if (found) return `${found[1]}${found[2]}`;
+  return [...upper].filter(inJoinAlphabet).join('').slice(0, JOIN_CODE_LENGTH);
 }
 
 /** "ABC234" → "ABC 234", easier to read out and type. */

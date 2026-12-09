@@ -14,6 +14,7 @@
  * other staff change (admin/audit-routes.ts), under the certificate's number.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { normalizeCertificateCode } from '@kurda/shared';
 import { requireAccount, requireRoles } from '../plugins/auth.js';
@@ -35,7 +36,8 @@ function codeOf(raw: string): string {
 }
 
 /** `origin` is the site a certificate's QR code and checking address lead to. */
-export function registerCertificateRoutes(app: FastifyInstance, options: { origin: string }): CertificateService {
+export function registerCertificateRoutes(server: FastifyInstance, options: { origin: string }): CertificateService {
+  const app = zodRoutes(server);
   const certificates = new CertificateService(app.db);
   const made = new Map<string, Promise<Buffer>>();
 
@@ -55,7 +57,7 @@ export function registerCertificateRoutes(app: FastifyInstance, options: { origi
     '/me/certificate',
     { schema: { body: changeBody }, preHandler: requireAccount, config: { rateLimit: { max: 10, windowMs: 60_000, per: 'user-or-ip' as const } } },
     async (req) => {
-      const body = req.body as z.infer<typeof changeBody>;
+      const body = req.body;
       if (body.name === undefined && body.locale === undefined) throw new AppError('NOTHING_TO_CHANGE', 400, 'send a name or a language');
       return { certificate: await certificates.correct(req.user!.id, body) };
     },
@@ -65,7 +67,7 @@ export function registerCertificateRoutes(app: FastifyInstance, options: { origi
     '/certificates/:code',
     { schema: { params: codeParams }, config: { rateLimit: { max: 30, windowMs: 60_000, per: 'ip' as const } } },
     async (req, reply) => {
-      const found = await certificates.check(codeOf((req.params as z.infer<typeof codeParams>).code));
+      const found = await certificates.check(codeOf(req.params.code));
       if (!found) throw new AppError('CERTIFICATE_NOT_FOUND', 404, 'no certificate has that number');
       // a withdrawal shows at once, and a checking page is never kept by a cache between people
       return reply.header('cache-control', 'no-store').header('x-robots-tag', 'noindex').send(found);
@@ -76,7 +78,7 @@ export function registerCertificateRoutes(app: FastifyInstance, options: { origi
     '/certificates/:code/pdf',
     { schema: { params: codeParams }, config: { rateLimit: { max: 10, windowMs: 60_000, per: 'ip' as const } } },
     async (req, reply) => {
-      const found = await certificates.check(codeOf((req.params as z.infer<typeof codeParams>).code));
+      const found = await certificates.check(codeOf(req.params.code));
       if (!found) throw new AppError('CERTIFICATE_NOT_FOUND', 404, 'no certificate has that number');
       if (found.status === 'withdrawn') throw new AppError('CERTIFICATE_WITHDRAWN', 410, 'this certificate was withdrawn');
       const c = found as CertificateView;
@@ -100,14 +102,14 @@ export function registerCertificateRoutes(app: FastifyInstance, options: { origi
   const staff = requireRoles('admin', 'superadmin');
 
   app.get('/admin/certificates/:code', { schema: { params: codeParams }, preHandler: staff }, async (req) => {
-    const found = await certificates.lookup(codeOf((req.params as z.infer<typeof codeParams>).code));
+    const found = await certificates.lookup(codeOf(req.params.code));
     if (!found) throw new AppError('CERTIFICATE_NOT_FOUND', 404, 'no certificate has that number');
     return found;
   });
 
   app.post('/admin/certificates/:code/withdraw', { schema: { params: codeParams, body: withdrawBody }, preHandler: staff }, async (req) => {
-    const code = codeOf((req.params as z.infer<typeof codeParams>).code);
-    const { reason } = req.body as z.infer<typeof withdrawBody>;
+    const code = codeOf(req.params.code);
+    const { reason } = req.body;
     const withdrawn = await certificates.withdraw(app.db, code, req.user!.id, reason);
     if (withdrawn === 0 && !(await certificates.lookup(code))) throw new AppError('CERTIFICATE_NOT_FOUND', 404, 'no certificate has that number');
     made.clear();

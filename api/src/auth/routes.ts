@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import type { AppConfig } from '../config/env.js';
 import { AppError } from '../plugins/errors.js';
@@ -169,7 +170,8 @@ export function signupCeiling(config: Pick<AppConfig, 'NODE_ENV' | 'TURNSTILE_SE
   return config.NODE_ENV === 'production' && !config.TURNSTILE_SECRET ? config.SIGNUP_DAILY_CEILING_WITHOUT_CAPTCHA : config.SIGNUP_DAILY_CEILING;
 }
 
-export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, adminAccess?: AdminAccess): void {
+export function registerAuthRoutes(server: FastifyInstance, config: AppConfig, adminAccess?: AdminAccess): void {
+  const app = zodRoutes(server);
   const service = new AuthService(config, app.db, { jobs: app.jobs, log: app.log, redis: app.redis, security: app.securityLog });
   /** A refused sign-up, with which check refused it, for the security log; the person is told nothing more. */
   const rejected = async (why: string) => {
@@ -183,7 +185,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
   const guests = new GuestService(config, app.db);
   // a zone the database does not know is dropped, as one Intl does not know already was: the account gets UTC
   const knownTimeZone = async (tz: string | undefined): Promise<string | undefined> => (tz ? ((await storableTimeZone(app.db, tz)) ?? undefined) : undefined);
-  const me = createMeReader(app);
+  const me = createMeReader(server);
   /**
    * The account against everyone banned or suspended now (moderation/returns.ts): held on a strong match, queued on a
    * medium one. Never fails the sign-up or sign-in it follows.
@@ -218,7 +220,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       },
     },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof registerBodySchema>;
+      const body = req.body;
       // first, so nothing about a child is checked, scored or stored: under 13,
       // no account is made at all (COPPA)
       assertOldEnough({ year: body.birthYear, month: body.birthMonth });
@@ -274,7 +276,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(5, 60_000, 'ip', true) },
     },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof guestBodySchema>;
+      const body = req.body;
       const deviceId = deviceIdOf(req.headers);
       const deviceName = sessionName(body.deviceName, req.headers['user-agent']);
       const resumed = await guests.resume(deviceId, deviceName);
@@ -308,7 +310,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
     },
     async (req) => {
       if (req.user!.guest !== true) throw notAGuest();
-      const body = req.body as z.infer<typeof claimBodySchema>;
+      const body = req.body;
       // first, so nothing about a child is checked, scored or stored (COPPA);
       // the guest row stays as it was, with no birth month on it
       assertOldEnough({ year: body.birthYear, month: body.birthMonth });
@@ -351,7 +353,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       },
     },
     async (req) => {
-      const body = req.body as z.infer<typeof loginBodySchema>;
+      const body = req.body;
       // Assess before authenticating so a high-risk attempt mints no session.
       const { assessment, decisionId } = await risk.assessLogin({
         email: body.email,
@@ -392,7 +394,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
         config: { rateLimit: strict(5, 5 * 60_000, 'ip') },
       },
       async (req) => {
-        const body = req.body as z.infer<typeof loginBodySchema>;
+        const body = req.body;
         const { assessment, decisionId } = await risk.assessLogin({ email: body.email, ip: req.ip, deviceId: deviceIdOf(req.headers) });
         if (assessment.action === 'verify_or_block') {
           await app.securityLog.record('signin.risk_blocked', { details: { score: assessment.score, console: true } });
@@ -422,7 +424,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       },
     },
     async (req) => {
-      const tokens = await service.refresh((req.body as z.infer<typeof refreshBodySchema>).refreshToken, {
+      const tokens = await service.refresh(req.body.refreshToken, {
         deviceId: deviceIdOf(req.headers),
         deviceName: sessionName(undefined, req.headers['user-agent']),
         ip: req.ip,
@@ -447,7 +449,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(20, 60_000, 'ip') },
     },
     async (req) => {
-      await service.logout((req.body as z.infer<typeof refreshBodySchema>).refreshToken);
+      await service.logout(req.body.refreshToken);
       return { ok: true };
     },
   );
@@ -459,7 +461,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(10, 60_000, 'ip') },
     },
     async (req) => {
-      await service.verifyEmail((req.body as z.infer<typeof verifyEmailBodySchema>).token);
+      await service.verifyEmail(req.body.token);
       return { verified: true };
     },
   );
@@ -471,7 +473,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(3, 3_600_000, 'ip', true) },
     },
     async (req) => {
-      const body = req.body as z.infer<typeof passwordResetRequestBodySchema>;
+      const body = req.body;
       if (!(await verifyCaptcha(config, body.captchaToken, req.ip))) {
         // same body as success — a bot learns nothing here either
         return { sent: true };
@@ -493,7 +495,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(10, 60_000, 'ip') },
     },
     async (req) => {
-      const body = req.body as z.infer<typeof resetPasswordBodySchema>;
+      const body = req.body;
       assertPasswordPolicy(body.password);
       // before the link is spent, so a refused password can be replaced with it
       await service.assertNotBreached(body.password);
@@ -515,7 +517,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(5, 15 * 60_000, 'user-or-ip') },
     },
     async (req) => {
-      const body = req.body as z.infer<typeof changePasswordBodySchema>;
+      const body = req.body;
       assertPasswordPolicy(body.newPassword);
       await service.assertNotBreached(body.newPassword);
       return service.changePassword(req.user!.id, req.user!.familyId, body.currentPassword, body.newPassword);
@@ -532,7 +534,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(10, 60_000, 'ip') },
     },
     async (req) => {
-      const { code } = req.body as z.infer<typeof verifyEmailCodeBodySchema>;
+      const { code } = req.body;
       const result = await service.verifyEmailCode(req.user!.id, code);
       switch (result) {
         case 'ok':
@@ -586,7 +588,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(4, 3_600_000, 'user-or-ip', true) },
     },
     async (req) => {
-      const { email } = req.body as { email: string };
+      const { email } = req.body;
       if (req.user!.guest === true) throw new AppError('GUEST_ACCOUNT', 403, 'a guest has no address to change');
       if (isDisposableEmail(email)) throw await rejected('throwaway email address');
       if (await isBannedEmail(app.db, email, req.user!.id)) throw await rejected('banned email address');
@@ -603,7 +605,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AppConfig, admi
       config: { rateLimit: strict(10, 60_000, 'ip', true) },
     },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof oauthBodySchema>;
+      const body = req.body;
       // signed in as a guest: a new identity claims the guest's row (auth/oauth.ts)
       const guestId = req.user?.guest === true ? req.user.id : null;
       const deviceId = deviceIdOf(req.headers);

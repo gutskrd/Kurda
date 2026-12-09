@@ -195,7 +195,7 @@ describe('the notification list', () => {
       'GET /play/invites': ok({ incoming: [], outgoing: [] }),
     });
     renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Couldn’t load')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t load this')).toBeTruthy();
     expect(screen.getByText('Something went wrong on our end. Please try again shortly.')).toBeTruthy();
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -400,20 +400,20 @@ describe('the notification list’s filters and pictures', () => {
     expect(art?.getAttribute('data-markup')).toContain('#27b3a5');
     unmount();
 
-    serve([notice('n1', { category: 'friends', title: 'Hevalo+ for you', body: 'A Hevalo member gave you a month of Hevalo+.', data: { ...data, fromUserId: undefined, plus: 'month', plusState: 'running' } })], [], {
+    serve([notice('n1', { category: 'friends', title: 'Hevalo+ for you', body: 'A Hevalo learner gave you a month of Hevalo+.', data: { ...data, fromUserId: undefined, plus: 'month', plusState: 'running' } })], [], {
       'GET /friends': ok({ total: 0, friends: [] }),
     });
     renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
-    expect(await screen.findByRole('button', { name: 'Unread. Gift from a Hevalo member. Hevalo+ for a month. It has started. just now' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Unread. Gift from a Hevalo learner. Hevalo+ for a month. It has started. just now' })).toBeTruthy();
   });
 
   it('says how many came from a member the server no longer names', async () => {
     const data = { kind: 'gift', giftId: 'g1', chat: 'dm:u-berfin', sku: 'gift-cay', quantity: '3' };
-    serve([notice('n1', { category: 'friends', title: 'You have a gift', body: 'A Hevalo member sent you a gift.', data })], [], {
+    serve([notice('n1', { category: 'friends', title: 'You have a gift', body: 'A Hevalo learner sent you a gift.', data })], [], {
       'GET /friends': ok({ total: 0, friends: [] }),
     });
     renderWithProviders(<NotificationCenterScreen onExit={() => undefined} />);
-    expect(await screen.findByRole('button', { name: 'Unread. 3 gifts from a Hevalo member. Open them in your chat. just now' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Unread. 3 gifts from a Hevalo learner. Open them in your chat. just now' })).toBeTruthy();
   });
 });
 

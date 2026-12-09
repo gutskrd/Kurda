@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { securityEventInfo } from '@kurda/shared';
 import { emailLocaleFor, type EmailLocale } from '../email/templates.js';
+import { availableSql } from '../moderation/availability.js';
 
 /** The fewest minutes between two alert emails: a burst of critical events is one email, not fifty. */
 export const ALERT_EMAIL_GAP_MINUTES = 15;
@@ -46,7 +47,7 @@ export class SecurityAlerts {
         `SELECT email, locale FROM users
           WHERE deleted_at IS NULL AND email_verified_at IS NOT NULL
             AND roles && ARRAY['superadmin']::text[]
-            AND NOT (banned_at IS NOT NULL AND (banned_until IS NULL OR banned_until > now()))`,
+            AND ${availableSql('users')}`,
       );
       for (const admin of admins.rows) {
         // one address failing never keeps the others from being told

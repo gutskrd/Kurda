@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { go, setLeaveGuard } from '../nav';
 import {
@@ -74,7 +74,7 @@ export function LessonEditor({ id }: { id: string }): React.JSX.Element {
   const [newType, setNewType] = useState<ExerciseType>('translate');
   const [building, setBuilding] = useState(false);
 
-  const load = async (): Promise<void> => {
+  const load = useCallback(async (): Promise<void> => {
     setLoadError(null);
     try {
       const l = await api<LessonDetail>(`/admin/content/lessons/${encodeURIComponent(id)}`);
@@ -85,12 +85,12 @@ export function LessonEditor({ id }: { id: string }): React.JSX.Element {
     } catch (err) {
       setLoadError(err);
     }
-  };
+  }, [id]);
 
+  // Lessons keys the editor by id, so this is once per lesson opened.
   useEffect(() => {
     void load();
-    // A new address is a new editor (Lessons keys it by id).
-  }, []);
+  }, [load]);
 
   const editable = lesson?.status === 'draft';
   const dirty = !!lesson && !!draft && editable && !sameDraft(draftOf(lesson), draft);

@@ -255,7 +255,7 @@ describe('LastLetterScreen', () => {
     });
     const onExit = vi.fn();
     renderWithProviders(<LastLetterScreen onExit={onExit} />);
-    expect(await screen.findByText('Tîpa Dawî isn’t offered in this Kurdish.')).toBeTruthy();
+    expect(await screen.findByText('Tîpa Dawî isn’t offered in Kurmancî or Soranî yet.')).toBeTruthy();
     expect(screen.queryByText(/soon/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back to games' }));
     expect(onExit).toHaveBeenCalled();

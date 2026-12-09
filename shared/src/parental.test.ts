@@ -10,7 +10,6 @@ import {
   localDay,
   normalizeParentCode,
   parentalPause,
-  safeTimeZone,
 } from './parental.js';
 
 const night = { from: '21:00', to: '07:00' };
@@ -58,10 +57,8 @@ describe('localDay and time zones', () => {
     expect(localDay(new Date('2026-11-24T23:30:00Z'), 'America/New_York')).toBe('2026-11-24');
   });
 
-  it('falls back to UTC for a zone the runtime does not know', () => {
-    expect(safeTimeZone('Mars/Olympus')).toBe('UTC');
-    expect(safeTimeZone(null)).toBe('UTC');
-    expect(safeTimeZone('Asia/Baghdad')).toBe('Asia/Baghdad');
+  it('counts in UTC for a zone the runtime does not know', () => {
+    expect(localDay(new Date('2026-11-24T23:30:00Z'), 'Mars/Olympus')).toBe('2026-11-24');
   });
 });
 

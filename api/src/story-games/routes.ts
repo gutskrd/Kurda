@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { lowerUuid } from '../http/ids.js';
 import {
   GAME_ACCESS,
@@ -18,7 +19,9 @@ import type { RoomBus } from '../realtime/bus.js';
 import type { XpService } from '../xp/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import type { FriendService } from '../friends/service.js';
-import { StoryGameNotifier } from './notifier.js';
+import { TableNotifier } from '../table-games/notifier.js';
+import { TABLE_RATE_LIMITS, perMinute, pollQuery, scheduleHousekeeping } from '../table-games/http.js';
+import { STORY_GAME_ROOM_PREFIX } from './notify.js';
 import { StoryGamesService } from './service.js';
 
 declare module 'fastify' {
@@ -58,7 +61,6 @@ const settingsBody = z.object({
   access: z.enum(GAME_ACCESS).optional(),
 });
 
-const pollQuery = z.object({ v: z.coerce.number().int().min(0).max(2_147_483_647).optional() });
 const answerBody = z.object({ index: z.number().int().min(0).max(9), choice: z.number().int().min(0).max(3) });
 const indexBody = z.object({ index: z.number().int().min(0).max(9) });
 const advanceBody = z.object({
@@ -66,9 +68,6 @@ const advanceBody = z.object({
 });
 const removeBody = z.object({ seat: z.number().int().min(1).max(100) });
 const extraTimeBody = z.object({ on: z.boolean() });
-
-/** The rate limits of the design: create 20/min, join 10/min, answers 60/min, the long-poll 120/min, other controls 60/min. */
-const perMinute = (max: number) => ({ rateLimit: { max, windowMs: 60_000 } });
 
 export interface StoryGameRouteDeps {
   /** the realtime room bus: wakes a game's long-polls on every instance */
@@ -89,8 +88,9 @@ export interface StoryGameRouteDeps {
  * `GET /story-games/options` (`canHostOpen`) says whether setup offers "Open"; it is this feature's rule, read only by
  * its setup screen.
  */
-export function registerStoryGameRoutes(app: FastifyInstance, deps: StoryGameRouteDeps): StoryGamesService {
-  const notifier = new StoryGameNotifier(deps.bus, app.log);
+export function registerStoryGameRoutes(server: FastifyInstance, deps: StoryGameRouteDeps): StoryGamesService {
+  const app = zodRoutes(server);
+  const notifier = new TableNotifier(deps.bus, app.log, { roomPrefix: STORY_GAME_ROOM_PREFIX });
   const games = new StoryGamesService(app.db, {
     notifier,
     xp: deps.xp,
@@ -110,19 +110,7 @@ export function registerStoryGameRoutes(app: FastifyInstance, deps: StoryGameRou
   // waiting poll would hold that up for 20 s. They are answered first.
   app.addHook('preClose', async () => games.close());
 
-  // housekeeping: every 6 hours, and once 5 minutes after boot, like the other sweeps
-  const sweep = () =>
-    void games
-      .housekeeping()
-      .then((stats) => app.log.info({ ...stats }, 'story game sweep'))
-      .catch((err) => app.log.warn({ err }, 'story game sweep failed'));
-  const firstSweep = setTimeout(sweep, 5 * 60 * 1000);
-  const sweeps = setInterval(sweep, 6 * 60 * 60 * 1000);
-  firstSweep.unref?.();
-  app.addHook('onClose', async () => {
-    clearTimeout(firstSweep);
-    clearInterval(sweeps);
-  });
+  scheduleHousekeeping(server, 'story game sweep', () => games.housekeeping());
 
   app.get('/story-games/options', { preHandler: requireAccount }, async (req) => games.options(req.user!.id));
 
@@ -134,21 +122,20 @@ export function registerStoryGameRoutes(app: FastifyInstance, deps: StoryGameRou
 
   app.post(
     '/story-games',
-    { schema: { body: createBody }, config: perMinute(20), preHandler: [requireAccount, requireBirthMonth] },
+    { schema: { body: createBody }, config: perMinute(TABLE_RATE_LIMITS.create), preHandler: [requireAccount, requireBirthMonth] },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof createBody>;
       // a story read alone is learning; one with other people is an online game a parent may have switched off
-      if (body.mode !== 'solo') await assertParentalAllowed(app.db, req.user!.id, 'games');
-      const view = await games.create(req.user!.id, body);
+      if (req.body.mode !== 'solo') await assertParentalAllowed(app.db, req.user!.id, 'games');
+      const view = await games.create(req.user!.id, req.body);
       return reply.code(201).send(view);
     },
   );
 
   app.post(
     '/story-games/join',
-    { schema: { body: joinBody }, config: perMinute(10), preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
+    { schema: { body: joinBody }, config: perMinute(TABLE_RATE_LIMITS.join), preHandler: [requireAccount, requireBirthMonth, requireParental('games')] },
     async (req) => {
-      const body = req.body as z.infer<typeof joinBody>;
+      const { body } = req;
       const target = 'code' in body ? { code: body.code } : { id: body.id };
       return games.join(req.user!.id, target, { extraTime: body.extraTime });
     },
@@ -156,10 +143,10 @@ export function registerStoryGameRoutes(app: FastifyInstance, deps: StoryGameRou
 
   app.get(
     '/story-games/:id',
-    { schema: { params: idParam, querystring: pollQuery }, config: perMinute(120), preHandler: requireAccount },
+    { schema: { params: idParam, querystring: pollQuery }, config: perMinute(TABLE_RATE_LIMITS.poll), preHandler: requireAccount },
     async (req) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      const { v } = req.query as z.infer<typeof pollQuery>;
+      const { id } = req.params;
+      const { v } = req.query;
       // the client giving up (closed tab, aborted request) frees its slot at once
       const view = await games.poll(id, req.user!.id, v, (stop) => req.raw.once('close', stop));
       return view ?? {};
@@ -168,9 +155,9 @@ export function registerStoryGameRoutes(app: FastifyInstance, deps: StoryGameRou
 
   app.get(
     '/story-games/:id/story',
-    { schema: { params: idParam }, config: perMinute(60), preHandler: requireAccount },
+    { schema: { params: idParam }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
     async (req, reply) => {
-      const { id } = req.params as z.infer<typeof idParam>;
+      const { id } = req.params;
       const { story, frozen } = await games.story(id, req.user!.id);
       // The game's own copy never changes: the browser may keep it for the
       // game. Before there is one (the lobby) the host can still pick another
@@ -182,79 +169,59 @@ export function registerStoryGameRoutes(app: FastifyInstance, deps: StoryGameRou
 
   app.patch(
     '/story-games/:id/settings',
-    { schema: { params: idParam, body: settingsBody }, config: perMinute(60), preHandler: requireAccount },
-    async (req) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      return games.updateSettings(id, req.user!.id, req.body as z.infer<typeof settingsBody>);
-    },
+    { schema: { params: idParam, body: settingsBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
+    async (req) => games.updateSettings(req.params.id, req.user!.id, req.body),
   );
 
   // a POST with nothing to send: the id in the path is all there is to check
   const bodiless = () => ({
-    config: { ...perMinute(60), skipValidation: true },
+    config: { ...perMinute(TABLE_RATE_LIMITS.play), skipValidation: true },
     schema: { params: idParam },
     preHandler: requireAccount,
   });
 
-  app.post('/story-games/:id/start', bodiless(), async (req) =>
-    games.start((req.params as z.infer<typeof idParam>).id, req.user!.id),
-  );
+  app.post('/story-games/:id/start', bodiless(), async (req) => games.start(req.params.id, req.user!.id));
 
-  app.post('/story-games/:id/done-reading', bodiless(), async (req) =>
-    games.doneReading((req.params as z.infer<typeof idParam>).id, req.user!.id),
-  );
+  app.post('/story-games/:id/done-reading', bodiless(), async (req) => games.doneReading(req.params.id, req.user!.id));
 
   app.post('/story-games/:id/leave', bodiless(), async (req) => {
-    await games.leave((req.params as z.infer<typeof idParam>).id, req.user!.id);
+    await games.leave(req.params.id, req.user!.id);
     return { ok: true };
   });
 
   app.post(
     '/story-games/:id/answers',
-    { schema: { params: idParam, body: answerBody }, config: perMinute(60), preHandler: requireAccount },
+    { schema: { params: idParam, body: answerBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
     async (req) => {
       // when the answer arrived, before anything is awaited
       const receipt = Date.now();
-      const { id } = req.params as z.infer<typeof idParam>;
-      const { index, choice } = req.body as z.infer<typeof answerBody>;
-      return games.answer(id, req.user!.id, index, choice, receipt);
+      const { index, choice } = req.body;
+      return games.answer(req.params.id, req.user!.id, index, choice, receipt);
     },
   );
 
   app.post(
     '/story-games/:id/continue',
-    { schema: { params: idParam, body: indexBody }, config: perMinute(60), preHandler: requireAccount },
-    async (req) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      return games.continueAfter(id, req.user!.id, (req.body as z.infer<typeof indexBody>).index);
-    },
+    { schema: { params: idParam, body: indexBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
+    async (req) => games.continueAfter(req.params.id, req.user!.id, req.body.index),
   );
 
   app.post(
     '/story-games/:id/advance',
-    { schema: { params: idParam, body: advanceBody }, config: perMinute(60), preHandler: requireAccount },
-    async (req) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      return games.advanceByHost(id, req.user!.id, (req.body as z.infer<typeof advanceBody>).from);
-    },
+    { schema: { params: idParam, body: advanceBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
+    async (req) => games.advanceByHost(req.params.id, req.user!.id, req.body.from),
   );
 
   app.post(
     '/story-games/:id/remove',
-    { schema: { params: idParam, body: removeBody }, config: perMinute(60), preHandler: requireAccount },
-    async (req) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      return games.remove(id, req.user!.id, (req.body as z.infer<typeof removeBody>).seat);
-    },
+    { schema: { params: idParam, body: removeBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
+    async (req) => games.remove(req.params.id, req.user!.id, req.body.seat),
   );
 
   app.post(
     '/story-games/:id/extra-time',
-    { schema: { params: idParam, body: extraTimeBody }, config: perMinute(60), preHandler: requireAccount },
-    async (req) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      return games.setExtraTime(id, req.user!.id, (req.body as z.infer<typeof extraTimeBody>).on);
-    },
+    { schema: { params: idParam, body: extraTimeBody }, config: perMinute(TABLE_RATE_LIMITS.play), preHandler: requireAccount },
+    async (req) => games.setExtraTime(req.params.id, req.user!.id, req.body.on),
   );
 
   return games;

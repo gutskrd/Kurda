@@ -74,7 +74,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
     dir: 'ltr',
     subtitle: 'Certificate of completion',
     presented: 'This certificate is awarded to',
-    body: 'for completing the whole Kurmancî road on Hevalo: {chapters} and {lessons}.',
+    body: 'for completing the whole Kurmancî path on Hevalo: {chapters} and {lessons}.',
     chapters: { one: '# chapter', other: '# chapters' },
     lessons: { one: '# lesson', other: '# lessons' },
     stamp: {
@@ -142,7 +142,7 @@ const WORDS: Readonly<Record<AppLocale, CertificateWords>> = {
     dir: 'ltr',
     subtitle: 'Certificat de réussite',
     presented: 'Ce certificat est décerné à',
-    body: 'pour avoir parcouru toute la route du kurmancî sur Hevalo : {chapters} et {lessons}.',
+    body: 'pour avoir parcouru tout le chemin du kurmancî sur Hevalo : {chapters} et {lessons}.',
     chapters: { one: '# chapitre', other: '# chapitres' },
     lessons: { one: '# leçon', other: '# leçons' },
     stamp: {

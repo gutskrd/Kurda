@@ -286,7 +286,7 @@ describe('the story page', () => {
       },
     });
     reader();
-    expect((await screen.findAllByText('You have an unfinished quiz on this story.')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('You have an unfinished check on this story.')).length).toBeGreaterThan(0);
     await userEvent.click(screen.getAllByRole('button', { name: 'Continue' })[0]!);
     expect(await screen.findByText('the game page')).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST' && c.path.startsWith('/story-games'))).toBe(false);

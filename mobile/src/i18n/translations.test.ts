@@ -47,8 +47,8 @@ describe('translation catalogs', () => {
    * The onboarding notification slide may describe only what the server sends: a streak reminder, in the
    * account's language, on a day the streak is still waiting (api/src/notifications/streak-reminder-service.ts),
    * delivered to the in-app notifications. Reminders are on by default for adults and off for minors, so the
-   * slide says they can be turned on or off, and where: Settings → Notification settings, by those screens' names
-   * in each language.
+   * slide says they can be turned on or off, and where: Settings › Notifications, by the names of Settings and its
+   * Notifications row in each language.
    */
   it('promises no daily story in the notifications slide', () => {
     expect(TRANSLATIONS.en['onboarding.notify.title']).not.toMatch(/story/i);
@@ -79,7 +79,7 @@ describe('translation catalogs', () => {
       expect(TRANSLATIONS[locale]['notifications.title'], locale).toMatch(new RegExp(place[locale].slice(0, 5), 'i'));
       expect(TRANSLATIONS[locale]['onboarding.notify.later'], locale).toMatch(new RegExp(place[locale].slice(0, 5), 'i'));
       expect(TRANSLATIONS[locale]['onboarding.notify.later'], locale).toContain(TRANSLATIONS[locale]['settings.title']);
-      expect(TRANSLATIONS[locale]['onboarding.notify.later'], locale).toContain(TRANSLATIONS[locale]['settings.notifications']);
+      expect(TRANSLATIONS[locale]['onboarding.notify.later'], locale).toContain(TRANSLATIONS[locale]['notifications.title']);
     }
   });
 

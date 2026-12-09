@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -12,7 +13,8 @@ const body = z.object({ unitId: lowerUuid() });
  * practice session (`/practice/sessions/:id/answers`, `/retry`, `/complete`), and finishing says whether the unit
  * opened.
  */
-export function registerPathJumpRoutes(app: FastifyInstance): void {
+export function registerPathJumpRoutes(server: FastifyInstance): void {
+  const app = zodRoutes(server);
   const jumps = new PathJumpService(app.db);
 
   /** Start a test that opens `unitId`, or open the one left unfinished today. */
@@ -25,8 +27,8 @@ export function registerPathJumpRoutes(app: FastifyInstance): void {
       preHandler: requireAuth,
     },
     async (req) => {
-      const { courseId } = req.params as z.infer<typeof params>;
-      const { unitId } = req.body as z.infer<typeof body>;
+      const { courseId } = req.params;
+      const { unitId } = req.body;
       return jumps.start(req.user!.id, courseId, unitId);
     },
   );

@@ -39,7 +39,7 @@ describe.skipIf(!DATABASE_URL)('lessons in the learner’s language (integration
     pool = new pg.Pool({ connectionString: DATABASE_URL });
     const repo = new ContentRepository(pool);
 
-    courseId = await repo.createCourse({ slug: `lang-${suffix}`, dialect: 'kurmanji', titleKu: 'Rêya Kurmancî', titleEn: 'The Kurmanji Road' });
+    courseId = await repo.createCourse({ slug: `lang-${suffix}`, dialect: 'kurmanji', titleKu: 'Rêya Kurmancî', titleEn: 'The Kurmanji Path' });
     const unitId = await repo.createUnit(courseId, 1, 'Silav', 'Hello');
     skillId = await repo.createSkill(unitId, 1, 'Silav!', 'Hello!');
     await repo.setGrammarNote(skillId, '**Ez sêvê dixwim.** I’m eating the apple: the verb comes last.');

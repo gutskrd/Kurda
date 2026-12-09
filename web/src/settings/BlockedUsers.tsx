@@ -6,7 +6,7 @@ import { ConfirmButton } from '../components/ConfirmButton';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { BlocklistSkeleton } from '../components/skeletons';
-import type { BlockedUser } from '../lib/types';
+import type { ApiError, BlockedUser } from '../lib/types';
 import { useT } from '../i18n/I18nProvider';
 
 /** Matches the server's page size, so "Show more" asks for exactly one more page. */
@@ -36,7 +36,8 @@ export function BlockedUsers(): React.JSX.Element {
   const [list, setList] = useState<BlockedUser[]>([]);
   const [total, setTotal] = useState(0);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [error, setError] = useState<string | null>(null);
+  // The refusal, worded at render so it follows the language; an undone unblock words it as a rolled-back change.
+  const [error, setError] = useState<{ refusal: ApiError; undone: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
 
   /** False once unmounted, so a page that lands late does not set state. */
@@ -55,7 +56,7 @@ export function BlockedUsers(): React.JSX.Element {
       const res = await client.get<Page>(`/friends/blocks?limit=${PAGE}&offset=${offset}`);
       if (!alive.current) return;
       if (!res.ok) {
-        setError(describeError(res.error, t));
+        setError({ refusal: res.error, undone: false });
         if (offset === 0) setState('error');
         return;
       }
@@ -90,7 +91,7 @@ export function BlockedUsers(): React.JSX.Element {
           setTotal((n) => n + 1);
         },
       },
-      { onFailed: (refusal) => setError(failureText(refusal, t)) },
+      { onFailed: (refusal) => setError({ refusal, undone: true }) },
     );
   }
 
@@ -109,7 +110,11 @@ export function BlockedUsers(): React.JSX.Element {
         {t('settings.blocked.help')}
       </p>
 
-      {error && <div className="msg msg-error" role="status" style={{ marginBottom: 12 }}>{error}</div>}
+      {error && (
+        <div className="msg msg-error" role="status" style={{ marginBottom: 12 }}>
+          {error.undone ? failureText(error.refusal, t) : describeError(error.refusal, t)}
+        </div>
+      )}
 
       {state === 'loading' ? (
         <BlocklistSkeleton label="settings.blocked.loading" />

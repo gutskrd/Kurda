@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireRoles } from '../plugins/auth.js';
 import type { EarnService } from './service.js';
@@ -16,7 +17,8 @@ const ruleBody = z.object({
  * Approvals for a second admin (`ConfigService.proposeEarnRule`); one that pays the same or less applies at once. Both
  * are on the audit trail.
  */
-export function registerEarnRoutes(app: FastifyInstance, earn: EarnService, approvals: Pick<ConfigService, 'proposeEarnRule'>): void {
+export function registerEarnRoutes(server: FastifyInstance, earn: EarnService, approvals: Pick<ConfigService, 'proposeEarnRule'>): void {
+  const app = zodRoutes(server);
   app.get('/admin/earn-rules', { preHandler: requireRoles('admin') }, async () => ({
     rules: await earn.rules(),
   }));
@@ -28,8 +30,8 @@ export function registerEarnRoutes(app: FastifyInstance, earn: EarnService, appr
       preHandler: requireRoles('admin'),
     },
     async (req, reply) => {
-      const { key } = req.params as { key: string };
-      const body = req.body as z.infer<typeof ruleBody>;
+      const { key } = req.params;
+      const body = req.body;
       const change = await approvals.proposeEarnRule(req.user!.id, { key, ...body });
       if (change.status === 'pending') return reply.code(202).send({ status: 'pending', id: change.id });
       return { ok: true };

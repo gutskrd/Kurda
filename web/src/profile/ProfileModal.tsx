@@ -1,7 +1,7 @@
 import { createContext, Suspense, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { Modal } from '../components/Modal';
-import { ProfileCardSkeleton } from '../components/skeletons';
+import { ProfileCardSkeleton } from './ProfileCardSkeleton';
 import { lazyPart } from '../lib/lazyPart';
 import { useT } from '../i18n/I18nProvider';
 

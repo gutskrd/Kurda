@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import {
   Animated,
   KeyboardAvoidingView,
@@ -146,10 +146,9 @@ export function BottomSheet({
   const reduce = useReducedMotion();
   const { height: screen } = useWindowDimensions();
   const cap = Math.round(screen * SHEET_MAX);
-  // The detents by value, not by the array a caller builds afresh each render.
-  const detentKey = detents?.join(',') ?? '';
-  const heights = useMemo(() => detentHeights(detents, screen), [detentKey, screen]);
-  const stops = useMemo(() => restingOffsets(heights), [heights]);
+  // Cheap to work out each render, and no hook below depends on the arrays themselves.
+  const heights = detentHeights(detents, screen);
+  const stops = restingOffsets(heights);
   const lowest = stops[stops.length - 1]!;
   const tallest = heights[heights.length - 1];
 
@@ -197,8 +196,8 @@ export function BottomSheet({
   // Closed by its caller (an action picked, a sheet done with), it slides out as the ✕ would before the Modal goes,
   // rather than fading in place; closed from inside, it has slid out already.
   const [up, setUp] = useState(visible);
-  useEffect(() => {
-    if (visible) return setUp(true);
+  // Only a change of `visible` starts the slide; a rotation or a new inset while it slides does not restart it.
+  const slideOut = useEffectEvent(() => {
     if (!up) return;
     if (closing.current || reduce) return setUp(false);
     closing.current = true;
@@ -206,6 +205,10 @@ export function BottomSheet({
     const run = timing(y, gone, leaveMs(gone - rest.current, 0, duration.base, duration.quick));
     run.start(({ finished }) => finished && setUp(false));
     return () => run.stop();
+  });
+  useEffect(() => {
+    if (visible) return setUp(true);
+    return slideOut();
   }, [visible]);
 
   /** Rests at `offset` after a release at `velocity`; a change of height gets a haptic as it lands. */

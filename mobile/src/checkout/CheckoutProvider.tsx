@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { PLUS_ON_SALE, ZER_ON_SALE, ZER_PACKS, minorDigits, packZer } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { isKnownAdult } from '../gifts/nudges';
@@ -53,10 +53,13 @@ export function CheckoutProvider({ children }: { children: ReactNode }): React.J
   const { client, user, refreshUser } = useAuth();
   const mayBuy = isKnownAdult(user) && user?.kind !== 'child' && (ZER_ON_SALE || PLUS_ON_SALE);
   const accountId = mayBuy ? (user?.id ?? null) : null;
+  // the account is read again through the latest way to read it, since the checkout outlives the render that made it
+  const reread = useRef(refreshUser);
+  reread.current = refreshUser;
   const checkout = useMemo(
-    () => (accountId ? new Checkout({ client, store: phoneStore(), onMembership: () => void refreshUser() }) : null),
-    // one checkout per account, so a purchase under way is never torn down by a new client for the same account
-    [accountId],
+    () => (accountId ? new Checkout({ client, store: phoneStore(), onMembership: () => void reread.current() }) : null),
+    // one checkout per account, so a purchase under way is never torn down; the client lasts as long as the app does
+    [accountId, client],
   );
   useEffect(() => {
     if (!checkout) return;

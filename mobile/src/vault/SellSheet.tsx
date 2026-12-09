@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -29,6 +29,7 @@ import { ItemArt } from '../shop/ItemFilters';
 import { PlusGiftArt } from '../gifts/plusGift';
 import { newSaleKey, sellGifts } from './api';
 import { counted, refusalWords } from './words';
+import { useTakenAt } from './takenAt';
 
 /** The refusals after which the numbers are read again and the count chosen again. */
 const RECOUNT = new Set(['VAULT_NOT_READY', 'VAULT_OVER_ALLOWANCE']);
@@ -83,7 +84,7 @@ export function SellSheet({
   const key = useRef<string | null>(null);
   const n = (v: number): string => formatNumber(v, locale);
 
-  const now = useMemo(() => new Date(), [item]);
+  const now = useTakenAt(item);
   const max = item ? vaultSellMax(item.lots, allowance, now) : 0;
   const count = Math.max(1, Math.min(units, max || 1));
   const zer = item ? (vaultQuote(item.lots, count, now) ?? 0) : 0;
@@ -254,10 +255,11 @@ function SoldMoment({ sold, onDone }: { sold: Sold; onDone: () => void }): React
   const n = (v: number): string => formatNumber(v, locale);
   const ready = !reduce && stage !== null && gift !== null && purse !== null;
 
-  useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${t('vault.sold.zer', { zer: n(result.zer) })}. ${t('vault.sold.balance')}: ${n(to)} Zêr`);
-    // once, as the sale lands
-  }, []);
+  // Once, as the sale lands.
+  const announce = useEffectEvent(() =>
+    AccessibilityInfo.announceForAccessibility(`${t('vault.sold.zer', { zer: n(result.zer) })}. ${t('vault.sold.balance')}: ${n(to)} Zêr`),
+  );
+  useEffect(() => announce(), []);
 
   useEffect(() => {
     if (reduce) {

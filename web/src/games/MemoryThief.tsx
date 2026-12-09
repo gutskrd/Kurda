@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   MEMORY_ROUND_PASSAGES,
   characterName,
@@ -82,8 +82,8 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
   const locked = done || busy || phase !== 'restore';
   const wrong = useMemo(() => new Set(!done && result && !result.correct ? (result.hint?.wrong ?? []) : []), [done, result]);
 
-  // a new passage starts with the study
-  useEffect(() => {
+  // a new passage starts with the study: only when the passage changes, not when its tries do
+  const startPassage = useEffectEvent(() => {
     setPhase(state.attempts > 0 || item.phase === 'restore' ? 'restore' : 'study');
     setLeaving(false);
     timeUp.current = false;
@@ -92,7 +92,9 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
     setUsed(Array.from({ length: item.gaps }, () => null));
     setSelected(0);
     setTried(null);
-    // only when the passage changes, not when its tries do
+  });
+  useEffect(() => {
+    startPassage();
   }, [item.index]);
 
   // the study is over: the gaps are asked for, and once they are here the thief comes
@@ -126,12 +128,14 @@ function MemoryBoard({ round, dialect }: { round: Round; dialect: GameDialect })
     return () => clearTimeout(next);
   }, [phase, item.gaps, t]);
 
-  // the first gap (or field) takes the focus when the gaps appear
-  useEffect(() => {
-    if (phase !== 'restore' || done) return;
+  // the first gap (or field) takes the focus when the gaps appear, not on every try
+  const focusFirstGap = useEffectEvent(() => {
+    if (done) return;
     if (typed) fields.current[0]?.focus();
     else gapButtons.current[0]?.focus();
-    // when the gaps appear, not on every try
+  });
+  useEffect(() => {
+    if (phase === 'restore') focusFirstGap();
   }, [phase]);
 
   // after a wrong try the wrong gaps are emptied for another go, the right ones kept

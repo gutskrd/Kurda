@@ -85,7 +85,7 @@ describe('Results', () => {
     const actions = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
     // The story first, then another, then the same questions again.
     expect(actions.indexOf('Back to the story')).toBeLessThan(actions.indexOf('Another story'));
-    expect(actions.indexOf('Another story')).toBeLessThan(actions.indexOf('Quiz yourself again'));
+    expect(actions.indexOf('Another story')).toBeLessThan(actions.indexOf('Check again'));
     fireEvent.click(screen.getByRole('button', { name: 'Back to the story' }));
     expect(onRead).toHaveBeenCalledWith('bajar');
     fireEvent.click(screen.getByRole('button', { name: 'Another story' }));
@@ -102,7 +102,7 @@ describe('Results', () => {
   it('says why a check that counted earned no XP, and nothing of the kind on a first check', async () => {
     testAuth.client = fakeClient({ 'GET /stories/nane-germ': ok({ ...NANE_GERM, me: { bookmarked: false, paragraph: 0, share: 1, finishedAt: null, bestCorrect: 4, total: 5, attemptsToday: 3 } }) });
     const view = renderResults(finished({ me: { place: 1, score: 400, correct: 4, answered: 5, total: 5, xp: 0, learningCounted: true } }, { mode: 'solo' }));
-    expect(screen.getByText('This story already earned you XP twice today, so this check earned none. It still counts as a day of learning.')).toBeTruthy();
+    expect(screen.getByText('This story already earned you XP twice today, so this round of questions earned none. It still counts as a day of learning.')).toBeTruthy();
     view.unmount();
     testAuth.client = fakeClient({ 'GET /stories/nane-germ': ok({ ...NANE_GERM, me: { bookmarked: false, paragraph: 0, share: 1, finishedAt: null, bestCorrect: 4, total: 5, attemptsToday: 1 } }) });
     renderResults(finished({}, { mode: 'solo' }));
@@ -150,7 +150,7 @@ describe('Results', () => {
     testAuth.client = client;
     const onOpenGame = vi.fn();
     renderResults(finished({}, { mode: 'solo' }), onOpenGame);
-    fireEvent.click(screen.getByRole('button', { name: 'Quiz yourself again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
     await waitFor(() => expect(onOpenGame).toHaveBeenCalledWith('g2'));
     expect(client.calls.find((c) => c.path === '/story-games')?.body).toMatchObject({
       mode: 'solo',

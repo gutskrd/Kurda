@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import type { SessionCheck } from './gateway.js';
+import { unavailableSql } from '../moderation/availability.js';
 
 /**
  * Which sessions behind live sockets have ended, for `checkSessions`: the auth hook's question (plugins/auth.ts), so a
@@ -15,7 +16,7 @@ export function endedSessions(db: Pick<pg.Pool, 'query'>): SessionCheck {
          FROM unnest($1::uuid[], $2::uuid[]) AS s(user_id, family_id)
          LEFT JOIN users u ON u.id = s.user_id
         WHERE u.id IS NULL OR u.deleted_at IS NOT NULL
-           OR (u.banned_at IS NOT NULL AND (u.banned_until IS NULL OR u.banned_until > now()))
+           OR ${unavailableSql('u')}
            OR (s.family_id IS NOT NULL AND NOT EXISTS (
                  SELECT 1 FROM refresh_tokens rt
                   WHERE rt.family_id = s.family_id AND rt.user_id = s.user_id AND rt.revoked_at IS NULL))`,

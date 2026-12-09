@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
@@ -90,13 +90,14 @@ export function ReminderOffer({ onDone, store = deviceStore }: { onDone: () => v
   const left = useRef(false);
   const askedAt = useRef<number | null>(null);
 
-  useEffect(() => {
+  // Once, as it is seen.
+  const seen = useEffectEvent(() => {
     if (noted.current) return;
     noted.current = true;
     void saveOfferShown(store, Date.now()).catch(() => undefined);
     AccessibilityInfo.announceForAccessibility?.(title);
-    // Once, as it is seen.
-  }, []);
+  });
+  useEffect(() => seen(), []);
 
   useHardwareBack(stay);
   // A badge earned meanwhile waits its turn: its celebration has its own buttons, and this screen has one.

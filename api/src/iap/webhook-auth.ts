@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IapPlatform } from './verifier.js';
 
 /**
@@ -10,12 +10,13 @@ export interface WebhookVerifier {
   verify(platform: IapPlatform, headers: Record<string, unknown>): boolean;
 }
 
-/** Constant-time string compare — never leak secret length/prefix via timing. */
+/**
+ * Constant-time string compare. Both sides are hashed to digests of one length first, so the time taken shows neither
+ * the secret's length nor how much of it a guess matched.
+ */
 export function safeEqual(a: string, b: string): boolean {
-  const ba = Buffer.from(a, 'utf8');
-  const bb = Buffer.from(b, 'utf8');
-  if (ba.length !== bb.length) return false;
-  return timingSafeEqual(ba, bb);
+  const digest = (s: string): Buffer => createHash('sha256').update(s, 'utf8').digest();
+  return timingSafeEqual(digest(a), digest(b));
 }
 
 /**

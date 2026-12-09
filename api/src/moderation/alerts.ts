@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { emailLocaleFor, type EmailLocale } from '../email/templates.js';
+import { availableSql } from './availability.js';
 
 /**
  * Alerting moderators when something cannot wait. A P0 case (a child at risk, possible self-harm, a threat) emails
@@ -40,7 +41,7 @@ export class ModerationAlerts {
         `SELECT email, locale FROM users
           WHERE deleted_at IS NULL AND email_verified_at IS NOT NULL
             AND roles && ARRAY['moderator','superadmin','admin']::text[]
-            AND NOT (banned_at IS NOT NULL AND (banned_until IS NULL OR banned_until > now()))`,
+            AND ${availableSql('users')}`,
       );
       const link = this.adminBaseUrl
         ? `${this.adminBaseUrl.replace(/\/$/, '')}/#/moderation/${caseId}`

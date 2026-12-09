@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyPreview, clock, commentText, type LibraryComment } from './types';
+import { clock, commentText, type LibraryComment } from './types';
 import { TRANSLATIONS, type TranslationKey } from '../i18n/translations';
 import { interpolate } from '../i18n/format';
 
@@ -18,13 +18,6 @@ describe('clock', () => {
     expect(clock(600)).toBe('10:00');
     expect(clock(-3)).toBe('0:00');
     expect(clock(NaN)).toBe('0:00');
-  });
-});
-
-describe('bodyPreview', () => {
-  it('collapses whitespace and truncates with an ellipsis', () => {
-    expect(bodyPreview('a\n\n  b   c')).toBe('a b c');
-    expect(bodyPreview('x'.repeat(200), 10)).toBe(`${'x'.repeat(9)}…`);
   });
 });
 

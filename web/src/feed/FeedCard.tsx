@@ -10,7 +10,6 @@ import { useProfileModal } from '../profile/ProfileModal';
 import { SharePost } from './SharePost';
 import { PostGiftButton, PostGiftsRow } from './PostGifts';
 import { PostMenu } from './PostMenu';
-import { dayLabel } from '../chat/messageGroups';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import type { Translate } from '../i18n/I18nProvider';
 import type { ApiError, FeedItem } from '../lib/types';
@@ -22,7 +21,7 @@ import { PostPictures } from '../composer/PostPictures';
 import { HeldPost } from '../pictures/PictureCheck';
 import { writingFaceStyle } from '../lib/writingFaces';
 import { PostOnPaper, PostStrip, decorated, pictureStickers } from './PostPaper';
-import type { FeedImage } from '@kurda/shared';
+import { dayLabel, type FeedImage } from '@kurda/shared';
 
 type Kind = 'like' | 'bookmark' | 'repost';
 

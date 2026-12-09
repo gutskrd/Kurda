@@ -9,7 +9,8 @@ import { paintIcon } from './iconpaint.js';
 import type { Crest, CrestBox } from './crest.js';
 import { crestMarkup, divisionStones } from './crest.js';
 import { RANK_GLYPHS } from './crest-glyphs.js';
-import type { RankDivision, RankTier, Season } from './keys.js';
+import { PLACEMENT_GAMES, type SeasonName } from '../ranks.js';
+import type { RankDivision, RankTier } from './keys.js';
 import { RANK_TIER_NAMES, RANK_TIERS, SEASONS, SEASON_NAMES } from './keys.js';
 import type { Field } from './palette.js';
 import { PEARL, PLACING, RANK_FIELD, RANK_GEM, RANK_METAL } from './palette.js';
@@ -92,7 +93,7 @@ function figures(text: string, x: number, y: number, w: number, h: number, gap: 
 }
 
 /** The season's plaque: a rounded enamel bar with the season's glyph and the year's last two figures. */
-function seasonMark(dr: Drawing, tier: RankTier, season: Season, year: number, cx: number, cy: number): string {
+function seasonMark(dr: Drawing, tier: RankTier, season: SeasonName, year: number, cx: number, cy: number): string {
   const m = RANK_METAL[tier];
   const field = rankField(tier);
   const w = 52;
@@ -119,7 +120,7 @@ export interface RankEmblemOptions {
   /** 3 is III (lowest) to 1 is I; omit for the tier alone, and always for Stêrk. */
   division?: RankDivision;
   /** For a season emblem: the season and year, shown under the medallion instead of a division. */
-  season?: { name: Season; year: number };
+  season?: { name: SeasonName; year: number };
   /** Size in pixels; defaults to 128. */
   size?: number;
   /** The accessible label; defaults to "Çiya II (Mountain)". */
@@ -131,9 +132,6 @@ const ROMAN: Record<RankDivision, string> = { 3: 'III', 2: 'II', 1: 'I' };
 
 /** Where the pips or the plaque sit under a large medallion. */
 const FOOT_Y = 104;
-
-/** How many rated games place a player. */
-export const PLACEMENT_GAMES = 5;
 
 export interface PlacementEmblemOptions {
   /** Placement games played so far, 0–5. */

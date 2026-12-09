@@ -8,6 +8,12 @@ describe('safeEqual', () => {
   });
   it('rejects length mismatches without throwing', () => {
     expect(safeEqual('short', 'longer-secret')).toBe(false);
+    expect(safeEqual('', 'longer-secret')).toBe(false);
+    expect(safeEqual('longer-secret', 'longer-secret ')).toBe(false);
+  });
+  it('matches text outside ASCII exactly', () => {
+    expect(safeEqual('Zêr', 'Zêr')).toBe(true);
+    expect(safeEqual('Zêr', 'Zer')).toBe(false);
   });
 });
 

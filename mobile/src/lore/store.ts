@@ -1,4 +1,5 @@
 import type { GameDialect, RiddleAnswer, RiddleCard, RiddleHint } from '@kurda/shared';
+import { onAccountChange } from '../auth/accountReset';
 
 /**
  * What the riddle screens hand each other while the app is open, in memory only:
@@ -12,6 +13,9 @@ import type { GameDialect, RiddleAnswer, RiddleCard, RiddleHint } from '@kurda/s
 const lists = new Map<GameDialect, { riddles: RiddleCard[]; daily: string | null }>();
 const answers = new Map<string, { answer: RiddleAnswer; solved: boolean; xp: number }>();
 const hints = new Map<string, RiddleHint[]>();
+
+// Answers and hints are the signed-in person's own; a child switched to must not be handed the parent's.
+onAccountChange(resetLoreStore);
 
 export function rememberList(dialect: GameDialect, riddles: RiddleCard[], daily: string | null): void {
   lists.set(dialect, { riddles, daily });
@@ -54,7 +58,7 @@ export function nextRiddle(list: readonly RiddleCard[], slug: string): RiddleCar
   return null;
 }
 
-/** Forget everything, between tests. */
+/** Forget everything: on a change of account, and between tests. */
 export function resetLoreStore(): void {
   lists.clear();
   answers.clear();

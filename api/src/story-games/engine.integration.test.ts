@@ -11,8 +11,9 @@ import { XpService } from '../xp/service.js';
 import { AppError } from '../plugins/errors.js';
 import { canonicalPair } from '../friends/pair.js';
 import { deleteStories, insertStory } from '../test/story-fixtures.js';
-import { StoryGameNotifier } from './notifier.js';
-import { Presence } from './presence.js';
+import { TableNotifier } from '../table-games/notifier.js';
+import { STORY_GAME_ROOM_PREFIX } from './notify.js';
+import { Presence } from '../table-games/presence.js';
 import { StoryGamesService, type CreateGameInput } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -53,7 +54,7 @@ describe.skipIf(!DATABASE_URL)('story game engine (integration)', () => {
 
   /** A service as one API instance has it: its own notifier on the shared bus, its own presence. */
   const instance = (bus = new LocalRoomBus(), opts: { presence?: Presence; xp?: XpService; db?: pg.Pool } = {}) => {
-    const notifier = new StoryGameNotifier(bus, log);
+    const notifier = new TableNotifier(bus, log, { roomPrefix: STORY_GAME_ROOM_PREFIX });
     const svc = new StoryGamesService(opts.db ?? pool, { notifier, log, presence: opts.presence, xp: opts.xp });
     services.push(svc);
     return { svc, notifier, bus };
@@ -155,7 +156,7 @@ describe.skipIf(!DATABASE_URL)('story game engine (integration)', () => {
         }
         return result;
       }) as pg.Pool['query'];
-      const notifier = new StoryGameNotifier(null, log);
+      const notifier = new TableNotifier(null, log, { roomPrefix: STORY_GAME_ROOM_PREFIX });
       const svc = new StoryGamesService(slow, { notifier, log });
       services.push(svc);
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { useCanBuy } from '../checkout/CheckoutProvider';
 import { plusOfferAllowed } from '../gifts/nudges';
@@ -454,17 +454,19 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   };
 
   // With no window drawn there is no flight to watch, so what follows one happens at once.
-  useEffect(() => {
-    if (size > 0 || !scene) return;
-    if (scene.own.kind === 'leaving') ownGone();
-    else if (scene.own.kind === 'arriving') {
+  const noFlight = useEffectEvent((shown: NonNullable<typeof scene>) => {
+    if (shown.own.kind === 'leaving') ownGone();
+    else if (shown.own.kind === 'arriving') {
       touchdown('own', false);
       landedAt('own');
     }
-    if (scene.visitor.kind === 'arriving') {
+    if (shown.visitor.kind === 'arriving') {
       touchdown('sill', false);
       landedAt('sill');
-    } else if (scene.visitor.kind === 'leaving') visitorGone();
+    } else if (shown.visitor.kind === 'leaving') visitorGone();
+  });
+  useEffect(() => {
+    if (size <= 0 && scene) noFlight(scene);
   }, [size, scene]);
 
   const recall = async (): Promise<void> => {

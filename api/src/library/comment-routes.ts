@@ -1,11 +1,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { requireBirthMonth } from '../users/age.js';
 import { requireUnrestricted, voiceAttachable } from '../moderation/restrictions.js';
 import { requireParental } from '../parental/supervision.js';
-import { LibraryCommentService, type CreateCommentInput } from './comment-service.js';
+import { LibraryCommentService } from './comment-service.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { TrustService } from '../trust/service.js';
 import { pageQuery, queryWord } from '../http/query.js';
@@ -31,17 +32,18 @@ const idParam = z.object({ id: lowerUuid() });
 
 /** Threaded comments on library posts. Reads are public; writing needs an account and an ownership or staff check, and creation is rate limited. */
 export function registerLibraryCommentRoutes(
-  app: FastifyInstance,
-  comments = new LibraryCommentService(app.db),
+  server: FastifyInstance,
+  comments = new LibraryCommentService(server.db),
   aiMod?: AiModerationService,
   trust?: TrustService,
 ): void {
+  const app = zodRoutes(server);
   const likes = new CommentLikeService(app.db);
   /** Whether this request edits or removes somebody else's comment as staff (see `actsAsStaff` in library/routes.ts). */
   const actsAsStaff = async (req: FastifyRequest, id: string): Promise<boolean> => {
     if (!isAdmin(req)) return false;
     const c = await app.db.query<{ author_id: string }>(`SELECT author_id FROM library_comments WHERE id = $1`, [id]);
-    return staffActsOn(app, req, { targetType: 'library_comment', targetId: id, ownerId: c.rows[0]?.author_id ?? null });
+    return staffActsOn(server, req, { targetType: 'library_comment', targetId: id, ownerId: c.rows[0]?.author_id ?? null });
   };
 
   /** Attaches the public CDN URL of a comment's voice note. */
@@ -59,8 +61,8 @@ export function registerLibraryCommentRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')],
     },
     async (req, reply) => {
-      const { postId } = req.params as { postId: string };
-      const input = req.body as CreateCommentInput;
+      const { postId } = req.params;
+      const input = req.body;
       // A voice note must have cleared the upload pipeline, and its author must not be barred from media (403 MUTED).
       if (input.audioMediaId && !(await voiceAttachable(app.db, req.user!.id, input.audioMediaId))) {
         return reply.code(422).send({ code: 'INVALID_AUDIO', message: 'attach audio uploaded via /media/voice first' });
@@ -108,8 +110,8 @@ export function registerLibraryCommentRoutes(
 
   /** Top-level comments of a post (public, paginated). */
   app.get('/library/posts/:postId/comments', { schema: { params: postIdParam, querystring: commentPageQuery } }, async (req) => {
-    const { postId } = req.params as { postId: string };
-    const q = req.query as z.infer<typeof commentPageQuery>;
+    const { postId } = req.params;
+    const q = req.query;
     const rows = await comments.topLevel(
       postId,
       {
@@ -125,8 +127,8 @@ export function registerLibraryCommentRoutes(
 
   /** Direct replies to a comment (public, load-more per branch). */
   app.get('/library/comments/:id/replies', { schema: { params: idParam, querystring: commentPageQuery } }, async (req) => {
-    const { id } = req.params as { id: string };
-    const q = req.query as z.infer<typeof commentPageQuery>;
+    const { id } = req.params;
+    const q = req.query;
     const rows = await comments.replies(
       id,
       { limit: q.limit, offset: q.offset },
@@ -141,8 +143,8 @@ export function registerLibraryCommentRoutes(
     '/library/comments/:id',
     { schema: { params: idParam, body: editBody }, preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')] },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      const input = req.body as CreateCommentInput;
+      const { id } = req.params;
+      const input = req.body;
       // A voice note added in an edit is checked like a new one; resending the existing one is not a new attachment.
       const current = input.audioMediaId
         ? (await app.db.query<{ audio_media_id: string | null }>(`SELECT audio_media_id FROM library_comments WHERE id = $1`, [id])).rows[0]?.audio_media_id
@@ -159,7 +161,7 @@ export function registerLibraryCommentRoutes(
     '/library/comments/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       return respond(reply, await comments.remove(id, req.user!.id, await actsAsStaff(req, id)));
     },
   );

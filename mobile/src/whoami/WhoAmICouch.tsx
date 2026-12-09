@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, AppState, ScrollView, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '../theme/Text';
-import { Pressable } from '../theme/Pressable';
+import { Text } from '../theme/Text';
 import { usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -26,7 +25,6 @@ import {
   type WhoAmISays,
   type WhoAmITableState,
 } from '@kurda/shared';
-import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { newDeviceId } from '../auth/deviceId';
 import { haptic } from '../feedback/haptics';
@@ -38,6 +36,7 @@ import { Card, Cloth, GoldButton } from '../impostor/parts';
 import { TABLE } from '../impostor/table';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
+import { PlayerNames } from '../party/PlayerNames';
 import { useQuietInvites } from '../play/quietInvites';
 import { useDirection } from '../reports/direction';
 import { ChoiceChips } from '../stories/ui';
@@ -65,7 +64,6 @@ import {
   type Judged,
   type TableSeat,
 } from './WhoAmIStage';
-import { pressedDim } from '../theme/motion';
 
 /**
  * Who Am I? on one phone, passed round a room: the phone's part in the table's rules
@@ -307,8 +305,6 @@ function Setup({
   const [slip, setSlip] = useState<TranslationKey | null>(null);
   const levels = offer.difficulties;
   const level = difficulty !== null && levels.includes(difficulty) ? difficulty : levels[0]!;
-  const canRemove = names.length > WHO_AM_I_COUCH_MIN_PLAYERS;
-  const canAdd = names.length < WHO_AM_I_COUCH_MAX_PLAYERS;
   // An empty box takes the name on its placeholder: "Player 2".
   const named = names.map((n, i) => (n.trim() === '' ? t('games.couch.playerName', { n: i + 1 }) : n));
 
@@ -340,39 +336,7 @@ function Setup({
           <Text accessibilityRole="header" style={[styles.formTitle, dir.text, { color: colors.textPrimary }]}>
             {t('games.couch.players')}
           </Text>
-          <View style={styles.names}>
-            {names.map((name, i) => (
-              <View key={i} style={[styles.nameRow, { flexDirection: dir.row }]}>
-                {/* The player's initial on a quiet disc, for contrast off the table. */}
-                <View style={[styles.nameN, { backgroundColor: colors.controlTrack }]}>
-                  <Text style={[styles.nameNText, { color: colors.textPrimary }]}>{name.trim() === '' ? i + 1 : name.trim().slice(0, 1).toUpperCase()}</Text>
-                </View>
-                <TextInput
-                  value={name}
-                  onChangeText={(v) => onNames(names.map((n, j) => (j === i ? v : n)))}
-                  maxLength={WHO_AM_I_COUCH_NAME_MAX}
-                  placeholder={t('games.couch.playerName', { n: i + 1 })}
-                  placeholderTextColor={colors.textSecondary}
-                  accessibilityLabel={t('games.couch.playerName', { n: i + 1 })}
-                  autoCorrect={false}
-                  autoComplete="off"
-                  returnKeyType="next"
-                  style={[styles.nameInput, dir.text, { color: colors.textPrimary, backgroundColor: colors.controlTrack }]}
-                />
-                {canRemove ? (
-                  <Pressable
-                    onPress={() => onNames(names.filter((_, j) => j !== i))}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('games.couch.removePlayer', { name: named[i]! })}
-                    style={({ pressed }) => [styles.nameRemove, { opacity: pressed ? pressedDim : 1 }]}
-                  >
-                    <Icon name="close" size={18} color={colors.textSecondary} />
-                  </Pressable>
-                ) : null}
-              </View>
-            ))}
-          </View>
-          {canAdd ? <ClayButton label={t('games.couch.addPlayer')} icon="plus" variant="outline" onPress={() => onNames([...names, ''])} /> : null}
+          <PlayerNames names={names} onNames={onNames} min={WHO_AM_I_COUCH_MIN_PLAYERS} max={WHO_AM_I_COUCH_MAX_PLAYERS} maxLength={WHO_AM_I_COUCH_NAME_MAX} />
           {slip ? (
             <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[styles.note, { color: colors.danger }]}>
               {t(slip)}
@@ -924,13 +888,6 @@ const styles = StyleSheet.create({
   note: { fontSize: typography.sizes.text, lineHeight: 21 },
   center: { textAlign: 'center' },
   form: { gap: spacing.md },
-  names: { gap: spacing.sm },
-  nameRow: { alignItems: 'center', gap: spacing.sm },
-  nameN: { width: 36, height: 36, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
-  nameNText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
-  // A text field is as wide as its text unless allowed to shrink; without it the row runs off the card.
-  nameInput: { flex: 1, minWidth: 0, minHeight: 48, fontSize: typography.sizes.text, borderRadius: radii.md, paddingHorizontal: 12 },
-  nameRemove: { width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   // The screen's one divider: what scrolls ends here, and what is always in reach begins.
   go: { gap: spacing.sm, paddingTop: spacing.sm, paddingHorizontal: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth },
   goNote: { fontSize: typography.sizes.text, textAlign: 'center' },

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 // Soranî riddles in a typeface made for Arabic script.
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { dialectDirection, type RiddleAnswer, type RiddleCard, type RiddleDetail, type RiddleList } from '@kurda/shared';
@@ -56,6 +56,21 @@ function AnswerLoader({ slug }: { slug: string }): React.JSX.Element {
     setStep({ state: 'ready', riddle: { ...riddle, state: was === 'solved' ? 'solved' : 'revealed' }, answer: res.data.answer, solvedNow: false, xp: 0 });
   }
 
+  // What the page arrived with is read as the riddle comes, not followed: it is read once with the page and kept in `moment`.
+  const settle = useEffectEvent(async (riddle: RiddleDetail, live: () => boolean): Promise<void> => {
+    const solved = moment.current;
+    if (solved) {
+      // The guess was right and brought the answer, so nothing more is asked.
+      setStep({ state: 'ready', riddle: { ...riddle, state: 'solved' }, answer: solved.answer, solvedNow: true, xp: solved.xp });
+      // The moment belongs to this arrival; a reload or Back shows the answer without it.
+      navigate('.', { replace: true, state: null });
+      return;
+    }
+    const known = signedIn ? riddle.state : (visitorRiddle(riddle.slug)?.state ?? 'new');
+    if ((arrival && 'reveal' in arrival) || known === 'solved' || known === 'revealed') await reveal(riddle, live);
+    else setStep({ state: 'ask', riddle });
+  });
+
   useEffect(() => {
     if (status === 'restoring') return;
     let live = true;
@@ -67,23 +82,11 @@ function AnswerLoader({ slug }: { slug: string }): React.JSX.Element {
         setStep(res.error.status === 404 ? { state: 'gone' } : { state: 'error', message: describeError(res.error, t) });
         return;
       }
-      const riddle = res.data.riddle;
-      const solved = moment.current;
-      if (solved) {
-        // The guess was right and brought the answer, so nothing more is asked.
-        setStep({ state: 'ready', riddle: { ...riddle, state: 'solved' }, answer: solved.answer, solvedNow: true, xp: solved.xp });
-        // The moment belongs to this arrival; a reload or Back shows the answer without it.
-        navigate('.', { replace: true, state: null });
-        return;
-      }
-      const known = signedIn ? riddle.state : (visitorRiddle(riddle.slug)?.state ?? 'new');
-      if ((arrival && 'reveal' in arrival) || known === 'solved' || known === 'revealed') await reveal(riddle, isLive);
-      else setStep({ state: 'ask', riddle });
+      await settle(res.data.riddle, isLive);
     });
     return () => {
       live = false;
     };
-    // The arrival is read once with the page and kept in `moment`.
   }, [client, slug, status, nonce, t]);
 
   const backTo = step.state === 'ready' || step.state === 'ask' ? riddlePath(step.riddle.slug) : RIDDLES;

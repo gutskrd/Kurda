@@ -93,7 +93,7 @@ describe('the quests’ column on Home', () => {
     expect(within(sheet).getByText('Quests done this month: 3')).toBeInTheDocument();
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Open chest' }));
-    const chest = await screen.findByRole('dialog', { name: 'Common chest' });
+    const chest = await screen.findByRole('dialog', { name: 'Oak chest' });
     await userEvent.click(within(chest).getByRole('button', { name: 'Open chest' }));
     expect(await within(chest).findByText('+10 Zêr')).toBeInTheDocument();
     await userEvent.click(within(chest).getByRole('button', { name: 'Done' }));
@@ -119,9 +119,9 @@ describe('the quests’ column on Home', () => {
     expect(within(earlier).getByText('Its chest is ready to open')).toBeInTheDocument();
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Open chest' }));
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Common chest' })).getByRole('button', { name: 'Open chest' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Oak chest' })).getByRole('button', { name: 'Open chest' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Next chest' }));
-    const second = screen.getByRole('dialog', { name: 'Rare chest' });
+    const second = screen.getByRole('dialog', { name: 'Brass chest' });
     await userEvent.click(within(second).getByRole('button', { name: 'Open chest' }));
     await userEvent.click(await within(second).findByRole('button', { name: 'Done' }));
 

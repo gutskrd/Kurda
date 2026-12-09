@@ -38,9 +38,10 @@
  * Neither takes `translationReview` from the editor: it follows from what changed and from the review route.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { APP_LOCALE_CODES, STORY_DIALECTS, STORY_LEVELS, STORY_REVIEW_NOTE_MAX, STORY_TRANSLATION_REVIEW_STATUSES, type AppLocale } from '@kurda/shared';
+import { APP_LOCALE_CODES, STORY_DIALECTS, STORY_LEVELS, STORY_REVIEW_NOTE_MAX, STORY_TRANSLATION_REVIEW_STATUSES } from '@kurda/shared';
 import { pageQuery } from '../http/query.js';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
@@ -122,11 +123,12 @@ function linking(b: { sameStoryAs?: string | null | undefined }): { sameStoryAs?
   return b.sameStoryAs === undefined ? {} : { sameStoryAs: b.sameStoryAs };
 }
 
-export function registerStoryAdminRoutes(app: FastifyInstance, stories: StoryAdminService): void {
+export function registerStoryAdminRoutes(server: FastifyInstance, stories: StoryAdminService): void {
+  const app = zodRoutes(server);
   const preHandler = [requireAuth, requireRoles(...STORY_EDITOR_ROLES)];
 
   app.get('/admin/stories', { schema: { querystring: listQuery }, preHandler }, async (req) => {
-    const q = req.query as z.infer<typeof listQuery>;
+    const q = req.query;
     return stories.list({
       q: q.q,
       status: q.status,
@@ -141,49 +143,49 @@ export function registerStoryAdminRoutes(app: FastifyInstance, stories: StoryAdm
   });
 
   app.get('/admin/stories/:id', { schema: { params: idParam }, preHandler }, async (req) => {
-    const story = await stories.get((req.params as z.infer<typeof idParam>).id);
+    const story = await stories.get(req.params.id);
     if (!story) throw new AppError('NOT_FOUND', 404, 'no such story');
     return story;
   });
 
   app.post('/admin/stories', { schema: { body: createBody }, preHandler }, async (req, reply) => {
-    const b = req.body as z.infer<typeof createBody>;
+    const b = req.body;
     const story = await stories.create({ ...storyInputFrom(b), slug: b.slug ?? null }, context(req), linking(b));
     return reply.code(201).send(story);
   });
 
   app.put('/admin/stories/:id', { schema: { params: idParam, body: updateBody }, preHandler }, async (req) => {
-    const b = req.body as z.infer<typeof updateBody>;
-    const { id } = req.params as z.infer<typeof idParam>;
+    const b = req.body;
+    const { id } = req.params;
     return stories.update(id, { ...storyInputFrom(b), slug: b.slug }, b.lockVersion, context(req), linking(b));
   });
 
   for (const action of ['submit', 'publish', 'unpublish', 'archive'] as const) {
     app.post(`/admin/stories/:id/${action}`, { schema: { params: idParam, body: lockBody }, preHandler }, async (req) => {
-      const { id } = req.params as z.infer<typeof idParam>;
-      const { lockVersion } = req.body as z.infer<typeof lockBody>;
+      const { id } = req.params;
+      const { lockVersion } = req.body;
       return stories.transition(id, action, { ...context(req), lockVersion });
     });
   }
 
   app.post('/admin/stories/:id/review', { schema: { params: idParam, body: reviewBody }, preHandler }, async (req) => {
-    const { id } = req.params as z.infer<typeof idParam>;
-    const b = req.body as z.infer<typeof reviewBody>;
+    const { id } = req.params;
+    const b = req.body;
     return stories.review(id, { approved: b.approved, note: b.note ?? null }, { ...context(req), lockVersion: b.lockVersion });
   });
 
   app.post('/admin/stories/:id/feature', { schema: { params: idParam, body: featureBody }, preHandler }, async (req) => {
-    const { id } = req.params as z.infer<typeof idParam>;
-    const b = req.body as z.infer<typeof featureBody>;
+    const { id } = req.params;
+    const b = req.body;
     return stories.feature(id, b.featured, { ...context(req), lockVersion: b.lockVersion });
   });
 
   app.put('/admin/stories/:id/translations/:locale', { schema: { params: localeParams, body: translationBody }, preHandler }, async (req) => {
-    const { id, locale } = req.params as z.infer<typeof localeParams>;
-    const { lockVersion, questions, ...rest } = req.body as z.infer<typeof translationBody>;
+    const { id, locale } = req.params;
+    const { lockVersion, questions, ...rest } = req.body;
     return stories.saveTranslation(
       id,
-      locale as AppLocale,
+      locale,
       {
         ...rest,
         ...(questions
@@ -195,14 +197,14 @@ export function registerStoryAdminRoutes(app: FastifyInstance, stories: StoryAdm
   });
 
   app.post('/admin/stories/:id/translations/:locale/review', { schema: { params: localeParams, body: translationReviewBody }, preHandler }, async (req) => {
-    const { id, locale } = req.params as z.infer<typeof localeParams>;
-    const b = req.body as z.infer<typeof translationReviewBody>;
-    return stories.reviewTranslation(id, locale as AppLocale, { status: b.status, note: b.note ?? null }, { ...context(req), lockVersion: b.lockVersion });
+    const { id, locale } = req.params;
+    const b = req.body;
+    return stories.reviewTranslation(id, locale, { status: b.status, note: b.note ?? null }, { ...context(req), lockVersion: b.lockVersion });
   });
 
   app.delete('/admin/stories/:id', { schema: { params: idParam, querystring: deleteQuery }, preHandler }, async (req) => {
-    const { id } = req.params as z.infer<typeof idParam>;
-    const { lockVersion } = req.query as z.infer<typeof deleteQuery>;
+    const { id } = req.params;
+    const { lockVersion } = req.query;
     await stories.delete(id, { ...context(req), lockVersion });
     return { id, deleted: true };
   });
@@ -210,20 +212,20 @@ export function registerStoryAdminRoutes(app: FastifyInstance, stories: StoryAdm
   app.get('/admin/story-categories', { preHandler }, async () => ({ categories: await stories.listCategories() }));
 
   app.post('/admin/story-categories', { schema: { body: createCategoryBody }, preHandler }, async (req, reply) => {
-    const b = req.body as z.infer<typeof createCategoryBody>;
+    const b = req.body;
     const category = await stories.createCategory(b.slug, { name: b.name, position: b.position ?? null }, context(req));
     return reply.code(201).send(category);
   });
 
   app.put('/admin/story-categories/:slug', { schema: { params: slugParam, body: categoryBody }, preHandler }, async (req) => {
-    const { slug } = req.params as z.infer<typeof slugParam>;
-    const b = req.body as z.infer<typeof categoryBody>;
+    const { slug } = req.params;
+    const b = req.body;
     return stories.updateCategory(slug, { name: b.name, position: b.position ?? null }, context(req));
   });
 
   app.delete('/admin/story-categories/:slug', { schema: { params: slugParam, querystring: deleteCategoryQuery }, preHandler }, async (req) => {
-    const { slug } = req.params as z.infer<typeof slugParam>;
-    const { force } = req.query as z.infer<typeof deleteCategoryQuery>;
+    const { slug } = req.params;
+    const { force } = req.query;
     return stories.deleteCategory(slug, force !== undefined, context(req));
   });
 }

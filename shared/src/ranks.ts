@@ -121,8 +121,8 @@ export function progressToNext(points: number): Progress {
  * Seasons follow the calendar quarters (UTC) and are named for the season they mostly fall in, with the year: Zivistan
  * (Jan–Mar), Bihar (Apr–Jun), Havîn (Jul–Sep), Payîz (Oct–Dec).
  */
-export const SEASON_NAMES = ['zivistan', 'bihar', 'havin', 'payiz'] as const;
-export type SeasonName = (typeof SEASON_NAMES)[number];
+export const SEASON_KEYS = ['zivistan', 'bihar', 'havin', 'payiz'] as const;
+export type SeasonName = (typeof SEASON_KEYS)[number];
 /** Display forms of the season names [native-speaker review]. */
 export const SEASON_LABELS: Readonly<Record<SeasonName, { ku: string; en: string }>> = {
   zivistan: { ku: 'Zivistan', en: 'Winter' },
@@ -131,7 +131,7 @@ export const SEASON_LABELS: Readonly<Record<SeasonName, { ku: string; en: string
   payiz: { ku: 'Payîz', en: 'Autumn' },
 };
 
-export interface Season {
+export interface RankSeason {
   /** such as '2026-Q4': the key the API stores everything under */
   id: string;
   name: SeasonName;
@@ -144,14 +144,14 @@ export interface Season {
 const SEASON_ID = /^(\d{4})-Q([1-4])$/;
 
 /** The season with this id ('2026-Q4'). */
-function seasonById(id: string): Season {
+function seasonById(id: string): RankSeason {
   const m = SEASON_ID.exec(id);
   if (!m) throw new Error(`not a season id: ${id}`);
   const year = Number(m[1]);
   const q = Number(m[2]) - 1;
   return {
     id,
-    name: SEASON_NAMES[q]!,
+    name: SEASON_KEYS[q]!,
     year,
     startsAt: new Date(Date.UTC(year, q * 3, 1)).toISOString(),
     endsAt: new Date(Date.UTC(year, q * 3 + 3, 1)).toISOString(),
@@ -159,13 +159,13 @@ function seasonById(id: string): Season {
 }
 
 /** The season `at` falls in. */
-export function seasonOf(at: Date): Season {
+export function seasonOf(at: Date): RankSeason {
   const q = Math.floor(at.getUTCMonth() / 3) + 1;
   return seasonById(`${at.getUTCFullYear()}-Q${q}`);
 }
 
 /** Whole days left in a season at `now`, 0 on its last day. */
-export function seasonDaysLeft(season: Season, now: Date): number {
+export function seasonDaysLeft(season: RankSeason, now: Date): number {
   const ms = new Date(season.endsAt).getTime() - now.getTime();
   return Math.max(0, Math.floor(ms / 86_400_000));
 }
@@ -262,7 +262,7 @@ export interface MyRanks {
   ranks: RankCard[];
   /** set while a rated-game cooldown runs after leaving several rated games in a row */
   cooldownUntil: string | null;
-  season: Season & { daysLeft: number };
+  season: RankSeason & { daysLeft: number };
 }
 
 /** A rated result for one player, as `GET /ranks/results/:game/:ref` gives it to that player. */
@@ -355,7 +355,7 @@ export interface SeasonEmblem {
 
 /** `GET /ranks/seasons/current` */
 export interface SeasonOverview {
-  season: Season & { daysLeft: number };
+  season: RankSeason & { daysLeft: number };
   rewards: Array<{ tier: RankTier; zer: number; frameSku: string }>;
   minGames: number;
   /** the viewer's last season, once it was closed */

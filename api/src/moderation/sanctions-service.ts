@@ -17,6 +17,7 @@ import {
   type StandingStatus,
 } from '@kurda/shared';
 import { AppError } from '../plugins/errors.js';
+import { endAllSessions } from '../auth/tokens.js';
 import { handOverOwnedGroups } from '../groups/service.js';
 import type { MediaStorage } from '../media/storage.js';
 import { collectSignals, registerBan, unregisterBans } from './ban-registry.js';
@@ -783,11 +784,9 @@ export class SanctionsService {
     if (userId) await this.lockPerson(db, userId);
   }
 
-  /** End every session: access tokens die on the next request, refresh tokens at once. */
+  /** End every session: access tokens die on the next request, refresh tokens at once (auth/tokens.ts). */
   async endSessions(db: Executor, userId: string): Promise<number> {
-    await db.query(`UPDATE users SET token_version = token_version + 1 WHERE id = $1`, [userId]);
-    const res = await db.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, [userId]);
-    return res.rowCount ?? 0;
+    return endAllSessions(db, userId);
   }
 
   /** Put a ban's signals on the registry again (a confirmed ban refreshes what its waiting one registered). */

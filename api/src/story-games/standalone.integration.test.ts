@@ -9,7 +9,8 @@ import { Redis } from 'ioredis';
 import { RedisRoomBus, RedisRoomPublisher } from '../realtime/bus.js';
 import { canonicalPair } from '../friends/pair.js';
 import { deleteStories, insertStory } from '../test/story-fixtures.js';
-import { StoryGameNotifier } from './notifier.js';
+import { TableNotifier } from '../table-games/notifier.js';
+import { STORY_GAME_ROOM_PREFIX } from './notify.js';
 import { StoryGamesService } from './service.js';
 import { standaloneStoryGames } from './standalone.js';
 
@@ -76,7 +77,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('story games in the worker (integra
   it('a closing account finishing a game pays the others as the API does, and wakes their polls elsewhere', async () => {
     // an API instance: its own notifier on the Redis room bus
     const apiBus = new RedisRoomBus(redis(), redis());
-    const api = new StoryGamesService(pool, { notifier: new StoryGameNotifier(apiBus, log), log });
+    const api = new StoryGamesService(pool, { notifier: new TableNotifier(apiBus, log, { roomPrefix: STORY_GAME_ROOM_PREFIX }), log });
     services.push(api);
     // the worker publishes on the channel the API listens to (up once a ping gets through)
     const worker = new RedisRoomPublisher(redis());

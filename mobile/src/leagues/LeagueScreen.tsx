@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Alert, Animated, Easing, FlatList, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
@@ -119,10 +119,11 @@ function LeagueTab({
   /** Pull down to read the week again. */
   refreshControl: React.JSX.Element;
 }): React.JSX.Element {
-  if (league.mode === 'personal') return <PersonalWeek league={league} joining={joining} onJoin={onJoin} refreshControl={refreshControl} />;
-  const items = league.joined ? tableItems(league.standings) : [];
-  // The first screenful of the table rises in once, as it arrives.
+  const items = league.mode !== 'personal' && league.joined ? tableItems(league.standings) : [];
+  // The first screenful of the table rises in once, as it arrives. Called before the personal week returns, so a league
+  // that changes mode while open keeps the same hooks.
   const entering = useListEntrance(items.length > 0);
+  if (league.mode === 'personal') return <PersonalWeek league={league} joining={joining} onJoin={onJoin} refreshControl={refreshControl} />;
   return (
     <FlatList
       data={items}
@@ -517,13 +518,14 @@ const OWN_ROW_SWELL = 1.03;
 function OwnRow({ delay, style, children, ...rest }: React.ComponentProps<typeof View> & { delay: number | null }): React.JSX.Element {
   const reduce = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
+  // Once, as the row arrives.
+  const arrive = useEffectEvent(() => {
     if (reduce || delay === null) return;
     const run = Animated.sequence([timing(scale, OWN_ROW_SWELL, duration.quick + 40, { delay: delay + duration.slow }), springTo(scale, 1, 'bouncy')]);
     run.start();
     return () => run.stop();
-    // Once, as the row arrives.
-  }, []);
+  });
+  useEffect(() => arrive(), []);
   return (
     <Animated.View {...rest} style={[style, { transform: [{ scale }] }]}>
       {children}

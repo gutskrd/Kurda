@@ -3,6 +3,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FAMILY_MONTHLY_STORE_ID } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
@@ -20,7 +21,7 @@ import { heldDim } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useOffline } from '../offline/OfflineContext';
-import { askParent } from './api';
+import { askParent, readAsks } from './api';
 import { PinPrompt } from './PinSheet';
 
 /** A child's own numbers, read with the account. */
@@ -58,8 +59,9 @@ const DOWNLOADS: { route: Place; icon: IconName; label: TranslationKey } = { rou
 
 /**
  * Child mode's home: a greeting with the child's avatar, their streak and XP, the one main button to the next
- * lesson, and tiles for everything a child may use, with nothing social anywhere. Something that is bought is asked
- * of a parent instead. On a parent's phone a quiet way back to them stands at the end, behind the family PIN.
+ * lesson, and tiles for everything a child may use, with nothing social anywhere. Hevalo+ is asked of a parent
+ * instead, until the family's plan makes the child a member. On a parent's phone a quiet way back to them stands at
+ * the end, behind the family PIN.
  */
 export function ChildHome(): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
@@ -83,6 +85,12 @@ export function ChildHome(): React.JSX.Element {
       void client.get<{ user: Mine }>('/me').then((res) => {
         if (live && res.ok) setMine({ xp: res.data.user.xp ?? 0, streak: res.data.user.streak ?? null });
       });
+      // an ask still waiting shows as asked when the child comes back; one their parent declined can be asked again
+      void readAsks(client).then((res) => {
+        if (!live || !res.ok) return;
+        const waiting = res.data.requests.some((r) => r.kind === 'plus' && r.status === 'pending');
+        setAsked((now) => (now === 'busy' ? now : waiting ? 'done' : null));
+      });
       return () => {
         live = false;
       };
@@ -91,7 +99,7 @@ export function ChildHome(): React.JSX.Element {
 
   const ask = (): void => {
     setAsked('busy');
-    void askParent(client, 'plus', 'app.hevalo.family.monthly').then((res) => {
+    void askParent(client, 'plus', FAMILY_MONTHLY_STORE_ID).then((res) => {
       setAsked(res.ok ? 'done' : null);
       if (res.ok) haptic('celebrate');
     });
@@ -162,16 +170,18 @@ export function ChildHome(): React.JSX.Element {
         </Text>
         {tiles(member ? [...MINE, DOWNLOADS] : MINE)}
 
-        <View style={[styles.ask, { backgroundColor: colors.glassFill, shadowColor: colors.softShadow }]} testID="child-ask">
-          <View style={[styles.askHead, { flexDirection: dir.row }]}>
-            <Icon name="crown" size={24} color={colors.textPrimary} />
-            <Text style={[styles.askTitle, dir.text, { color: colors.textPrimary }]}>{t('child.ask.title')}</Text>
+        {member ? null : (
+          <View style={[styles.ask, { backgroundColor: colors.glassFill, shadowColor: colors.softShadow }]} testID="child-ask">
+            <View style={[styles.askHead, { flexDirection: dir.row }]}>
+              <Icon name="crown" size={24} color={colors.textPrimary} />
+              <Text style={[styles.askTitle, dir.text, { color: colors.textPrimary }]}>{t('child.ask.title')}</Text>
+            </View>
+            <Text style={[styles.askBody, dir.text, { color: colors.textSecondary }]}>
+              {asked === 'done' ? t('child.ask.done', { name: parent }) : t('child.ask.body', { name: parent })}
+            </Text>
+            {asked === 'done' ? null : <ClayButton label={t('child.ask.action')} icon="heart" variant="outline" busy={asked === 'busy'} onPress={ask} testID="child-ask-go" />}
           </View>
-          <Text style={[styles.askBody, dir.text, { color: colors.textSecondary }]}>
-            {asked === 'done' ? t('child.ask.done', { name: parent }) : t('child.ask.body', { name: parent })}
-          </Text>
-          {asked === 'done' ? null : <ClayButton label={t('child.ask.action')} icon="heart" variant="outline" busy={asked === 'busy'} onPress={ask} testID="child-ask-go" />}
-        </View>
+        )}
 
         {user?.child?.returnable ? (
           <Pressable

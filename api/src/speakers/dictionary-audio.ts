@@ -14,6 +14,7 @@
  * PATCH /admin/audio/dictionary and GET /admin/audio/dictionary/file take.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import {
   SPEAKERS,
@@ -69,9 +70,10 @@ interface Row {
 
 type Guard = (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
 
-export function registerDictionaryAudioList(app: FastifyInstance, canRecord: Guard): void {
+export function registerDictionaryAudioList(server: FastifyInstance, canRecord: Guard): void {
+  const app = zodRoutes(server);
   app.get('/admin/dictionary/audio', { schema: { querystring: listQuery }, preHandler: canRecord }, async (req) => {
-    const { speaker, lipsync, q, cursor, limit } = req.query as z.infer<typeof listQuery>;
+    const { speaker, lipsync, q, cursor, limit } = req.query;
     const params: unknown[] = [];
     const conds: string[] = [];
     const add = (value: unknown): string => {

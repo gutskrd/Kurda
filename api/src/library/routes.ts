@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
@@ -87,12 +88,13 @@ const idParam = z.object({ id: lowerUuid() });
  * the paper included. A drawing is checked as a picture by the service, after the gate.
  */
 export function registerLibraryRoutes(
-  app: FastifyInstance,
-  library = new LibraryService(app.db),
+  server: FastifyInstance,
+  library = new LibraryService(server.db),
   aiMod?: AiModerationService,
   trust?: TrustService,
   cases?: CasesService,
 ): void {
+  const app = zodRoutes(server);
   const gate = new PostGate(trust, aiMod, app.log);
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
   /**
@@ -101,7 +103,7 @@ export function registerLibraryRoutes(
    * counts as a member.
    */
   const actsAsStaff = async (req: FastifyRequest, post: Pick<LibraryPost, 'id' | 'authorId'>): Promise<boolean> =>
-    isAdmin(req) && (await staffActsOn(app, req, { targetType: 'library_post', targetId: post.id, ownerId: post.authorId }));
+    isAdmin(req) && (await staffActsOn(server, req, { targetType: 'library_post', targetId: post.id, ownerId: post.authorId }));
 
   /** The post this request acts on as staff, or null. Only staff are looked up, so a member's request costs nothing more. */
   const staffTarget = async (req: FastifyRequest, id: string): Promise<LibraryPost | null> => {
@@ -146,8 +148,8 @@ export function registerLibraryRoutes(
   const audioRefused = { code: 'INVALID_AUDIO', message: 'attach audio uploaded via /media/voice first' };
 
   /** Whether this person may edit or publish this post, before any gate counts it. Someone else's comes back only to staff. */
-  const editable = async (req: FastifyRequest, reply: FastifyReply): Promise<LibraryPost | null> => {
-    const post = await library.current((req.params as { id: string }).id);
+  const editable = async (req: FastifyRequest, id: string, reply: FastifyReply): Promise<LibraryPost | null> => {
+    const post = await library.current(id);
     if (!post) {
       reply.code(404).send({ code: 'NOT_FOUND', message: 'no such post' });
       return null;
@@ -177,7 +179,7 @@ export function registerLibraryRoutes(
       preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')],
     },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof createBody>;
+      const body = req.body;
       const keys = (body.media ?? []).map((m) => m.mediaKey);
       // Shape first, so a refused post neither counts toward velocity nor enters the spam check's memory.
       const checked = checkCreate(body, await postLimits(app.db, req.user!.id, createAsks(body)));
@@ -211,7 +213,7 @@ export function registerLibraryRoutes(
 
   /** Browse published posts (public). */
   app.get('/library/posts', { schema: { querystring: postListQuery } }, async (req) => {
-    const q = req.query as z.infer<typeof postListQuery>;
+    const q = req.query;
     const posts = await library.list({
       type: isWrittenPostType(q.type) ? q.type : undefined,
       language: q.language,
@@ -227,7 +229,7 @@ export function registerLibraryRoutes(
 
   /** Read one post + increment views (public). */
   app.get('/library/posts/:id', { schema: { params: idParam } }, async (req, reply) => {
-    const post = await library.get((req.params as { id: string }).id, req.user?.id ?? null);
+    const post = await library.get(req.params.id, req.user?.id ?? null);
     if (!post) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such post' });
     const [withAuthor] = await library.withAuthors([post], (k) =>
       app.storage ? app.storage.publicUrl(k) : null,
@@ -241,8 +243,8 @@ export function registerLibraryRoutes(
     // An edit can put new words before readers, so it needs a birth month like a new post; unpublish and delete never do.
     { schema: { params: idParam, body: updateBody }, preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')] },
     async (req, reply) => {
-      const patch = req.body as z.infer<typeof updateBody>;
-      const current = await editable(req, reply);
+      const patch = req.body;
+      const current = await editable(req, req.params.id, reply);
       if (!current) return reply;
       // Refused for its shape before it counts; the update checks again under the post's lock and decides.
       const edit = checkEdit(current, patch, await editLimits(app.db, current, patch));
@@ -275,7 +277,7 @@ export function registerLibraryRoutes(
     '/library/posts/:id/unpublish',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       return respond(reply, await library.setStatus(id, req.user!.id, (await staffTarget(req, id)) !== null, 'draft'), req.user!.id);
     },
   );
@@ -285,7 +287,7 @@ export function registerLibraryRoutes(
     '/library/posts/:id/publish',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')] },
     async (req, reply) => {
-      const current = await editable(req, reply);
+      const current = await editable(req, req.params.id, reply);
       if (!current) return reply;
       // A draft going up reaches readers for the first time. Staff publishing someone's draft are not posting: nothing is
       // counted against them, and the words are screened as the author's.
@@ -317,7 +319,7 @@ export function registerLibraryRoutes(
     '/library/posts/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       const target = await staffTarget(req, id);
       if (!target) return respond(reply, await library.setStatus(id, req.user!.id, false, 'removed'), req.user!.id);
       // without moderation the author would be told nothing and could not appeal, so it is not done quietly
@@ -330,7 +332,7 @@ export function registerLibraryRoutes(
 
   /** Your server drafts, so one saved by an older app can be found, finished and published. */
   app.get('/me/library/drafts', { schema: { querystring: page }, preHandler: requireAccount }, async (req) => {
-    const { limit, offset } = req.query as z.infer<typeof page>;
+    const { limit, offset } = req.query;
     const drafts = await library.drafts(req.user!.id, { limit, offset });
     const withAuthor = await library.withAuthors(drafts, publicUrl);
     return { posts: await Promise.all(withAuthor.map((p) => withAudioUrl(p, req.user!.id))) };

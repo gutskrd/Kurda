@@ -54,7 +54,7 @@ describe('the lobby', () => {
     game();
     // The code on its ticket, read out one character at a time, and where a friend types it.
     expect(await screen.findByRole('button', { name: 'Copy the join code A B C 2 3 4' })).toHaveTextContent('ABC234');
-    expect(screen.getByText('Friends open Games → Join with a code and type it in.')).toBeInTheDocument();
+    expect(screen.getByText('Friends open Games › Join with a code and type it in.')).toBeInTheDocument();
     // A stranger to you is a seat, never a name.
     expect(screen.getByText('Player 2')).toBeInTheDocument();
     expect(screen.getByText('You')).toBeInTheDocument();

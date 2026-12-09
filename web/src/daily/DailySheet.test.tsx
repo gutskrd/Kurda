@@ -185,7 +185,7 @@ describe('the daily view', () => {
     const sheet = await open();
     const badge = within(sheet).getByRole('link', { name: /Earned a badge/ });
     expect(badge).toHaveAttribute('href', '/app/badges');
-    expect(badge).toHaveTextContent('Wane · Zîv');
+    expect(badge).toHaveTextContent('Wane · Silver');
   });
 
   it('keeps the freezes, the fire’s stages and the longest streak quietly at the end', async () => {

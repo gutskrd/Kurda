@@ -10,6 +10,11 @@ function meaningful(word: string): string[] {
   return letters.length > 0 ? letters : all;
 }
 
+/** A name's first character, capitalised, for a player's disc; taken whole, so a name that starts with an emoji keeps it. */
+export function firstInitial(name: string): string {
+  return (Array.from(name.trim())[0] ?? '').toUpperCase();
+}
+
 /** One or two letters: the first of the first and last words, or the first two of a single word. */
 export function initialsOf(name: string | null | undefined): string {
   const words = (name ?? '').trim().split(/\s+/).filter(Boolean);

@@ -2320,11 +2320,6 @@
 :root[data-theme='light'] .rail-dot.is-offline {
   background: rgba(23, 36, 43, 0.28);
 }
-@media (min-width: 1180px) {
-  :root[data-theme='light'] .app-main:has(.mkp-has-bg) ~ .social-rail {
-    background: rgba(255, 255, 255, 0.84);
-  }
-}
 
 /* ---- a finger's worth of target, everywhere ----------------------------- */
 /* On touch screens every pressable is at least 44px each way; the look stays the same. */
@@ -2363,7 +2358,6 @@
   }
   .check,
   .mkp-friend,
-  .learn-strip-chip,
   .verify-address,
   .btn.cosmetic-action {
     min-height: 44px;

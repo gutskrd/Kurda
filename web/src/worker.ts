@@ -208,7 +208,7 @@ const INVITE_CARDS: ReadonlySet<JoinLinkGame> = new Set(['wordle-battle', 'rhyme
 function inviteHead(invite: JoinLink, url: string): Array<string | ''> {
   const title = `You’re invited to play ${INVITE_GAME[invite.game]} on Hevalo`;
   const code = `${invite.code.slice(0, 3)} ${invite.code.slice(3)}`;
-  const description = `Tap to join the game. Or open Games → Join with a code and type ${code}.`;
+  const description = `Tap to join the game. Or open Games › Join with a code and type ${code}.`;
   const image = new URL(INVITE_CARDS.has(invite.game) ? `/invite/${invite.game}.png` : '/og.png', url).toString();
   return [
     `<title>${attr(title)}</title>`,

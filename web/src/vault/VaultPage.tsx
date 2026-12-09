@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   VAULT_HOLD_DAYS,
@@ -24,6 +24,7 @@ import { CalendarIcon, CoinIcon, GiftIcon, SparkleIcon } from '../components/ico
 import { VaultDoor } from './VaultDoor';
 import { SellSheet, VaultGiftArt } from './SellSheet';
 import { KEEP_WORDS, counted, nameLang, percent, resetDay, shortDay, useVaultEntry } from './words';
+import { useTimeOf } from './useTimeOf';
 import './vault.css';
 
 /**
@@ -52,7 +53,7 @@ export function VaultPage(): React.JSX.Element {
     void client.get<VaultView>('/me/vault').then((res) => {
       if (!live) return;
       if (res.ok && Array.isArray(res.data?.items)) setView(res.data);
-      else setFailed(res.ok ? t('common.somethingWentWrong') : describeError(res.error, t));
+      else setFailed(res.ok ? t('net.loadFailedBody') : describeError(res.error, t));
     });
     void client.get<{ balances: { zer: number } }>('/me/wallet').then((res) => {
       if (live && res.ok && typeof res.data?.balances?.zer === 'number') setBalance(res.data.balances.zer);
@@ -143,7 +144,7 @@ function Open({
   const locale = useLocale();
   const [selling, setSelling] = useState<string | null>(null);
   const allowance = view.allowance ?? { cap: VAULT_MONTHLY_ZER, paid: 0, left: VAULT_MONTHLY_ZER, resetsAt: new Date().toISOString() };
-  const now = useMemo(() => new Date(), [view]);
+  const now = useTimeOf(view);
   const sellable = view.items.filter((i) => i.sellable);
   const kept = view.items.filter((i) => !i.sellable);
   const chosen = selling ? (view.items.find((i) => i.sku === selling && i.sellable) ?? null) : null;

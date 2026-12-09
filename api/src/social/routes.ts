@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
 import { assertParentalAllowed } from '../parental/supervision.js';
-import { VISIBILITIES, type SocialService, type Visibility } from './service.js';
+import { VISIBILITIES, type SocialService } from './service.js';
 import { toPublicProfileDto } from './profile-dto.js';
 import { AppError } from '../plugins/errors.js';
 import {
@@ -21,17 +22,17 @@ import {
   MIN_REASON_LEN,
   REPORT_CATEGORIES,
   UserReportService,
-  type ReportCategory,
 } from './report-service.js';
 import type { ReportsService } from '../moderation/reports-service.js';
 import type { TreeService } from '../trees/service.js';
 
 /** User search, public profiles and privacy. */
 export function registerSocialRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   social: SocialService,
   deps: { reports?: ReportsService; trees?: Pick<TreeService, 'glimpse'> } = {},
 ): void {
+  const app = zodRoutes(server);
   const activity = new ProfileActivityService(app.db);
   const feed = new FeedService(app.db);
   const engagement = new EngagementService(app.db, { redis: app.hasDecorator('redis') ? app.redis : undefined, log: app.log });
@@ -49,7 +50,7 @@ export function registerSocialRoutes(
       preHandler: requireAccount,
     },
     async (req) => ({
-      results: await social.search(req.user!.id, (req.query as { q: string }).q, (k) => (app.storage ? app.storage.publicUrl(k) : null)),
+      results: await social.search(req.user!.id, req.query.q, (k) => (app.storage ? app.storage.publicUrl(k) : null)),
     }),
   );
 
@@ -61,7 +62,7 @@ export function registerSocialRoutes(
       preHandler: requireAccount,
     },
     async (req) => {
-      const { visibility } = req.body as { visibility: Visibility };
+      const { visibility } = req.body;
       await social.setVisibility(req.user!.id, visibility);
       return { visibility };
     },
@@ -84,8 +85,8 @@ export function registerSocialRoutes(
       },
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { limit, offset } = req.query as { limit?: number; offset?: number };
+      const { id } = req.params;
+      const { limit, offset } = req.query;
       if ((await social.access(req.user?.id ?? null, id)).private) return { friends: [], total: 0 };
       return friends.list(id, publicUrl, limit, offset, req.user?.id ?? null);
     },
@@ -104,8 +105,8 @@ export function registerSocialRoutes(
       },
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { kind, limit = 12, offset = 0 } = req.query as { kind: string; limit?: number; offset?: number };
+      const { id } = req.params;
+      const { kind, limit = 12, offset = 0 } = req.query;
       if (!isProfileSection(kind)) throw new AppError('BAD_SECTION', 400, 'unknown profile section');
 
       /*
@@ -158,8 +159,8 @@ export function registerSocialRoutes(
       preHandler: requireAccount,
     },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const { category, reason } = req.body as { category: ReportCategory; reason: string };
+      const { id } = req.params;
+      const { category, reason } = req.body;
       const res = await reports.report(req.user!.id, id, category, reason);
 
       if (!res.ok && res.reason === 'reason-too-short') {
@@ -189,7 +190,7 @@ export function registerSocialRoutes(
       preHandler: requireAccount,
     },
     async (req) => ({
-      sections: await activity.setSections(req.user!.id, req.body as Record<string, boolean>),
+      sections: await activity.setSections(req.user!.id, req.body),
     }),
   );
 
@@ -210,11 +211,11 @@ export function registerSocialRoutes(
       preHandler: requireAccount,
     },
     async (req) => {
-      const { type, id, kind } = req.params as { type: string; id: string; kind: string };
+      const { type, id, kind } = req.params;
       if (!isTargetType(type)) throw new AppError('BAD_TARGET', 400, 'unknown post type');
       if (!isEngagementKind(kind)) throw new AppError('BAD_KIND', 400, 'unknown engagement');
 
-      const wanted = (req.body as { on?: boolean } | null | undefined)?.on;
+      const wanted = req.body?.on;
       // A like or a repost is a reaction others see, which a parent may have switched off; a bookmark is the reader's
       // own, and taking anything back is always allowed, by a plain toggle too.
       const reacting = kind !== 'bookmark' ? () => assertParentalAllowed(app.db, req.user!.id, 'posts') : undefined;
@@ -238,9 +239,9 @@ export function registerSocialRoutes(
       preHandler: requireAccount,
     },
     async (req) => {
-      const { kind, id } = req.params as { kind: string; id: string };
+      const { kind, id } = req.params;
       if (!isCommentKind(kind)) throw new AppError('BAD_TARGET', 400, 'unknown comment type');
-      const { on } = req.body as { on: boolean };
+      const { on } = req.body;
       // A heart is a reaction others see, which a parent may have switched off; taking one back is always allowed.
       if (on) await assertParentalAllowed(app.db, req.user!.id, 'posts');
       return commentLikes.set(req.user!.id, kind, id, on);
@@ -258,7 +259,7 @@ export function registerSocialRoutes(
       config: { rateLimit: { max: 240, windowMs: 60_000, per: 'user-or-ip' as const }, skipValidation: true },
     },
     async (req) => {
-      const { type, id } = req.params as { type: string; id: string };
+      const { type, id } = req.params;
       if (!isTargetType(type)) throw new AppError('BAD_TARGET', 400, 'unknown post type');
       const counts = await engagement.forPosts(req.user?.id ?? null, type, [id]);
       return { engagement: counts.get(id) };
@@ -273,7 +274,7 @@ export function registerSocialRoutes(
     '/users/:id',
     { schema: { params: z.object({ id: lowerUuid() }) } },
     async (req) => {
-      const id = (req.params as { id: string }).id;
+      const id = req.params.id;
       const profile = await social.profile(req.user?.id ?? null, id);
       // Resolve cosmetics to URLs, derive the level, expose only safe favourites and strip every raw key and entitlement
       // field. Clients load media directly; the API never proxies images.

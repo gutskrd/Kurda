@@ -271,12 +271,6 @@
 .daily-zer-problem {
   color: var(--danger);
 }
-.daily-plus-pitch {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--text);
-  text-align: center;
-}
 
 /* ---- a row that opens something: the insights, the latest badge --------------------------------------------------- */
 .daily-row {

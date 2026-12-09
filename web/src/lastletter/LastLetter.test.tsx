@@ -155,6 +155,9 @@ describe('Tîpa Dawî, the room', () => {
     await userEvent.type(input, 'lêv');
     expect(screen.getByText('Start with v')).toBeInTheDocument();
     await userEvent.clear(input);
+    await userEvent.type(input, 'vex warin');
+    expect(screen.getByText('One word, in Kurmancî letters')).toBeInTheDocument();
+    await userEvent.clear(input);
     await userEvent.type(input, 'vexwarin');
     await userEvent.click(screen.getByRole('button', { name: 'Play the word' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.endsWith('/moves'))?.body).toEqual({ word: 'vexwarin' }));
@@ -280,7 +283,7 @@ describe('Tîpa Dawî, the start', () => {
   it('is not offered where the dictionary is too small, without a promise', async () => {
     serve({ '/mp/last-letter/availability': { dialects: [{ dialect: 'kmr', group: false, solo: false }, { dialect: 'ckb', group: false, solo: false }] } });
     renderPlay(<LastLetter />, { route: '/app/games/last-letter' });
-    expect(await screen.findByText('Tîpa Dawî isn’t offered in this Kurdish.')).toBeInTheDocument();
+    expect(await screen.findByText('Tîpa Dawî isn’t offered in Kurmancî or Soranî yet.')).toBeInTheDocument();
     expect(screen.queryByText(/soon/i)).toBeNull();
   });
 

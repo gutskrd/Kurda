@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { UPDATE_OFFER_AGAIN_DAYS, appUpdateOf, type AppUpdate } from '@kurda/shared';
+import { DAY_MS, UPDATE_OFFER_AGAIN_DAYS, appUpdateOf, type AppUpdate } from '@kurda/shared';
 
 /**
  * What the server last said about updating this app (shared app-update.ts). It lives in a module, as the maintenance
@@ -51,7 +51,6 @@ export function noteStatusUpdate(body: unknown): void {
 }
 
 const OFFER_KEY = 'hevalo_update_offer_v1';
-const DAY_MS = 86_400_000;
 
 /** "Not now" on the offer of `version`, until when; best-effort, a store that fails reads as never asked. */
 interface Snooze {

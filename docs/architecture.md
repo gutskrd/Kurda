@@ -35,7 +35,9 @@ A feature usually touches, in this order:
      look at Postgres error codes.
    - `*.test.ts` for pure logic, `*.integration.test.ts` for anything that
      touches Postgres or Redis (skipped without `DATABASE_URL`).
-   - Wire the service and routes in `api/src/app.ts`.
+   - Wire the service and routes in the matching area under `api/src/app/`
+     (learning, community, commerce, operations), which `api/src/app.ts` calls
+     in order; a periodic task joins `api/src/jobs/sweeps.ts`.
 3. **`api/migrations/`** — schema changes, one new file per change (see
    [Migrations](#migrations)).
 4. **`web/src/` and `mobile/src/`** — both apps, kept at parity. Copy goes in

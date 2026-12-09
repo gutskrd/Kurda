@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
@@ -10,7 +10,7 @@ import { SessionLoading } from '../lesson/LessonPlayerScreen';
 import type { RootNavigation } from '../navigation/rootStack';
 import { EmptyState } from '../theme/EmptyState';
 import { GradientBackground } from '../theme/glass';
-import { nextStep } from './next';
+import { nextStep, type NextStep } from './next';
 
 /**
  * "Your next lesson", the website's /app/learn/next: finds the lesson Learn's card would start (learn/next.ts) and
@@ -29,6 +29,13 @@ export function NextLessonScreen({
   const navigation = useNavigation<RootNavigation>();
   const [failed, setFailed] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
+
+  // Where the answer leads, by the ways on as they are when it comes.
+  const goOn = useEffectEvent((step: NextStep | null) => {
+    if (step && step.kind !== 'review') onLesson(step.lessonId, step.courseId);
+    else if (step && isChild) navigation.replace('PracticeHub');
+    else onLearn();
+  });
 
   useEffect(() => {
     let live = true;
@@ -51,9 +58,7 @@ export function NextLessonScreen({
       // No step with a map unread: the next lesson is unknown, not missing.
       const unread = maps.find((m) => !m.ok);
       if (!step && unread && !unread.ok) setFailed(unread.error);
-      else if (step && step.kind !== 'review') onLesson(step.lessonId, step.courseId);
-      else if (step && isChild) navigation.replace('PracticeHub');
-      else onLearn();
+      else goOn(step);
     })();
     return () => {
       live = false;

@@ -91,7 +91,7 @@ describe('a chest', () => {
   it('opens on a tap: what it held, with the balance it makes, said as it lands', async () => {
     serve((id) => opened(id));
     const { onOpened, onClose } = open();
-    const dialog = screen.getByRole('dialog', { name: 'Common chest' });
+    const dialog = screen.getByRole('dialog', { name: 'Oak chest' });
     const chest = within(dialog).getByRole('button', { name: 'Open chest' });
     expect(chest).toHaveFocus();
     expect(within(dialog).getByText('Tap to open!')).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('a chest', () => {
   it('says once that Zêr in chests is a members’ perk to someone who does not earn it, and counts none', async () => {
     serve((id) => opened(id, 0, 40, false));
     open();
-    const dialog = screen.getByRole('dialog', { name: 'Common chest' });
+    const dialog = screen.getByRole('dialog', { name: 'Oak chest' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Open chest' }));
     expect(await within(dialog).findByText('Zêr in chests comes with Hevalo+.')).toBeInTheDocument();
     expect(within(dialog).queryByText(/\+0 Zêr/)).toBeNull();
@@ -125,7 +125,7 @@ describe('a chest', () => {
     ]);
     await userEvent.click(screen.getByRole('button', { name: 'Open chest' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Next chest' }));
-    expect(screen.getByRole('dialog', { name: 'Epic chest' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Gold chest' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open chest' }));
     expect(await screen.findByText('+20 Zêr')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));

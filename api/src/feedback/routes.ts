@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import {
@@ -10,7 +11,6 @@ import {
   APP_FEEDBACK_STATUSES,
   APP_LOCALE_CODES,
   APP_PLATFORMS,
-  type AppFeedbackRequest,
 } from '@kurda/shared';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
@@ -92,14 +92,15 @@ const patchBody = z
 /** Who reads the feedback: moderators, superadmins, support, and the legacy admin role. */
 export const FEEDBACK_READERS = ['moderator', 'superadmin', 'admin', 'support'] as const;
 
-export function registerFeedbackRoutes(app: FastifyInstance, feedback: FeedbackService): void {
+export function registerFeedbackRoutes(server: FastifyInstance, feedback: FeedbackService): void {
+  const app = zodRoutes(server);
   const readers = [requireAuth, requireRoles(...FEEDBACK_READERS)];
 
   /** Whether the box is due, and whether this phone may ask for a store review now. */
   app.get(
     '/me/app-feedback/state',
     { schema: { querystring: stateQuery }, preHandler: requireAuth },
-    async (req) => feedback.state(req.user!.id, req.query as z.infer<typeof stateQuery>),
+    async (req) => feedback.state(req.user!.id, req.query),
   );
 
   /** An answer, from the box or from Settings → Send feedback. */
@@ -111,7 +112,7 @@ export function registerFeedbackRoutes(app: FastifyInstance, feedback: FeedbackS
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const saved = await feedback.submit(req.user!.id, req.body as AppFeedbackRequest);
+      const saved = await feedback.submit(req.user!.id, req.body);
       if (!saved) throw new AppError('NOT_FOUND', 404, 'no such account');
       return reply.code(201).send(saved);
     },
@@ -132,7 +133,7 @@ export function registerFeedbackRoutes(app: FastifyInstance, feedback: FeedbackS
     '/me/store-review/prompted',
     { schema: { body: promptedBody }, preHandler: requireAuth },
     async (req) => {
-      await feedback.storeReviewPrompted(req.user!.id, (req.body as z.infer<typeof promptedBody>).appVersion);
+      await feedback.storeReviewPrompted(req.user!.id, req.body.appVersion);
       return { ok: true };
     },
   );
@@ -140,7 +141,7 @@ export function registerFeedbackRoutes(app: FastifyInstance, feedback: FeedbackS
   // ---- admin: the inbox ----------------------------------------------------
 
   app.get('/admin/feedback', { schema: { querystring: listQuery }, preHandler: readers }, async (req) =>
-    feedback.list(req.query as z.infer<typeof listQuery>),
+    feedback.list(req.query),
   );
 
   app.get('/admin/feedback/summary', { preHandler: readers }, async () => feedback.summary());
@@ -149,8 +150,8 @@ export function registerFeedbackRoutes(app: FastifyInstance, feedback: FeedbackS
     '/admin/feedback/:id',
     { schema: { params: z.object({ id: lowerUuid() }), body: patchBody }, preHandler: readers },
     async (req) => {
-      const { id } = req.params as { id: string };
-      const updated = await feedback.update(id, req.body as z.infer<typeof patchBody>);
+      const { id } = req.params;
+      const updated = await feedback.update(id, req.body);
       if (!updated) throw new AppError('NOT_FOUND', 404, 'no such feedback');
       return updated;
     },

@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { deviceNameFrom } from '@kurda/shared';
-import { api, ApiError, endSession, getRefreshToken, setToken, getToken } from './api';
+import { api, endSession, getRefreshToken, setToken, getToken } from './api';
 
 interface Me {
   id: string;
@@ -9,6 +9,8 @@ interface Me {
 }
 interface AuthState {
   me: Me | null;
+  /** Reads who is signed in, once; it throws when it cannot, for the sign-in to show with a way to try again. */
+  loadMe: () => Promise<void>;
   login: (email: string, password: string, remember?: boolean) => Promise<void>;
   logout: () => void;
 }
@@ -17,18 +19,27 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [me, setMe] = useState<Me | null>(null);
+  // The read in flight or done, shared by everyone who asks; a failed one is dropped so the next ask tries again.
+  const reading = useRef<Promise<void> | null>(null);
 
-  // The token survives a reload but `me` does not, so it is fetched again.
-  useEffect(() => {
-    if (!getToken() || me) return;
-    void api<{ user: Me }>('/me')
-      .then((res) => setMe(res.user))
-      .catch((err) => {
-        // A 401 already bounced us to login via the api client; ignore others.
-        if (!(err instanceof ApiError)) throw err;
-      });
-    // Run once on mount; login()/logout() keep `me` in sync afterwards.
+  const loadMe = useCallback((): Promise<void> => {
+    if (reading.current) return reading.current;
+    const read = api<{ user: Me }>('/me').then(
+      (res) => setMe(res.user),
+      (err: unknown) => {
+        if (reading.current === read) reading.current = null;
+        throw err;
+      },
+    );
+    reading.current = read;
+    return read;
   }, []);
+
+  // The token survives a reload but `me` does not, so it is read again; a failure is shown by the sign-in's session
+  // check, which waits for this read before the console opens.
+  useEffect(() => {
+    if (getToken()) loadMe().catch(() => undefined);
+  }, [loadMe]);
 
   async function login(email: string, password: string, remember = true): Promise<void> {
     const res = await api<{ tokens: { accessToken: string; refreshToken: string } }>('/admin/auth/login', {
@@ -39,8 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     });
     setToken(res.tokens.accessToken, remember, res.tokens.refreshToken);
     // The login payload omits roles — fetch the full profile so role-based UI works.
-    const meRes = await api<{ user: Me }>('/me');
-    setMe(meRes.user);
+    reading.current = null;
+    await loadMe();
   }
 
   function logout(): void {
@@ -50,10 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     if (refresh) void endSession(refresh);
     else void api('/admin/session/end', { method: 'POST' }).catch(() => undefined);
     setToken(null);
+    reading.current = null;
     setMe(null);
   }
 
-  return <AuthContext.Provider value={{ me, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ me, loadMe, login, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {

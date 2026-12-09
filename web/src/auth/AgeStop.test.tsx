@@ -39,7 +39,7 @@ describe('asking a parent, under 13', () => {
     await userEvent.click(screen.getByRole('button', { name: en['age.parent.share'] }));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     const [{ text }] = share.mock.calls[0] as unknown as [{ text: string }];
-    expect(text).toContain('go to Settings, then Family, and tap Add a child');
+    expect(text).toContain('open Settings › Family › Add a child');
     expect(text).toMatch(/\/privacy#children$/);
   });
 

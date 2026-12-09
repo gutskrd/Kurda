@@ -109,5 +109,5 @@ export function describeUploadFailure(status: number, body: string, t: Translate
   if (status === 401) return t('upload.sessionExpired');
   // The server's own message, more specific than anything generic, though still English.
   if (message) return message;
-  return t('upload.failedWithStatus', { status });
+  return t('upload.didNotFinish');
 }

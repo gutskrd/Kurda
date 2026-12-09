@@ -18,6 +18,7 @@ import {
   CERTIFICATE_NAME_CHANGES,
   certificateCodeFrom,
   certificateName,
+  certificateTier,
   type AppLocale,
   type CertificateTier,
 } from '@kurda/shared';
@@ -100,13 +101,14 @@ function view(row: CertificateRow): CertificateView {
   };
 }
 
-/** The stamp from how many lessons were finished once, twice and three times, of all the road's lessons. */
+/**
+ * The stamp from how many lessons were finished once, twice and three times, of all the road's lessons. The counts are
+ * spread back over the lessons so the stamp itself comes from the one rule the apps also read (`certificateTier`).
+ */
 export function earnedTier(road: RoadSize, finished: CertificateStanding['finished']): CertificateTier | null {
-  if (!road.whole || road.lessons === 0) return null;
-  if (finished.thrice >= road.lessons) return 3;
-  if (finished.twice >= road.lessons) return 2;
-  if (finished.once >= road.lessons) return 1;
-  return null;
+  if (!road.whole) return null;
+  const times = Array.from({ length: road.lessons }, (_, i) => (i < finished.thrice ? 3 : i < finished.twice ? 2 : i < finished.once ? 1 : 0));
+  return certificateTier(times);
 }
 
 /**

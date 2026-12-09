@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MAX_TEENS_PER_PARENT, formatParentCode } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -60,10 +60,11 @@ export function AddTeen({ overview, heading, focus }: ParentalPageProps): React.
 
   // One code for each visit to the page, made as it opens.
   const opened = useRef(false);
+  const makeOnOpen = useEffectEvent(make);
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
-    void make();
+    void makeOnOpen();
   }, []);
 
   const reload = overview.reload;

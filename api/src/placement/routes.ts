@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -8,7 +9,8 @@ import { SkillStrengthService } from './strength-service.js';
 const startBody = z.object({ restart: z.boolean().optional() });
 const answerBody = z.object({ exerciseId: lowerUuid(), answer: z.unknown() });
 
-export function registerPlacementRoutes(app: FastifyInstance): void {
+export function registerPlacementRoutes(server: FastifyInstance): void {
+  const app = zodRoutes(server);
   const placement = new PlacementService(app.db);
   const strength = new SkillStrengthService(app.db);
 
@@ -17,8 +19,8 @@ export function registerPlacementRoutes(app: FastifyInstance): void {
     '/courses/:courseId/placement',
     { schema: { params: z.object({ courseId: lowerUuid() }), body: startBody }, preHandler: requireAuth },
     async (req) => {
-      const { courseId } = req.params as { courseId: string };
-      const { restart } = req.body as z.infer<typeof startBody>;
+      const { courseId } = req.params;
+      const { restart } = req.body;
       return placement.start(req.user!.id, courseId, restart ?? false);
     },
   );
@@ -28,8 +30,8 @@ export function registerPlacementRoutes(app: FastifyInstance): void {
     '/placement/:sessionId/answer',
     { schema: { params: z.object({ sessionId: lowerUuid() }), body: answerBody }, preHandler: requireAuth },
     async (req) => {
-      const { sessionId } = req.params as { sessionId: string };
-      const body = req.body as z.infer<typeof answerBody>;
+      const { sessionId } = req.params;
+      const body = req.body;
       return placement.answer(sessionId, req.user!.id, body.exerciseId, body.answer);
     },
   );
@@ -39,7 +41,7 @@ export function registerPlacementRoutes(app: FastifyInstance): void {
     '/courses/:courseId/skill-strength',
     { schema: { params: z.object({ courseId: lowerUuid() }) }, preHandler: requireAuth },
     async (req) => {
-      const { courseId } = req.params as { courseId: string };
+      const { courseId } = req.params;
       return { skills: await strength.forCourse(req.user!.id, courseId) };
     },
   );

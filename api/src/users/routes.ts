@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { APP_LOCALE_CODES, LESSON_LANGS, isPlusOnly, normalizeKurdish, resolveLessonLang } from '@kurda/shared';
@@ -7,6 +8,8 @@ import { DELETION_GRACE_DAYS, GdprService, exportJobId } from '../gdpr/service.j
 import { appleTokens } from '../auth/apple-tokens.js';
 import { makeExportJob } from '../jobs/gdpr-jobs.js';
 import { AppError } from '../plugins/errors.js';
+import { endAllSessions } from '../auth/tokens.js';
+import { inTransaction } from '../moderation/tx.js';
 import { guestAccountError, requireAccount, requireAuth, requireRoles } from '../plugins/auth.js';
 import { USERNAME_CHANGE_COOLDOWN_DAYS, UsernameChangeService } from './username-change.js';
 import { cleanDisplayName, DISPLAY_NAME_MAX } from './display-name.js';
@@ -263,11 +266,12 @@ export function createMeReader(app: FastifyInstance): (userId: string) => Promis
   };
 }
 
-export function registerUserRoutes(app: FastifyInstance, config: AppConfig): void {
+export function registerUserRoutes(server: FastifyInstance, config: AppConfig): void {
+  const app = zodRoutes(server);
   const limits = mediaLimits(config);
   const usage = new MediaUsageService(app.db, app.redis ?? null);
   // The raw-image body parser is registered app-wide (registerImageUploadParser) and shared with image post uploads.
-  const me = createMeReader(app);
+  const me = createMeReader(server);
 
   app.get('/me', { preHandler: requireAuth }, async (req) => ({ user: await me(req.user!.id) }));
 
@@ -307,7 +311,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
     },
     async (req, reply) => {
       if (!app.storage) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
-      const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer) : null;
+      const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_IMAGE', message: 'send raw image bytes with an image/* content-type' });
 
       const res = await setProfilePhoto(
@@ -347,7 +351,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
     );
     // a new photo still waiting for a person is taken down with it
     await app.db.query(`UPDATE users SET profile_photo_key = NULL, pending_profile_photo_key = NULL WHERE id = $1`, [req.user!.id]);
-    await scheduleOrphan(app, prev.rows[0]?.profile_photo_key ?? null, null);
+    await scheduleOrphan(server, prev.rows[0]?.profile_photo_key ?? null, null);
     return { ok: true };
   });
 
@@ -402,7 +406,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
       preHandler: requireAuth,
     },
     async (req) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       const result = await app.db.query<{ family_id: string }>(
         `UPDATE refresh_tokens SET revoked_at = now()
           WHERE user_id = $2 AND revoked_at IS NULL
@@ -427,7 +431,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
     '/me/consent',
     { schema: { body: consentBodySchema }, preHandler: requireAuth },
     async (req) => {
-      const body = req.body as z.infer<typeof consentBodySchema>;
+      const body = req.body;
       if (body.acceptPolicy) {
         await app.db.query(
           `UPDATE users SET consent_version = $2, consented_at = now() WHERE id = $1`,
@@ -483,7 +487,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
       preHandler: requireAuth,
     },
     async (req) => {
-      const { birthYear, birthMonth } = req.body as z.infer<typeof birthDateBodySchema>;
+      const { birthYear, birthMonth } = req.body;
       await birthMonths.set(req.user!.id, { year: birthYear, month: birthMonth });
       const row = await app.db.query<MeRow>(`SELECT * FROM users WHERE id = $1`, [req.user!.id]);
       return { user: toMe(row.rows[0] as MeRow) };
@@ -560,7 +564,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
    * others' access tokens stop at once too, since revoked families' tokens are refused (plugins/auth.ts).
    */
   app.delete('/me/sessions', { schema: { querystring: z.object({ except: z.literal('current').optional() }) }, preHandler: requireAuth }, async (req) => {
-    const { except } = req.query as { except?: 'current' };
+    const { except } = req.query;
     const current = req.user!.familyId;
     if (except === 'current' && current) {
       // Every session but this one ends, this device's older ones included; the count is of other devices, as listed.
@@ -582,14 +586,8 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
       );
       return { revoked: true, everywhere: false, sessionsEnded: others.rows[0]?.devices ?? 0 };
     }
-    await app.db.query(
-      `UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
-      [req.user!.id],
-    );
-    // Bumping token_version invalidates every outstanding access token at once, including this request's.
-    await app.db.query(`UPDATE users SET token_version = token_version + 1 WHERE id = $1`, [
-      req.user!.id,
-    ]);
+    // This request's own access token ends with the rest.
+    await inTransaction(app.db, (client) => endAllSessions(client, req.user!.id));
     return { revoked: true, everywhere: true };
   });
 
@@ -597,7 +595,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
     '/me',
     { schema: { body: patchMeBodySchema }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: requireAuth },
     async (req) => {
-      const body = req.body as z.infer<typeof patchMeBodySchema>;
+      const body = req.body;
       const userId = req.user!.id;
       // What others read about you is published text, so not while you may not post, and not as a guest, whom nobody reads;
       // nor may a guest join the leagues. Language, time zone, country and the speaking setting stay open to a guest.
@@ -705,7 +703,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
     },
     async (req) => {
       if (req.user!.guest === true) throw guestAccountError();
-      return usernames.available(req.user!.id, (req.query as z.infer<typeof usernameQuerySchema>).username);
+      return usernames.available(req.user!.id, req.query.username);
     },
   );
 
@@ -719,7 +717,7 @@ export function registerUserRoutes(app: FastifyInstance, config: AppConfig): voi
     },
     async (req) => {
       const userId = await requireNamed(req);
-      const body = req.body as z.infer<typeof changeUsernameBodySchema>;
+      const body = req.body;
       const result = await usernames.change(userId, body.username, body.currentPassword);
       const row = await app.db.query<MeRow>(`SELECT * FROM users WHERE id = $1`, [userId]);
       return { user: toMe(row.rows[0] as MeRow), changed: result.changed, status: await usernames.status(userId) };

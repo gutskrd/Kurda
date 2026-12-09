@@ -17,11 +17,6 @@ export function GiftLoopArt({ src, lazy = true }: { src: string; lazy?: boolean 
   return <Living key={src} src={src} picture={picture} lazy={lazy} />;
 }
 
-/** Whether a picture has a round to play here: a gift's still with one, where motion is wanted. */
-export function hasGiftLoop(src: string | null | undefined): boolean {
-  return giftLoopPicture(src) !== null;
-}
-
 function Living({ src, picture, lazy }: { src: string; picture: GiftLoopPicture; lazy: boolean }): React.JSX.Element {
   const root = useRef<HTMLSpanElement>(null);
   const { share: inView, seen } = useLoopSight(root);

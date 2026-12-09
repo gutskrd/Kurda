@@ -9,6 +9,7 @@
  * (`RETIRED_GAME_IDS`) are kept so old rows still read. Data only: each game's rules live in its own folder.
  */
 import type { UnitTone } from '../lesson-path.js';
+import { DAY_MS } from '../time.js';
 import type { GameContentKind } from './content.js';
 import { GAME_DIALECTS, type GameDialect } from './dialect.js';
 import { QUIZ_MIN_PLAYERS, QUIZ_MIN_WORDS, QUIZ_SEATS_PLUS } from './quiz/rules.js';
@@ -272,8 +273,6 @@ export function lessonExercises(
   const open = new Set((availability.games ?? []).filter((g) => g.available).map((g) => g.id));
   return LEARN_GAMES.filter((g) => g.place === 'lessons' && playable.includes(g.id) && open.has(g.id));
 }
-
-const DAY_MS = 86_400_000;
 
 /** Which of `count` games a page features today: a different one each UTC day, the same for everybody, on both apps; null when there are none. */
 export function gameOfTheDay(count: number, now: number): number | null {

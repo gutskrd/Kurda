@@ -128,7 +128,7 @@ describe('the collection', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('League');
     expect(onClose).toHaveBeenCalled();
     // The chosen badge first, then the rest; each named with its tier.
-    expect(screen.getAllByRole('button', { name: /^(Agir|Wane) · / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Agir · Sifir', 'Wane · Sifir']);
+    expect(screen.getAllByRole('button', { name: /^(Agir|Wane) · / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Agir · Copper', 'Wane · Copper']);
     expect(await screen.findByText('Available to unlock')).toBeTruthy();
     const first = screen.getAllByRole('button', { name: /not earned yet/ })[0]!;
     expect(first.getAttribute('aria-label')).toMatch(/^Dubare/);
@@ -219,7 +219,7 @@ describe('the collection', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Gifts' }));
     expect(screen.queryByText('Sent')).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Sky, ×2' }));
-    expect(screen.getByText('Gift from a Hevalo member')).toBeTruthy();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: /Gift from Zana/ }));
     expect(onClose).toHaveBeenCalled();
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u3' });

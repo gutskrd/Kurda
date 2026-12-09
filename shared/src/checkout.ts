@@ -70,7 +70,7 @@ export interface PlusGiftReceived {
   giftId: string | null;
   gift: PlusGiftId;
   days: number;
-  /** who gave it, as the recipient may see them; null for "a Hevalo member" */
+  /** who gave it, as the recipient may see them; null for "a Hevalo learner" */
   from: GiftSender | null;
   givenAt: string;
   state: PlusGiftTimeState;

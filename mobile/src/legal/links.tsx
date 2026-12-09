@@ -7,6 +7,7 @@ import type { TranslationKey } from '../i18n/translations';
 import { useTheme } from '../theme/ThemeProvider';
 import { typography } from '../theme/tokens';
 import { inAppBrowser } from './inAppBrowser';
+import { SUPPORT_EMAIL } from './support';
 
 /** The pages on hevalo.app the app links to instead of repeating them, so the app and the site never disagree. */
 export const LEGAL_URLS = {
@@ -22,8 +23,7 @@ export const LEGAL_URLS = {
 
 export type LegalPage = keyof typeof LEGAL_URLS;
 
-/** The support address; a person answers it. */
-export const SUPPORT_EMAIL = 'support@hevalo.app';
+export { SUPPORT_EMAIL };
 
 /** How a page opened over the app looks: its buttons in the app's ink, and on Android its bar in the app's page colour. */
 export interface PageLook {
@@ -112,7 +112,7 @@ const MARK = '\u0000';
  * way of creating an account. The sentence is translated whole with {terms} and {privacy} placeholders, because
  * word order differs between languages.
  */
-export function AgreeLine({ style }: { style?: StyleProp<TextStyle> }): React.JSX.Element {
+export function AgreeLine({ style, linkStyle }: { style?: StyleProp<TextStyle>; linkStyle?: StyleProp<TextStyle> }): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const open = useOpenLegal();
@@ -128,7 +128,7 @@ export function AgreeLine({ style }: { style?: StyleProp<TextStyle> }): React.JS
             key={i}
             accessibilityRole="link"
             onPress={() => open(part)}
-            style={[styles.link, { color: colors.primary }]}
+            style={[styles.link, { color: colors.primary }, linkStyle]}
           >
             {t(part === 'terms' ? 'auth.legal.terms' : 'auth.legal.privacy')}
           </Text>

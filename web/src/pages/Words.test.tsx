@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
+import { LATIN_LETTERS, wordSet } from '@kurda/shared';
 import { Words } from './Words';
 import { jsonResponse, renderApp } from '../test/utils';
 
@@ -27,6 +28,14 @@ describe('Letters and words', () => {
     expect(cards[0]).toBe(letters);
     expect(cards).toHaveLength(5);
     for (const card of cards) expect(card.querySelector('.wd-teaser svg')).not.toBeNull();
+  });
+
+  it('says what was explored once a card is done: letters on the alphabet’s, words on a set’s', async () => {
+    localStorage.setItem('hevalo_alphabet_seen', JSON.stringify({ kmr: LATIN_LETTERS.map((l) => l.id), ckb: [] }));
+    localStorage.setItem('hevalo_words_colours_seen', JSON.stringify({ kmr: wordSet('colours').map((w) => w.id), ckb: [] }));
+    show();
+    expect(await screen.findByRole('link', { name: 'Alphabet, All 31 letters explored' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Colours, All 11 words explored' })).toBeInTheDocument();
   });
 
   it('opens the Soranî alphabet from the Soranî page, its letters on the blocks', async () => {

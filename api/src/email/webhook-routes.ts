@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { safeEqual } from '../iap/webhook-auth.js';
 import { emailAddress } from '../auth/email-address.js';
 import type { EmailService } from './service.js';
 
 const webhookBody = z.object({
-  // provider-normalized event; adapters map SES/Postmark payloads to this
+  // a plain bounce or complaint, posted in this shape as it is; no sender's own payload is translated into it here
   type: z.enum(['bounce', 'complaint']),
   email: emailAddress,
 });
@@ -16,10 +17,11 @@ const webhookBody = z.object({
  * arbitrary addresses.
  */
 export function registerEmailWebhookRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   email: EmailService,
   secret: string | undefined,
 ): void {
+  const app = zodRoutes(server);
   app.post(
     '/webhooks/email',
     { schema: { body: webhookBody }, config: { skipValidation: false } },
@@ -29,7 +31,7 @@ export function registerEmailWebhookRoutes(
       if (typeof provided !== 'string' || !safeEqual(provided, secret)) {
         return reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'bad signature' } });
       }
-      const { type, email: address } = req.body as z.infer<typeof webhookBody>;
+      const { type, email: address } = req.body;
       await email.suppress(address, type);
       return { ok: true };
     },

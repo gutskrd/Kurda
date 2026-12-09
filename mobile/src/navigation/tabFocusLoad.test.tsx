@@ -71,4 +71,16 @@ describe('a tab’s load on focus', () => {
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).toHaveBeenCalledTimes(1);
   });
+
+  it('runs again at once for a new round, as a retry asks', async () => {
+    const load = vi.fn(async () => true);
+    const { rerender } = renderHook(({ round }) => useTabFocusLoad(load, round), { initialProps: { round: 0 } });
+    await settle();
+    rerender({ round: 0 });
+    await settle();
+    expect(load).toHaveBeenCalledTimes(1);
+    rerender({ round: 1 });
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
 });

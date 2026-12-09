@@ -56,7 +56,7 @@ export function AccountStanding(): React.JSX.Element {
       {loading ? (
         <CardStackSkeleton count={2} label="standing.title" />
       ) : error || !data ? (
-        <ErrorState message={error ?? t('common.somethingWentWrong')} onRetry={reload} />
+        <ErrorState message={error ?? t('net.loadFailedBody')} onRetry={reload} />
       ) : (
         <StandingBody standing={data} appeal={appeal} />
       )}

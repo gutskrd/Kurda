@@ -1,4 +1,5 @@
 import tseslint from 'typescript-eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
   {
@@ -9,6 +10,15 @@ export default tseslint.config(
     files: ['**/*.ts', '**/*.tsx'],
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    // A hook that reads a value it does not list keeps the value from an earlier render and acts on stale state.
+    files: ['web/src/**/*.{ts,tsx}', 'mobile/App.tsx', 'mobile/src/**/*.{ts,tsx}', 'mobile/modules/**/*.{ts,tsx}', 'admin/src/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
     },
   },
   {
@@ -45,6 +55,11 @@ export default tseslint.config(
         {
           selector: "MemberExpression[object.name='process'][property.name='env']",
           message: 'Read configuration via loadConfig() from config/env.ts, not process.env.',
+        },
+        {
+          // A hand-written type beside a schema drifts from what the validator checked (plugins/zod-provider.ts).
+          selector: "TSAsExpression > MemberExpression.expression[object.name=/^(req|request)$/][property.name=/^(body|params|query)$/]",
+          message: 'Declare a schema for this part and read it typed through zodRoutes(); for a part no schema checks, use uncheckedString().',
         },
       ],
     },

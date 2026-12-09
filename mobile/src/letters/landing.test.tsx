@@ -12,7 +12,7 @@ vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../widget/reload', () => ({ reloadLetterWidget: vi.fn() }));
 // A stand-in window that reports touchdown and settling at once, as the real one does when its flights end.
 vi.mock('./LetterWindow', async () => {
-  const { useEffect } = await import('react');
+  const { useEffect, useEffectEvent } = await import('react');
   type Spot = 'own' | 'sill';
   type Props = {
     scene: { own: { kind: string }; visitor: { kind: string } };
@@ -22,15 +22,19 @@ vi.mock('./LetterWindow', async () => {
   };
   return {
     LetterWindow: ({ scene, onTouchdown, onOwnLanded, onVisitorLanded }: Props) => {
-      useEffect(() => {
-        if (scene.own.kind !== 'arriving') return;
+      const ownArrived = useEffectEvent(() => {
         onTouchdown?.('own');
         onOwnLanded?.();
-      }, [scene.own.kind]);
-      useEffect(() => {
-        if (scene.visitor.kind !== 'arriving') return;
+      });
+      const visitorArrived = useEffectEvent(() => {
         onTouchdown?.('sill');
         onVisitorLanded?.();
+      });
+      useEffect(() => {
+        if (scene.own.kind === 'arriving') ownArrived();
+      }, [scene.own.kind]);
+      useEffect(() => {
+        if (scene.visitor.kind === 'arriving') visitorArrived();
       }, [scene.visitor.kind]);
       return null;
     },

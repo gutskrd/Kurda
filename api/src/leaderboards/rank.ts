@@ -59,9 +59,9 @@ export function rankForScore(scoresDesc: number[], myScore: number): number {
 }
 
 /**
- * A board as its reader sees it. Someone the shared board leaves out (staff on a balance board, a hidden profile, a
- * minor on a public one, a flagged cheater) is put in their own place on their own view, ahead of anyone they tie
- * with, so the place they are told is never also another person's.
+ * A board as its reader sees it. Someone the shared board leaves out (a hidden profile, a minor on a public one, a
+ * flagged cheater) is put in their own place on their own view, ahead of anyone they tie with, so the place they are
+ * told is never also another person's.
  */
 export function withSelf(rows: ScoreRow[], self: ScoreRow): ScoreRow[] {
   if (rows.some((r) => r.userId === self.userId)) return rows;

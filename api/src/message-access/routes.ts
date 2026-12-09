@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import {
   REVIEW_CONVERSATION_KINDS,
@@ -6,7 +7,6 @@ import {
   SAFETY_REVIEW_NOTE_MIN,
   SAFETY_REVIEW_READS_PER_HOUR,
   SAFETY_REVIEW_REASONS,
-  type ReviewConversationKind,
 } from '@kurda/shared';
 import { requireAdmin, requireCapability } from '../admin/routes.js';
 import { lowerUuid } from '../http/ids.js';
@@ -47,7 +47,8 @@ const viewerOf = (req: FastifyRequest): Viewer => ({ id: req.user!.id, superadmi
  * few an hour on top of the service's daily count; only its reader opens what it covers; and every admin can read the
  * Access log, so nobody reads private messages unseen.
  */
-export function registerMessageAccessRoutes(app: FastifyInstance, access: MessageAccessService, totp: AdminTotpService): void {
+export function registerMessageAccessRoutes(server: FastifyInstance, access: MessageAccessService, totp: AdminTotpService): void {
+  const app = zodRoutes(server);
   const moderators = [requireAuth, requireCapability('moderation.act')];
 
   app.post(
@@ -58,7 +59,7 @@ export function registerMessageAccessRoutes(app: FastifyInstance, access: Messag
       preHandler: [requireAuth, requireAdmin(totp, 'superadmin')],
     },
     async (req, reply) => {
-      const review = await access.grant(req.user!.id, (req.params as { id: string }).id, req.body as z.infer<typeof grantBody>, String(req.id));
+      const review = await access.grant(req.user!.id, req.params.id, req.body, String(req.id));
       return reply.code(201).send({ review });
     },
   );
@@ -68,19 +69,19 @@ export function registerMessageAccessRoutes(app: FastifyInstance, access: Messag
   }));
 
   app.post('/admin/safety-reviews/:id/end', { schema: { params: idParam, body: noBody }, preHandler: moderators }, async (req) => ({
-    review: await access.end((req.params as { id: string }).id, viewerOf(req), String(req.id)),
+    review: await access.end(req.params.id, viewerOf(req), String(req.id)),
   }));
 
   app.get('/admin/safety-reviews/:id', { schema: { params: idParam }, config: { rateLimit: READ_LIMIT }, preHandler: moderators }, async (req) =>
-    access.opened((req.params as { id: string }).id, req.user!.id, String(req.id)),
+    access.opened(req.params.id, req.user!.id, String(req.id)),
   );
 
   app.get(
     '/admin/safety-reviews/:id/conversations/:kind/:conversationId',
     { schema: { params: conversationParams, querystring: pageQuery }, config: { rateLimit: READ_LIMIT }, preHandler: moderators },
     async (req) => {
-      const p = req.params as { id: string; kind: ReviewConversationKind; conversationId: string };
-      const { before } = req.query as z.infer<typeof pageQuery>;
+      const p = req.params;
+      const { before } = req.query;
       return access.read(p.id, req.user!.id, p.kind, p.conversationId, before ?? null, String(req.id));
     },
   );
@@ -89,7 +90,7 @@ export function registerMessageAccessRoutes(app: FastifyInstance, access: Messag
     '/admin/message-access/log',
     { schema: { querystring: logQuery }, preHandler: [requireAuth, requireRoles(...ADMIN_ROLES, LEGACY_ADMIN_ROLE)] },
     async (req) => {
-      const q = req.query as z.infer<typeof logQuery>;
+      const q = req.query;
       return access.log(viewerOf(req), q.before ?? null, q.limit);
     },
   );

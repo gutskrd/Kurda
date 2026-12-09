@@ -6,7 +6,8 @@ import { EarnService } from '../earn/service.js';
 import { createProgression } from '../badges/progression.js';
 import { RedisRoomPublisher } from '../realtime/bus.js';
 import { WalletService } from '../wallet/service.js';
-import { StoryGameNotifier } from './notifier.js';
+import { TableNotifier } from '../table-games/notifier.js';
+import { STORY_GAME_ROOM_PREFIX } from './notify.js';
 import { StoryGamesService } from './service.js';
 
 interface Log {
@@ -33,7 +34,7 @@ export function standaloneStoryGames(pool: pg.Pool, opts: { redis?: Redis | null
   return new StoryGamesService(pool, {
     xp,
     milestones: badges,
-    notifier: redis ? new StoryGameNotifier(new RedisRoomPublisher(redis), log) : null,
+    notifier: redis ? new TableNotifier(new RedisRoomPublisher(redis), log, { roomPrefix: STORY_GAME_ROOM_PREFIX }) : null,
     log,
     timers: false,
   });

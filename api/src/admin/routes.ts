@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth, requireRoles, markPrivileged } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
@@ -55,7 +56,8 @@ export function requireCapability(capability: Capability) {
 }
 
 /** Admin auth: TOTP enrollment + login 2FA + an identity probe. */
-export function registerAdminRoutes(app: FastifyInstance, totp: AdminTotpService): void {
+export function registerAdminRoutes(server: FastifyInstance, totp: AdminTotpService): void {
+  const app = zodRoutes(server);
   // The legacy 'admin' role is included on purpose: an account holding only it reaches the panel, and must be able to
   // enroll in the 2FA the gate demands.
   const adminOnly = [requireAuth, requireRoles(...PRIVILEGED_ROLES)];
@@ -131,7 +133,7 @@ export function registerAdminRoutes(app: FastifyInstance, totp: AdminTotpService
     async (req, reply) => {
       // confirming proves possession right now, so it also clears the gate for
       // this session — otherwise enrollment would end by asking for a second code
-      const res = await totp.confirm(req.user!.id, (req.body as z.infer<typeof codeBody>).code, req.user!.familyId);
+      const res = await totp.confirm(req.user!.id, req.body.code, req.user!.familyId);
       if (!res.ok) {
         await recordWrongCode(req.user!.id, res, 'setup');
         if (res.reason === 'locked') throw codeLocked(res.retryAfterSec);
@@ -152,7 +154,7 @@ export function registerAdminRoutes(app: FastifyInstance, totp: AdminTotpService
       if (!req.user!.familyId) {
         return reply.code(400).send({ code: 'SESSION_UNVERIFIABLE', message: 'sign in again, then enter your code' });
       }
-      const res = await totp.verify(req.user!.id, (req.body as z.infer<typeof codeBody>).code, req.user!.familyId);
+      const res = await totp.verify(req.user!.id, req.body.code, req.user!.familyId);
       if (!res.ok) {
         await recordWrongCode(req.user!.id, res, 'sign-in');
         if (res.reason === 'locked') throw codeLocked(res.retryAfterSec);

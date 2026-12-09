@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { Text, AnimatedText } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
@@ -167,7 +167,8 @@ function FlameMoment({ streak, onDone }: { streak: Streak; onDone: () => void })
     playSound('reward');
   }, []);
 
-  useEffect(() => {
+  // Only once, as it opens.
+  const ignite = useEffectEvent(() => {
     AccessibilityInfo.announceForAccessibility?.(said);
     const lighting = Animated.parallel([
       timing(lit, 1, FLAME_IGNITE.popMs, { delay: FLAME_IGNITE.atMs, easing: Easing.linear }),
@@ -188,8 +189,8 @@ function FlameMoment({ streak, onDone }: { streak: Streak; onDone: () => void })
       clearTimeout(over);
       clearTimeout(lands);
     };
-    // Only once, as it opens.
-  }, []);
+  });
+  useEffect(() => ignite(), []);
 
   // Faint until it lights, brightening as it squashes; under Reduce Motion only brightening, with the warm light cross-fading.
   const { pop, dim } = FLAME_IGNITE;
@@ -508,11 +509,11 @@ function StreakWeekScreen({
   const unit = t(unitFor(day));
   const title = `${formatNumber(day, locale)} ${unit}`;
 
-  useEffect(() => {
-    // The flame screen already announced the day, where there was one.
+  // Only once, as it opens; the flame screen already announced the day, where there was one.
+  const announce = useEffectEvent(() => {
     if (!afterFlame) AccessibilityInfo.announceForAccessibility?.(title);
-    // Only once, as it opens.
-  }, []);
+  });
+  useEffect(() => announce(), []);
 
   // Hevalo says the day's word aloud after the medal's chime (shared reactions.ts): a first day, a return, a best, a day kept.
   const [mood] = useState(speech.mood);

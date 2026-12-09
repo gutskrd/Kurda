@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
@@ -8,10 +8,10 @@ import {
   afterResults,
   endMoment,
   hueSteps,
-  isSoraniDialect,
   reactionDelayMs,
   resultsActions,
   resultsGrade,
+  resultsLine,
   resultsOutcome,
   sittingClock,
   sittingPace,
@@ -19,7 +19,7 @@ import {
   type ResultsAction,
   type WordPictureId,
 } from '@kurda/shared';
-import { radii, spacing, typography } from '../../theme/tokens';
+import { fitted, radii, spacing, typography } from '../../theme/tokens';
 import { display } from '../../theme/fonts';
 import { Icon, type IconName } from '../../theme/Icon';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -74,8 +74,6 @@ interface Props {
   goalDone?: boolean;
   /** The mistakes practice can take ("Practise these now"); empty for none. */
   practise?: string[];
-  /** The course's variety of Kurdish, for the line under the title; absent on a practice session. */
-  dialect?: string | null;
   /** This sitting: time from the first exercise shown to the last answer, and the answer count; null when not measured. */
   sitting?: { ms: number; answers: number } | null;
   onDone: () => void;
@@ -100,10 +98,10 @@ const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
 
 /**
  * The end of a lesson on one screen. It opens as the app's one celebration (theme/celebration.ts): Hevalo's window
- * springs in and he cheers as the haptic lands, however many things the lesson did. The title says how it went, then
- * three cards count up the XP (gold), first-time right answers (green, always with a kind word) and the sitting's
- * time (blue). Under them today's goal moves to its new place and the league place and any new level arrive. A tap
- * on Hevalo skips to the end, and a badge earned waits its turn.
+ * springs in and he cheers as the haptic lands, however many things the lesson did. The title says how it went and the
+ * line under it what was new (shared `resultsLine`), then three cards count up the XP (gold), first-time right answers
+ * (green, always with a kind word) and the sitting's time (blue). Under them today's goal moves to its new place and the
+ * league place and any new level arrive. A tap on Hevalo skips to the end, and a badge earned waits its turn.
  *
  * The ways on sit at the foot where Check was: the next lesson, or "Done" once today's goal is met, plus practising
  * the mistakes. Before the first of them come the after-results moments (shared `afterResults`), each once: the
@@ -128,7 +126,6 @@ export function LessonResults({
   next = null,
   goalDone = false,
   practise = [],
-  dialect = null,
   sitting = null,
   onDone,
   onNext,
@@ -153,9 +150,14 @@ export function LessonResults({
       ? WORD_PICTURES[correction as WordPictureId].en
       : correction;
   const [folded, setFolded] = useState(mistakes.length > MISTAKES_OPEN);
-  // Every band as tall as the tallest, so the numbers stay level when one band's label wraps.
-  const [band, setBand] = useState(0);
-  const fitBand = useCallback((height: number) => setBand((was) => Math.max(was, Math.ceil(height))), []);
+  // By card: every band as tall as the tallest, so the numbers stay level when one band's label wraps, and every label
+  // as small as the one whose longest word needs it most, so the three match and none splits a word.
+  const [bands, setBands] = useState<ByCard>({});
+  const [fits, setFits] = useState<ByCard>({});
+  const fitBand = useCallback((index: number, height: number) => setBands((was) => withCard(was, index, Math.ceil(height))), []);
+  const fitLabel = useCallback((index: number, fit: number) => setFits((was) => withCard(was, index, fit)), []);
+  const band = Math.max(0, ...Object.values(bands));
+  const labelFit = Math.min(1, ...Object.values(fits));
 
   // Hevalo cheers as the haptic lands (`hapticAtMs`), or at once when the moment is skipped.
   const [cheer, setCheer] = useState(false);
@@ -212,7 +214,7 @@ export function LessonResults({
 
   const canPractise = practise.length > 0 && !!onPractise;
   const actions = resultsActions({ next: next !== null && !!onNext, practise: canPractise, goalDone });
-  // "Back to the path", where the results offer it and there is a path.
+  // "Back to your path", where the results offer it and there is a path.
   const backLink = actions.backLink && onPath ? onPath : null;
   const run = (action: ResultsAction): (() => void) =>
     go(() => {
@@ -228,11 +230,7 @@ export function LessonResults({
   const title = t(
     outcome === 'perfect' ? 'lesson.results.perfect' : outcome === 'great' ? 'lesson.results.great' : lesson ? 'lesson.complete' : 'lesson.results.reviewDone',
   );
-  const stronger: TranslationKey = !dialect
-    ? 'lesson.results.stronger'
-    : isSoraniDialect(dialect)
-      ? 'lesson.results.strongerSorani'
-      : 'lesson.results.strongerKurmanci';
+  const line = resultsLine({ lesson: lesson !== null, firstCompletion: results.firstCompletion === true, outcome, exercises });
   const ink: ToneColors = { fill: colors.accent, lip: colors.accentLip, ink: colors.textOnAccent, text: colors.accentText };
   const gold: ToneColors = { fill: colors.gold, lip: colors.gold, ink: colors.textOnGold, text: colors.goldText };
   const clock = sitting ? sittingClock(sitting.ms) : null;
@@ -260,7 +258,15 @@ export function LessonResults({
             <Text style={[styles.title, { color: colors.goldText }]} accessibilityRole="header">
               {title}
             </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t(stronger)}</Text>
+            {line ? (
+              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+                {line.line === 'perfect'
+                  ? t('lesson.results.sub.perfect')
+                  : line.count === 1
+                    ? t('lesson.results.sub.newWords.one')
+                    : t('lesson.results.sub.newWords', { count: formatNumber(line.count, locale) })}
+              </Text>
+            ) : null}
           </View>
 
           <View style={[styles.cards, { flexDirection: dir.row }]}>
@@ -268,6 +274,8 @@ export function LessonResults({
               index={0}
               band={band}
               onBand={fitBand}
+              labelFit={labelFit}
+              onLabelFit={fitLabel}
               travel={plan.travel}
               tone={gold}
               icon="bolt"
@@ -280,6 +288,8 @@ export function LessonResults({
               index={1}
               band={band}
               onBand={fitBand}
+              labelFit={labelFit}
+              onLabelFit={fitLabel}
               travel={plan.travel}
               tone={ink}
               icon="target"
@@ -294,6 +304,8 @@ export function LessonResults({
                 index={2}
                 band={band}
                 onBand={fitBand}
+                labelFit={labelFit}
+                onLabelFit={fitLabel}
                 travel={plan.travel}
                 tone={ink}
                 icon="clock"
@@ -409,16 +421,36 @@ function HearAgain({ url }: { url: string }): React.JSX.Element | null {
   );
 }
 
+/** A number per card, by its index. */
+type ByCard = Readonly<Record<number, number>>;
+
+/** `was` with card `index` set to `value`, or `was` itself where it already holds it, so nothing renders again. */
+function withCard(was: ByCard, index: number, value: number): ByCard {
+  return was[index] === value ? was : { ...was, [index]: value };
+}
+
+/** The band's padding: above and below its label, and either side of it. */
+const BAND_PAD = 5;
+const BAND_SIDE = 4;
+/** Room enough for any one word of a label on a line, to measure it unbroken. */
+const MEASURE_ROOM = 1000;
+/** A point to spare, so rounding never sends a last letter onto a line of its own. */
+const LABEL_SLACK = 1;
+const LABEL_SPACING = 0.6;
+
 /**
  * One of the three cards: a coloured band naming what it counts, over a framed icon and number counting up. They
- * rise in one after another; under Reduce Motion they show the final number at once. A long band label wraps (every
- * band matching the tallest), below `ICON_ROOM` the icon steps aside so "100%" is never cut, and a number still too
- * wide is set a little smaller.
+ * rise in one after another; under Reduce Motion they show the final number at once. A band label wraps only between
+ * words: each card measures its longest word unseen and reports how far its label must shrink for that word to fit,
+ * and every label takes the smallest of those (`labelFit`). Every band matches the tallest, below `ICON_ROOM` the icon
+ * steps aside so "100%" is never cut, and a number still too wide is set a little smaller.
  */
 function StatCard({
   index,
   band,
   onBand,
+  labelFit,
+  onLabelFit,
   travel,
   tone,
   icon,
@@ -431,8 +463,12 @@ function StatCard({
   index: number;
   /** The height every band is given: the tallest one's. */
   band: number;
-  /** Reports each band's own height once laid out. */
-  onBand: (height: number) => void;
+  /** Reports this band's own height, its label's and its padding, whatever height the band is given. */
+  onBand: (index: number, height: number) => void;
+  /** How far every label is shrunk: the smallest any card needs. */
+  labelFit: number;
+  /** Reports how far this label must shrink for its longest word to fit on a line. */
+  onLabelFit: (index: number, fit: number) => void;
   travel: boolean;
   tone: ToneColors;
   icon: IconName;
@@ -449,6 +485,15 @@ function StatCard({
   const { colors } = useTheme();
   const dir = useDirection();
   const roomy = usePageWidth() >= ICON_ROOM;
+  const words = useMemo(() => [...new Set(label.split(/\s+/).filter(Boolean))], [label]);
+  const [room, setRoom] = useState(0);
+  const [wordWidths, setWordWidths] = useState<Readonly<Record<string, number>>>({});
+  useEffect(() => {
+    const widths = words.map((w) => wordWidths[w]);
+    if (room <= 0 || widths.some((w) => w === undefined)) return;
+    const widest = Math.max(...(widths as number[]));
+    onLabelFit(index, widest + LABEL_SLACK > room ? Math.floor(((room - LABEL_SLACK) / widest) * 100) / 100 : 1);
+  }, [words, wordWidths, room, index, onLabelFit]);
   const delayMs = RESULTS_TIMING.tilesAtMs + index * RESULTS_TIMING.tileStaggerMs;
   const shown = useCountUp(to, { delayMs: travel ? delayMs : 0 });
   const rise = useRef(new Animated.Value(travel ? 0 : 1)).current;
@@ -469,10 +514,33 @@ function StatCard({
       accessible
       accessibilityLabel={`${a11yLabel ?? label}: ${a11yValue}`}
     >
-      <View style={[styles.cardBand, { minHeight: band }]} onLayout={(e) => onBand(e.nativeEvent.layout.height)}>
-        <Text style={[styles.cardLabel, { color: tone.ink }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+      <View style={[styles.cardBand, { minHeight: band }]} onLayout={(e) => setRoom(e.nativeEvent.layout.width - BAND_SIDE * 2)}>
+        <Text
+          style={[styles.cardLabel, { color: tone.ink, fontSize: fitted(typography.sizes.text, labelFit), letterSpacing: LABEL_SPACING * labelFit }]}
+          numberOfLines={2}
+          maxFontSizeMultiplier={1.2}
+          onLayout={(e) => onBand(index, e.nativeEvent.layout.height + BAND_PAD * 2)}
+        >
           {label}
         </Text>
+        {/* Each word at full size on a line of its own, clipped away unseen, only to be measured. */}
+        <View style={styles.measureClip} pointerEvents="none" aria-hidden>
+          <View style={styles.measureRoom}>
+            {words.map((word) => (
+              <Text
+                key={word}
+                style={styles.cardLabel}
+                maxFontSizeMultiplier={1.2}
+                onLayout={(e) => {
+                  const width = e.nativeEvent.layout.width;
+                  setWordWidths((was) => (was[word] === width ? was : { ...was, [word]: width }));
+                }}
+              >
+                {word}
+              </Text>
+            ))}
+          </View>
+        </View>
       </View>
       <View style={[styles.cardBody, { flexDirection: dir.row, backgroundColor: colors.surface }]}>
         {roomy ? <Icon name={icon} size={20} color={tone.text} /> : null}
@@ -601,8 +669,10 @@ const styles = StyleSheet.create({
   cards: { alignSelf: 'stretch', gap: spacing.sm + 2, marginTop: spacing.xs },
   // A coloured band over the framed body; the band's fill is the frame.
   card: { flex: 1, minWidth: 0, borderRadius: radii.lg, padding: 3, paddingTop: 0 },
-  cardBand: { justifyContent: 'center', paddingVertical: 5, paddingHorizontal: 4 },
-  cardLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.6, textTransform: 'uppercase', textAlign: 'center' },
+  cardBand: { justifyContent: 'center', paddingVertical: BAND_PAD, paddingHorizontal: BAND_SIDE },
+  cardLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: LABEL_SPACING, textTransform: 'uppercase', textAlign: 'center' },
+  measureClip: { position: 'absolute', width: 0, height: 0, overflow: 'hidden' },
+  measureRoom: { width: MEASURE_ROOM, alignItems: 'flex-start' },
   cardBody: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.lg - 3, paddingVertical: spacing.sm + 6, paddingHorizontal: spacing.xs },
   cardValue: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   rows: { alignSelf: 'stretch', gap: spacing.sm },

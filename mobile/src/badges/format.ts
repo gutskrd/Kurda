@@ -114,7 +114,7 @@ export function tierName(t: Translate, tierKey: BadgeTierKey | null, tierCount: 
   return t(TIER_KEY[tierKey]);
 }
 
-/** "Zîv (Silver)", for a screen reader and the detail sheet. */
+/** The tier's name, with its meaning where that says more, for a screen reader and the detail sheet. */
 export function tierLabel(t: Translate, tierKey: BadgeTierKey): string {
   const name = t(TIER_KEY[tierKey]);
   const meaning = t(TIER_MEANING_KEY[tierKey]);
@@ -144,7 +144,7 @@ export function progressText(
 /** 0…1 towards the next tier, from the last one reached. */
 export const nextFraction = badgeViewFraction;
 
-/** The tier after the one just won ("Next: Zîv at 75 lessons"), so a new goal is in view at once; null for the last tier. */
+/** The tier after the one just won ("Next: Silver at 75 lessons"), so a new goal is in view at once; null for the last tier. */
 export function nextTierLine(t: Translate, key: string, tier: number, n: Numeral = String): string | null {
   const def = badgeDef(key);
   if (!def || tier >= def.tiers.length) return null;

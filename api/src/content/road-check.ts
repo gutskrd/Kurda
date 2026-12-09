@@ -36,7 +36,7 @@ export function roadUnitFile(unit: number): URL {
   return new URL(`unit-${String(unit).padStart(2, '0')}.json`, ROAD_DIR);
 }
 
-export const ROAD_COURSE = { slug: 'kurmanji-road', dialect: 'kurmanji', titleKu: 'Rêya Kurmancî', titleEn: 'The Kurmanji Road' } as const;
+export const ROAD_COURSE = { slug: 'kurmanji-road', dialect: 'kurmanji', titleKu: 'Rêya Kurmancî', titleEn: 'The Kurmanji Path' } as const;
 export const ROAD_VOICES = ['hamo', 'xezo', 'hevalo'] as const;
 export type RoadVoice = (typeof ROAD_VOICES)[number];
 /**

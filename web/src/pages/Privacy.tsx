@@ -4,15 +4,17 @@ import { ProviderIdentityBlock } from '../copyright/ProviderDetails';
 import { useT } from '../i18n/I18nProvider';
 
 /*
- * What Hevalo keeps, in plain words, laid out as GDPR Arts 13–14 ask: who is responsible, what is kept and where it comes
- * from, each purpose with its basis, the right to object set apart (Art. 21(4)), automated decisions (Art. 22, DSA Art.
- * 17), recipients and transfers, retention per kind, rights and the authority. Each sentence matches something the
- * product does and must change with it: data and permissions (docs/app-store/privacy.md), what the age decides
- * (api/src/users/age.ts), visibility (api/src/social), the picture check and its limits (api/src/moderation), spam limits
+ * What Hevalo keeps, in plain words, laid out as GDPR Arts 13–14 ask: who is responsible, what is kept and where it
+ * comes from, each purpose with its basis, the right to object set apart (Art. 21(4)), automated decisions (Art. 22,
+ * DSA Art. 17), recipients and transfers, retention per kind, rights and the authority. Each sentence matches something
+ * the product does and must change with it: data and permissions (docs/app-store/privacy.md), what the age decides
+ * (api/src/users/age.ts), visibility (api/src/social) and the rankings (api/src/leaderboards), pictures and their mark
+ * (api/src/media), the picture check and its limits (api/src/moderation), payment holds (api/src/fraud), spam limits
  * (api/src/trust), bot and ban checks (api/src/antibot, moderation/ban-registry.ts), staff reading of messages (shared
- * message-access.ts), the security log and sightings (api/src/security, api/src/net), export and deletion
- * (api/src/gdpr), the retention sweeps (api/src/jobs), child profiles (api/src/family, docs/privacy/children.md) and what
- * the browser keeps (lib/deviceId.ts, lib/tokenStorage.ts).
+ * message-access.ts), unsent messages (api/src/chat), message notifications (chat/message-push.ts), the security log
+ * and sightings (api/src/security, api/src/net), export and deletion (api/src/gdpr), the retention sweeps
+ * (api/src/jobs), child profiles (api/src/family, docs/privacy/children.md) and what the browser keeps
+ * (lib/deviceId.ts, lib/tokenStorage.ts).
  */
 const SECTIONS: ReadonlyArray<DocSection> = [
   {
@@ -45,7 +47,10 @@ const SECTIONS: ReadonlyArray<DocSection> = [
     title: 'privacy.auto.title',
     body: <Paragraphs keys={['privacy.auto.pictures', 'privacy.auto.limits', 'privacy.auto.accounts', 'privacy.auto.review']} />,
   },
-  { title: 'privacy.visibility.title', body: <Paragraphs keys={['privacy.visibility.profile', 'privacy.visibility.posts', 'privacy.visibility.block']} /> },
+  {
+    title: 'privacy.visibility.title',
+    body: <Paragraphs keys={['privacy.visibility.profile', 'privacy.visibility.posts', 'privacy.visibility.rankings', 'privacy.visibility.block']} />,
+  },
   { title: 'privacy.safety.title', body: <Paragraphs keys={['privacy.safety.body', 'privacy.safety.messages', 'privacy.safety.returns']} /> },
   {
     id: 'children',

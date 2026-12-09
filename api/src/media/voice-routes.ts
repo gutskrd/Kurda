@@ -33,7 +33,7 @@ export function registerVoiceRoutes(app: FastifyInstance, config: AppConfig): vo
     },
     async (req, reply) => {
       if (!app.storage) throw new AppError('MEDIA_UNAVAILABLE', 503, 'media storage is not configured');
-      const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer) : null;
+      const raw = Buffer.isBuffer(req.body) ? req.body : null;
       if (!raw) return reply.code(415).send({ code: 'INVALID_AUDIO', message: 'send raw audio bytes with an audio/* content-type' });
 
       const res = await storeAudioMedia({ pool: app.db, storage: app.storage, usage, limits, log: app.log }, VOICE_KIND, raw, req.user!.id);

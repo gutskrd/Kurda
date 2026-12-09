@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth.js';
 import type { QuestService } from './quest-service.js';
@@ -21,13 +22,14 @@ const CLAIM_MESSAGE: Record<string, string> = {
 };
 
 /** Event quest progress and explicit reward claims. */
-export function registerQuestRoutes(app: FastifyInstance, quests: QuestService): void {
+export function registerQuestRoutes(server: FastifyInstance, quests: QuestService): void {
+  const app = zodRoutes(server);
   /** Progress + claim state for every quest of an event. */
   app.get(
     '/events/:key/quests',
     { schema: { params: keyParam }, preHandler: requireAuth },
     async (req, reply) => {
-      const { key } = req.params as z.infer<typeof keyParam>;
+      const { key } = req.params;
       const view = await quests.progress(req.user!.id, key);
       if (!view) return reply.code(404).send({ code: 'NO_EVENT', message: 'no such event' });
       return view;
@@ -44,7 +46,7 @@ export function registerQuestRoutes(app: FastifyInstance, quests: QuestService):
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { key, questId } = req.params as z.infer<typeof claimParams>;
+      const { key, questId } = req.params;
       const result = await quests.claim(req.user!.id, key, questId);
       if (!result.ok) {
         return reply

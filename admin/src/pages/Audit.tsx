@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { api } from '../api';
 import { Badge, Button, Checkbox, Drawer, FieldRow, FormActions, PageHeader, Section, Table, TextInput, Time, UserLink, errorLine, useToast, type Column } from '../ui';
 
@@ -118,9 +118,10 @@ export function Audit(): React.JSX.Element {
     }
   }
 
+  // The first page, once; after that the form asks.
+  const loadFirst = useEffectEvent(() => void load(applied));
   useEffect(() => {
-    void load(applied);
-    // The first page, once; after that the form asks.
+    loadFirst();
   }, []);
 
   const shown = entries ? entries.filter((e) => !quiet || !QUIET.test(e.action)) : null;

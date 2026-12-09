@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { MAX_GIFT_QUANTITY, MAX_GIFT_RECIPIENTS, SPEND_LIMIT_MAX_ZER, SPEND_LIMIT_MIN_ZER, SPEND_LIMIT_PERIODS } from '@kurda/shared';
@@ -74,7 +75,8 @@ const limitBody = z.object({
  * `gift_opened` and, in a group, publishes `group_msg_gift_opened {groupId, messageId, batchId}`; cards are drawn per
  * viewer, so members refetch theirs (`GET /gifts/batches/:batchId`). A gift onto a post sends its author `post_gift`.
  */
-export function registerGiftRoutes(app: FastifyInstance, gifts: GiftService): void {
+export function registerGiftRoutes(server: FastifyInstance, gifts: GiftService): void {
+  const app = zodRoutes(server);
   /**
    * Sends an item to friends in a chat. Answers with the shared `SendGiftResult` (who got it, who was skipped and why,
    * the balance after) plus the gift message as the sender sees it, so the thread can show it without a refetch.
@@ -87,7 +89,7 @@ export function registerGiftRoutes(app: FastifyInstance, gifts: GiftService): vo
       preHandler: [requireAccount, requireBirthMonth],
     },
     async (req) => {
-      const body = req.body as z.infer<typeof sendBody>;
+      const body = req.body;
       const result = await gifts.send({
         fromId: req.user!.id,
         toIds: body.toUserIds ?? [],
@@ -115,13 +117,13 @@ export function registerGiftRoutes(app: FastifyInstance, gifts: GiftService): vo
 
   /** What can be given to these friends or onto this post, who owns what already, the sender's Zêr and free gifts. */
   app.get('/gifts/catalog', { schema: { querystring: catalogQuery }, preHandler: requireAccount }, async (req) => {
-    const q = req.query as z.infer<typeof catalogQuery>;
+    const q = req.query;
     return gifts.catalog(req.user!.id, 'post' in q ? { post: q.post } : { toIds: q.to });
   });
 
   /** A post's gifts (its count and items) and who gave them, for anyone who can read the post; readable signed out. */
   app.get('/gifts/posts/:type/:id', { schema: { params: postRef } }, async (req) => {
-    const post = req.params as z.infer<typeof postRef>;
+    const post = req.params;
     const viewer = req.user?.id ?? null;
     if (!(await visiblePostAuthor(app.db, post, viewer))) throw new AppError('POST_NOT_FOUND', 404, 'no such post');
     const [summary, senders] = await Promise.all([postGiftsFor(app.db, [post], viewer, publicUrl), postGiftSenders(app.db, post, viewer, publicUrl)]);
@@ -136,7 +138,7 @@ export function registerGiftRoutes(app: FastifyInstance, gifts: GiftService): vo
       config: { skipValidation: true, rateLimit: { max: 60, windowMs: 60_000, per: 'user-or-ip' as const } },
       preHandler: requireAccount,
     },
-    async (req) => gifts.open(req.user!.id, (req.params as { id: string }).id),
+    async (req) => gifts.open(req.user!.id, req.params.id),
   );
 
   const publicUrl = (key: string) => (app.storage ? app.storage.publicUrl(key) : null);
@@ -172,13 +174,13 @@ export function registerGiftRoutes(app: FastifyInstance, gifts: GiftService): vo
   app.put(
     '/me/gift-limit',
     { schema: { body: limitBody }, config: { rateLimit: { max: 20, windowMs: 60_000, per: 'user-or-ip' as const } }, preHandler: requireAccount },
-    async (req) => setGiftLimit(app.db, req.user!.id, (req.body as z.infer<typeof limitBody>).limit),
+    async (req) => setGiftLimit(app.db, req.user!.id, req.body.limit),
   );
 
   /** One gift card as the caller sees it, for whoever can see the message it is on. */
   app.get(
     '/gifts/batches/:id',
     { schema: { params: idParam }, preHandler: requireAccount },
-    async (req) => ({ card: await gifts.batchCard(req.user!.id, (req.params as { id: string }).id) }),
+    async (req) => ({ card: await gifts.batchCard(req.user!.id, req.params.id) }),
   );
 }

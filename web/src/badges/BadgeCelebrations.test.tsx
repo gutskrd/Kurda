@@ -84,8 +84,8 @@ describe('BadgeCelebrations', () => {
 
     const first = await screen.findByRole('dialog', { name: 'Agir (Fire)' });
     expect(first).toHaveTextContent(en['badges.unlockedTier']);
-    expect(first).toHaveTextContent('Fire · Zîv');
-    expect(screen.getByRole('img', { name: 'Agir (Fire), Zîv' })).toBeInTheDocument();
+    expect(first).toHaveTextContent('Fire · Silver');
+    expect(screen.getByRole('img', { name: 'Agir (Fire), Silver' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: en['badges.next'] }));
 
     expect(await screen.findByRole('dialog', { name: 'Hefte (Week)' })).toBeInTheDocument();
@@ -103,8 +103,8 @@ describe('BadgeCelebrations', () => {
       rt.emit(env);
       expect(screen.getByRole('dialog', { name: 'Cihgirtî (Placed)' })).toBeInTheDocument();
     });
-    // A single-tier badge is not called "Zêr", though it is drawn in gold.
-    expect(screen.getByRole('dialog')).not.toHaveTextContent('Zêr');
+    // A single-tier badge is not called "Gold", though it is drawn in gold.
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('Gold');
     expect(screen.getByRole('dialog')).toHaveTextContent(en['badges.unlocked']);
   });
 

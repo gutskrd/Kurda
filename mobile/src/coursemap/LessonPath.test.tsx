@@ -64,7 +64,7 @@ function levelled(id = 'c2'): CourseMap {
     skill({ skillId: key, title: `Topic ${key}`, state: 'gold', strength: 90, firstLessonId: `${key}1`, lessons: times.map((t, i) => lesson(`${key}${i + 1}`, `Lesson ${key}${i + 1}`, true, t)) });
   const shut = (key: string) => skill({ skillId: key, title: `Topic ${key}`, firstLessonId: `${key}1`, lessons: [lesson(`${key}1`, `Lesson ${key}1`)] });
   return {
-    course: { id, title: 'The Kurmanji Road' },
+    course: { id, title: 'The Kurmanji Path' },
     units: [
       { unitId: 'r1', title: 'Hello', level: 'A1', skills: [done('a', [1, 1]), done('b', [2, 1])], story: { slug: 'road-01-tale', title: 'Mêvan' } },
       {
@@ -317,7 +317,7 @@ describe('the lesson path', () => {
     client();
     const openRail = vi.fn();
     renderWithProviders(<LessonPath map={MAP} due={0} onFocus={() => undefined} onOpenRail={openRail} />);
-    fireEvent.click(within(screen.getByTestId('lp-unit-head')).getByRole('button', { name: 'Course map' }));
+    fireEvent.click(within(screen.getByTestId('lp-unit-head')).getByRole('button', { name: 'The whole path' }));
     expect(openRail).toHaveBeenCalledTimes(1);
     cleanup();
     const pick = vi.fn();
@@ -549,11 +549,26 @@ describe('a topic’s bar and wax seal', () => {
     const d = screen.getByRole('button', { name: /^Topic d, (?!you)/ });
     // Its first apple pressed into the seal.
     expect(within(d).getByTestId('lp-wax-1')).toBeTruthy();
-    expect(JSON.parse(localStorage.getItem('hevalo_stamped_v1:c-return') ?? '[]')).toContain('s:d');
+    expect(JSON.parse(localStorage.getItem('hevalo_stamped_v2:me:c-return') ?? '[]')).toContain('s:d');
     // The chapter's story is won with it.
     expect(button('Hamo’s story: Malbat')).toBeTruthy();
     cleanup();
     patchReactNativeWeb({ reduceMotion: true });
+  });
+
+  it('keeps each person’s stamps apart, so a child on this phone starts from their own road', async () => {
+    client();
+    const was = testAuth.user;
+    renderWithProviders(<LessonPath map={levelled('c-own')} due={0} onFocus={() => undefined} />);
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('hevalo_stamped_v2:me:c-own') ?? '[]')).toEqual(['s:a', 's:b', 's:c']));
+    cleanup();
+    // The child has finished nothing of this course, so nothing of the parent’s counts as stamped for them.
+    testAuth.user = { ...was, id: 'kid', kind: 'child' };
+    const fresh = levelled('c-own');
+    fresh.units = fresh.units.map((u) => ({ ...u, skills: u.skills.map((k) => ({ ...k, state: 'locked' as const, lessons: [] })) }));
+    renderWithProviders(<LessonPath map={fresh} due={0} onFocus={() => undefined} />);
+    await waitFor(() => expect(localStorage.getItem('hevalo_stamped_v2:kid:c-own')).toBe('[]'));
+    testAuth.user = was;
   });
 
   it('presses a sealed topic’s new apple into its seal on coming back from the lesson that made its next round whole', async () => {
@@ -563,7 +578,7 @@ describe('a topic’s bar and wax seal', () => {
     const after = levelled('c-again');
     // Topic c had two rounds, sealed on this phone; its third round is completed since.
     before.units[1]!.skills[0] = { ...before.units[1]!.skills[0]!, lessons: [lesson('c1', 'Lesson c1', true, 3), lesson('c2', 'Lesson c2', true, 2)] };
-    localStorage.setItem('hevalo_stamped_v1:c-again', JSON.stringify(['s:a', 's:b', 's:c']));
+    localStorage.setItem('hevalo_stamped_v2:me:c-again', JSON.stringify(['s:a', 's:b', 's:c']));
     const view = renderWithProviders(<LessonPath map={before} due={0} onFocus={() => undefined} />);
     await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
     const c = () => screen.getByRole('button', { name: /^Topic c, / });

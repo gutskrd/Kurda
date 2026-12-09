@@ -141,7 +141,7 @@ describe.skipIf(!DATABASE_URL)('shop gifts (integration)', () => {
     expect(gift.from.username).toContain('gift_giver');
     expect(gift.seenAt).toBeNull();
 
-    // A block either way hides who sent it, as a closed account does: it is then from "a Hevalo member".
+    // A block either way hides who sent it, as a closed account does: it is then from "a Hevalo learner".
     await pool.query('INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1, $2)', [ids.taker!, ids.giver!]);
     try {
       const hidden = (await call('GET', '/me/gifts', tokens.taker!)).json().gifts.find((g: { sku: string }) => g.sku === SKU);

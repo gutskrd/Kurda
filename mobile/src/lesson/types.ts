@@ -53,6 +53,8 @@ export interface SessionResults {
   mistakes?: Array<{ exerciseId: string; verdict: Verdict; prompt?: string; correction?: string }>;
   xpAwarded: number;
   streak: Streak;
+  /** A lesson's results only: whether this was the learner's first finish of it, so its new words are new to them. */
+  firstCompletion?: boolean;
   /** A jump-ahead test's outcome. */
   jump?: JumpOutcome;
   /** Today's quests this session moved, before and after; absent when none moved or on an older server. */

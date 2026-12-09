@@ -193,7 +193,7 @@ export class RecordingPeopleService {
     const seeded = await this.pool.query<{ name: string }>(`SELECT name FROM content_seeds WHERE name LIKE 'lessons:road:%'`);
     const marks = new Set(seeded.rows.map((r) => r.name));
     const places = new Set(inCourse.filter((e) => e.courseSlug === ROAD_COURSE).map((e) => `${e.unitPosition}:${e.skillPosition}:${e.lessonPosition}`));
-    const course = files.course ?? { slug: ROAD_COURSE, dialect: 'kurmanji', titleEn: 'The Kurmanji Road' };
+    const course = files.course ?? { slug: ROAD_COURSE, dialect: 'kurmanji', titleEn: 'The Kurmanji Path' };
     return files.lessons.flatMap((lesson) => {
       if (marks.has(roadSeedName(lesson.key)) || places.has(`${lesson.unit.position}:${lesson.skill.position}:${lesson.position}`)) return [];
       return lesson.exercises.map((e) => ({

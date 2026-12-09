@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   REPORT_CATEGORIES,
   type CaseQueueItem,
@@ -26,7 +26,7 @@ import {
   targetName,
   type QueueFilters,
 } from '../moderation';
-import { Badge, Button, Icon, PageHeader, Section, Table, Time, UserLink, errorLine, useDebounced, useLoad, useToast, type Column } from '../ui';
+import { Badge, Button, Icon, PageHeader, Section, Table, Time, UserLink, errorLine, shortcutBlocked, useDebounced, useLoad, useToast, type Column } from '../ui';
 import { CaseView } from './CaseView';
 
 /**
@@ -65,9 +65,12 @@ function Queue(): React.JSX.Element {
   // The search box types freely; the queue follows it once typing pauses.
   const [q, setQ] = useState(filters.q);
   const settledQ = useDebounced(q, 400);
+  // Only the typed text moves the address; the rest is already there.
+  const search = useEffectEvent((typed: string) => {
+    if (typed.trim() !== filters.q) applyFilters({ ...filters, q: typed });
+  });
   useEffect(() => {
-    if (settledQ.trim() !== filters.q) applyFilters({ ...filters, q: settledQ });
-    // Only the typed text moves the address; the rest is already there.
+    search(settledQ);
   }, [settledQ]);
 
   const first = useLoad(() => api<CaseQueuePage>(queuePath(filters)), [key]);
@@ -347,9 +350,7 @@ function useTriageKeys(container: React.RefObject<HTMLDivElement | null>, cases:
   useEffect(() => {
     if (!cases || cases.length === 0) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return;
+      if (shortcutBlocked(e)) return;
       const links = [...(container.current?.querySelectorAll<HTMLAnchorElement>('a.queue-link') ?? [])];
       if (links.length === 0) return;
       const at = links.findIndex((l) => l === document.activeElement);

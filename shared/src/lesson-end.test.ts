@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterResults, resultsOutcome, sittingClock, sittingPace, streakMood, streakSpeech } from './lesson-end.js';
+import { afterResults, resultsLine, resultsOutcome, sittingClock, sittingPace, streakMood, streakSpeech } from './lesson-end.js';
 
 describe('sittingClock', () => {
   it('is minutes and whole seconds', () => {
@@ -80,5 +80,30 @@ describe('resultsOutcome', () => {
     expect(resultsOutcome({ perfect: false, accuracy: 0.95 })).toBe('great');
     expect(resultsOutcome({ perfect: false, accuracy: 0.75 })).toBe('great');
     expect(resultsOutcome({ perfect: false, accuracy: 0.4 })).toBe('done');
+  });
+});
+
+describe('resultsLine', () => {
+  const items = [
+    { newWords: [{ ku: 'Silav' }, { ku: 'spas' }] },
+    { newWords: [{ ku: 'silav ' }] },
+    {},
+    { newWords: [{ ku: 'xatirê te' }] },
+  ];
+
+  it('counts the words a lesson brings in on its first finish, each once', () => {
+    expect(resultsLine({ lesson: true, firstCompletion: true, outcome: 'great', exercises: items })).toEqual({ line: 'newWords', count: 3 });
+    expect(resultsLine({ lesson: true, firstCompletion: true, outcome: 'perfect', exercises: items })).toEqual({ line: 'newWords', count: 3 });
+  });
+
+  it('calls nothing new on a replay or a review, and says a perfect one was right first time', () => {
+    expect(resultsLine({ lesson: true, firstCompletion: false, outcome: 'perfect', exercises: items })).toEqual({ line: 'perfect' });
+    expect(resultsLine({ lesson: false, firstCompletion: false, outcome: 'perfect', exercises: items })).toEqual({ line: 'perfect' });
+    expect(resultsLine({ lesson: true, firstCompletion: false, outcome: 'great', exercises: items })).toBeNull();
+  });
+
+  it('says nothing after a lesson with no new words that was not perfect', () => {
+    expect(resultsLine({ lesson: true, firstCompletion: true, outcome: 'done', exercises: [{}, { newWords: [] }] })).toBeNull();
+    expect(resultsLine({ lesson: true, firstCompletion: true, outcome: 'perfect', exercises: [] })).toEqual({ line: 'perfect' });
   });
 });

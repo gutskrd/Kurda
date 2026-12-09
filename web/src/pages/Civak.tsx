@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { DEFAULT_FEED_PERIOD, DEFAULT_FEED_SORT, isFeedPeriod, isFeedSort, sortRanks } from '@kurda/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { describeError } from '../lib/api';
-import type { FeedItem } from '../lib/types';
+import type { ApiError, FeedItem } from '../lib/types';
 import { EmptyState, ErrorState } from '../components/states';
 import { Button, LinkButton } from '../components/Button';
 import { FeedSkeleton } from '../components/skeletons';
@@ -98,7 +98,7 @@ export function Civak(): React.JSX.Element {
   const items = wall?.items ?? null;
   // Only a wall that arrives rises in, once per tab; one from memory is simply there.
   const arriving = useArrival(!!items && items.length > 0, 'civak');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const more = wall?.more ?? false;
   const [loadingMore, setLoadingMore] = useState(false);
   const fetchingMore = useRef(false);
@@ -116,7 +116,7 @@ export function Civak(): React.JSX.Element {
       if (!res.ok) {
         // A wall already on screen stays when the server cannot be reached; an empty one says why.
         if (shown.current && shown.current.items.length > 0) return;
-        setError(describeError(res.error, t));
+        setError(res.error);
         setWall({ key: wallKey, items: [], nextOffset: 0, more: false });
         return;
       }
@@ -132,7 +132,6 @@ export function Civak(): React.JSX.Element {
         return { key: wallKey, items: [...before, ...batch.filter((i) => !seen.has(i.key))], nextOffset: offset + batch.length, more: batch.length === PAGE };
       });
     },
-    // `t` only words failures, and a language change mid-visit is no reason to refetch.
     [client, section, kind, sort, period, wallKey],
   );
 
@@ -216,7 +215,7 @@ export function Civak(): React.JSX.Element {
 
       {/* A wall that could not be read says so alone, not also that it is empty. */}
       {error && !items?.length ? (
-        <ErrorState message={error} onRetry={() => void load(0)} />
+        <ErrorState message={describeError(error, t)} onRetry={() => void load(0)} />
       ) : items === null ? (
         <FeedSkeleton label="civak.loading" />
       ) : items.length === 0 ? (

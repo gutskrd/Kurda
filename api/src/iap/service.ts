@@ -10,6 +10,7 @@ import { isKnownAdultAccount } from '../users/age.js';
 import { redeemPlusGift, refundPlusGiftWithin } from '../plus/plus-gifts.js';
 import { lockStoreTransaction, storeTransactionClosed } from './locks.js';
 import { SubscriptionService } from './subscriptions.js';
+import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 import { purchasesOff, type IapPlatform, type ReceiptVerifier, type StoreEvent, type VerifiedReceipt } from './verifier.js';
 
 export interface RedeemResult {
@@ -56,6 +57,7 @@ export class IapService {
     private readonly config: AppConfig,
     private readonly fraud: FraudService,
     publicUrl: PublicUrl = () => null,
+    private readonly log?: WarnLog,
   ) {
     this.subscriptions = new SubscriptionService(pool, publicUrl);
   }
@@ -375,7 +377,8 @@ export class IapService {
     if (!this.verifier.refreshSubscription) return 0;
     let moved = 0;
     for (const { platform, key } of await this.subscriptions.due(now)) {
-      const receipt = await this.verifier.refreshSubscription(platform, key).catch(() => undefined);
+      const asked = this.verifier.refreshSubscription(platform, key);
+      const receipt = await asked.catch(bestEffort(this.log, 'store did not answer about a subscription', { platform }));
       if (receipt === undefined) continue;
       if (receipt?.subscription) await this.subscriptions.keep(platform, receipt, null, now);
       else await this.subscriptions.lapse(platform, key, now);

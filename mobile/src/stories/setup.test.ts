@@ -23,7 +23,7 @@ describe('story setup rules', () => {
     expect(initialSetup({ mode: 'group', dialect: 'kurmanci', length: 'long' })).toMatchObject({ questionCount: 5, timerSeconds: 60 });
   });
 
-  it('a chosen story fixes the length; "Quiz yourself" starts from what this phone remembered', () => {
+  it('a chosen story fixes the length; a solo check starts from what this phone remembered', () => {
     const s = initialSetup({
       mode: 'solo',
       dialect: 'sorani',

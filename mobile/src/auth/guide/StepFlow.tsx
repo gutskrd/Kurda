@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +6,9 @@ import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { useDirection } from '../../reports/direction';
-import { useShake } from '../../theme/animate';
+import { timing, useShake } from '../../theme/animate';
+import { duration } from '../../theme/motion';
+import { useReducedMotion } from '../../a11y/useReducedMotion';
 import { display } from '../../theme/fonts';
 import { ClayButton, GradientBackground } from '../../theme/glass';
 import { heldDim } from '../../theme/MotionParts';
@@ -40,6 +42,8 @@ export interface StepTools {
   goTo: (key: string) => void;
   /** Which way this step turned in, or null for the step the flow opened on: for art that arrives after the words. */
   arriving: SlideDirection | null;
+  /** Back a step, as the foot's Back does, for a step that draws its own page; null where there is no way back. */
+  back: (() => void) | null;
 }
 
 /** One question of a guided flow. */
@@ -59,6 +63,8 @@ export interface FlowStep {
    * and it is not one of the questions the dots count.
    */
   alone?: boolean;
+  /** A picture behind the whole page, safe areas included, in place of the plain background; it fades in as the step arrives. */
+  backdrop?: ReactNode;
   /** The one field or control under the question. */
   render: (tools: StepTools) => ReactNode;
   /** Why the answer cannot go on, or null: said under the field with a shake, before the server is asked. */
@@ -164,11 +170,13 @@ export function StepFlow({
     turnTo(at, at < index ? 'back' : 'forward');
   };
 
-  // A step asked for from outside, each time it is asked.
+  // A step asked for from outside, each time it is asked: only a new request moves the flow, though the steps change on every answer.
   const seq = wanted?.seq;
-  useEffect(() => {
+  const asked = useEffectEvent(() => {
     if (wanted) jump(wanted.key);
-    // Only a new request moves the flow; the steps change on every answer.
+  });
+  useEffect(() => {
+    asked();
   }, [seq]);
 
   const onStepRef = useRef(onStep);
@@ -248,6 +256,7 @@ export function StepFlow({
     busy,
     goTo: jump,
     arriving: turned ? direction : null,
+    back: canBack ? back : null,
   };
 
   // A step standing alone is not one of the questions, so the dots count the others.
@@ -264,6 +273,7 @@ export function StepFlow({
 
   return (
     <GradientBackground>
+      {step.backdrop ? <Backdrop key={step.key}>{step.backdrop}</Backdrop> : null}
       <KeyboardAvoidingView style={styles.flex} behavior={KEYBOARD_ROOM}>
         <View style={[styles.flex, { paddingTop: insets.top + spacing.md }]} testID={testID}>
           {/* The dots on the reading-start side and the corner action at the far end, mirrored for right-to-left. */}
@@ -355,6 +365,20 @@ export function StepFlow({
         </View>
       </KeyboardAvoidingView>
     </GradientBackground>
+  );
+}
+
+/** A step's picture behind the page, fading in over the plain background as the step arrives; at once under Reduce Motion. */
+function Backdrop({ children }: { children: ReactNode }): React.JSX.Element {
+  const reduce = useReducedMotion();
+  const opacity = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  useEffect(() => {
+    if (!reduce) timing(opacity, 1, duration.slow).start();
+  }, [opacity, reduce]);
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
+      {children}
+    </Animated.View>
   );
 }
 

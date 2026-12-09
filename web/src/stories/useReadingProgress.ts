@@ -126,6 +126,7 @@ export function useReadingProgress({
   // The page hidden or left: send what is pending now.
   useEffect(() => {
     if (!enabled) return;
+    const s = state.current;
     const onHide = (): void => {
       if (document.visibilityState === 'hidden') flush();
     };
@@ -134,7 +135,6 @@ export function useReadingProgress({
     return () => {
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', onHide);
-      const s = state.current;
       if (s.timer) clearTimeout(s.timer);
       s.timer = null;
       // Navigating elsewhere in the app: the request outlives the page.

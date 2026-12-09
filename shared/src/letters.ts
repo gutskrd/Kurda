@@ -11,6 +11,7 @@
  */
 import { ageInYears, type BirthMonth } from './age.js';
 import type { LetterDecor, LetterPaper } from './letter-paper.js';
+import { fnv1a } from './stable-hash.js';
 
 /** A single word is a letter too, for somebody only starting to write Kurdish. */
 export const LETTER_MIN = 1;
@@ -137,12 +138,7 @@ export function isMembersBird(bird: number): boolean {
 
 /** Somebody's bird before they choose one, from their id. */
 export function letterBirdOf(userId: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < userId.length; i++) {
-    h ^= userId.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0) % LETTER_BIRDS_FOR_ALL;
+  return fnv1a(userId) % LETTER_BIRDS_FOR_ALL;
 }
 
 /** Where somebody stands as they choose a bird. */

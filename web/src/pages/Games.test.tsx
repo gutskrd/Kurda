@@ -119,10 +119,10 @@ describe('Games hub', () => {
     // What the game is, said in full, as under the game put forward.
     expect(within(dialog).getByText('Guess the Kurdish word in six tries, on your own or racing a friend.')).toBeInTheDocument();
     // Each way said with the game's name; the first the app's own button, the second the quiet one.
-    const solo = within(dialog).getByRole('link', { name: 'Peyvok, Play solo' });
+    const solo = within(dialog).getByRole('link', { name: 'Peyvok, Solo' });
     const online = within(dialog).getByRole('link', { name: 'Peyvok, Play online' });
     expect(solo).toHaveAttribute('href', '/app/games/peyvok');
-    expect(solo).toHaveTextContent('Play solo');
+    expect(solo).toHaveTextContent('Solo');
     expect(solo).toHaveClass('btn-primary');
     expect(online).toHaveAttribute('href', '/app/games/peyvok-battle');
     expect(online).toHaveTextContent('Play online');
@@ -144,7 +144,7 @@ describe('Games hub', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Peyvên Hevserwa' });
     // A name's meaning goes with it into the dialog.
     expect(within(dialog).getByText('Rhyming words')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Peyvên Hevserwa, Play solo' })).toHaveAttribute('href', '/app/games/rhyme');
+    expect(within(dialog).getByRole('link', { name: 'Peyvên Hevserwa, Solo' })).toHaveAttribute('href', '/app/games/rhyme');
     expect(within(dialog).getByRole('link', { name: 'Peyvên Hevserwa, Play online' })).toHaveAttribute('href', '/app/games/rhyme-match');
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -185,7 +185,7 @@ describe('Games hub', () => {
     signIn();
     renderApp(<Games />, ['/app/games']);
     const featured = await screen.findByRole('region', { name: 'Featured' });
-    const solo = await within(featured).findByRole('link', { name: 'Peyvok, Play solo' });
+    const solo = await within(featured).findByRole('link', { name: 'Peyvok, Solo' });
     const online = within(featured).getByRole('link', { name: 'Peyvok, Play online' });
     expect(solo).toHaveAttribute('href', '/app/games/peyvok');
     expect(solo).toHaveClass('btn', 'btn-primary');
@@ -318,7 +318,7 @@ describe('Games hub', () => {
     await userEvent.click(within(stampOf('Peyvok')).getByRole('button', { name: said }));
     const dialog = await screen.findByRole('dialog', { name: 'Peyvok' });
     expect(within(dialog).getByText('Kürtçe kelimeyi altı denemede bul, tek başına ya da bir arkadaşınla yarışarak.')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Peyvok, Tek başına oyna' })).toHaveAttribute('href', '/app/games/peyvok');
+    expect(within(dialog).getByRole('link', { name: 'Peyvok, Tek başına' })).toHaveAttribute('href', '/app/games/peyvok');
     expect(within(dialog).getByRole('link', { name: 'Peyvok, Çevrimiçi oyna' })).toHaveAttribute('href', '/app/games/peyvok-battle');
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   storyTextDirection,
   type StoryDetail,
@@ -201,13 +201,16 @@ export function GameQuestion({
   const visibleText = view.settings.textDuring === 'visible' && story !== null;
   const { lang, dir } = storyTextDirection(view.settings.dialect);
 
-  // The new question's heading takes focus and is announced.
-  useEffect(() => {
+  // The new question's heading takes focus and is announced, once per question.
+  const showQuestion = useEffectEvent(() => {
     if (!q) return;
     heading.current?.focus();
     announce(t('stories.status.question', { index: q.index + 1, total: q.total }));
-    // Once per question.
-  }, [q?.index]);
+  });
+  const questionIndex = q?.index;
+  useEffect(() => {
+    showQuestion();
+  }, [questionIndex]);
 
   // "10 seconds left", announced once; the count itself is never read out.
   const saidTen = useRef(false);
@@ -381,7 +384,8 @@ export function GameReveal({
   const solo = view.mode === 'solo';
   const last = r !== null && q !== null && r.index + 1 >= q.total;
 
-  useEffect(() => {
+  // Said, felt and focused once per answer.
+  const showVerdict = useEffectEvent(() => {
     if (!q || !r) return;
     const right = q.options[r.correctIndex] ?? '';
     const verdict =
@@ -390,8 +394,11 @@ export function GameReveal({
     // A buzz with the verdict where the device can, unless no answer was given.
     if (r.myChoice !== null) haptic(r.myCorrect ? 'correct' : 'wrong');
     next.current?.focus();
-    // Once per answer.
-  }, [r?.index]);
+  });
+  const revealIndex = r?.index;
+  useEffect(() => {
+    showVerdict();
+  }, [revealIndex]);
 
   if (!q || !r) return null;
 

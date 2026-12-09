@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -14,7 +15,8 @@ import type { PictureReviewService } from './pictures-service.js';
  * Admin routes for the automated moderation tier: the pending-flags feed (the automated half of the queue) and the
  * reversal path, so a moderator can confirm or overturn any auto-action.
  */
-export function registerAiModerationRoutes(app: FastifyInstance, ai: AiModerationService): void {
+export function registerAiModerationRoutes(server: FastifyInstance, ai: AiModerationService): void {
+  const app = zodRoutes(server);
   app.get(
     '/admin/moderation/flags',
     { config: { skipValidation: true }, preHandler: moderators },
@@ -31,8 +33,8 @@ export function registerAiModerationRoutes(app: FastifyInstance, ai: AiModeratio
       preHandler: moderators,
     },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      const { outcome } = req.body as { outcome: 'actioned' | 'reversed' };
+      const { id } = req.params;
+      const { outcome } = req.body;
       const ok = await ai.resolve(id, req.user!.id, outcome);
       if (!ok) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no pending flag with that id' });
       return { resolved: true, outcome };
@@ -46,7 +48,8 @@ export function registerAiModerationRoutes(app: FastifyInstance, ai: AiModeratio
  * removal notice and appeal for its owner, `reversed` approves it. A child-safety flag is refused here (403); it is
  * decided from its case.
  */
-export function registerImageModerationRoutes(app: FastifyInstance, images: ImageModerationService, pictures: PictureReviewService): void {
+export function registerImageModerationRoutes(server: FastifyInstance, images: ImageModerationService, pictures: PictureReviewService): void {
+  const app = zodRoutes(server);
   app.get(
     '/admin/moderation/image-flags',
     { config: { skipValidation: true }, preHandler: moderators },
@@ -63,8 +66,8 @@ export function registerImageModerationRoutes(app: FastifyInstance, images: Imag
       preHandler: moderators,
     },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      const { outcome } = req.body as { outcome: 'actioned' | 'reversed' };
+      const { id } = req.params;
+      const { outcome } = req.body;
       const ok = await pictures.resolveFlag(id, req.user!.id, outcome);
       if (!ok) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no pending image flag with that id' });
       return { resolved: true, outcome };

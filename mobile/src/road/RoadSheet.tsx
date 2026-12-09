@@ -95,7 +95,7 @@ export function RoadSheet({
   };
 
   // All the questions on one sheet, so there is no other step to go to and nothing arrives.
-  const tools: StepTools = { submit: () => void save(), edited: () => setProblem(null), error: problem, busy, goTo: () => undefined, arriving: null };
+  const tools: StepTools = { submit: () => void save(), edited: () => setProblem(null), error: problem, busy, goTo: () => undefined, arriving: null, back: null };
   const shownName = name.trim() || road.name;
 
   return (

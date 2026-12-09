@@ -110,11 +110,11 @@ describe('GiftBubble', () => {
     expect(screen.queryByText('Tap to open')).toBeNull();
   });
 
-  it('says a Hevalo member sent it when the server does not name the sender to this reader', () => {
+  it('says a Hevalo learner sent it when the server does not name the sender to this reader', () => {
     renderWithProviders(<GiftBubble card={card({ myGiftId: 'g1', from: null, recipients: forMe })} mine={false} senderName="azad" onOpen={() => undefined} />);
-    expect(screen.getByText('Gift from a Hevalo member')).toBeTruthy();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeTruthy();
     expect(screen.queryByText(/azad/i)).toBeNull();
-    expect(screen.getByRole('button', { name: 'A gift from a Hevalo member. Tap to open.' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'A gift from a Hevalo learner. Tap to open.' })).toBeTruthy();
   });
 
   it('names the giver to the rest of a group too', () => {
@@ -306,7 +306,7 @@ describe('GiftPickerSheet', () => {
     expect(within(screen.getByTestId('gift-bag')).getByRole('radio', { name: 'Çay, A glass of tea, 3 in your bag, From your bag, free' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Gul, A red rose, 25 Zêr, ≈ €0.25' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^Heyv, The full moon, 20,000 Zêr, ≈ €200/ })).toBeTruthy();
-    expect(screen.getByText('Grand')).toBeTruthy();
+    expect(screen.getByText('Masterwork')).toBeTruthy();
   });
 
   it.each([
@@ -1106,14 +1106,14 @@ describe('GiftUnwrap', () => {
     }
   });
 
-  it('says a Hevalo member sent it when the sender may not be named here, rather than a blank name', async () => {
+  it('says a Hevalo learner sent it when the sender may not be named here, rather than a blank name', async () => {
     testAuth.client = fakeClient({ 'POST /gifts/g1/open': ok({ card: card({ myGiftId: 'g1', myOpened: true }), equippable: null }) });
     renderWithProviders(
       <GiftUnwrap target={{ giftId: 'g1', card: card({ myGiftId: 'g1' }), fromName: '' }} onClose={() => undefined} onOpened={() => undefined} onThanks={async () => null} />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(await screen.findByText('Newroz fire')).toBeTruthy();
-    expect(screen.getByText('Gift from a Hevalo member')).toBeTruthy();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeTruthy();
   });
 });
 

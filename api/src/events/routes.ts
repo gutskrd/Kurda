@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth, requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
@@ -40,7 +41,8 @@ const upsertBody = z
   });
 
 /** Config-driven events: the public active list and admin editing. */
-export function registerEventRoutes(app: FastifyInstance, events: EventService): void {
+export function registerEventRoutes(server: FastifyInstance, events: EventService): void {
+  const app = zodRoutes(server);
   /**
    * Events live now, highest priority first, and `nextChangeAt`, when that can next change (or null), so a phone
    * can ask again then rather than on a timer. Cached until that boundary.
@@ -63,7 +65,7 @@ export function registerEventRoutes(app: FastifyInstance, events: EventService):
     '/admin/events',
     { schema: { body: upsertBody }, preHandler: requireRoles('admin') },
     async (req, reply) => {
-      const body = req.body as z.infer<typeof upsertBody>;
+      const body = req.body;
       const current = await events.byKey(body.key);
       const rewards = body.rewards ?? current?.rewards ?? {};
       if (!sameJson(rewards, current?.rewards ?? {})) {
@@ -83,8 +85,8 @@ export function registerEventRoutes(app: FastifyInstance, events: EventService):
     '/admin/events/:key/enabled',
     { schema: { params: keyParam, body: z.object({ enabled: z.boolean() }) }, preHandler: requireRoles('admin') },
     async (req, reply) => {
-      const { key } = req.params as z.infer<typeof keyParam>;
-      const found = await events.setEnabled(key, (req.body as { enabled: boolean }).enabled);
+      const { key } = req.params;
+      const found = await events.setEnabled(key, req.body.enabled);
       // the envelope every other route answers with, so the panel can read it
       if (!found) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such event', requestId: req.id });
       return { ok: true };

@@ -212,6 +212,8 @@ const icon = await iconArt(1024);
 console.log('phone');
 // iOS rejects an app icon with an alpha channel, and rounds the square itself
 await write('mobile/assets/icon.png', await square(icon, 1024));
+// the sign-in page's mark beside the name: square, the app rounds it to its own corner
+await write('mobile/assets/logo-mark.png', await square(icon, 128));
 await write('mobile/assets/favicon.png', await square(await iconArt(1024, deer, 'green'), 48));
 {
   // the splash opens on the icon itself, small enough that Android's round splash mask never reaches its corners

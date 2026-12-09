@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import { ActivityIndicator, RefreshControl, ScrollView, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
@@ -63,6 +63,7 @@ import type { Visibility } from '../social/format';
 import type { ProfileSections } from '../profile/sections';
 import { usePageWidth } from '../theme/pageWidth';
 import { atHandle } from '../profile/handle';
+import { useFocusRead } from '../api/focusRead';
 
 /** A guest's avatar, the size of an account's. */
 const AVATAR = FACE;
@@ -203,64 +204,68 @@ function AccountProfile() {
    * count from /friends and owned items from /me/inventory, as on the website. Fetched again on every focus and pull,
    * so changes made elsewhere show on return; the old values stay on screen meanwhile.
    */
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      void (async () => {
-        const [m, w, f, inv] = await Promise.all([
-          client.get<{ user: Me }>('/me'),
-          client.get<{ balances: { zer: number } }>('/me/wallet'),
-          client.get<{ friends: unknown[]; total?: number }>('/friends?limit=1'),
-          client.get<{ items: { category: string }[] }>('/me/inventory'),
-        ]);
-        if (!active) return;
-        setSettled(true);
-        if (m.ok) {
-          setMe(m.data.user);
-          setStreak(m.data.user.streak);
-          setPhotoUrl(m.data.user.profilePhotoUrl ?? null);
-          const waiting = pendingOf(m.data.user.profilePhotoPending);
-          setPending(waiting ? { photo: waiting } : null);
-        }
-        if (w.ok) setZer(w.data.balances.zer);
-        // An older API sends no total, only the whole list.
-        if (f.ok) setFriends(f.data.total ?? f.data.friends.length);
-        if (inv.ok) setIconsOwned((inv.data.items ?? []).filter((i) => i.category === 'icon').length);
-
-        // League, showcase and frame come from your own public profile, which already computes them, as the website does.
-        const id = m.ok ? m.data.user.id : null;
-        if (id) {
-          const p = await client.get<{
-            league?: ProfileLeague | null;
-            badges?: ShowcaseBadge[];
-            frameSku?: string | null;
-            frameUrl?: string | null;
-            tree?: TreeGlimpse | null;
-            earnedBadges?: ProfileBadge[];
-            sections?: ProfileSections | null;
-          }>(`/users/${id}`);
-          if (active && p.ok) {
-            setProgress({
-              league: p.data.league ?? null,
-              badges: p.data.badges ?? [],
-              frameSku: p.data.frameSku ?? null,
-              frameUrl: p.data.frameUrl ?? null,
-              tree: p.data.tree,
-              earned: p.data.earnedBadges,
-              sections: p.data.sections ?? null,
-            });
+  const read = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        void (async () => {
+          const [m, w, f, inv] = await Promise.all([
+            client.get<{ user: Me }>('/me'),
+            client.get<{ balances: { zer: number } }>('/me/wallet'),
+            client.get<{ friends: unknown[]; total?: number }>('/friends?limit=1'),
+            client.get<{ items: { category: string }[] }>('/me/inventory'),
+          ]);
+          if (!live()) return;
+          setSettled(true);
+          if (m.ok) {
+            setMe(m.data.user);
+            setStreak(m.data.user.streak);
+            setPhotoUrl(m.data.user.profilePhotoUrl ?? null);
+            const waiting = pendingOf(m.data.user.profilePhotoPending);
+            setPending(waiting ? { photo: waiting } : null);
           }
-        }
-        if (active) {
-          setProgressSettled(true);
-          setRefreshing(false);
-        }
-      })();
-      return () => {
-        active = false;
-      };
-    }, [client, reloadKey]),
+          if (w.ok) setZer(w.data.balances.zer);
+          // An older API sends no total, only the whole list.
+          if (f.ok) setFriends(f.data.total ?? f.data.friends.length);
+          if (inv.ok) setIconsOwned((inv.data.items ?? []).filter((i) => i.category === 'icon').length);
+
+          // League, showcase and frame come from your own public profile, which already computes them, as the website does.
+          const id = m.ok ? m.data.user.id : null;
+          if (id) {
+            const p = await client.get<{
+              league?: ProfileLeague | null;
+              badges?: ShowcaseBadge[];
+              frameSku?: string | null;
+              frameUrl?: string | null;
+              tree?: TreeGlimpse | null;
+              earnedBadges?: ProfileBadge[];
+              sections?: ProfileSections | null;
+            }>(`/users/${id}`);
+            if (live() && p.ok) {
+              setProgress({
+                league: p.data.league ?? null,
+                badges: p.data.badges ?? [],
+                frameSku: p.data.frameSku ?? null,
+                frameUrl: p.data.frameUrl ?? null,
+                tree: p.data.tree,
+                earned: p.data.earnedBadges,
+                sections: p.data.sections ?? null,
+              });
+            }
+          }
+          if (live()) {
+            setProgressSettled(true);
+            setRefreshing(false);
+          }
+        })();
+      },
+      [client],
+    ),
   );
+  // A pull, a Try again or an icon newly worn reads everything again, the activity below included.
+  const reload = (): void => {
+    setReloadKey((k) => k + 1);
+    read();
+  };
 
   const changePhoto = useCallback(async () => {
     if (uploading) return;
@@ -388,7 +393,7 @@ function AccountProfile() {
             refreshing={refreshing}
             onRefresh={refreshFelt(() => {
               setRefreshing(true);
-              setReloadKey((k) => k + 1);
+              reload();
             })}
             tintColor={colors.textSecondary}
           />
@@ -519,7 +524,7 @@ function AccountProfile() {
             ) : null}
             {pending ? <PendingPhoto pending={pending.photo} body="picture.held.profile" testID="profile-photo-pending" /> : null}
             {refusal ? <PictureRefusal rejection={refusal} testID="profile-photo-refused" /> : null}
-            {settled && !me ? <ErrorRetry onRetry={() => setReloadKey((k) => k + 1)} /> : null}
+            {settled && !me ? <ErrorRetry onRetry={reload} /> : null}
 
             {/* Its row is the same whatever loads, so it stands from the start; the figures inside wait for their numbers. */}
             {me || !settled ? (
@@ -567,7 +572,7 @@ function AccountProfile() {
             setProgress((p) => p && { ...p, badges: keys.flatMap((k) => (p.earned ?? p.badges).filter((b) => b.key === k)) })
           }
           // An icon worn from the collection is read back with the rest, so your face shows it.
-          onWorn={() => setReloadKey((k) => k + 1)}
+          onWorn={reload}
         />
       ) : null}
     </GradientBackground>

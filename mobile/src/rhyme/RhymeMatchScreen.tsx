@@ -192,7 +192,7 @@ function CreateMatch({ onEnter }: { onEnter: (id: string) => void }): React.JSX.
             />
           ) : (
             <Text style={[styles.blurb, styles.stretch, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('games.rhyme.notOffered')}
+              {t('games.rhyme.notOffered', { dialect: t(dialectNameKey(dialect)) })}
             </Text>
           )}
           {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}

@@ -17,7 +17,7 @@ describe('RoadCard', () => {
     const onEdit = vi.fn();
     const { container } = renderApp(<RoadCard road={{ name: 'êzîda', title: null, for: 'children' }} goal={50} onEdit={onEdit} />);
     const card = screen.getByRole('region', { name: en['road.label'] });
-    expect(card).toHaveTextContent('êzîda’s road');
+    expect(card).toHaveTextContent('êzîda’s path');
     expect(card).toHaveTextContent(`${en['road.goal.five']} · ${en['road.for.children']}`);
     expect(container.querySelector('.road-seal-letter text')?.textContent).toBe('Ê');
   });

@@ -188,8 +188,11 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const person = peopleQuery(query);
   const asksPeople = wanted.includes('people') && readyForServer(person);
   const asksWords = wanted.includes('words') && readyForServer(term);
+  // What the server is asked: nothing until enough is typed.
+  const who = asksPeople ? person : null;
+  const what = asksWords ? term : null;
   /** This search, by name: what is asked of the server, in which scope, and which try at it. */
-  const asking = `${scope}|${asksPeople ? person : ''}|${asksWords ? term : ''}|${attempt}`;
+  const asking = `${scope}|${who ?? ''}|${what ?? ''}|${attempt}`;
 
   const run = useCallback(
     async (name: string, who: string | null, what: string | null) => {
@@ -214,12 +217,12 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void run(asking, asksPeople ? person : null, asksWords ? term : null), 250);
+    timer.current = setTimeout(() => void run(asking, who, what), 250);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
     // A retry runs the same search again: `asking` names the try as well.
-  }, [asking, run]);
+  }, [asking, who, what, run]);
 
   // The lessons are a list held here: matched on the letter just typed, with no wait.
   const lessons = useMemo(

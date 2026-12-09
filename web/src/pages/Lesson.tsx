@@ -51,7 +51,7 @@ function LessonPage({ lessonId }: { lessonId: string }): React.JSX.Element {
       <div className="container">
         <ErrorState
           title={t('lesson.loadFailed')}
-          message={error ?? t('common.somethingWentWrong')}
+          message={error ?? t('net.loadFailedBody')}
           onRetry={reload}
           back={{ to: exitTo, label: course && !learnHome ? t('lesson.backToCourse') : t('lesson.backToLearn') }}
         />

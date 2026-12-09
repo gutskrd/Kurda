@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { COPYRIGHT_NOTICES_PER_HOUR, COUNTER_NOTICES_PER_HOUR } from '@kurda/shared';
@@ -51,7 +52,8 @@ const idParams = z.object({ id: lowerUuid() });
  * database. Each notice emails a receipt, so the limiter counts an IPv6 network by its /56 and keeps counting while
  * Redis is down. The `/me` routes are the uploader's side: which notices took something down, and the counter-notice.
  */
-export function registerCopyrightRoutes(app: FastifyInstance, copyright: CopyrightService, config: AppConfig): void {
+export function registerCopyrightRoutes(server: FastifyInstance, copyright: CopyrightService, config: AppConfig): void {
+  const app = zodRoutes(server);
   app.post(
     '/copyright/notices',
     {
@@ -59,7 +61,7 @@ export function registerCopyrightRoutes(app: FastifyInstance, copyright: Copyrig
       config: { rateLimit: { max: COPYRIGHT_NOTICES_PER_HOUR, windowMs: 3_600_000, per: 'ip' as const, wideNetwork: true, onStoreDown: 'local' as const } },
     },
     async (req, reply) => {
-      const { captchaToken, ...notice } = req.body as z.infer<typeof noticeBody>;
+      const { captchaToken, ...notice } = req.body;
       if (!(await verifyCaptcha(config, captchaToken ?? undefined, req.ip))) {
         throw new AppError('CAPTCHA_REQUIRED', 403, 'complete the challenge to send the notice', { captchaRequired: true });
       }
@@ -80,8 +82,8 @@ export function registerCopyrightRoutes(app: FastifyInstance, copyright: Copyrig
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { id } = req.params as z.infer<typeof idParams>;
-      const receipt = await copyright.counter(req.user!.id, id, req.body as z.infer<typeof counterBody>);
+      const { id } = req.params;
+      const receipt = await copyright.counter(req.user!.id, id, req.body);
       return reply.code(201).send(receipt);
     },
   );

@@ -51,8 +51,8 @@ export function PictureRefusal({ rejection, className }: { rejection: PictureRej
       setOpen(false);
       return;
     }
-    // Not found means it is no longer there to ask about, which the server's English would say as "not found".
-    setError(res.error.status === 404 ? t('common.somethingWentWrong') : describeError(res.error, t));
+    // Not found means the review has closed, which the server's English would say as "not found", and asking again cannot help.
+    setError(res.error.status === 404 ? t('pictureCheck.ask.closed') : describeError(res.error, t));
   }
 
   const used = [...note].length;

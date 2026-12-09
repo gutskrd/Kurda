@@ -13,6 +13,7 @@
  * voice's speaker and a lip-sync timeline, filed and audited as any take. Access rules are in recording/access.ts.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireRoles } from '../plugins/auth.js';
 import { AppError } from '../plugins/errors.js';
@@ -34,8 +35,9 @@ const linesQuery = z.object({
   limit: z.coerce.number().int().min(1).max(LINES_PAGE_MAX).optional(),
 });
 
-export function registerRecordingRoutes(app: FastifyInstance, options: RecordingPeopleOptions = {}): void {
-  const service = recordingPeople(app, options);
+export function registerRecordingRoutes(server: FastifyInstance, options: RecordingPeopleOptions = {}): void {
+  const app = zodRoutes(server);
+  const service = recordingPeople(server, options);
   const canRecord = requireRoles(...RECORDING_ROLES);
 
   app.get('/admin/recording/people', { config: { skipValidation: true }, preHandler: canRecord }, async (req) => {
@@ -71,8 +73,8 @@ export function registerRecordingRoutes(app: FastifyInstance, options: Recording
     '/admin/recording/people/:voice',
     { schema: { params: voiceParams, querystring: linesQuery }, preHandler: canRecord },
     async (req) => {
-      const { voice } = req.params as z.infer<typeof voiceParams>;
-      const q = req.query as z.infer<typeof linesQuery>;
+      const { voice } = req.params;
+      const q = req.query;
       const [built, recorded] = await Promise.all([service.script(), service.recordedKeys()]);
       const person = built.people.find((p) => p.id === voice);
       if (!person) throw new AppError('NOT_FOUND', 404, 'nobody records that voice');

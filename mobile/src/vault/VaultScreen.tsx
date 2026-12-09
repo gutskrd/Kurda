@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
@@ -34,6 +34,7 @@ import { readVault, readVaultSales } from './api';
 import { SellSheet, VaultGiftArt } from './SellSheet';
 import { VaultDoor } from './VaultDoor';
 import { KEEP_WORDS, counted, percent, resetDay, saleDay, shortDay, useVaultEntry } from './words';
+import { useTakenAt } from './takenAt';
 
 /**
  * Xezîne, the gift vault (shared vault.ts, api/src/vault): where a Hevalo+ member sells gifts they were given back to
@@ -158,7 +159,7 @@ function Open({
   const dir = useDirection();
   const [selling, setSelling] = useState<string | null>(null);
   const allowance = view.allowance ?? { cap: VAULT_MONTHLY_ZER, paid: 0, left: VAULT_MONTHLY_ZER, resetsAt: new Date().toISOString() };
-  const now = useMemo(() => new Date(), [view]);
+  const now = useTakenAt(view);
   const sellable = view.items.filter((i) => i.sellable);
   const kept = view.items.filter((i) => !i.sellable);
   const chosen = selling ? (view.items.find((i) => i.sku === selling && i.sellable) ?? null) : null;

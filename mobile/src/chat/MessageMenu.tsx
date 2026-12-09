@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import { Animated, Keyboard, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MESSAGE_REACTIONS, type MessageReaction } from '@kurda/shared';
@@ -129,13 +129,14 @@ export function MessageMenu({
   const pops = useRef(MESSAGE_REACTIONS.map(() => new Animated.Value(reduce ? 1 : 0))).current;
   const leaving = useRef(false);
 
-  useEffect(() => {
+  const arrive = useEffectEvent(() => {
     if (reduce) return;
-    const arrive = Animated.parallel([springTo(p, 1, 'chrome'), Animated.stagger(STAGGER_MS, pops.map((v) => springTo(v, 1, 'release')))]);
-    arrive.start();
-    return () => arrive.stop();
-    // Once, as the menu opens.
-  }, []);
+    const run = Animated.parallel([springTo(p, 1, 'chrome'), Animated.stagger(STAGGER_MS, pops.map((v) => springTo(v, 1, 'release')))]);
+    run.start();
+    return () => run.stop();
+  });
+  // Once, as the menu opens.
+  useEffect(() => arrive(), []);
 
   /** Closes the menu, then runs `then`. */
   const close = (then?: () => void): void => {

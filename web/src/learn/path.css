@@ -735,16 +735,10 @@ button.lp-scard:focus-visible {
   pointer-events: none;
   border-radius: var(--r-xl);
 }
-.lp-land > span,
-.lp-land-ground,
-.lp-land-stones {
+.lp-land > span {
   position: absolute;
   inset: 0;
   line-height: 0;
-}
-.lp-land-ground {
-  overflow: hidden;
-  border-radius: var(--r-xl);
 }
 .lp-land svg {
   display: block;
@@ -761,9 +755,6 @@ button.lp-scard:focus-visible {
 }
 .lp-landmark-art {
   inset: 0;
-}
-.lp-land-stones.is-fresh {
-  animation: lp-glyph-in 450ms var(--ease-out) 800ms both;
 }
 
 .lp-stop {
@@ -1882,8 +1873,7 @@ button.lp-scard:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-node.is-opening .lp-node-face,
-  .lp-callout.is-arriving,
-  .lp-land-stones.is-fresh {
+  .lp-callout.is-arriving {
     animation: none;
   }
   .lp-art-face,

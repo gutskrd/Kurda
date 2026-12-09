@@ -89,14 +89,17 @@ export function AlphabetAudio({ initialFilter }: { initialFilter?: Filter } = {}
     const first = ALPHABET_CLIPS.find((c) => !recordings[c.key] && !borrowed[c.key]);
     if (first) setSelectedKey(first.key);
     else if (!initialFilter) setFilter('all');
-  }, [loaded, recordings, borrowed]);
+  }, [loaded, recordings, borrowed, initialFilter]);
 
   // A word that plays another take of the same word needs no recording of its own.
-  const covered = (key: string, have: Record<string, Recording> = recordings): boolean => Boolean(have[key] ?? borrowed[key]);
+  const covered = useCallback(
+    (key: string, have: Record<string, Recording> = recordings): boolean => Boolean(have[key] ?? borrowed[key]),
+    [recordings, borrowed],
+  );
   const done = ALPHABET_CLIPS.filter((c) => covered(c.key)).length;
   const shown = useMemo(
     () => ALPHABET_CLIPS.filter((c) => (filter === 'all' ? true : filter === 'recorded' ? covered(c.key) : !covered(c.key) || c.key === selected)),
-    [filter, recordings, borrowed, selected],
+    [filter, covered, selected],
   );
   const clip = ALPHABET_CLIPS.find((c) => c.key === selected)!;
 

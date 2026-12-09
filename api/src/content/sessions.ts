@@ -17,6 +17,7 @@ import { modelAudioAfterAnswer } from '../lessonaudio/delivery.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { moveQuests } from '../quests/service.js';
 import { earnWater, type WaterEarned } from '../trees/service.js';
+import { bestEffort, type WarnLog } from '../observability/best-effort.js';
 
 export const SESSION_TTL_HOURS = 24;
 /** XP-ledger source tag for lesson-completion awards. */
@@ -171,6 +172,7 @@ export class LessonSessionService {
   private readonly reviews: ReviewService;
   private readonly earn?: EarnGranter;
   private readonly milestones?: MilestoneRecorder;
+  private readonly log?: WarnLog;
 
   constructor(
     private readonly pool: pg.Pool,
@@ -181,6 +183,7 @@ export class LessonSessionService {
       reviews?: ReviewService;
       earn?: EarnGranter;
       milestones?: MilestoneRecorder;
+      log?: WarnLog;
     } = {},
   ) {
     this.xp = deps.xp ?? new XpService(pool);
@@ -189,6 +192,7 @@ export class LessonSessionService {
     this.reviews = deps.reviews ?? new ReviewService(pool);
     this.earn = deps.earn;
     this.milestones = deps.milestones;
+    this.log = deps.log;
   }
 
   /** The grammar note on a lesson's skill and its course's variety, read separately when nothing else has read them. */
@@ -588,9 +592,10 @@ export class LessonSessionService {
 
     // Best-effort rewards after the commit, for the call that completed the
     // session only: a failure here never fails the completion, and each is
-    // idempotent besides.
+    // idempotent besides. Nothing grants the Zêr again, so its failure is logged.
     if (this.earn && claimedNow && firstCompletion && perfect) {
-      await this.earn.grant(userId, PERFECT_LESSON_RULE, perfectLessonRef(slot, userId)).catch(() => undefined);
+      const grant = this.earn.grant(userId, PERFECT_LESSON_RULE, perfectLessonRef(slot, userId));
+      await grant.catch(bestEffort(this.log, 'perfect lesson Zêr not granted', { userId }));
     }
     if (this.milestones && claimedNow) {
       // out of the whole lesson, so a lesson with something put off is never "perfect"

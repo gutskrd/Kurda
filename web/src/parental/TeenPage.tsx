@@ -442,6 +442,11 @@ function teenYears(now: Date): number[] {
   return years;
 }
 
+/** The year on record for the picker, unless it is one no correction could keep. */
+function recordedYear(year: number): string {
+  return teenYears(new Date()).includes(year) ? String(year) : '';
+}
+
 /** Why a corrected birth month cannot be taken, in plain words; null when it can. */
 function outOfRange(t: Translate, reason: unknown, name: string): string | null {
   if (reason === 'under13') return t('parental.birth.under13');
@@ -473,17 +478,15 @@ function BirthSheet({
   const name = personName(detail.teen);
   const years = teenYears(new Date());
   const was = detail.birthMonth!;
-  // The year on record, unless it is one no correction could keep.
-  const recordedYear = (): string => (teenYears(new Date()).includes(was.year) ? String(was.year) : '');
   const [month, setMonth] = useState(String(was.month));
-  const [year, setYear] = useState(recordedYear);
+  const [year, setYear] = useState(() => recordedYear(was.year));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Each opening starts from the month on record.
   useEffect(() => {
     if (!open) return;
     setMonth(String(was.month));
-    setYear(recordedYear());
+    setYear(recordedYear(was.year));
     setError(null);
   }, [open, was.month, was.year]);
   const birth: BirthMonth | null = month && year ? { year: Number(year), month: Number(month) } : null;

@@ -70,7 +70,7 @@ export function PostGiftsRow({ item }: { item: Pick<FeedItem, 'targetType' | 'id
 
 /**
  * Every gift on the post with who gave it and how many of it that send held ("6 × Çay"), newest first; a giver this
- * reader may not see is "a Hevalo member".
+ * reader may not see is "a Hevalo learner".
  */
 function GiftSenders({ post, onClose }: { post: Pick<FeedItem, 'targetType' | 'id'>; onClose: () => void }): React.JSX.Element {
   const t = useT();

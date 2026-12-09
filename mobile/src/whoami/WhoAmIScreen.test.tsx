@@ -253,7 +253,7 @@ describe('the start', () => {
     const client = fakeClient(offered([], false, 'ckb'));
     testAuth.client = client;
     renderWithProviders(<WhoAmIScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Ez kî me? isn’t ready in this Kurdish yet: it needs more words and questions.')).toBeTruthy();
+    expect(await screen.findByText('Ez kî me? isn’t offered in Soranî yet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Play on this phone' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Invite friends' })).toBeNull();
     expect(client.calls.map((c) => c.path)).toContain('/games/who-am-i/couch?dialect=ckb');

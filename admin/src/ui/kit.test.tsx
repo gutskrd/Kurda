@@ -718,4 +718,29 @@ describe('useLoad', () => {
     await act(async () => answers[0]!(''));
     await waitFor(() => expect(document.querySelector('output')).toHaveTextContent('results for heval'));
   });
+
+  it('loads again only when a dep changes, and a reload asks as the latest render would', async () => {
+    const { useLoad } = await import('./hooks');
+    const asked: string[] = [];
+    const reloads: Array<() => Promise<void>> = [];
+    function List({ q, page }: { q: string; page: number }): React.JSX.Element {
+      const { data, reload } = useLoad(async () => {
+        asked.push(`${q} ${page}`);
+        return q;
+      }, [q]);
+      reloads.push(reload);
+      return <output>{data ?? ''}</output>;
+    }
+    const { rerender } = renderUi(<List q="a" page={1} />);
+    await waitFor(() => expect(asked).toEqual(['a 1']));
+    rerender(<List q="a" page={2} />);
+    rerender(<List q="b" page={2} />);
+    await waitFor(() => expect(asked).toEqual(['a 1', 'b 2']));
+    rerender(<List q="b" page={3} />);
+    await act(async () => reloads[reloads.length - 1]!());
+    expect(asked).toEqual(['a 1', 'b 2', 'b 3']);
+    // The same reload throughout, so a page may list it in its own effects without loading again.
+    expect(new Set(reloads).size).toBe(1);
+    expect(document.querySelector('output')).toHaveTextContent('b');
+  });
 });

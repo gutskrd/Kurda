@@ -8,7 +8,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { CHILD_CONSENT_VERSION, FAMILY_JOINS_PER_YEAR, MAX_CHILDREN_PER_PARENT, MAX_FAMILY_SIZE, PIN_LOCK_STEPS, PIN_TRIES, formatFamilyCode } from '@kurda/shared';
+import {
+  CHILD_CONSENT_VERSION,
+  FAMILY_JOINS_PER_YEAR,
+  FAMILY_MONTHLY_STORE_ID,
+  MAX_CHILDREN_PER_PARENT,
+  MAX_FAMILY_SIZE,
+  PIN_LOCK_STEPS,
+  PIN_TRIES,
+  formatFamilyCode,
+} from '@kurda/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config/env.js';
 import { issueAccessToken } from '../auth/tokens.js';
@@ -16,6 +25,8 @@ import { bornYearsAgo } from '../test/age.js';
 import { SEND_EMAIL_JOB_NAME } from '../jobs/email.js';
 import { GdprService } from '../gdpr/service.js';
 import { pushMutedByParent } from '../parental/supervision.js';
+import { SubscriptionService } from '../iap/subscriptions.js';
+import { StubReceiptVerifier } from '../iap/verifier.js';
 import { ChildService } from './children.js';
 import { ChildSessions } from './sessions.js';
 import { childLinkToken } from './notices.js';
@@ -610,7 +621,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('families and child profiles (integ
       expect((await pool.query(`SELECT 1 FROM device_tokens WHERE user_id = $1`, [child.userId])).rows).toEqual([]);
     });
 
-    it('lets a child ask a parent for something, told to the parent, who answers; nothing is bought', async () => {
+    it('lets a child ask a parent for Hevalo+, told to the parent, who can say not now', async () => {
       const parent = await adult();
       const child = await addChild(parent);
       const kid = await pair(parent, child.userId);
@@ -625,7 +636,38 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('families and child profiles (integ
       expect((await call(parent, 'POST', `/me/family/purchase-requests/${list[0].id}/decline`)).json().request.status).toBe('declined');
       expect((await call(kid, 'GET', '/me/family/purchase-requests')).json().requests[0].status).toBe('declined');
       // an adult buys for themselves
-      expect((await call(parent, 'POST', '/me/family/purchase-requests', { kind: 'zer', product: 'pack' })).json()).toMatchObject({ code: 'FAMILY_CHILD_ONLY' });
+      const adultAsks = await call(parent, 'POST', '/me/family/purchase-requests', { kind: 'plus', product: FAMILY_MONTHLY_STORE_ID });
+      expect(adultAsks.json()).toMatchObject({ code: 'FAMILY_CHILD_ONLY' });
+    });
+
+    it('answers yes to every child’s waiting ask for Hevalo+ once the family plan lands, and takes no ask for anything else', async () => {
+      const owner = await adult();
+      const ours = await pair(owner, (await addChild(owner)).userId);
+      const { code } = (await call(owner, 'POST', '/me/family/invite')).json() as { code: string };
+      const partner = await adult();
+      expect((await call(partner, 'POST', '/me/family/join', { code })).statusCode).toBe(200);
+      // the partner's child is in the owner's family, and asks the partner
+      const theirs = await pair(partner, (await addChild(partner, { name: 'Dara' })).userId);
+      const refused = await call(ours, 'POST', '/me/family/purchase-requests', { kind: 'zer', product: 'app.hevalo.zer.500' });
+      expect(refused.statusCode).toBe(400);
+      expect(refused.json()).toMatchObject({ code: 'VALIDATION_ERROR' });
+      for (const kid of [ours, theirs]) {
+        const asked = await call(kid, 'POST', '/me/family/purchase-requests', { kind: 'plus', product: FAMILY_MONTHLY_STORE_ID });
+        expect(asked.json().request.status).toBe('pending');
+      }
+      expect((await call(partner, 'GET', '/me/family')).json().asks).toBe(1);
+
+      const end = new Date(Date.now() + 30 * 86_400_000);
+      const token = JSON.stringify({ transactionId: `fm_plan_${suffix}`, environment: 'production', expiresAt: end.toISOString() });
+      await new SubscriptionService(pool).keep('google', await new StubReceiptVerifier().verify('google', token, FAMILY_MONTHLY_STORE_ID), owner.id);
+      for (const kid of [ours, theirs]) {
+        const [request] = (await call(kid, 'GET', '/me/family/purchase-requests')).json().requests;
+        expect(request.status).toBe('approved');
+        expect(Date.parse(request.decidedAt)).toBeLessThanOrEqual(Date.now());
+        expect(new Date((await call(kid, 'GET', '/me')).json().user.premiumUntil).getTime()).toBeGreaterThan(Date.now());
+      }
+      expect((await call(owner, 'GET', '/me/family')).json().asks).toBe(0);
+      expect((await call(partner, 'GET', '/me/family')).json().asks).toBe(0);
     });
   });
 

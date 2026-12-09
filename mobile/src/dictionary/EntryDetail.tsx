@@ -19,6 +19,7 @@ import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { SenseSection } from './SenseSection';
 import { SourceLine } from './SourceLine';
+import type { ApiError } from '../api/types';
 import type { Entry } from './types';
 import { dialectKey, kurdishWord } from './kurdishWord';
 import { useHardwareBack } from '../navigation/hardwareBack';
@@ -77,7 +78,7 @@ function EntryPage({ entryId, onBack, backLabel, onOpen }: { entryId: string; on
   const [entry, setEntry] = useState<Entry | null>(null);
   const [saved, setSaved] = useState(false);
   // Why the word did not load, with a way to ask again, rather than a placeholder for ever.
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
   // With a character to say them, each pronunciation gets its own row; otherwise a single play button.
   const voiced = !!entry?.audio.some((a) => voiceOf(a) !== null);
@@ -91,7 +92,7 @@ function EntryPage({ entryId, onBack, backLabel, onOpen }: { entryId: string; on
       if (res.ok) {
         setEntry(res.data);
         setSaved(!!res.data.saved);
-      } else setFailed(describeError(res.error, t));
+      } else setFailed(res.error);
     });
     return () => {
       active = false;
@@ -114,7 +115,7 @@ function EntryPage({ entryId, onBack, backLabel, onOpen }: { entryId: string; on
         <ScreenHeader onBack={onBack} backLabel={backLabel} />
 
         {!entry && failed ? (
-          <ErrorRetry message={failed} onRetry={() => setAttempt((n) => n + 1)} />
+          <ErrorRetry message={describeError(failed, t)} onRetry={() => setAttempt((n) => n + 1)} />
         ) : !entry ? (
           <EntrySkeleton />
         ) : (

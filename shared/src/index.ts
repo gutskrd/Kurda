@@ -202,16 +202,18 @@ export {
   type ResultsActions,
   type ResultsGrade,
 } from './lesson-moments.js';
-/** After the results: the sitting's time and pace, Hevalo's words on a kept streak, and the moments that follow, alike on both. */
+/** After the results: the line under the title, the sitting's time and pace, Hevalo's words on a kept streak, and the moments that follow, alike on both. */
 export {
   QUICK_PACE,
   afterResults,
+  resultsLine,
   resultsOutcome,
   sittingClock,
   sittingPace,
   streakMood,
   streakSpeech,
   type AfterResults,
+  type ResultsLine,
   type ResultsOutcome,
   type StreakMood,
 } from './lesson-end.js';
@@ -733,6 +735,8 @@ export * from './chat-reactions.js';
 export * from './chat-unread.js';
 /** The Kurdish openers an empty chat offers, and which variety it offers them in. */
 export * from './chat-greetings.js';
+/** Where each message sits in a chat thread (days, runs, the times shown), and which messages are only emoji. */
+export * from './chat-thread.js';
 
 /** Typing Kurdish (the race, Peyvok's keyboard, the keyboard guide): how typed text is read and scored, and the race's shapes. */
 export * from './typing.js';
@@ -1026,7 +1030,6 @@ export {
   type RankTier as ArtRankTier,
   type RankDivision as ArtRankDivision,
   type LeagueTier as ArtLeagueTier,
-  type Season as ArtSeason,
   GAME_EMBLEMS,
   GAME_EMBLEM_SAMPLES,
   gameEmblemLayers,
@@ -1192,6 +1195,8 @@ export {
 } from './art/palette.js';
 /** The slate page, the one accent, right and wrong, the reward gold and Hevalo+'s own button, for both apps. */
 export * from './themes.js';
+/** The sign-in page's picture: afternoon light through a window on a blue wall, and the colours that stand on it. */
+export { wallLightInk, wallLightPatch, wallLightSvg, wallLightWall, type WallLightInk, type WallLightOptions } from './art/wall-light.js';
 /** The Hevalo+ page's picture: the sky, the deer with his crown, and gold sparkles, as three layers. */
 export { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky, plusHeroSparkles } from './art/plus-hero.js';
 /** A hand holding a phone, for the front page's word about the phone apps: the hand, sleeve and phone, and the finger pads over its edge. */
@@ -1289,6 +1294,8 @@ export * from './feed-sort.js';
 export * from './limits.js';
 // The security log's kinds of event, how serious each is and how the panel names it.
 export * from './security-log.js';
+// The admin roles, what each may do, and who counts as staff: the API's guards and the console's nav read the same lists.
+export * from './admin-roles.js';
 // Every picture an admin can replace with an upload, and how the apps find the replacement.
 export * from './art-slots.js';
 // The addresses vulnerability scanners try, which no Hevalo page can ever be.
@@ -1323,6 +1330,10 @@ export * from './counts.js';
 
 /** Parental controls: the options a parent has, the pause they make, and the codes that connect a parent and a teen. */
 export * from './parental.js';
+/** A day in milliseconds and the time-zone check, for everything that counts in days or in someone's own zone. */
+export * from './time.js';
+/** The string hash every app and the server compute alike, for choices that must agree everywhere. */
+export * from './stable-hash.js';
 /** Families and child profiles: who may be in a family, a child's ages, and the codes and PIN that sign a child in. */
 export * from './family.js';
 /** Icons Hevalo draws itself in the icon family's weight, where the family has none for the job. */

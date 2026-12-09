@@ -81,7 +81,7 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
     }
     setClaiming(null);
     await load();
-  }, [claiming, consent, value, busy, client, load]);
+  }, [claiming, consent, value, busy, client, load, t]);
 
   // Shown or hidden at once; a refusal puts the switch back and says why.
   const showing = useIntents<string, boolean>(async (key, displayed) => {
@@ -108,7 +108,7 @@ export function TagsScreen({ onExit }: { onExit: () => void }): React.JSX.Elemen
         },
       ]);
     },
-    [client, load],
+    [client, load, t],
   );
 
   const header = <ScreenHeader title={t('tags.title')} onBack={onExit} browse />;

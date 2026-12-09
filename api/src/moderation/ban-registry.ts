@@ -169,11 +169,6 @@ export async function isBannedEmail(db: Executor, email: string, selfId: string 
   return (await matchRegistry(db, [{ kind: 'email', value: email }], selfId)).length > 0;
 }
 
-/** Whether a provider subject belongs to a banned or suspended account. */
-export async function isBannedOAuth(db: Executor, provider: string, subject: string, selfId: string | null = null): Promise<boolean> {
-  return (await matchRegistry(db, [{ kind: 'oauth', value: `${provider}:${subject}` }], selfId)).length > 0;
-}
-
 /**
  * Re-key: rows written under an older key version, for bans still in force whose person can still be read, are
  * written again under the current version (the old rows stay and keep matching while the old key is known). Bounded;

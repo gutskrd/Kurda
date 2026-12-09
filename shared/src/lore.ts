@@ -14,6 +14,7 @@
 import { z } from 'zod';
 import { APP_LOCALE_CODES, type AppLocale } from './locales.js';
 import { fitsDialect, foldForDialect, gameWords, type GameDialect } from './games/dialect.js';
+import { DAY_MS } from './time.js';
 
 // ---------- what every row is filed by ----------
 
@@ -294,8 +295,6 @@ export function riddleGuessMatches(guess: string, answers: readonly string[], di
 }
 
 // ---------- the riddle and the proverb of the day ----------
-
-const DAY_MS = 86_400_000;
 
 /** Whole days since 1970-01-01 of a calendar date ('YYYY-MM-DD'). */
 export function loreDayNumber(localDate: string): number {

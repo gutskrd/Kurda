@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
-import { PICTURE_CASE_VIEWS, PICTURE_REVIEW_NOTE_MAX, REPORT_CATEGORY_KEYS, type PictureCaseView, type PictureDecision } from '@kurda/shared';
+import { PICTURE_CASE_VIEWS, PICTURE_REVIEW_NOTE_MAX, REPORT_CATEGORY_KEYS } from '@kurda/shared';
 import { requireCapability } from '../admin/routes.js';
 import { AuditService } from '../admin/audit-service.js';
 import type { MessageAccessService } from '../message-access/service.js';
@@ -39,9 +40,10 @@ export function sendStoredPicture(reply: FastifyReply, file: StoredPicture): Fas
  * so the list, the picture and the case's file record them on the Access log as a case does.
  */
 export function registerPictureRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   deps: { pictures: PictureReviewService; cases: CasesService; access: MessageAccessService },
 ): void {
+  const app = zodRoutes(server);
   const { pictures, cases, access } = deps;
   const guard = [requireAuth, requireCapability('moderation.act')];
   const audit = new AuditService(app.db);
@@ -51,8 +53,8 @@ export function registerPictureRoutes(
       .catch((err) => app.log.error({ err, caseId }, 'admin audit write failed'));
 
   app.get('/admin/pictures', { schema: { querystring: listQuery }, preHandler: guard }, async (req) => {
-    const q = req.query as z.infer<typeof listQuery>;
-    const list = await pictures.list((q.view ?? 'waiting') as PictureCaseView, q.cursor, req.user!.id);
+    const q = req.query;
+    const list = await pictures.list(q.view ?? 'waiting', q.cursor, req.user!.id);
     const letters = list.items.filter((i) => i.surface === 'letter');
     await access.casesRead(
       req.user!.id,
@@ -63,7 +65,7 @@ export function registerPictureRoutes(
   });
 
   app.get('/admin/pictures/:id/image', { schema: { params: idParam }, preHandler: guard }, async (req, reply) => {
-    const { id } = req.params as { id: string };
+    const { id } = req.params;
     const file = await pictures.image(id, req.user!.id);
     await audited(req.user!.id, 'GET /admin/pictures/:id/image', id, String(req.id));
     const c = await cases.find(app.db, id);
@@ -72,7 +74,7 @@ export function registerPictureRoutes(
   });
 
   app.post('/admin/pictures/:id/decide', { schema: { params: idParam, body: decideBody }, preHandler: guard }, async (req) => {
-    await pictures.decide((req.params as { id: string }).id, req.user!.id, req.body as PictureDecision);
+    await pictures.decide(req.params.id, req.user!.id, req.body);
     return { ok: true };
   });
 
@@ -80,8 +82,8 @@ export function registerPictureRoutes(
     '/admin/moderation/cases/:id/media',
     { schema: { params: idParam, querystring: z.object({ key: z.string().min(1).max(512) }) }, preHandler: guard },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      const { key } = req.query as { key: string };
+      const { id } = req.params;
+      const { key } = req.query;
       const file = await cases.evidenceFile(id, key, req.user!.id);
       await audited(req.user!.id, 'GET /admin/moderation/cases/:id/media', id, String(req.id), { key });
       // a letter's drawing is a letter read, as the case itself is
@@ -101,8 +103,8 @@ export function registerPictureRoutes(
       preHandler: requireAccount,
     },
     async (req, reply) => {
-      const body = req.body as { note?: string } | null | undefined;
-      await pictures.ask(req.user!.id, (req.params as { id: string }).id, body?.note);
+      const body = req.body;
+      await pictures.ask(req.user!.id, req.params.id, body?.note);
       return reply.code(202).send({ ok: true });
     },
   );

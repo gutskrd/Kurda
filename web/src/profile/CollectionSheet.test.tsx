@@ -223,7 +223,7 @@ describe('the collection sheet', () => {
     expect(within(sheet).queryByText('Sent')).toBeNull();
     await userEvent.click(await within(sheet).findByRole('button', { name: 'Sky, ×2' }));
     expect(within(sheet).getByRole('link', { name: /Gift from Zana/ })).toHaveAttribute('href', '/app/users/u3');
-    expect(within(sheet).getByText('Gift from a Hevalo member').closest('a')).toBeNull();
+    expect(within(sheet).getByText('Gift from a Hevalo learner').closest('a')).toBeNull();
   });
 
   it.each([

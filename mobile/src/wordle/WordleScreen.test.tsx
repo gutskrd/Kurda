@@ -378,7 +378,7 @@ describe('Peyvok’s free game of the day', () => {
     expect(screen.getByText('One free round of each game a day. New rounds in 5h 0m.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Play today’s word' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Play a practice word' })).toBeNull();
-    expect(screen.queryByText('Couldn’t load')).toBeNull();
+    expect(screen.queryByText('Couldn’t load this')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'See today’s word' }));
     expect(await screen.findByText('Solved it!')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Hard' }).getAttribute('aria-checked')).toBe('true');

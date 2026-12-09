@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation/native';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -100,12 +100,13 @@ export function CivakScreen({
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, []);
 
+  const filterShown = useEffectEvent(() => onFilterShown?.());
+  // Once per request: the caller clears the params it came with.
   useEffect(() => {
     if (!section) return;
     choose({ ...DEFAULT_FILTER, section: asSection(section), kind: kind ?? null });
-    onFilterShown?.();
-    // Once per request: the caller clears the params it came with.
-  }, [section, kind]);
+    filterShown();
+  }, [section, kind, choose]);
 
   const fetchPage = useCallback(
     (offset: number) => getFeed(client, { section: filter.section, kind: filter.kind, sort: filter.sort, period: filter.period, limit: PAGE, offset }),
@@ -168,8 +169,7 @@ export function CivakScreen({
     return () => {
       active = false;
     };
-    // `forget` is the same function for as long as the screen is there.
-  }, [fetchPage]);
+  }, [fetchPage, forget]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -182,8 +182,7 @@ export function CivakScreen({
       setError(null);
     }
     setRefreshing(false);
-    // `forget` is the same function for as long as the screen is there.
-  }, [fetchPage]);
+  }, [fetchPage, forget]);
 
   // A pull asks the friends row again too: who is online moves faster than the wall.
   const [pulls, setPulls] = useState(0);

@@ -65,7 +65,7 @@ describe('a game’s invite link', () => {
     expect(screen.getByText('You’re invited to play')).toBeInTheDocument();
     expect(await screen.findByText('Hamo is waiting for you at the table.')).toBeInTheDocument();
     expect(screen.getByLabelText('The code: K V X V 5 E')).toBeInTheDocument();
-    expect(screen.getByText('Or open Games → Join with a code and type KVX V5E.')).toBeInTheDocument();
+    expect(screen.getByText('Or open Games › Join with a code and type KVX V5E.')).toBeInTheDocument();
     // No Join for someone the server does not know yet.
     expect(screen.queryByRole('button', { name: 'Join the game' })).toBeNull();
     await userEvent.click(screen.getByRole('link', { name: 'Create an account and join' }));
@@ -110,7 +110,7 @@ describe('a game’s invite link', () => {
     expect(screen.getByText('Your friend request is on its way to Hamo. When they accept, tap Join again.')).toBeInTheDocument();
     answer(jsonResponse(503, {}));
     expect(await screen.findByRole('button', { name: 'Send Hamo a friend request' })).toBeInTheDocument();
-    expect(screen.getByText('The request could not be sent. Try again in a moment.')).toBeInTheDocument();
+    expect(screen.getByText('The request couldn’t be sent. Try again in a moment.')).toBeInTheDocument();
   });
 
   it('tells a friend plainly when the game is gone, and offers no friend request', async () => {

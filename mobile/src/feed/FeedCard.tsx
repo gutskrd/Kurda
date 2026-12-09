@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, AnimatedText } from '../theme/Text';
@@ -648,13 +648,13 @@ function TickCount({ value, color }: { value: number; color: string }): React.JS
   const reduce = useReducedMotion();
   const [tick, setTick] = useState<{ now: number; was: number | null; up: boolean }>({ now: value, was: null, up: true });
   const p = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (value === tick.now) return;
+  const changed = useEffectEvent((to: number) => {
+    if (to === tick.now) return;
     if (reduce) {
-      setTick({ now: value, was: null, up: true });
+      setTick({ now: to, was: null, up: true });
       return;
     }
-    setTick({ now: value, was: tick.now, up: value > tick.now });
+    setTick({ now: to, was: tick.now, up: to > tick.now });
     p.setValue(0);
     // The count answers a tap on a control used all day: there inside 300 ms, with no bounce.
     const run = springTo(p, 1, 'chrome');
@@ -662,8 +662,9 @@ function TickCount({ value, color }: { value: number; color: string }): React.JS
       if (finished) setTick((s) => ({ ...s, was: null }));
     });
     return () => run.stop();
-    // Once per change of the number; the previous value is read from the tick shown until now.
-  }, [value]);
+  });
+  // Once per change of the number; the previous value is read from the tick shown until now.
+  useEffect(() => changed(value), [value]);
   const sign = tick.up ? 1 : -1;
   const leaving = p.interpolate({ inputRange: [0, 1], outputRange: [0, -sign * COUNT_LINE] });
   const arriving = p.interpolate({ inputRange: [0, 1], outputRange: [sign * COUNT_LINE, 0] });

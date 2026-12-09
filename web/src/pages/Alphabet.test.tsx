@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { LATIN_LETTERS } from '@kurda/shared';
 import { Alphabet } from './Alphabet';
 import { jsonResponse, renderApp } from '../test/utils';
 
@@ -78,6 +79,14 @@ describe('Alphabet', () => {
     expect(c).toHaveClass('is-seen');
     expect(screen.getByText('1 of 31 explored')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('hevalo_alphabet_seen')!)).toEqual({ kmr: ['c'], ckb: [] });
+  });
+
+  it('says every letter is explored once the last one is opened', async () => {
+    localStorage.setItem('hevalo_alphabet_seen', JSON.stringify({ kmr: LATIN_LETTERS.filter((l) => l.id !== 'c').map((l) => l.id), ckb: [] }));
+    show();
+    expect(await screen.findByText('30 of 31 explored')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'C, like j' }));
+    expect(screen.getByText('All 31 letters explored')).toBeInTheDocument();
   });
 
   /** Low stakes: a miss answers with the right letter at once, and comes back later in the round. */

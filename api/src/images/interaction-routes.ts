@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAccount } from '../plugins/auth.js';
@@ -8,7 +9,7 @@ import { requireParental } from '../parental/supervision.js';
 import type { AiModerationService } from '../moderation/ai-service.js';
 import type { TrustService } from '../trust/service.js';
 import { ImageReactionService, REACTIONS } from './reaction-service.js';
-import { ImageCommentService, type AuthorRole, type CreateCommentInput } from './comment-service.js';
+import { ImageCommentService, type AuthorRole } from './comment-service.js';
 import { pageQuery, queryWord } from '../http/query.js';
 import { staffActsOn } from '../admin/admin-gate.js';
 import { takeDailyOrRefuse } from '../limits/limits.js';
@@ -33,19 +34,20 @@ const idParam = z.object({ id: lowerUuid() });
  * or deleting a comment checks ownership or staff.
  */
 export function registerImageInteractionRoutes(
-  app: FastifyInstance,
-  reactions = new ImageReactionService(app.db),
-  comments = new ImageCommentService(app.db),
+  server: FastifyInstance,
+  reactions = new ImageReactionService(server.db),
+  comments = new ImageCommentService(server.db),
   aiMod?: AiModerationService,
   trust?: TrustService,
 ): void {
+  const app = zodRoutes(server);
   const publicUrl = (key: string): string | null => (app.storage ? app.storage.publicUrl(key) : null);
   const likes = new CommentLikeService(app.db);
   /** Whether this request edits or removes somebody else's comment as staff (see `actsAsStaff` in images/routes.ts). */
   const actsAsStaff = async (req: FastifyRequest, id: string): Promise<boolean> => {
     if (authorRole(req) === 'user') return false;
     const c = await app.db.query<{ author_id: string }>(`SELECT author_id FROM image_comments WHERE id = $1`, [id]);
-    return staffActsOn(app, req, { targetType: 'image_comment', targetId: id, ownerId: c.rows[0]?.author_id ?? null });
+    return staffActsOn(server, req, { targetType: 'image_comment', targetId: id, ownerId: c.rows[0]?.author_id ?? null });
   };
 
   // ---- reactions ----------------------------------------------------------
@@ -55,7 +57,7 @@ export function registerImageInteractionRoutes(
     '/images/:id/reaction',
     { schema: { params: idParam, body: reactionBody }, config: { rateLimit: { max: 60, windowMs: 60_000 } }, preHandler: [requireAccount, requireParental('posts')] },
     async (req, reply) => {
-      const res = await reactions.set((req.params as { id: string }).id, req.user!.id, (req.body as z.infer<typeof reactionBody>).reaction);
+      const res = await reactions.set(req.params.id, req.user!.id, req.body.reaction);
       if (!res.ok) return reply.code(404).send({ code: 'NOT_FOUND', message: 'no such image' });
       return res.summary;
     },
@@ -65,12 +67,12 @@ export function registerImageInteractionRoutes(
   app.delete(
     '/images/:id/reaction',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
-    async (req) => reactions.clear((req.params as { id: string }).id, req.user!.id),
+    async (req) => reactions.clear(req.params.id, req.user!.id),
   );
 
   /** Public reaction breakdown (+ the caller's own reaction when signed in). */
   app.get('/images/:id/reactions', { schema: { params: idParam } }, async (req) =>
-    reactions.summary((req.params as { id: string }).id, req.user?.id ?? null),
+    reactions.summary(req.params.id, req.user?.id ?? null),
   );
 
   // ---- comments -----------------------------------------------------------
@@ -80,8 +82,8 @@ export function registerImageInteractionRoutes(
     '/images/:id/comments',
     { schema: { params: idParam, body: commentBody }, config: { rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: [requireAccount, requireBirthMonth, requireUnrestricted('post'), requireParental('posts')] },
     async (req, reply) => {
-      const postId = (req.params as { id: string }).id;
-      const input = req.body as CreateCommentInput;
+      const postId = req.params.id;
+      const input = req.body;
       if (trust) {
         const gate = await trust.checkAction(req.user!.id, 'comment');
         if (!gate.allowed) {
@@ -90,11 +92,9 @@ export function registerImageInteractionRoutes(
         // the day's comments, written and picture posts together
         const redis = app.hasDecorator('redis') ? app.redis : undefined;
         await takeDailyOrRefuse(redis, 'comments_per_day', req.user!.id, 'too many comments today; try again tomorrow', { log: app.log });
-        if (input.body) {
-          const spam = await trust.assessContent(req.user!.id, input.body);
-          if (spam.enforced) {
-            return reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' });
-          }
+        const spam = await trust.assessContent(req.user!.id, input.body);
+        if (spam.enforced) {
+          return reply.code(403).send({ code: 'AUTO_MODERATED', message: 'your account has been restricted for spam-like activity' });
         }
       }
       const res = await comments.create(postId, req.user!.id, authorRole(req), input);
@@ -122,9 +122,9 @@ export function registerImageInteractionRoutes(
 
   /** Top-level comments of a post (public, paginated). */
   app.get('/images/:id/comments', { schema: { params: idParam, querystring: commentPageQuery } }, async (req) => {
-    const q = req.query as z.infer<typeof commentPageQuery>;
+    const q = req.query;
     const rows = await comments.topLevel(
-      (req.params as { id: string }).id,
+      req.params.id,
       {
         limit: q.limit,
         offset: q.offset,
@@ -137,9 +137,9 @@ export function registerImageInteractionRoutes(
 
   /** Direct replies to a comment (public, load-more per branch). */
   app.get('/images/comments/:id/replies', { schema: { params: idParam, querystring: commentPageQuery } }, async (req) => {
-    const q = req.query as z.infer<typeof commentPageQuery>;
+    const q = req.query;
     const rows = await comments.replies(
-      (req.params as { id: string }).id,
+      req.params.id,
       { limit: q.limit, offset: q.offset },
       req.user?.id ?? null,
     );
@@ -151,8 +151,8 @@ export function registerImageInteractionRoutes(
     '/images/comments/:id',
     { schema: { params: idParam, body: editBody }, preHandler: [requireAccount, requireUnrestricted('post'), requireParental('posts')] },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
-      return respond(reply, await comments.edit(id, req.user!.id, await actsAsStaff(req, id), req.body as CreateCommentInput));
+      const { id } = req.params;
+      return respond(reply, await comments.edit(id, req.user!.id, await actsAsStaff(req, id), req.body));
     },
   );
 
@@ -161,7 +161,7 @@ export function registerImageInteractionRoutes(
     '/images/comments/:id',
     { schema: { params: idParam }, config: { skipValidation: true }, preHandler: requireAccount },
     async (req, reply) => {
-      const { id } = req.params as { id: string };
+      const { id } = req.params;
       return respond(reply, await comments.remove(id, req.user!.id, await actsAsStaff(req, id)));
     },
   );

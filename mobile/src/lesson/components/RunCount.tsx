@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 import { Text } from '../../theme/Text';
 import { Pressable } from '../../theme/Pressable';
@@ -63,7 +63,8 @@ export function RunMoment({ count, onDone }: { count: number; onDone: () => void
   done.current = onDone;
   const words = t('lesson.run.milestone', { count: formatNumber(count, locale) });
 
-  useEffect(() => {
+  // Only once, as it arrives.
+  const arrive = useEffectEvent(() => {
     AccessibilityInfo.announceForAccessibility(words);
     haptic('celebrate');
     playSound('run');
@@ -74,8 +75,8 @@ export function RunMoment({ count, onDone }: { count: number; onDone: () => void
       run.stop();
       clearTimeout(id);
     };
-    // Only once, as it arrives.
-  }, []);
+  });
+  useEffect(() => arrive(), []);
 
   const scale = reduce ? 1 : p.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
   const opacity = p.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });

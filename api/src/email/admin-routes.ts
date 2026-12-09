@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireRoles } from '../plugins/auth.js';
@@ -37,9 +38,10 @@ const noBody = z.object({}).nullish();
  * can fail for days with nothing but server logs to show it.
  */
 export function registerEmailAdminRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   deps: { config: AppConfig; provider: EmailProvider; inbox: SupportInbox },
 ): void {
+  const app = zodRoutes(server);
   const { config, provider, inbox } = deps;
   const admins = requireRoles(...EMAIL_ADMINS);
   const readers = requireRoles(...SUPPORT_READERS);
@@ -120,22 +122,22 @@ export function registerEmailAdminRoutes(
   );
 
   app.get('/admin/support/emails', { schema: { querystring: listQuery }, preHandler: readers }, async (req) => {
-    const q = req.query as z.infer<typeof listQuery>;
+    const q = req.query;
     return inbox.list({ archived: q.archived === 'true', limit: q.limit, before: q.before });
   });
 
   /** Opening a mail marks it read: a POST because it changes state, audited as a read of support mail. */
   app.post('/admin/support/emails/:id/open', { schema: { params: idParams, body: noBody }, preHandler: readers }, async (req) =>
-    inbox.open((req.params as z.infer<typeof idParams>).id),
+    inbox.open(req.params.id),
   );
 
   app.post('/admin/support/emails/:id/read', { schema: { params: idParams, body: flagBody }, preHandler: readers }, async (req) => {
-    await inbox.setRead((req.params as z.infer<typeof idParams>).id, (req.body as z.infer<typeof flagBody>).value);
+    await inbox.setRead(req.params.id, req.body.value);
     return { ok: true };
   });
 
   app.post('/admin/support/emails/:id/archive', { schema: { params: idParams, body: flagBody }, preHandler: readers }, async (req) => {
-    await inbox.setArchived((req.params as z.infer<typeof idParams>).id, (req.body as z.infer<typeof flagBody>).value);
+    await inbox.setArchived(req.params.id, req.body.value);
     return { ok: true };
   });
 
@@ -147,6 +149,6 @@ export function registerEmailAdminRoutes(
       preHandler: readers,
     },
     async (req) =>
-      inbox.reply((req.params as z.infer<typeof idParams>).id, req.user!.id, (req.body as z.infer<typeof replyBody>).body),
+      inbox.reply(req.params.id, req.user!.id, req.body.body),
   );
 }

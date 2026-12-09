@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import Svg, { Circle } from 'react-native-svg';
+import { useFocusRead } from '../api/focusRead';
 import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import { useI18n } from '../i18n/I18nContext';
@@ -44,22 +45,27 @@ export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.J
   const scroller = useRef<ScrollView>(null);
   const dragged = useRef(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (isGuest) {
-        setFriends([]);
-        return;
-      }
-      let active = true;
-      void client.get<SocialRailData>('/me/social').then((res) => {
-        if (active && res.ok) setFriends(res.data.friends ?? []);
-      });
-      return () => {
-        active = false;
-      };
-      // A pull on the wall asks again.
-    }, [client, refreshKey, isGuest]),
+  const readAgain = useFocusRead(
+    useCallback(
+      (live: () => boolean) => {
+        if (isGuest) {
+          setFriends([]);
+          return;
+        }
+        void client.get<SocialRailData>('/me/social').then((res) => {
+          if (live() && res.ok) setFriends(res.data.friends ?? []);
+        });
+      },
+      [client, isGuest],
+    ),
   );
+  // A pull on the wall asks again.
+  const pulled = useRef(refreshKey);
+  useEffect(() => {
+    if (pulled.current === refreshKey) return;
+    pulled.current = refreshKey;
+    readAgain();
+  }, [refreshKey, readAgain]);
 
   const { playing, online, offline } = bucket(friends ?? []);
   const ordered = [...playing, ...online, ...offline].slice(0, MOST);
@@ -106,13 +112,14 @@ export function FriendsRow({ refreshKey = 0 }: { refreshKey?: number }): React.J
  */
 function SpringIn({ delay, children }: { delay: number | null; children: ReactNode }): React.JSX.Element {
   const arrive = useRef(new Animated.Value(delay === null ? 1 : 0)).current;
-  useEffect(() => {
+  const springIn = useEffectEvent(() => {
     if (delay === null) return;
     const run = springTo(arrive, 1, 'bouncy', delay);
     run.start();
     return () => run.stop();
-    // Once, as the face mounts.
-  }, []);
+  });
+  // Once, as the face mounts.
+  useEffect(() => springIn(), []);
   const scale = arrive.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
   const opacity = arrive.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
   return <Animated.View style={{ opacity, transform: [{ scale }] }}>{children}</Animated.View>;

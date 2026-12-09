@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { fireLevel, fireSizeToFit, type StreakRepairOffer } from '@kurda/shared';
@@ -123,9 +123,10 @@ export function Restored({ streak, wonBack = false }: { streak: Streak; wonBack?
   const level = fireLevel(streak.current);
   const title = t('streak.repair.restoredTitle', { count: formatNumber(streak.current, locale) });
 
+  const arrived = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(title));
+  // Said once, as it arrives.
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility?.(title);
-    // Said once, as it arrives.
+    arrived();
   }, []);
 
   const scale = moment.plan.travel ? moment.art.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) : 1;

@@ -595,14 +595,6 @@
   padding-top: 14px;
   border-top: 1px solid var(--separator);
 }
-.story-empty {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-}
-.story-empty h3 {
-  max-width: 44ch;
-}
 .story-back-row {
   margin-top: 18px;
   text-align: center;

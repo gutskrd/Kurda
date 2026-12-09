@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressAtOnce, Pressable, ReachReset } from '../theme/Pressable';
@@ -181,6 +181,12 @@ function LessonSession({
 
   const downloaded = kept !== null;
   const canKeep = offline?.supported === true;
+  // Read as things are when the load fails (a download may have finished meanwhile), without asking again.
+  const loadFailed = useEffectEvent((error: ApiError) => {
+    if (error.kind === 'network' && downloaded) setOnPhone(true);
+    // Offline on the phone app: said as what it is, a lesson that needs a connection, rather than a failure.
+    else setLoadError(error.kind === 'network' && canKeep ? t('offline.needsConnection') : describeError(error, t));
+  });
   useEffect(() => {
     if (onPhone) return;
     let active = true;
@@ -188,9 +194,7 @@ function LessonSession({
     void client.get<SessionView>(`/lessons/${encodeURIComponent(lessonId)}/session`).then(async (res) => {
       if (!active) return;
       if (!res.ok) {
-        if (res.error.kind === 'network' && downloaded) setOnPhone(true);
-        // Offline on the phone app: said as what it is, a lesson that needs a connection, rather than a failure.
-        else setLoadError(res.error.kind === 'network' && canKeep ? t('offline.needsConnection') : describeError(res.error, t));
+        loadFailed(res.error);
         return;
       }
       const reasked = await readReasked(res.data.sessionId);
@@ -493,41 +497,42 @@ function SessionPlayerBody({
     }
   }, [ex, draft]);
 
-  // Finished: complete the session and show results, then re-read the standing for what else the lesson did (a goal
-  // met, a new level, the league), and the course map for the next lesson.
+  // Completed: re-read the standing for what else the lesson did (a goal met, a new level, the league), and the
+  // course map for the next lesson, then show the results.
+  const completed = useEffectEvent((data: SessionResults) => {
+    // Custom results compare no lesson moments.
+    if (renderResults) {
+      setResults(data);
+      return;
+    }
+    const streakNow: StreakMark = { current: data.streak.current, lastActiveOn: data.streak.lastActiveOn };
+    const outcome = { kind, accuracy: data.accuracy, skipped: state.skipped.length };
+    const standingRead = readStanding(client, isGuest).then(({ standing }) => {
+      setMoments(lessonMoments(before.current, standing, streakNow, outcome));
+      setGoalDone(standing?.goalCompleted === true);
+    });
+    const mapRead =
+      kind === 'lesson' && courseId && onNext
+        ? client.get<CourseMap>(`/courses/${encodeURIComponent(courseId)}/map`).then((map) => {
+            if (map.ok) setNext(nextLaunch(map.data, view.lessonId));
+          })
+        : null;
+    // The results arrive whole: what the lesson did and where it leads are read first, for a moment at most, so
+    // the title and the buttons never change under a thumb once shown.
+    void Promise.race([Promise.allSettled([standingRead, mapRead]), new Promise((done) => setTimeout(done, SETTLE_MS))]).then(() =>
+      setResults(data),
+    );
+  });
+
+  // Finished: complete the session, once as it finishes and again on a retry.
   useEffect(() => {
     if (state.status !== 'finished' || results) return;
     setCompleteFailed(false);
     void send.complete(view.sessionId).then((res) => {
-      if (!res.ok) {
-        setCompleteFailed(true);
-        return;
-      }
-      // Custom results compare no lesson moments.
-      if (renderResults) {
-        setResults(res.data);
-        return;
-      }
-      const streakNow: StreakMark = { current: res.data.streak.current, lastActiveOn: res.data.streak.lastActiveOn };
-      const outcome = { kind, accuracy: res.data.accuracy, skipped: state.skipped.length };
-      const standingRead = readStanding(client, isGuest).then(({ standing }) => {
-        setMoments(lessonMoments(before.current, standing, streakNow, outcome));
-        setGoalDone(standing?.goalCompleted === true);
-      });
-      const mapRead =
-        kind === 'lesson' && courseId && onNext
-          ? client.get<CourseMap>(`/courses/${encodeURIComponent(courseId)}/map`).then((map) => {
-              if (map.ok) setNext(nextLaunch(map.data, view.lessonId));
-            })
-          : null;
-      // The results arrive whole: what the lesson did and where it leads are read first, for a moment at most, so
-      // the title and the buttons never change under a thumb once shown.
-      void Promise.race([Promise.allSettled([standingRead, mapRead]), new Promise((done) => setTimeout(done, SETTLE_MS))]).then(() =>
-        setResults(res.data),
-      );
+      if (res.ok) completed(res.data);
+      else setCompleteFailed(true);
     });
-    // Once as the session finishes, and again on a retry.
-  }, [state.status, results, client, view.sessionId, send, completeAttempt]);
+  }, [state.status, results, view.sessionId, send, completeAttempt]);
 
   // What was typed, so the feedback can show it beside the right answer.
   const given =
@@ -551,18 +556,21 @@ function SessionPlayerBody({
 
   // A verdict arriving: haptic and sound (`feelAnswer`), the run updated, and its reaction chosen: a run milestone,
   // Hevalo on the first answer, or Kurdish praise for a right one.
-  const heard = (feedback: Pick<Feedback, 'exerciseType' | 'accepted' | 'verdict'>): void => {
-    const before = run.current;
-    feelAnswer(feedback, run);
-    verdictRun.current = { before, after: run.current };
-    setInARow(run.current);
-    const right = feedbackKind(feedback) === 'correct';
-    setReacting({ milestone: right ? runMilestone(run.current) : null, first: answers.current === 0 });
-    answers.current += 1;
-    const word = right ? praiseFor(ex?.dialect ?? view.dialect, { index: state.index, run: run.current, previous: praised.current }) : null;
-    if (word) praised.current = word;
-    setPraise(word);
-  };
+  const heard = useCallback(
+    (feedback: Pick<Feedback, 'exerciseType' | 'accepted' | 'verdict'>): void => {
+      const before = run.current;
+      feelAnswer(feedback, run);
+      verdictRun.current = { before, after: run.current };
+      setInARow(run.current);
+      const right = feedbackKind(feedback) === 'correct';
+      setReacting({ milestone: right ? runMilestone(run.current) : null, first: answers.current === 0 });
+      answers.current += 1;
+      const word = right ? praiseFor(ex?.dialect ?? view.dialect, { index: state.index, run: run.current, previous: praised.current }) : null;
+      if (word) praised.current = word;
+      setPraise(word);
+    },
+    [ex?.dialect, view.dialect, state.index],
+  );
 
   /** "Can't listen now" / "Can't speak now": this exercise and every one of its kind left in the lesson. */
   const putOff = (type: PutAwayType): void => {
@@ -572,9 +580,7 @@ function SessionPlayerBody({
   };
 
   // A line from whoever stands beside the verdict (shared reactions.ts), after its own recording; going on stops it.
-  useEffect(() => {
-    const fb = state.feedback;
-    if (!fb) return;
+  const sayVerdict = useEffectEvent((fb: Feedback) => {
     const { before, after } = verdictRun.current;
     const spoken = fb.exerciseType === 'speaking';
     const said = verdictMoment({ accepted: fb.accepted, spoken, run: after, before });
@@ -590,8 +596,9 @@ function SessionPlayerBody({
       cancel();
       stopReaction();
     };
-    // Once per verdict.
-  }, [state.feedback]);
+  });
+  // Once per verdict.
+  useEffect(() => (state.feedback ? sayVerdict(state.feedback) : undefined), [state.feedback]);
 
   const check = useCallback(async () => {
     if (!ex || !draft || submitting) return;
@@ -626,7 +633,7 @@ function SessionPlayerBody({
     } else {
       setStall('failed'); // Offer a retry for transient server errors too.
     }
-  }, [ex, draft, submitting, send, view.sessionId, reask, given]);
+  }, [ex, draft, submitting, send, view.sessionId, reask, given, heard]);
 
   const retry = useCallback(async () => {
     if (queue.current.isEmpty()) {
@@ -656,7 +663,7 @@ function SessionPlayerBody({
       queue.current = new AnswerQueue();
       setClosed(true);
     } else setStall('failed');
-  }, [send, view.sessionId, check, given, ex]);
+  }, [send, view.sessionId, check, given, ex, heard]);
 
   // Pairs graded as made (`pairOf`): the last pair submits the answer itself, once, with no Check.
   const answersItself = ex?.type === 'match_pairs' && pairKey(ex.lefts ?? [], ex.rights ?? [], ex.pairOf) !== null;
@@ -722,7 +729,6 @@ function SessionPlayerBody({
           next={next}
           goalDone={goalDone}
           practise={practisableMistakes(results.mistakes ?? [], state.exercises)}
-          dialect={view.dialect}
           sitting={sitting}
           onDone={onExit}
           onNext={onNext}

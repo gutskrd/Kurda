@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { springTo, timing } from './animate';
@@ -106,8 +106,9 @@ function Pane({
   // Whether the slide is fully in: the first slide from the start; one that began leaving not until it has fully returned.
   const there = useRef(!(role === 'in' && animate));
 
-  useEffect(() => {
-    if (role === 'in') {
+  // On mount, and again each time a held slide changes direction; Reduce Motion and `onDone` are read as they are then.
+  const turn = useEffectEvent((to: 'in' | 'out') => {
+    if (to === 'in') {
       if (there.current) return;
       const run = reduce ? timing(p, 1, duration.base) : springTo(p, 1, 'chrome');
       run.start(({ finished }) => {
@@ -121,8 +122,8 @@ function Pane({
       if (finished) onDone?.();
     });
     return () => run.stop();
-    // On mount, and again each time a held slide changes direction.
-  }, [role]);
+  });
+  useEffect(() => turn(role), [role]);
 
   const motion = reduce
     ? { opacity: p }

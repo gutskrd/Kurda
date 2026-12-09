@@ -20,9 +20,8 @@ import { takeEarlyAnswer } from './earlyAnswers';
 import { durationInWords } from './timeWords';
 import { usernameRefusalText } from './usernameText';
 import { rejectionText } from '../pictures/words';
+import { SUPPORT_EMAIL } from '../settings/catalogue';
 import type { Translate } from '../i18n/I18nProvider';
-
-/** Just enough of the i18n contract to write a sentence; no React in here. */
 
 /**
  * Browser API client, speaking the same protocol as the phone's (mobile/src/api/client.ts): it attaches the access
@@ -565,7 +564,8 @@ export function describeError(error: ApiError, t: Translate, locale?: string): s
 
   // Otherwise a precise code beats the generic sentence for the kind.
   const byCode = error.code ? CODE_COPY[error.code] : undefined;
-  if (byCode) return t(byCode);
+  // The address goes into the sentences that name it, as on the phone (a switched-off account).
+  if (byCode) return t(byCode, { email: SUPPORT_EMAIL });
   const detailed = detailedCopy(error, t);
   if (detailed) return detailed;
   // A route the server lacks: this build is newer than the server (@kurda/shared isMissingRoute).

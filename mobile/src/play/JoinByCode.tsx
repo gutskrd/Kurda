@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
@@ -10,6 +10,7 @@ import {
   TICKET_ART_STUB,
   TICKET_ART_TILES,
   parseInvite,
+  typedJoinCode,
   type JoinedByCode,
   type PlayGame,
 } from '@kurda/shared';
@@ -36,7 +37,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import { Sheet, useAnnouncer } from '../stories/ui';
 import { joinByCode } from './api';
 import { Face } from './CodeTicket';
-import { joinCodeError, typedCode } from './joinCode';
+import { joinCodeError } from './joinCode';
 import { lobbyRoute } from './routes';
 
 /**
@@ -44,7 +45,7 @@ import { lobbyRoute } from './routes';
  * library, and where you set up a game.
  *
  * Six boxes drawn from one real text field laid over them, so paste, suggestions, input methods and Arabic-script
- * digits work as in any field; the boxes are hidden from screen readers. Input is normalised by `typedCode`, and a
+ * digits work as in any field; the boxes are hidden from screen readers. Input is normalised by `typedJoinCode`, and a
  * pasted old invite link opens its lobby straight away. The sixth character sends the code (Join stays for retries).
  *
  * While asking, a wave runs along the boxes; success turns them green one by one with a burst and haptic, then
@@ -62,7 +63,7 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
   const reduce = useReducedMotion();
   const { announce, region } = useAnnouncer();
   const shake = useErrorShake();
-  const [code, setCode] = useState(() => typedCode(linked ?? ''));
+  const [code, setCode] = useState(() => typedJoinCode(linked ?? ''));
   const [phase, setPhase] = useState<Phase>('typing');
   const [message, setMessage] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
@@ -128,7 +129,7 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
       setPhase('typing');
       setMessage(null);
     }
-    const next = typedCode(text);
+    const next = typedJoinCode(text);
     if (next === code) return;
     setCode(next);
     if (next.length === JOIN_CODE_LENGTH) void submit(next);
@@ -352,14 +353,16 @@ export function JoinCodeCard({
   const gate = useAccountGate();
   const [open, setOpen] = useState(false);
   const [linked, setLinked] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    if (!code) return;
+  // Once per link: the caller clears the code it came with.
+  const linkArrived = useEffectEvent((link: string) => {
     if (gate.require('play')) {
-      setLinked(code);
+      setLinked(link);
       setOpen(true);
     }
     onCodeShown?.();
-    // Once per link: the caller clears the code it came with.
+  });
+  useEffect(() => {
+    if (code) linkArrived(code);
   }, [code]);
   const title = t('stories.join.open');
   const line = t('play.join.line');

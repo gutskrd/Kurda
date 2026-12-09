@@ -46,7 +46,7 @@ export interface FixtureLesson {
 /** One unit file of `course`: unit `unit`, skill 1 with a grammar note, the lessons given. */
 export function roadUnitFile(course: string, unit: number, lessons: FixtureLesson[], skill = 1): Record<string, unknown> {
   return {
-    course: { slug: course, dialect: 'kurmanji', titleKu: 'Rêya Kurmancî', titleEn: 'The Kurmanji Road' },
+    course: { slug: course, dialect: 'kurmanji', titleKu: 'Rêya Kurmancî', titleEn: 'The Kurmanji Path' },
     units: [
       {
         position: unit,

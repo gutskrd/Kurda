@@ -313,7 +313,7 @@ function WordBox({
   const hint = !slip
     ? null
     : slip.kind === 'script'
-      ? t('games.lastLetter.hintScript')
+      ? t('games.lastLetter.hintScript', { dialect: t(dialectNameKey(board.dialect)) })
       : slip.kind === 'letter'
         ? t('games.lastLetter.hintLetter', { letter: slip.letter })
         : t('games.lastLetter.hintUsed');

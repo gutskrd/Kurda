@@ -60,7 +60,7 @@ export function Profile(): React.JSX.Element {
       ]);
       if (cancelled) return;
       if (m.ok && m.data?.user?.username) setMe(m.data.user);
-      else setError(m.ok ? t('profile.yoursNotLoaded') : describeError(m.error, t));
+      else setError(m.ok ? t('net.loadFailedBody') : describeError(m.error, t));
       if (w.ok) setZer(w.data.balances.zer);
       // An API older than paging sends no total: it sent the whole list, so its length is the total.
       if (f.ok) setFriendCount(f.data.total ?? (f.data.friends ?? []).length);
@@ -88,7 +88,7 @@ export function Profile(): React.JSX.Element {
     return (
       <div className="mkp-page">
         <div className="mkp-wrap">
-          <ErrorState title={t('profile.loadFailedYours')} message={error ?? t('profile.unavailable')} onRetry={() => setReloadKey((n) => n + 1)} />
+          <ErrorState title={t('profile.loadFailedYours')} message={error ?? t('net.loadFailedBody')} onRetry={() => setReloadKey((n) => n + 1)} />
         </div>
       </div>
     );

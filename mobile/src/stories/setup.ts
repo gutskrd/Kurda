@@ -48,7 +48,7 @@ export function initialSetup(opts: {
   dialect: StoryDialect;
   story?: Pick<StoryListItem, 'id' | 'length'> | null;
   length?: StoryLength;
-  /** What "Quiz yourself" was last set to on this phone (solo only). */
+  /** What a solo check was last set to on this phone. */
   solo?: SoloQuizPrefs;
 }): SetupState {
   const length = opts.story?.length ?? opts.length ?? 'short';

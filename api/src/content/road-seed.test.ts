@@ -15,7 +15,7 @@ describe('a road unit file', () => {
     const parsed = parseRoadUnit(roadUnitFile(ROAD_COURSE, 3, [{ key: 'u03s1l1', position: 1 }, { position: 2 }]), 'unit-03.json');
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    expect(parsed.course).toMatchObject({ slug: ROAD_COURSE, titleEn: 'The Kurmanji Road' });
+    expect(parsed.course).toMatchObject({ slug: ROAD_COURSE, titleEn: 'The Kurmanji Path' });
     expect(parsed.lessons.map((l) => [l.key, l.unit.position, l.skill.position, l.position])).toEqual([
       ['u03s1l1', 3, 1, 1],
       // a lesson without a key is named by its place

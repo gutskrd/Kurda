@@ -51,7 +51,7 @@ describe('the gifts on a post', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Gifts from Hamo and 3 others, Gifts: 5' }));
     const sheet = await screen.findByRole('dialog', { name: 'Gifts on this post' });
     const rows = await within(sheet).findAllByRole('listitem');
-    expect(rows.map((r) => r.textContent)).toEqual(['Gift from Hamo4 × Lale', 'Gift from a Hevalo member1 × Lale']);
+    expect(rows.map((r) => r.textContent)).toEqual(['Gift from Hamo4 × Lale', 'Gift from a Hevalo learner1 × Lale']);
     // the gift's name stays marked as Kurmancî beside the reader's own words
     expect(within(rows[0]!).getByText('Lale')).toHaveAttribute('lang', 'ku');
   });
@@ -80,8 +80,8 @@ describe('the gifts on a post', () => {
     expect(row.querySelector('.fcard-gifts-words')?.textContent).toBe(`Gifts from Hamo and ${shown} others`);
   });
 
-  it('says a Hevalo member when the latest giver may not be named here', () => {
+  it('says a Hevalo learner when the latest giver may not be named here', () => {
     renderApp(<PostGiftsRow item={post(gifts({ count: 1, senders: 1, from: null }))} />);
-    expect(screen.getByText('Gift from a Hevalo member')).toBeInTheDocument();
+    expect(screen.getByText('Gift from a Hevalo learner')).toBeInTheDocument();
   });
 });

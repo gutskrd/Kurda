@@ -12,6 +12,7 @@ import { currentMaintenance } from '../../maintenance/maintenance';
 import { useDirection } from '../../reports/direction';
 import { useRoadDraft } from '../../road/useRoadDraft';
 import { useTheme } from '../../theme/ThemeProvider';
+import { LinkText } from './AuthForm';
 import { ToyStamp } from './ToyStamp';
 import { spacing, typography } from '../../theme/tokens';
 
@@ -33,11 +34,22 @@ const CAN_DO: ReadonlyArray<{ toy: CanDoToy; tilt: number; key: TranslationKey }
  * session (`continueAsGuest`) and sets the goal, and the app root then shows the signed-in screens. A refusal shows
  * under the picker, except during maintenance, which the screen over the app shows. Someone who has built their road
  * chose their goal there, so the first step starts learning and the road brings the goal with it (RoadDraftApplier).
- * When the server will not start another account here (too many from this phone or network), the step becomes one
- * question with one button: Hevalo says why, and Sign in opens the account already made (`onSignIn`). `refused` opens
- * on that answer, for a refusal that came before the flow (the first lesson started from the sign-in choice).
+ * When the server will not start another guest here (too many new sessions from this device or network), the step
+ * becomes the two ways in that are left, as on the web: Hevalo says why, Create account goes to signing up
+ * (`onRegister`), and the line under it opens the account already made (`onSignIn`). `refused` opens on that answer,
+ * for a refusal that came before the flow (the first lesson started from the sign-in choice).
  */
-export function GuestStartFlow({ onExit, onSignIn, refused: refusedBefore = false }: { onExit: () => void; onSignIn: () => void; refused?: boolean }): React.JSX.Element {
+export function GuestStartFlow({
+  onExit,
+  onSignIn,
+  onRegister,
+  refused: refusedBefore = false,
+}: {
+  onExit: () => void;
+  onSignIn: () => void;
+  onRegister: () => void;
+  refused?: boolean;
+}): React.JSX.Element {
   const { continueAsGuest, client } = useAuth();
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -90,16 +102,24 @@ export function GuestStartFlow({ onExit, onSignIn, refused: refusedBefore = fals
     ),
   };
 
-  // The last step starts learning. Once the server has said no, it asks only for the account already made: asking
-  // again would only be refused again, and someone just turned away should not have a wall of words to read.
+  // The last step starts learning. Once the server has said no, it offers only an account, new or already made:
+  // asking again would only be refused again.
   const last = draft ? hello : goal;
+  const haveAccount = <LinkText label={`${t('auth.register.haveAccount')} ${t('auth.login.submit')}`} onPress={onSignIn} />;
   const ending: FlowStep = refused
-    ? { key: last.key, question: t('auth.register.haveAccount'), says: t('guide.guest.refused.says'), render: () => null, action: t('auth.login.submit') }
+    ? {
+        key: last.key,
+        question: t('guide.guest.refused.question'),
+        says: t('guide.guest.refused.says'),
+        render: () => null,
+        action: t('auth.register.submit'),
+        footer: haveAccount,
+      }
     : { ...last, action: t('guide.guest.start'), commit: start };
   const steps: FlowStep[] = draft ? [ending] : [hello, ending];
 
   // One question has nothing to count.
-  return <StepFlow steps={steps} onFinish={refused ? onSignIn : () => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
+  return <StepFlow steps={steps} onFinish={refused ? onRegister : () => undefined} onExit={onExit} progress={steps.length > 1} testID="guest-flow" />;
 }
 
 /** The widest a stamp grows, so on a large screen the three stay a row of stamps rather than posters, and the narrowest. */

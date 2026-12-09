@@ -48,13 +48,16 @@ describe.skipIf(!DATABASE_URL)('admin 2FA codes: one use each, and a limit on wr
   const post = (url: string, token: string, payload?: unknown) =>
     app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${token}` }, payload: payload as object, remoteAddress: '10.97.250.1' });
 
-  async function enrollAndConfirm(token: string): Promise<string> {
+  /** Enrols and confirms 2FA; the confirming code and when it was made come back with the secret. */
+  async function enrollAndConfirm(token: string): Promise<{ secret: string; code: string; at: number }> {
     const enrolled = await post('/admin/2fa/enroll', token);
     expect(enrolled.statusCode).toBe(200);
     const secret = enrolled.json().secret as string;
-    const confirmed = await post('/admin/2fa/confirm', token, { code: totpCode(secret) });
+    const at = Date.now();
+    const code = totpCode(secret, at);
+    const confirmed = await post('/admin/2fa/confirm', token, { code });
     expect(confirmed.statusCode).toBe(200);
-    return secret;
+    return { secret, code, at };
   }
 
   /** A six-digit code that is none of the ones currently accepted. */
@@ -81,16 +84,17 @@ describe.skipIf(!DATABASE_URL)('admin 2FA codes: one use each, and a limit on wr
 
   it('does not accept the code that confirmed enrollment a second time', async () => {
     const admin = await makeAdmin('totpOnce');
-    const secret = await enrollAndConfirm(admin.token);
+    const { secret, code, at } = await enrollAndConfirm(admin.token);
 
-    // the same code, still current, from a new login for the same account
+    // The very code that confirmed, from a new login for the same account. Made afresh here it would belong to the next
+    // step whenever the clock crossed a step boundary since, and rightly pass.
     const other = await login(admin.email);
-    const replayed = await post('/admin/auth/verify', other, { code: totpCode(secret) });
+    const replayed = await post('/admin/auth/verify', other, { code });
     expect(replayed.statusCode).toBe(401);
     expect(replayed.json().code).toBe('INVALID_CODE');
 
-    // the next code is fine, once
-    const next = totpCode(secret, Date.now() + STEP_MS);
+    // the step after the confirming one is fine, once
+    const next = totpCode(secret, at + STEP_MS);
     expect((await post('/admin/auth/verify', other, { code: next })).statusCode).toBe(200);
     const third = await login(admin.email);
     expect((await post('/admin/auth/verify', third, { code: next })).statusCode).toBe(401);
@@ -98,7 +102,7 @@ describe.skipIf(!DATABASE_URL)('admin 2FA codes: one use each, and a limit on wr
 
   it('locks the second factor after too many wrong codes, even for the right one', async () => {
     const admin = await makeAdmin('totpLock');
-    const secret = await enrollAndConfirm(admin.token);
+    const { secret } = await enrollAndConfirm(admin.token);
     const attacker = await login(admin.email);
 
     for (let i = 1; i < TOTP_MAX_FAILURES; i++) {
@@ -130,7 +134,7 @@ describe.skipIf(!DATABASE_URL)('admin 2FA codes: one use each, and a limit on wr
 
   it('locks for longer each time it locks again', async () => {
     const admin = await makeAdmin('totpLadder');
-    const secret = await enrollAndConfirm(admin.token);
+    const { secret } = await enrollAndConfirm(admin.token);
     const attacker = await login(admin.email);
     // one lock already served
     await pool.query(`UPDATE admin_totp SET lock_level = 1 WHERE user_id = $1`, [admin.id]);

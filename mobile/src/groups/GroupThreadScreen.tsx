@@ -7,6 +7,7 @@ import {
   canModerateGroup,
   giftSenderName,
   isMessageReaction,
+  placeMessages,
   type GiftCard,
   type GiftTier,
   type GroupChatCleared,
@@ -16,7 +17,7 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { describeError, isMaintenance, notReached } from '../api/errors';
-import type { ApiError } from '../api/types';
+import type { ApiError, ApiResult } from '../api/types';
 import { radii, spacing, typography } from '../theme/tokens';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
@@ -38,7 +39,6 @@ import { useInFront } from '../chat/inFront';
 import { MessageRow } from '../chat/MessageRow';
 import { JumpToLatest, UnreadLine, firstUnreadOf, useAwayFromLatest, useUnseenBelow } from '../chat/ThreadParts';
 import { TypingBubble } from '../chat/TypingBubble';
-import { placeMessages } from '../chat/thread';
 import { groupDetail, groupHistory, groupsUnread, markGroupRead, sendGroupTyping, sendToGroup, type GroupDetail, type GroupMessage } from './api';
 import { useRoomEvents } from '../realtime/useRoomEvents';
 import { useRealtime } from '../realtime/RealtimeProvider';
@@ -68,6 +68,7 @@ import { groupDraft, useChatDraft } from '../chat/drafts';
 import { PageFoot } from '../theme/PageFoot';
 import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../gifts/loopStage';
 import { KEYBOARD_ROOM } from '../theme/keyboard';
+import { useOlderPages } from '../chat/olderPages';
 
 const MAX_LEN = 2000;
 
@@ -81,6 +82,7 @@ const isOutside = (error: ApiError): boolean => error.code === 'NOT_A_MEMBER' ||
 
 /** The group's own page refused as not found: deleted, or private and the reader is neither in it nor banned from it. */
 const isMissing = (error: ApiError): boolean => error.code === 'GROUP_NOT_FOUND' || error.status === 404;
+const noMorePages = (count: number): boolean => count === 0;
 
 /** The ban a refusal tells of, when the group's page did not say. Null for any other refusal. */
 function bannedFrom(error: ApiError): Banned | null {
@@ -177,9 +179,6 @@ export function GroupThreadScreen({
   // What is typed here stays here, unsent, until it is sent or cleared (chat/drafts.ts).
   const [draft, setDraft] = useChatDraft(me || null, groupDraft(groupId));
   const [loading, setLoading] = useState(true);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [exhausted, setExhausted] = useState(false);
-  const [olderFailed, setOlderFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The history could not be read at all: said, with the way to ask again, rather than passing for an empty group.
   const [loadError, setLoadError] = useState<ApiError | null>(null);
@@ -257,6 +256,22 @@ export function GroupThreadScreen({
     [loadDetail],
   );
 
+  // Older pages, read as the thread is scrolled back (chat/olderPages.ts); a reader no longer in the group is shown so.
+  const { loadOlder, loadingOlder, olderFailed, setExhausted } = useOlderPages({
+    messages,
+    setMessages,
+    readBefore: useCallback((before: string) => groupHistory(client, groupId, before) as Promise<ApiResult<{ messages: Message[] }>>, [client, groupId]),
+    isLastPage: noMorePages,
+    refused: useCallback(
+      (error: ApiError) => {
+        if (!isOutside(error)) return false;
+        goOutside(error);
+        return true;
+      },
+      [goOutside],
+    ),
+  });
+
   useEffect(() => {
     let active = true;
     // How many wait unread, asked with the history and before the room is marked read, to put the line over the first.
@@ -306,7 +321,7 @@ export function GroupThreadScreen({
     setMessages((prev) => afterClear(prev, clearedSince(next)));
     // Nothing older is left to page back to.
     setExhausted(true);
-  }, []);
+  }, [setExhausted]);
   useClearedHere(groupId, applyCleared);
   const clearChat = useClearChat(groupId, detail?.memberCount ?? 0, setError);
   const mutedHere = useCallback((notifications: GroupNotifications) => setDetail((d) => (d ? { ...d, notifications } : d)), []);
@@ -333,26 +348,6 @@ export function GroupThreadScreen({
         : [],
     );
   }, [client, groupId, me, nameParam]);
-
-  /** Older messages, from the top. The list is inverted, so "end" is the past. One that did not come waits for Try again. */
-  const loadOlder = useCallback(async (again = false) => {
-    const oldest = messages[0];
-    if (loadingOlder || exhausted || !oldest || (olderFailed && !again)) return;
-    setLoadingOlder(true);
-    setOlderFailed(false);
-    const res = await groupHistory(client, groupId, oldest.createdAt);
-    setLoadingOlder(false);
-    if (!res.ok) {
-      if (isOutside(res.error)) goOutside(res.error);
-      else setOlderFailed(true);
-      return;
-    }
-    if (res.data.messages.length === 0) {
-      setExhausted(true);
-      return;
-    }
-    setMessages((prev) => [...(res.data.messages as Message[]), ...prev]);
-  }, [client, groupId, messages, loadingOlder, exhausted, olderFailed, goOutside]);
 
   /**
    * The room's live events. Our own send shows at once as on its way (chat/sending.ts) and takes the server's copy from
@@ -428,7 +423,7 @@ export function GroupThreadScreen({
           note(ev.username);
         }
       },
-      [groupId, client, me, note, echoed, inFront, actions],
+      [groupId, client, me, note, echoed, inFront, actions, setExhausted],
     ),
   );
 
@@ -540,7 +535,7 @@ export function GroupThreadScreen({
     // The draft comes back when the message did not go, before anything typed since, so nothing is lost.
     setDraft((now) => restoredDraft(body, now));
     refusedSend(refused);
-  }, [draft, post, refusedSend, toLatest]);
+  }, [draft, post, refusedSend, toLatest, setDraft]);
 
   /** Try again: the not-sent message goes once more; refused this time, its words come back as a fresh send's do. */
   const retry = useCallback(
@@ -555,7 +550,7 @@ export function GroupThreadScreen({
       setDraft((now) => restoredDraft(body, now));
       refusedSend(refused);
     },
-    [post, resend, refusedSend],
+    [post, resend, refusedSend, setDraft],
   );
 
   /** Cancel: the not-sent message leaves the thread, its words back in the field unless something is typed there. */
@@ -564,7 +559,14 @@ export function GroupThreadScreen({
       const words = discard(id);
       if (words) setDraft((now) => now || words);
     },
-    [discard],
+    [discard, setDraft],
+  );
+
+  // The same handlers for every row, each given its message, so a row is drawn again only when its message changes.
+  const retryOne = useCallback((id: string) => void retry(id), [retry]);
+  const reportMessage = useCallback(
+    (message: Message) => setReporting({ target: { type: 'group_message', messageId: message.id }, senderId: message.senderId, sender: message.username }),
+    [],
   );
 
   /** A greeting from the welcome, sent as it is. */
@@ -716,12 +718,12 @@ export function GroupThreadScreen({
                       named
                       senderName={item.displayName?.trim() || item.username}
                       onOpenGift={startUnwrap}
-                      onReport={() => setReporting({ target: { type: 'group_message', messageId: item.id }, senderId: item.senderId, sender: item.username })}
+                      onReport={reportMessage}
                       // Reacting is posting in a small way; unsending your own stays open to any member.
-                      onReact={canPost && !outside && !missing && !accountHeld ? (emoji) => actions.react(item, emoji) : undefined}
-                      onUnsend={item.senderId === me && !outside && !missing ? () => actions.unsend(item) : undefined}
-                      onRetry={() => void retry(item.id)}
-                      onDiscard={() => cancel(item.id)}
+                      onReact={canPost && !outside && !missing && !accountHeld ? actions.react : undefined}
+                      onUnsend={item.senderId === me && !outside && !missing ? actions.unsend : undefined}
+                      onRetry={retryOne}
+                      onDiscard={cancel}
                       arriving={isArriving(keyOf(item.id))}
                     />
                   </GiftLoopRow>

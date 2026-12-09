@@ -9,17 +9,6 @@
   background: var(--surface);
   box-shadow: var(--glass-rim), var(--shadow-sm);
 }
-.feature-icon {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--ink);
-  margin-bottom: 16px;
-}
 .feature h3 {
   font-family: var(--font-sans);
   font-size: var(--text);
@@ -410,12 +399,6 @@
 .hello {
   font-size: var(--text-title);
 }
-.stat-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 22px 0 8px;
-}
 .stat {
   flex: 1 1 150px;
   padding: 16px 18px;
@@ -473,15 +456,6 @@
   font-size: var(--text);
   margin-bottom: 6px;
 }
-.post-excerpt {
-  color: var(--ink-2);
-  font-size: var(--text);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 
 /* A row of controls that wraps rather than running past a phone's edge. */
 .toolbar {
@@ -490,9 +464,6 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 22px;
-}
-.toolbar-end {
-  margin-left: auto;
 }
 .chip {
   height: 36px;
@@ -734,16 +705,6 @@
   text-underline-offset: 3px;
 }
 
-.presence-dot.presence-dot-inline {
-  position: static;
-  right: auto;
-  bottom: auto;
-  width: 9px;
-  height: 9px;
-  border: 0;
-  box-shadow: none;
-}
-
 /* ---- equipped cosmetics (profile popup) -------------------------------- */
 
 .cosmetic-icon-overlay {
@@ -789,11 +750,6 @@
 }
 
 /* ---- friends ----------------------------------------------------------- */
-.friend-search {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 28px;
-}
 .friend-section {
   margin-bottom: 30px;
 }
@@ -857,23 +813,6 @@
   border: 2px solid var(--surface);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
 }
-/* avatar button in the top nav */
-.nav-avatar-btn {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  border-radius: 50%;
-  line-height: 0;
-}
-.nav-avatar-btn .friend-avatar {
-  width: 32px;
-  height: 32px;
-  transition: border-color var(--dur-fast) var(--ease-out);
-}
-.nav-avatar-btn:hover .friend-avatar {
-  border-color: var(--primary);
-}
 .friend-avatar {
   flex: none;
   width: 34px;
@@ -924,20 +863,6 @@ button.feature {
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--ink-2);
-}
-
-.stat-link {
-  cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out);
-}
-.stat-link:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-2);
-}
-.danger-card {
-  border-color: color-mix(in srgb, var(--danger) 30%, var(--border));
 }
 
 /* ---- avatar picker (customize) ----------------------------------------- */
@@ -1380,14 +1305,6 @@ button.feature {
   display: flex;
   gap: 6px;
   margin-bottom: 4px;
-}
-/* sender name above a group message that isn't yours */
-.bubble-author {
-  display: block;
-  font-size: var(--text);
-  font-weight: 700;
-  color: var(--ink-3);
-  margin-bottom: 2px;
 }
 /* A conversation row: face, name and last message, without a box, with a soft fill when open or hovered. */
 .chat-convo {
@@ -2304,7 +2221,7 @@ button.mkp-fact {
   }
 }
 
-/* the sections under the card are cards themselves, headed the way the front page heads one */
+/* the sections under the card are headed the way the front page heads one */
 .mkp-showcase-label {
   margin: 0 0 8px 2px;
   font-size: var(--text);
@@ -2315,13 +2232,6 @@ button.mkp-fact {
 }
 [dir='rtl'] .mkp-showcase-label {
   letter-spacing: normal;
-}
-.mkp-showcase {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 16px 18px;
-  box-shadow: var(--glass-rim);
 }
 .mkp-bio {
   margin: 0;
@@ -2408,13 +2318,6 @@ button.mkp-fact {
   margin-left: 5px;
 }
 
-/* ---- Dîmen: the community's pictures ----------------------------------- */
-.dimen-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 18px;
-}
 /* a segmented control, the way iOS does one */
 .seg {
   display: inline-flex;
@@ -2464,109 +2367,6 @@ button.mkp-fact {
   color: var(--ink);
 }
 /* the chosen segment is drawn as every chosen one is: the shared rule in shell.css */
-.dimen-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 14px;
-}
-.dimen-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--ink);
-  text-decoration: none;
-}
-.dimen-card:hover {
-  border-color: var(--border-strong);
-}
-.dimen-thumb,
-.dimen-thumb-empty {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  /* In the card's top corners, where its edge and padding are nearly as deep as the corner is round. */
-  border-radius: 4px;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-.dimen-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.dimen-card-foot {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.dimen-card-who {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text);
-  color: var(--ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dimen-card-counts {
-  display: flex;
-  gap: 10px;
-  flex: none;
-  color: var(--ink-4);
-  font-size: var(--text);
-}
-.dimen-card-counts span {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.dimen-card-caption {
-  font-size: var(--text);
-  color: var(--ink-3);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.mkp-gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 8px;
-}
-.mkp-shot {
-  margin: 0;
-  min-width: 0;
-}
-.mkp-shot img,
-.mkp-shot-empty {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 3px;
-  background: var(--bg);
-}
-.mkp-shot-empty {
-  display: grid;
-  place-items: center;
-  color: var(--ink-4);
-}
-.mkp-shot figcaption {
-  margin-top: 5px;
-  color: var(--ink-4);
-  font-size: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .mkp-more {
   display: block;
   width: 100%;
@@ -3100,8 +2900,8 @@ button.mkp-fact {
 }
 /* perfect rhymes read gold, near rhymes a subtle tint */
 .rhyme-perfect {
-  border-color: var(--primary, #b8922e);
-  box-shadow: 0 0 0 1px var(--primary, #b8922e) inset;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
 }
 .rhyme-near {
   border-color: var(--border-strong);
@@ -3181,41 +2981,6 @@ button.mkp-fact {
   /* the phone rule caps a text bubble at 85%; an embed should use the room */
   max-width: 100%;
 }
-
-
-/* ---- games hub: one box per game + mode chooser ------------------------ */
-.mode-chooser .mode-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-}
-.mode-option {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 16px 18px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--ink);
-  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-}
-.mode-option:hover {
-  background: var(--surface-2);
-  border-color: var(--primary, #b8922e);
-  transform: translateY(-1px);
-}
-.mode-option-label {
-  font-weight: 650;
-  font-size: var(--text);
-}
-.mode-option-blurb {
-  color: var(--ink-3);
-  font-size: var(--text);
-}
-
-
 
 /* ---- email verification code ------------------------------------------- */
 /*
@@ -3468,13 +3233,6 @@ button.mkp-fact {
 }
 
 /* ---- a post read in full ------------------------------------------------ */
-.post-title-link {
-  color: inherit;
-}
-.post-title-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -3843,19 +3601,6 @@ button.mkp-fact {
 .post-picture .comment-input {
   width: 100%;
 }
-.picture-drop {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  cursor: pointer;
-  overflow: hidden;
-}
-.picture-drop:hover:not(:disabled) {
-  border-color: var(--ink-3);
-}
 /* a picture this browser cannot draw: say what will happen, don't mimic a preview */
 .picture-raw {
   display: flex;
@@ -3878,53 +3623,6 @@ button.mkp-fact {
   max-width: 42ch;
   font-size: var(--text);
 }
-.picture-drop img {
-  display: block;
-  width: 100%;
-  max-height: 46dvh;
-  object-fit: contain;
-  background: var(--surface-2);
-}
-.picture-drop-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 40px 16px;
-  color: var(--ink-3);
-  font-size: var(--text);
-}
-
-/* the composer's stage: the picture with its words, and the mark's stand-in */
-.picture-stage {
-  position: relative;
-  display: block;
-}
-.picture-canvas {
-  display: block;
-  width: 100%;
-  max-height: 46dvh;
-  object-fit: contain;
-  background: var(--surface-2);
-}
-.picture-sign {
-  position: absolute;
-  right: 2.5%;
-  bottom: 2.5%;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px 3px 4px;
-  border-radius: var(--r-pill);
-  background: rgba(8, 10, 14, 0.46);
-  color: rgba(255, 255, 255, 0.94);
-  font-size: var(--text);
-  pointer-events: none;
-}
-.picture-sign img {
-  width: 14px;
-  height: 14px;
-}
 
 .picture-toggle {
   display: flex;
@@ -3938,23 +3636,6 @@ button.mkp-fact {
 .picture-toggle input {
   width: 16px;
   height: 16px;
-}
-
-.text-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-.text-tools .seg {
-  align-self: flex-start;
-  flex-wrap: wrap;
-  /* a second row stands 2px under the first, so the segments reach no further up or down than they do sideways */
-  --reach-room-y: 2px;
 }
 /* A slider row; `min-width: 0` lets it shrink below the slider's intrinsic width on a phone. */
 .tool-row {
@@ -4049,13 +3730,6 @@ button.mkp-fact {
   margin: 4px 0 0;
   color: var(--ink-4);
   font-size: var(--text);
-}
-
-.editor-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
 }
 .editor-adds {
   display: flex;
@@ -4282,11 +3956,6 @@ button.mkp-fact {
   flex-wrap: wrap;
   justify-content: center;
 }
-/* a mode you cannot reach yet, said plainly next to the ones you can */
-.mode-locked {
-  color: var(--ink-4);
-  font-size: var(--text);
-}
 
 /* sign out and sign-out-everywhere sit together; they are the same decision */
 .settings-actions {
@@ -4478,45 +4147,8 @@ button.mkp-fact {
   color: var(--ink-2);
 }
 
-/* ---- the community, on the home page ------------------------------------- */
-
-/* Home shows the wall's own cards, in a narrow column so it still reads as a home page. */
-.home-civak {
-  margin-top: 40px;
-}
-.home-civak-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.home-civak-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text);
-  white-space: nowrap;
-}
-.home-civak-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: 640px;
-}
-
 /* ---- who someone knows --------------------------------------------------- */
 
-/* The friends section is headed like the profile's other sections. */
-.mkp-friends .friend-heading {
-  margin: 0 0 8px 2px;
-  font-size: var(--text);
-  letter-spacing: 0.12em;
-}
-[dir='rtl'] .mkp-friends .friend-heading {
-  letter-spacing: normal;
-}
 .mkp-friends-count {
   margin-inline-start: 6px;
   color: var(--ink-3);

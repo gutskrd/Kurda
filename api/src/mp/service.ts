@@ -1,10 +1,8 @@
 import type pg from 'pg';
 import {
   LOBBY_IDLE_MINUTES,
-  MAX_HOSTED_GAMES,
   MIN_HUMANS_FOR_PLACEMENT_XP,
   gameCounted,
-  limitDetails,
   normalizeJoinCode,
   paidPlacementXp,
   type InviteSummary,
@@ -27,18 +25,15 @@ import type { JoinOutcome, LobbyChange, LobbyFacts, LobbyPhase, Series } from '.
 import { XpService } from '../xp/service.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely, payQuizPodiumSafely } from '../earn/wins.js';
-import { Presence } from '../story-games/presence.js';
-import type { StoryGameNotifier } from '../story-games/notifier.js';
+import { TableEngine, bumpRow, isTableId, makeRoomToHost, type PollHead, type TableLog, type TableTx } from '../table-games/engine.js';
+import type { TableNotifier } from '../table-games/notifier.js';
+import { Presence } from '../table-games/presence.js';
 import { awayAfter, controllerOf, dueStep, isAway, lobbyClosesAt, nextDue, type EngineSeat } from './engine.js';
 import { gateFreeText, type FreeTextDeps } from './free-text.js';
 import type { AnyGameModule } from './module.js';
 import { moduleOf } from './registry.js';
 import { playedGamesSql } from './titles.js';
 
-/** A long-poll waits at most this long for a change. */
-export const POLL_WAIT_MS = 20_000;
-/** A finished game stops being waited on this long after it ended. */
-const FINISHED_POLL_MINUTES = 10;
 /** A game under way that nothing has moved for this long is ended where it stands (every turn has a clock, so only a broken one gets here). */
 const STUCK_MINUTES = 120;
 /** What players typed is kept with their moves this long after a game ends, for a report; then cleared. */
@@ -46,18 +41,11 @@ export const MOVE_TEXT_RETENTION_DAYS = 30;
 /** Called-off lobbies are deleted after this long, ended games after GAME_RETENTION_DAYS. */
 const CANCELLED_RETENTION_DAYS = 7;
 const GAME_RETENTION_DAYS = 400;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// a timer further out than this is re-armed when it fires, rather than trusted for long
-const MAX_TIMER_MS = 60 * 60 * 1000;
 /** Every game is friendly; older phone builds read this from the view without checking it is there. */
 const OLD_BUILD_FRIENDLY: RatedState = { rated: false, counts: false, friendlyReason: 'chosen', damped: false };
 
 type Executor = Pick<pg.Pool, 'query'>;
 type Status = 'lobby' | 'active' | 'finished' | 'cancelled';
-
-interface Log {
-  warn: (obj: unknown, msg: string) => void;
-}
 
 export interface LobbyRow {
   id: string;
@@ -105,14 +93,10 @@ export interface PlayerRow {
   xp_awarded: number | null;
 }
 
-/** A game locked in a transaction, with what the engine reads. */
-interface Tx {
-  client: pg.PoolClient;
+/** A game locked in a transaction, with what the rules read. */
+interface Tx extends TableTx {
   lobby: LobbyRow;
   players: PlayerRow[];
-  /** the database clock, read after the lock was taken */
-  now: Date;
-  changed: boolean;
   /** a change a chat card could show (who is in it, whether it started, ended or was called off) */
   card: boolean;
   /** someone no longer in it to tell this once (a player just removed) */
@@ -121,19 +105,17 @@ interface Tx {
   offenses: string[];
 }
 
-type RunResult<T> = { value: T } | 'busy' | 'missing';
-
 export interface MultiplayerDeps {
   xp?: XpService;
   /** long-poll waiters and the cross-instance wake-ups; none in a worker */
-  notifier?: StoryGameNotifier | null;
+  notifier?: TableNotifier | null;
   presence?: Presence;
   /** the chat pipeline, for games that take free text, and the offense ladder */
   freeText?: Omit<FreeTextDeps, 'db'>;
   /** after every committed change: the play layer's `play_changed` */
   onChange?: (game: MultiGame, lobbyId: string, opts?: LobbyChange) => void;
   publicUrl?: PublicUrl;
-  log?: Log;
+  log?: TableLog;
   /** arm deadline timers (off for a one-off use outside the API process, such as account deletion in the worker) */
   timers?: boolean;
   /** availability answers are cached here for a few minutes when there is a cache */
@@ -146,17 +128,13 @@ export interface MoveAnswer {
 }
 
 /**
- * The engine every multiplayer learning game runs on (shared/src/games/multi): lobbies and seats in their own tables,
- * the play layer's lobby rules (joining, "Player N" seats, invites, codes, cards, rematches), and a phase
- * engine.
+ * Every multiplayer learning game (shared/src/games/multi) on the table engine (table-games/engine.ts): lobbies and
+ * seats in their own tables, the play layer's lobby rules (joining, "Player N" seats, invites, codes, cards, rematches),
+ * and each game's module turned by the phase engine (engine.ts).
  *
- * Invariants for several API instances sharing a ten-connection pool (as in story-games/service.ts):
- * - Every change is one transaction that locks the lobby row first (`FOR UPDATE`), reads the database clock after the
- *   lock, and only then checks the caller. Each bumps `version`; long-polls wake after COMMIT.
+ * Beyond the table engine's invariants:
  * - Deadlines are columns: `due_at` is the next due instant, so any replica's sweep finds it, and the last instance to
- *   touch a game also arms a timer. An advance takes the row with `SKIP LOCKED` and judges due-ness on the locked row,
- *   so two replicas never both apply a timeout.
- * - A long-poll holds no connection while it waits.
+ *   touch a game also arms a timer.
  * - Placement XP and the game's end happen in the transaction that ends it.
  * - Nothing waits on a pool connection while holding one: the free-text gate runs before the game's transaction,
  *   dictionary lookups inside it on its client. Membership and turn are checked cheaply outside the lock first (the
@@ -168,28 +146,34 @@ export interface MoveAnswer {
  */
 export class MultiplayerService {
   readonly presence: Presence;
+  private readonly engine: TableEngine<Tx>;
   private readonly xp: XpService;
-  private readonly notifier: StoryGameNotifier | null;
   private readonly onChange: NonNullable<MultiplayerDeps['onChange']>;
   private readonly publicUrl: PublicUrl;
-  private readonly log: Log;
-  private readonly useTimers: boolean;
-  private readonly timers = new Map<string, { at: number; timer: NodeJS.Timeout }>();
-  private readonly inflight = new Map<string, Promise<void>>();
-  private readonly rerun = new Set<string>();
-  private closing = false;
+  private readonly log: TableLog;
 
   constructor(
     private readonly pool: pg.Pool,
     private readonly deps: MultiplayerDeps = {},
   ) {
     this.xp = deps.xp ?? new XpService(pool);
-    this.notifier = deps.notifier ?? null;
-    this.presence = deps.presence ?? new Presence();
     this.onChange = deps.onChange ?? (() => undefined);
     this.publicUrl = deps.publicUrl ?? (() => null);
     this.log = deps.log ?? { warn: () => undefined };
-    this.useTimers = deps.timers ?? true;
+    this.engine = new TableEngine<Tx>(
+      pool,
+      { notifier: deps.notifier ?? null, presence: deps.presence ?? new Presence(), log: this.log, timers: deps.timers ?? true },
+      {
+        label: 'multiplayer game',
+        seats: { table: 'game_lobby_players', game: 'lobby_id' },
+        lock: (client, id, skipLocked) => this.lockWith(client, id, skipLocked),
+        exists: async (id) => ((await this.pool.query(`SELECT 1 FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [id])).rowCount ?? 0) > 0,
+        settle: (t) => this.settle(t),
+        afterCommit: (t) => this.afterCommit(t),
+        back: (id, userId) => this.markBack(id, userId),
+      },
+    );
+    this.presence = this.engine.presence;
   }
 
   // -------------------------------------------------------------------------
@@ -207,8 +191,8 @@ export class MultiplayerService {
     // a game is made only where it is offered: a word chain on a dictionary too small to know people's words is no game
     if (!(await this.availability(game, choices.dialect)).group) throw new AppError('GAME_UNAVAILABLE', 404, 'this game is not offered in this dialect yet');
     if (m.offers && !(await m.offers(this.pool, choices))) throw new AppError('GAME_UNAVAILABLE', 404, 'this game is not offered with these choices yet');
-    const { id, closed } = await this.tx(async (client) => {
-      const closed = await this.makeRoomToHost(client, game, hostId);
+    const id = await this.engine.create(async (client, touched) => {
+      await this.limitHosting(client, touched, game, hostId);
       const row = await client.query<{ id: string }>(
         `INSERT INTO game_lobbies (game, host_id, mode, dialect, settings, min_players, max_players, teams, access,
                                    chat_group_id, seats_issued)
@@ -231,9 +215,8 @@ export class MultiplayerService {
         hostId,
         m.teams > 0 ? 1 : null,
       ]);
-      return { id: lobbyId, closed };
+      return lobbyId;
     });
-    if (closed) this.tell(game, closed, { card: true });
     this.tell(game, id, { card: true });
     return id;
   }
@@ -248,7 +231,7 @@ export class MultiplayerService {
     const choices = parseSettings(m.lobbySchema, raw);
     if (!(await this.availability(game, choices.dialect)).solo) throw new AppError('GAME_UNAVAILABLE', 404, 'this game is not offered in this dialect yet');
     const ended: string[] = [];
-    const id = await this.tx(async (client) => {
+    const id = await this.engine.create(async (client) => {
       await lockPersonFor(client, `solo:${game}`, userId);
       const old = await client.query<{ id: string }>(
         `SELECT l.id FROM game_lobbies l JOIN game_lobby_players p ON p.lobby_id = l.id
@@ -269,19 +252,19 @@ export class MultiplayerService {
       return lobby.id;
     });
     for (const old of ended) {
-      await this.run(old, async (t) => {
+      await this.engine.run(old, async (t) => {
         if (t.lobby.status === 'active' && t.lobby.state) {
           await this.saveState(t, moduleOf(t.lobby.game).rules.end(t.lobby.state, t.now.getTime()));
           await this.settle(t);
         }
       });
     }
-    await this.run(id, (t) => this.begin(t));
+    await this.engine.run(id, (t) => this.begin(t));
     return this.view(id, userId);
   }
 
-  /** At most MAX_HOSTED_GAMES lobbies and games under way of this game that the host is in; the oldest unstarted lobby gives way. */
-  private async makeRoomToHost(client: pg.PoolClient, game: MultiGame, hostId: string): Promise<string | null> {
+  /** The lobbies and games under way of this game that the host is in count towards the hosting limit (makeRoomToHost). */
+  private async limitHosting(client: pg.PoolClient, touched: Tx[], game: MultiGame, hostId: string): Promise<void> {
     await lockPersonFor(client, `hosting:${game}`, hostId);
     const hosted = await client.query<{ id: string; status: Status }>(
       `SELECT l.id, l.status FROM game_lobbies l
@@ -292,15 +275,12 @@ export class MultiplayerService {
         ORDER BY l.created_at`,
       [hostId, game, LOBBY_IDLE_MINUTES, STUCK_MINUTES],
     );
-    if (hosted.rows.length < MAX_HOSTED_GAMES) return null;
-    const oldest = hosted.rows.find((g) => g.status === 'lobby');
-    if (!oldest) throw new AppError('TOO_MANY_GAMES', 409, 'finish one of your games first', limitDetails('hosted_games'));
-    const closed = await client.query<{ id: string }>(
-      `UPDATE game_lobbies SET status = 'cancelled', finished_at = now(), updated_at = now(), version = version + 1
-        WHERE id = $1 AND status = 'lobby' RETURNING id`,
-      [oldest.id],
-    );
-    return closed.rows[0]?.id ?? null;
+    await makeRoomToHost(hosted.rows, async (lobbyId) => {
+      const t = await this.lockWith(client, lobbyId);
+      if (t?.lobby.status !== 'lobby') return;
+      await this.cancel(t);
+      touched.push(t);
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -308,8 +288,8 @@ export class MultiplayerService {
 
   /** The game's own join (the play layer's invites and codes come here): the join rule first, under the lobby's lock. */
   async join(userId: string, lobbyId: string): Promise<JoinOutcome> {
-    if (!UUID_RE.test(lobbyId)) return 'not-found';
-    const res = await this.run<JoinOutcome>(lobbyId, async (t) => {
+    if (!isTableId(lobbyId)) return 'not-found';
+    const res = await this.engine.run<JoinOutcome>(lobbyId, async (t) => {
       if (t.lobby.mode === 'solo') return 'not-found';
       const mine = t.players.find((p) => p.user_id === userId);
       if (mine && !mine.removed) return 'already';
@@ -357,7 +337,7 @@ export class MultiplayerService {
 
   /** Whether a lobby is of a family game, for the routes a child's profile plays one by; a missing one is not. */
   async isFamilyGame(lobbyId: string): Promise<boolean> {
-    if (!UUID_RE.test(lobbyId)) return false;
+    if (!isTableId(lobbyId)) return false;
     const row = await this.pool.query<{ game: MultiGame }>(`SELECT game FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [lobbyId]);
     const game = row.rows[0]?.game;
     return game !== undefined && !!moduleOf(game).family;
@@ -368,7 +348,7 @@ export class MultiplayerService {
    * seat is out, and with every person gone the game ends).
    */
   async leave(lobbyId: string, userId: string): Promise<void> {
-    await this.inLobby(lobbyId, async (t) => {
+    await this.engine.withGame(lobbyId, async (t) => {
       const me = this.member(t, userId);
       if (t.lobby.status === 'lobby') {
         if (t.lobby.host_id === userId) return this.cancel(t);
@@ -388,7 +368,7 @@ export class MultiplayerService {
 
   /** The host takes a player out of the lobby, by seat; they cannot come back to it. */
   async remove(lobbyId: string, hostId: string, seat: number): Promise<MultiView> {
-    await this.inLobby(lobbyId, async (t) => {
+    await this.engine.withGame(lobbyId, async (t) => {
       this.member(t, hostId);
       if (t.lobby.host_id !== hostId) throw new AppError('NOT_HOST', 403, 'only the host can do this');
       if (t.lobby.status !== 'lobby' || this.idle(t)) throw new AppError('GAME_STARTED', 409, 'only in the lobby');
@@ -404,7 +384,7 @@ export class MultiplayerService {
 
   /** A seat goes to a team, in the lobby of a team game: the host may put anyone on one, a player only themselves. */
   async setTeam(lobbyId: string, userId: string, seat: number, team: number): Promise<MultiView> {
-    await this.inLobby(lobbyId, async (t) => {
+    await this.engine.withGame(lobbyId, async (t) => {
       const me = this.member(t, userId);
       if (t.lobby.host_id !== userId && me.seat !== seat) throw new AppError('NOT_HOST', 403, 'only the host can do this');
       if (t.lobby.status !== 'lobby') throw new AppError('GAME_STARTED', 409, 'only in the lobby');
@@ -420,7 +400,7 @@ export class MultiplayerService {
 
   /** The host starts it, with at least the game's fewest players present. */
   async start(lobbyId: string, userId: string): Promise<MultiView> {
-    await this.inLobby(lobbyId, async (t) => {
+    await this.engine.withGame(lobbyId, async (t) => {
       this.member(t, userId);
       if (t.lobby.host_id !== userId) throw new AppError('NOT_HOST', 403, 'only the host can start the game');
       if (t.lobby.status !== 'lobby' || this.idle(t)) throw new AppError('GAME_STARTED', 409, 'this game has already started');
@@ -464,7 +444,7 @@ export class MultiplayerService {
    * mover is told.
    */
   async move(lobbyId: string, userId: string, body: unknown): Promise<MoveAnswer> {
-    if (!UUID_RE.test(lobbyId)) throw gameNotFound();
+    if (!isTableId(lobbyId)) throw gameNotFound();
     const head = await this.pool.query<LobbyRow>(`SELECT * FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [lobbyId]);
     const lobby = head.rows[0];
     if (!lobby) throw gameNotFound();
@@ -488,7 +468,7 @@ export class MultiplayerService {
     // a refusal found after settling what was due is said once that has committed:
     // thrown inside, it would roll back a turn that had just run out
     let refusal: AppError | null = null;
-    await this.inLobby(lobbyId, async (t) => {
+    await this.engine.withGame(lobbyId, async (t) => {
       const me = this.member(t, userId);
       await this.settle(t);
       if (t.lobby.status !== 'active' || !t.lobby.state || me.left_at !== null) {
@@ -549,7 +529,7 @@ export class MultiplayerService {
    * lobby, and 'started' for a game under way; everyone else is told it does not exist.
    */
   async view(lobbyId: string, userId: string): Promise<MultiView> {
-    if (!UUID_RE.test(lobbyId)) throw gameNotFound();
+    if (!isTableId(lobbyId)) throw gameNotFound();
     const l = await this.pool.query<LobbyRow>(`SELECT * FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [lobbyId]);
     const lobby = l.rows[0];
     if (!lobby) throw gameNotFound();
@@ -568,23 +548,19 @@ export class MultiplayerService {
   }
 
   /**
-   * `GET /mp/:game/:id?v=`: the view now if it moved past `v` (or no `v`), else once it does, after at most 20 s, or
-   * just after its next deadline. As in the story games' poll, the waiter is registered before the single version read,
-   * nothing is held while waiting, and anything overdue is settled before answering.
+   * `GET /mp/:game/:id?v=`: the long-poll (TableEngine.longPoll). Members wait, until just after the game's next
+   * deadline at most; someone the join rule admits is answered at once with the open lobby.
    */
   async poll(lobbyId: string, userId: string, since: number | undefined, onClose: (stop: () => void) => void = () => undefined): Promise<MultiView | null> {
-    if (!UUID_RE.test(lobbyId)) throw gameNotFound();
-    const wait = this.notifier && since !== undefined ? this.notifier.register(lobbyId, userId, since) : null;
-    let clientGone = false;
-    try {
-      const head = await this.pool.query<{
+    const head = async (): Promise<PollHead> => {
+      const r = await this.pool.query<{
         status: Status;
         version: number;
         finished_at: Date | null;
         due_at: Date | null;
         removed: boolean;
         last_seen_at: Date | null;
-        joined_at: Date;
+        joined_at: Date | null;
         away: boolean;
       }>(
         `SELECT l.status, l.version, l.finished_at, l.due_at, p.removed, p.last_seen_at, p.joined_at, p.away
@@ -592,30 +568,18 @@ export class MultiplayerService {
           WHERE l.id = $1 AND ${playedGamesSql('l.game')}`,
         [lobbyId, userId],
       );
-      const row = head.rows[0];
+      const row = r.rows[0];
       if (!row || row.removed) throw gameNotFound();
-      if (row.joined_at) this.touch(lobbyId, userId, row.last_seen_at ?? row.joined_at, row.away && row.status === 'active');
-      const ended =
-        row.status === 'cancelled' ||
-        (row.status === 'finished' && row.finished_at !== null && Date.now() - row.finished_at.getTime() > FINISHED_POLL_MINUTES * 60_000);
-      if (wait && row.version === since && !ended && !this.closing && row.joined_at) {
-        const due = this.timers.get(lobbyId)?.at ?? row.due_at?.getTime() ?? null;
-        if (due !== null && due <= Date.now()) {
-          await this.advance(lobbyId);
-        } else {
-          onClose(() => {
-            clientGone = true;
-            wait.cancel('closed');
-          });
-          wait.arm(Math.min(POLL_WAIT_MS, due === null ? POLL_WAIT_MS : due - Date.now() + 750));
-          await wait.done;
-        }
-      }
-    } finally {
-      wait?.cancel();
-    }
-    if (clientGone) return null;
-    return this.view(lobbyId, userId);
+      if (row.joined_at) this.engine.heard(lobbyId, userId, row.last_seen_at ?? row.joined_at, row.away && row.status === 'active');
+      return {
+        version: row.version,
+        status: row.status,
+        finishedAt: row.finished_at,
+        waits: row.joined_at !== null,
+        due: async () => this.engine.armedAt(lobbyId) ?? row.due_at?.getTime() ?? null,
+      };
+    };
+    return this.engine.longPoll(lobbyId, userId, since, onClose, head, () => this.view(lobbyId, userId));
   }
 
   /** What may be offered in a dialect now (Learn's list asks this), cached for a few minutes. */
@@ -632,7 +596,7 @@ export class MultiplayerService {
   // for the play layer
 
   async facts(lobbyId: string): Promise<LobbyFacts | null> {
-    if (!UUID_RE.test(lobbyId)) return null;
+    if (!isTableId(lobbyId)) return null;
     const l = await this.pool.query<LobbyRow>(`SELECT * FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [lobbyId]);
     const lobby = l.rows[0];
     if (!lobby || lobby.mode === 'solo') return null;
@@ -662,7 +626,7 @@ export class MultiplayerService {
   }
 
   async summary(lobbyId: string): Promise<InviteSummary | null> {
-    if (!UUID_RE.test(lobbyId)) return null;
+    if (!isTableId(lobbyId)) return null;
     const l = await this.pool.query<Pick<LobbyRow, 'game' | 'dialect' | 'settings'>>(
       `SELECT game, dialect, settings FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`,
       [lobbyId],
@@ -675,7 +639,7 @@ export class MultiplayerService {
   /** A chat card, as one viewer sees it: live to members and to anyone the join rule lets in; 'unavailable' to everyone else. */
   async card(viewerId: string, game: MultiGame, lobbyId: string): Promise<LobbyCard> {
     const unavailable: LobbyCard = { game, lobbyId, status: 'unavailable', players: 0, maxPlayers: 0, summary: {}, canJoin: false, isMember: false };
-    if (!UUID_RE.test(lobbyId)) return unavailable;
+    if (!isTableId(lobbyId)) return unavailable;
     const l = await this.pool.query<LobbyRow>(`SELECT * FROM game_lobbies WHERE id = $1 AND game = $2`, [lobbyId, game]);
     const lobby = l.rows[0];
     if (!lobby || lobby.mode === 'solo') return unavailable;
@@ -715,7 +679,7 @@ export class MultiplayerService {
    */
   async startPairRematch(lobbyId: string): Promise<string> {
     let created: string | null = null;
-    await this.inLobby(lobbyId, async (t) => {
+    await this.engine.withGame(lobbyId, async (t) => {
       if (t.lobby.next_lobby_id) {
         created = t.lobby.next_lobby_id;
         return;
@@ -748,7 +712,7 @@ export class MultiplayerService {
     if (created) {
       const game = await this.gameOf(created);
       if (game) this.tell(game, created, { card: true });
-      await this.arm(created);
+      await this.armFromRow(created);
     }
     return created!;
   }
@@ -756,7 +720,7 @@ export class MultiplayerService {
   /** A bigger game's "Play again": the next round, the host (or the stand-in) alone in it, the others join with one tap. */
   async openNextRound(userId: string, lobbyId: string): Promise<string> {
     let created: string | null = null;
-    await this.inLobby(lobbyId, async (t) => {
+    await this.engine.withGame(lobbyId, async (t) => {
       this.member(t, userId);
       if (t.lobby.next_lobby_id) {
         created = t.lobby.next_lobby_id;
@@ -816,33 +780,9 @@ export class MultiplayerService {
   // -------------------------------------------------------------------------
   // the clock: timers, the advance and the sweeps
 
-  /**
-   * Apply whatever is due on a game, once per game per instance at a time. A game another transaction holds is skipped
-   * (SKIP LOCKED) and retried in 250 ms instead of parking a connection.
-   */
+  /** Apply whatever is due on a game (TableEngine.advance). */
   advance(lobbyId: string): Promise<void> {
-    const running = this.inflight.get(lobbyId);
-    if (running) {
-      this.rerun.add(lobbyId);
-      return running;
-    }
-    const p = this.doAdvance(lobbyId).finally(() => {
-      this.inflight.delete(lobbyId);
-      if (this.rerun.delete(lobbyId)) void this.advance(lobbyId);
-    });
-    this.inflight.set(lobbyId, p);
-    return p;
-  }
-
-  private async doAdvance(lobbyId: string): Promise<void> {
-    if (this.closing) return;
-    try {
-      const res = await this.run(lobbyId, (t) => this.settle(t), { skipLocked: true });
-      if (res === 'busy') this.armAt(lobbyId, Date.now() + 250);
-    } catch (err) {
-      this.log.warn({ err, lobbyId }, 'multiplayer game advance failed');
-      this.armAt(lobbyId, Date.now() + 30_000);
-    }
+    return this.engine.advance(lobbyId);
   }
 
   /**
@@ -859,7 +799,7 @@ export class MultiplayerService {
       [LOBBY_IDLE_MINUTES, game],
     );
     for (const r of idle.rows) {
-      this.notifier?.notify(r.id, r.version);
+      this.engine.committed(r.id, { version: r.version, changed: true, due: null, over: true });
       this.tell(r.game, r.id, { card: true });
     }
     const due = await this.pool.query<{ id: string }>(
@@ -872,7 +812,7 @@ export class MultiplayerService {
       [STUCK_MINUTES, game],
     );
     for (const r of stuck.rows) {
-      await this.run(
+      await this.engine.run(
         r.id,
         async (t) => {
           if (t.lobby.status !== 'active' || !t.lobby.state) return;
@@ -903,7 +843,7 @@ export class MultiplayerService {
           LIMIT 2000)`,
       [CANCELLED_RETENTION_DAYS, GAME_RETENTION_DAYS],
     );
-    this.presence.prune(24 * 60 * 60 * 1000);
+    this.engine.prunePresence();
     return { cleared: cleared.rowCount ?? 0, deleted: deleted.rowCount ?? 0 };
   }
 
@@ -923,7 +863,7 @@ export class MultiplayerService {
       [blockerId, blockedId],
     );
     for (const { id } of shared.rows) {
-      await this.run(id, async (t) => {
+      await this.engine.run(id, async (t) => {
         const seated = (userId: string) => t.players.find((p) => p.user_id === userId && !p.removed && p.left_at === null);
         if (!seated(blockerId) || !seated(blockedId)) return;
         if (t.lobby.status === 'lobby') {
@@ -962,43 +902,21 @@ export class MultiplayerService {
 
   /** On shutdown: no new timers, answer the waiting polls. */
   close(): void {
-    this.closing = true;
-    for (const { timer } of this.timers.values()) clearTimeout(timer);
-    this.timers.clear();
-    this.notifier?.close();
+    this.engine.close();
   }
 
   /** Test seam: the instant a game's timer is armed for, if it is. */
   armedAt(lobbyId: string): number | null {
-    return this.timers.get(lobbyId)?.at ?? null;
+    return this.engine.armedAt(lobbyId);
   }
 
-  private async arm(lobbyId: string): Promise<void> {
+  /** Arm this instance's timer for a game's stored next deadline. */
+  private async armFromRow(lobbyId: string): Promise<void> {
     const r = await this.pool.query<{ due_at: Date | null }>(
       `SELECT due_at FROM game_lobbies WHERE id = $1 AND status = 'active' AND ${playedGamesSql('game')}`,
       [lobbyId],
     );
-    this.armAt(lobbyId, r.rows[0]?.due_at?.getTime() ?? null);
-  }
-
-  private armAt(lobbyId: string, at: number | null): void {
-    const existing = this.timers.get(lobbyId);
-    if (at === null || this.closing || !this.useTimers) {
-      if (existing) clearTimeout(existing.timer);
-      this.timers.delete(lobbyId);
-      return;
-    }
-    if (existing?.at === at) return;
-    if (existing) clearTimeout(existing.timer);
-    const timer = setTimeout(
-      () => {
-        this.timers.delete(lobbyId);
-        void this.advance(lobbyId);
-      },
-      Math.min(Math.max(0, at - Date.now()), MAX_TIMER_MS),
-    );
-    timer.unref?.();
-    this.timers.set(lobbyId, { at, timer });
+    this.engine.armAt(lobbyId, r.rows[0]?.due_at?.getTime() ?? null);
   }
 
   // -------------------------------------------------------------------------
@@ -1144,70 +1062,15 @@ export class MultiplayerService {
     return (t.lobby.wait_since ?? t.lobby.started_at ?? t.now).getTime();
   }
 
-  /**
-   * Bump the version with an update of the locked row. Each update carries the version it was decided on, so one that
-   * somehow lacked the lock changes nothing.
-   */
+  /** Bump the locked lobby's version with an update (bumpRow); `card` when a chat card could show the change. */
   private async bump(t: Tx, set: string, params: unknown[] = [], opts: { card?: boolean } = {}): Promise<void> {
-    const res = await t.client.query<LobbyRow>(
-      `UPDATE game_lobbies SET ${set}, version = version + 1, updated_at = now() WHERE id = $1 AND version = $2 RETURNING *`,
-      [t.lobby.id, t.lobby.version, ...params],
-    );
-    if (!res.rows[0]) throw new Error(`game ${t.lobby.id} moved under its lock`);
-    t.lobby = res.rows[0];
+    t.lobby = await bumpRow(t.client, 'game_lobbies', t.lobby, set, params);
     t.changed = true;
     t.card ||= opts.card ?? false;
   }
 
   // -------------------------------------------------------------------------
   // transactions
-
-  private async inLobby(lobbyId: string, fn: (t: Tx) => Promise<void>): Promise<void> {
-    if (!UUID_RE.test(lobbyId)) throw gameNotFound();
-    const res = await this.run(lobbyId, fn);
-    if (res === 'missing' || res === 'busy') throw gameNotFound();
-  }
-
-  /**
-   * One transaction on one game: lock it (waiting up to 5 s; the advance skips instead), run `fn`, commit; then,
-   * outside the transaction, wake waiters, tell the play layer, arm the timer and record any offense. A deadlock or
-   * serialization failure is retried once.
-   */
-  private async run<T>(lobbyId: string, fn: (t: Tx) => Promise<T>, opts: { skipLocked?: boolean } = {}): Promise<RunResult<T>> {
-    for (let attempt = 0; ; attempt++) {
-      const client = await this.pool.connect();
-      let skipped = false;
-      try {
-        await client.query('BEGIN');
-        await client.query(`SET LOCAL lock_timeout = '${opts.skipLocked ? 2 : 5}s'`);
-        const t = await this.lockWith(client, lobbyId, opts.skipLocked);
-        if (!t) {
-          await client.query('ROLLBACK');
-          if (!opts.skipLocked) return 'missing';
-          skipped = true;
-        } else {
-          const value = await fn(t);
-          await client.query('COMMIT');
-          this.afterCommit(t);
-          return { value };
-        }
-      } catch (err) {
-        await client.query('ROLLBACK').catch(() => undefined);
-        const code = (err as { code?: string }).code;
-        if (attempt === 0 && (code === '40P01' || code === '40001')) continue;
-        if (code === '55P03') throw new AppError('GAME_BUSY', 503, 'the game is busy, try again');
-        throw err;
-      } finally {
-        client.release();
-      }
-      if (skipped) {
-        const exists = await this.pool.query(`SELECT 1 FROM game_lobbies WHERE id = $1 AND ${playedGamesSql('game')}`, [lobbyId]);
-        if (exists.rowCount) return 'busy';
-        this.armAt(lobbyId, null);
-        return 'missing';
-      }
-    }
-  }
 
   /**
    * The game, locked, with its players. A lobby of a game the engine no longer runs is not found here, as by every
@@ -1234,20 +1097,23 @@ export class MultiplayerService {
     };
   }
 
+  /** After COMMIT: the engine wakes the polls and arms the stored deadline; the play layer is told, and any offense recorded. */
   private afterCommit(t: Tx): void {
-    if (t.changed) {
-      this.notifier?.notify(t.lobby.id, t.lobby.version);
-      this.tell(t.lobby.game, t.lobby.id, { card: t.card, also: t.also });
-    }
-    this.armAt(t.lobby.id, t.lobby.status === 'active' ? (t.lobby.due_at?.getTime() ?? null) : null);
-    if (t.lobby.status === 'finished' || t.lobby.status === 'cancelled') this.presence.drop(t.lobby.id);
+    const { id, version, status, due_at } = t.lobby;
+    this.engine.committed(id, {
+      version,
+      changed: t.changed,
+      due: status === 'active' ? (due_at?.getTime() ?? null) : null,
+      over: status === 'finished' || status === 'cancelled',
+    });
+    if (t.changed) this.tell(t.lobby.game, id, { card: t.card, also: t.also });
     for (const userId of t.offenses) {
       void this.deps.freeText?.moderation.recordOffense(userId).catch(() => undefined);
     }
   }
 
   private tell(game: MultiGame, lobbyId: string, opts: LobbyChange): void {
-    if (this.closing) return;
+    if (this.engine.closing) return;
     try {
       this.onChange(game, lobbyId, opts);
     } catch {
@@ -1348,28 +1214,18 @@ export class MultiplayerService {
     });
   }
 
-  /**
-   * A member was heard from. The database copy is written at most every 15 s (Presence); a player who was away is back
-   * at once, so their turns are no longer passed and every view shows it.
-   */
-  private touch(lobbyId: string, userId: string, dbSeenAt: Date | null, storedAway: boolean): void {
-    const { write, wasAway } = this.presence.touch(lobbyId, userId, dbSeenAt);
-    if (storedAway || wasAway) {
-      void this.run(lobbyId, async (t) => {
+  /** A member heard from after being away (TableEngine.heard) is back at once: their turns are no longer passed, and every view shows it. */
+  private markBack(lobbyId: string, userId: string): void {
+    void this.engine
+      .run(lobbyId, async (t) => {
         await t.client.query(
           `UPDATE game_lobby_players SET away = false, missed_turns = 0, last_seen_at = now() WHERE lobby_id = $1 AND user_id = $2`,
           [lobbyId, userId],
         );
         await this.reload(t);
         if (t.lobby.status === 'active' && t.lobby.state) await this.saveState(t, t.lobby.state);
-      }).catch((err) => this.log.warn({ err, lobbyId }, 'could not mark a player back'));
-      return;
-    }
-    if (write) {
-      void this.pool
-        .query(`UPDATE game_lobby_players SET last_seen_at = now() WHERE lobby_id = $1 AND user_id = $2`, [lobbyId, userId])
-        .catch((err) => this.log.warn({ err, lobbyId }, 'could not record a presence'));
-    }
+      })
+      .catch((err) => this.log.warn({ err, lobbyId }, 'could not mark a player back'));
   }
 
   /** The view as `viewerId` may see it: names by the identity rule, the board by the rules' `viewFor` for their seat. */
@@ -1448,21 +1304,5 @@ export class MultiplayerService {
       // nothing of the game before it starts; after, only what this seat may see
       board: lobby.state ? m.rules.viewFor(lobby.state, mine && !mine.removed ? mine.seat : null, hidden) : null,
     };
-  }
-
-  /** A transaction of its own, for making a lobby (there is no row to lock yet). */
-  private async tx<R>(fn: (client: pg.PoolClient) => Promise<R>): Promise<R> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      const result = await fn(client);
-      await client.query('COMMIT');
-      return result;
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
   }
 }

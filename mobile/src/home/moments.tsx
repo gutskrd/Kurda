@@ -119,10 +119,10 @@ export function useMoment(kind: TileKind, news: { has: boolean } | undefined): b
   return playing === kind;
 }
 
-/** What was shown before, and the way to keep what is shown now. */
+/** What was shown before, and the way to keep what is shown now: the same object until one of them changes, as on a new visit. */
 export function useSeen(): Pick<Moments, 'ready' | 'visit' | 'read' | 'remember'> {
   const { ready, visit, read, remember } = useContext(MomentsContext);
-  return { ready, visit, read, remember };
+  return useMemo(() => ({ ready, visit, read, remember }), [ready, visit, read, remember]);
 }
 
 /**

@@ -376,8 +376,9 @@ export class FamilyService {
   }
 
   /**
-   * A child asks their parent for something that is bought. Asking again for the same thing while the first ask
-   * waits is the same ask, told once. Nothing is bought: the parent answers, and paying comes later.
+   * A child asks their parent for Hevalo+, which only the family plan gives a child. Asking again while the first ask
+   * waits is the same ask, told once. Nothing is bought here: the ask waits until the family plan lands, which approves
+   * it (iap/subscriptions.ts), or until the parent says not now.
    */
   async ask(childId: string, kind: PurchaseRequestKind, product: string, now: Date = new Date()): Promise<PurchaseRequest> {
     const made = await inTransaction(this.pool, async (client) => {
@@ -436,7 +437,10 @@ export class FamilyService {
     }));
   }
 
-  /** A parent answers a child's ask. Approving records the yes; buying it on the parent's phone is added later. */
+  /**
+   * A parent answers a child's ask. The phone only declines here: its yes opens the family plan, whose landing approves
+   * the ask. An approval sent here records the answer and buys nothing.
+   */
   async decide(parentId: string, requestId: string, status: 'approved' | 'declined', now: Date = new Date()): Promise<PurchaseRequest> {
     // an ask already answered keeps its first answer
     await this.pool.query(

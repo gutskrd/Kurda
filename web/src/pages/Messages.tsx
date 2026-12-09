@@ -366,7 +366,7 @@ function Conversations({
   const [convos, setConvos] = useState<Conversation[] | null>(kept?.convos ?? null);
   const [groups, setGroups] = useState<MyGroup[]>(kept?.groups ?? []);
   const [groupUnread, setGroupUnread] = useState<GroupUnread>(kept?.groupUnread ?? {});
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const loadedOnce = useRef(kept !== null);
 
   const loadPeople = useCallback(async () => {
@@ -375,7 +375,7 @@ function Conversations({
       setConvos(res.data.conversations ?? []);
       loadedOnce.current = true;
     } else if (!loadedOnce.current) {
-      setError(describeError(res.error, t));
+      setError(res.error);
     }
   }, [client]);
   const loadRoomCounts = useCallback(async () => {
@@ -430,7 +430,7 @@ function Conversations({
   // A chat cleared for everyone has nothing unread, and nothing to show, left.
   useRealtimeEvent('group_chat_cleared', reloadRooms);
 
-  if (error && convos === null) return <ErrorState message={error} onRetry={() => void loadConvos()} />;
+  if (error && convos === null) return <ErrorState message={describeError(error, t)} onRetry={() => void loadConvos()} />;
   if (convos === null) return <ConversationsSkeleton />;
 
   const needle = query.trim().toLocaleLowerCase();
@@ -600,7 +600,7 @@ function GroupsList({ activeGroup, query = '', onNew }: { activeGroup: string | 
   const t = useT();
   const { client } = useAuth();
   const [mine, setMine] = useState<MyGroup[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const loadedOnce = useRef(false);
 
   const load = useCallback(async () => {
@@ -609,7 +609,7 @@ function GroupsList({ activeGroup, query = '', onNew }: { activeGroup: string | 
       setMine(res.data.groups);
       loadedOnce.current = true;
     } else if (!loadedOnce.current) {
-      setError(describeError(res.error, t));
+      setError(res.error);
     }
   }, [client]);
 
@@ -626,7 +626,7 @@ function GroupsList({ activeGroup, query = '', onNew }: { activeGroup: string | 
   return (
     <>
       {error && mine === null ? (
-        <ErrorState message={error} onRetry={() => void load()} />
+        <ErrorState message={describeError(error, t)} onRetry={() => void load()} />
       ) : mine === null ? (
         <ConversationsSkeleton count={4} />
       ) : mine.length === 0 ? (

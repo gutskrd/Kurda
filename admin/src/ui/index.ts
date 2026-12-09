@@ -6,6 +6,7 @@ export { describeError, errorLine, type DescribedError, type ErrorKind } from '.
 export { Checkbox, Field, FieldRow, FormActions, Select, TextInput, Textarea } from './Field';
 export { reducedMotion, useCountdown, useDebounced, useLoad, useMediaQuery, type Loaded } from './hooks';
 export { Icon, type IconName } from './icons';
+export { shortcutBlocked } from './keys';
 export { ActionMenu, type MenuItem } from './Menu';
 export { EmptyState, ErrorState, Loading } from './states';
 export { Pagination, Table, type Column, type Paging, type SortState, type TableLayout } from './Table';

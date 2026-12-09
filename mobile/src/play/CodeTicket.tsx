@@ -79,7 +79,7 @@ export function CodeTicket({
   const share = (): void => {
     // The code as a link too, naming the sender, so someone not yet a friend can ask to be one.
     const link = buildJoinLink(game, code, { from: user?.id });
-    const message = shareMessage({ game: t(GAME_NAME_KEY[game]), code, storyTitle, link }, t, rtl, formatJoinCode);
+    const message = shareMessage({ game: t(GAME_NAME_KEY[game]), code, storyTitle, link }, t, formatJoinCode);
     // Dismissing the sheet is not a failure.
     void Share.share({ message }).catch(() => undefined);
   };
@@ -103,7 +103,7 @@ export function CodeTicket({
           <ClayButton label={t('share.title')} icon="share" onPress={share} style={styles.action} />
         </View>
         {note ? <Text style={[styles.note, words, { color: colors.textPrimary }]}>{note}</Text> : null}
-        <Text style={[styles.hint, words, { color: colors.textSecondary }]}>{t('play.code.hint', { path: codePath(t, rtl) })}</Text>
+        <Text style={[styles.hint, words, { color: colors.textSecondary }]}>{t('play.code.hint', { path: codePath(t) })}</Text>
         {children}
       </View>
       {region}
@@ -171,8 +171,8 @@ function CodeTiles({ game, code, onPress }: { game: PlayGame; code: string; onPr
       if (finished) setArrived(true);
     });
     return () => run.stop();
-    // Only once: a later render is the same ticket, already shown.
-  }, [reduce]);
+    // Only once: once `arrived`, a later run is the same ticket, already shown.
+  }, [reduce, arrived, arrive]);
 
   // The shine, every few seconds once the tiles are in, and only while the screen is in front.
   const glint = useRef(new Animated.Value(0)).current;

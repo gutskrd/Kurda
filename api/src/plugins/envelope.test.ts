@@ -144,6 +144,21 @@ describe('error envelope', () => {
     }
   });
 
+  it('adds the request id to an error body a route builds itself, and leaves other bodies alone', async () => {
+    const a = testApp();
+    a.get('/refused', async (_req, reply) => reply.code(409).send({ code: 'ALREADY_DONE', message: 'that was done already' }));
+    a.get('/own-id', async (_req, reply) => reply.code(400).send({ code: 'KEPT', message: 'x', requestId: 'given' }));
+    a.get('/sender', async (_req, reply) => reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'bad signature' } }));
+    a.get('/fine', async () => ({ code: 'not an error', ok: true }));
+
+    const refused = await a.inject({ method: 'GET', url: '/refused', headers: { 'x-request-id': 'gw-own-1' } });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ code: 'ALREADY_DONE', message: 'that was done already', requestId: 'gw-own-1' });
+    expect((await a.inject({ method: 'GET', url: '/own-id' })).json().requestId).toBe('given');
+    expect((await a.inject({ method: 'GET', url: '/sender' })).json()).toEqual({ error: { code: 'UNAUTHORIZED', message: 'bad signature' } });
+    expect((await a.inject({ method: 'GET', url: '/fine' })).json()).toEqual({ code: 'not an error', ok: true });
+  });
+
   it('handles malformed JSON bodies with a 4xx envelope, not a crash', async () => {
     const a = testApp();
     a.post('/t', { schema: { body: bodySchema } }, async (req) => req.body);

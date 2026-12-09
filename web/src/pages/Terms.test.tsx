@@ -55,11 +55,15 @@ describe('Terms', () => {
     expect(within(section('Shop items')).getByText(/Items you own stay yours/)).toBeInTheDocument();
     // Nothing bought with Zêr can be handed back, save through the vault, and the law still applies.
     expect(within(section('Items from the shop')).getByText(/can’t be returned or turned back into Zêr.*doesn’t affect your rights under the law/)).toBeInTheDocument();
-    // Buying in the phone app: not open yet; then adults only, through the app store, with the law’s rights kept.
+    // Buying in the phone app: adults only, through the app store, a child profile only asking, with the law’s rights kept.
     const buying = section('Buying Zêr and Hevalo+');
-    expect(within(buying).getByText(/^Nothing can be bought yet\..*only to people of 18 or over.*the right to withdraw where it applies, are not affected/)).toBeInTheDocument();
+    expect(
+      within(buying).getByText(/^Zêr and Hevalo\+ are sold only in the Hevalo app.*only to people of 18 or over.*can only ask a parent.*the right to withdraw where it applies, are not affected/),
+    ).toBeInTheDocument();
+    // Hevalo+: the free week, the family plan, and gifts that wait in the gift bag.
+    expect(within(section('Hevalo+')).getByText(/free week.*up to five others.*gift bag.*can’t be given to a child profile/)).toBeInTheDocument();
     const contact = section('How to reach us');
-    expect(within(contact).getByText('For members')).toBeInTheDocument();
+    expect(within(contact).getByText('For learners')).toBeInTheDocument();
     expect(within(contact).getByText(`Write in: ${PROVIDER.authorityContact.languages.join(', ')}`)).toBeInTheDocument();
     expect(within(section('Which law applies, and where to go')).getByText(/Dutch law.*the court where you live/)).toBeInTheDocument();
   });

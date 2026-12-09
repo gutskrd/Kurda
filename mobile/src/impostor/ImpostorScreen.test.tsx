@@ -118,7 +118,7 @@ describe('ImpostorScreen', () => {
   it('says plainly where it is not offered, and explains the game where it is', async () => {
     testAuth.client = fakeClient({ ...quiet, ...offered(false) });
     renderWithProviders(<ImpostorScreen onExit={() => undefined} />);
-    expect(await screen.findByText('Xapînok isn’t offered in this Kurdish yet.')).toBeTruthy();
+    expect(await screen.findByText('Xapînok isn’t offered in Kurmancî or Soranî yet.')).toBeTruthy();
     cleanup();
     forgetPartyOffers();
     testAuth.client = fakeClient({ ...quiet, ...offered(true) });

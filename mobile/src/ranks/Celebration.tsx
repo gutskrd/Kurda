@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Text } from '../theme/Text';
@@ -70,10 +70,9 @@ export function Celebration({
   const stage = Math.min(width, 420);
   const glowSize = Math.min(stage, 300);
 
-  useEffect(() => {
-    AccessibilityInfo.announceForAccessibility?.(announce);
-    // Said once, as it opens.
-  }, []);
+  // Said once, as it opens.
+  const opened = useEffectEvent(() => AccessibilityInfo.announceForAccessibility?.(announce));
+  useEffect(() => opened(), []);
 
   const scale = moment.plan.travel ? moment.art.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) : 1;
   const opacity = moment.art.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });

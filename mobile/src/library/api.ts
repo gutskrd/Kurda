@@ -2,26 +2,6 @@ import type { ApiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 import type { LibraryComment, LibraryPost, PostType } from './types';
 
-export interface BrowseFilters {
-  type?: PostType;
-  sort?: 'newest' | 'popular';
-  limit?: number;
-  offset?: number;
-}
-
-function query(filters: BrowseFilters): string {
-  const p = new URLSearchParams();
-  if (filters.type) p.set('type', filters.type);
-  if (filters.sort) p.set('sort', filters.sort);
-  if (filters.limit != null) p.set('limit', String(filters.limit));
-  if (filters.offset != null) p.set('offset', String(filters.offset));
-  const s = p.toString();
-  return s ? `?${s}` : '';
-}
-
-export const listPosts = (client: ApiClient, filters: BrowseFilters = {}): Promise<ApiResult<{ posts: LibraryPost[] }>> =>
-  client.get(`/library/posts${query(filters)}`);
-
 export const getPost = (client: ApiClient, id: string): Promise<ApiResult<LibraryPost>> => client.get(`/library/posts/${encodeURIComponent(id)}`);
 
 export const createPost = (

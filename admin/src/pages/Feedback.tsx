@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import {
   APP_FEEDBACK_CATEGORIES,
   APP_PLATFORMS,
@@ -140,9 +140,12 @@ export function Feedback(): React.JSX.Element {
   // The search box types freely; the list follows once typing pauses.
   const [q, setQ] = useState(filters.q);
   const settledQ = useDebounced(q, 400);
+  // Only the typed text moves the address; the rest is already there.
+  const search = useEffectEvent((typed: string) => {
+    if (typed.trim() !== filters.q) setFilters({ ...filters, q: typed });
+  });
   useEffect(() => {
-    if (settledQ.trim() !== filters.q) setFilters({ ...filters, q: settledQ });
-    // Only the typed text moves the address; the rest is already there.
+    search(settledQ);
   }, [settledQ]);
 
   const items = list?.items ?? null;

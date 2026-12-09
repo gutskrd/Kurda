@@ -6,6 +6,7 @@
  *   POST /offline/attempts    one lesson played offline, graded again and counted once
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { lowerUuid } from '../http/ids.js';
 import { requireAuth } from '../plugins/auth.js';
@@ -31,18 +32,19 @@ const DOWNLOAD_RATE = { max: 12, windowMs: 60 * 60_000, per: 'user-or-ip' as con
 /** A phone back online sends what it kept in a row, so sending allows a busy minute; each attempt is counted once anyway. */
 const SEND_RATE = { max: 60, windowMs: 60_000, per: 'user-or-ip' as const };
 
-export function registerOfflineRoutes(app: FastifyInstance, sessions: LessonSessionService): void {
+export function registerOfflineRoutes(server: FastifyInstance, sessions: LessonSessionService): void {
+  const app = zodRoutes(server);
   const offline = new OfflineService(app.db, sessions);
 
   app.get(
     '/offline/units/:id',
     { schema: { params: z.object({ id: lowerUuid() }) }, preHandler: requireAuth, config: { rateLimit: DOWNLOAD_RATE } },
-    async (req) => offline.download(req.user!.id, (req.params as { id: string }).id),
+    async (req) => offline.download(req.user!.id, req.params.id),
   );
 
   app.post(
     '/offline/attempts',
     { schema: { body: attemptBody }, preHandler: requireAuth, config: { rateLimit: SEND_RATE } },
-    async (req) => offline.sync(req.user!.id, req.body as z.infer<typeof attemptBody>),
+    async (req) => offline.sync(req.user!.id, req.body),
   );
 }

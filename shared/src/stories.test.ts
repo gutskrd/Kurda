@@ -23,6 +23,7 @@ import {
   narrationAt,
   normalizeJoinCode,
   formatJoinCode,
+  typedJoinCode,
   glossSpans,
   isStoryHeading,
   isStoryLength,
@@ -220,6 +221,54 @@ describe('join codes', () => {
 
   it('shows a code in two halves', () => {
     expect(formatJoinCode('ABC234')).toBe('ABC 234');
+  });
+});
+
+describe('typedJoinCode', () => {
+  it('upper-cases what is typed and keeps it to six', () => {
+    expect(typedJoinCode('a')).toBe('A');
+    expect(typedJoinCode('abc2')).toBe('ABC2');
+    expect(typedJoinCode('abc2345')).toBe('ABC234');
+    expect(typedJoinCode('')).toBe('');
+  });
+
+  it('keeps a code however it was spaced or dashed', () => {
+    expect(typedJoinCode('ABC 234')).toBe('ABC234');
+    expect(typedJoinCode('abc-234')).toBe('ABC234');
+    expect(typedJoinCode(' ab c2 34 ')).toBe('ABC234');
+  });
+
+  it('reads the digits an Arabic or a Soranî keyboard types', () => {
+    expect(typedJoinCode('abc٢٣٤')).toBe('ABC234');
+    expect(typedJoinCode('abc۲۳۴')).toBe('ABC234');
+  });
+
+  it('drops what a code cannot contain, the look-alikes among them', () => {
+    expect(typedJoinCode('ABO')).toBe('AB');
+    expect(typedJoinCode('A1B0C')).toBe('ABC');
+    expect(typedJoinCode('A0O1IL')).toBe('A');
+    expect(typedJoinCode('AB!C')).toBe('ABC');
+    expect(typedJoinCode('ê')).toBe('');
+  });
+
+  it('finds the code in the whole message a friend sent, and not in the words around it', () => {
+    expect(typedJoinCode('Play Pêşbaziya Peyvan with me on Hevalo! Open Games → Join with a code and type ABC 234.')).toBe('ABC234');
+    // "PEYVAN" could be a code on its own; the code the message ends with is the one meant.
+    expect(typedJoinCode('Li ser Hevalo bi min re Pêşbaziya Peyvan bilîze! Lîstik → Bi kodekê beşdar bibe veke û XYZ 789 binivîse.')).toBe('XYZ789');
+    expect(typedJoinCode('لەسەر Hevalo لەگەڵم یاری بکە! یاری ← بە کۆدێک بەشداربە بکەرەوە و KMN-456 بنووسە.')).toBe('KMN456');
+    expect(typedJoinCode('Hevalo’da benimle oyna! ABC-234 yaz')).toBe('ABC234');
+  });
+
+  it('finds a code written in lower case inside a message', () => {
+    expect(typedJoinCode('Play with me on Hevalo! Type abc 234')).toBe('ABC234');
+    expect(typedJoinCode('Li Hevaloyê bi min re bilîze! kmn-456 binivîse')).toBe('KMN456');
+  });
+
+  it('reads the code out of the whole invitation, link and all', () => {
+    expect(
+      typedJoinCode('Play Xapînok with me on Hevalo! Open Games → Join with a code and type ABC 234.\nOr tap to join: https://hevalo.app/join/impostor/ABC234?from=0b1e2d3c-4a5f-4c6d-8e7f-9a0b1c2d3e4f'),
+    ).toBe('ABC234');
+    expect(typedJoinCode('Li Hevaloyê bi min re bilîze! Lîstik → Bi kodekê beşdar bibe veke û XYZ 789 binivîse\nAn jî li girêdanê bixe û beşdar bibe: https://hevalo.app/join/who-am-i/XYZ789')).toBe('XYZ789');
   });
 });
 

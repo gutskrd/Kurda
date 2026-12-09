@@ -402,13 +402,6 @@
   }
 }
 
-/* its card in Learn's Games: half the row on a wide screen */
-@media (min-width: 1000px) {
-  .game-tile--detective {
-    grid-column: span 6;
-  }
-}
-
 /* the player's own marks on a suspect while reading: three small chips, one lit at a time */
 .dt-notes-hint {
   margin: -0.25rem 0 0.5rem;

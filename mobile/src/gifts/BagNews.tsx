@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { StackActions, useNavigation } from '@react-navigation/native';
@@ -144,13 +144,16 @@ function BagStrip({ arrivals, onTold, onGive }: { arrivals: readonly Landed[]; o
   const hint = many ? t('bag.news.giveMany') : meaning ? t('bag.news.meaning', { meaning }) : t('bag.news.giveOne');
 
   // Slides up gently, or only fades under Reduce Motion; a live region speaks on Android only, so VoiceOver is told once.
+  const announce = useEffectEvent(() => {
+    if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.(`${title}. ${hint}`);
+  });
+  // Once, as it arrives.
   useEffect(() => {
     const run = timing(shown, 1, duration.slow);
     run.start();
-    if (Platform.OS !== 'android') AccessibilityInfo.announceForAccessibility?.(`${title}. ${hint}`);
+    announce();
     return () => run.stop();
-    // Once, as it arrives.
-  }, []);
+  }, [shown]);
 
   const leave = useCallback(() => {
     if (leaving.current) return;

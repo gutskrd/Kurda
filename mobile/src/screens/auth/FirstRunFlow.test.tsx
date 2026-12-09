@@ -47,7 +47,8 @@ import { FirstRunFlow } from './FirstRunFlow';
 
 /*
  * Everything before the app as one flow under one row of dots: the intro (skipped or seen once), the road, the
- * sign-in choice with Apple, Google and email, and signing up, which leaves its place for the emailed code to carry on.
+ * sign-in choice with Apple, Google and email as a page of its own, and signing up, which leaves its place for the
+ * emailed code to carry on.
  */
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -96,6 +97,9 @@ async function press(name: string): Promise<void> {
 
 const dots = () => screen.getByRole('progressbar');
 
+/** The sign-in choice is showing: its ways in are there. */
+const onChoice = () => screen.findByRole('button', { name: en['welcome.email'] });
+
 function credential(fullName: { givenName: string | null; familyName: string | null } | null) {
   return {
     user: '001234.abcdef',
@@ -132,8 +136,8 @@ describe('the first launch', () => {
 
   it('counts every step from the language to the last of signing up on one row of dots', async () => {
     renderFlow({ opensOn: 'language' });
-    // Two intro steps, four road questions, the choice and six sign-up questions: the welcome itself is not a question.
-    expect(dots().getAttribute('aria-valuemax')).toBe('13');
+    // Two intro steps, four road questions and six sign-up questions: the welcome and the sign-in choice are not questions.
+    expect(dots().getAttribute('aria-valuemax')).toBe('12');
   });
 
   it('opens on the welcome, where Get started goes on to the language and the quiet link opens signing in', async () => {
@@ -149,27 +153,40 @@ describe('the first launch', () => {
 });
 
 describe('the sign-in choice', () => {
-  it('opens on the choice after the first launch, with no main button: each way in is its own', async () => {
+  it('opens on the choice after the first launch as a page of its own over the wall, each way in its own button', async () => {
     renderFlow();
-    expect(screen.getByText(en['welcome.title'])).toBeTruthy();
-    expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.welcome.says']);
+    await onChoice();
+    expect(screen.getByRole('heading', { name: 'Hevalo' })).toBeTruthy();
+    expect(screen.getByTestId('wall-light')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue with Apple' })).toBeTruthy();
+    // No dots, no guide and no main button: the page draws itself.
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByTestId('speech-bubble')).toBeNull();
     expect(screen.queryByTestId('step-continue')).toBeNull();
-    expect(dots().getAttribute('aria-valuenow')).toBe('7');
   });
 
-  it('says what Apple or Google hands over, and who sees it, under their buttons', async () => {
+  it('marks the way in used last on this phone, and only that one', async () => {
+    localStorage.setItem('kurda_last_way_in_v1', 'email');
     renderFlow();
-    await screen.findByRole('button', { name: 'Continue with Apple' });
-    expect(screen.getByText('Apple or Google shares your name and email with Hevalo. Others see the name on your profile, never the email.')).toBeTruthy();
+    expect(await screen.findByText(en['welcome.lastUsed'])).toBeTruthy();
+    expect(screen.getAllByText(en['welcome.lastUsed'])).toHaveLength(1);
+  });
+
+  it('marks no way in on a phone never signed in on', async () => {
+    localStorage.setItem('kurda_last_way_in_v1', 'carrier pigeon');
+    renderFlow();
+    await onChoice();
+    await act(async () => undefined);
+    expect(screen.queryByText(en['welcome.lastUsed'])).toBeNull();
   });
 
   it('goes on to the first sign-up question from email, and back to the choice', async () => {
     renderFlow();
     await tap(screen.getByRole('button', { name: en['welcome.email'] }));
     expect(await screen.findByText(en['guide.register.name.question'])).toBeTruthy();
-    expect(dots().getAttribute('aria-valuenow')).toBe('8');
+    expect(dots().getAttribute('aria-valuenow')).toBe('7');
     await press(en['common.back']);
-    expect(await screen.findByText(en['welcome.title'])).toBeTruthy();
+    expect(await onChoice()).toBeTruthy();
   });
 
   it('moves to the first sign-up question when Create account is followed from signing in', async () => {
@@ -189,14 +206,15 @@ describe('the sign-in choice', () => {
 describe('with a road built before the account', () => {
   const road = { name: 'Rojîn', title: null, for: 'family', level: 'new', goal: 30 } as const;
 
-  it('shows the road over the sign-in choice and goes back to its first question to change it', async () => {
+  it('says the road is ready over the ways in, and goes back to its last question to change it', async () => {
     await keepRoadDraft(road);
     renderFlow();
     expect(await screen.findByText(en['register.road.title'])).toBeTruthy();
-    expect(screen.getByText(en['register.road.start'])).toBeTruthy();
-    const card = screen.getByTestId('welcome-road');
-    expect(card.textContent).toContain('Rojîn');
-    await tap(card);
+    await tap(screen.getByTestId('step-back'));
+    expect(await screen.findByText(en['start.name.title'])).toBeTruthy();
+    await press(en['common.back']);
+    await press(en['common.back']);
+    await press(en['common.back']);
     expect(await screen.findByText(en['landing.who.title'])).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('road-for-family').getAttribute('aria-checked')).toBe('true'));
   });
@@ -206,12 +224,11 @@ describe('with a road built before the account', () => {
     await keepRoadDraft(road);
     const { navigation } = renderFlow();
     const start = await screen.findByRole('button', { name: en['welcome.firstLesson'] });
-    // The account is still a full choice, under its own line, and signing in is one tap.
-    expect(screen.getByText(en['welcome.orAccount'])).toBeTruthy();
+    // The account is still a full choice under it, and signing in is one tap.
     expect(screen.getByRole('button', { name: en['welcome.email'] })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Continue with Apple' })).toBeTruthy();
     expect(screen.getByTestId('welcome-sign-in')).toBeTruthy();
-    // The quiet guest link gives way to the lesson.
+    // The small link to try first gives way to the lesson.
     expect(screen.queryByTestId('welcome-guest')).toBeNull();
     await tap(start);
     await waitFor(() => expect(auth.continueAsGuest).toHaveBeenCalledTimes(1));
@@ -238,16 +255,20 @@ describe('with a road built before the account', () => {
     expect(screen.getByText(en['register.road.title'])).toBeTruthy();
   });
 
-  it('asks for the account already made when no guest may start here', async () => {
+  it('offers signing in, or signing up from its first question, when no guest may start here', async () => {
     auth.continueAsGuest.mockResolvedValue({ message: 'not now', code: 'SIGNUP_REJECTED' });
     await keepRoadDraft(road);
     const { navigation } = renderFlow();
     await tap(await screen.findByRole('button', { name: en['welcome.firstLesson'] }));
-    expect(await screen.findByText(en['auth.register.haveAccount'])).toBeTruthy();
+    expect(await screen.findByText(en['guide.guest.refused.question'])).toBeTruthy();
     expect(screen.getByTestId('speech-bubble').textContent).toBe(en['guide.guest.refused.says']);
-    await press(en['auth.login.submit']);
+    await press(`${en['auth.register.haveAccount']} ${en['auth.login.submit']}`);
     expect(navigation.navigate).toHaveBeenLastCalledWith('Login');
-    expect(auth.continueAsGuest).toHaveBeenCalledTimes(1);
+    await tap(await screen.findByRole('button', { name: en['welcome.firstLesson'] }));
+    await screen.findByText(en['guide.guest.refused.question']);
+    await press(en['auth.register.submit']);
+    expect(await screen.findByTestId('username')).toBeTruthy();
+    expect(auth.continueAsGuest).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -276,7 +297,7 @@ describe('signing up in the flow', () => {
     renderFlow();
     await signUp();
     await waitFor(() => expect(auth.register).toHaveBeenCalledTimes(1));
-    expect(heldJourney('code')).toEqual({ before: 13, count: 14, carriedOn: true });
+    expect(heldJourney('code')).toEqual({ before: 12, count: 13, carriedOn: true });
     // Only the code carries it on, not the birth month asked after Apple or Google.
     expect(heldJourney('birth')).toBeUndefined();
   });
@@ -294,7 +315,7 @@ describe('trying Hevalo first', () => {
   it('introduces Hevalo, starts a guest session at the end, and navigates nowhere', async () => {
     auth.continueAsGuest.mockResolvedValue(null);
     const { navigation } = renderFlow();
-    await tap(await screen.findByRole('button', { name: 'Try Hevalo first, no account needed' }));
+    await tap(await screen.findByRole('button', { name: en['welcome.tryFirst'] }));
     expect(await screen.findByText(en['guide.guest.hello.question'])).toBeTruthy();
     expect(auth.continueAsGuest).not.toHaveBeenCalled();
     await press(en['common.continue']);
@@ -306,10 +327,10 @@ describe('trying Hevalo first', () => {
 
   it('comes back to the choice from the introduction’s first step', async () => {
     renderFlow();
-    await tap(await screen.findByRole('button', { name: 'Try Hevalo first, no account needed' }));
+    await tap(await screen.findByRole('button', { name: en['welcome.tryFirst'] }));
     await screen.findByText(en['guide.guest.hello.question']);
     await press(en['common.back']);
-    expect(await screen.findByText(en['welcome.title'])).toBeTruthy();
+    expect(await onChoice()).toBeTruthy();
   });
 });
 
@@ -323,7 +344,7 @@ describe('continuing with Apple', () => {
       fullName: 'Rojda Amed',
     });
     // A new account asks the birth month next, as the following dots.
-    expect(heldJourney('birth')).toEqual({ before: 7, count: 9, carriedOn: true });
+    expect(heldJourney('birth')).toEqual({ before: 6, count: 8, carriedOn: true });
   });
 
   it('still sends the code on a later sign-in, when Apple shares no name', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Animated, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -75,8 +75,9 @@ export function PlusMenu({
     return () => cancelAnimationFrame(frame);
   }, [visible, window.width, insets.right, insets.top]);
 
-  useEffect(() => {
-    if (visible) {
+  // Only opening and closing start motion; the values are made once, and the rest is read as it is at that moment.
+  const move = useEffectEvent((opening: boolean) => {
+    if (opening) {
       setUp(true);
       haptic('select');
       if (reduce) {
@@ -101,8 +102,8 @@ export function PlusMenu({
       each.forEach((v) => v.setValue(0));
       done();
     } else leave.start(done);
-    // The values are made once; only opening and closing start motion.
-  }, [visible]);
+  });
+  useEffect(() => move(visible), [visible]);
 
   if (!up || !anchor) return null;
   // Below a "+" in the top half of the screen, above one in the bottom half.

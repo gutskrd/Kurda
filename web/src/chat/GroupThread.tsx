@@ -90,7 +90,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
   const [showInfo, setShowInfo] = useState(openInfo);
   const [messages, setMessages] = useState<GroupMessage[] | null>(null);
   const [cleared, setCleared] = useState<GroupChatCleared | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [text, setText] = useState('');
   const [sendErr, setSendErr] = useState<ApiError | null>(null);
   /** the message being reported, while the report sheet is open */
@@ -237,6 +237,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
     ),
     onSentScroll: () => scrollToBottom('smooth'),
   });
+  const { adopt } = gifts;
 
   /**
    * Clears this group's unread badge at once, here and on the rail, and sends the read receipt; on open and on each
@@ -261,7 +262,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
       refusedOut();
     } else {
       setMessages((m) => m ?? []);
-      setLoadError(describeError(res.error, t));
+      setLoadError(res.error);
     }
   }, [client, groupId, refusedOut]);
 
@@ -299,7 +300,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
       const ev = env.event as { groupId?: unknown; message?: GroupMessage };
       if (ev.groupId !== groupId || !ev.message?.id) return;
       // a gift's card in the room is nobody's; yours may already have come
-      const message = gifts.adopt(ev.message);
+      const message = adopt(ev.message);
       setMessages((m) => {
         const list = m ?? [];
         if (list.some((x) => x.id === message.id)) return list;
@@ -309,7 +310,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
       if (message.senderId !== user?.id) playMessageSound('message-received');
       void markRead(); // it is on screen, so it counts as read
     },
-    [gifts.adopt, groupId, markRead, user?.id],
+    [adopt, groupId, markRead, user?.id],
   );
   useRealtimeEvent('group_msg', onGroupMsg);
 
@@ -568,7 +569,7 @@ function Group({ groupId, className, onClose, openInfo = false, addFriends = fal
               {shown?.kind === 'everyone' && <ClearedLine by={shown.by} at={shown.at} mine={shown.by !== null && shown.by === user?.username} />}
               {thread.length === 0 ? (
                 loadError ? (
-                  <p className="muted chat-hint">{loadError}</p>
+                  <p className="muted chat-hint">{describeError(loadError, t)}</p>
                 ) : (
                   <GroupWelcome
                     group={{ id: groupId, name, photoUrl: detail?.photoUrl }}

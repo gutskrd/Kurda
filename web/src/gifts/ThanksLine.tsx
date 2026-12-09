@@ -1,5 +1,5 @@
 import { HeartIcon } from '../components/icons';
-import { timeLabel } from '../chat/messageGroups';
+import { timeLabel } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 
 /**

@@ -11,6 +11,7 @@
  * its word (`origin`), so a word is one card per kind and variety, and the draft still goes through review.
  */
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import type pg from 'pg';
 import { z } from 'zod';
 import {
@@ -201,17 +202,18 @@ export class GameWordCards {
   }
 }
 
-export function registerGameWordRoutes(app: FastifyInstance, sources: TrustedSources, content: GameContentAdminService): GameWordCards {
+export function registerGameWordRoutes(server: FastifyInstance, sources: TrustedSources, content: GameContentAdminService): GameWordCards {
+  const app = zodRoutes(server);
   const cards = new GameWordCards(app.db, sources);
   const canEdit = [requireAuth, requireCapability('content.edit')];
 
   app.get('/admin/game-content/words', { schema: { querystring: wordsQuery }, preHandler: canEdit }, async (req) => {
-    const q = req.query as z.infer<typeof wordsQuery>;
+    const q = req.query;
     return { words: await cards.words(q.dialect, { q: q.q, from: q.from, limit: q.limit }) };
   });
 
   app.post('/admin/game-content/from-word', { schema: { body: fromWordBody }, preHandler: canEdit }, async (req, reply): Promise<AdminGameContent> => {
-    const b = req.body as z.infer<typeof fromWordBody>;
+    const b = req.body;
     if (b.kind === 'identity' && !b.category) throw new AppError('INVALID', 422, 'an identity needs its category', { errors: [{ path: 'category', message: 'choose one' }] });
     // an identity is a word the lessons teach: a player meets it again in them, with the meaning they give it
     if (b.kind === 'identity' && !b.ref.startsWith('vocab:')) {

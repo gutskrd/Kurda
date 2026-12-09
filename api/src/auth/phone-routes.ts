@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { zodRoutes } from '../plugins/zod-provider.js';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth.js';
 import type { PhoneVerificationService } from './phone-verification-service.js';
@@ -11,9 +12,10 @@ const verifyBody = z.object({ phone: z.string().min(4).max(32), code: z.string()
  * abuse-sensitive step. Never required for normal use.
  */
 export function registerPhoneVerificationRoutes(
-  app: FastifyInstance,
+  server: FastifyInstance,
   phone: PhoneVerificationService,
 ): void {
+  const app = zodRoutes(server);
   /** Current verification status (verified? + masked number). */
   app.get('/auth/phone', { config: { skipValidation: true }, preHandler: requireAuth }, async (req) =>
     phone.status(req.user!.id),
@@ -29,7 +31,7 @@ export function registerPhoneVerificationRoutes(
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { phone: raw } = req.body as z.infer<typeof sendBody>;
+      const { phone: raw } = req.body;
       const res = await phone.send(req.user!.id, raw);
       if (res.ok) return { sent: true, masked: res.masked, resent: res.resent };
       switch (res.reason) {
@@ -58,7 +60,7 @@ export function registerPhoneVerificationRoutes(
       preHandler: requireAuth,
     },
     async (req, reply) => {
-      const { phone: raw, code } = req.body as z.infer<typeof verifyBody>;
+      const { phone: raw, code } = req.body;
       const res = await phone.verify(req.user!.id, raw, code);
       if (res.ok) return { verified: true, masked: res.masked };
       if (res.reason === 'unavailable') return reply.code(422).send({ code: 'NUMBER_UNAVAILABLE', message: 'this number can’t be used on Hevalo' });

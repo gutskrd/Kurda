@@ -11,6 +11,7 @@ import { normalizePairingCode, PAIRING_CODE_LENGTH, PAIRING_CODE_TTL_MINUTES, PI
 import type { AppConfig } from '../config/env.js';
 import { AppError } from '../plugins/errors.js';
 import { inTransaction, type Executor } from '../moderation/tx.js';
+import { availableSql } from '../moderation/availability.js';
 import { moderationKeyed } from '../moderation/pseudonym.js';
 import { hashPassword, toPublicUser, verifyPassword, type PublicUser } from '../auth/service.js';
 import { issueTokenPair, type IssuedTokens } from '../auth/tokens.js';
@@ -200,7 +201,7 @@ export class ChildSessions {
     const open = await this.pool.query(
       `SELECT 1 FROM users u JOIN child_profiles cp ON cp.parent_id = u.id AND cp.user_id = $2
         WHERE u.id = $1 AND u.deleted_at IS NULL AND u.deletion_requested_at IS NULL
-          AND (u.banned_at IS NULL OR (u.banned_until IS NOT NULL AND u.banned_until <= now()))`,
+          AND ${availableSql('u')}`,
       [parentId, childId],
     );
     if (!open.rowCount) throw new AppError('FAMILY_PARENT_SIGN_IN', 403, 'sign in again as the parent');

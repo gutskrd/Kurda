@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   PAID_STORY_REPEATS_PER_DAY,
@@ -41,11 +41,15 @@ export function GameResults({
   const me = results?.me ?? null;
   const repeat = useRepeatNote(view.mode === 'solo' && me !== null && me.learningCounted ? view.settings.storyId : null);
 
-  useEffect(() => {
+  // Once, when the results arrive.
+  const showResults = useEffectEvent(() => {
     heading.current?.focus();
     if (me) announce(t('stories.results.score', { correct: me.correct, total: me.total }));
-    // Once, when the results arrive.
-  }, [Boolean(results)]);
+  });
+  const arrived = Boolean(results);
+  useEffect(() => {
+    showResults();
+  }, [arrived]);
 
   return (
     <section className="sg-results" aria-labelledby="sg-results-title">

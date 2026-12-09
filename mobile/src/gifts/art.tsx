@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop, SvgXml } from 'react-native-svg';
 import {
@@ -98,7 +98,9 @@ export function GiftBox({
   // A waiting box moves only while its screen is in front; an opening one plays through, unless motion is reduced.
   const play = wanted && (wanted.loop ? alive : !reduce) ? wanted : null;
   // A clock of its own for each play, so the next one never shows the last one's end for a frame.
-  const progress = useMemo(() => new Animated.Value(0), [play]);
+  const [clock, setClock] = useState(() => ({ play, progress: new Animated.Value(0) }));
+  if (clock.play !== play) setClock({ play, progress: new Animated.Value(0) });
+  const progress = clock.progress;
   const unit = size / drawing.view.w;
 
   useEffect(() => {

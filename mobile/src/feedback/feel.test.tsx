@@ -212,7 +212,7 @@ describe('the end of a lesson', () => {
       vi.advanceTimersByTime(3000);
     });
     expect(felt).toEqual(['celebrate']);
-    expect(screen.getByText('Daily goal reached. Nice work!')).toBeTruthy();
+    expect(screen.getByText('Today’s goal is done')).toBeTruthy();
     expect(screen.getByText('You reached level 5')).toBeTruthy();
   });
 });
